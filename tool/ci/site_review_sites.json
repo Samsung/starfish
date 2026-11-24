@@ -1,0 +1,73 @@
+[
+  {
+    "name": "Google",
+    "url": "https://www.google.com/",
+    "capture_seconds": [
+      60
+    ]
+  },
+  {
+    "name": "Aquarium",
+    "url": "https://3d-dev.aquarium-live.com/",
+    "capture_seconds": [
+      60,
+      70
+    ],
+    "compare": "Compare visible video and fish, and look for movement between frames in each browser. Fish positions may differ. If motion is unclear, say so."
+  },
+  {
+    "name": "FireplaceMantle",
+    "url": "https://studio.interactive-breaks.com/dev/FireplaceMantle/index.html?isContentOverlay=true&overlayID=19c4e53b-c412-4c15-8e94-49288548ea88-1789963348756&parentOrigin=file%3A%2F%2F",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "ThreeJSAnimation",
+    "url": "https://threejs.org/examples/webgl_animation_skinning_blending.html",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "CafeInteractive",
+    "url": "https://studio.interactive-breaks.com/CafeInteractive/index.html",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "TetrisAmbient",
+    "url": "https://mng-web-sharing.mini-games.tv/rachit-share/tetris-ambient/index.html",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "Naver",
+    "url": "https://www.naver.com",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "Crosslink",
+    "url": "https://crosslink-gb-diamond-prod2.xtrivdfw.com/?config=eyJpbnRybyI6MCwicHJlcm9sbCI6NywicG9zdHJvbGwiOjE4LCJnYW1lIjoyMCwibG9nbyI6Imh0dHBzOi8vY29udGVudC1wcm9kMmNhLnh0cml2ZGZ3LmNvbS9mZjJiYmUwMi1lMjU5LTQ2NjItOWQ0ZC0wOGZlODc1NDMyMTcucG5nIiwibG9jYWxlIjoiZW4tVVMiLCJwdXp6bGUiOiJodHRwczovL3B1YmxpYy1hc3NldHMueHRyaXZkZncuY29tL2RldmRlZi9jcm9zc2xpbmsvZGF0YS9nYW1lYnJlYWsvZ2JfY2xfYWFkXzAwMDEuanNvbiJ9",
+    "capture_seconds": [15]
+  },
+  {
+    "name": "EyeQ",
+    "url": "https://eye-q-ui-prod2ca.xtrivdfw.com/?config=eyJpbnRybyI6NCwiZ2FtZSI6MjIsIm91dHJvIjoxOSwgImJhc2V1cmwiOiJodHRwczovL3B1YmxpYy1hc3NldHMueHRyaXZkZncuY29tL3Byb2QvZXllcSIsICJwdXp6bGUiOiJkYXRhL2dhbWVicmVhay9nYl9lcV9hYWFfMDAwMC5qc29uIiwgImxvZ28iOiJpbWFnZXMvZ2FtZWJyZWFrL3NhbXN1bmctZ2FtZS1odWItbG9nby5wbmcifQ==&cb=11006",
+    "capture_seconds": [15]
+  },
+  {
+    "name": "InteractiveBreaksOverlay",
+    "url": "https://app-dev.interactive-breaks.com/?vast_data=aHR0cHM6Ly92YXN0LXN0YWdlLmludGVyYWN0aXZlLWJyZWFrcy5jb20vZWNvbW0vM2YyODk0MTItZjQ3Mi00ODVkLWI1NjEtZDFjNGQ0YWJlNDQwL2JlOTZhZWUyLTU0MjYtNDZmNy04Yjg1LTgyOTVmZDRlZjI3OC9iZTk2YWVlMi01NDI2LTQ2ZjctOGI4NS04Mjk1ZmQ0ZWYyNzhfMS5qc29uCg==&isContentOverlay=true&overlayID=4b34abcc-e1ed-49ea-82bd-f15dec5cc9a5-1789967810869&parentOrigin=file%3A%2F%2F",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "YouTube",
+    "url": "https://www.youtube.com/",
+    "capture_seconds": [60]
+  },
+  {
+    "name": "YouTubeSearch",
+    "url": "https://www.youtube.com/results?search_query=%EA%B0%80%EC%9D%84%EB%B0%A9%ED%95%99",
+    "capture_seconds": [90]
+  },
+  {
+    "name": "YouTubeWatch",
+    "url": "https://www.youtube.com/watch?v=fQ4DG0SBH-0&list=RDfQ4DG0SBH-0&start_radio=1",
+    "capture_seconds": [90]
+  }
+]

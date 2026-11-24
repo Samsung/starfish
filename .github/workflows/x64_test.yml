@@ -14,6 +14,12 @@ on:
         type: string
 
 jobs:
+  site_review:
+    needs: build_khronos_webgl
+    if: github.event_name == 'pull_request_target'
+    uses: ./.github/workflows/site_review.yml
+    secrets: inherit
+
   build_x64:
     runs-on:  [ code-linux, code-2xlarge ]
     # runs-on: [ runner-type2 ]

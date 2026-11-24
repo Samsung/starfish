@@ -1,0 +1,143 @@
+name: Live site rendering review
+on:
+  workflow_call:
+
+jobs:
+  capture:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository ||
+      github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2'
+    runs-on: [runner-type3]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    container:
+      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
+      options: --user root
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Fetch or seed pinned vision weights on BART
+        id: weights
+        continue-on-error: true
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: bash tool/ci/cache_site_weights.sh
+      - uses: CODE-Actions/download-artifact@v2
+        with:
+          name: starfish-x64_gcc_webgl_release
+      - name: Fetch pinned capture dependencies from BART
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        shell: bash
+        run: |
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+          digest=321ed2403795c96cb742459037448a68bf9d87e08b7ef8c1ebf78f5b725ebbc9
+          mirror=https://bart.sec.samsung.net/artifactory/starfish-git-cache-service-generic-local/starfish-site-review/ubuntu24.04-amd64
+          mkdir -p "$RUNNER_TEMP/site-runtime"
+          cd "$RUNNER_TEMP/site-runtime"
+          curl -fsS --retry 3 -H "X-JFrog-Art-Api: $BART_API_KEY" "$mirror/$digest/runtime.tar" -o runtime.tar
+          echo "$digest  runtime.tar" | sha256sum -c -
+          tar xf runtime.tar
+          rm runtime.tar
+      - name: Install browser and capture dependencies
+        run: |
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+          cd "$RUNNER_TEMP/site-runtime"
+          apt-get update
+          apt-get install -y --no-install-recommends xdotool ./chrome.deb fonts-noto-cjk fonts-noto-color-emoji
+          rm -rf ~/.fonts/Ahem.ttf /root/workspace/Ahem.ttf || true
+          fc-cache -f
+          python3 -m pip --isolated --disable-pip-version-check install --no-index --only-binary=:all: \
+            --find-links=wheels --target=/tmp/review-python playwright==1.55.0 Pillow==11.3.0
+      - name: Compare live sites
+        shell: bash
+        env:
+          PYTHONPATH: /tmp/review-python
+        run: |
+          tar xzf starfish-x64_gcc_webgl_release.tar.gz
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+          if [ "${{ steps.weights.outcome }}" = success ]; then
+            bash tool/ci/setup_site_model.sh > /tmp/site-model.log 2>&1 &
+            model_pid=$!
+            trap 'kill "$model_pid" 2>/dev/null || true' EXIT
+            for i in $(seq 1 900); do
+              curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break
+              kill -0 "$model_pid" 2>/dev/null || { tail -30 /tmp/site-model.log; break; }
+              sleep 2
+            done
+          fi
+          export LD_LIBRARY_PATH="$PWD/out/webgl-ci/lib:${LD_LIBRARY_PATH:-}"
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/site_review.py
+      - uses: CODE-Actions/upload-artifact@v2
+        if: always()
+        with:
+          name: site-review
+          path: site-review/
+
+  publish:
+    needs: capture
+    if: always() && !cancelled()
+    runs-on: [code-linux, code-large]
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: CODE-Actions/download-artifact@v2
+        id: download
+        continue-on-error: true
+        with:
+          name: site-review
+          path: site-review
+      - uses: CODE-Actions/github-script@v3
+        if: always()
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- starfish-live-site-review -->';
+            const run = process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY +
+              '/actions/runs/' + process.env.GITHUB_RUN_ID;
+            const file = 'site-review/report.md';
+            let evidence = 'Review unavailable. See the workflow log and screenshot artifact.';
+            if (fs.existsSync(file)) {
+              const names = fs.readdirSync('site-review').filter(n => /^[A-Za-z0-9_-]+-(Chrome|Starfish)[.]jpg$/.test(n));
+              const tree = [];
+              for (const name of names) {
+                const path = 'site-review/' + name;
+                if (!fs.lstatSync(path).isFile()) continue;
+                const blob = await github.git.createBlob({...context.repo,
+                  content: fs.readFileSync(path).toString('base64'), encoding: 'base64'});
+                tree.push({path: name, mode: '100644', type: 'blob', sha: blob.data.sha});
+              }
+              evidence = fs.readFileSync(file, 'utf8');
+              if (tree.length) {
+                const images = await github.git.createTree({...context.repo, tree});
+                const commit = await github.git.createCommit({...context.repo, tree: images.data.sha,
+                  message: 'Rendering samples for PR #' + context.issue.number, parents: []});
+                const ref = 'heads/ci/site-review-images-' + context.issue.number;
+                try {
+                  await github.git.createRef({...context.repo, ref: 'refs/' + ref, sha: commit.data.sha});
+                } catch (error) {
+                  if (Number(error.status) !== 422) throw error;
+                  await github.git.updateRef({...context.repo, ref, sha: commit.data.sha, force: true});
+                }
+                const imageRoot = process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY +
+                  '/blob/' + commit.data.sha + '/';
+                evidence = evidence.replace(/@IMAGES@\/([A-Za-z0-9_-]+\.jpg)/g,
+                  (_, name) => imageRoot + name + '?raw=true');
+              }
+            }
+            const body = marker + '\n## Live rendering review\n\n' +
+              context.payload.pull_request.head.sha + ' · [Workflow run](' + run + ')\n\n' + evidence;
+            const params = {...context.repo, issue_number: context.issue.number};
+            const comments = await github.paginate(github.issues.listComments, params);
+            const old = comments.find(c => c.user.type === 'Bot' && c.body.startsWith(marker));
+            if (old) await github.issues.updateComment({...context.repo, comment_id: old.id, body});
+            else await github.issues.createComment({...params, body});

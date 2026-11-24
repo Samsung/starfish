@@ -797,6 +797,54 @@ python3 tool/cli_test/run_cli_test.py
 ./tool/runner/test_runner.py gecko_test
 ```
 
+The x64 PR workflow reviews the configured live sites using Chrome
+and the PR build of Starfish. Chrome sends the observed Starfish user agent.
+Both browsers connect directly, independently of the runner's proxy settings.
+Edit `tool/ci/site_review_sites.json` to configure site names (letters, digits,
+hyphens or underscores), URLs, elapsed capture times in seconds and optional
+site-specific model instructions. Multiple timestamps allow motion comparison.
+Both browsers select the corporate notice’s one-time-use control when it
+appears and start the capture timer after navigation completes.
+Sites can optionally specify inputs on the same timeline as their screenshots.
+For example, these actions press Enter, click a button with the exact visible
+label “Play”, click a CSS selector, and click the center of the viewport:
+
+```json
+{
+  "name": "Game",
+  "url": "https://example.org/game",
+  "actions": [
+    {"at": 3, "key": "Enter"},
+    {"at": 5, "button": "Play"},
+    {"at": 8, "selector": "#controls .start"},
+    {"at": 12, "point": [0.5, 0.5]}
+  ],
+  "capture_seconds": [10, 20]
+}
+```
+
+Times are seconds after navigation. At the same timestamp, actions run in list
+order before the screenshot. Points are viewport fractions from the top left.
+Each browser finds button or selector targets in its own top-level document;
+the runner waits up to ten seconds for both targets to be clickable.
+Supported keys are Enter, Escape, Space, Tab, Backspace, the four Arrow keys,
+and single ASCII letters and digits. On an action failure the runner reports
+the step, skips remaining inputs, and still takes the scheduled screenshots.
+
+All Linux capture runners use the SHA-256-pinned Ubuntu 24.04 amd64 runtime
+bundle in BART under `starfish-site-review/`. It contains Chrome
+158.0.8127.88-1, Playwright 1.55.0, Pillow 11.3.0, their Python 3.12 wheels
+and the llama.cpp source archive. pip installs entirely from the local wheels.
+The runner builds llama.cpp and fetches checksum-pinned Qwen3-VL-2B weights
+from the BART repository’s `starfish-models/` folder, outside the weekly
+`starfish-ci-cache/` cleanup. A cache miss fetches the pinned upstream files for
+CPU inference. Browser screenshots are published on a per-PR image branch in this repository.
+The PR comment shows a table for each site with separate Chrome and Starfish
+columns and one row per capture time. It reports both the side-by-side verdict
+and a second assessment that describes the separate browser images before
+comparing them at each timestamp. Both run with the same local CPU model.
+The `site-review` workflow artifact also contains the captures.
+
 If you want to capture the screenshot on the command line, use:
 
 ``` sh
