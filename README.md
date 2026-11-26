@@ -151,6 +151,14 @@ Default values are in **bold**.
   Enable complier link time optimization
 * -DENABLE_DEBUGGER=[ **0** | 1 ]<br>
   Enable debugger
+* -DENABLE_LEGACY_TOUCH_EVENT_APIS=[ **0** | 1 ]<br>
+  Expose the legacy `ontouchstart`, `ontouchend`, `ontouchmove`, and
+  `ontouchcancel` attributes on `GlobalEventHandlers` (`Window`, `Document`,
+  `HTMLElement`) and `Document.createEvent("TouchEvent")` per the Touch Events
+  "expose legacy touch event APIs" flag. Defaults to **0** so pointer-driven
+  content is not steered onto touch-only handlers; `TouchEvent` via
+  `addEventListener`, `PointerEvent`, and `navigator.maxTouchPoints` remain
+  enabled either way.
 * -DTARGETNAME=[ Starfish | **lightweight-web-engine** ]<br>
   Define target output name
 * -DCOVERAGE=[ **0** | 1 ]<br>

@@ -67,11 +67,14 @@ interface GlobalEventHandlers {
   [STARFISH_ENABLE_MULTIMEDIA] attribute EventHandler onwaiting;
 
 // https://w3c.github.io/touch-events/#extensions-to-the-globaleventhandlers-interface
-
-  attribute EventHandler ontouchstart;
-  attribute EventHandler ontouchend;
-  attribute EventHandler ontouchmove;
-  attribute EventHandler ontouchcancel;
+// https://w3c.github.io/touch-events/#expose-legacy-touch-event-apis
+// The spec's "expose legacy touch event APIs" flag defaults to false so
+// pointer-driven content is not forced onto touch-only listeners; opt in via
+// ENABLE_LEGACY_TOUCH_EVENT_APIS=1 for touch-only targets.
+  [STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS] attribute EventHandler ontouchstart;
+  [STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS] attribute EventHandler ontouchend;
+  [STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS] attribute EventHandler ontouchmove;
+  [STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS] attribute EventHandler ontouchcancel;
 
 // https://w3c.github.io/pointerevents/#dom-globaleventhandlers-onpointerdown
 

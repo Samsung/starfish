@@ -1,4 +1,4 @@
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/touch-events/expose-legacy-touch-event-apis.html
+http://web-platform.test:8000/touch-events/expose-legacy-touch-event-apis.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/touch-events/historical.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/touch-events/mouseevents-after-touchend.tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/touch-events/multi-touch-interactions.html

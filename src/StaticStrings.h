@@ -649,13 +649,15 @@ public:
     QualifiedName m_mouseup;
     QualifiedName m_onmouseup;
     QualifiedName m_touchstart;
-    QualifiedName m_ontouchstart;
     QualifiedName m_touchmove;
-    QualifiedName m_ontouchmove;
     QualifiedName m_touchend;
-    QualifiedName m_ontouchend;
     QualifiedName m_touchcancel;
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
+    QualifiedName m_ontouchstart;
+    QualifiedName m_ontouchmove;
+    QualifiedName m_ontouchend;
     QualifiedName m_ontouchcancel;
+#endif
     QualifiedName m_load;
     QualifiedName m_onload;
     QualifiedName m_submit;

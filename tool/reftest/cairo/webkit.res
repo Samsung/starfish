@@ -3451,7 +3451,7 @@ http://localhost:11012/fast/events/ios/rotation/zz-no-rotation.html
 # http://localhost:11012/fast/events/touch/basic-multi-touch-events.html
 # http://localhost:11012/fast/events/touch/basic-single-touch-events.html
 # http://localhost:11012/fast/events/touch/coalesced-multi-touch-moves.html
-http://localhost:11012/fast/events/touch/create-touch-event.html
+# http://localhost:11012/fast/events/touch/create-touch-event.html # requires ENABLE_LEGACY_TOUCH_EVENT_APIS=1 (expose legacy touch event APIs)
 # http://localhost:11012/fast/events/touch/document-create-touch-list-crash.html
 # http://localhost:11012/fast/events/touch/document-create-touch-list-ios.html
 # http://localhost:11012/fast/events/touch/document-create-touch-list.html

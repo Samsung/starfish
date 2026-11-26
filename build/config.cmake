@@ -51,6 +51,7 @@ ENDIF()
 # STARFISH_ENABLE_CDP : enable Chrome DevTools Protocol server (Target/Page/Runtime/DOM/Log)
 # STARFISH_ENABLE_TTS : enable TTS (Text-To-Speech)
 # STARFISH_ENABLE_A11Y_TOUCH_EXPLORATION : enable touch-exploration accessibility (tap=speak aria-label, double-tap=activate, swipe=next/prev). Non-TV profiles only. Controlled by cmake option ENABLE_A11Y_TOUCH.
+# STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS : expose legacy ontouch* GlobalEventHandlers attributes (https://w3c.github.io/touch-events/#expose-legacy-touch-event-apis). Controlled by cmake option ENABLE_LEGACY_TOUCH_EVENT_APIS.
 # STARFISH_ENABLE_HTTPCACHE : enable HTTPCache feature which caches resources downloaded through HTML
 # STARFISH_ENABLE_MULTI_THREAD_IMAGE_DECODING : enable multi threaded image decoding
 # STARFISH_TIZEN : enable several TIZEN specific features such as media player, backend graphic library
@@ -452,6 +453,9 @@ IF (${ENABLE_DEBUGGER} STREQUAL "1")
     SET (LWE_DEFINES_CUSTOM ${LWE_DEFINES_CUSTOM} -DSTARFISH_ENABLE_DEBUGGER)
 ENDIF()
 
+IF ("${ENABLE_LEGACY_TOUCH_EVENT_APIS}" STREQUAL "1")
+    SET (LWE_DEFINES_CUSTOM ${LWE_DEFINES_CUSTOM} -DSTARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS)
+ENDIF()
 
 IF (${USE_FFMPEG_MEDIA_PLAYER} STREQUAL "1" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     SET (LWE_DEFINES_CUSTOM ${LWE_DEFINES_CUSTOM}

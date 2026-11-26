@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html>
 <!--
-  Touch input must be detectable. Content decides between its touch and its
-  mouse UI by testing for the legacy touch event handler attributes and for
-  navigator.maxTouchPoints; neither was exposed, so a touch panel was read as
-  a mouse-only device even though the engine dispatches touch events.
+  Touch capability is exposed through navigator.maxTouchPoints and TouchEvent
+  dispatch via addEventListener, while the legacy GlobalEventHandlers ontouch*
+  attributes default to unexposed ("expose legacy touch event APIs" = false) so
+  pointer-driven content is not forced onto touch-only event paths.
+  https://w3c.github.io/touch-events/#expose-legacy-touch-event-apis
   https://w3c.github.io/touch-events/#extensions-to-the-globaleventhandlers-interface
   https://w3c.github.io/pointerevents/#dom-navigator-maxtouchpoints
 -->
@@ -15,27 +16,51 @@
 </style>
 </head>
 <body>
-  <div id="target"></div>
+  <div id="target"
+       ontouchstart="window.__attrFired = true;"
+       ontouchmove="window.__attrFired = true;"
+       ontouchend="window.__attrFired = true;"
+       ontouchcancel="window.__attrFired = true;"></div>
 <script>
   function testStart() {
     ["ontouchstart", "ontouchmove", "ontouchend", "ontouchcancel"].forEach(
       function(handler) {
-        testAssert(handler in window);
-        testAssert(handler in Document.prototype);
-        testAssert(handler in HTMLElement.prototype);
+        testAssert(!(handler in window));
+        testAssert(!(handler in Document.prototype));
+        testAssert(!(handler in HTMLElement.prototype));
+        testAssert(!(handler in SVGElement.prototype));
       });
+
+    // https://dom.spec.whatwg.org/#dom-document-createevent
+    var createEventThrew = false;
+    try {
+      document.createEvent("TouchEvent");
+    } catch (e) {
+      createEventThrew = e.name === "NotSupportedError";
+    }
+    testAssert(createEventThrew);
 
     testAssert(typeof navigator.maxTouchPoints === "number");
     testAssert(navigator.maxTouchPoints > 0);
 
-    // The attribute has to install a listener, not just exist.
-    var fired = 0;
-    document.getElementById("target").ontouchstart = function() { fired++; };
+    // Without legacy ontouch* attributes, addEventListener("touchstart") must
+    // still receive touch events while neither static/dynamic content
+    // attributes nor a plain property assignment install a native listener.
+    window.__attrFired = false;
+    var listenerFired = 0;
+    var propFired = 0;
+    var target = document.getElementById("target");
+    target.setAttribute("ontouchstart", "window.__attrFired = true;");
+    target.ontouchstart = function() { propFired++; };
+    target.addEventListener("touchstart", function() { listenerFired++; });
     simulateTouchStart(100, 100);
-    simulateTouchEnd(100, 100);
+    simulateTouchMove(150, 100);
+    simulateTouchEnd(150, 100);
 
     setTimeout(function() {
-      testAssert(fired === 1);
+      testAssert(listenerFired === 1);
+      testAssert(propFired === 0);
+      testAssert(window.__attrFired === false);
       testEnd();
     }, 100);
   }

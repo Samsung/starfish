@@ -209,6 +209,12 @@ IF (ENABLE_RUNTIME_ICU_BINDER)
             )
 ENDIF()
 
+IF ("${ENABLE_LEGACY_TOUCH_EVENT_APIS}" STREQUAL "1")
+    set(LWE_DEFINITIONS "${LWE_DEFINITIONS}"
+            -DSTARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
+            )
+ENDIF()
+
 
 #######################################################
 # CXXFLAGS & LDFLAGS

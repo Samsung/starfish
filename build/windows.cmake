@@ -95,6 +95,10 @@ IF (${WEBGL} STREQUAL "1")
     LIST (APPEND STARFISH_DEFINES -DSTARFISH_ENABLE_WEBGL)
 ENDIF()
 
+IF ("${ENABLE_LEGACY_TOUCH_EVENT_APIS}" STREQUAL "1")
+    LIST (APPEND STARFISH_DEFINES -DSTARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS)
+ENDIF()
+
 # Same generator-expression reasoning as STARFISH_CXXFLAGS_MODE above. Any
 # non-Debug config (Release, RelWithDebInfo, ...) gets the release-type
 # defines, matching the top-level CMakeLists.txt's accepted CMAKE_BUILD_TYPE

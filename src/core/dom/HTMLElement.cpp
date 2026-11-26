@@ -130,6 +130,7 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         setAttributeEventListener(ss->m_mouseenter, value, this);
     } else if (name == ss->m_onmouseleave) {
         setAttributeEventListener(ss->m_mouseleave, value, this);
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
     } else if (name == ss->m_ontouchstart) {
         setAttributeEventListener(ss->m_touchstart, value, this);
     } else if (name == ss->m_ontouchend) {
@@ -138,6 +139,7 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         setAttributeEventListener(ss->m_touchmove, value, this);
     } else if (name == ss->m_ontouchcancel) {
         setAttributeEventListener(ss->m_touchcancel, value, this);
+#endif
     } else if (name == ss->m_onpointerdown) {
         setAttributeEventListener(ss->m_pointerdown, value, this);
     } else if (name == ss->m_onpointerup) {
@@ -631,10 +633,12 @@ DEFINE_EVENT_LISTENER(HTMLElement, wheel);
 DEFINE_EVENT_LISTENER(HTMLElement, resize);
 DEFINE_EVENT_LISTENER(HTMLElement, submit);
 DEFINE_EVENT_LISTENER(HTMLElement, toggle);
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
 DEFINE_EVENT_LISTENER(HTMLElement, touchstart);
 DEFINE_EVENT_LISTENER(HTMLElement, touchend);
 DEFINE_EVENT_LISTENER(HTMLElement, touchmove);
 DEFINE_EVENT_LISTENER(HTMLElement, touchcancel);
+#endif
 DEFINE_EVENT_LISTENER(HTMLElement, pointerdown);
 DEFINE_EVENT_LISTENER(HTMLElement, pointerup);
 DEFINE_EVENT_LISTENER(HTMLElement, pointermove);

@@ -509,20 +509,22 @@ StaticStrings::StaticStrings(Starfish* starfish)
         QualifiedName(AtomicString::createAtomicString(starfish, "onmouseup"));
     m_touchstart =
         QualifiedName(AtomicString::createAtomicString(starfish, "touchstart"));
-    m_ontouchstart = QualifiedName(
-        AtomicString::createAtomicString(starfish, "ontouchstart"));
     m_touchmove =
         QualifiedName(AtomicString::createAtomicString(starfish, "touchmove"));
-    m_ontouchmove = QualifiedName(
-        AtomicString::createAtomicString(starfish, "ontouchmove"));
     m_touchend =
         QualifiedName(AtomicString::createAtomicString(starfish, "touchend"));
-    m_ontouchend =
-        QualifiedName(AtomicString::createAtomicString(starfish, "ontouchend"));
     m_touchcancel = QualifiedName(
         AtomicString::createAtomicString(starfish, "touchcancel"));
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
+    m_ontouchstart = QualifiedName(
+        AtomicString::createAtomicString(starfish, "ontouchstart"));
+    m_ontouchmove = QualifiedName(
+        AtomicString::createAtomicString(starfish, "ontouchmove"));
+    m_ontouchend =
+        QualifiedName(AtomicString::createAtomicString(starfish, "ontouchend"));
     m_ontouchcancel = QualifiedName(
         AtomicString::createAtomicString(starfish, "ontouchcancel"));
+#endif
     m_pointerdown = QualifiedName(
         AtomicString::createAtomicString(starfish, "pointerdown"));
     m_onpointerdown = QualifiedName(

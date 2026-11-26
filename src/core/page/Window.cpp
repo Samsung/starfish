@@ -1162,10 +1162,12 @@ DEFINE_EVENT_LISTENER(Window, scroll);
 DEFINE_EVENT_LISTENER(Window, wheel);
 DEFINE_EVENT_LISTENER(Window, ttsstart);
 DEFINE_EVENT_LISTENER(Window, ttsend);
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
 DEFINE_EVENT_LISTENER(Window, touchstart);
 DEFINE_EVENT_LISTENER(Window, touchend);
 DEFINE_EVENT_LISTENER(Window, touchmove);
 DEFINE_EVENT_LISTENER(Window, touchcancel);
+#endif
 DEFINE_EVENT_LISTENER(Window, pointerdown);
 DEFINE_EVENT_LISTENER(Window, pointerup);
 DEFINE_EVENT_LISTENER(Window, pointermove);

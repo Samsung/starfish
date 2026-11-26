@@ -87,6 +87,7 @@ http://web-platform.test:8000/dom/nodes/Node-textContent.html
 http://web-platform.test:8000/dom/nodes/Node-baseURI.html
 http://web-platform.test:8000/dom/nodes/ChildNode-replaceWith.html
 http://web-platform.test:8000/dom/nodes/Document-createComment.html
+http://web-platform.test:8000/dom/nodes/Document-createEvent-touchevent.window.html
 http://web-platform.test:8000/dom/nodes/Document-adoptNode.html
 http://web-platform.test:8000/dom/nodes/Node-parentElement.html
 http://web-platform.test:8000/dom/nodes/Element-previousElementSibling.html

@@ -381,10 +381,12 @@ public:
     DECLARE_EVENT_LISTENER(toggle);
     DECLARE_EVENT_LISTENER(submit);
     DECLARE_EVENT_LISTENER(securitypolicyviolation);
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
     DECLARE_EVENT_LISTENER(touchstart);
     DECLARE_EVENT_LISTENER(touchend);
     DECLARE_EVENT_LISTENER(touchmove);
     DECLARE_EVENT_LISTENER(touchcancel);
+#endif
     DECLARE_EVENT_LISTENER(pointerdown);
     DECLARE_EVENT_LISTENER(pointerup);
     DECLARE_EVENT_LISTENER(pointermove);

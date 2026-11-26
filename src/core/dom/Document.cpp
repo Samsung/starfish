@@ -2378,9 +2378,14 @@ Event* Document::createEvent(String* type)
             }
             break;
         case 't':
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
+            // https://dom.spec.whatwg.org/#dom-document-createevent
             if (type->equals("touchevent")) {
                 e = new TouchEvent(this);
-            } else if (type->equals("trackevent")) {
+                break;
+            }
+#endif
+            if (type->equals("trackevent")) {
                 STARFISH_UNSUPPORTED("TrackEvent is unsupported(%s)",
                                      __PRETTY_FUNCTION__);
                 e = new Event(executionContext());
@@ -3166,10 +3171,12 @@ DEFINE_EVENT_LISTENER(Document, mouseout);
 DEFINE_EVENT_LISTENER(Document, mouseup);
 DEFINE_EVENT_LISTENER(Document, mouseenter);
 DEFINE_EVENT_LISTENER(Document, mouseleave);
+#ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
 DEFINE_EVENT_LISTENER(Document, touchstart);
 DEFINE_EVENT_LISTENER(Document, touchend);
 DEFINE_EVENT_LISTENER(Document, touchmove);
 DEFINE_EVENT_LISTENER(Document, touchcancel);
+#endif
 DEFINE_EVENT_LISTENER(Document, pointerdown);
 DEFINE_EVENT_LISTENER(Document, pointerup);
 DEFINE_EVENT_LISTENER(Document, pointermove);

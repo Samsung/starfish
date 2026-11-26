@@ -53,6 +53,7 @@ The compile-time flags that gate large chunks of this spec. "Default" is for the
 | WebSocket | `STARFISH_ENABLE_WEBSOCKET` | on (every `CMAKE_SYSTEM_PROCESSOR`) | `WebSocket` undefined. |
 | Web Speech (TTS) | `STARFISH_ENABLE_TTS` | on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port | `SpeechSynthesis*` undefined. |
 | [WAI-ARIA](#accessible-rich-internet-applications-wai-aria) touch exploration | `STARFISH_ENABLE_A11Y_TOUCH_EXPLORATION` (from `ENABLE_A11Y_TOUCH=1`) | on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port; on `CMAKE_SYSTEM_NAME=Tizen` it needs `-DENABLE_A11Y_TOUCH=1` and is force-disabled on TV profiles | Tap-to-speak / double-tap-activate / swipe navigation absent; ARIA attributes still reflect. |
+| Legacy touch event APIs (`ontouch*`, `Document.createEvent("TouchEvent")`) | `ENABLE_LEGACY_TOUCH_EVENT_APIS=1` (→ `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS`) | **off** | `ontouchstart`, `ontouchend`, `ontouchmove`, and `ontouchcancel` are not exposed on `Window`, `Document`, or `HTMLElement`, and `document.createEvent("TouchEvent")` throws `NotSupportedError` (Touch Events "expose legacy touch event APIs" = false). `TouchEvent` via `addEventListener`, `PointerEvent`, and `navigator.maxTouchPoints` remain active. |
 | CSS transitions & animations | `STARFISH_ENABLE_ANIMATION` | on (every `CMAKE_SYSTEM_PROCESSOR`) | `@keyframes`, `transition`, and the Web Animations entry points do not run. |
 | CSS legacy `-webkit-*` aliases | `STARFISH_ENABLE_CSS_WEBKIT_FLEX_PREFIX`, `…_BOX_PREFIX`, `…_LINE_PREFIX`, `…_TRANSFORM_PREFIX`, `…_TRANSITION_PREFIX` | on (every `CMAKE_SYSTEM_PROCESSOR`, all five) | Aliases not parsed; use unprefixed forms. |
 | [Obsolete](#obsolete) / [Obsolete CSS](#obsolete-css) | `STARFISH_ENABLE_OBSOLETE_SPEC` | on (every `CMAKE_SYSTEM_PROCESSOR`) | `Document.width`/`height`, `Window.event` and the obsolete CSS properties are absent. |
@@ -1498,10 +1499,10 @@ supported.
 | | attribute | onpointermove | Fired when a pointer changes coordinates. |
 | | attribute | onpointerup | Fired when a pointer is no longer active. |
 | | attribute | onscroll | Fired when the document view or an element has scrolled. |
-| | attribute | ontouchstart | Fired when a touch point is placed on the touch surface. |
-| | attribute | ontouchend | Fired when a touch point is removed from the touch surface. |
-| | attribute | ontouchmove | Fired when a touch point is moved along the touch surface. |
-| | attribute | ontouchcancel | Fired when a touch point has been disrupted. |
+| | attribute | ontouchstart | Fired when a touch point is placed on the touch surface. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
+| | attribute | ontouchend | Fired when a touch point is removed from the touch surface. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
+| | attribute | ontouchmove | Fired when a touch point is moved along the touch surface. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
+| | attribute | ontouchcancel | Fired when a touch point has been disrupted. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
 | | attribute | onsubmit | Fired at a `<form>` when it is submitted. |
 | | attribute | onpause | Fired when the element has been paused. |
 | | attribute | onplay | Fired when the element is no longer paused. Fired after the play() method has returned, or when the autoplay attribute has caused playback to begin. |
