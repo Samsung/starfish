@@ -1903,7 +1903,7 @@ Verified against `src/core/style/CSSStyleLookupTrie.cpp`, `src/core/style/Style.
 
 Verified against `src/core/style/CSSStyleLookupTrie.cpp::lookupUnitType`, `src/core/style/CSSParser.h::parseNonNamedColor`, and runtime probes (`getComputedStyle` + style-rule round-trip).
 
-**Length / size units.** Supported: `px`, `em`, `rem`, `ex`, `ch`, `pt`, `pc`, `cm`, `mm`, `in`, `vw`, `vh`, `dvh`, `vmin`, `vmax`, `%`, `fr` (grid tracks only). Each `dvh` is 1% of the document's viewport height. Starfish has no retractable browser UI, so it resolves to the same length as `vh`. The other small, large, and dynamic viewport units, container units, and `q`/`Q` are unsupported.
+**Length / size units.** Supported: `px`, `em`, `rem`, `ex`, `ch`, `pt`, `pc`, `cm`, `mm`, `q`, `in`, `vw`, `vh`, `dvh`, `vmin`, `vmax`, `%`, `fr` (grid tracks only). Each `q` is one quarter of a millimeter, and both `q` and `Q` are accepted. Each `dvh` is 1% of the document's viewport height. Starfish has no retractable browser UI, so it resolves to the same length as `vh`. The other small, large, and dynamic viewport units and container units are unsupported.
 
 **Angles.** Parsing accepts `deg`, `rad`, `turn`, `grad` (`CSSStyleLookupTrie` returns the right `UnitType`). However, `getComputedStyle(el).transform` always returns `"none"` regardless of the rotate angle — i.e. the layout side does not synthesize the matrix at computed-style read time. The underlying rule is preserved (visible via `cssRules[i].cssText`), and rendering uses it; only the JS-visible computed value is missing.
 

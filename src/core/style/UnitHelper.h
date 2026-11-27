@@ -25,6 +25,7 @@ namespace UnitHelper {
     // https://www.w3.org/TR/CSS2/syndata.html#value-def-length
     const float UNIT_PX_PER_CM = 96 / 2.54;
     const float UNIT_PX_PER_MM = UNIT_PX_PER_CM / 10;
+    const float UNIT_PX_PER_Q = UNIT_PX_PER_MM / 4;
     const float UNIT_PX_PER_IN = 96;
     const float UNIT_PX_PER_PC = UNIT_PX_PER_IN / 6;
     const float UNIT_PX_PER_PT = UNIT_PX_PER_IN / 72;

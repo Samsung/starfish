@@ -114,7 +114,10 @@ public:
     {
         size_t len = str->length();
 
-        if (len == 2) {
+        if (len == 1) {
+            char32_t unit = str->operator[](0);
+            return unit == 'q' || unit == 'Q';
+        } else if (len == 2) {
             char32_t c0 = str->operator[](0);
             char32_t c1 = str->operator[](1);
 
@@ -1949,6 +1952,7 @@ public:
         switch (m_unitType) {
         case UnitType::Centimeters:
         case UnitType::Millimeters:
+        case UnitType::QuarterMillimeters:
         case UnitType::Inches:
         case UnitType::Picas:
         case UnitType::Pixels:

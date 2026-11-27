@@ -58,6 +58,11 @@ String* CalcValue::toString()
     if (m_type.isNumber()) {
         return String::fromFloat(m_data.m_numberData);
     } else if (m_type.isLength()) {
+        if (m_data.m_lengthData.kind() == CSSLength::Q) {
+            float pixels =
+                m_data.m_lengthData.value() * UnitHelper::UNIT_PX_PER_Q;
+            return CSSLength(CSSLength::PX, pixels).toString();
+        }
         return m_data.m_lengthData.toString();
     } else if (m_type.isAngle()) {
         // CSS Values 4 simplifies dimensions to their canonical units.
@@ -320,6 +325,9 @@ namespace {
                 break;
             case CSSLength::MM:
                 pixels = length.value() * 96 / 25.4f;
+                break;
+            case CSSLength::Q:
+                pixels = length.value() * UnitHelper::UNIT_PX_PER_Q;
                 break;
             case CSSLength::PT:
                 pixels = length.value() * 96 / 72.f;
@@ -712,18 +720,20 @@ namespace {
             return 8;
         case CSSLength::PX:
             return 9;
-        case CSSLength::REM:
+        case CSSLength::Q:
             return 10;
-        case CSSLength::VH:
+        case CSSLength::REM:
             return 11;
-        case CSSLength::VMAX:
+        case CSSLength::VH:
             return 12;
-        case CSSLength::VMIN:
+        case CSSLength::VMAX:
             return 13;
-        case CSSLength::VW:
+        case CSSLength::VMIN:
             return 14;
-        default:
+        case CSSLength::VW:
             return 15;
+        default:
+            return 16;
         }
     }
 
@@ -843,7 +853,32 @@ CalcTerm* mergeTermGroup(GCVector<CalcTerm*>& group)
 CalcTerm* canonicalizeTerm(CalcTerm* term)
 {
     if (!isSingleValueTerm(term)) {
-        return term;
+        bool hasQuarterMillimeters = false;
+        for (const CalcValue& factor : term->values()) {
+            if (factor.type().isNumber()) {
+                continue;
+            }
+            if (hasQuarterMillimeters || !factor.type().isLength() ||
+                factor.lengthValue().kind() != CSSLength::Q) {
+                return term;
+            }
+            hasQuarterMillimeters = true;
+        }
+        if (!hasQuarterMillimeters) {
+            return term;
+        }
+
+        // CSS Values 4 simplifies products of known numeric values.
+        auto toPixels = [](const CalcValue& value) {
+            return value.lengthValue().value() * UnitHelper::UNIT_PX_PER_Q;
+        };
+        float pixels = term->evaluate(toPixels);
+        if (!std::isfinite(pixels)) {
+            return term;
+        }
+        auto canonical = new CalcTerm();
+        canonical->appendValue(CalcValue(CSSLength(CSSLength::PX, pixels)));
+        return canonical;
     }
     CalcValue& value = *term->values().begin();
     if (!value.type().isLength()) {
@@ -860,6 +895,9 @@ CalcTerm* canonicalizeTerm(CalcTerm* term)
         break;
     case CSSLength::MM:
         pixels = length.value() * 96 / 25.4f;
+        break;
+    case CSSLength::Q:
+        pixels = length.value() * UnitHelper::UNIT_PX_PER_Q;
         break;
     case CSSLength::PT:
         pixels = length.value() * 96 / 72.f;

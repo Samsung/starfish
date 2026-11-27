@@ -82,6 +82,7 @@ enum UnitType ENSURE_ENUM_UNSIGNED {
     Pixels,
     Centimeters,
     Millimeters,
+    QuarterMillimeters,
     Inches,
     Points,
     Picas,

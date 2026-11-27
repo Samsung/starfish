@@ -37,7 +37,7 @@ static SVGLength* copyLength(SVGElement* element, QualifiedName attribute,
                              SVGLength* length)
 {
     length->value(false);
-    return new SVGLength(element, attribute, length->unitType(),
+    return new SVGLength(element, attribute, length->specifiedUnitType(),
                          length->valueInSpecifiedUnits(false));
 }
 

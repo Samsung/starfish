@@ -205,6 +205,9 @@ double conversionToCanonicalUnitsScaleFactor(UnitType unitType)
     case UnitType::Millimeters:
         factor = UnitHelper::UNIT_PX_PER_MM;
         break;
+    case UnitType::QuarterMillimeters:
+        factor = UnitHelper::UNIT_PX_PER_Q;
+        break;
     case UnitType::Inches:
         factor = UnitHelper::UNIT_PX_PER_IN;
         break;

@@ -34,6 +34,9 @@ static CSSLength::Kind computeLengthUnit(T str)
         switch (c0) {
         case '%':
             return CSSLength::PERCENT;
+        case 'q':
+        case 'Q':
+            return CSSLength::Q;
         default:
             break;
         }
@@ -152,6 +155,8 @@ Length CSSLength::toLength() const
         return Length(Length::Fixed, UnitHelper::convertFromCmToPx(m_value));
     } else if (m_kind == MM) {
         return Length(Length::Fixed, UnitHelper::convertFromMmToPx(m_value));
+    } else if (m_kind == Q) {
+        return Length(Length::Fixed, m_value * UnitHelper::UNIT_PX_PER_Q);
     } else if (m_kind == INCH) {
         return Length(Length::Fixed, UnitHelper::convertFromInToPx(m_value));
     } else if (m_kind == PC) {
@@ -193,6 +198,9 @@ String* CSSLength::toString() const
         return String::fromUTF8(stdStr.data(), stdStr.size());
     } else if (m_kind == MM) {
         stdStr.append("mm");
+        return String::fromUTF8(stdStr.data(), stdStr.size());
+    } else if (m_kind == Q) {
+        stdStr.append("q");
         return String::fromUTF8(stdStr.data(), stdStr.size());
     } else if (m_kind == INCH) {
         stdStr.append("in");

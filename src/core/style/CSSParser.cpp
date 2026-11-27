@@ -171,6 +171,8 @@ const char* unitTypeToString(UnitType type)
         return "dpcm";
     case UnitType::Millimeters:
         return "mm";
+    case UnitType::QuarterMillimeters:
+        return "q";
     case UnitType::Inches:
         return "in";
     case UnitType::Points:

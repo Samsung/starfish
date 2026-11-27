@@ -54,6 +54,7 @@ public:
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     unsigned short unitType();
+    unsigned short specifiedUnitType();
     void setUnitType(unsigned short unitType);
     float value(bool layoutIfNeeded = true);
     void setValue(float v);
@@ -78,6 +79,7 @@ public:
 
 protected:
     void throwIfReadOnly();
+    void validateConversionUnitType(unsigned short unitType);
     void updateByAttribute();
     float value(unsigned short unitType, float rawValue);
 

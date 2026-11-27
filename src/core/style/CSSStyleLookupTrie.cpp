@@ -2757,6 +2757,9 @@ UnitType CSSStyleLookupTrie::lookupUnitType(const char* data, unsigned length)
     switch (length) {
     case 1:
         switch (data[0]) {
+        case 'q':
+        case 'Q':
+            return UnitType::QuarterMillimeters;
         case 's':
             if (memcmp(data, "s", 1) == 0) {
                 return UnitType::Seconds;

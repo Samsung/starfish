@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Quarter-millimeter lengths in CSS and SVG</title>
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#calc-simplification">
+<link rel="help" href="https://svgwg.org/svg2-draft/types.html#InterfaceSVGLength">
+<div id="target"></div>
+<svg id="svg" width="101.6q" height="1"></svg>
+<script>
+if (typeof testEnd !== 'function') {
+  let passed = 0;
+  let failed = 0;
+  const nativeAssert = console.assert.bind(console);
+  console.assert = (condition, message) => {
+    if (condition) {
+      ++passed;
+    } else {
+      ++failed;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = () => {
+    const verdict = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[quarter-millimeter-length] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+const target = document.getElementById('target');
+for (const expression of ['calc(4 * 25.4Q)', 'calc(203.2q / 2)']) {
+  target.style.width = expression;
+  console.assert(target.style.width === 'calc(96px)',
+                 expression + ' serialized as ' + target.style.width);
+  const computed = getComputedStyle(target).width;
+  console.assert(computed === '96px', expression + ' computed as ' + computed);
+}
+
+const svg = document.getElementById('svg');
+const reflected = svg.width.baseVal;
+console.assert(reflected.value === 96, 'Reflected width: ' + reflected.value);
+console.assert(reflected.valueAsString === '101.6q',
+               'Reflected serialization: ' + reflected.valueAsString);
+console.assert(reflected.unitType === SVGLength.SVG_LENGTHTYPE_UNKNOWN,
+               'Reflected unitType: ' + reflected.unitType);
+
+const length = svg.createSVGLength();
+try {
+  length.valueAsString = '101.6q';
+  console.assert(length.value === 96, 'Detached width: ' + length.value);
+  length.convertToSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_MM);
+  console.assert(Math.abs(length.valueInSpecifiedUnits - 25.4) < 0.001,
+                 'Converted millimeters: ' + length.valueInSpecifiedUnits);
+} catch (error) {
+  console.assert(false, 'Assigning or converting the SVG length threw ' + error);
+}
+testEnd();
+</script>

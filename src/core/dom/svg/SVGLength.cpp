@@ -34,6 +34,10 @@
 
 namespace Starfish {
 
+// SVG 2 exposes scalar CSS units absent from its legacy table as UNKNOWN.
+static constexpr unsigned short quarterMillimeterUnit =
+    SVGLength::SVG_LENGTHTYPE_PC + 1;
+
 SVGLength::SVGLength(SVGElement* sourceElement, QualifiedName targetAttribute,
                      Optional<SVGLength*> sourceObject)
     : ScriptWrappable(this)
@@ -87,15 +91,23 @@ ScriptBindingInstance* SVGLength::scriptBindingInstance()
 
 unsigned short SVGLength::unitType()
 {
+    auto type = specifiedUnitType();
+    return type == quarterMillimeterUnit
+               ? static_cast<unsigned short>(SVG_LENGTHTYPE_UNKNOWN)
+               : type;
+}
+
+unsigned short SVGLength::specifiedUnitType()
+{
     if (m_sourceObject) {
         auto s = m_sourceElement->animatedLengthAttribute(
             m_targetAttribute.localNameAtomic());
         if (s) {
             SVGLength len(m_sourceElement, m_targetAttribute);
             len.setValueAsString(s.value().toString(), true, false);
-            return len.unitType();
+            return len.specifiedUnitType();
         }
-        return m_sourceObject->unitType();
+        return m_sourceObject->specifiedUnitType();
     }
     return m_unitType;
 }
@@ -122,7 +134,8 @@ float SVGLength::value(bool layoutIfNeeded)
         if (s) {
             SVGLength len(m_sourceElement, m_targetAttribute);
             len.setValueAsString(s.value().toString(), true, false);
-            return value(len.unitType(), len.valueInSpecifiedUnits(false));
+            return value(len.specifiedUnitType(),
+                         len.valueInSpecifiedUnits(false));
         }
         return m_sourceObject->value(layoutIfNeeded);
     }
@@ -140,7 +153,10 @@ void SVGLength::setValue(float v)
     throwIfReadOnly();
 
     // unimplemented PERCENTAGE, EMS, EXS
-    if (m_unitType == SVG_LENGTHTYPE_NUMBER) {
+    if (m_unitType == quarterMillimeterUnit) {
+        setUnitType(SVG_LENGTHTYPE_NUMBER);
+        setValueInSpecifiedUnits(v);
+    } else if (m_unitType == SVG_LENGTHTYPE_NUMBER) {
         setValueInSpecifiedUnits(v);
     } else if (m_unitType == SVG_LENGTHTYPE_PX) {
         setValueInSpecifiedUnits(v);
@@ -200,6 +216,8 @@ float SVGLength::value(unsigned short unitType, float rawValue)
             return UnitHelper::convertFromCmToPx(rawValue);
         } else if (unitType == SVG_LENGTHTYPE_MM) {
             return UnitHelper::convertFromMmToPx(rawValue);
+        } else if (unitType == quarterMillimeterUnit) {
+            return rawValue * UnitHelper::UNIT_PX_PER_Q;
         } else if (unitType == SVG_LENGTHTYPE_IN) {
             return UnitHelper::convertFromInToPx(rawValue);
         } else if (unitType == SVG_LENGTHTYPE_PT) {
@@ -254,7 +272,7 @@ void SVGLength::setValueInSpecifiedUnits(float v,
 String* SVGLength::valueAsString(bool layoutIfNeeded)
 {
     String* str = String::fromFloat(valueInSpecifiedUnits(layoutIfNeeded));
-    auto unitType = this->unitType();
+    auto unitType = specifiedUnitType();
 
     // unimplemented EMS, EXS
     if (unitType == SVG_LENGTHTYPE_NUMBER) {
@@ -264,6 +282,8 @@ String* SVGLength::valueAsString(bool layoutIfNeeded)
         str = str->concat("cm");
     } else if (unitType == SVG_LENGTHTYPE_MM) {
         str = str->concat("mm");
+    } else if (unitType == quarterMillimeterUnit) {
+        str = str->concat("q");
     } else if (unitType == SVG_LENGTHTYPE_IN) {
         str = str->concat("in");
     } else if (unitType == SVG_LENGTHTYPE_PT) {
@@ -309,6 +329,8 @@ void SVGLength::setValueAsString(String* valueAsString,
                     setUnitType(SVG_LENGTHTYPE_CM);
                 } else if (pair.cssLengthValue().kind() == CSSLength::MM) {
                     setUnitType(SVG_LENGTHTYPE_MM);
+                } else if (pair.cssLengthValue().kind() == CSSLength::Q) {
+                    setUnitType(quarterMillimeterUnit);
                 } else if (pair.cssLengthValue().kind() == CSSLength::INCH) {
                     setUnitType(SVG_LENGTHTYPE_IN);
                 } else if (pair.cssLengthValue().kind() == CSSLength::PC) {
@@ -365,20 +387,32 @@ void SVGLength::newValueSpecifiedUnits(unsigned short unitType,
                                "The provided float value is non-finite");
     }
 
-    convertToSpecifiedUnits(unitType);
+    validateConversionUnitType(unitType);
+    setUnitType(unitType);
     setValueInSpecifiedUnits(valueInSpecifiedUnits, false);
 }
 
-void SVGLength::convertToSpecifiedUnits(unsigned short unitType)
+void SVGLength::validateConversionUnitType(unsigned short unitType)
 {
-    throwIfReadOnly();
-
     if (unitType < SVG_LENGTHTYPE_NUMBER || unitType > SVG_LENGTHTYPE_PC) {
         throw new DOMException(m_sourceElement->executionContext(),
                                DOMException::Code::NOT_SUPPORTED_ERR,
                                "NotSupportedError");
     }
+}
 
+void SVGLength::convertToSpecifiedUnits(unsigned short unitType)
+{
+    throwIfReadOnly();
+    validateConversionUnitType(unitType);
+    updateByAttribute();
+    if (m_unitType == quarterMillimeterUnit &&
+        (unitType == SVG_LENGTHTYPE_NUMBER || unitType >= SVG_LENGTHTYPE_PX)) {
+        float pixels = value(m_unitType, m_valueInSpecifiedUnits);
+        setUnitType(unitType);
+        setValue(pixels);
+        return;
+    }
     setUnitType(unitType);
 }
 

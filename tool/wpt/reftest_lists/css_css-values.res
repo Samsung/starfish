@@ -138,8 +138,8 @@ http://web-platform.test:8000/css/css-values/inline-cache-base-uri.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/min-max-percentage-length-interpolation.html
 http://web-platform.test:8000/css/css-values/negative-calc-to-non-negative-integer.html
 http://web-platform.test:8000/css/css-values/percentage-rem-low.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-002.html
+http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-001.html
+http://web-platform.test:8000/css/css-values/q-unit-case-insensitivity-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/rem-root-font-size-restyle-1.html
 http://web-platform.test:8000/css/css-values/resolution-with-percentage-without-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/rlh-unit-001.html

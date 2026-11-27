@@ -1,6 +1,6 @@
 http://web-platform.test:8000/css/css-values/calc-angle-values.html
 http://web-platform.test:8000/css/css-values/calc-time-values.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
+http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/acos-asin-atan-atan2-serialize.html
@@ -134,9 +134,9 @@ http://web-platform.test:8000/css/css-values/line-break-ch-unit.html
 http://web-platform.test:8000/css/css-values/minmax-angle-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-angle-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-integer-computed.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/minmax-length-computed.html
+http://web-platform.test:8000/css/css-values/minmax-length-computed.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/minmax-length-invalid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html
+http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-length-serialize.html

@@ -71,6 +71,9 @@ bool computeLengthImpl(double value, UnitType type, uint32_t defaultFontSize,
     case UnitType::Millimeters:
         result = value * UnitHelper::UNIT_PX_PER_MM;
         return true;
+    case UnitType::QuarterMillimeters:
+        result = value * UnitHelper::UNIT_PX_PER_Q;
+        return true;
     case UnitType::Inches:
         result = value * UnitHelper::UNIT_PX_PER_IN;
         return true;
