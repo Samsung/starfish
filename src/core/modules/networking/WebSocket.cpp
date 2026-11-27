@@ -52,14 +52,17 @@
 #include "Starfish.h"
 #include "core/dom/Event.h"
 #include "core/page/WebBase.h"
+#include "PlatformIntegrationData.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "binding/ScriptBindingInstance.h"
 #include "binding/ScriptWrappable.h"
 #include "core/dom/DOMException.h"
+#include "core/fetch/FetchUtils.h"
 #include "core/modules/networking/WebSocket.h"
 #include "core/fileapi/Blob.h"
 #include "core/modules/networking/SocketLWS.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/csp/ContentSecurityPolicy.h"
 #include "platform/loader/ResourceURL.h"
 #include "core/dom/CloseEvent.h"
 
@@ -211,6 +214,23 @@ void WebSocket::init(String* url, const GCVector<String*>& protocols)
         builder.appendString(protocols[i]);
     }
     m_requestedProtocols = builder.finalize();
+
+    // The spec fails the connection asynchronously when mixed content or CSP
+    // blocks it; a SecurityError is thrown instead, as no socket exists yet
+    // (see above).
+    // https://w3c.github.io/webappsec-mixed-content/#should-block-fetch
+    if (executionContext()->webBase()->getWebSecurityMode() !=
+            LWE::WebSecurityMode::Disable &&
+        FetchUtils::prohibitsMixedSecurityContexts(executionContext()) &&
+        !FetchUtils::isPotentiallyTrustworthyURL(m_url)) {
+        throw new DOMException(executionContext(), DOMException::SECURITY_ERR,
+                               "ws: is blocked as mixed content");
+    }
+    if (!executionContext()->contentSecurityPolicy()->allowSource(
+            CSPDirectives::ConnectSrc, m_url)) {
+        throw new DOMException(executionContext(), DOMException::SECURITY_ERR,
+                               "Refused to connect by connect-src");
+    }
     m_socketLWS = new SocketLWS(this);
     executionContext()->addActiveWebSockets(this);
 }

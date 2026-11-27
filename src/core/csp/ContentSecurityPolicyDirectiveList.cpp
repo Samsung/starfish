@@ -222,6 +222,22 @@ bool ContentSecurityPolicyDirectiveList::isMatchingStar(
     return directive->allowStar();
 }
 
+// 'self' also matches the secure and WebSocket forms of its own scheme;
+// https://w3c.github.io/webappsec-csp/#match-url-to-source-expression
+static bool isSelfSchemeMatch(String* selfScheme, String* scheme)
+{
+    if (selfScheme->equalsIgnoreCase(scheme)) {
+        return true;
+    }
+    if (selfScheme->equalsIgnoreCase("http:")) {
+        return scheme->equalsIgnoreCase("https:") ||
+               scheme->equalsIgnoreCase("ws:") ||
+               scheme->equalsIgnoreCase("wss:");
+    }
+    return selfScheme->equalsIgnoreCase("https:") &&
+           scheme->equalsIgnoreCase("wss:");
+}
+
 bool ContentSecurityPolicyDirectiveList::isMatchingSelf(
     ContentSecurityPolicySourceListDirective* directive, ResourceURL* resUrl)
 {
@@ -229,8 +245,8 @@ bool ContentSecurityPolicyDirectiveList::isMatchingSelf(
     if (directive->allowSelf()) {
         if (m_contextURL->origin()->equalsIgnoreCase(resUrl->origin())) {
             return true;
-        } else if (m_contextURL->protocol()->equalsIgnoreCase(
-                       resUrl->protocol()) &&
+        } else if (isSelfSchemeMatch(m_contextURL->protocol(),
+                                     resUrl->protocol()) &&
                    m_contextURL->host()->equalsIgnoreCase(resUrl->host())) {
             return ContentSecurityPolicySourceListDirective::matchePort(
                 m_contextURL->port(), m_contextURL->protocol(), resUrl);

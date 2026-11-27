@@ -139,7 +139,7 @@ public:
 
     String* cssText() override;
     String* href() const;
-    CSSStyleSheet* styleSheet();
+    Optional<CSSStyleSheet*> styleSheet();
     MediaList* media();
 
 private:

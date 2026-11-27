@@ -32,6 +32,8 @@ protected:
 public:
     static WebOrigin* createDocumentOrigin(ResourceURL* url);
     String* serialize() const;
+    // The origin text of blob: URLs this origin creates.
+    String* blobURLOrigin() const;
     Optional<String*> domain() const;
     Optional<ResourceURL*> url() const
     {
@@ -46,8 +48,10 @@ public:
     bool isSameOriginDomain(const WebOrigin* otherWebOrigin) const;
 
     bool isFileOrigin() const;
+    // A file: document, or a blob: URL minted by one; these share one
+    // origin. Unlike isFileOrigin() it grants no local file access.
+    bool isLocal() const;
     bool canAccessLocalFiles() const;
-    bool canRewritten(const WebOrigin* targetWebOrigin) const;
 
 protected:
     Optional<ResourceURL*> m_originalURL;

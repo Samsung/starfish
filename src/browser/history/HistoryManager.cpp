@@ -27,7 +27,6 @@
 #include "core/page/BrowsingContext.h"
 #include "core/serialize/Serializer.h"
 #include "core/modules/message_loop/MessageLoop.h"
-#include "core/dom/WebOrigin.h"
 #include "core/dom/DOMException.h"
 
 namespace Starfish {
@@ -235,16 +234,44 @@ void HistoryManager::replaceState(Document* document, ScriptValue state,
                              OperationType::kReplace);
 }
 
+// Compares URL components, not origins: an opaque-origin document (data:,
+// about:blank) may still rewrite its own URL's fragment.
+// https://html.spec.whatwg.org/multipage/nav-history-apis.html#can-have-its-url-rewritten
+static bool canHaveItsURLRewritten(ResourceURL* documentURL,
+                                   ResourceURL* targetURL)
+{
+    if (!documentURL->protocol()->equals(targetURL->protocol()) ||
+        !documentURL->username()->equals(targetURL->username()) ||
+        !documentURL->password()->equals(targetURL->password()) ||
+        !documentURL->host()->equals(targetURL->host()) ||
+        !documentURL->port()->equals(targetURL->port())) {
+        return false;
+    }
+    if (targetURL->isHTTPFamilyURL()) {
+        return true;
+    }
+    if (!documentURL->pathname()->equals(targetURL->pathname())) {
+        return false;
+    }
+    return targetURL->isFileURL() ||
+           documentURL->search()->equals(targetURL->search());
+}
+
 // https://html.spec.whatwg.org/multipage/nav-history-apis.html#shared-history-push/replace-state-steps
 void HistoryManager::pushReplaceStateInternal(Document* document,
                                               ScriptValue state, String* title,
                                               Optional<String*> url,
                                               OperationType type)
 {
+    // An empty string means "no URL change", like null (whatwg/html#9343).
+    if (url && url.value()->isEmpty()) {
+        url = nullptr;
+    }
     ResourceURL* newURL = resolveURL(document, url);
 
-    if (!document->webOrigin()->canRewritten(
-            WebOrigin::createDocumentOrigin(newURL))) {
+    // Without a URL the document keeps its own, so nothing is checked.
+    if (url && (!newURL->isValid() ||
+                !canHaveItsURLRewritten(document->documentURI(), newURL))) {
         throw new DOMException(document->executionContext(),
                                DOMException::Code::SECURITY_ERR, "Invalid URL");
         return;
@@ -262,9 +289,9 @@ void HistoryManager::pushReplaceStateInternal(Document* document,
             currentEntry()->init(serializedState, title, newURL);
         }
     }
+    // Set exactly the URL that passed the can-have-its-URL-rewritten check.
     if (url) {
-        document->setDocumentURI(
-            new ResourceURL(url.value(), document->baseURI()));
+        document->setDocumentURI(newURL);
     }
 }
 
@@ -274,12 +301,13 @@ ResourceURL* HistoryManager::resolveURL(Document* document,
     ResourceURL* resolvedURL = nullptr;
     if (url.hasValue()) {
         String* maybeRelativURL = url.value();
+        // Relative URLs are parsed against the document's base URL.
         if (maybeRelativURL->startsWith("#")) {
             // Change only hash.
-            resolvedURL = document->documentURI()->setHash(maybeRelativURL);
+            resolvedURL = document->baseURL()->setHash(maybeRelativURL);
         } else if (maybeRelativURL->startsWith("?")) {
             // Change only search params.
-            resolvedURL = document->documentURI()->setSearch(maybeRelativURL);
+            resolvedURL = document->baseURL()->setSearch(maybeRelativURL);
         } else {
             resolvedURL = new ResourceURL(maybeRelativURL,
                                           document->baseURL()->baseURI());

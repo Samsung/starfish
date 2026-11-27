@@ -126,6 +126,12 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
     // FIXME : Apply the https://fetch.spec.whatwg.org/#dom-request
     STARFISH_ASSERT(input != nullptr);
 
+    // The Request constructor sets the unsafe-request flag, so a non-simple
+    // cross-origin request is preflighted, and gives its headers the
+    // "request" guard; https://fetch.spec.whatwg.org/#dom-request
+    m_data->m_unsafeRequestFlag = true;
+    m_headers->setGuard(Guard::Request);
+
     String* fallbackMode = String::emptyString;
 
     // check input is string or Request

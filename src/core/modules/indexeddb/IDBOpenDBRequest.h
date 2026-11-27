@@ -32,6 +32,7 @@ namespace Starfish {
 class IDBConnection;
 
 struct OpenDBRequestData : public IDBTaskQueueItemData {
+    std::string origin;
     std::string name;
     Optional<unsigned long long> version;
     bool upgradeNeeded{ false };

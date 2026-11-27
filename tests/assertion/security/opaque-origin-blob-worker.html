@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Opaque origins are same origin only with themselves</title>
+<body>
+<script>
+// Load this page as file:. Local app documents and the blob: URLs they mint
+// share one origin; a data: document's opaque origin is a different one.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+var source = "postMessage('ok');";
+function blobURL() {
+  return URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+}
+
+var ownWorker = new Promise(function (resolve) {
+  var worker = new Worker(blobURL());
+  worker.onmessage = function (e) { resolve(e.data === 'ok'); };
+  worker.onerror = function () { resolve(false); };
+});
+
+var liveFetch = fetch(blobURL()).then(function (r) { return r.text(); })
+  .then(function (text) { return text === source; }, function () { return false; });
+
+var revokedURL = blobURL();
+URL.revokeObjectURL(revokedURL);
+var revokedFetch = fetch(revokedURL).then(function () { return false; },
+                                          function () { return true; });
+
+var frameWorker = new Promise(function (resolve) {
+  addEventListener('message', function (e) {
+    if (String(e.data).indexOf('frame:') === 0) resolve(e.data);
+  });
+});
+var frame = document.createElement('iframe');
+frame.src = 'data:text/html,' + encodeURIComponent(
+  '<script>onmessage = function (e) { var r = "frame:created";' +
+  ' try { new Worker(e.data); } catch (x) { r = "frame:" + x.name; }' +
+  ' parent.postMessage(r, "*"); };<' + '/script>');
+frame.onload = function () { frame.contentWindow.postMessage(blobURL(), '*'); };
+document.body.appendChild(frame);
+
+Promise.all([ownWorker, liveFetch, revokedFetch, frameWorker]).then(function (r) {
+  finish(r[0] && r[1] && r[2] && r[3] === 'frame:SecurityError',
+         'own blob worker runs, revoke works, data: frame cannot use the ' +
+         'local blob URL: ' + JSON.stringify(r));
+});
+</script>

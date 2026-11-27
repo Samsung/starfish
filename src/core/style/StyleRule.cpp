@@ -272,14 +272,20 @@ public:
             m_ownerRule->m_generatedSheet->clearOwnerRule();
         }
 
-        String* text = m_resource->asTextResource()->text();
+        TextResource* resource = m_resource->asTextResource();
         Document* doc = m_ownerRule->document();
         if (!doc) {
             return;
         }
 
+        // A cross-origin response is not origin-clean, nor is anything
+        // imported by a sheet that is not;
+        // https://drafts.csswg.org/cssom/#concept-css-style-sheet-origin-clean-flag
+        CSSStyleSheet* parent = m_ownerRule->parentStyleSheet();
         CSSStyleSheet* sheet =
-            new CSSStyleSheet(m_ownerRule->parentStyleSheet()->origin(), text);
+            new CSSStyleSheet(parent->origin(), resource->text());
+        sheet->setOriginClean(parent->originClean() &&
+                              !resource->responseIsCrossOrigin());
         if (sheet) {
             m_ownerRule->m_generatedSheet = sheet;
             m_ownerRule->m_generatedSheet->parseSheetIfneeds();

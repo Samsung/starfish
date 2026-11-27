@@ -1580,17 +1580,16 @@ void ResourceSelectionContext::failedWithElements(Element* candidate)
 
 // A blob: URL resolves only for the origin that created it (File API "obtain
 // a blob object", the same-partition check), so another origin's Blob URL is
-// a network error unless the embedder turned web security off. Opaque
-// origins all serialize to "null" and count as one origin, as everywhere in
-// the engine (WebOrigin::isSameOrigin(), URL.revokeObjectURL()), so file:
-// pages keep their own Blob media.
+// a network error unless the embedder turned web security off. The URL
+// carries its creator's WebOrigin::blobURLOrigin(), so file: pages keep their
+// own Blob media while other opaque origins (all "null") are not told apart.
 // https://w3c.github.io/FileAPI/#blob-url-obtain-object
 // https://fetch.spec.whatwg.org/#scheme-fetch
 static bool isOtherOriginBlobURL(ResourceURL* url, ExecutionContext* context)
 {
     BlobURLStore store;
     return WebBase::stringToBlobURLString(url->urlString(), store) &&
-           !store.m_origin->equals(context->webOrigin()->serialize()) &&
+           !store.m_origin->equals(context->webOrigin()->blobURLOrigin()) &&
            context->webBase()->getWebSecurityMode() !=
                LWE::WebSecurityMode::Disable;
 }

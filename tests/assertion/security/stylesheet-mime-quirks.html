@@ -1,0 +1,50 @@
+<meta charset="utf-8">
+<title>Style sheet Content-Type checks in a quirks mode document</title>
+<body>
+<script>
+(function () {
+  // No doctype: this document is in quirks mode. ?cross= names another
+  // origin; /web-origin/typed.css?type= serves CSS with that Content-Type.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var typed = '/web-origin/typed.css?type=';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function load(href) {
+    return new Promise(function (resolve) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = function () { resolve('load ' + !!link.sheet); };
+      link.onerror = function () { resolve('error ' + !!link.sheet); };
+      document.head.appendChild(link);
+    });
+  }
+
+  // https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet
+  // The quirk takes a non-CSS type as text/css only from the document's own
+  // origin, which a data: URL never is.
+  Promise.all([
+    load(typed + 'text/plain'),
+    load(cross + typed + 'text/plain'),
+    load('data:text/plain,p{color:red}')
+  ]).then(function (r) {
+    var results = { sameQuirk: r[0], crossQuirk: r[1], dataQuirk: r[2],
+                    mode: document.compatMode };
+    finish(results.mode === 'BackCompat' && results.sameQuirk === 'load true' &&
+           results.crossQuirk === 'error false' &&
+           results.dataQuirk === 'error false',
+           'Content-Type checks: ' + JSON.stringify(results));
+  });
+}());
+</script>

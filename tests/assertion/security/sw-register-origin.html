@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Service worker registration must stay on the client's origin</title>
+<script>
+(function () {
+  // ?cross= names another origin that serves the same tests/ tree.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var script = '/fixtures/security/worker-echo.js';
+  function finish(passed, message) {
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  // Builds without service workers (SERVICE_WORKER=0) have nothing to check.
+  if (!('serviceWorker' in navigator)) {
+    finish(true, 'no service worker support');
+    return;
+  }
+  function rejected(promise) {
+    return promise.then(function () { return 'registered'; },
+                        function (e) { return e.name; });
+  }
+  // https://w3c.github.io/ServiceWorker/#register-algorithm steps 3-4
+  Promise.all([
+    rejected(navigator.serviceWorker.register(cross + script)),
+    rejected(navigator.serviceWorker.register(script, { scope: cross + '/' }))
+  ]).then(function (r) {
+    finish(r[0] === 'SecurityError' && r[1] === 'SecurityError',
+           'cross-origin script and scope are rejected: ' + JSON.stringify(r));
+  });
+}());
+</script>

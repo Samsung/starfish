@@ -36,8 +36,8 @@ typedef size_t (*Callback)(void* ptr, size_t size, size_t nmemb, void* data);
 
 // Process-wide override of TLS certificate verification, toggled at runtime by
 // CDP Security.setIgnoreCertificateErrors. When set, every new HTTPTransaction
-// and every new wss: WebSocket skips verification regardless of the build/env
-// defaults. Read where those connections are created (the IO thread, and
+// and every new wss: WebSocket skips verification regardless of the build
+// default. Read where those connections are created (the IO thread, and
 // the thread that runs the WebSocket's script), written on the main thread
 // (CDP); implemented with an atomic. Free functions so callers (e.g. the CDP
 // dispatcher) need not pull in the full HTTPTransaction class header chain.
@@ -46,7 +46,7 @@ bool globalIgnoreSSLVerify();
 
 // Whether a new TLS connection skips certificate verification: always in
 // STARFISH_ENABLE_TEST and STARFISH_IGNORE_SSL_VERIFYPEER builds, otherwise
-// when IGNORE_SSL_VERIFY is set or the CDP override above is on. Shared by
+// only while the CDP override above is on. Shared by
 // HTTPTransaction and SocketLWS so that https: and wss: follow one rule.
 bool shouldIgnoreSSLVerify();
 
@@ -152,6 +152,11 @@ public:
         return m_useHttp2;
     }
 
+    void setHTTPSRedirectsOnly(bool b)
+    {
+        m_httpsRedirectsOnly = b;
+    }
+
     bool inPreflightRequest()
     {
         return m_inPreflightRequest;
@@ -178,6 +183,7 @@ private:
     long m_redirectCount;
     // The request headers of the transfer start() runs.
     struct curl_slist* m_headerList;
+    void reduceRefererForRedirect(const std::string& location);
 
     CurlMultiRequestData* m_curlMultiRequestData;
 
@@ -203,6 +209,7 @@ private:
     bool m_inPreflightRequest;
     bool m_isPreflightReqeustDone;
     bool m_useHttp2;
+    bool m_httpsRedirectsOnly{ false };
 
 #ifdef STARFISH_ENABLE_TEST
     void printCurlRequestDump();

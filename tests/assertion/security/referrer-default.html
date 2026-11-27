@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The default referrer policy sends a stripped URL</title>
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/echo-referer answers with the
+  // Referer it received and allows any origin to read it, and
+  // /web-origin/redirect?to= redirects.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var echo = '/web-origin/echo-referer';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function referer(url) {
+    return fetch(url).then(function (r) { return r.text(); },
+                           function () { return 'rejected'; });
+  }
+
+  // A fragment never reaches the server in a referrer.
+  history.replaceState(null, '', location.href.split('#')[0] + '#secret');
+  var page = location.href.split('#')[0];
+  var origin = location.origin + '/';
+  // https://w3c.github.io/webappsec-referrer-policy/#default-referrer-policy
+  // is strict-origin-when-cross-origin; the URL is stripped first
+  // (https://w3c.github.io/webappsec-referrer-policy/#strip-url).
+  // A redirect to another origin applies the policy again for the new URL
+  // (https://w3c.github.io/webappsec-referrer-policy/#set-requests-referrer-policy-on-redirect).
+  var redirect = '/web-origin/redirect?to=' + encodeURIComponent(cross + echo);
+  Promise.all([referer(echo), referer(cross + echo), referer(redirect)])
+    .then(function (r) {
+      var results = { same: r[0], cross: r[1], redirect: r[2] };
+      finish(results.same === page && results.cross === origin &&
+             results.redirect === origin,
+             'same-origin gets the URL without fragment, cross-origin and a ' +
+             'cross-origin redirect the origin (expected ' + page + ', ' +
+             origin + '): ' + JSON.stringify(results));
+    });
+}());
+</script>

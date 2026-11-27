@@ -130,27 +130,43 @@ static NetworkSharedResourceManager* g_networkSharedResourceMangerInstance =
     nullptr;
 static Mutex* g_mutexes[curl_lock_data::CURL_LOCK_DATA_LAST + 1];
 
-static bool domainMatch(String* cookieDomain, String* host)
+static bool isIPAddressHost(String* host)
 {
-    size_t index = host->find(cookieDomain);
-    bool flag =
-        (index != SIZE_MAX && index + cookieDomain->length() == host->length());
-
-    if (flag && !index) {
+    if (host->startsWith("[")) {
         return true;
     }
+    // A serialized IPv4 host ends in a numeric label.
+    size_t dot = host->lastIndexOf('.');
+    size_t start = dot == SIZE_MAX ? 0 : dot + 1;
+    if (start >= host->length()) {
+        return false;
+    }
+    for (size_t i = start; i < host->length(); ++i) {
+        if (host->charAt(i) < '0' || host->charAt(i) > '9') {
+            return false;
+        }
+    }
+    return true;
+}
 
-    if (flag && index > 0 && host->charAt(index) == '.') {
+// https://www.rfc-editor.org/rfc/rfc6265#section-5.1.3
+// |domain| is lowercase without a leading dot; |includeSubdomains| is false
+// for host-only cookies, which match their exact host only.
+static bool domainMatch(String* domain, String* host, bool includeSubdomains)
+{
+    if (host->equals(domain)) {
         return true;
     }
-
-    if (cookieDomain->charAt(0) == '.' && cookieDomain->find(host) == 1) {
-        return true;
-    }
-    return false;
+    size_t hostLength = host->length();
+    size_t domainLength = domain->length();
+    return includeSubdomains && hostLength > domainLength &&
+           host->endsWith(domain) &&
+           host->charAt(hostLength - domainLength - 1) == '.' &&
+           !isIPAddressHost(host);
 }
 
 static void appendMatchingCookie(String* cookie, String* domain, String* path,
+                                 bool isSecureRequest,
                                  StringBuilder& cookiesBuilder)
 {
     // Netscape cookie file format
@@ -166,7 +182,16 @@ static void appendMatchingCookie(String* cookie, String* domain, String* path,
     if (tokens[0].startsWith("#HttpOnly_")) {
         return;
     }
-    if (!domainMatch(&tokens[0], domain)) {
+    String* cookieDomain = &tokens[0];
+    if (cookieDomain->startsWith(".")) {
+        cookieDomain = cookieDomain->substring(1, cookieDomain->length() - 1);
+    }
+    if (!domainMatch(cookieDomain->toASCIILower(), domain,
+                     tokens[1].equals("TRUE"))) {
+        return;
+    }
+    // RFC 6265 5.4 step 1: secure-only cookies need a secure request.
+    if (tokens[3].equals("TRUE") && !isSecureRequest) {
         return;
     }
     GCVector<StringView> pathTokens;
@@ -249,6 +274,7 @@ static String* transformetoNetscapeCookieFormat(
         path = path->substring(0, idx);
     }
     const char* secure = "FALSE";
+    Optional<String*> domainAttribute;
 
     for (size_t i = 1; i < tokens.size(); ++i) {
         if (tokens[i].contains("=")) {
@@ -275,8 +301,14 @@ static String* transformetoNetscapeCookieFormat(
                     hasExpiry = true;
                 }
             } else if (key->equals("domain")) {
+                // RFC 6265 5.2.3: ignore an empty value, drop a leading dot.
                 String* value = (new StringView(pair[1]))->trim();
-                domain = value;
+                if (value->startsWith(".")) {
+                    value = value->substring(1, value->length() - 1);
+                }
+                if (!value->isEmpty()) {
+                    domainAttribute = value->toASCIILower();
+                }
             } else if (key->equals("path")) {
                 String* value = (new StringView(pair[1]))->trim();
                 path = value;
@@ -296,7 +328,25 @@ static String* transformetoNetscapeCookieFormat(
     if (hasExpiry && expires <= 0) {
         expires = 1;
     }
-    const char* allowSubDomain = domain->startsWith(".") ? "TRUE" : "FALSE";
+    // draft-ietf-httpbis-rfc6265bis 5.7: an insecure origin cannot set a
+    // secure-only cookie.
+    if (!strcmp(secure, "TRUE") &&
+        url->protocolKind() != ResourceURL::HTTPS_PROTOCOL) {
+        return String::emptyString;
+    }
+    const char* allowSubDomain = "FALSE";
+    if (domainAttribute) {
+        // RFC 6265 5.3 step 6: a Domain the host does not domain-match
+        // (another site, or a parent of an IP host) voids the cookie.
+        if (!domainMatch(domainAttribute.value(), domain, true)) {
+            return String::emptyString;
+        }
+        StringBuilder domainBuilder;
+        domainBuilder.appendString(".");
+        domainBuilder.appendString(domainAttribute.value());
+        domain = domainBuilder.finalize();
+        allowSubDomain = "TRUE";
+    }
     String* expiresStr = String::fromInt64(expires);
     StringBuilder builder;
 
@@ -743,7 +793,10 @@ String* NetworkSharedResourceManager::cookies(ResourceURL* url)
         for (struct curl_slist* p = cookieList; p; p = p->next) {
             STARFISH_ASSERT(p->data != nullptr);
             String* cookie = String::fromUTF8(p->data, strlen(p->data));
-            appendMatchingCookie(cookie, domain, path, cookiesBuilder);
+            appendMatchingCookie(cookie, domain, path,
+                                 url->protocolKind() ==
+                                     ResourceURL::HTTPS_PROTOCOL,
+                                 cookiesBuilder);
         }
         cookies = cookiesBuilder.finalize();
         curl_slist_free_all(cookieList);

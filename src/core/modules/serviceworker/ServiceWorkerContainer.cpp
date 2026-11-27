@@ -216,6 +216,21 @@ void ServiceWorkerContainer::startRegister(
         return;
     }
 
+    // https://w3c.github.io/ServiceWorker/#register-algorithm
+    // 2-3. Reject with a SecurityError when the script or scope URL is not
+    // same origin with the registering client.
+    if (!client->webOrigin()->isSameOrigin(
+            WebOrigin::createDocumentOrigin(scriptURL)) ||
+        !client->webOrigin()->isSameOrigin(
+            WebOrigin::createDocumentOrigin(scopeURL.value()))) {
+        auto exception = new DOMException(
+            executionContext(), DOMException::Code::SECURITY_ERR,
+            "The origin of the script URL or scope URL provided to "
+            "serviceWorker.register() does not match the current origin");
+        promise->reject(exception->scriptValue());
+        return;
+    }
+
     // 10. Let job be the result of running Create Job with register, scopeURL,
     // scriptURL, promise, and client.
     auto job = createJob(ServiceWorkerJobType::Register, scopeURLWithNoFragment,

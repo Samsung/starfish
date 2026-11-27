@@ -32,7 +32,6 @@ class HeadersData : public gc {
 public:
     static bool isValidHTTPToken(const String* name);
     static bool isValidHTTPHeaderValue(const String* value);
-    static bool isForbiddenHeaderName(const String* name);
 
     HeadersData();
 

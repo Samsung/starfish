@@ -159,7 +159,7 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
                     reqData->m_url = url;
                     reqData->m_referrer =
                         new ReferrerURL(m_document->documentURI());
-                    reqData->m_destination = RequestDestination::Script;
+                    reqData->m_destination = RequestDestination::Style;
                     reqData->m_syncLevel = RequestSyncLevel::NeverSync;
                     m_preloadedCSS.back()->request(reqData, true);
                 }

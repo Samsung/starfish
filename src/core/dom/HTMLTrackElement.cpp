@@ -240,6 +240,26 @@ void HTMLTrackElement::load(String* srcURL)
     reqData->m_destination = RequestDestination::Track;
     reqData->m_syncLevel = RequestSyncLevel::NeverSync;
 
+    // A potential-CORS request from the parent media element's crossorigin
+    // state, with the same-origin fallback flag: no attribute means mode
+    // "same-origin", so cross-origin cues are never exposed.
+    // https://html.spec.whatwg.org/multipage/media.html#sourcing-out-of-band-text-tracks
+    Element* mediaElement = parentElement();
+    Optional<String*> crossOrigin;
+    if (mediaElement && mediaElement->isHTMLMediaElement()) {
+        crossOrigin = mediaElement->getAttribute(
+            starfish()->staticStrings()->m_crossorigin);
+    }
+    if (crossOrigin.hasValue()) {
+        reqData->m_mode = RequestMode::CORS;
+        reqData->m_credentials =
+            crossOrigin.getValue()->equalsIgnoreCase("use-credentials")
+                ? RequestCredentials::Include
+                : RequestCredentials::SameOrigin;
+    } else {
+        reqData->m_mode = RequestMode::SameOrigin;
+    }
+
     m_VTTFileResource->request(reqData, true);
     m_hasPendingRequest = false;
 }

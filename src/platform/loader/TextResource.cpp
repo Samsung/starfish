@@ -22,7 +22,10 @@
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
 #include "platform/loader/TextResource.h"
+#include "core/extra/MimeType.h"
+#include "core/page/WebBase.h"
 #include "core/page/Window.h"
+#include "PlatformIntegrationData.h"
 
 namespace Starfish {
 
@@ -46,5 +49,36 @@ void TextResource::didDataReceived(const char* buffer, size_t length)
     }
 
     Resource::didDataReceived(buffer, length);
+}
+
+void TextResource::didLoadFinished()
+{
+    if (m_resourceRequest) {
+        ExecutionContext* context = m_resourceRequest->executionContext();
+        // shortcut: style requests are not CORS-checked yet, so a crossorigin
+        // sheet from another origin is never CORS-same-origin here; this
+        // follows once the network job checks CORS for them.
+        m_responseIsCrossOrigin = !m_resourceRequest->isCORSSameOrigin() &&
+                                  context->webBase()->getWebSecurityMode() !=
+                                      LWE::WebSecurityMode::Disable;
+
+        // https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet
+        // Only a text/css response is a style sheet, except a same-origin
+        // one in a quirks mode document; a data: URL is opaque, so never
+        // same-origin. A missing or unparsable Content-Type (file:) is
+        // accepted, as other engines do. This covers <link> and @import.
+        MimeType mimeType =
+            MimeType::parseFromString(m_resourceRequest->responseMimeType());
+        if (m_resourceRequest->requestDestination() ==
+                RequestDestination::Style &&
+            mimeType.isValid() &&
+            !mimeType.stringWithoutParameter()->equalsIgnoreCase("text/css") &&
+            !(context->document()->inQuirksMode() && !m_responseIsCrossOrigin &&
+              !m_resourceRequest->url()->isDataURL())) {
+            Resource::didLoadFailed();
+            return;
+        }
+    }
+    Resource::didLoadFinished();
 }
 } // namespace Starfish

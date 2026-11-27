@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Worker scripts must be same origin with their creator</title>
+<script>
+(function () {
+  // ?cross= names another origin that serves the same tests/ tree.
+  var cross = new URLSearchParams(location.search).get('cross');
+  // Root-relative on purpose: relative URLs resolve wrongly against a base
+  // whose query contains '/' (the ?cross= value).
+  var echo = '/fixtures/security/worker-echo.js';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function runs(url) {
+    return new Promise(function (resolve) {
+      var worker = new Worker(url);
+      worker.onmessage = function (event) { resolve(event.data === 'ok'); };
+      worker.onerror = function () { resolve(false); };
+    });
+  }
+
+  // HTML fetches a worker script in "same-origin" mode; an engine either
+  // throws SecurityError or fails the load with an error event.
+  function crossBlocked() {
+    return new Promise(function (resolve) {
+      var worker;
+      try {
+        worker = new Worker(cross + echo);
+      } catch (e) {
+        resolve(e.name === 'SecurityError');
+        return;
+      }
+      worker.onmessage = function () { resolve(false); };
+      worker.onerror = function () { resolve(true); };
+    });
+  }
+
+  var blob = URL.createObjectURL(
+    new Blob(["postMessage('ok');"], { type: 'text/javascript' }));
+  Promise.all([
+    runs(echo),
+    runs('data:text/javascript,postMessage("ok")'),
+    runs(blob),
+    crossBlocked()
+  ]).then(function (r) {
+    finish(r[0] && r[1] && r[2] && r[3],
+           'same-origin/data:/blob: workers run, cross-origin is blocked: ' +
+           JSON.stringify(r));
+  });
+}());
+</script>

@@ -23,6 +23,8 @@
 namespace Starfish {
 
 class HTTPHeaderMap;
+class ExecutionContext;
+class ResourceURL;
 
 class FetchUtils {
 public:
@@ -42,6 +44,15 @@ public:
         const std::string& name, const GCVector<String*>* exposedNames);
     static bool isForbiddenResponseHeaderName(const std::string& name);
     static bool isForbiddenHeaderName(String* name);
+    // https://w3c.github.io/webappsec-mixed-content/#categorize-settings-object
+    // shortcut: only the context's own https origin counts; contexts that
+    // inherit a secure ancestor (data:, srcdoc) and http://localhost
+    // documents are not restricted. Follow the settings object's secure
+    // context state once it is tracked.
+    static bool prohibitsMixedSecurityContexts(ExecutionContext* context);
+    // https://w3c.github.io/webappsec-secure-contexts/#is-url-trustworthy
+    // for http(s) and ws(s) URLs.
+    static bool isPotentiallyTrustworthyURL(ResourceURL* url);
 };
 } // namespace Starfish
 

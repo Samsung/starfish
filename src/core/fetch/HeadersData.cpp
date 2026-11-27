@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "core/fetch/HeadersData.h"
 #include "core/extra/MimeType.h"
+#include "core/fetch/FetchUtils.h"
 #include "core/modules/threading/Thread.h"
 
 #define SET_TYPE_ERROR()               \
@@ -81,43 +82,6 @@ bool HeadersData::isValidHTTPHeaderValue(const String* value)
     return true;
 }
 
-static bool equalsIgnoreCaseWrapper(const String* name, const char* str)
-{
-    STARFISH_ASSERT(name != nullptr);
-    STARFISH_ASSERT(str != nullptr);
-    return name->equalsIgnoreCase(str, strlen(str));
-}
-
-bool HeadersData::isForbiddenHeaderName(const String* name)
-{
-    // https://fetch.spec.whatwg.org/#forbidden-header-name
-    if (equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kAcceptCharset) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kAcceptEncoding) ||
-        equalsIgnoreCaseWrapper(name,
-                                HTTPHeaderMap::kAccessControlRequestHeaders) ||
-        equalsIgnoreCaseWrapper(name,
-                                HTTPHeaderMap::kAccessControlRequestMethod) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kConnection) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kContentLanguage) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kCookie) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kCookie2) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kDate) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kDNT) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kExpect) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kHost) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kKeepAlive) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kOrigin) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kReferer) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTE) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTrailer) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTransferEncoding) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kUpgrade) ||
-        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kVia)) {
-        return true;
-    }
-    return false;
-}
-
 HeadersData::HeadersData()
     : m_guard(Guard::None)
 {
@@ -137,7 +101,7 @@ void HeadersData::append(String* name, String* value, bool* typeErrorOccurred)
         return;
     }
 
-    if (m_guard == Guard::Request && isForbiddenHeaderName(name)) {
+    if (m_guard == Guard::Request && FetchUtils::isForbiddenHeaderName(name)) {
         return;
     }
     // TODDO : Guard::RequestNoCors, Guard::Response
@@ -160,7 +124,7 @@ void HeadersData::deleteHeader(String* name, bool* typeErrorOccurred)
         return;
     }
 
-    if (m_guard == Guard::Request && isForbiddenHeaderName(name)) {
+    if (m_guard == Guard::Request && FetchUtils::isForbiddenHeaderName(name)) {
         return;
     }
     // TODDO : Guard::RequestNoCors, Guard::Response
@@ -224,7 +188,7 @@ void HeadersData::set(String* name, String* value, bool* typeErrorOccurred)
         return;
     }
 
-    if (m_guard == Guard::Request && isForbiddenHeaderName(name)) {
+    if (m_guard == Guard::Request && FetchUtils::isForbiddenHeaderName(name)) {
         return;
     }
     // TODDO : Guard::RequestNoCors, Guard::Response

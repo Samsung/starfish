@@ -370,7 +370,7 @@ MediaList* CSSImportRule::media()
     return m_mediaWrapper;
 }
 
-CSSStyleSheet* CSSImportRule::styleSheet()
+Optional<CSSStyleSheet*> CSSImportRule::styleSheet()
 {
     if (!m_importRule->styleSheet()) {
         return nullptr;

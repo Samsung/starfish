@@ -95,6 +95,7 @@ CSSStyleSheet::CSSStyleSheet(ExecutionContext* executionContext,
     , m_mediaQuerySet(nullptr)
     , m_mediaWrapper(nullptr)
     , m_disabled(options.disabled())
+    , m_originClean(true)
 {
     // Parse media option if provided
     const MediaListOrDOMString& media = options.media();
@@ -132,6 +133,7 @@ CSSStyleSheet::CSSStyleSheet(Node* origin, String* str)
     , m_mediaQuerySet(nullptr)
     , m_mediaWrapper(nullptr)
     , m_disabled(false)
+    , m_originClean(true)
 {
 }
 
@@ -577,10 +579,19 @@ MediaList* CSSStyleSheet::media()
     return m_mediaWrapper;
 }
 
+// https://drafts.csswg.org/cssom/#dom-cssstylesheet-cssrules
+static void throwIfNotOriginClean(ExecutionContext* executionContext,
+                                  bool originClean)
+{
+    if (!originClean) {
+        throw new DOMException(executionContext, DOMException::SECURITY_ERR,
+                               "Cannot access rules of a cross-origin sheet");
+    }
+}
+
 CSSRuleList* CSSStyleSheet::cssRules()
 {
-    // TODO: If we add an origin policy, we need to be able to verify that the
-    // rules are accessible.
+    throwIfNotOriginClean(m_executionContext, m_originClean);
     if (!m_ruleList) {
         m_ruleList = new StyleSheetCSSRuleList(this);
     }
@@ -622,6 +633,7 @@ bool CSSStyleSheet::wrapperInsertRule(StyleRuleBase* rule, unsigned index)
 
 unsigned CSSStyleSheet::insertRule(String* ruleString, unsigned index)
 {
+    throwIfNotOriginClean(m_executionContext, m_originClean);
     if (index > length()) {
         StringBuilder msg;
         msg.appendString("The index provided (");
@@ -696,6 +708,7 @@ bool CSSStyleSheet::wrapperDeleteRule(unsigned index)
 
 void CSSStyleSheet::deleteRule(unsigned index)
 {
+    throwIfNotOriginClean(m_executionContext, m_originClean);
     if (index >= length()) {
         StringBuilder msg;
         msg.appendString("The index provided (");

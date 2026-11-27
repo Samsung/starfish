@@ -71,7 +71,6 @@ public:
         bool referenceTestState = false;
         bool hideWindow = false;
         bool networkLogVerbose = false;
-        bool starfishIgnoreSSLVerify = false;
         int flag = 0;
         std::string screenShot;
         std::string screenShotWidth;

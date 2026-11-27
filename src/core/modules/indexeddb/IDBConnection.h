@@ -38,7 +38,7 @@ struct OpenDBRequestData;
 // that belongs to a requester's heap.
 class IDBConnectionData {
 public:
-    // Version of every database opened so far, by name.
+    // Version of every database opened so far, by "<origin> <name>".
     // TODO: change to persistent storage; resolve the issues when multiple
     // processes modify the same storage key.
     std::unordered_map<std::string, unsigned long long> m_versions;

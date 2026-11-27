@@ -63,7 +63,7 @@ String* URL::createObjectURL(Blob* blob)
         }
     } else {
         store = webBase->addBlobInBlobURLStore(
-            blob, blob->executionContext()->webOrigin()->serialize());
+            blob, blob->executionContext()->webOrigin()->blobURLOrigin());
     }
     return WebBase::blobURLStoreToString(store, store.m_origin);
 }
@@ -75,7 +75,8 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
     // Only the URL's own origin may revoke it; frames of other origins share
     // this store. https://w3c.github.io/FileAPI/#dfn-revokeObjectURL
     if (WebBase::stringToBlobURLString(blobURLRef, store) &&
-        store.m_origin->equals(executionContext->webOrigin()->serialize())) {
+        store.m_origin->equals(
+            executionContext->webOrigin()->blobURLOrigin())) {
         WebBase* webBase = executionContext->webBase();
         if (webBase->isValidBlobURL(store)) {
             webBase->removeBlobFromBlobURLStore((Blob*)store.m_blob);
@@ -106,7 +107,7 @@ String* URL::createObjectURL(MediaSource* mediaSource)
         }
     } else {
         store = mediaSource->webView()->addMediaSourceInBlobURLStore(
-            mediaSource, mediaSource->document()->webOrigin()->serialize());
+            mediaSource, mediaSource->document()->webOrigin()->blobURLOrigin());
     }
     return WebBase::blobURLStoreToString(store, store.m_origin);
 }

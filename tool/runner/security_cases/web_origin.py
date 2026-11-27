@@ -1,0 +1,111 @@
+"""Same-origin policy cases; the cross origin is localhost on this server."""
+
+from urllib.parse import parse_qs, urlsplit
+
+from . import Case, Suite
+
+
+def cases(context):
+    # The server binds 127.0.0.1 only; "localhost" reaches the same socket
+    # but is a different origin.
+    cross = context.base_url.replace("127.0.0.1", "localhost", 1)
+
+    def text_plain_css(handler):
+        body = context.read("fixtures/security/web-origin.css").encode()
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/plain")
+        handler.send_header("Content-Length", str(len(body)))
+        handler.end_headers()
+        handler.wfile.write(body)
+
+    context.add_route("/web-origin/text-plain.css", text_plain_css)
+
+    def typed_css(handler):
+        ctype = parse_qs(urlsplit(handler.path).query)["type"][0]
+        reply(handler, context.read("fixtures/security/web-origin.css").encode(),
+              headers=(("Content-Type", ctype),))
+
+    context.add_route("/web-origin/typed.css", typed_css)
+
+    def reply(handler, body=b"", status=200, headers=()):
+        handler.send_response(status)
+        for name, value in headers:
+            handler.send_header(name, value)
+        handler.send_header("Content-Length", str(len(body)))
+        handler.end_headers()
+        handler.wfile.write(body)
+
+    # OPTIONS refuses a preflight (no CORS headers), DELETE records that it
+    # arrived, GET reports whether it did.
+    deleted = set()
+
+    def request_guard(handler):
+        key = parse_qs(urlsplit(handler.path).query).get("id", [""])[0]
+        if handler.command == "DELETE":
+            deleted.add(key)
+        if handler.command == "GET":
+            reply(handler, b"1" if key in deleted else b"0")
+        else:
+            reply(handler, status=204)
+
+    context.add_route("/web-origin/request-guard", request_guard,
+                      ("GET", "OPTIONS", "DELETE"))
+
+    def echo_referer(handler):
+        reply(handler, handler.headers.get("Referer", "").encode(),
+              headers=(("Access-Control-Allow-Origin", "*"),))
+
+    context.add_route("/web-origin/echo-referer", echo_referer)
+
+    def redirect(handler):
+        to = parse_qs(urlsplit(handler.path).query)["to"][0]
+        reply(handler, status=302, headers=(("Location", to),))
+
+    context.add_route("/web-origin/redirect", redirect)
+
+    # Serves a WebVTT file to any origin and records the id; ?read= reports
+    # whether that id was requested.
+    vtt_ids = set()
+
+    def vtt(handler):
+        query = parse_qs(urlsplit(handler.path).query)
+        if "read" in query:
+            reply(handler, b"1" if query["read"][0] in vtt_ids else b"0")
+            return
+        vtt_ids.add(query["id"][0])
+        reply(handler, b"WEBVTT\n\n00:00.000 --> 00:01.000\nx\n",
+              headers=(("Content-Type", "text/vtt"),
+                       ("Access-Control-Allow-Origin", "*")))
+
+    context.add_route("/web-origin/vtt", vtt)
+
+    def target(handler):
+        reply(handler, b"LEAK", headers=(("Access-Control-Allow-Origin", "*"),))
+
+    context.add_route("/web-origin/target", target)
+
+    yield Case("worker-same-origin", context.http(
+        "assertion/security/worker-origin.html?cross=" + cross))
+    yield Case("idb-origin-isolation", context.http(
+        "assertion/security/idb-origin.html?cross=" + cross))
+    yield Case("sw-register-cross-origin", context.http(
+        "assertion/security/sw-register-origin.html?cross=" + cross))
+    yield Case("history-base-url", context.http(
+        "assertion/security/history-base-url.html?cross=" + cross))
+    yield Case("cssom-origin-clean", context.http(
+        "assertion/security/cssom-origin-clean.html?cross=" + cross))
+    yield Case("request-guard", context.http(
+        "assertion/security/request-guard.html?cross=" + cross))
+    yield Case("referrer-default", context.http(
+        "assertion/security/referrer-default.html?cross=" + cross))
+    yield Case("same-origin-mode", context.http(
+        "assertion/security/same-origin-mode.html?cross=" + cross))
+    yield Case("cookie-domain", context.http(
+        "assertion/security/cookie-domain.html?cross=" + cross))
+    yield Case("stylesheet-mime-quirks", context.http(
+        "assertion/security/stylesheet-mime-quirks.html?cross=" + cross))
+    yield Case("csp-connect-src", context.http(
+        "assertion/security/csp-connect-src.html?cross=" + cross))
+
+
+SUITE = Suite("web-origin", "Same-origin policy across web origins", cases)

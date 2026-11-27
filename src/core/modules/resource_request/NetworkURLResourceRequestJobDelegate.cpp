@@ -118,6 +118,9 @@ NetworkURLWorkerData::~NetworkURLWorkerData()
 // (<img crossorigin>) follows its credentials mode and is checked, because
 // the result decides whether its pixels may be read back
 // (https://html.spec.whatwg.org/multipage/urls-and-fetching.html#cors-same-origin).
+// A text track is always fetched in "cors" or "same-origin" mode and
+// checked, because its cues are readable
+// (https://html.spec.whatwg.org/multipage/media.html#sourcing-out-of-band-text-tracks).
 // Other CORS-mode subresources keep the no-cors handling for now.
 static bool bypassesCors(ResourceRequest* request)
 {
@@ -125,6 +128,7 @@ static bool bypassesCors(ResourceRequest* request)
         return true;
     }
     return request->isSubresourceRequest() &&
+           request->requestDestination() != RequestDestination::Track &&
            !(request->requestMode() == RequestMode::CORS &&
              request->requestDestination() == RequestDestination::Image);
 }
@@ -474,9 +478,50 @@ NetworkURLResourceRequestJobDelegate::NetworkURLResourceRequestJobDelegate(
 {
 }
 
+// https://w3c.github.io/webappsec-mixed-content/#should-block-fetch
+// shortcut: images, audio and video are optionally-blockable and load over
+// http without being upgraded; upgrade them with Mixed Content Level 2.
+// shortcut: all navigations are exempt, nested ones included, as requests
+// do not say whether they target an iframe; block nested ones once they do.
+static bool isMixedContentBlockable(ResourceRequest* request)
+{
+    switch (request->requestDestination()) {
+    case RequestDestination::Document:
+    case RequestDestination::Image:
+    case RequestDestination::Audio:
+    case RequestDestination::Video:
+        return false;
+    default:
+        return request->requestMode() != RequestMode::Navigate &&
+               request->webBase()->getWebSecurityMode() !=
+                   LWE::WebSecurityMode::Disable &&
+               FetchUtils::prohibitsMixedSecurityContexts(
+                   request->executionContext());
+    }
+}
+
 void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 {
     STARFISH_ASSERT(m_orgProxy->url()->isHTTPFamilyURL());
+
+    // Blocked mixed content, and a "same-origin" request to another origin,
+    // are network errors before anything is sent.
+    // https://fetch.spec.whatwg.org/#main-fetch
+    bool blockMixedContent = isMixedContentBlockable(m_orgProxy);
+    if ((blockMixedContent &&
+         !FetchUtils::isPotentiallyTrustworthyURL(m_orgProxy->url())) ||
+        (m_orgProxy->requestMode() == RequestMode::SameOrigin &&
+         !m_orgProxy->isSameOriginRequest() &&
+         m_orgProxy->webBase()->getWebSecurityMode() !=
+             LWE::WebSecurityMode::Disable)) {
+        dispatchWorker(m_orgProxy, m_orgProxy->url()->urlString(),
+                       [](ResourceRequest* request, String*) {
+                           request->m_responseData->m_status = 0;
+                           request->handleError(ProgressState::InError,
+                                                RequestErrorType::ConnectError);
+                       });
+        return;
+    }
 
 #if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
     defined(STARFISH_WEBWORKER_NOT_HOST)
@@ -555,6 +600,10 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     fillHeadersWithClientHeaders(headers);
     fillHeadersWithGeneralHeaders(headers);
     nwd->httpTransaction->setUseHttp2(m_orgProxy->webBase()->useHttp2());
+    // curl follows redirects itself, so keep them off plain http too.
+    // shortcut: this also refuses a redirect to http://localhost; check each
+    // hop's URL once the engine follows redirects.
+    nwd->httpTransaction->setHTTPSRedirectsOnly(blockMixedContent);
     {
         std::string entityBody;
         if (m_orgProxy->hasBinaryRequestBody()) {
@@ -709,7 +758,8 @@ void NetworkURLResourceRequestJobDelegate::fillHeadersWithClientHeaders(
         if (rUrl->isReferrerURL()) {
             rString = rUrl->asReferrerURL()->referrerString(m_orgProxy->url());
         } else {
-            rString = rUrl->urlString();
+            rString = (new ReferrerURL(rUrl, ReferrerPolicy::Empty))
+                          ->referrerString(m_orgProxy->url());
         }
         if (!rString->isEmpty()) {
             headers.append(HTTPHeaderMap::kReferer,
@@ -1099,6 +1149,19 @@ static void taintIfEffectiveURLIsCrossOrigin(NetworkURLWorkerData* nwd)
     }
 }
 
+// Whether the Location of the redirect response being received leads off
+// the initial URL's origin (an unparsable one counts as leaving).
+// Caution : Use in curlWriteHeaderCallback only, on a redirect response
+static bool redirectLeavesInitialOrigin(HTTPTransaction* transaction,
+                                        const std::string& location)
+{
+    char* effectiveURL = transaction->effectiveURL();
+    std::string initialOrigin =
+        curlURLOrigin(transaction->httpRequest().url().data());
+    return !effectiveURL || initialOrigin.empty() ||
+           initialOrigin != curlURLOrigin(location.data(), effectiveURL);
+}
+
 // Fetch includes credentials in a "same-origin" request only while its
 // response tainting is "basic", so they are dropped for every hop after the
 // chain leaves the request's origin, even one that returns there.
@@ -1116,11 +1179,7 @@ static void excludeCredentialsIfRedirectLeavesOrigin(NetworkURLWorkerData* nwd)
     if (location.empty()) {
         return; // curl does not follow a redirect without Location.
     }
-    char* effectiveURL = transaction->effectiveURL();
-    std::string initialOrigin =
-        curlURLOrigin(transaction->httpRequest().url().data());
-    if (nwd->corsFlag || !effectiveURL || initialOrigin.empty() ||
-        initialOrigin != curlURLOrigin(location.data(), effectiveURL)) {
+    if (nwd->corsFlag || redirectLeavesInitialOrigin(transaction, location)) {
         transaction->excludeCredentialsFromRemainingRedirects();
     }
 }
@@ -1268,6 +1327,16 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
             }
         }
     } else if (isRedirect) {
+        // A redirect is fetched again through main fetch, so a "same-origin"
+        // request fails instead of following it to another origin.
+        // https://fetch.spec.whatwg.org/#http-redirect-fetch
+        if (request->requestMode() == RequestMode::SameOrigin &&
+            request->webBase()->getWebSecurityMode() !=
+                LWE::WebSecurityMode::Disable &&
+            redirectLeavesInitialOrigin(nwd->httpTransaction.get(),
+                                        location->second)) {
+            return 0;
+        }
         nwd->redirectCountAtHop = nwd->httpTransaction->redirectCount();
 #ifdef STARFISH_ENABLE_HTTPCACHE
         if (nwd->cachedEntry) {

@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<title>CSP connect-src governs fetch() and WebSocket</title>
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/target answers "LEAK" to any
+  // origin.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var target = '/web-origin/target';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  // Reported at the document, and the event bubbles to the window.
+  var seen = [];
+  function record(e) {
+    if (seen.indexOf(e) < 0) seen.push(e);
+  }
+  document.addEventListener('securitypolicyviolation', record);
+  addEventListener('securitypolicyviolation', record);
+  function get(url) {
+    return fetch(url).then(function (r) { return r.text(); },
+                           function (e) { return e.name; });
+  }
+  function socket(url) {
+    try {
+      new WebSocket(url).close();
+      return 'opened';
+    } catch (e) {
+      return e.name;
+    }
+  }
+
+  // A request connect-src blocks is a network error (fetch() rejects with
+  // a TypeError), and main fetch runs again for a redirect's target; 'self'
+  // also covers ws: on the same host and port.
+  // https://fetch.spec.whatwg.org/#main-fetch
+  // https://w3c.github.io/webappsec-csp/#match-url-to-source-expression
+  var results = {
+    socketSelf: socket(location.origin.replace('http', 'ws') + target),
+    socketCross: socket(cross.replace('http', 'ws') + target)
+  };
+  var redirect = '/web-origin/redirect?to=' + encodeURIComponent(cross + target);
+  Promise.all([get(target), get(cross + target), get(redirect)])
+    .then(function (r) {
+      results.same = r[0];
+      results.cross = r[1];
+      results.redirect = r[2];
+      // Violation events are queued; let them arrive.
+      return new Promise(function (resolve) { setTimeout(resolve, 100); });
+    }).then(function () {
+      results.violations = seen.map(function (e) {
+        return e.violatedDirective;
+      }).join();
+      finish(results.same === 'LEAK' && results.cross === 'TypeError' &&
+             results.redirect === 'TypeError' &&
+             results.socketSelf === 'opened' &&
+             results.socketCross === 'SecurityError' &&
+             results.violations === 'connect-src,connect-src,connect-src',
+             'connect-src blocks cross-origin fetch, its redirects and ' +
+             'WebSocket: ' + JSON.stringify(results));
+    });
+}());
+</script>

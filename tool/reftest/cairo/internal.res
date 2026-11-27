@@ -410,6 +410,7 @@ tests/assertion/css/cssom/rule-csstext-custom-properties.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html
 tests/assertion/css/cssom/computed-value-serialization.html
+tests/assertion/css/cssom/import-rule-failed-sheet.html
 tests/pixel/css/border/starting_unprocessed_mbp.html
 tests/pixel/css/position2/replaced-left-margin-auto-right-margin-fixed-width-fixed.html
 tests/pixel/css/table/table_auto_08.html
@@ -1117,6 +1118,9 @@ tests/pixel/css/compositing/mix-blend-mode-overlay-layer.html
 tests/pixel/dom/text-element-added.html
 tests/assertion/dom/same_origin_01.html
 tests/assertion/window/window-security.https.html
+tests/assertion/security/opaque-origin-blob-worker.html
+tests/assertion/security/opaque-origin-storage.html
+tests/assertion/security/history-opaque-document.html
 tests/assertion/event/pointerevent_constructor.html
 tests/assertion/forms/range-keyboard.html
 tests/assertion/forms/range-pointer.html
@@ -1132,6 +1136,7 @@ tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html
 tests/assertion/indexeddb/worker-concurrent.html
 tests/assertion/indexeddb/worker-terminate.html
+tests/assertion/indexeddb/idb-name-path.html
 tests/assertion/event/mouse_enter_leave_event_order.html
 tests/assertion/event/scroll-suppresses-click.html
 tests/assertion/event/no-scroll-fires-click.html

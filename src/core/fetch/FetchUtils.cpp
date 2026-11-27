@@ -23,6 +23,9 @@
 #include "core/modules/threading/Thread.h"
 #include "platform/network/http/HTTPHeaderMap.h"
 #include "core/extra/MimeType.h"
+#include "core/dom/ExecutionContext.h"
+#include "core/dom/WebOrigin.h"
+#include "platform/loader/ResourceURL.h"
 
 namespace Starfish {
 
@@ -221,33 +224,56 @@ static bool equalsIgnoreCaseWrapper(const String* name, const char* str)
 // https://fetch.spec.whatwg.org/#forbidden-header-name
 bool FetchUtils::isForbiddenHeaderName(String* name)
 {
-    auto lower = name->toLower();
-    if (lower->startsWith("proxy-") || lower->startsWith("sec-") ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kAcceptCharset) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kAcceptEncoding) ||
-        equalsIgnoreCaseWrapper(lower,
+    if (name->startsWith("proxy-", false) || name->startsWith("sec-", false) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kAcceptCharset) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kAcceptEncoding) ||
+        equalsIgnoreCaseWrapper(name,
                                 HTTPHeaderMap::kAccessControlRequestHeaders) ||
-        equalsIgnoreCaseWrapper(lower,
+        equalsIgnoreCaseWrapper(name,
                                 HTTPHeaderMap::kAccessControlRequestMethod) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kConnection) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kContentLength) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kCookie) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kCookie2) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kDate) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kDNT) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kExpect) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kHost) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kKeepAlive) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kOrigin) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kReferer) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kTE) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kTrailer) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kTransferEncoding) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kUpgrade) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kUserAgent) ||
-        equalsIgnoreCaseWrapper(lower, HTTPHeaderMap::kVia)) {
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kConnection) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kContentLength) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kCookie) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kCookie2) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kDate) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kDNT) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kExpect) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kHost) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kKeepAlive) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kOrigin) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kReferer) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kSetCookie) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTE) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTrailer) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kTransferEncoding) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kUpgrade) ||
+        // shortcut: Fetch no longer forbids User-Agent, but
+        // fillHeadersWithClientHeaders appends the engine's UA after the
+        // request's own; allow it once a request's UA replaces the engine's.
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kUserAgent) ||
+        equalsIgnoreCaseWrapper(name, HTTPHeaderMap::kVia)) {
         return true;
     }
     return false;
+}
+
+bool FetchUtils::prohibitsMixedSecurityContexts(ExecutionContext* context)
+{
+    WebOrigin* origin = context->webOrigin();
+    return !origin->isOpaque() && origin->url() &&
+           origin->url().value()->protocolKind() == ResourceURL::HTTPS_PROTOCOL;
+}
+
+bool FetchUtils::isPotentiallyTrustworthyURL(ResourceURL* url)
+{
+    if (url->protocolKind() == ResourceURL::HTTPS_PROTOCOL || url->isWSSURL()) {
+        return true;
+    }
+    // shortcut: of 127.0.0.0/8 only 127.0.0.1 is trusted; parse the IPv4
+    // range if other loopback addresses are needed.
+    String* host = url->hostname();
+    return host->equalsIgnoreCase("localhost") ||
+           host->endsWith(".localhost", false) || host->equals("127.0.0.1") ||
+           host->equals("[::1]");
 }
 } // namespace Starfish

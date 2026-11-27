@@ -25,6 +25,9 @@
 #include "platform/loader/ResourceURL.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/WebOrigin.h"
+#include "core/page/WebBase.h"
+#include "PlatformIntegrationData.h"
 
 #include "core/modules/worker/AbstractWorker.h"
 
@@ -47,11 +50,30 @@ AbstractWorker::AbstractWorker(ExecutionContext* executionContext,
 
 ResourceURL* AbstractWorker::resolveURL(String* scriptURL)
 {
-    String* baseURL = m_executionContext->baseURL()->urlString();
+    // baseURI(), as elsewhere: a data: document has no base to resolve
+    // against, and its full URL would make even absolute URLs invalid.
+    String* baseURL = m_executionContext->baseURL()->baseURI();
     ResourceURL* url = new ResourceURL(scriptURL, baseURL);
     if (!url->isValid()) {
         throw new DOMException(m_executionContext,
                                DOMException::Code::SYNTAX_ERR, "Invalid URL");
+    }
+
+    // The worker script must be same origin with its creator (data: URLs
+    // run with an opaque origin), otherwise the worker would run with the
+    // script's origin. HTML now reports this as a failed same-origin fetch
+    // (an error event); Starfish has no worker load-error event, so reject
+    // up front with the older spec's SecurityError, as Chromium does.
+    // https://html.spec.whatwg.org/multipage/workers.html#dom-worker
+    if (!url->isDataURL() &&
+        m_executionContext->webBase()->getWebSecurityMode() !=
+            LWE::WebSecurityMode::Disable &&
+        !m_executionContext->webOrigin()->isSameOrigin(
+            WebOrigin::createDocumentOrigin(url))) {
+        throw new DOMException(m_executionContext,
+                               DOMException::Code::SECURITY_ERR,
+                               "Script URL is not same origin with the "
+                               "worker's creator");
     }
 
     return url;

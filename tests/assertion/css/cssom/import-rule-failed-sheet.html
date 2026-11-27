@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSSImportRule.styleSheet is null when the import did not load</title>
+<style>@import url("does-not-exist.css");</style>
+<script>
+// https://drafts.csswg.org/cssom/#dom-cssimportrule-stylesheet
+onload = function () {
+  var rule = document.styleSheets[0].cssRules[0];
+  var sheet = rule.styleSheet;
+  console.assert(rule instanceof CSSImportRule, 'rule is a CSSImportRule');
+  console.assert(sheet === null || sheet instanceof CSSStyleSheet,
+                 'styleSheet is null or a CSSStyleSheet: ' + sheet);
+  if (typeof testEnd === 'function') testEnd();
+};
+</script>

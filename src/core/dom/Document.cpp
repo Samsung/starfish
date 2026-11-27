@@ -2671,6 +2671,10 @@ void Document::setReferrer(ResourceURL* referrer)
 void Document::setDocumentURI(ResourceURL* newURL)
 {
     executionContext()->setDocumentURI(newURL);
+    // The fallback base URL follows the document URL, so a same-document
+    // navigation (pushState, hash change) moves the base too;
+    // https://html.spec.whatwg.org/multipage/urls-and-fetching.html#fallback-base-url
+    updateBaseURL();
 #if defined(STARFISH_ENABLE_CDP)
     notifyTargetInfoChanged(this);
 #endif

@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Request headers are guarded and unsafe requests are preflighted</title>
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/request-guard answers
+  // OPTIONS without CORS headers, records a DELETE and reports it on GET.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var guard = '/web-origin/request-guard?id=' + Math.random().toString(36).slice(2);
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  // https://fetch.spec.whatwg.org/#dom-request gives the headers the
+  // "request" guard, which drops forbidden header names.
+  var headers = new Request('/', { headers: {
+    'Cookie': 'a=b', 'Sec-X': '1', 'Proxy-X': '1', 'Set-Cookie': 'a=b',
+    'Content-Language': 'en'
+  } }).headers;
+  var results = {
+    cookie: headers.get('Cookie'),
+    sec: headers.get('Sec-X'),
+    proxy: headers.get('Proxy-X'),
+    setCookie: headers.get('Set-Cookie'),
+    contentLanguage: headers.get('Content-Language'),
+    // Filling from a Headers object goes through the same guard.
+    viaHeaders: new Request('/', {
+      headers: new Headers([['Origin', 'http://evil.test']])
+    }).headers.get('Origin')
+  };
+
+  // fetch() sets the unsafe-request flag, so a cross-origin DELETE needs a
+  // preflight; the server refuses it and the DELETE must never be sent.
+  fetch(cross + guard, { method: 'DELETE' })
+    .then(function () { return 'resolved'; },
+          function () { return 'rejected'; })
+    .then(function (outcome) {
+      results.crossDelete = outcome;
+      return fetch(guard).then(function (r) { return r.text(); });
+    })
+    .then(function (sent) {
+      results.deleteSent = sent;
+      finish(results.cookie === null && results.sec === null &&
+             results.proxy === null && results.setCookie === null &&
+             results.contentLanguage === 'en' && results.viaHeaders === null &&
+             results.crossDelete === 'rejected' &&
+             results.deleteSent === '0',
+             'forbidden headers dropped, DELETE preflighted: ' +
+             JSON.stringify(results));
+    });
+}());
+</script>

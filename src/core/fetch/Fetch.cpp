@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "binding/ScriptWrappable.h"
+#include "core/csp/ContentSecurityPolicy.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
@@ -40,7 +41,10 @@ public:
     {
         if (fromExplicit) {
             if (request->readyState() == ReadyState::Done) {
-                if (request->isError()) {
+                // Checked first so that a blocked redirect is reported even
+                // when the request failed in another way too.
+                bool allowed = request->redirectAllowedByConnectSrc();
+                if (request->isError() || !allowed) {
                     m_fetch->fail();
                 } else {
                     m_fetch->success(request);
@@ -106,6 +110,13 @@ static RequestData* requestDataWithReferrer(ExecutionContext* executionContext,
 
 void Fetch::start()
 {
+    // A request blocked by CSP is a network error;
+    // https://fetch.spec.whatwg.org/#main-fetch
+    if (!executionContext()->contentSecurityPolicy()->allowSource(
+            CSPDirectives::ConnectSrc, m_request->requestData()->m_url)) {
+        fail();
+        return;
+    }
     m_response = new Response(executionContext());
     m_resourceRequest->open(
         requestDataWithReferrer(executionContext(), m_request->requestData()),
@@ -156,8 +167,10 @@ void Fetch::success(ResourceRequest* request)
 
 void Fetch::fail()
 {
-    auto error = scriptError(executionContext()->scriptBindingInstance(),
-                             String::fromUTF8("Failed to fetch"));
+    // fetch() rejects with a TypeError on a network error;
+    // https://fetch.spec.whatwg.org/#dom-global-fetch
+    auto error = scriptTypeError(executionContext()->scriptBindingInstance(),
+                                 String::fromUTF8("Failed to fetch"));
     m_promise->reject(createScriptValue(error));
 }
 

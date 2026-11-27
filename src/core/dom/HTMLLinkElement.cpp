@@ -211,9 +211,10 @@ public:
     virtual void didLoadFinished()
     {
         ResourceClient::didLoadFinished();
-        String* text = m_resource->asTextResource()->text();
+        TextResource* resource = m_resource->asTextResource();
 
-        CSSStyleSheet* sheet = new CSSStyleSheet(m_element, text);
+        CSSStyleSheet* sheet = new CSSStyleSheet(m_element, resource->text());
+        sheet->setOriginClean(!resource->responseIsCrossOrigin());
         sheet->parseSheetIfneeds();
         m_element->m_generatedSheet = sheet;
         m_element->styleResolver().addSheet(sheet);

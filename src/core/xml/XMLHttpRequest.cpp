@@ -34,7 +34,6 @@
 #include "core/fetch/Headers.h"
 #include "core/fetch/Response.h"
 #include "core/csp/ContentSecurityPolicy.h"
-#include "core/csp/SecurityPolicyViolationEvent.h"
 #include "platform/network/http/HTTPStatus.h"
 #include "platform/loader/ResourceLoader.h"
 #include "core/modules/worker/WorkerDummyClass.h"
@@ -131,7 +130,7 @@ public:
     {
         if (fromExplicit) {
             if (request->readyState() == ReadyState::HeadersReceived) {
-                if (checkContentSecurityPolicy(request) == false) {
+                if (!request->redirectAllowedByConnectSrc()) {
                     request->requestAbortOnRequestClient();
                 }
             } else if (request->readyState() == ReadyState::Loading ||
@@ -284,29 +283,6 @@ public:
                                  EventInit(true, true));
             m_xhr->EventTarget::dispatchEventByUA(m_xhr, e);
         }
-    }
-
-    bool checkContentSecurityPolicy(ResourceRequest* request)
-    {
-        if (request->isRedirected()) {
-            auto csp = request->executionContext()->contentSecurityPolicy();
-            auto resourceURL = new ResourceURL(request->lastLocation().data(),
-                                               request->lastLocation().size());
-            auto f = [](SecurityPolicyViolationEvent* event,
-                        ExecutionContext* executionContext) {
-                if (executionContext->hasDocument()) {
-                    executionContext->document()->dispatchEventByUA(event);
-                } else {
-                    executionContext->workerGlobalScope()->dispatchEventByUA(
-                        event);
-                }
-            };
-
-            if (!csp->allowSource(CSPDirectives::ConnectSrc, resourceURL, f)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     XMLHttpRequest* m_xhr;

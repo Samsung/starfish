@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Same-origin mode fetches and text tracks stay on their origin</title>
+<body>
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/vtt?id= serves a WebVTT file
+  // readable by any origin and records the id, /web-origin/vtt?read= tells
+  // whether that id was requested, /web-origin/redirect?to= redirects.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  var token = Math.random().toString(36).slice(2);
+  function vtt(origin, id) {
+    return origin + '/web-origin/vtt?id=' + token + id;
+  }
+  function redirect(to) {
+    return '/web-origin/redirect?to=' + encodeURIComponent(to);
+  }
+  function requested(id) {
+    return fetch('/web-origin/vtt?read=' + token + id)
+      .then(function (r) { return r.text(); });
+  }
+  // A "same-origin" fetch to another origin, directly or by a redirect,
+  // is a network error before that origin sees a request.
+  // https://fetch.spec.whatwg.org/#main-fetch
+  function sameOriginFetch(url, id) {
+    return fetch(url, { mode: 'same-origin' })
+      .then(function () { return 'resolved'; },
+            function (e) { return e.name; })
+      .then(function (outcome) {
+        return requested(id).then(function (seen) {
+          return outcome + ' ' + seen;
+        });
+      });
+  }
+  // A track is fetched in "cors" mode with crossorigin, else "same-origin".
+  // https://html.spec.whatwg.org/multipage/media.html#sourcing-out-of-band-text-tracks
+  function track(url, crossOrigin) {
+    return new Promise(function (resolve) {
+      var video = document.createElement('video');
+      if (crossOrigin) video.setAttribute('crossorigin', crossOrigin);
+      var t = document.createElement('track');
+      t.onload = t.onerror = function (e) { resolve(e.type); };
+      video.appendChild(t);
+      document.body.appendChild(video);
+      t.track.mode = 'hidden';
+      t.src = url;
+    });
+  }
+
+  Promise.all([
+    sameOriginFetch(vtt(cross, 'a'), 'a'),
+    sameOriginFetch(redirect(vtt(cross, 'b')), 'b'),
+    track(vtt('', 'c')),
+    track(vtt(cross, 'd')),
+    track(redirect(vtt(cross, 'e'))),
+    track(vtt(cross, 'f'), 'anonymous')
+  ]).then(function (r) {
+    var results = {
+      fetchCross: r[0], fetchRedirect: r[1], trackSame: r[2],
+      trackCross: r[3], trackRedirect: r[4], trackCors: r[5]
+    };
+    finish(results.fetchCross === 'TypeError 0' &&
+           results.fetchRedirect === 'TypeError 0' &&
+           results.trackSame === 'load' && results.trackCross === 'error' &&
+           results.trackRedirect === 'error' && results.trackCors === 'load',
+           'same-origin mode stays on its origin: ' + JSON.stringify(results));
+  });
+}());
+</script>

@@ -31,7 +31,8 @@ namespace Starfish {
 
 class MemoryBackingStore final : public IDBBackingStore {
 public:
-    void open(const std::string& name, unsigned long long version) override;
+    void open(const std::string& origin, const std::string& name,
+              unsigned long long version) override;
 
     IDBRequestErrorType addOrPut(const std::string& storeName, const char* data,
                                  size_t dataSize, int64_t keyHash,

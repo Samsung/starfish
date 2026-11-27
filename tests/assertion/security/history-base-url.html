@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>pushState/replaceState resolve against the base URL they validate</title>
+<script>
+(function () {
+  // ?cross= names another origin.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var results = [];
+  function check(passed, what) {
+    results.push(passed ? 'ok' : 'FAIL ' + what + ' (' + location.href + ')');
+    return passed;
+  }
+
+  // A step that throws still reports, so the test never hangs.
+  try {
+    // The fallback base URL follows the document URL.
+    history.pushState(null, '', '/a/b');
+    history.pushState(null, '', 'c');
+    check(location.pathname === '/a/c', 'relative URL after pushState');
+    history.pushState(null, '', '#x');
+    check(location.pathname === '/a/c' && location.hash === '#x', 'fragment');
+
+    // An empty string leaves the URL alone (whatwg/html#9343).
+    var before = location.href;
+    history.pushState(null, '', '');
+    check(location.href === before, 'empty string');
+
+    // A fragment resolves against a cross-origin <base>, which cannot be
+    // the document's URL.
+    var base = document.createElement('base');
+    base.href = cross + '/';
+    document.head.appendChild(base);
+    var thrown = '';
+    try {
+      history.replaceState(null, '', '#y');
+    } catch (e) {
+      thrown = e.name;
+    }
+    check(thrown === 'SecurityError' && location.href === before,
+          'cross-origin base: ' + thrown);
+  } catch (e) {
+    check(false, 'threw ' + e.name);
+  }
+
+  var passed = results.every(function (r) { return r === 'ok'; });
+  var message = 'history URL resolution: ' + results.join(', ');
+  console.assert(passed, message);
+  console.log('PRODUCT_SECURITY:' + JSON.stringify({
+    passed: passed, message: message,
+    testHooks: typeof testEnd === 'function'
+  }));
+  if (typeof testEnd === 'function') testEnd();
+}());
+</script>

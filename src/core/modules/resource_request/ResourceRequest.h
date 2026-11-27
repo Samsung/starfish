@@ -345,6 +345,9 @@ public:
     }
 
     bool isSameOriginRequest();
+    // Whether CSP connect-src allows the URL the redirects led to; reports a
+    // violation when it does not.
+    bool redirectAllowedByConnectSrc();
 
     bool isError()
     {

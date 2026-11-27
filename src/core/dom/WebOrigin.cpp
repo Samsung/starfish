@@ -49,6 +49,25 @@ WebOrigin* WebOrigin::createDocumentOrigin(ResourceURL* url)
     return new WebOrigin(url, true);
 }
 
+// file:// apps rely on their documents and the blob: URLs they mint sharing
+// one origin for canvas reads and same-origin loads.
+bool WebOrigin::isLocal() const
+{
+    return isFileOrigin() ||
+           (m_originalURL && m_originalURL->isBlobURL() &&
+            m_originalURL->urlString()->startsWith("blob:file:"));
+}
+
+// A file: document serializes to "null" like any opaque origin; its blob:
+// URLs say "file://" instead so they stay apart from other opaque origins'.
+String* WebOrigin::blobURLOrigin() const
+{
+    if (isOpaque() && isLocal()) {
+        return String::createASCIIString("file://");
+    }
+    return serialize();
+}
+
 // https://html.spec.whatwg.org/multipage/origin.html#ascii-serialisation-of-an-origin
 String* WebOrigin::serialize() const
 {
@@ -82,8 +101,10 @@ bool WebOrigin::isSameOrigin(const WebOrigin* otherWebOrigin) const
         return true;
     }
 
+    // An opaque origin is same origin only with itself, except that local
+    // documents share one origin (see isLocal).
     if ((isOpaque()) && (otherWebOrigin->isOpaque())) {
-        return true;
+        return isLocal() && otherWebOrigin->isLocal();
     }
 
     if ((isOpaque()) || (otherWebOrigin->isOpaque())) {
@@ -137,46 +158,6 @@ bool WebOrigin::canAccessLocalFiles() const
     // including inherited about:blank origins, retain their file access.
     // https://fetch.spec.whatwg.org/#scheme-fetch
     return isFileOrigin();
-}
-
-// https://html.spec.whatwg.org/multipage/nav-history-apis.html#can-have-its-url-rewritten
-bool WebOrigin::canRewritten(const WebOrigin* targetWebOrigin) const
-{
-    if (!targetWebOrigin->m_originalURL.hasValue()) {
-        return false;
-    }
-
-    if (!isSameOrigin(targetWebOrigin)) {
-        return false;
-    }
-
-    ResourceURL* targetURL = targetWebOrigin->m_originalURL.value();
-    if ((m_originalURL->protocolKind() != targetURL->protocolKind()) ||
-        !m_originalURL->username()->equals(targetURL->username()) ||
-        !m_originalURL->password()->equals(targetURL->password()) ||
-        !m_originalURL->host()->equals(targetURL->host()) ||
-        !m_originalURL->port()->equals(targetURL->port())) {
-        return false;
-    }
-
-    if (targetURL->isHTTPFamilyURL()) {
-        return true;
-    }
-
-    if (targetURL->isFileURL()) {
-        if (!m_originalURL->pathname()->equals(targetURL->pathname())) {
-            return false;
-        }
-    }
-
-    if (!m_originalURL->pathname()->equals(targetURL->pathname()) ||
-        !m_originalURL->search()->equals(targetURL->search())) {
-        if (!targetURL->isFileURL()) {
-            return false;
-        }
-    }
-
-    return true;
 }
 
 } // namespace Starfish

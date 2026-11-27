@@ -363,8 +363,23 @@ Element* Window::frameElement()
     return nullptr;
 }
 
+// https://html.spec.whatwg.org/multipage/webstorage.html#dom-localstorage
+// "obtain a storage key" fails for an opaque origin, whose serialization
+// "null" would otherwise make every such document share one bucket. Local
+// documents (WebOrigin::isLocal) share one origin and keep their bucket.
+static void checkStorageOrigin(Document* document)
+{
+    WebOrigin* origin = document->webOrigin();
+    if (origin->isOpaque() && !origin->isLocal()) {
+        throw new DOMException(document->executionContext(),
+                               DOMException::Code::SECURITY_ERR,
+                               "Access is denied for this document.");
+    }
+}
+
 Storage* Window::localStorage()
 {
+    checkStorageOrigin(m_document);
     auto storageInternal =
         browsingContext()->webView()->localStorageNamespace()->storageInternal(
             m_document->webOrigin());
@@ -373,6 +388,7 @@ Storage* Window::localStorage()
 
 Storage* Window::sessionStorage()
 {
+    checkStorageOrigin(m_document);
     auto storageInternal = browsingContext()
                                ->webView()
                                ->sessionStorageNamespace()

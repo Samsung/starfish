@@ -22,6 +22,7 @@
 #include "StarfishConfig.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/WebOrigin.h"
 #include "core/modules/indexeddb/IDBStorageManager.h"
 #include "core/modules/indexeddb/IDBConnection.h"
 #include "core/modules/indexeddb/IDBDatabase.h"
@@ -61,10 +62,20 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
                                DOMException::Code::SCRIPT_TYPE_ERR);
     }
 
+    // "obtain a storage key" fails for an opaque origin, whose serialization
+    // "null" would otherwise make every such document share one bucket.
+    // Local documents (WebOrigin::isLocal) share one origin and keep theirs.
+    WebOrigin* origin = m_executionContext->webOrigin();
+    if (origin->isOpaque() && !origin->isLocal()) {
+        throw new DOMException(m_executionContext,
+                               DOMException::Code::SECURITY_ERR);
+    }
+
     IDBOpenDBRequest* request = new IDBOpenDBRequest(m_executionContext);
 
     OpenDBRequestData* data = new OpenDBRequestData();
     data->idbRequest = request;
+    data->origin = origin->serialize()->toUTF8NonGCString();
     data->name = name->toUTF8NonGCString();
     data->version = version;
     data->identifier =

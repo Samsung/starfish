@@ -33,7 +33,9 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
 {
     // https://w3c.github.io/IndexedDB/#open-a-database-connection
 
-    auto found = connectionData->m_versions.find(data->name);
+    // Databases are partitioned by storage key (origin).
+    std::string key = data->origin + ' ' + data->name;
+    auto found = connectionData->m_versions.find(key);
     bool exists = found != connectionData->m_versions.end();
     unsigned long long dbVersion = exists ? found->second : 1;
 
@@ -57,13 +59,13 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
     if (dbVersion < data->version.getValue()) {
         // TODO: 10. If db’s version is less than version, then:
         dbVersion = data->version.getValue();
-        connectionData->m_versions[data->name] = dbVersion;
+        connectionData->m_versions[key] = dbVersion;
 
         data->upgradeNeeded = true;
     }
 
     TRACE(IDB, "dbname:", data->name, "version:", dbVersion);
-    data->connection->m_backingStore->open(data->name, dbVersion);
+    data->connection->m_backingStore->open(data->origin, data->name, dbVersion);
 }
 
 IDBConnection::IDBConnection(const std::string& dbName,

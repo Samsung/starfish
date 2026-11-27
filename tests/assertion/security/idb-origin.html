@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB databases are partitioned by origin</title>
+<body>
+<script>
+(function () {
+  // ?cross= names another origin that serves the same tests/ tree. The page
+  // frames itself on both origins: ?child=write stores a value in a database,
+  // then ?child=read opens the same database name on the other origin.
+  var params = new URLSearchParams(location.search);
+  var child = params.get('child');
+  var NAME = 'idb-origin-isolation';
+
+  function open(onopen) {
+    var upgraded = false;
+    var request = indexedDB.open(NAME, 1);
+    request.onupgradeneeded = function () {
+      upgraded = true;
+      request.result.createObjectStore('s');
+    };
+    request.onsuccess = function () { onopen(request.result, upgraded); };
+    request.onerror = function () { parent.postMessage('open failed', '*'); };
+  }
+
+  if (child) {
+    addEventListener('message', function () {
+      open(function (db, upgraded) {
+        var store = db.transaction('s', child === 'write' ? 'readwrite' : 'readonly')
+          .objectStore('s');
+        var request = child === 'write' ? store.put('secret', 1) : store.get(1);
+        request.onsuccess = function () {
+          parent.postMessage(child === 'write' ? 'written' :
+                             { upgraded: upgraded, value: request.result }, '*');
+        };
+      });
+    });
+    parent.postMessage('ready', '*');
+    return;
+  }
+
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+  function frame(src) {
+    var element = document.createElement('iframe');
+    element.src = src;
+    document.body.appendChild(element);
+    return element.contentWindow;
+  }
+  // Touch indexedDB only once both frames have loaded: Starfish stops its
+  // IndexedDB thread whenever a window (such as an iframe's initial
+  // about:blank) goes away.
+  var writer = frame(location.pathname + '?child=write');
+  var reader = frame(params.get('cross') + location.pathname + '?child=read');
+  var ready = 0;
+  addEventListener('message', function (e) {
+    if (e.data === 'ready') {
+      if (++ready === 2) writer.postMessage('go', '*');
+    } else if (e.data === 'written') {
+      reader.postMessage('go', '*');
+    } else {
+      finish(e.data.upgraded === true && e.data.value === undefined,
+             'another origin opens its own, new database: ' +
+             JSON.stringify(e.data));
+    }
+  });
+}());
+</script>

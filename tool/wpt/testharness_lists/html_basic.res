@@ -267,6 +267,50 @@ http://web-platform.test:8000/html/semantics/embedded-content/media-elements/tra
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-inline.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/003.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/004.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/005.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/006.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/007.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/008.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/009.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/010.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/011.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/012.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/013.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/014.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/015.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/016.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/017.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/018.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/019.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/020.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/021.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/022.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/023.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/024.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/025.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/026.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/027.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/028.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/029.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/030.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/031.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/032.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/033.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/034.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/035.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/036.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/037.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/038.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/039.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/040.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/041.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/042.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/043.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/044.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/045.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/046.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/src_reflects_attribute_not_source_elements.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/readyState_initial.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/preload_reflects_none_autoplay.html
@@ -311,6 +355,11 @@ http://web-platform.test:8000/html/semantics/document-metadata/the-style-element
 http://web-platform.test:8000/html/semantics/document-metadata/the-meta-element/the-lang-attribute-012.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rellist.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-load-event.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-bad-mime-type.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-01.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-quirks.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-error-limited-quirks.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_unspecified.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_empty.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-vspace-hspace-s.html
@@ -444,6 +493,14 @@ http://web-platform.test:8000/html/browsers/history/the-history-interface/histor
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_nooptionalparam.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_err.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-base.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-whitespace.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-base.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-whitespace.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_url.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_url_rewriting.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_go_plus.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_go_minus.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_forward.html

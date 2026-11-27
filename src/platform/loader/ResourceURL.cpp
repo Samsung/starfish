@@ -777,10 +777,10 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
         m_protocol = ABOUT_PROTOCOL;
     } else if (m_urlString->startsWith("javascript", false)) {
         m_protocol = JAVASCRIPT_PROTOCOL;
-    } else if (m_urlString->startsWith("ws", false)) {
-        m_protocol = WS_PROTOCOL;
     } else if (m_urlString->startsWith("wss", false)) {
         m_protocol = WSS_PROTOCOL;
+    } else if (m_urlString->startsWith("ws", false)) {
+        m_protocol = WS_PROTOCOL;
     } else {
         m_protocol = UNKNOWN;
     }
@@ -1404,26 +1404,27 @@ String* ReferrerURL::referrerString(ResourceURL* url)
         return String::emptyString;
     }
 
+    // serialize(true) is the stripped URL: no credentials, no fragment.
+    // https://w3c.github.io/webappsec-referrer-policy/#strip-url
     switch (m_policy) {
     case ReferrerPolicy::NoReferrer:
         return String::emptyString;
-    case ReferrerPolicy::Empty:
     case ReferrerPolicy::NoReferrerWhenDowngrade:
         if (protocolKind() == HTTPS_PROTOCOL &&
             url->protocolKind() == HTTP_PROTOCOL) {
             return String::emptyString;
         }
-        return urlString();
+        return serialize(true);
     case ReferrerPolicy::Origin:
         return originForReferrer();
     case ReferrerPolicy::OriginWhenCrossOrigin:
         if (origin()->equalsIgnoreCase(url->origin())) {
-            return urlString();
+            return serialize(true);
         }
         return originForReferrer();
     case ReferrerPolicy::SameOrigin:
         if (origin()->equalsIgnoreCase(url->origin())) {
-            return urlString();
+            return serialize(true);
         }
         return String::emptyString;
     case ReferrerPolicy::StrictOrigin:
@@ -1435,16 +1436,19 @@ String* ReferrerURL::referrerString(ResourceURL* url)
             }
         }
         return originForReferrer();
+    // The default policy is strict-origin-when-cross-origin.
+    // https://w3c.github.io/webappsec-referrer-policy/#default-referrer-policy
+    case ReferrerPolicy::Empty:
     case ReferrerPolicy::StrictOriginWhenCrossOrigin:
         if (origin()->equalsIgnoreCase(url->origin())) {
-            return urlString();
+            return serialize(true);
         } else if (protocolKind() == HTTPS_PROTOCOL &&
                    url->protocolKind() == HTTP_PROTOCOL) {
             return String::emptyString;
         }
         return originForReferrer();
     case ReferrerPolicy::UnsafeUrl:
-        return urlString();
+        return serialize(true);
     default:
         STARFISH_ASSERT_NOT_REACHED();
     }
@@ -1527,6 +1531,7 @@ ReferrerPolicy ReferrerURL::policyFromString(String* policy)
     } else if (policy->equalsIgnoreCase("unsafe-url")) {
         return ReferrerPolicy::UnsafeUrl;
     }
-    return ReferrerPolicy::NoReferrerWhenDowngrade;
+    // An unknown token leaves the policy as the empty string (the default).
+    return ReferrerPolicy::Empty;
 }
 } // namespace Starfish

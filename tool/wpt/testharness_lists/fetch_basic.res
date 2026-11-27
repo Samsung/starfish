@@ -3,6 +3,8 @@ http://web-platform.test:8000/fetch/api/request/request-cache-no-cache.any.worke
 http://web-platform.test:8000/fetch/api/request/request-clone.sub.html
 http://web-platform.test:8000/fetch/api/request/request-init-001.sub.html
 http://web-platform.test:8000/fetch/api/request/request-init-003.sub.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/request/request-headers.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/request/request-headers.any.worker.html
 # [auto-fail] http://web-platform.test:8000/fetch/api/request/request-structure.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-errors.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-errors.any.worker.html
@@ -11,6 +13,8 @@ http://web-platform.test:8000/fetch/api/headers/headers-structure.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-structure.any.worker.html
 http://web-platform.test:8000/fetch/api/headers/headers-casing.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-casing.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.worker.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-2.any.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-2.any.worker.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-4.any.html
@@ -33,12 +37,24 @@ http://web-platform.test:8000/fetch/api/basic/accept-header.any.html
 http://web-platform.test:8000/fetch/api/basic/accept-header.any.worker.html
 http://web-platform.test:8000/fetch/api/basic/request-head.any.html
 http://web-platform.test:8000/fetch/api/basic/request-head.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.worker.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer-redirected-worker.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer.any.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer.any.worker.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/basic/referrer.any.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/basic/referrer.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer-override.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer-override.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.html
 http://web-platform.test:8000/fetch/api/cors/cors-cookies-redirect.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-preflight.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-preflight.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.worker.html
 # http://web-platform.test:8000/fetch/api/credentials/authentication-basic.any.html # Uncomment when https://github.com/web-platform-tests/wpt/pull/63876 is merged.
 # http://web-platform.test:8000/fetch/api/credentials/authentication-basic.any.worker.html # Uncomment when https://github.com/web-platform-tests/wpt/pull/63876 is merged.
 http://web-platform.test:8000/fetch/api/policies/referrer-origin-when-cross-origin.html
@@ -47,3 +63,5 @@ http://web-platform.test:8000/fetch/api/policies/referrer-no-referrer-worker.htm
 http://web-platform.test:8000/fetch/api/policies/referrer-origin.html
 http://web-platform.test:8000/fetch/api/policies/referrer-unsafe-url.html
 http://web-platform.test:8000/fetch/api/policies/referrer-unsafe-url-worker.html
+http://web-platform.test:8000/fetch/api/policies/csp-blocked.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/policies/csp-blocked-worker.html

@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>document.cookie domain-matches Domain and refuses Secure over http</title>
+<body>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  // Opened as ?read=1 on the other origin: report what that origin sees.
+  if (params.get('read')) {
+    parent.postMessage(document.cookie, '*');
+    return;
+  }
+  // ?cross= names another origin (localhost; this page is on 127.0.0.1).
+  var cross = params.get('cross');
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  var id = Math.random().toString(36).slice(2);
+  var plain = 'plain' + id, tossed = 'tossed' + id, secure = 'secure' + id;
+  // https://www.rfc-editor.org/rfc/rfc6265#section-5.3 step 6: a Domain
+  // this host does not domain-match voids the cookie; rfc6265bis 5.7: an
+  // http page cannot set a Secure cookie.
+  document.cookie = plain + '=1; max-age=10';
+  document.cookie = tossed + '=1; domain=localhost; max-age=10';
+  document.cookie = secure + '=1; secure; max-age=10';
+  var here = document.cookie;
+
+  window.onmessage = function (event) {
+    var results = {
+      plain: here.indexOf(plain + '=1') >= 0,
+      secure: here.indexOf(secure + '=') >= 0,
+      tossedToOther: event.data.indexOf(tossed + '=') >= 0
+    };
+    document.cookie = plain + '=; max-age=0';
+    finish(results.plain && !results.secure && !results.tossedToOther,
+           'only the plain cookie is stored: ' + JSON.stringify(results));
+  };
+  var frame = document.createElement('iframe');
+  frame.src = cross + location.pathname + '?read=1';
+  document.body.appendChild(frame);
+}());
+</script>

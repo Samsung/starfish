@@ -63,6 +63,7 @@ public:
     }
 
     virtual void didDataReceived(const char* buffer, size_t length) override;
+    virtual void didLoadFinished() override;
 
     virtual size_t contentSize() override
     {
@@ -79,6 +80,13 @@ public:
         return m_text;
     }
 
+    // Whether the final response was not CORS-same-origin with the
+    // requesting context; such a style sheet is not origin-clean.
+    bool responseIsCrossOrigin()
+    {
+        return m_responseIsCrossOrigin;
+    }
+
     String* characterEncoding()
     {
         return m_converter ? m_converter->encoding()
@@ -89,6 +97,7 @@ protected:
     TextConverter* m_converter;
     String* m_preferredEncoding;
     String* m_text;
+    bool m_responseIsCrossOrigin{ false };
 };
 } // namespace Starfish
 

@@ -47,12 +47,51 @@ static String* joinPath(String* first, Types... args)
     return first->concat("/")->concat(joinPath(args...));
 }
 
-void MemoryBackingStore::open(const std::string& name,
+// Origins and database/store names come from web content: percent-encode
+// all but [A-Za-z0-9_-] so no name can contain "/" or form "..", and prefix
+// "_" so that no component is empty.
+static String* toPathComponent(const std::string& name)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    std::string out = "_";
+    for (unsigned char c : name) {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '_' || c == '-') {
+            out += c;
+        } else {
+            out += '%';
+            out += hex[c >> 4];
+            out += hex[c & 0xF];
+        }
+    }
+    // A file name is limited to 255 bytes and encoding can triple a name:
+    // keep a long one's prefix plus a hash of the whole name (FNV-1a, stable
+    // across builds). '~' is always encoded, so no short name looks alike.
+    static const size_t kMaxLength = 200;
+    if (out.length() > kMaxLength) {
+        uint64_t hash = 14695981039346656037ULL;
+        for (unsigned char c : name) {
+            hash = (hash ^ c) * 1099511628211ULL;
+        }
+        char suffix[18];
+        snprintf(suffix, sizeof(suffix), "~%016llx",
+                 static_cast<unsigned long long>(hash));
+        out.resize(kMaxLength - (sizeof(suffix) - 1));
+        out += suffix;
+    }
+    return String::createASCIIString(out.c_str(), out.length());
+}
+
+void MemoryBackingStore::open(const std::string& origin,
+                              const std::string& name,
                               unsigned long long version)
 {
-    String* openPath =
+    String* originPath =
         joinPath(IDBStorageManager::instance().getIDBLocalStoragePath(),
-                 pathString(name));
+                 toPathComponent(origin));
+    PlatformDirectoryUtil::createDirectory(originPath);
+
+    String* openPath = joinPath(originPath, toPathComponent(name));
 
     m_openPath = openPath->toUTF8NonGCString();
 
@@ -67,7 +106,7 @@ IDBRequestErrorType MemoryBackingStore::addOrPut(const std::string& storeName,
                                                  int64_t keyHash,
                                                  bool noOverwrite)
 {
-    String* path = joinPath(pathString(m_openPath), pathString(storeName));
+    String* path = joinPath(pathString(m_openPath), toPathComponent(storeName));
 
     PlatformDirectoryUtil::createDirectory(path);
 
@@ -92,7 +131,7 @@ IDBRequestErrorType MemoryBackingStore::addOrPut(const std::string& storeName,
 bool MemoryBackingStore::get(const std::string& storeName, int64_t keyHash,
                              char*& data, size_t& dataSize)
 {
-    String* path = joinPath(pathString(m_openPath), pathString(storeName),
+    String* path = joinPath(pathString(m_openPath), toPathComponent(storeName),
                             String::fromInt64(keyHash));
     TRACE(IDB, CSTR(path));
 

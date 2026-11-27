@@ -51,8 +51,7 @@ bool shouldIgnoreSSLVerify()
 #if defined(STARFISH_IGNORE_SSL_VERIFYPEER) || defined(STARFISH_ENABLE_TEST)
     return true;
 #else
-    const char* ignore = getenv("IGNORE_SSL_VERIFY");
-    return (ignore && strlen(ignore)) || s_globalIgnoreSSLVerify.load();
+    return s_globalIgnoreSSLVerify.load();
 #endif
 }
 
@@ -153,7 +152,9 @@ void HTTPTransaction::preprocess()
                          10 * 60 * 1000); // default timeout is 10min
     }
 
-    curl_easy_setopt(m_curl, CURLOPT_AUTOREFERER, 1L);
+    // Referer is set by the engine per referrer policy, not by curl.
+    // https://w3c.github.io/webappsec-referrer-policy/#set-requests-referrer-policy-on-redirect
+    curl_easy_setopt(m_curl, CURLOPT_AUTOREFERER, 0L);
     curl_easy_setopt(m_curl, CURLOPT_NOPROGRESS, 0L);
 
     curl_easy_setopt(m_curl, CURLOPT_BUFFERSIZE, 1024 * 64);
@@ -226,11 +227,14 @@ void HTTPTransaction::start()
     curl_easy_setopt(m_curl, CURLOPT_MAXREDIRS, 128);
     // Fetch only follows redirects to HTTP(S) URLs; anything else is a
     // network error. https://fetch.spec.whatwg.org/#http-redirect-fetch
+    // A request that must not be mixed content follows https only.
 #if LIBCURL_VERSION_NUM >= 0x075500
-    curl_easy_setopt(m_curl, CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+    curl_easy_setopt(m_curl, CURLOPT_REDIR_PROTOCOLS_STR,
+                     m_httpsRedirectsOnly ? "https" : "http,https");
 #else
     curl_easy_setopt(m_curl, CURLOPT_REDIR_PROTOCOLS,
-                     CURLPROTO_HTTP | CURLPROTO_HTTPS);
+                     m_httpsRedirectsOnly ? CURLPROTO_HTTPS
+                                          : CURLPROTO_HTTP | CURLPROTO_HTTPS);
 #endif
     curl_easy_setopt(m_curl, CURLOPT_URL, m_httpRequest->url().data());
     m_credentialsExcluded = false;
@@ -391,7 +395,92 @@ void HTTPTransaction::updateLastLocationIfNeeds(const std::string& header)
         std::string converted = HTTPUtil::tryToConvertToHeaderMapString(key);
         if (converted == HTTPHeaderMap::kLocation) {
             m_httpResponse->setLastLocation(value);
+            reduceRefererForRedirect(value);
         }
+    }
+}
+
+#if LIBCURL_VERSION_NUM >= 0x073E00
+static std::string curlURLPart(CURLU* url, CURLUPart part)
+{
+    std::string result;
+    char* value = nullptr;
+    if (curl_url_get(url, part, &value, CURLU_DEFAULT_PORT) == CURLUE_OK) {
+        result = value;
+        curl_free(value);
+    }
+    return result;
+}
+#endif
+
+// curl re-sends our Referer on every redirect hop. Reduce it as the default
+// strict-origin-when-cross-origin policy does for the new URL: the origin
+// only when cross-origin, nothing on an https -> http downgrade.
+// https://w3c.github.io/webappsec-referrer-policy/#set-requests-referrer-policy-on-redirect
+// shortcut: stricter than unsafe-url and no-referrer-when-downgrade ask for;
+// apply the request's own policy once the engine follows redirects.
+void HTTPTransaction::reduceRefererForRedirect(const std::string& location)
+{
+    static const char kPrefix[] = "Referer:";
+    for (curl_slist* item = m_headerList; item; item = item->next) {
+        if (strncmp(item->data, kPrefix, sizeof(kPrefix) - 1)) {
+            continue;
+        }
+        std::string referer(item->data + sizeof(kPrefix) - 1);
+        StringUtils::trim(referer);
+        if (referer.empty()) {
+            return;
+        }
+        // An empty "Referer:" makes curl send no Referer at all; that is
+        // also the answer when the URLs cannot be compared.
+        std::string reduced = kPrefix;
+#if LIBCURL_VERSION_NUM >= 0x073E00
+        CURLU* from = curl_url();
+        CURLU* to = curl_url();
+        char* current = effectiveURL();
+        // Setting a relative Location on a handle holding the current URL
+        // resolves it against that URL.
+        if (current &&
+            curl_url_set(from, CURLUPART_URL, referer.c_str(), 0) ==
+                CURLUE_OK &&
+            curl_url_set(to, CURLUPART_URL, current, 0) == CURLUE_OK &&
+            curl_url_set(to, CURLUPART_URL, location.c_str(), 0) == CURLUE_OK) {
+            std::string fromScheme = curlURLPart(from, CURLUPART_SCHEME);
+            std::string toScheme = curlURLPart(to, CURLUPART_SCHEME);
+            bool sameOrigin = fromScheme == toScheme &&
+                              curlURLPart(from, CURLUPART_HOST) ==
+                                  curlURLPart(to, CURLUPART_HOST) &&
+                              curlURLPart(from, CURLUPART_PORT) ==
+                                  curlURLPart(to, CURLUPART_PORT);
+            if (sameOrigin) {
+                reduced.clear();
+            } else if (!(fromScheme == "https" && toScheme == "http")) {
+                curl_url_set(from, CURLUPART_PATH, "/", 0);
+                curl_url_set(from, CURLUPART_QUERY, nullptr, 0);
+                curl_url_set(from, CURLUPART_FRAGMENT, nullptr, 0);
+                curl_url_set(from, CURLUPART_USER, nullptr, 0);
+                curl_url_set(from, CURLUPART_PASSWORD, nullptr, 0);
+                char* origin = nullptr;
+                if (curl_url_get(from, CURLUPART_URL, &origin, 0) ==
+                    CURLUE_OK) {
+                    reduced += " ";
+                    reduced += origin;
+                    curl_free(origin);
+                }
+            }
+        }
+        curl_url_cleanup(from);
+        curl_url_cleanup(to);
+#endif
+        // curl reads the list again for each request. Rewrite in place; an
+        // origin that would not fit leaves no Referer instead.
+        if (!reduced.empty()) {
+            if (reduced.size() > strlen(item->data)) {
+                reduced.resize(sizeof(kPrefix) - 1);
+            }
+            memcpy(item->data, reduced.c_str(), reduced.size() + 1);
+        }
+        return;
     }
 }
 

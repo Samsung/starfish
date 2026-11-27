@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An opaque-origin document can still use pushState/replaceState</title>
+<body>
+<script>
+// A data: document has an opaque origin. Without a URL nothing is checked,
+// and a fragment-only URL keeps every other URL component, so both calls
+// succeed; https://html.spec.whatwg.org/multipage/nav-history-apis.html#can-have-its-url-rewritten
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+addEventListener('message', function (e) {
+  finish(e.data === 'replaced,#x',
+         'data: frame rewrites its own history entry: ' + e.data);
+});
+var frame = document.createElement('iframe');
+frame.src = 'data:text/html,' + encodeURIComponent(
+  '<script>var r = [];' +
+  ' try { history.replaceState({ idx: 0 }, ""); r.push("replaced"); }' +
+  ' catch (x) { r.push(x.name); }' +
+  ' try { history.pushState(null, "", "#x"); r.push(location.hash); }' +
+  ' catch (x) { r.push(x.name); }' +
+  ' parent.postMessage(r.join(), "*");<' + '/script>');
+document.body.appendChild(frame);
+</script>

@@ -153,8 +153,6 @@ void MiniBrowser::parseArgs(int argc, char* argv[],
             settings.useHTTP2 = true;
         } else if (const char* value = valueOf(arg, "--tts-language=")) {
             settings.language = value;
-        } else if (isFlag(arg, "--ignore-ssl-verify")) {
-            env.starfishIgnoreSSLVerify = true;
         } else if (const char* value = valueOf(arg, "--gl-compositor-scale=")) {
             // this is secret feature for testing(working on gl + efl webview)
             env.glCompositorScale = value;
@@ -206,10 +204,6 @@ void MiniBrowser::setEnvironmentValues(const EnvironmentValues& env)
 
     if (env.networkLogVerbose) {
         setenv("NETWORK_LOG_VERBOSE", "1", 1);
-    }
-
-    if (env.starfishIgnoreSSLVerify) {
-        setenv("IGNORE_SSL_VERIFY", "1", 1);
     }
 
     if (env.glCompositorScale.length()) {

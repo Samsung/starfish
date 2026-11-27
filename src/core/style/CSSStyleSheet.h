@@ -243,6 +243,16 @@ public:
     void setMediaQuerySet(MediaQuerySet* mediaQuerySet);
     MediaList* media() override;
 
+    // https://drafts.csswg.org/cssom/#concept-css-style-sheet-origin-clean-flag
+    void setOriginClean(bool originClean)
+    {
+        m_originClean = originClean;
+    }
+    bool originClean() const
+    {
+        return m_originClean;
+    }
+
     CSSRuleList* cssRules();
     CSSRuleList* rules()
     {
@@ -301,6 +311,7 @@ protected:
     Optional<AtomicString> m_defaultNamespaceURI;
 
     bool m_disabled : 1;
+    bool m_originClean : 1;
 };
 
 } /* namespace Starfish */

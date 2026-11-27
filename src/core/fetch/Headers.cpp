@@ -117,7 +117,11 @@ void Headers::initHeadersFromHeaders(Headers* headers)
 {
     auto srcHeaderMap = headers->m_headersData->httpHeaderMap()->headerMap();
     for (auto it = srcHeaderMap.begin(); it != srcHeaderMap.end(); ++it) {
-        m_headersData->httpHeaderMap()->append(it->first, it->second);
+        // Fill appends each header, so this list's guard applies to them.
+        // https://fetch.spec.whatwg.org/#concept-headers-fill
+        m_headersData->append(
+            String::fromUTF8(it->first.data(), it->first.size()),
+            String::fromUTF8(it->second.data(), it->second.size()));
     }
 }
 

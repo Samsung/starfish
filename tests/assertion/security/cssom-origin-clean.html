@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSSOM hides the rules of cross-origin style sheets</title>
+<script>
+(function () {
+  // ?cross= names another origin that serves the same tests/ tree;
+  // /web-origin/text-plain.css serves CSS as text/plain.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var css = '/fixtures/security/web-origin.css';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function load(href) {
+    return new Promise(function (resolve) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.onload = function () { resolve({ link: link, event: 'load' }); };
+      link.onerror = function () { resolve({ link: link, event: 'error' }); };
+      document.head.appendChild(link);
+    });
+  }
+  function error(f) {
+    try {
+      f();
+    } catch (e) {
+      return e.name;
+    }
+    return 'none';
+  }
+
+  // Resolves with the @import rules once both imported sheets exist.
+  function imports() {
+    var style = document.createElement('style');
+    style.textContent = '@import url("' + cross + css + '");' +
+                        ' @import url("' + css + '");';
+    document.head.appendChild(style);
+    var rules = style.sheet.cssRules;
+    return new Promise(function (resolve) {
+      (function poll() {
+        if (rules[0].styleSheet && rules[1].styleSheet) resolve(rules);
+        else setTimeout(poll, 20);
+      }());
+    });
+  }
+
+  Promise.all([load(css), load(cross + css), load('/web-origin/text-plain.css'),
+               imports(), load('/web-origin/typed.css?type=oops')])
+    .then(function (r) {
+      var same = r[0].link.sheet;
+      var other = r[1].link.sheet;
+      var results = {
+        same: r[0].event + ' ' + same.cssRules.length,
+        crossRules: r[1].event + ' ' + error(function () { return other.cssRules; }),
+        crossInsert: error(function () { other.insertRule('p {}', 0); }),
+        crossDelete: error(function () { other.deleteRule(0); }),
+        textPlain: r[2].event + ' ' + r[2].link.sheet,
+        importSame: r[3][1].styleSheet.cssRules.length,
+        importCross: error(function () { return r[3][0].styleSheet.cssRules; }),
+        // An unparsable Content-Type counts as none.
+        broken: r[4].event + ' ' + !!r[4].link.sheet
+      };
+      // https://drafts.csswg.org/cssom/#concept-css-style-sheet-origin-clean-flag
+      // https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet
+      finish(results.same === 'load 1' &&
+             results.crossRules === 'load SecurityError' &&
+             results.crossInsert === 'SecurityError' &&
+             results.crossDelete === 'SecurityError' &&
+             results.textPlain === 'error null' &&
+             results.importSame === 1 &&
+             results.importCross === 'SecurityError' &&
+             results.broken === 'load true',
+             'origin-clean and text/css checks: ' + JSON.stringify(results));
+    });
+}());
+</script>

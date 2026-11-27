@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB databases are partitioned by origin and name</title>
+<body>
+<script>
+// Load this page as file:. Databases named "." and "" are different
+// databases, a name far longer than a file name still works, and a data:
+// document's opaque origin gets no IndexedDB.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function open(name) {
+  return new Promise(function (resolve, reject) {
+    var request = indexedDB.open(name, 1);
+    request.onupgradeneeded = function () {
+      request.result.createObjectStore('s');
+    };
+    request.onsuccess = function () { resolve(request.result); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+function call(db, mode, method, args) {
+  return new Promise(function (resolve, reject) {
+    var store = db.transaction('s', mode).objectStore('s');
+    var request = store[method].apply(store, args);
+    request.onsuccess = function () { resolve(request.result); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+
+var frameResult = new Promise(function (resolve) {
+  addEventListener('message', function (e) { resolve(e.data); });
+});
+var frame = document.createElement('iframe');
+frame.src = 'data:text/html,' + encodeURIComponent(
+  '<script>var r = "opened";' +
+  ' try { indexedDB.open("idb-name-path"); } catch (x) { r = x.name; }' +
+  ' parent.postMessage(r, "*");<' + '/script>');
+document.body.appendChild(frame);
+
+var dot;
+open('.').then(function (db) {
+  dot = db;
+  return call(db, 'readwrite', 'put', ['A', 1]);
+}).then(function () {
+  return call(dot, 'readonly', 'get', [1]);
+}).then(function (stored) {
+  return open('').then(function (db) {
+    return call(db, 'readonly', 'get', [1]);
+  }).then(function (other) {
+    var long;
+    return open(new Array(101).join('\uD55C')).then(function (db) {
+      long = db;
+      return call(db, 'readwrite', 'put', ['L', 1]);
+    }).then(function () {
+      return call(long, 'readonly', 'get', [1]);
+    }).then(function (longStored) {
+      return frameResult.then(function (framed) {
+        finish(stored === 'A' && other === undefined && longStored === 'L' &&
+               framed === 'SecurityError',
+               'db "." holds A, db "" is empty, a long name works, data: ' +
+               'frame is denied: ' +
+               JSON.stringify([stored, other, longStored, framed]));
+      });
+    });
+  });
+}).catch(function (e) {
+  finish(false, 'unexpected error: ' + e);
+});
+</script>

@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Opaque origins get no Web Storage</title>
+<body>
+<script>
+// Load this page as file:. A local app keeps its storage; a data: document
+// has an opaque origin, so obtaining its storage key fails.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+var local = true;
+try {
+  localStorage.setItem('opaque-origin-storage', 'app');
+  sessionStorage.setItem('opaque-origin-storage', 'app');
+  local = localStorage.getItem('opaque-origin-storage') === 'app' &&
+          sessionStorage.getItem('opaque-origin-storage') === 'app';
+  localStorage.removeItem('opaque-origin-storage');
+} catch (e) {
+  local = false;
+}
+
+addEventListener('message', function (e) {
+  finish(local && e.data === 'SecurityError,SecurityError',
+         'local storage works, data: frame getters throw: ' +
+         local + ' ' + e.data);
+});
+var frame = document.createElement('iframe');
+frame.src = 'data:text/html,' + encodeURIComponent(
+  '<script>var r = [];' +
+  ' try { localStorage.getItem("opaque-origin-storage"); r.push("read"); }' +
+  ' catch (x) { r.push(x.name); }' +
+  ' try { sessionStorage.getItem("opaque-origin-storage"); r.push("read"); }' +
+  ' catch (x) { r.push(x.name); }' +
+  ' parent.postMessage(r.join(), "*");<' + '/script>');
+document.body.appendChild(frame);
+</script>

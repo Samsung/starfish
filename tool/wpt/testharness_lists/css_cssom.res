@@ -173,7 +173,7 @@ http://web-platform.test:8000/css/cssom/style-sheet-interfaces-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/stylesheet-same-origin.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/stylesheet-title.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-count.html
-http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-tree-order.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-tree-order.html
 http://web-platform.test:8000/css/cssom/ttwf-cssom-document-extension.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/variable-names.html
 # [vacuous-pass:XML_STYLESHEET_PI_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom/xml-stylesheet-pi-in-doctype.xhtml

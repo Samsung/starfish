@@ -397,6 +397,24 @@ bool ResourceRequest::isSameOriginRequest()
     return executionContext()->webOrigin()->isSameOrigin(m_requestWebOrigin);
 }
 
+// connect-src applies to each URL a fetch reaches, redirect targets too.
+// https://fetch.spec.whatwg.org/#main-fetch
+// shortcut: the blocked request was already sent and intermediate hops are
+// not checked; check each hop before it is sent once the engine, not curl,
+// follows redirects.
+bool ResourceRequest::redirectAllowedByConnectSrc()
+{
+    if (!isRedirected() || m_lastLocation.empty()) {
+        return true;
+    }
+    ResourceURL* url = new ResourceURL(
+        String::createASCIIString(m_lastLocation.data(), m_lastLocation.size()),
+        String::createASCIIString(m_lastEffectiveURL.data(),
+                                  m_lastEffectiveURL.size()));
+    return executionContext()->contentSecurityPolicy()->allowSource(
+        CSPDirectives::ConnectSrc, url);
+}
+
 void ResourceRequest::setRequestHeader(String* name, String* value)
 {
     // Do not use HeadersData's append here, becuase name will change to lower

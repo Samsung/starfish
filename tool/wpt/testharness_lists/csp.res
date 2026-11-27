@@ -14,6 +14,9 @@ http://web-platform.test:8000/content-security-policy/connect-src/connect-src-ev
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-blocked.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-redirect-to-blocked.sub.html
+http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-blocked.sub.html
+http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-allowed.sub.html
+http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-self.sub.html
 http://web-platform.test:8000/content-security-policy/default-src/default-src-inline-allowed.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/default-src/default-src-inline-blocked.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/form-action/form-action-src-allowed.sub.html

@@ -7,8 +7,8 @@ interface CSSStyleSheet : StyleSheet {
     // constructor(optional CSSStyleSheetInit options = {});
 
     readonly attribute CSSRule? ownerRule;
-    [SameObject] readonly attribute CSSRuleList cssRules;
-    [SameObject] readonly attribute CSSRuleList rules;
+    [SameObject, RaisesException] readonly attribute CSSRuleList cssRules;
+    [SameObject, RaisesException] readonly attribute CSSRuleList rules;
     [RaisesException] unsigned long insertRule(CSSOMString rule, optional unsigned long index = 0);
     [RaisesException] void deleteRule(unsigned long index);
 
