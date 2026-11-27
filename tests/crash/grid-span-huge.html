@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An auto-placed grid item with a huge span does not exhaust memory</title>
+<link rel="help" href="https://www.w3.org/TR/css-grid-1/#overlarge-grids">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[grid-span-huge] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<div id="columns" style="display: grid; width: 400px">
+  <div style="grid-column: span 100000000">x</div>
+</div>
+<div id="rows" style="display: grid; width: 400px">
+  <div style="grid-row: span 100000000">x</div>
+</div>
+<script>
+console.assert(document.getElementById('columns').offsetWidth === 400, 'a column span lays out');
+console.assert(document.getElementById('rows').offsetWidth === 400, 'a row span lays out');
+testEnd();
+</script>

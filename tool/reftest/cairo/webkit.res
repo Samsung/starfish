@@ -1518,7 +1518,7 @@ http://localhost:11012/fast/css/is-specificity-9.html
 # http://localhost:11012/fast/css/lang-matching-document-invalidation.html
 # http://localhost:11012/fast/css/large-numbers.html
 http://localhost:11012/fast/css/last-child-innerhtml.html
-http://localhost:11012/fast/css/layer-illegal-import.html
+# http://localhost:11012/fast/css/layer-illegal-import.html # needs @layer; it passed only while an @import media query ran past ";"
 # http://localhost:11012/fast/css/legacy-opacity-styles.html
 # http://localhost:11012/fast/css/limited-vendor-prefix-behavior.html
 # http://localhost:11012/fast/css/line-height-1.html

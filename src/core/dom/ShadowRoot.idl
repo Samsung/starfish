@@ -12,7 +12,7 @@ interface ShadowRoot : DocumentFragment {
   // The HTML spec exposes innerHTML through the `InnerHTML` mixin, which both
   // Element and ShadowRoot include:
   // https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-innerhtml
-  [CEReactions, TreatNullAs=EmptyString] attribute DOMString innerHTML;
+  [CEReactions, RaisesException, TreatNullAs=EmptyString] attribute DOMString innerHTML;
 };
 
 enum ShadowRootMode { "open", "closed" };

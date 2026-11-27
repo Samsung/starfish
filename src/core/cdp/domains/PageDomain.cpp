@@ -38,6 +38,7 @@
 #include "core/modules/message_loop/Timer.h"
 #include "browser/history/HistoryManager.h"
 #include "platform/loader/ResourceURL.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/modules/canvas/image/ImageEncoder.h"
@@ -109,14 +110,18 @@ static std::string manifestUrl(WebView* wv)
 }
 
 // Serialize the main frame's current document via XMLSerializer
-// (documentElement.outerHTML), prefixed with a doctype. Empty if no document.
+// (documentElement.outerHTML), prefixed with a doctype. Empty if no document
+// or if the tree is too deep to serialize.
 static std::string mainDocumentHTML(WebView* wv)
 {
     BrowsingContext* bc = wv ? wv->mainBrowsingContext() : nullptr;
     if (bc && bc->document() && bc->document()->documentElement()) {
-        String* html = bc->document()->documentElement()->outerHTML();
-        if (html) {
-            return "<!DOCTYPE html>\n" + html->toUTF8NonGCString();
+        try {
+            String* html = bc->document()->documentElement()->outerHTML();
+            if (html) {
+                return "<!DOCTYPE html>\n" + html->toUTF8NonGCString();
+            }
+        } catch (DOMException*) {
         }
     }
     return std::string();

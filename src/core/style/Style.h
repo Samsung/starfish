@@ -3959,6 +3959,37 @@ public:
                               ComputedStyle* elementStyle,
                               bool inheritedStyleChanged = false);
 
+    // css-variables-1 #cycles: a var() chain still unresolved after this many
+    // passes is treated as a cycle. This is an implementation limit far above
+    // real chains; it ends the cycles VarCycleDetector cannot see, those that
+    // grow with each pass. #long-variables: a substitution longer than this
+    // makes the property invalid at computed-value time.
+    static const size_t kMaxVarSubstitutionDepth = 256;
+    static const size_t kMaxVarSubstitutionLength = 1 << 20;
+
+    // Substitution is deterministic, so a pass that reproduces an earlier
+    // result never ends, which only a cycle does (css-variables-1 #cycles).
+    // Brent's algorithm finds the repeat keeping a single earlier result.
+    class VarCycleDetector {
+    public:
+        // Records the result of one more pass.
+        bool isCycle(const CSSTokenValue& result)
+        {
+            m_passes++;
+            if (m_passes > 1 && result == m_saved) {
+                return true;
+            }
+            if (!(m_passes & (m_passes - 1))) {
+                m_saved = result;
+            }
+            return m_passes > kMaxVarSubstitutionDepth;
+        }
+
+    private:
+        size_t m_passes = 0;
+        CSSTokenValue m_saved;
+    };
+
     static CSSTokenValue resolveVarReferencedValue(
         Node* node, OptionalUTF8String utf8String,
         Optional<const MutablePropertyValueList*> cssCustomValues);
@@ -4078,10 +4109,14 @@ protected:
     RuleSet* m_ruleSet;
     size_t m_nextRuleSetOrder;
     GCAtomicVector<AtomicString> m_ruleSetAttrFilter;
+    // The last selector registerAttrFilterFromSelectorArguments() walked:
+    // nested rules share their parent list's :is() stand-in.
+    CSSPseudoSelector* m_lastAttrFilterArguments{ nullptr };
     Optional<MutablePropertyValueList*> m_cssCustomValues;
     GCUnorderedMap<size_t, GCVector<ResolvedVarDeclaration>>
         m_resolvedVarDeclarations;
     size_t m_resolvedVarDeclarationCount;
+    size_t m_resolvedVarDeclarationTextBytes;
 };
 
 } // namespace Starfish

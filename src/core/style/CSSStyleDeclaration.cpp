@@ -5231,19 +5231,36 @@ String* CSSStyleDeclaration::GridTemplate()
         getPropertyValueInternalFor<PropertyType::kLonghand>(
             CSSStyleValuePair::KeyKind::GridTemplateAreas);
 
-    if (gridTemplateRows->isEmpty() && gridTemplateColumns->isEmpty() &&
+    // CSSOM: a shorthand serializes only when every longhand is set.
+    if (gridTemplateRows->isEmpty() || gridTemplateColumns->isEmpty() ||
         gridTemplateAreas->isEmpty()) {
         return String::emptyString;
     }
-
-    StringBuilder builder;
-    builder.appendString(gridTemplateRows);
-    builder.appendString(" / ");
-    builder.appendString(gridTemplateColumns);
-    builder.appendString(" / ");
-    builder.appendString(gridTemplateAreas);
-
-    return builder.finalize();
+    // CSSOM: a CSS-wide keyword serializes only when every longhand has it.
+    if (isCSSWideKeyword(gridTemplateRows) ||
+        isCSSWideKeyword(gridTemplateColumns) ||
+        isCSSWideKeyword(gridTemplateAreas)) {
+        return gridTemplateRows->equals(gridTemplateColumns) &&
+                       gridTemplateRows->equals(gridTemplateAreas)
+                   ? gridTemplateRows
+                   : String::emptyString;
+    }
+    // css-grid-1 grid-template: without named areas it is
+    // '<grid-template-rows> / <grid-template-columns>', or 'none'.
+    if (gridTemplateAreas->equals("none")) {
+        if (gridTemplateRows->equals("none") &&
+            gridTemplateColumns->equals("none")) {
+            return String::fromUTF8("none");
+        }
+        StringBuilder builder;
+        builder.appendString(gridTemplateRows);
+        builder.appendString(" / ");
+        builder.appendString(gridTemplateColumns);
+        return builder.finalize();
+    }
+    // shortcut: the '<string> <track-size>?' rows form with named areas is
+    // not serialized (cssText keeps the longhands); add it with line names.
+    return String::emptyString;
 }
 
 void CSSStyleDeclaration::setGridTemplate(const char* value, size_t len,

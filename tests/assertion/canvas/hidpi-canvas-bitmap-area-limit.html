@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The 2D canvas bitmap bound does not cut off a canvas at a device pixel ratio above 1</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-context-bitmap">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[hidpi-canvas-bitmap-area-limit] ' + document.title);
+  };
+}
+</script>
+<script>
+// The runner renders hidpi-* tests at a device pixel ratio of 2. A canvas
+// within an 8K panel keeps every pixel, however many device pixels back it.
+var canvas = document.createElement('canvas');
+canvas.width = 3000;
+canvas.height = 3000;
+var ctx = canvas.getContext('2d');
+ctx.fillStyle = 'rgb(255, 0, 0)';
+ctx.fillRect(0, 0, 3000, 3000);
+var corner = ctx.getImageData(2999, 2999, 1, 1).data;
+console.assert(corner[0] === 255 && corner[3] === 255,
+               'the far corner of a 3000x3000 canvas is red at DPR ' + devicePixelRatio + ': ' +
+               Array.from(corner).join(','));
+testEnd();
+</script>

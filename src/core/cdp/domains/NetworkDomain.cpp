@@ -30,6 +30,7 @@
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
 #include "core/modules/message_loop/Timer.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/Element.h"
 #include "platform/loader/ResourceURL.h"
@@ -1217,7 +1218,13 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
     WebView* wv = m_dispatcher->webView();
     BrowsingContext* bc = wv ? wv->mainBrowsingContext() : nullptr;
     if (bc && bc->document() && bc->document()->documentElement()) {
-        String* html = bc->document()->documentElement()->outerHTML();
+        String* html;
+        try {
+            html = bc->document()->documentElement()->outerHTML();
+        } catch (DOMException* e) {
+            cmd.sendError(-32000, e->message()->toUTF8NonGCString().c_str());
+            return;
+        }
         if (html) {
             body = "<!DOCTYPE html>\n" + html->toUTF8NonGCString();
         }

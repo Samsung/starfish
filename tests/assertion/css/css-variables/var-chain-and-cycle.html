@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Long var() chains resolve; only cycles are invalid</title>
+<link rel="help" href="https://drafts.csswg.org/css-variables-1/#cycles">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[var-chain-and-cycle] ' + document.title);
+  };
+}
+</script>
+<style id="sheet"></style>
+<body style="color: rgb(0, 0, 255)">
+<div id="chain"></div>
+<div id="cycle"></div>
+<div id="transform"></div>
+<script>
+// --v0: var(--v1); ... --v99: rgb(0, 128, 0), a chain with no cycle.
+var links = [];
+for (var i = 0; i < 99; i++) {
+  links.push('--v' + i + ': var(--v' + (i + 1) + ');');
+}
+links.push('--v99: rgb(0, 128, 0);');
+document.getElementById('sheet').textContent =
+  ':root { ' + links.join(' ') + ' --a: var(--b); --b: var(--a); --n: var(--m); --m: 10px; }' +
+  ' #chain { color: var(--v0); }' +
+  ' #cycle { color: var(--a); }' +
+  ' #transform { transform: translateX(var(--n)); }';
+
+var chain = document.getElementById('chain');
+console.assert(getComputedStyle(chain).color === 'rgb(0, 128, 0)',
+               'a 100-link chain resolves, got ' + getComputedStyle(chain).color);
+console.assert(getComputedStyle(chain).getPropertyValue('--v0').trim() === 'rgb(0, 128, 0)',
+               'the custom property resolves through the chain, got ' +
+               getComputedStyle(chain).getPropertyValue('--v0'));
+
+// A cycle is invalid at computed-value time: color is inherited.
+var cycle = document.getElementById('cycle');
+console.assert(getComputedStyle(cycle).color === 'rgb(0, 0, 255)',
+               'a cycle makes color unset, got ' + getComputedStyle(cycle).color);
+console.assert(getComputedStyle(cycle).getPropertyValue('--a').trim() === '',
+               'a custom property in a cycle is invalid, got ' +
+               getComputedStyle(cycle).getPropertyValue('--a'));
+
+var transform = getComputedStyle(document.getElementById('transform')).transform;
+console.assert(transform === 'matrix(1, 0, 0, 1, 10, 0)',
+               'a chain in a transform resolves, got ' + transform);
+testEnd();
+</script>

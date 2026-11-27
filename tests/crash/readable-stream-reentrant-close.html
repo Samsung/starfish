@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Closing a ReadableStream from inside a read's steps does not crash</title>
+<link rel="help" href="https://streams.spec.whatwg.org/#readable-stream-fulfill-read-request">
+<link rel="help" href="https://streams.spec.whatwg.org/#readable-stream-close">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[readable-stream-reentrant-close] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<script>
+// The read's chunk steps run page script while they resolve the read: an
+// inherited "done" setter (where the result object is built by [[Set]]) or
+// a "then" getter on the result. Closing the stream there empties the
+// stream's read requests while the first one is still being fulfilled.
+function closeFromSetter() {
+  var controller;
+  var reader = new ReadableStream({ start: function (c) { controller = c; } }).getReader();
+  reader.read();
+  reader.read();
+  Object.defineProperty(Object.prototype, 'done', {
+    set: function (v) {
+      delete Object.prototype.done;
+      controller.close();
+    },
+    configurable: true
+  });
+  try {
+    controller.enqueue('x');
+  } catch (e) {
+  }
+  delete Object.prototype.done;
+}
+
+function closeFromThenGetter() {
+  var controller;
+  var reader = new ReadableStream({ start: function (c) { controller = c; } }).getReader();
+  reader.read();
+  reader.read();
+  Object.defineProperty(Object.prototype, 'then', {
+    get: function () {
+      delete Object.prototype.then;
+      controller.close();
+      return undefined;
+    },
+    configurable: true
+  });
+  try {
+    controller.enqueue('x');
+  } catch (e) {
+  }
+  delete Object.prototype.then;
+}
+
+closeFromSetter();
+closeFromThenGetter();
+setTimeout(function () {
+  console.assert(!('then' in Object.prototype) && !('done' in Object.prototype),
+                 'the hooks are gone');
+  testEnd();
+}, 100);
+</script>

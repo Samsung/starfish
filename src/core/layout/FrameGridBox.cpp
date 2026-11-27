@@ -18,6 +18,7 @@
  */
 
 #include "StarfishConfig.h"
+#include <algorithm>
 
 #include "core/style/Style.h"
 #include "core/style/ComputedStyle.h"
@@ -442,7 +443,14 @@ GridLine* GridArea::parseGridLine(String* gridLineValue)
                 String* nextTokenStr =
                     String::fromUTF8(nextToken.data(), nextToken.length());
                 if (String::validDouble(nextTokenStr)) {
-                    gridLine->setSpanValue(String::parseDouble(nextTokenStr));
+                    // The grid never grows past kMaxTrack lines, so a span
+                    // beyond that would only allocate implicit tracks the
+                    // cell table cannot address.
+                    double span = String::parseDouble(nextTokenStr);
+                    gridLine->setSpanValue(
+                        span < 1
+                            ? 1
+                            : std::min<double>(span, GridCellTable::kMaxTrack));
                 } else {
                     gridLine->setCustomIdent(nextTokenStr);
                 }
@@ -939,7 +947,9 @@ void GridFormattingContext::initializeGridTracksWithFixedRepeat(
     GCVector<GridTrack>& gridTracks, GridTrackSizeFixedRepeat* fixedRepeat,
     bool isColumnDirection)
 {
-    for (size_t i = 0; i < fixedRepeat->repeatCount(); i++) {
+    for (size_t i = 0; i < fixedRepeat->repeatCount() &&
+                       gridTracks.size() < kGridMaxRepeatTracks;
+         i++) {
         for (auto* repeatGridTrackSize : fixedRepeat->gridTrackSizes()) {
             GridTrack gridTrack = gridTrackSizeToGridTrack(repeatGridTrackSize,
                                                            isColumnDirection);
@@ -1000,7 +1010,8 @@ void GridFormattingContext::initializeGridTracksWithAutoRepeat(
         LayoutUnit remainingSpace = m_availableWidth;
 
         // Repeat adding track as much as the available width allows.
-        while (remainingSpace > 0 && gridTracks.size() - 1 < areas.size()) {
+        while (remainingSpace > 0 && gridTracks.size() - 1 < areas.size() &&
+               gridTracks.size() < kGridMaxRepeatTracks) {
             if (!insertTemplateTracks(gridTracks, remainingSpace,
                                       templateTracks, templateTracksSize,
                                       m_columnGap)) {
@@ -1015,7 +1026,8 @@ void GridFormattingContext::initializeGridTracksWithAutoRepeat(
             if (templateTracksSize == 0) {
                 templateTracksSize = 1;
             }
-            while (remainingSpace > 0) {
+            while (remainingSpace > 0 &&
+                   gridTracks.size() < kGridMaxRepeatTracks) {
                 if (!insertTemplateTracks(gridTracks, remainingSpace,
                                           templateTracks, templateTracksSize,
                                           m_columnGap)) {
@@ -1041,13 +1053,15 @@ void GridFormattingContext::initializeGridTracksWithAutoRepeat(
             GridTrack gridTrack = gridTrackSizeToGridTrack(repeatGridTrackSize,
                                                            isColumnDirection);
             templateTracks.push_back(gridTrack);
-            templateTracksSize += gridTrack.size();
+            // css-grid-1 #auto-repeat: floor each track to 1px when counting
+            // repetitions, so zero-size tracks cannot repeat forever.
+            templateTracksSize += std::max(gridTrack.size(), LayoutUnit(1));
         }
         templateTracksSize += m_columnGap * (templateTracks.size() - 1);
 
         // Repeat adding tracks as much as the available width allows.
         LayoutUnit remainingSpace = m_availableWidth;
-        while (remainingSpace > 0) {
+        while (remainingSpace > 0 && gridTracks.size() < kGridMaxRepeatTracks) {
             if (!insertTemplateTracks(gridTracks, remainingSpace,
                                       templateTracks, templateTracksSize,
                                       m_columnGap)) {

@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Structured cloning a deeply nested value does not crash</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[structured-clone-deep-nesting] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<script>
+function nested(depth) {
+  var value = {};
+  for (var i = 0; i < depth; i++) {
+    value = { x: value };
+  }
+  return value;
+}
+
+function depthOf(value) {
+  var depth = 0;
+  while (value.x) {
+    value = value.x;
+    depth++;
+  }
+  return depth;
+}
+
+var deep = nested(400000);
+try {
+  structuredClone(deep);
+} catch (e) {
+  // A user agent may give up on a value this deep; it must not crash.
+}
+
+console.assert(depthOf(structuredClone(nested(500))) === 500,
+               'a value 500 deep clones intact');
+
+// IndexedDB stores values with its own serializer.
+function storeDeep() {
+  return new Promise(function (resolve) {
+    if (!self.indexedDB) {
+      resolve();
+      return;
+    }
+    var name = 'structured-clone-deep-nesting';
+    var open = indexedDB.open(name);
+    open.onupgradeneeded = function () {
+      open.result.createObjectStore('s');
+    };
+    open.onerror = function () { resolve(); };
+    open.onsuccess = function () {
+      var db = open.result;
+      var finish = function () {
+        db.close();
+        indexedDB.deleteDatabase(name);
+        resolve();
+      };
+      var store = db.transaction('s', 'readwrite').objectStore('s');
+      try {
+        store.put(deep, 1);
+      } catch (e) {
+        // A user agent may give up on a value this deep; it must not crash.
+      }
+      // Wait on a request rather than the transaction's complete event,
+      // which this engine does not fire yet.
+      var request = store.put(0, 2);
+      request.onsuccess = request.onerror = finish;
+    };
+  });
+}
+
+storeDeep().then(testEnd);
+</script>

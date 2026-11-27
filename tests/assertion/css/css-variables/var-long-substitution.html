@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Long var() substitutions resolve per element</title>
+<link rel="help" href="https://drafts.csswg.org/css-variables-1/#substitute-a-var">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[var-long-substitution] ' + document.title);
+  };
+}
+</script>
+<style id="sheet"></style>
+<body>
+<div id="a" class="e" style="--tail: tail-a"></div>
+<div id="b" class="e" style="--tail: tail-b"></div>
+<script>
+// The engine caches parsed substitutions by their text; long texts that
+// differ only in their tail must still resolve per element.
+document.getElementById('sheet').textContent =
+  ':root { --list: ' + 'family, '.repeat(1000) + '} .e { font-family: var(--list) var(--tail); }';
+
+function family(id) {
+  return getComputedStyle(document.getElementById(id)).fontFamily;
+}
+console.assert(family('a').length > 4096, 'the substitution is long: ' + family('a').length);
+console.assert(/tail-a$/.test(family('a')), 'a gets its own tail');
+console.assert(/tail-b$/.test(family('b')), 'b gets its own tail');
+document.getElementById('b').style.setProperty('--tail', 'tail-c');
+console.assert(/tail-c$/.test(family('b')), 'b follows its new tail');
+console.assert(/tail-a$/.test(family('a')), 'a keeps its tail');
+
+// The substitution limit bounds what var() expands into; a long value with
+// no var() in it is only the authored text.
+var big = 'x'.repeat(1.5 * 1024 * 1024);
+document.documentElement.style.setProperty('--big', big);
+console.assert(getComputedStyle(document.documentElement).getPropertyValue('--big').trim().length === big.length,
+               'a custom property longer than the limit keeps its value');
+document.documentElement.style.removeProperty('--big');
+testEnd();
+</script>

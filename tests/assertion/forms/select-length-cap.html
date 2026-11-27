@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>select.length and the options indexed setter do not grow past 100,000</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#dom-htmloptionscollection-length">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[select-length-cap] " + document.title);
+  };
+}
+</script>
+<script>
+var s = document.createElement("select");
+s.length = 3;
+console.assert(s.length === 3, "length = 3 appends three options, got " + s.length);
+s.length = 100001;
+console.assert(s.length === 3, "length above 100,000 is ignored, got " + s.length);
+s.options.length = 4294967295;
+console.assert(s.length === 3, "options.length = 2^32 - 1 is ignored, got " + s.length);
+// The spec only caps the length setter, so the indexed setter appends the
+// gap (length 100002); this engine applies the same cap there (length 3).
+// Either way the page survives.
+s.options[100001] = new Option();
+console.assert(s.length === 3 || s.length === 100002, "options[100001] = option, got " + s.length);
+s[100001] = new Option();
+console.assert(s.length === 3 || s.length === 100002, "select[100001] = option, got " + s.length);
+testEnd();
+</script>

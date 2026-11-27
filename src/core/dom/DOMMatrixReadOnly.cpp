@@ -291,10 +291,13 @@ DOMMatrixReadOnly::DOMMatrixReadOnly(ExecutionContext* executionContext,
             if (pair.valueKind() ==
                 CSSStyleValuePair::ValueKind::TransformFunctions) {
                 CSSTransformFunctions* funcs = pair.transformValue();
+                // Heap, not alloca: alloca in the loop below would grow the
+                // stack with the number of transform functions in the string.
+                std::vector<float> dValues;
                 for (unsigned c = 0; c < funcs->size(); c++) {
                     CSSTransformFunction f = (*funcs)[c];
                     int valueSize = f.values()->size();
-                    float* dValues = ALLOCA(valueSize * sizeof(float), float);
+                    dValues.assign(valueSize, 0);
                     for (int i = 0; i < valueSize; i++) {
                         const CSSStyleValuePair& item = (*f.values())[i];
                         if (item.valueKind() ==

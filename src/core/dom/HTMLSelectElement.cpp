@@ -226,10 +226,17 @@ unsigned HTMLSelectElement::length()
     return options()->length();
 }
 
+// https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#dom-htmloptionscollection-length
+// "If the given value is greater than 100,000, then return."
+static const unsigned kMaxSelectListItems = 100000;
+
 void HTMLSelectElement::setLength(unsigned newLength)
 {
     unsigned currentLength = length();
     if (currentLength < newLength) {
+        if (newLength > kMaxSelectListItems) {
+            return;
+        }
         while (currentLength < newLength) {
             appendChild(new HTMLOptionElement(document()));
             currentLength++;
@@ -302,6 +309,11 @@ bool HTMLSelectElement::defaultIndexedSetter(
     }
 
     if (index > length()) {
+        // The spec has no limit here; bound it like the length setter so a
+        // script cannot force billions of options.
+        if (index > kMaxSelectListItems) {
+            return true;
+        }
         setLength(index);
     }
 

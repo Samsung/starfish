@@ -118,6 +118,8 @@ tests/assertion/css/css-variables/customproperty_49.html
 tests/assertion/css/css-variables/customproperty_50.html
 tests/pixel/css/css-variables/customproperty_51.html
 tests/assertion/css/css-variables/customproperty_52.html
+tests/assertion/css/css-variables/var-chain-and-cycle.html
+tests/assertion/css/css-variables/var-long-substitution.html
 tests/pixel/css/position/rtl-position-internal-test.html
 tests/pixel/css/background/background_properties.html
 tests/pixel/css/background/background_shorthand.html
@@ -408,6 +410,12 @@ tests/crash/currentcolor-outside-css-properties.html
 tests/crash/filter-function-arguments.html
 tests/crash/filter-long-blur-chain.html
 tests/crash/filter-zero-size-surface.html
+tests/crash/parser-deep-nesting.html
+tests/crash/deep-dom-serialization.html
+tests/crash/css-block-deep-nesting.html
+tests/crash/css-nesting-selector-blowup.html
+tests/crash/transform-many-functions.html
+tests/crash/css-variable-cycle-blowup.html
 tests/assertion/css/cssom/cssfontfacerule-style.html
 tests/assertion/css/text/font-face-set-load.html
 tests/assertion/css/cssom/rule-csstext-custom-properties.html
@@ -590,6 +598,8 @@ tests/pixel/css/grid/gridbox_simple-box-21.html
 tests/pixel/css/grid/gridbox_simple-box-22.html
 tests/pixel/css/grid/gridbox_simple-box-23.html
 tests/assertion/css/grid/grid-incremantal-layout.html
+tests/crash/grid-span-huge.html
+tests/crash/grid-repeat-limits.html
 #tests/assertion/css/grid/grid-percentage-padding-top.html
 tests/pixel/css/grid/gridbox_auto_01.html
 tests/pixel/css/grid/gridbox_auto_02.html
@@ -600,6 +610,7 @@ tests/pixel/css/grid/gridbox_auto_06.html
 tests/pixel/css/grid/gridbox_auto_07.html
 tests/pixel/css/grid/gridbox_auto_08.html
 tests/assertion/css/grid/gridbox_example_01.html
+tests/assertion/css/grid/grid-template-specified-serialization.html
 tests/pixel/css/grid/gridbox_example_02.html
 tests/pixel/css/grid/gridbox_preferredWidths_cache.html
 tests/pixel/css/grid/gridbox_cell_01.html
@@ -1014,6 +1025,8 @@ tests/assertion/canvas/webgl2-texstorage-initial-contents.html
 tests/assertion/canvas/webgl2-depth-texture-initial-contents.html
 tests/assertion/canvas/toDataURL-nocontext.html
 tests/assertion/canvas/dimension-overflow.html
+tests/assertion/canvas/canvas-bitmap-area-limit.html
+tests/assertion/canvas/hidpi-canvas-bitmap-area-limit.html
 tests/assertion/canvas/create-image-bitmap-limits.html
 tests/assertion/canvas/canvas-shadow-oversized.html
 tests/assertion/canvas/canvas-size-attributes.html
@@ -1088,6 +1101,7 @@ tests/assertion/window/structuredClone_02.html
 tests/assertion/window/structuredClone_03.html
 tests/assertion/window/transfer-arraybuffer.html
 tests/assertion/window/structured-clone-errors.html
+tests/crash/structured-clone-deep-nesting.html
 tests/assertion/window/performance-basic.html
 tests/assertion/window/location-fragment-navigation.html
 tests/assertion/window/postmessage-file-origin.html
@@ -1095,6 +1109,7 @@ tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/url/URLsearchParams.html
 tests/assertion/url/root-relative-url-with-query.html
 tests/assertion/url/url-credentials-setters.html
+tests/assertion/url/urlsearchparams-percent-decode.html
 tests/assertion/blob/blob_arraybuffer_text_test.html
 tests/assertion/blob/blob-buffer-source-view.html
 tests/assertion/canvas/offscreen-bitmap-view.html
@@ -1103,11 +1118,14 @@ tests/assertion/file/file_text.html
 tests/crash/gif-playback-crash.html
 tests/crash/gif-oversized-screen.html
 tests/crash/gif-frame-off-screen.html
+tests/crash/gif-truncated-animated.html
 tests/crash/chartjs.html
 tests/crash/js-module-01.html
 tests/crash/svg-gradient-href-crash.html
 tests/crash/removed-iframe-window-callbacks-gc.html
 tests/crash/media-image-url.html
+tests/crash/mse-ftyp-unaligned.html
+tests/crash/mse-webm-track-number.html
 tests/crash/svg-text-overflow-ellipsis.html
 tests/pixel/css/scroll/scroll-into-view-options.html
 tests/assertion/css/scroll/scrollLeft_setter_and_event.html
@@ -1136,6 +1154,7 @@ tests/assertion/forms/range-appearance-none.html
 tests/assertion/forms/select-value-setter-no-events.html
 tests/assertion/forms/select-reselect-crash.html
 tests/assertion/forms/select-picker-in-iframe.html
+tests/assertion/forms/select-length-cap.html
 tests/assertion/media/autoplay-after-src.html
 tests/assertion/media/media-error-survives-gc.html
 tests/assertion/websocket/bufferedAmount-after-close.html
@@ -1176,7 +1195,9 @@ tests/assertion/resize-observer/observe.html
 tests/assertion/resize-observer/observe2.html
 tests/assertion/resize-observer/notify.html
 tests/assertion/fetch/readablestreamdefaultreader_read.html
+tests/crash/readable-stream-reentrant-close.html
 tests/assertion/fetch/response-json-invalid.html
+tests/assertion/fetch/response-string-body-utf8.html
 tests/assertion/intl/hangle_NFD_to_NFC.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_false.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_true.html
@@ -1204,6 +1225,7 @@ tests/assertion/custom-element-registry/definedselector.html
 tests/assertion/custom-element-registry/construction-stack.html
 tests/assertion/shadowdom/adopted_host_display.html
 tests/assertion/selector/is_where.html
+tests/assertion/selector/nesting-parent-selector-list.html
 tests/assertion/selector/not_host_complex.html
 tests/assertion/selector/namespace_selector.html
 tests/assertion/selector/pseudo_element_chaining.html
@@ -1270,3 +1292,5 @@ tests/assertion/media/mp4-negative-composition-offset.html
 tests/crash/box-shadow-oversized-mask.html
 tests/assertion/media/webm-split-cluster-append.html
 tests/assertion/layout/zero-height-float-fixed-child.html
+tests/assertion/css/cssom/import-rule-without-whitespace.html
+tests/assertion/fetch/readable-stream-read-result-own-properties.html

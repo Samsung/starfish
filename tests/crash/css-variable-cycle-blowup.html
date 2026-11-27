@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>var() cycles, exponential var() expansion and deep calc() do not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-variables-1/#cycles">
+<link rel="help" href="https://drafts.csswg.org/css-variables-1/#long-variables">
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#calc-syntax">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[css-variable-cycle-blowup] ' + document.title);
+  };
+}
+</script>
+<style>
+#cycle { --a: var(--b); --b: var(--a); width: var(--a); transform: translate(var(--a)); }
+#chain { --a: 10px; --b: var(--a); --c: var(--b); width: var(--c); }
+</style>
+<body>
+<p>This test should not crash.</p>
+<div id="cycle"></div>
+<div id="blowup"></div>
+<div id="calc"></div>
+<div id="chain"></div>
+<div id="shallow"></div>
+<script>
+function addStyle(text) {
+  var style = document.createElement('style');
+  style.textContent = text;
+  document.head.appendChild(style);
+}
+
+// A mutual var() cycle, through a plain property, a transform function and
+// the custom property itself.
+var cycle = getComputedStyle(document.getElementById('cycle'));
+cycle.width;
+cycle.transform;
+// Variables in a cycle are invalid at computed-value time (css-variables-1).
+console.assert(cycle.getPropertyValue('--a') === '', 'a cyclic custom property computes to nothing');
+
+// Each variable doubles the previous one: --v31 would be 2^31 copies.
+var blowup = '#blowup { --v0: 1px;';
+for (var i = 1; i < 32; i++) {
+  blowup += ' --v' + i + ': var(--v' + (i - 1) + ') var(--v' + (i - 1) + ');';
+}
+addStyle(blowup + ' content: var(--v31); width: var(--v31); }');
+getComputedStyle(document.getElementById('blowup')).width;
+getComputedStyle(document.getElementById('blowup')).content;
+
+// calc() with 100000 nested parentheses, inline and in a style sheet.
+var deepCalc = 'calc(' + '('.repeat(100000) + '10px' + ')'.repeat(100000) + ')';
+var calc = document.getElementById('calc');
+calc.style.width = deepCalc;
+getComputedStyle(calc).width;
+calc.removeAttribute('style');
+addStyle('#calc { height: ' + deepCalc + '; }');
+getComputedStyle(calc).height;
+
+// Ordinary chains and nesting keep working.
+console.assert(getComputedStyle(document.getElementById('chain')).width === '10px',
+               'a var() chain three deep resolves');
+var shallow = document.getElementById('shallow');
+shallow.style.width = 'calc(' + '('.repeat(40) + '10px' + ')'.repeat(40) + ')';
+console.assert(getComputedStyle(shallow).width === '10px',
+               'calc() with 40 nested parentheses still parses');
+
+testEnd();
+</script>

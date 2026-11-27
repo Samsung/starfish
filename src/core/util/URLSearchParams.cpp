@@ -93,13 +93,10 @@ void URLSearchParams::parse(String* str)
         if (eqPos != std::string::npos) {
             std::string keyStr = pair.substr(0, eqPos);
             std::string valStr = pair.substr(eqPos + 1);
-            key = ResourceURL::createPercentDecodingString(
-                String::fromUTF8(keyStr.data(), keyStr.length()), true);
-            value = ResourceURL::createPercentDecodingString(
-                String::fromUTF8(valStr.data(), valStr.length()), true);
+            key = ResourceURL::createPercentDecodingString(keyStr, true);
+            value = ResourceURL::createPercentDecodingString(valStr, true);
         } else {
-            key = ResourceURL::createPercentDecodingString(
-                String::fromUTF8(pair.data(), pair.length()), true);
+            key = ResourceURL::createPercentDecodingString(pair, true);
             value = String::emptyString;
         }
         m_list.push_back(new URLParam(key, value));

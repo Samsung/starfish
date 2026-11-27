@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A truncated animated GIF does not hang the page</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/images.html#img-error">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[gif-truncated-animated] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not hang.</p>
+<!-- gif-truncated-animated.gif is the first 104 bytes of
+     gif-frame-clipped-animated.gif: the data ends inside the third
+     frame's image descriptor, so decoding that frame hits a read error. -->
+<img id="truncated" style="width: 20px; height: 20px">
+<script>
+function waitForImage(image, src) {
+  return new Promise(function (resolve) {
+    image.onload = function () { resolve(true); };
+    image.onerror = function () { resolve(false); };
+    image.src = src;
+  });
+}
+
+function nextFrame() {
+  return new Promise(function (resolve) {
+    requestAnimationFrame(function () { requestAnimationFrame(resolve); });
+  });
+}
+
+function wait(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+waitForImage(document.getElementById('truncated'), 'gif-truncated-animated.gif').then(nextFrame).then(function () {
+  // Give the animation timer several chances to decode the next frame.
+  var chain = Promise.resolve();
+  for (var i = 0; i < 5; i++) {
+    chain = chain.then(function () { return wait(100); });
+  }
+  return chain;
+}).then(function () {
+  console.assert(true, 'the page keeps running');
+}).then(testEnd);
+</script>

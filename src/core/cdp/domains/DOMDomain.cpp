@@ -31,6 +31,7 @@
 #include "PageDomain.h"
 #include "core/page/WebView.h"
 #include "core/page/BrowsingContext.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/Node.h"
 #include "core/dom/Element.h"
@@ -366,7 +367,13 @@ void DOMDomain::handleGetOuterHTML(CDPCommand& cmd, const std::string&)
     if (!element) {
         return;
     }
-    String* html = element->outerHTML();
+    String* html;
+    try {
+        html = element->outerHTML();
+    } catch (DOMException* e) {
+        cmd.sendError(-32000, e->message()->toUTF8NonGCString().c_str());
+        return;
+    }
     std::string s = html ? html->toUTF8NonGCString() : std::string();
     rapidjson::Document out;
     rapidjson::Document::AllocatorType& alloc = out.GetAllocator();

@@ -1240,6 +1240,22 @@ bool setScriptObjectPropertyThrowsException(ScriptBindingInstance* instance,
         instance, object, static_cast<ScriptValue>(key), value);
 }
 
+bool defineScriptObjectDataProperty(ScriptBindingInstance* instance,
+                                    ScriptObject object, ScriptValue key,
+                                    ScriptValue value)
+{
+    auto sbresult = Evaluator::execute(
+        instance->scriptContext(),
+        [](ExecutionStateRef* state, ScriptObject object, ScriptValue key,
+           ScriptValue value) -> ValueRef* {
+            return ValueRef::create(object->defineDataProperty(
+                state, key, value, true, true, true));
+        },
+        object, key, value);
+
+    return !sbresult.error.hasValue() && sbresult.result->asBoolean();
+}
+
 Optional<ScriptValue> getScriptObjectProperty(ScriptBindingInstance* instance,
                                               ScriptObject object,
                                               ScriptValue key)

@@ -153,9 +153,11 @@ Promise* Body::arrayBuffer()
             if (str.length() > 0) {
                 memcpy(buffer, str.data(), str.length());
             }
+            // The buffer holds UTF-8 bytes, which outnumber the characters for
+            // any non-ASCII text.
             auto scriptArrayBuffer = createScriptArrayBuffer(
                 executionContext()->scriptBindingInstance(), buffer,
-                value->length());
+                str.length());
 
             m_promise->fulfill(createScriptValue(scriptArrayBuffer));
         } else if (body.isArrayBufferViewOrArrayBufferValue()) {
@@ -230,7 +232,7 @@ Promise* Body::blob()
                 memcpy(buffer, str.data(), str.length());
             }
 
-            auto blob = new Blob(executionContext(), value->length(),
+            auto blob = new Blob(executionContext(), str.length(),
                                  contentType(), buffer, false, false, true);
 
             m_promise->fulfill(blob->scriptValue());

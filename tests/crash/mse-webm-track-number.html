@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A WebM track numbered 2 buffers as the first stream</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-segment-parser-loop">
+<link rel="help" href="https://www.matroska.org/technical/elements.html#TrackNumber">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-webm-track-number] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<audio id="a"></audio>
+<script>
+// mse-webm-track-number.webm is WPT media-source/webm/test-a-128k-44100Hz-1ch.webm
+// with every TrackNumber and CueTrack set from 1 to 2 and every SimpleBlock
+// and Block track number (vint 0x81) set to 0x82. The only track is still
+// the first entry of Tracks, so its packets belong to stream index 0.
+// The init segment and the media segments are appended separately, split
+// at the first Cluster (0x0F8F, see the WPT file's manifest).
+var firstCluster = 0x0F8F;
+var mediaSource = new MediaSource();
+document.getElementById('a').src = URL.createObjectURL(mediaSource);
+mediaSource.addEventListener('sourceopen', function () {
+  var sb = mediaSource.addSourceBuffer('audio/webm; codecs="vorbis"');
+  fetch('mse-webm-track-number.webm').then(function (r) {
+    return r.arrayBuffer();
+  }).then(function (bytes) {
+    sb.addEventListener('updateend', function onInit() {
+      sb.removeEventListener('updateend', onInit);
+      sb.addEventListener('updateend', function () {
+        console.assert(!sb.updating, 'the append finished');
+        console.assert(sb.buffered.length === 1, 'the track buffered one range: ' + sb.buffered.length);
+        testEnd();
+      });
+      sb.appendBuffer(bytes.slice(firstCluster));
+    });
+    sb.appendBuffer(bytes.slice(0, firstCluster));
+  }).catch(function (e) {
+    // A plain browser refuses fetch() from file:.
+    console.assert(false, 'the file loads: ' + e);
+    testEnd();
+  });
+});
+</script>

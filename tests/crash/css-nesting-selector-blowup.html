@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nested style rules whose selectors multiply do not exhaust memory</title>
+<link rel="help" href="https://drafts.csswg.org/css-nesting-1/#nesting">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[css-nesting-selector-blowup] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not run out of memory.</p>
+<div id="t"></div>
+<div class="p"><div class="b"><div class="d" id="ordinary"></div></div></div>
+<div id="after"></div>
+<script>
+function addStyle(text) {
+  var style = document.createElement('style');
+  style.textContent = text;
+  document.head.appendChild(style);
+}
+
+var t = document.getElementById('t');
+
+// Each level doubles the selector list: 2^30 combined selectors.
+addStyle('div{' + '.a,.b{'.repeat(30));
+getComputedStyle(t).display;
+// Each level doubles the selector length through two &.
+addStyle('#t{' + '& &{'.repeat(30));
+getComputedStyle(t).display;
+// Each of many sibling rules under a 1024-branch parent stays within the
+// per-rule bound, but together they would desugar to 10 million rules.
+addStyle('div{' + '.a,.b{'.repeat(10) + '.x{}'.repeat(10000));
+getComputedStyle(t).display;
+// A closed blow-up followed by an ordinary rule in the same sheet.
+addStyle('.a,.b{'.repeat(20) + 'color:red' + '}'.repeat(20) +
+         ' #after{color:rgb(0, 128, 0)}');
+console.assert(getComputedStyle(document.getElementById('after')).color === 'rgb(0, 128, 0)',
+               'a rule after the blow-up applies');
+
+// Ordinary nesting keeps working.
+addStyle('.p { .a, .b { .c, .d { color: rgb(0, 128, 0) } } }');
+console.assert(getComputedStyle(document.getElementById('ordinary')).color === 'rgb(0, 128, 0)',
+               'a rule nested two lists deep applies');
+
+testEnd();
+</script>

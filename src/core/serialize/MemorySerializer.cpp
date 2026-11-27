@@ -112,7 +112,8 @@ bool MemorySerializeReader::isMatchingValue(const char value)
 
 bool MemorySerializeReader::isOverflown(const size_t size)
 {
-    if (m_position + size > m_end) {
+    // Compare with the bytes left; m_position + size can wrap.
+    if (size > static_cast<size_t>(m_end - m_position)) {
         m_isError = true;
         TRACE(SERIALIZE, "buffer overflow");
         return true;
@@ -151,6 +152,24 @@ enum class ScriptValueSerializerTag : uint8_t {
     Unknown,
 };
 
+struct MemoryCloneDepthScope {
+    MemoryCloneDepthScope(size_t& depth, ExecutionContext* executionContext)
+        : m_depth(depth)
+    {
+        if (++m_depth > SERIALIZE_MAX_DEPTH) {
+            --m_depth;
+            throw new DOMException(executionContext,
+                                   DOMException::DATA_CLONE_ERR,
+                                   "Value is nested too deeply.");
+        }
+    }
+    ~MemoryCloneDepthScope()
+    {
+        --m_depth;
+    }
+    size_t& m_depth;
+};
+
 class StructuredSerialize : public gc {
 public:
     StructuredSerialize(ExecutionContext* executionContext)
@@ -179,9 +198,11 @@ private:
     ExecutionContext* m_executionContext;
     MemorySerializedVectorData* m_data;
     MemorySerializeWriter* m_writer;
+    size_t m_depth = 0;
 
     void serializeScriptValue(ScriptValue value)
     {
+        MemoryCloneDepthScope depth(m_depth, m_executionContext);
         if (value->isUndefined()) {
             writeTag(ScriptValueSerializerTag::Undefined);
         } else if (value->isNull()) {
@@ -434,9 +455,11 @@ public:
 private:
     ExecutionContext* m_executionContext;
     MemorySerializeReader m_reader;
+    size_t m_depth = 0;
 
     void deserializeScriptValue(ScriptValue& scriptValue)
     {
+        MemoryCloneDepthScope depth(m_depth, m_executionContext);
         ScriptValueSerializerTag tag;
         readTag(tag);
 
@@ -520,6 +543,11 @@ private:
         size_t length = 0;
         char* data;
         m_reader.read<size_t>(length);
+        if (length > SIZE_MAX / sizeof(uint16_t)) {
+            throw new DOMException(m_executionContext,
+                                   DOMException::DATA_CLONE_ERR,
+                                   "Invalid string length.");
+        }
         m_reader.readRawBytes(length * sizeof(uint16_t), data);
         checkError();
 

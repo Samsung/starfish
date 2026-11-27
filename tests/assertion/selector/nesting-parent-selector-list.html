@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A nested rule's & stands for :is() of its parent selector list</title>
+<link rel="help" href="https://drafts.csswg.org/css-nesting-1/#nest-selector">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[nesting-parent-selector-list] ' + document.title);
+  };
+}
+</script>
+<style>
+#x, b { & c { color: rgb(255, 0, 0); } }
+b > c { color: rgb(0, 128, 0); }
+/* 41 parent selectors, one with an attribute selector inside :is(). */
+:is([data-on]) > .r, .n0, .n1, .n2, .n3, .n4, .n5, .n6, .n7, .n8, .n9, .n10, .n11, .n12, .n13, .n14, .n15, .n16, .n17, .n18, .n19, .n20, .n21, .n22, .n23, .n24, .n25, .n26, .n27, .n28, .n29, .n30, .n31, .n32, .n33, .n34, .n35, .n36, .n37, .n38, .n39 {
+  & { color: rgb(0, 128, 0); }
+}
+/* The same, two :is() deep, as a stand-in for a parent list may be. */
+:is(:is([data-two]) > .r, .zz) { color: rgb(0, 128, 0); }
+</style>
+<body>
+<b><c id="c">c</c></b>
+<div id="big" class="p999 k1999"></div>
+<div id="host"><span class="r" id="r"></span></div>
+<div id="host2"><span class="r" id="r2"></span></div>
+<div id="authorIs" class="a299 x54"></div>
+<div id="shadowHost" class="a"></div>
+<script>
+// & is :is(#x, b), whose specificity is that of #x, so "& c" beats
+// "b > c" although "b > c" comes later.
+console.assert(getComputedStyle(document.getElementById('c')).color === 'rgb(255, 0, 0)',
+               'a mixed-specificity parent list nests with :is() specificity');
+
+// A large parent list with many nested rules: every nested rule applies.
+var parents = [];
+for (var i = 0; i < 1000; i++) parents.push('.p' + i);
+var nested = '';
+for (var k = 0; k < 2000; k++) nested += '&.k' + k + '{order:' + k + '}';
+var style = document.createElement('style');
+style.textContent = parents.join(',') + '{' + nested + '}';
+document.head.appendChild(style);
+console.assert(getComputedStyle(document.getElementById('big')).order === '1999',
+               'the last of 2000 rules nested in a 1000-selector list applies, got ' +
+               getComputedStyle(document.getElementById('big')).order);
+
+// An attribute selector inside the parent list still restyles on change.
+var r = document.getElementById('r');
+console.assert(getComputedStyle(r).color !== 'rgb(0, 128, 0)', 'no match before the attribute is set');
+document.getElementById('host').setAttribute('data-on', '');
+console.assert(getComputedStyle(r).color === 'rgb(0, 128, 0)',
+               'setting the attribute restyles, got ' + getComputedStyle(r).color);
+var r2 = document.getElementById('r2');
+console.assert(getComputedStyle(r2).color !== 'rgb(0, 128, 0)', 'no match before the nested attribute is set');
+document.getElementById('host2').setAttribute('data-two', '');
+console.assert(getComputedStyle(r2).color === 'rgb(0, 128, 0)',
+               'setting an attribute two :is() deep restyles, got ' + getComputedStyle(r2).color);
+
+// An author-written :is() in the parent costs the nesting budget one item:
+// 55 nested branches under :is() of 300 selectors stay valid.
+var authorList = [];
+for (var a = 0; a < 300; a++) authorList.push('.a' + a);
+var nestedList = [];
+for (var x = 0; x < 55; x++) nestedList.push('&.x' + x);
+var authorStyle = document.createElement('style');
+authorStyle.textContent = ':is(' + authorList.join(',') + ') { ' + nestedList.join(',') + ' { order: 7; } }';
+document.head.appendChild(authorStyle);
+console.assert(getComputedStyle(document.getElementById('authorIs')).order === '7',
+               'nested rules under an author :is() of 300 selectors apply, got ' +
+               getComputedStyle(document.getElementById('authorIs')).order);
+
+// A :host selector in a mixed-specificity parent list still styles the
+// shadow tree.
+var shadow = document.getElementById('shadowHost').attachShadow({ mode: 'open' });
+shadow.innerHTML = '<style>:host(.a), .b { & .c { color: rgb(0, 128, 0); } }</style><span class="c">c</span>';
+console.assert(getComputedStyle(shadow.querySelector('.c')).color === 'rgb(0, 128, 0)',
+               ':host(.a) in a nesting parent list applies, got ' +
+               getComputedStyle(shadow.querySelector('.c')).color);
+
+testEnd();
+</script>

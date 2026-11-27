@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>URLSearchParams percent-decodes and UTF-8 decodes like the spec</title>
+<link rel="help" href="https://url.spec.whatwg.org/#concept-urlencoded-parser">
+<link rel="help" href="https://encoding.spec.whatwg.org/#utf-8-decoder">
+<script>
+if (typeof testEnd !== "function") {
+    var passed = 0;
+    var failed = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (condition) {
+            passed++;
+        } else {
+            failed++;
+            nativeAssert(false, message);
+        }
+    };
+    window.testEnd = function () {
+        var verdict = (failed === 0 ? "PASS" : "FAIL") +
+            " (" + passed + " passed, " + failed + " failed)";
+        console.log("[urlsearchparams-percent-decode] " + verdict);
+        document.title = verdict;
+    };
+}
+
+// The URLSearchParams cases of WPT url/urlencoded-parser.any.js, then
+// percent-encoded byte sequences that are not valid UTF-8.
+const cases = [
+    { input: "test", output: [["test", ""]] },
+    { input: "﻿test=﻿", output: [["﻿test", "﻿"]] },
+    { input: "%EF%BB%BFtest=%EF%BB%BF", output: [["﻿test", "﻿"]] },
+    { input: "%EF%BF%BF=%EF%BF%BF", output: [["￿", "￿"]] },
+    { input: "%FE%FF", output: [["��", ""]] },
+    { input: "%FF%FE", output: [["��", ""]] },
+    { input: "†&†=x", output: [["†", ""], ["†", "x"]] },
+    { input: "%C2", output: [["�", ""]] },
+    { input: "%C2x", output: [["�x", ""]] },
+    { input: "_charset_=windows-1252&test=%C2x", output: [["_charset_", "windows-1252"], ["test", "�x"]] },
+    { input: "", output: [] },
+    { input: "a", output: [["a", ""]] },
+    { input: "a=b", output: [["a", "b"]] },
+    { input: "a=", output: [["a", ""]] },
+    { input: "=b", output: [["", "b"]] },
+    { input: "&", output: [] },
+    { input: "&a", output: [["a", ""]] },
+    { input: "a&", output: [["a", ""]] },
+    { input: "a&a", output: [["a", ""], ["a", ""]] },
+    { input: "a&b&c", output: [["a", ""], ["b", ""], ["c", ""]] },
+    { input: "a=b&c=d", output: [["a", "b"], ["c", "d"]] },
+    { input: "a=b&c=d&", output: [["a", "b"], ["c", "d"]] },
+    { input: "&&&a=b&&&&c=d&", output: [["a", "b"], ["c", "d"]] },
+    { input: "a=a&a=b&a=c", output: [["a", "a"], ["a", "b"], ["a", "c"]] },
+    { input: "a==a", output: [["a", "=a"]] },
+    { input: "a=a+b+c+d", output: [["a", "a b c d"]] },
+    { input: "%=a", output: [["%", "a"]] },
+    { input: "%a=a", output: [["%a", "a"]] },
+    { input: "%a_=a", output: [["%a_", "a"]] },
+    { input: "%61=a", output: [["a", "a"]] },
+    { input: "%61+%4d%4D=", output: [["a MM", ""]] },
+    { input: "id=0&value=%", output: [["id", "0"], ["value", "%"]] },
+    { input: "b=%2sf%2a", output: [["b", "%2sf*"]] },
+    { input: "b=%2%2af%2a", output: [["b", "%2*f*"]] },
+    { input: "b=%%2a", output: [["b", "%*"]] },
+    { input: "a=%C3%41", output: [["a", "�A"]] },
+    { input: "a=%F0%41%41%41", output: [["a", "�AAA"]] },
+    { input: "a=%zz&b=1", output: [["a", "%zz"], ["b", "1"]] },
+    { input: "a=%4&b=1", output: [["a", "%4"], ["b", "1"]] },
+    { input: "%C0%80", output: [["��", ""]] },
+    { input: "%ED%A0%80", output: [["���", ""]] },
+    { input: "%F4%90%80%80", output: [["����", ""]] },
+    { input: "%F0%9F%98%80", output: [["\u{1F600}", ""]] },
+    { input: "a=%2B+%2b", output: [["a", "+ +"]] },
+];
+
+function show(list) {
+    return JSON.stringify(list);
+}
+
+for (const c of cases) {
+    const actual = Array.from(new URLSearchParams(c.input));
+    console.assert(show(actual) === show(c.output),
+                   JSON.stringify(c.input) + " parsed to " + show(actual) +
+                   ", expected " + show(c.output));
+}
+testEnd();
+</script>

@@ -3426,18 +3426,28 @@ public:
                     m_tbmSurface = tbm_surface_create(
                         m_bufferWidth, m_bufferHeight, TBM_FORMAT_ABGR8888);
 #endif
+                }
+                if (m_tbmSurface &&
+                    tbm_surface_map(m_tbmSurface, TBM_SURF_OPTION_WRITE,
+                                    &surfaceInfo) == TBM_SURFACE_ERROR_NONE) {
+                    STARFISH_RELEASE_ASSERT(surfaceInfo.num_planes == 1);
                     {
                         LongTaskFinder t("tbm_surface_create_clear", 1);
-                        tbm_surface_map(m_tbmSurface, TBM_SURF_OPTION_WRITE,
-                                        &surfaceInfo);
-                        void* buffer = surfaceInfo.planes[0].ptr;
-                        memset(buffer, 0,
+                        memset(surfaceInfo.planes[0].ptr, 0,
                                surfaceInfo.planes[0].stride * m_bufferHeight);
-                        tbm_surface_unmap(m_tbmSurface);
                     }
+                    tbm_surface_unmap(m_tbmSurface);
+                    m_bufferStride = surfaceInfo.planes[0].stride;
+                } else {
+                    // TBM memory is a shared, limited pool that web content
+                    // can use up; keep the canvas on a CPU buffer instead.
+                    if (m_tbmSurface) {
+                        tbm_surface_destroy(m_tbmSurface);
+                        m_tbmSurface = nullptr;
+                    }
+                    m_isEGLBufferOwner = m_isEGLImageExternal = false;
+                    m_bufferStride = m_bufferWidth * sizeof(uint32_t);
                 }
-                STARFISH_RELEASE_ASSERT(surfaceInfo.num_planes == 1);
-                m_bufferStride = surfaceInfo.planes[0].stride;
                 m_buffer = nullptr;
 #elif defined(STARFISH_ANDROID) && defined(USE_EGLIMAGE_EXT_ANDROID)
                 AHardwareBuffer_Desc desc{
@@ -3730,11 +3740,15 @@ public:
                 waitForLastFrame();
 #if defined(STARFISH_TIZEN)
                 tbm_surface_info_s surfaceInfo;
+                int mapResult;
                 {
                     LongTaskFinder t("tbm_surface_map", 1);
-                    tbm_surface_map(m_tbmSurface, TBM_SURF_OPTION_WRITE,
-                                    &surfaceInfo);
+                    mapResult = tbm_surface_map(
+                        m_tbmSurface, TBM_SURF_OPTION_WRITE, &surfaceInfo);
                 }
+                // surfaceInfo is left unset on failure; stop rather than
+                // draw through it.
+                STARFISH_RELEASE_ASSERT(mapResult == TBM_SURFACE_ERROR_NONE);
                 STARFISH_RELEASE_ASSERT(surfaceInfo.num_planes == 1);
                 STARFISH_RELEASE_ASSERT(surfaceInfo.planes[0].stride ==
                                         m_bufferStride);

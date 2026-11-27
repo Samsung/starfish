@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An MP4 ftyp box with a misaligned brand list does not hang</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-segment-parser-loop">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-ftyp-unaligned] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not hang.</p>
+<video id="v"></video>
+<script>
+var mediaSource = new MediaSource();
+document.getElementById('v').src = URL.createObjectURL(mediaSource);
+mediaSource.addEventListener('sourceopen', function () {
+  var sb = mediaSource.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+  // An 18-byte ftyp: major brand, minor version, then a 2-byte tail where
+  // the compatible brands (four bytes each) go.
+  sb.appendBuffer(new Uint8Array([0, 0, 0, 18, 0x66, 0x74, 0x79, 0x70,
+                                  0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 1,
+                                  0x69, 0x73]));
+  // Poll rather than wait for updateend: this engine drops the events of a
+  // failed append when it ends the stream right after.
+  var polls = 0;
+  (function poll() {
+    if (sb.updating && ++polls < 100) {
+      setTimeout(poll, 50);
+      return;
+    }
+    console.assert(!sb.updating, 'the append finished');
+    testEnd();
+  })();
+});
+</script>

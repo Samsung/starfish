@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>An @import prelude ends at its semicolon even with no whitespace after it</title>
+<p id="t">t</p>
+<p id="u">u</p>
+<p id="v">v</p>
+<script>
+var failures = 0;
+function check(cond, msg) {
+  console.assert(cond, msg);
+  if (!cond) { failures++; console.log("FAIL: " + msg); }
+}
+
+function rulesOf(text) {
+  var style = document.createElement("style");
+  style.textContent = text;
+  document.head.appendChild(style);
+  return style.sheet.cssRules;
+}
+
+// css-syntax-3 "consume an at-rule": a top-level ";" ends the rule, and the
+// next rule starts right after it.
+check(rulesOf("@import url(a.css);@import url(b.css);").length === 2, "two url() imports");
+check(rulesOf('@import "a.css";@import "b.css";').length === 2, "two string imports");
+check(rulesOf("@import url(a.css) screen;@import url(b.css);").length === 2, "import with a media query, then another");
+
+var rules = rulesOf("@import url(a.css);#t{color:rgb(0, 128, 0)}");
+check(rules.length === 2, "import followed by a style rule: " + rules.length);
+check(getComputedStyle(document.getElementById("t")).color === "rgb(0, 128, 0)",
+      "the style rule after the import applies");
+
+// A condition with nested blocks, then a stray "}", used to run the media
+// query parser past the semicolon and trip over the unmatched "}". The stray
+// "}" joins the next rule's prelude, so only the rule after that applies.
+rulesOf("@import url(a.css) supports(not ((selector(::backdrop)))); } #u{color:red} #v{color:rgb(0, 128, 0)}");
+check(getComputedStyle(document.getElementById("u")).color !== "rgb(255, 0, 0)",
+      "the rule that took the stray } is dropped");
+check(getComputedStyle(document.getElementById("v")).color === "rgb(0, 128, 0)",
+      "the rule after it applies");
+
+// An unmatched closing bracket is just an invalid query.
+check(typeof matchMedia(")").media === "string", "matchMedia(')') parses");
+check(typeof matchMedia("screen and (color))").media === "string", "matchMedia with an extra ')' parses");
+
+console.log(failures === 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED");
+if (typeof testEnd === "function") {
+  testEnd(failures === 0);
+}
+</script>

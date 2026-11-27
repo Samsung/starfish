@@ -137,10 +137,22 @@ public:
             m_bufferHeight =
                 std::max((size_t)1, (size_t)(h * devicePixelRatio));
 
+            bool fits =
+                m_bufferWidth <= SIZE_MAX / sizeof(uint32_t) / m_bufferHeight;
+            m_buffer =
+                fits ? (unsigned char*)calloc(m_bufferWidth * m_bufferHeight,
+                                              sizeof(uint32_t))
+                     : nullptr;
+            if (!m_buffer) {
+                // Keep a 1x1 transparent bitmap rather than abort: HTML lets
+                // a 2D context lose its backing storage.
+                // shortcut: no contextlost event, as context loss is not
+                // implemented; fire it here once it is.
+                m_bufferWidth = m_bufferHeight = 1;
+                m_buffer = (unsigned char*)calloc(1, sizeof(uint32_t));
+                STARFISH_RELEASE_ASSERT(m_buffer);
+            }
             m_bufferStride = m_bufferWidth * 4;
-            m_buffer = (unsigned char*)calloc(
-                1, m_bufferWidth * m_bufferHeight * sizeof(uint32_t));
-            STARFISH_RELEASE_ASSERT(m_buffer);
             g_totalAllocatedCanvasSurfaceSize +=
                 m_bufferWidth * m_bufferHeight * sizeof(uint32_t);
             return true;

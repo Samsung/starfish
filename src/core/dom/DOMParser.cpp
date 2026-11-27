@@ -48,6 +48,118 @@ ScriptBindingInstance* DOMParser::scriptBindingInstance()
     return document()->scriptBindingInstance();
 }
 
+// rapidxml and buildDocumentFromXML() recurse once per open element, so the
+// element nesting of untrusted markup is bounded before parsing, like the
+// HTML tree builder's depth limit. The scan follows rapidxml's own token
+// rules and throws wherever rapidxml would, so the two cannot disagree on
+// the depth of any document rapidxml accepts.
+static const size_t kMaxXMLNestingDepth = 512;
+
+static void checkXMLNestingDepth(char* text)
+{
+    using Tables = rapidxml::internal::lookup_tables<0>;
+    auto isSpace = [](char c) {
+        return Tables::lookup_whitespace[static_cast<unsigned char>(c)];
+    };
+    auto skipPast = [](char*& p, const char* end) {
+        char* found = strstr(p, end);
+        if (!found) {
+            throw rapidxml::parse_error("unexpected end of data", p);
+        }
+        p = found + strlen(end);
+    };
+
+    size_t depth = 0;
+    char* p = text;
+    while (*p) {
+        if (*p++ != '<') {
+            continue;
+        }
+        if (*p == '/') {
+            if (!depth) {
+                throw rapidxml::parse_error("expected element name", p);
+            }
+            depth--;
+            skipPast(p, ">");
+        } else if (*p == '?') {
+            p++;
+            skipPast(p, "?>");
+        } else if (!strncmp(p, "!--", 3)) {
+            p += 3;
+            skipPast(p, "-->");
+        } else if (!strncmp(p, "![CDATA[", 8)) {
+            p += 8;
+            skipPast(p, "]]>");
+        } else if (!strncmp(p, "!DOCTYPE", 8) && isSpace(p[8])) {
+            p += 9;
+            size_t brackets = 0;
+            while (brackets || *p != '>') {
+                if (!*p) {
+                    throw rapidxml::parse_error("unexpected end of data", p);
+                }
+                if (*p == '[') {
+                    brackets++;
+                } else if (*p == ']' && brackets) {
+                    brackets--;
+                }
+                p++;
+            }
+            p++;
+        } else if (*p == '!') {
+            p++;
+            skipPast(p, ">");
+        } else {
+            // Start tag: name, then name="value" attributes, then > or />.
+            char* name = p;
+            while (Tables::lookup_node_name[static_cast<unsigned char>(*p)]) {
+                p++;
+            }
+            if (p == name) {
+                throw rapidxml::parse_error("expected element name", p);
+            }
+            while (isSpace(*p)) {
+                p++;
+            }
+            while (
+                Tables::lookup_attribute_name[static_cast<unsigned char>(*p)]) {
+                while (*p && *p != '=') {
+                    p++;
+                }
+                if (!*p) {
+                    throw rapidxml::parse_error("expected =", p);
+                }
+                p++;
+                while (isSpace(*p)) {
+                    p++;
+                }
+                char quote = *p;
+                if (quote != '\'' && quote != '"') {
+                    throw rapidxml::parse_error("expected ' or \"", p);
+                }
+                p = strchr(p + 1, quote);
+                if (!p) {
+                    throw rapidxml::parse_error("expected ' or \"", name);
+                }
+                p++;
+                while (isSpace(*p)) {
+                    p++;
+                }
+            }
+            if (*p == '/' && p[1] == '>') {
+                p += 2;
+            } else if (*p == '>') {
+                p++;
+                if (++depth > kMaxXMLNestingDepth) {
+                    throw rapidxml::parse_error("element nesting too deep",
+                                                name);
+                }
+            } else {
+                throw rapidxml::parse_error("expected >", p);
+            }
+        }
+    }
+}
+
 static void buildDocumentFromXML(
     rapidxml::xml_node<char>* node, Starfish* starfish, Node* parent,
     std::map<std::string, AtomicString> namespaceMap)
@@ -223,6 +335,7 @@ Document* DOMParser::parseFromString(String* str, String* type)
         auto utf8String = str->toUTF8NonGCString();
         char* cStr = (char*)utf8String.data();
         try {
+            checkXMLNestingDepth(cStr);
             doc.parse<rapidxml::parse_doctype_node |
                       rapidxml::parse_comment_nodes |
                       rapidxml::parse_validate_closing_tags>(cStr);

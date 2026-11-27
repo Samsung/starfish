@@ -839,6 +839,11 @@ public:
     GCVector<ScriptValue> m_deserializedTransfer;
 };
 
+// The structured clone algorithm has no nesting limit, but every level of a
+// non-cyclic graph costs native stack in both serializers, so a deep enough
+// value overflows it. Past this depth both throw "DataCloneError" instead.
+static constexpr size_t SERIALIZE_MAX_DEPTH = 1024;
+
 class Serializer {
 public:
     static SerializedTypedData* serialize(ExecutionContext* executionContext,

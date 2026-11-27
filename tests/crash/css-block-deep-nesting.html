@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deeply nested CSS block rules do not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-syntax-3/#consume-block-contents">
+<link rel="help" href="https://drafts.csswg.org/css-nesting-1/#nesting">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[css-block-deep-nesting] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<div id="t"></div>
+<div id="p"><div class="x"></div></div>
+<script>
+function addStyle(text) {
+  var style = document.createElement('style');
+  style.textContent = text;
+  document.head.appendChild(style);
+}
+
+var t = document.getElementById('t');
+
+// Hostile depths, each left open to the end of the style sheet.
+addStyle('@media all{'.repeat(100000));
+getComputedStyle(t).display;
+addStyle('@supports (display:block){'.repeat(100000));
+getComputedStyle(t).display;
+addStyle('div{' + '.a{'.repeat(100000));
+getComputedStyle(t).display;
+addStyle('@keyframes a{'.repeat(100000));
+getComputedStyle(t).display;
+
+// A @keyframes block holds only keyframe rules (css-animations-1).
+var keyframes = document.createElement('style');
+keyframes.textContent = '@keyframes k{@media all{} 0%{}}';
+document.head.appendChild(keyframes);
+console.assert(keyframes.sheet.cssRules[0].cssRules.length === 1,
+               'an at-rule inside @keyframes is dropped');
+
+// Ordinary depths keep working.
+addStyle('@media all{'.repeat(20) + '#t{color:rgb(0, 128, 0)}' + '}'.repeat(20));
+console.assert(getComputedStyle(t).color === 'rgb(0, 128, 0)',
+               'a rule inside 20 nested @media blocks applies');
+
+// The end of the style sheet closes every open block, nested style rules
+// included (css-syntax-3 "consume a block's contents").
+addStyle('#p { .x { color: rgb(0, 128, 0)');
+console.assert(getComputedStyle(document.querySelector('#p .x')).color === 'rgb(0, 128, 0)',
+               'a nested style rule left open at the end of the sheet applies');
+
+testEnd();
+</script>

@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deep DOM trees serialize without overflowing the stack</title>
+<link rel="help" href="https://dom.spec.whatwg.org/#dom-node-textcontent">
+<link rel="help" href="https://w3c.github.io/DOM-Parsing/#dom-xmlserializer-serializetostring">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-innerhtml">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[deep-dom-serialization] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<script>
+// A detached chain of `depth` nested divs with a leaf text 'x'.
+function chain(depth) {
+  var node = document.createElement('div');
+  node.appendChild(document.createTextNode('x'));
+  for (var i = 1; i < depth; i++) {
+    var parent = document.createElement('div');
+    parent.appendChild(node);
+    node = parent;
+  }
+  return node;
+}
+
+// An engine may refuse a tree too deep to serialize, but only with a
+// RangeError; it must not crash.
+function serializeOrRangeError(name, serialize) {
+  try {
+    serialize();
+  } catch (e) {
+    console.assert(e instanceof RangeError, name + ' throws a RangeError, got ' + e);
+  }
+}
+
+var deep = chain(20000);
+console.assert(deep.textContent === 'x', 'textContent of a 20000-deep tree');
+serializeOrRangeError('innerHTML', function () { return deep.innerHTML; });
+serializeOrRangeError('outerHTML', function () { return deep.outerHTML; });
+serializeOrRangeError('XMLSerializer', function () {
+  return new XMLSerializer().serializeToString(deep);
+});
+
+[1000, 4000].forEach(function (depth) {
+  var tree = chain(depth);
+  var inner = '<div>'.repeat(depth - 1) + 'x' + '</div>'.repeat(depth - 1);
+  console.assert(tree.innerHTML === inner, 'innerHTML of a ' + depth + '-deep tree');
+  console.assert(tree.outerHTML === '<div>' + inner + '</div>',
+                 'outerHTML of a ' + depth + '-deep tree');
+  console.assert(new XMLSerializer().serializeToString(tree) ===
+                 '<div xmlns="http://www.w3.org/1999/xhtml">' + inner + '</div>',
+                 'XMLSerializer of a ' + depth + '-deep tree');
+});
+
+testEnd();
+</script>

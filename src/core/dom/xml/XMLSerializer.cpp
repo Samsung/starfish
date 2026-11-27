@@ -22,6 +22,7 @@
 
 #include "core/dom/Element.h"
 #include "core/dom/Comment.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/DocumentType.h"
 #include "core/dom/ProcessingInstruction.h"
@@ -100,9 +101,24 @@ static bool hasSpecialChar(char* str, char* parentTagName)
     return false;
 }
 
-static rapidxml::xml_node<char>* createXMLNodeFromElement(
-    Node* e, rapidxml::xml_document<char>& xmlDocument)
+// The DOM Parsing spec sets no depth limit, but each level costs native
+// stack here (and in rapidxml's print). 4096 is 8x the HTML tree builder's
+// 512 nesting limit and about a third of an 8 MB Debug stack.
+static const unsigned kMaxSerializationDepth = 4096;
+
+static void checkSerializationDepth(Node* node, unsigned depth)
 {
+    if (depth > kMaxSerializationDepth) {
+        throw new DOMException(node->document()->executionContext(),
+                               DOMException::SCRIPT_RANGE_ERR,
+                               "The tree is too deep to serialize");
+    }
+}
+
+static rapidxml::xml_node<char>* createXMLNodeFromElement(
+    Node* e, rapidxml::xml_document<char>& xmlDocument, unsigned depth)
+{
+    checkSerializationDepth(e, depth);
     UTF8StringDataNonGCStd utf8Data;
     if (e->isElement()) {
         utf8Data = e->localName()->toUTF8NonGCString();
@@ -142,8 +158,8 @@ static rapidxml::xml_node<char>* createXMLNodeFromElement(
     while (child) {
         rapidxml::xml_node<char>* childXMLNode;
         if (child->isElement()) {
-            childXMLNode =
-                createXMLNodeFromElement(child->asElement(), xmlDocument);
+            childXMLNode = createXMLNodeFromElement(child->asElement(),
+                                                    xmlDocument, depth + 1);
         } else if (child->isComment()) {
             auto utf8Data =
                 child->asCharacterData()->data()->toUTF8NonGCString();
@@ -192,7 +208,7 @@ static rapidxml::xml_node<char>* createXMLNodeFromElement(
 String* XMLSerializer::serializeToXML(Node* e, bool includeSelf)
 {
     rapidxml::xml_document<char> doc;
-    rapidxml::xml_node<char>* root = createXMLNodeFromElement(e, doc);
+    rapidxml::xml_node<char>* root = createXMLNodeFromElement(e, doc, 0);
 
     std::string s;
     int xmlFlag = rapidxml::print_no_expand_quot |
@@ -412,13 +428,15 @@ static std::string getNamespaceString(const QualifiedName& qname,
 static void serializeXMLNode(Node* node, bool hasContextNamespace,
                              const std::string& contextNamespace,
                              NamespacePrefixMap& prefixMap,
-                             unsigned& prefixIndex, StringBuilder& markup);
+                             unsigned& prefixIndex, StringBuilder& markup,
+                             unsigned depth);
 
 static void serializeXMLElement(Element* element, bool hasContextNamespace,
                                 const std::string& contextNamespace,
                                 NamespacePrefixMap& map, unsigned& prefixIndex,
-                                StringBuilder& markup)
+                                StringBuilder& markup, unsigned depth)
 {
+    checkSerializationDepth(element, depth);
     // https://w3c.github.io/DOM-Parsing/#xml-serializing-an-element-node
     // Mutate the shared NamespacePrefixMap in place with an RAII undo guard so
     // elements without namespace declarations incur zero map allocations.
@@ -631,7 +649,7 @@ static void serializeXMLElement(Element* element, bool hasContextNamespace,
     for (Node* child = element->firstChild(); child;
          child = child->nextSibling()) {
         serializeXMLNode(child, hasInheritedNs, inheritedNs, map, prefixIndex,
-                         markup);
+                         markup, depth + 1);
     }
     markup.appendString("</");
     appendQualifiedTagName();
@@ -641,16 +659,18 @@ static void serializeXMLElement(Element* element, bool hasContextNamespace,
 static void serializeXMLNode(Node* node, bool hasContextNamespace,
                              const std::string& contextNamespace,
                              NamespacePrefixMap& prefixMap,
-                             unsigned& prefixIndex, StringBuilder& markup)
+                             unsigned& prefixIndex, StringBuilder& markup,
+                             unsigned depth)
 {
     if (node->isElement()) {
         serializeXMLElement(node->asElement(), hasContextNamespace,
-                            contextNamespace, prefixMap, prefixIndex, markup);
+                            contextNamespace, prefixMap, prefixIndex, markup,
+                            depth);
     } else if (node->isDocument() || node->isDocumentFragment()) {
         for (Node* child = node->firstChild(); child;
              child = child->nextSibling()) {
             serializeXMLNode(child, hasContextNamespace, contextNamespace,
-                             prefixMap, prefixIndex, markup);
+                             prefixMap, prefixIndex, markup, depth + 1);
         }
     } else if (node->isCDATASection()) {
         markup.appendString("<![CDATA[");
@@ -711,7 +731,7 @@ String* XMLSerializer::serializeToString(Node* root)
     map[kXMLNamespace].push_back("xml");
     unsigned prefixIndex = 1;
     StringBuilder markup;
-    serializeXMLNode(root, false, std::string(), map, prefixIndex, markup);
+    serializeXMLNode(root, false, std::string(), map, prefixIndex, markup, 0);
     return markup.finalize();
 }
 

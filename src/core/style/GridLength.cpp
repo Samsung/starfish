@@ -55,20 +55,42 @@ bool GridLength::operator==(const GridLength& o) const
     return false;
 }
 
+// CSSOM serializes a specified dimension as its number in shortest form and
+// its unit; Length::toString() is a one-decimal dump ("10.0px").
+// shortcut: absolute units other than px are stored converted to px and
+// serialize as px; keep the specified unit when GridLength stores CSSLength.
 String* GridLength::toString() const
 {
-    StringBuilder builder;
-    if (m_type == GridLengthType::kLength) {
-        String* value = m_length.dumpString();
-        builder.appendString(value);
-    } else {
-        char temp[100];
-        snprintf(temp, sizeof(temp), "%.1f", m_flexibleLength);
-        String* value = String::fromUTF8(temp, strnlen(temp, sizeof(temp)));
-        builder.appendString(value);
-        builder.appendString("fr");
+    if (m_type == GridLengthType::kFlexibleLength) {
+        return String::fromDouble(m_flexibleLength)
+            ->concat(String::fromUTF8("fr"));
     }
-    return builder.finalize();
+    switch (m_length.type()) {
+    case Length::Fixed:
+        return String::fromFloat(m_length.fixed())
+            ->concat(String::fromUTF8("px"));
+    case Length::Percent:
+        return String::fromFloat(m_length.percent() * 100)
+            ->concat(String::fromUTF8("%"));
+    case Length::MinContent:
+        return String::fromUTF8("min-content");
+    case Length::MaxContent:
+        return String::fromUTF8("max-content");
+    default:
+        break;
+    }
+    if (m_length.isFontPercent() || m_length.isViewportPercent()) {
+        // In Length::Type order, Ex through Vmax.
+        static const char* const kUnits[] = { "ex", "em",  "rem",  "ch",  "vw",
+                                              "vh", "dvh", "vmin", "vmax" };
+        float number = m_length.isFontPercent() ? m_length.fontPercent()
+                                                : m_length.viewportPercent();
+        const char* unit = kUnits[m_length.type() - Length::Ex];
+        return String::fromFloat(number)->concat(
+            String::fromUTF8(unit, strlen(unit)));
+    }
+    // auto and calc().
+    return m_length.toString();
 }
 
 void GridLength::checkComputed(Length curFontSize, Length rootFontSize,

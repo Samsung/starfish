@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deeply nested CSS selectors, @supports conditions and XML do not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-conditional-3/#the-css-namespace">
+<link rel="help" href="https://drafts.csswg.org/selectors-4/#matches">
+<link rel="help" href="https://w3c.github.io/DOM-Parsing/#the-domparser-interface">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[parser-deep-nesting] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<script>
+function nest(open, inner, close, depth) {
+  return open.repeat(depth) + inner + close.repeat(depth);
+}
+
+// Hostile depths: only surviving matters, the verdict is up to the engine.
+console.assert(typeof CSS.supports(nest('(', 'display:block', ')', 200000)) === 'boolean',
+               'a deep @supports condition yields a boolean');
+try {
+  document.querySelector(nest(':not(', 'a', ')', 100000));
+} catch (e) {
+  // A user agent may reject the selector as invalid.
+}
+var deepXML = new DOMParser().parseFromString('<a>'.repeat(1000000), 'application/xml');
+console.assert(deepXML instanceof Document, 'deep XML still yields a document');
+
+// Ordinary depths keep working.
+console.assert(CSS.supports(nest('(', 'display:block', ')', 10)),
+               'a @supports condition nested 10 deep is supported');
+console.assert(document.querySelector(nest(':is(', 'body', ')', 20)) === document.body,
+               ':is() nested 20 deep still matches');
+var xml = new DOMParser().parseFromString(nest('<a>', '', '</a>', 100), 'application/xml');
+console.assert(xml.getElementsByTagName('a').length === 100,
+               'XML nested 100 deep keeps every element');
+
+testEnd();
+</script>

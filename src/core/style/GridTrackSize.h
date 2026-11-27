@@ -144,6 +144,10 @@ protected:
     GCVector<GridTrackSize*> m_gridTrackSizes;
 };
 
+// css-grid-1 #overlarge-grids lets a UA clamp a grid that memory cannot
+// hold; repeat() never expands past this many tracks per track list.
+static const uint32_t kGridMaxRepeatTracks = 10000;
+
 class GridTrackSizeFixedRepeat : public GridTrackSizeRepeat {
 public:
     GridTrackSizeFixedRepeat(const GCVector<GridTrackSize*>& gridTrackSizes,

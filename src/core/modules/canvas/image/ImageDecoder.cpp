@@ -1110,13 +1110,25 @@ ImageDecoder::DecodeResult ImageDecoder::nextFrameOfAnimatedGIF(
     STARFISH_ASSERT((result.m_width * result.m_height) ==
                     (targetWidth * targetHeight));
 
+    // A read error (e.g. truncated data) ends the animation; giflib leaves
+    // its outputs untouched then, so retrying would never make progress.
+    auto stopOnError = [&]() {
+        releaseGIFResource(gifFile, gifBuffer, result.m_height);
+        m_gifFile = nullptr;
+        m_gifBuffer = nullptr;
+        m_gifPassStarted = false;
+        return DecodeResult();
+    };
+
     do {
-        DGifGetRecordType(gifFile, &recordType);
+        if (DGifGetRecordType(gifFile, &recordType) == GIF_ERROR) {
+            return stopOnError();
+        }
         switch (recordType) {
         case IMAGE_DESC_RECORD_TYPE:
             errorCode = DGifGetImageDesc(gifFile);
             if (errorCode == GIF_ERROR) {
-                break;
+                return stopOnError();
             }
 
             colorMap = (gifFile->Image.ColorMap ? gifFile->Image.ColorMap
@@ -1201,7 +1213,7 @@ ImageDecoder::DecodeResult ImageDecoder::nextFrameOfAnimatedGIF(
         case EXTENSION_RECORD_TYPE: {
             GifByteType* extension = nullptr;
             if (DGifGetExtension(gifFile, &extCode, &extension) == GIF_ERROR)
-                return result;
+                return stopOnError();
             do {
                 switch (extCode) {
                 case COMMENT_EXT_FUNC_CODE: {
@@ -1262,8 +1274,9 @@ ImageDecoder::DecodeResult ImageDecoder::nextFrameOfAnimatedGIF(
                 default:
                     break;
                 }
-                DGifGetExtensionNext(gifFile, &extension);
-
+                if (DGifGetExtensionNext(gifFile, &extension) == GIF_ERROR) {
+                    return stopOnError();
+                }
             } while (extension != nullptr);
             break;
         }

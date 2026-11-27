@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A huge 2D canvas keeps working within a bounded bitmap</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-context-bitmap">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[canvas-bitmap-area-limit] ' + document.title);
+  };
+}
+</script>
+<script>
+function fillRed(width, height) {
+  var canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgb(255, 0, 0)';
+  ctx.fillRect(0, 0, width, height);
+  return ctx.getImageData(0, 0, 1, 1).data;
+}
+
+// HTML sets no bitmap size limit, but a 65535x65535 bitmap would need
+// 16 GiB. A browser may fail to create it (a transparent pixel) or keep a
+// smaller one (a red pixel); it must not crash.
+var huge = fillRed(65535, 65535);
+console.assert(huge[3] === 0 || (huge[0] === 255 && huge[3] === 255),
+               'a huge canvas reads back transparent or red: ' + Array.from(huge).join(','));
+
+var ordinary = fillRed(1000, 1000);
+console.assert(ordinary[0] === 255 && ordinary[1] === 0 && ordinary[2] === 0 && ordinary[3] === 255,
+               'a 1000x1000 canvas is red: ' + Array.from(ordinary).join(','));
+testEnd();
+</script>

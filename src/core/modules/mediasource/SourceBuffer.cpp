@@ -1033,7 +1033,7 @@ static size_t tryDemuxing(SourceBufferData* inputBuffer)
         client->m_bufferUnprocessed.size() + inputBuffer->m_data.size();
     if (!demuxer->findStreamInfo(&src, inputBuffer->m_sourceBuffer->type())) {
         STARFISH_LOG_INFO(
-            "[MSE] tryDemuxing findStreamInfo FAIL (len=%d unprocessed=%d)",
+            "[MSE] tryDemuxing findStreamInfo failed (len=%d unprocessed=%d)",
             (int)inputBuffer->m_data.size(),
             (int)client->m_bufferUnprocessed.size());
         client->m_foundError = true;
@@ -1043,7 +1043,7 @@ static size_t tryDemuxing(SourceBufferData* inputBuffer)
     SOURCEBUFFER_LOG(inputBuffer->m_sourceBuffer, "findStreamPacket");
     if (!demuxer->findStreamPacket(&src)) {
         STARFISH_LOG_INFO(
-            "[MSE] tryDemuxing findStreamPacket FAIL (len=%d unprocessed=%d "
+            "[MSE] tryDemuxing findStreamPacket failed (len=%d unprocessed=%d "
             "readPos=%d)",
             (int)inputBuffer->m_data.size(),
             (int)client->m_bufferUnprocessed.size(), (int)src.m_readPos);

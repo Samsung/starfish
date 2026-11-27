@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid track lists serialize as specified</title>
+<link rel="help" href="https://drafts.csswg.org/css-grid-1/#track-sizing">
+<link rel="help" href="https://drafts.csswg.org/css-grid-1/#explicit-grid-shorthand">
+<link rel="help" href="https://drafts.csswg.org/cssom-1/#serializing-css-values">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[grid-template-specified-serialization] ' + document.title);
+  };
+}
+</script>
+<style>
+#x { grid-template-columns: repeat(2, 10px); }
+</style>
+<body>
+<div id="a" style="display: grid"></div>
+<div id="b" style="display: grid"></div>
+<script>
+var a = document.getElementById('a');
+
+[
+  'repeat(2, 10px)',
+  'repeat(auto-fill, 10px)',
+  'repeat(auto-fit, minmax(10px, 1fr))',
+  '10px repeat(2, 1fr) 20px',
+  '0.25fr 10px',
+  '10.5px 2em',
+  'minmax(5.5px, 2em)',
+  '20% 1fr',
+].forEach(function (value) {
+  a.style.gridTemplateColumns = value;
+  console.assert(a.style.gridTemplateColumns === value,
+                 'grid-template-columns: ' + value + ', got ' + a.style.gridTemplateColumns);
+});
+
+a.style.gridTemplateRows = 'repeat(3, 5px)';
+console.assert(a.style.gridTemplateRows === 'repeat(3, 5px)',
+               'grid-template-rows: repeat(3, 5px), got ' + a.style.gridTemplateRows);
+
+var rule = document.styleSheets[0].cssRules[0];
+console.assert(rule.cssText === '#x { grid-template-columns: repeat(2, 10px); }',
+               'the rule cssText, got ' + rule.cssText);
+
+// The declaration round-trips through cssText.
+a.style.gridTemplateColumns = '10px repeat(2, 1fr) 20px';
+var b = document.getElementById('b');
+b.style.cssText = a.style.cssText;
+console.assert(getComputedStyle(b).gridTemplateColumns === getComputedStyle(a).gridTemplateColumns,
+               'cssText round-trips, got ' + getComputedStyle(b).gridTemplateColumns);
+
+a.style.cssText = '';
+a.style.gridTemplate = 'repeat(2, 10px) / repeat(3, 20px)';
+console.assert(a.style.gridTemplate === 'repeat(2, 10px) / repeat(3, 20px)',
+               'grid-template with rows and columns, got ' + a.style.gridTemplate);
+a.style.gridTemplate = 'none';
+console.assert(a.style.gridTemplate === 'none', 'grid-template: none, got ' + a.style.gridTemplate);
+['inherit', 'initial', 'unset', 'revert'].forEach(function (keyword) {
+  a.style.gridTemplate = keyword;
+  console.assert(a.style.gridTemplate === keyword,
+                 'grid-template: ' + keyword + ', got ' + a.style.gridTemplate);
+});
+a.style.gridTemplateRows = '10px';
+console.assert(a.style.gridTemplate === '',
+               'a keyword on only some longhands has no shorthand, got ' + a.style.gridTemplate);
+
+testEnd();
+</script>

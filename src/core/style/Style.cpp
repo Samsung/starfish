@@ -327,13 +327,17 @@ void CSSTransformFunctions::toTransformDataGroup(Element* element,
 {
     STARFISH_ASSERT(style != nullptr);
 
+    // Heap, not alloca: alloca in the loop below would grow the stack with
+    // the number of transform functions, which page CSS controls.
+    std::vector<float> dValues;
     for (unsigned c = 0; c < this->size(); c++) {
         CSSTransformFunction& f = this->at(c);
         size_t valueSize = f.values()->size();
-        float* dValues = ALLOCA(valueSize * sizeof(float), float);
-        memset(dValues, 0, valueSize * sizeof(float));
+        dValues.assign(valueSize, 0);
         ValueList convertedValueList(*f.values());
 
+        size_t varIndex = SIZE_MAX;
+        StyleResolver::VarCycleDetector varCycle;
         for (size_t i = 0; i < valueSize; i++) {
             CSSStyleValuePair item = convertedValueList.at(i);
             if (item.valueKind() == CSSStyleValuePair::ValueKind::Number) {
@@ -352,9 +356,19 @@ void CSSTransformFunctions::toTransformDataGroup(Element* element,
                 }
             } else if (item.valueKind() ==
                        CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
+                // A var() cycle substitutes forever at the same position; give
+                // up as invalid at computed-value time (css-variables-1
+                // #cycles).
+                if (i != varIndex) {
+                    varIndex = i;
+                    varCycle = StyleResolver::VarCycleDetector();
+                }
                 auto refValue =
                     element->styleResolver().resolveVarReferencedValue(element,
                                                                        item);
+                if (varCycle.isCycle(refValue)) {
+                    return;
+                }
                 ValueList* values = new ValueList(f.values()->separator());
                 CSSStyleValuePair newPair;
                 newPair.updateValueTransformFunction(refValue, f.kind(), false,
@@ -368,8 +382,7 @@ void CSSTransformFunctions::toTransformDataGroup(Element* element,
                     convertedValueList[i] = values->at(0);
                 } else {
                     valueSize = values->size();
-                    dValues = ALLOCA(valueSize * sizeof(float), float);
-                    memset(dValues, 0, valueSize * sizeof(float));
+                    dValues.assign(valueSize, 0);
                     convertedValueList.clear();
                     for (const auto& item : *values) {
                         convertedValueList.push_back(item);
@@ -2946,6 +2959,7 @@ StyleResolver::StyleResolver(Document* document, ShadowRoot* ownerShadowRoot)
     , m_ruleSet(new RuleSet())
     , m_nextRuleSetOrder(0)
     , m_resolvedVarDeclarationCount(0)
+    , m_resolvedVarDeclarationTextBytes(0)
 {
 }
 
@@ -3628,11 +3642,13 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
     TokenVector cssValueTokens;
     tokenize(cssValueTokens, utf8String.m_buffer, utf8String.m_bufferSize);
 
+    bool substituted = false;
     for (size_t i = 0; i < cssValueTokens.size(); ++i) {
         CSSVariableSyntaxTreeBuilder variablesSyntaxBuilder(node->starfish());
         variablesSyntaxBuilder.build(cssValueTokens[i].data(),
                                      cssValueTokens[i].size());
         if (variablesSyntaxBuilder.isValid()) {
+            substituted = true;
             auto styleValue =
                 variablesSyntaxBuilder.generateStyle(node, cssCustomValues);
             TokenVector tempCssValueTokens;
@@ -3680,6 +3696,11 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
                                     tempCssValueTokens[j].size());
                             newCssValueCandidate.append(" ");
                         }
+                        if (newCssValue.size() + newCssValueCandidate.size() >
+                            kMaxVarSubstitutionLength) {
+                            return CSSTokenValue();
+                        }
+                        substituted = true;
                         isSuccess = true;
                     } else {
                         isSuccess = false;
@@ -3699,6 +3720,12 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
                                        cssValueTokens[i].size());
                 newCssValue.append(" ");
             }
+        }
+        // Each var() may expand to several, so substitution can grow
+        // exponentially (css-variables-1 #long-variables). A value without
+        // var() is only the authored text, so it is never cut off.
+        if (substituted && newCssValue.size() > kMaxVarSubstitutionLength) {
+            return CSSTokenValue();
         }
     }
 
@@ -3745,11 +3772,16 @@ CSSStyleDeclaration* StyleResolver::parseResolvedVarValue(
                                      isImportant);
 
     // Script that animates a custom property can produce an unbounded set of
-    // substituted texts; start over rather than keep every one of them.
+    // substituted texts; start over rather than keep every one of them. An
+    // entry keeps a copy of its text, and distinct long substitutions (up to
+    // kMaxVarSubstitutionLength each) would pin GBs, so bound the bytes too.
     const size_t maxEntries = 1024;
-    if (m_resolvedVarDeclarationCount >= maxEntries) {
+    const size_t maxTextBytes = 1 << 20;
+    if (m_resolvedVarDeclarationCount >= maxEntries ||
+        m_resolvedVarDeclarationTextBytes + text.size() > maxTextBytes) {
         m_resolvedVarDeclarations.clear();
         m_resolvedVarDeclarationCount = 0;
+        m_resolvedVarDeclarationTextBytes = 0;
     }
     char* copy = (char*)GC_MALLOC_ATOMIC(text.size() + 1);
     memcpy(copy, text.data(), text.size());
@@ -3757,6 +3789,7 @@ CSSStyleDeclaration* StyleResolver::parseResolvedVarValue(
     m_resolvedVarDeclarations[hash].push_back(ResolvedVarDeclaration{
         copy, text.size(), keyKind, isImportant, declaration });
     m_resolvedVarDeclarationCount++;
+    m_resolvedVarDeclarationTextBytes += text.size();
     return declaration;
 }
 
@@ -3764,25 +3797,38 @@ CSSStyleDeclaration* StyleResolver::resolveVarValue(
     Element* element, const CSSStyleValuePair& cssValuePair,
     CSSStyleValuePair::KeyKind keyKind, bool isImportant)
 {
-    auto newCssValue = resolveVarReferencedValue(element, cssValuePair);
-
-    CSSStyleDeclaration* declaration =
-        parseResolvedVarValue(keyKind, isImportant, newCssValue);
-    const GCAtomicVector<CSSStyleValuePair>& cssValues =
-        declaration->cssValues();
-    if (cssValues.size() == 1 &&
-        cssValues[0].valueKind() ==
-            CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
-        STARFISH_ASSERT(declaration->cssValues().size() == 1);
-        CSSStyleValuePair newCssValuePair = declaration->cssValues()[0];
+    // A var() whose substitution is again a var() takes another pass. The
+    // direct self-reference guard in generateStyle does not see a mutual
+    // cycle (--a: var(--b); --b: var(--a)), which would pass forever; it is
+    // invalid at computed-value time, i.e. unset.
+    // https://drafts.csswg.org/css-variables-1/#cycles
+    CSSStyleValuePair varPair = cssValuePair;
+    VarCycleDetector cycle;
+    CSSStyleDeclaration* declaration;
+    while (true) {
+        auto newCssValue = resolveVarReferencedValue(element, varPair);
+        declaration = parseResolvedVarValue(keyKind, isImportant, newCssValue);
+        const GCAtomicVector<CSSStyleValuePair>& values =
+            declaration->cssValues();
+        if (values.size() != 1 ||
+            values[0].valueKind() !=
+                CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
+            break;
+        }
+        if (cycle.isCycle(newCssValue)) {
+            return parseResolvedVarValue(keyKind, isImportant,
+                                         CSSTokenValue("unset"));
+        }
+        varPair = values[0];
         if (isSingleCalcFunction(newCssValue)) {
-            newCssValuePair.setTemporaryValueKind(
+            varPair.setTemporaryValueKind(
                 CSSStyleValuePair::ValueKind::CalcValueKind);
         }
-        return resolveVarValue(element, newCssValuePair,
-                               newCssValuePair.keyKind(),
-                               newCssValuePair.flagImportant());
+        keyKind = varPair.keyKind();
+        isImportant = varPair.flagImportant();
     }
+    const GCAtomicVector<CSSStyleValuePair>& cssValues =
+        declaration->cssValues();
 #ifndef NDEBUG
     // The resolution above only inspects the top-level pair, so an unresolved
     // var() nested in a ValueList/ValuePair silently escapes and is later read
@@ -11556,6 +11602,7 @@ void StyleResolver::removeAllRules()
 {
     m_ruleSet->clear();
     m_ruleSetAttrFilter.clear();
+    m_lastAttrFilterArguments = nullptr;
     m_hostScopedRules.clear();
     m_slottedScopedRules.clear();
 
@@ -11932,13 +11979,15 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
 
 // Registers attribute selectors found inside a functional pseudo-class's
 // arguments (e.g. :is([attr]), :not([attr]), :host([attr])) in the attr
-// filter, so that attribute mutations correctly trigger a restyle. Only one
-// level of the argument's sub-selectors is walked; an attribute selector
-// nested inside a further functional pseudo (e.g. :is(:not([attr]))) is not
-// registered — out of scope for now.
+// filter, so that attribute mutations correctly trigger a restyle. Nested
+// functional pseudos (e.g. :is(:not([attr])), or the :is() a CSS Nesting
+// parent list becomes inside another) are walked too.
 void StyleResolver::registerAttrFilterFromSelectorArguments(
     CSSPseudoSelector* pseudoSelector)
 {
+    if (pseudoSelector == m_lastAttrFilterArguments) {
+        return;
+    }
     GCVector<CSSSelectorList*>& args = pseudoSelector->selectorArguments();
     for (size_t i = 0; i < args.size(); i++) {
         CSSSelectorList* branch = args[i];
@@ -11953,9 +12002,15 @@ void StyleResolver::registerAttrFilterFromSelectorArguments(
                             ->attribute()
                             .localNameAtomic());
                 }
+            } else if (inner->isPseudoSelector() && inner->asCSSPseudoSelector()
+                                                        ->selectorArguments()
+                                                        .size()) {
+                registerAttrFilterFromSelectorArguments(
+                    inner->asCSSPseudoSelector());
             }
         }
     }
+    m_lastAttrFilterArguments = pseudoSelector;
 }
 
 void StyleResolver::addHostScopedRule(std::pair<StyleRule*, ResourceURL*> rule,
@@ -14106,11 +14161,20 @@ bool CSSStyleValuePair::updateValueUnitNumber(const CSSTokenValue& token,
     return false;
 }
 
+// Every "(" in a calculation recurses into parseCalc(). css-values-4 sets
+// no nesting limit (WPT calc-parenthesis-stack.html expects at least 32),
+// so past this depth the value fails to parse instead of overflowing the
+// native stack.
+static const unsigned kMaxCalcNestingDepth = 64;
+
 static bool parseCalc(CSSPropertyParser& parser, CalcData* data,
                       bool isLenParser, bool isAngleParser, bool isTimeParser,
                       bool isLineheightParser, bool isNumberParser,
-                      uint8_t parserOption)
+                      uint8_t parserOption, unsigned depth = 0)
 {
+    if (depth > kMaxCalcNestingDepth) {
+        return false;
+    }
     STARFISH_ASSERT(data != nullptr);
 
     // Range checking applies to the top-level result only, so the values
@@ -14147,7 +14211,7 @@ static bool parseCalc(CSSPropertyParser& parser, CalcData* data,
                 bool negate = !isPlus;
                 if (parseCalc(parser, newData, isLenParser, isAngleParser,
                               isTimeParser, isLineheightParser, isNumberParser,
-                              parserOption)) {
+                              parserOption, depth + 1)) {
                     GCVector<CalcTerm*>& nestedTerms = newData->terms();
                     if (newData->type() == CalcData::Type::kCalc &&
                         nestedTerms.size() == 1 &&
@@ -15553,12 +15617,15 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
         return true;
     } else {
         CSSPropertyParser parser((char*)trimmed.data());
-        int32_t count = 0;
-        if (parser.consumeNumber()) {
-            count = parser.parsedNumber();
-            if (count < 0) {
+        uint32_t count = 0;
+        bool hasPoint = false;
+        if (parser.consumeNumber(&hasPoint)) {
+            // The count is an <integer [1,∞]>; clamp before converting.
+            if (hasPoint || parser.parsedNumber() < 1) {
                 return false;
             }
+            count =
+                std::min<float>(parser.parsedNumber(), kGridMaxRepeatTracks);
 
             parser.consumeWhitespaces();
             if (parser.consumeIfNext(',')) {

@@ -176,116 +176,82 @@ static bool twoCharToHex(char32_t ch1, char32_t ch2, unsigned char* res)
     return true;
 }
 
-inline static bool codeUnitToHex(String* str, size_t start, unsigned char* res)
+// https://encoding.spec.whatwg.org/#utf-8-decode-without-bom, with the
+// UTF-8 decoder in replacement error mode.
+static String* decodeUTF8WithoutBOM(const std::string& bytes)
 {
-    STARFISH_ASSERT(res != nullptr);
-    STARFISH_ASSERT(str != nullptr);
-    STARFISH_ASSERT(str->length() > start + 2);
-
-    if (str->charAt(start) != '%') {
-        return false;
-    }
-
-    bool succeed =
-        twoCharToHex(str->charAt(start + 1), str->charAt(start + 2), res);
-    // The two most significant bits of res should be 10.
-    return succeed && (*res & 0xC0) == 0x80;
-}
-
-String* ResourceURL::createPercentDecodingString(String* src, bool fromForm)
-{
-    STARFISH_ASSERT(src != nullptr);
-
-    StringBuilder decoded;
-
-    for (size_t i = 0; i < src->length(); i++) {
-        char32_t ch32 = src->charAt(i);
-        if (ch32 != '%') {
-            if (fromForm && ch32 == '+') {
-                decoded.appendChar(' ');
+    StringBuilder out;
+    char32_t codePoint = 0;
+    unsigned needed = 0;
+    unsigned seen = 0;
+    unsigned char lower = 0x80;
+    unsigned char upper = 0xBF;
+    for (size_t i = 0; i < bytes.size(); i++) {
+        unsigned char byte = bytes[i];
+        if (!needed) {
+            if (byte <= 0x7F) {
+                out.appendChar((char32_t)byte);
+            } else if (byte >= 0xC2 && byte <= 0xDF) {
+                needed = 1;
+                codePoint = byte & 0x1F;
+            } else if (byte >= 0xE0 && byte <= 0xEF) {
+                lower = byte == 0xE0 ? 0xA0 : 0x80;
+                upper = byte == 0xED ? 0x9F : 0xBF;
+                needed = 2;
+                codePoint = byte & 0xF;
+            } else if (byte >= 0xF0 && byte <= 0xF4) {
+                lower = byte == 0xF0 ? 0x90 : 0x80;
+                upper = byte == 0xF4 ? 0x8F : 0xBF;
+                needed = 3;
+                codePoint = byte & 0x7;
             } else {
-                decoded.appendChar(ch32);
+                out.appendChar((char32_t)0xFFFD);
             }
-        } else {
-            size_t start = i;
-            if (i + 2 >= src->length()) {
-                break;
-            }
-            char32_t next = src->charAt(i + 1);
-            char32_t nextnext = src->charAt(i + 2);
-
-            // char to hex
-            unsigned char b = 0;
-            if (!twoCharToHex(next, nextnext, &b)) {
-                break;
-            }
-            i += 2;
-
-            // most significant bit in b is 0
-            if (!(b & 0x80)) {
-                // let C be the character with code unit value B.
-                // if C is not in reservedSet, then let S be the String
-                // containing only the character C.
-                // else, C is in reservedSet, Let S be the substring of string
-                // from position start to position k included.
-                const char32_t c = b & 0x7f;
-                decoded.appendChar(c);
-            } else { // most significant bit in b is 1
-                unsigned char b_tmp = b;
-                int n = 1;
-                while (n < 5) {
-                    b_tmp <<= 1;
-                    if ((b_tmp & 0x80) == 0) {
-                        break;
-                    }
-                    n++;
-                }
-                if (n == 1 || n == 5 || (i + (3 * (n - 1)) >= src->length())) {
-                    break;
-                }
-                unsigned char octets[4];
-                octets[0] = b;
-
-                int j = 1;
-                while (j < n) {
-                    // "%XY" type
-                    if (!codeUnitToHex(src, ++i, &b)) {
-                        break;
-                    }
-                    i += 2;
-                    octets[j] = b;
-                    j++;
-                }
-                STARFISH_ASSERT(n == 2 || n == 3 || n == 4);
-                char32_t v = 0;
-                if (n == 2) {
-                    v = (octets[0] & 0x1F) << 6 | (octets[1] & 0x3F);
-                    if ((octets[0] == 0xC0) || (octets[0] == 0xC1)) {
-                        break;
-                    }
-                } else if (n == 3) {
-                    v = (octets[0] & 0x0F) << 12 | (octets[1] & 0x3F) << 6 |
-                        (octets[2] & 0x3F);
-                    if ((0xD800 <= v && v <= 0xDFFF) ||
-                        ((octets[0] == 0xE0) &&
-                         ((octets[1] < 0xA0) || (octets[1] > 0xBF)))) {
-                        break;
-                    }
-                } else if (n == 4) {
-                    v = (octets[0] & 0x07) << 18 | (octets[1] & 0x3F) << 12 |
-                        (octets[2] & 0x3F) << 6 | (octets[3] & 0x3F);
-                    if ((octets[0] == 0xF0) &&
-                        ((octets[1] < 0x90) || (octets[1] > 0xBF))) {
-                        break;
-                    }
-                }
-
-                decoded.appendChar(v);
-            }
+            continue;
+        }
+        if (byte < lower || byte > upper) {
+            // Not a continuation byte: emit U+FFFD and process it again.
+            needed = seen = 0;
+            lower = 0x80;
+            upper = 0xBF;
+            out.appendChar((char32_t)0xFFFD);
+            i--;
+            continue;
+        }
+        lower = 0x80;
+        upper = 0xBF;
+        codePoint = (codePoint << 6) | (byte & 0x3F);
+        if (++seen == needed) {
+            out.appendChar(codePoint);
+            needed = seen = 0;
         }
     }
+    if (needed) {
+        out.appendChar((char32_t)0xFFFD);
+    }
+    return out.finalize();
+}
 
-    return decoded.finalize();
+// https://url.spec.whatwg.org/#percent-decode, then UTF-8 decode without BOM
+// as the application/x-www-form-urlencoded parser does. fromForm also maps
+// '+' to a space, before decoding as that parser orders it.
+String* ResourceURL::createPercentDecodingString(const std::string& src,
+                                                 bool fromForm)
+{
+    std::string bytes;
+    bytes.reserve(src.size());
+    for (size_t i = 0; i < src.size(); i++) {
+        unsigned char byte = 0;
+        if (src[i] == '%' && i + 2 < src.size() &&
+            twoCharToHex((unsigned char)src[i + 1], (unsigned char)src[i + 2],
+                         &byte)) {
+            bytes.push_back(byte);
+            i += 2;
+        } else {
+            bytes.push_back(fromForm && src[i] == '+' ? ' ' : src[i]);
+        }
+    }
+    return decodeUTF8WithoutBOM(bytes);
 }
 
 ResourceURL::ResourceURL(String* url)

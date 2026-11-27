@@ -3120,6 +3120,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                     CSSTokenValue refValue = value->toUTF8NonGCString();
                     Element* element = m_node->asElement();
 
+                    StyleResolver::VarCycleDetector cycle;
                     while (true) {
                         auto newRefValue =
                             StyleResolver::resolveVarReferencedValue(
@@ -3128,6 +3129,12 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                                                    refValue.length()),
                                 customPropertyties.value());
                         if (newRefValue == refValue) {
+                            break;
+                        }
+                        // A cycle never reaches a fixed point; it makes the
+                        // value guaranteed-invalid (css-variables-1 #cycles).
+                        if (cycle.isCycle(newRefValue)) {
+                            refValue.clear();
                             break;
                         }
                         refValue = newRefValue;

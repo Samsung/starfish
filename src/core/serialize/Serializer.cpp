@@ -498,10 +498,27 @@ static bool serializingDeep(ExecutionContext* executionContext,
     return true;
 }
 
+static thread_local size_t s_depth = 0;
+
+struct CloneDepthScope {
+    CloneDepthScope()
+    {
+        s_depth++;
+    }
+    ~CloneDepthScope()
+    {
+        s_depth--;
+    }
+};
+
 static SerializedTypedData* serializeInternal(
     ExecutionContext* executionContext, ExecutionStateRef* state,
     ScriptValue value, SerializingMap& memory)
 {
+    CloneDepthScope depth;
+    if (s_depth > SERIALIZE_MAX_DEPTH) {
+        return nullptr;
+    }
     auto checkCycle = memory.find(value);
     if (checkCycle != memory.end()) {
         return checkCycle->second;
@@ -623,6 +640,10 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
                                        SerializedTypedData* value,
                                        DeserializingMap& memory)
 {
+    CloneDepthScope depth;
+    if (s_depth > SERIALIZE_MAX_DEPTH) {
+        return nullptr;
+    }
     auto checkCycle = memory.find(value);
     if (checkCycle != memory.end()) {
         return checkCycle->second;

@@ -311,9 +311,12 @@ public:
             cur++;
         }
 
+        // css-syntax-3 "consume a number": an exponent makes the type "number"
+        // like a fraction does, so 1e3 is not an <integer>.
 #define TRY_PARSE_SCIENTIFIC_NOTATION()                                        \
     if ((*cur == 'e' || *cur == 'E') && (cur + 1 < m_endPos) &&                \
         (isDigit(*(cur + 1)) || *(cur + 1) == '-' || *(cur + 1) == '+')) {     \
+        *hasPoint = true;                                                      \
         char* numberEnd = cur + 1;                                             \
         while (                                                                \
             (isDigit(*numberEnd) || *numberEnd == '-' || *numberEnd == '+') && \
@@ -2306,6 +2309,9 @@ public:
     // without & implicitly becomes a descendant of the parent branch.
     static CSSSelectorList* combineNestedSelectorBranch(
         CSSSelectorList* parentBranch, CSSSelectorList* nestedBranch);
+    GCVector<CSSSelectorList*>* nestingContextFor(
+        GCVector<CSSSelectorList*>* branches);
+    uint64_t nestingMatchWeight(CSSSelectorList* branch);
 
     bool parseSupportsCondition(); // for supports rule
 
@@ -2395,12 +2401,24 @@ private:
     // type/universal selector of its own) -- see
     // stripImplicitDefaultNamespaceFromSubject().
     bool m_lastCompoundAddedImplicitDefaultNamespace;
+    // Functional pseudo-classes and @supports conditions nest recursively.
+    // Selectors and css-conditional set no depth limit, but web content is
+    // untrusted: past this depth the selector or condition is invalid
+    // instead of overflowing the native stack.
+    static const unsigned kMaxNestingDepth = 32;
+    unsigned m_nestingDepth;
 
     // CSS Nesting: stack of the parent style rule's selector branches while
     // a style rule's block is being parsed. The top entry is the innermost
     // enclosing rule; an empty stack means a top-level rule, where & is
     // :scope (see getNestingSelector()).
     GCVector<GCVector<CSSSelectorList*>*> m_nestingSelectorContexts;
+    // Selector items all nested rules of this parse have desugared to, so
+    // sibling rules under a large parent list cannot multiply without bound.
+    uint64_t m_nestedSelectorItems;
+    // The :is() selectors nestingContextFor() made to stand in for large
+    // parent lists in this parse (author-written ones are not in it).
+    GCUnorderedSet<CSSSelector*> m_nestingStandIns;
 
     // Media Query
     enum MediaQueryParserType {
@@ -2456,6 +2474,11 @@ private:
     GCVector<CSSToken*> m_tokenMemoryPool;
     char m_tokenInnerPool[CSSTOKEN_POOL_INITIAL_SIZE * sizeof(CSSToken)];
     unsigned m_blockLevel;
+    // Bounds parseRules() recursion through nested @media/@supports blocks
+    // and parseNestedStyleRule() recursion. CSS sets no limit; past it the
+    // nested rule is dropped as invalid instead of overflowing the stack.
+    unsigned m_blockNestingDepth;
+    static const unsigned kMaxBlockNestingDepth = 256;
 
     // for supports rule
     bool parseSupportsNegation();

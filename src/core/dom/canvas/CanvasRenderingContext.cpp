@@ -25,6 +25,8 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/canvas/Compositor.h"
 
+#include <cmath>
+
 namespace Starfish {
 
 ScriptBindingInstance* CanvasRenderingContext::scriptBindingInstance()
@@ -59,23 +61,23 @@ void CanvasRenderingContext::calculateDimension(Starfish* starfish,
     }
 
     uint64_t maxTextureSize = Compositor::maximumTextureSize(starfish);
-    uint64_t maxTextureArea = maxTextureSize * maxTextureSize;
-
-    if (width * height >= maxTextureArea) {
-        double total = width + height;
-        // Bound the bitmap dimensions before conversion: a nonempty canvas
-        // must not acquire a zero dimension through truncation, and rounding
-        // a large area must not overflow the integer conversion.
-        double scaledWidth =
-            maxTextureArea * (static_cast<double>(width) / total);
-        double scaledHeight =
-            maxTextureArea * (static_cast<double>(height) / total);
-        width = std::max(1.0, std::min<double>(maxTextureSize, scaledWidth));
-        height = std::max(1.0, std::min<double>(maxTextureSize, scaledHeight));
-    }
-
     width = std::min(width, maxTextureSize);
     height = std::min(height, maxTextureSize);
+
+    // HTML sets no bitmap size limit, but every pixel costs 4 bytes, so bound
+    // the area as well, keeping the aspect ratio; like the texture limit
+    // above, the smaller bitmap is then scaled onto the canvas.
+    // shortcut: the 8K panel budget of kMaxGIFScreenPixels, in canvas pixels
+    // rather than the device-pixel-ratio pixels a surface allocates: draws
+    // are not scaled into a reduced bitmap, so a bound that tightens with
+    // the ratio would cut off canvases up to 8K. Count those once they are.
+    const double maxArea = 7680.0 * 4320;
+    const double area = static_cast<double>(width) * height;
+    if (area > maxArea) {
+        double scale = std::sqrt(maxArea / area);
+        width = std::max<uint64_t>(1, width * scale);
+        height = std::max<uint64_t>(1, height * scale);
+    }
 
     STARFISH_ASSERT(width != 0);
     STARFISH_ASSERT(height != 0);

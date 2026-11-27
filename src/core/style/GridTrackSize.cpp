@@ -103,6 +103,26 @@ String* GridTrackSize::toString()
         builder.appendString("min-content");
     } else if (m_type == GridTrackSizeType::kMaxContent) {
         builder.appendString("max-content");
+    } else {
+        // css-grid-1 <track-repeat> / <auto-repeat>:
+        // repeat( [ <integer> | auto-fill | auto-fit ], <track-size>+ )
+        builder.appendString("repeat(");
+        if (m_type == GridTrackSizeType::kFixedRepeat) {
+            builder.appendString(String::fromInt64(
+                as<GridTrackSizeFixedRepeat>()->repeatCount()));
+        } else if (as<GridTrackSizeAutoRepeat>()->autoRepeatType() ==
+                   AutoRepeatType::kAutoFill) {
+            builder.appendString("auto-fill");
+        } else {
+            builder.appendString("auto-fit");
+        }
+        builder.appendString(",");
+        for (GridTrackSize* track :
+             as<GridTrackSizeRepeat>()->gridTrackSizes()) {
+            builder.appendString(" ");
+            builder.appendString(track->toString());
+        }
+        builder.appendString(")");
     }
     return builder.finalize();
 }

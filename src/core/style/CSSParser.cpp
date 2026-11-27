@@ -975,6 +975,10 @@ void CSSParser::init()
     m_error = String::emptyString;
     m_failedParsing = false;
     m_lastCompoundAddedImplicitDefaultNamespace = false;
+    m_nestingDepth = 0;
+    m_blockNestingDepth = 0;
+    m_nestedSelectorItems = 0;
+    m_nestingStandIns.clear();
 
     m_initialTokenMemoryPoolSize = CSSTOKEN_POOL_INITIAL_SIZE;
     CSSToken* ptr = (CSSToken*)m_tokenInnerPool;
@@ -1133,12 +1137,6 @@ CSSSelector* CSSParser::getPseudoSelector()
     auto type = colons == 1 ? CSSSelector::Type::PseudoClass
                             : CSSSelector::Type::PseudoElement;
     CSSPseudoSelector* selector = new CSSPseudoSelector(type);
-
-    char32_t* buf =
-        ALLOCA(token->value()->length() * sizeof(char32_t), char32_t);
-    for (size_t i = 0; i < token->value()->length(); i++) {
-        buf[i] = token->value()->charAt(i);
-    }
 
     selector->updatePseudoType(starfish(),
                                token->value()->toAttrAtomicString(starfish()),
@@ -1615,7 +1613,11 @@ CSSSelector* CSSParser::getSimpleSelector()
     } else if (token->isSymbol('[')) {
         selector = getAttributeSelector();
     } else if (token->isSymbol(':')) {
-        selector = getPseudoSelector();
+        if (m_nestingDepth < kMaxNestingDepth) {
+            m_nestingDepth++;
+            selector = getPseudoSelector();
+            m_nestingDepth--;
+        }
     } else if (token->isSymbol('&')) {
         selector = getNestingSelector();
     } else {
@@ -1654,6 +1656,75 @@ bool CSSParser::isNestingSelectorItem(CSSSelector* selector)
     return selector->type() == CSSSelector::Type::PseudoClass &&
            selector->asCSSPseudoSelector()->pseudoType() ==
                CSSSelector::PseudoNesting;
+}
+
+// The items a match of the branch may visit: a shared :is() stand-in (see
+// nestingContextFor()) counts its arguments' items, so it costs the nesting
+// budget what the spliced list would have.
+uint64_t CSSParser::nestingMatchWeight(CSSSelectorList* branch)
+{
+    uint64_t weight = 0;
+    for (const CSSSelectorListItem& item : *branch) {
+        CSSSelector* selector = item.m_selector;
+        if (m_nestingStandIns.count(selector)) {
+            for (CSSSelectorList* argument :
+                 selector->asCSSPseudoSelector()->selectorArguments()) {
+                weight += argument->size();
+            }
+        } else {
+            weight++;
+        }
+    }
+    return weight;
+}
+
+// css-nesting-1: & is :is(<parent selector list>). Splicing each parent
+// branch in is equivalent while all branches share one specificity, and
+// keeps the subject compound's rule buckets; past a few items, or with mixed
+// specificities, one shared :is() stands in for the list, so a nested rule
+// costs its own selector and specificity follows the most specific branch.
+// https://drafts.csswg.org/css-nesting-1/#nest-selector
+// shortcut: a list holding a stand-in, a pseudo-element or a :host-family
+// selector is spliced, so stand-ins never nest (matching would turn
+// exponential in depth), a pseudo-element branch, which & cannot represent,
+// keeps matching nothing instead of adding its specificity, and :host keeps
+// its shadow-scope routing, which looks at top-level items only; such a list
+// keeps the spliced specificities. Upgrade with memoized :is() matching.
+GCVector<CSSSelectorList*>* CSSParser::nestingContextFor(
+    GCVector<CSSSelectorList*>* branches)
+{
+    const size_t kMaxSplicedParentItems = 32;
+    size_t items = 0;
+    bool sameSpecificity = true;
+    for (CSSSelectorList* branch : *branches) {
+        for (const CSSSelectorListItem& item : *branch) {
+            if (m_nestingStandIns.count(item.m_selector) ||
+                item.m_selector->type() == CSSSelector::Type::PseudoElement ||
+                item.m_selector->isPseudoClassHostFamilySelector()) {
+                return branches;
+            }
+        }
+        items += branch->size();
+        sameSpecificity = sameSpecificity && branch->specificity() ==
+                                                 (*branches)[0]->specificity();
+    }
+    if (items <= kMaxSplicedParentItems && sameSpecificity) {
+        return branches;
+    }
+    CSSPseudoSelector* is =
+        new CSSPseudoSelector(CSSSelector::Type::PseudoClass);
+    is->updatePseudoType(starfish(), starfish()->staticStrings()->m_isSelector,
+                         true);
+    for (CSSSelectorList* branch : *branches) {
+        // A copy: the parent rule moves its own lists into its StyleRules.
+        is->selectorArguments().push_back(new (GC) CSSSelectorList(*branch));
+    }
+    m_nestingStandIns.insert(is);
+    CSSSelectorList* standIn = new (GC) CSSSelectorList();
+    standIn->push_back(CSSSelectorListItem(is));
+    GCVector<CSSSelectorList*>* context = new (GC) GCVector<CSSSelectorList*>();
+    context->push_back(standIn);
+    return context;
 }
 
 // Splices one nested selector branch into one parent branch. The selector
@@ -2494,6 +2565,11 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
     GCVector<StyleRuleBase*>& rules)
 {
     STARFISH_ASSERT(m_nestingSelectorContexts.size() > 0);
+    // Same bound as parseRules(): too deep a nested rule is not parsed as
+    // one, so the caller skips it as a declaration instead of recursing.
+    if (m_nestingSelectorContexts.size() >= kMaxBlockNestingDepth) {
+        return ParseResult::Failed;
+    }
     preserveState();
     m_failedParsing = false;
 
@@ -2509,14 +2585,42 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
     }
     getToken(true, false); // consume '{'
 
-    // Desugar every nested branch against every parent branch.
+    // Desugar every nested branch against every parent branch. That is the
+    // product of the two lists, with a parent copy per &, so it can grow
+    // exponentially with depth. css-nesting-1 sets no limit; as an
+    // implementation limit, a rule whose match would visit more items, or
+    // whose selectors would take the sheet past its total, is invalid.
+    const uint64_t maxCombinedItems = 16384;
+    const uint64_t maxSheetNestedItems = 1 << 20;
+    uint64_t combinedWeight = 0;
+    uint64_t combinedItems = 0;
     GCVector<CSSSelectorList*>* parentBranches =
-        m_nestingSelectorContexts.back();
+        nestingContextFor(m_nestingSelectorContexts.back());
+    m_nestingSelectorContexts.back() = parentBranches;
     GCVector<CSSSelectorList*>* combined =
         new (GC) GCVector<CSSSelectorList*>();
     for (size_t i = 0; i < nestedList.size(); i++) {
         CSSSelectorList* nestedBranch = nestedList[i];
+        size_t nestingCount = 0;
+        for (size_t k = 0; k < nestedBranch->size(); k++) {
+            if (isNestingSelectorItem((*nestedBranch)[k].m_selector)) {
+                nestingCount++;
+            }
+        }
         for (size_t j = 0; j < parentBranches->size(); j++) {
+            // Upper bound of the branch combineNestedSelectorBranch builds.
+            uint64_t parentCopies = std::max<uint64_t>(nestingCount, 1);
+            combinedItems += nestedBranch->size() +
+                             parentCopies * (*parentBranches)[j]->size();
+            combinedWeight +=
+                nestedBranch->size() +
+                parentCopies * nestingMatchWeight((*parentBranches)[j]);
+            if (combinedWeight > maxCombinedItems ||
+                m_nestedSelectorItems + combinedItems > maxSheetNestedItems) {
+                restoreState();
+                m_failedParsing = false;
+                return ParseResult::Failed;
+            }
             CSSSelectorList* branch =
                 combineNestedSelectorBranch((*parentBranches)[j], nestedBranch);
             if (branch->size() > 0) {
@@ -2529,6 +2633,7 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
         m_failedParsing = false;
         return ParseResult::Failed;
     }
+    m_nestedSelectorItems += combinedItems;
 
     // Inner nested rules desugar against this rule's combined selectors.
     m_nestingSelectorContexts.push_back(combined);
@@ -2561,8 +2666,10 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
 
     m_nestingSelectorContexts.pop_back();
 
+    // The end of input closes the block too (css-syntax-3 "consume a
+    // block's contents"), as it does for the enclosing top-level rule.
     RefPtr<CSSToken> token = currentToken();
-    if (!token->isSymbol('}')) {
+    if (token->isNotNull() && !token->isSymbol('}')) {
         restoreState();
         m_failedParsing = false;
         return ParseResult::Failed;
@@ -3206,14 +3313,17 @@ bool CSSParser::parseSupportsConditionInParenSub()
 {
     preserveState();
 
-    if (currentToken()->isSymbol('(')) {
+    if (currentToken()->isSymbol('(') && m_nestingDepth < kMaxNestingDepth) {
         getToken(true, true);
     } else {
         restoreState();
         return false;
     }
 
-    if (!parseSupportsCondition()) {
+    m_nestingDepth++;
+    bool isCondition = parseSupportsCondition();
+    m_nestingDepth--;
+    if (!isCondition) {
         restoreState();
         return false;
     }
@@ -3567,6 +3677,10 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
         STARFISH_ASSERT_NOT_REACHED();
     }
 
+    m_blockNestingDepth++;
+    // Past the limit, nested block rules are skipped like unknown at-rules
+    // instead of recursing, so hostile nesting cannot overflow the stack.
+    const bool allowNestedBlocks = m_blockNestingDepth < kMaxBlockNestingDepth;
     unsigned nestingLevel = 0;
     while (true) {
         if (!token->isNotNull()) {
@@ -3588,9 +3702,15 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
         } else if (token->isAtRule()) {
             StyleRuleBase* rule = nullptr;
 
-            if (allowedRules <= AllowImportRules &&
-                token->isAtRule("@import")) {
+            if (ruleListType == KeyframesRuleList) {
+                // css-animations-1: a @keyframes block holds only keyframe
+                // rules, so every at-rule in it is dropped as invalid.
+            } else if (allowedRules <= AllowImportRules &&
+                       token->isAtRule("@import")) {
                 rule = parseImportRule();
+            } else if (!allowNestedBlocks && (token->isAtRule("@media") ||
+                                              token->isAtRule("@supports"))) {
+                // Dropped as invalid; addUnknownAtRule() below skips it.
             } else if (token->isAtRule("@media")) {
                 rule = parseMediaRule(isInsertedByUser);
                 if (isInsertedByUser && lookAhead(true, false)->isSymbol(';')) {
@@ -3646,6 +3766,7 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
 
         token = getToken(false, false);
     }
+    m_blockNestingDepth--;
 }
 
 void CSSParser::parseStyleDeclaration(String* str,
@@ -3743,8 +3864,8 @@ void CSSParser::handleToken(RefPtr<CSSToken> token)
 {
     if (isBlockStart(token)) {
         ++m_blockLevel;
-    } else if (isBlockEnd(token)) {
-        STARFISH_ASSERT(m_blockLevel);
+    } else if (isBlockEnd(token) && m_blockLevel) {
+        // An unmatched ")", "]" or "}" is just a token of an invalid query.
         --m_blockLevel;
     }
 }
@@ -3764,7 +3885,10 @@ MediaQuerySet* CSSParser::parseMediaQuery()
     initParseMediaQuery(MediaQuerySetParser);
 
     RefPtr<CSSToken> token = currentToken();
-    while (token->isNotNull() && !(token->isSymbol('{') && !m_blockLevel) &&
+    // An at-rule prelude ends at a top-level "{" or ";", which is left for the
+    // caller. https://drafts.csswg.org/css-syntax-3/#consume-at-rule
+    while (token->isNotNull() &&
+           !((token->isSymbol('{') || token->isSymbol(';')) && !m_blockLevel) &&
            m_state != Done) {
         processToken(token);
         token = getToken(false, true);

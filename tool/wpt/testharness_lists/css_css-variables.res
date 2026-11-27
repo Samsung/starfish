@@ -1,5 +1,5 @@
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/css-variable-change-style-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/css-variable-change-style-002.html
+http://web-platform.test:8000/css/css-variables/css-variable-change-style-001.html
+http://web-platform.test:8000/css/css-variables/css-variable-change-style-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/missing-closing-nested-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-in-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-layer-in-fallback.html
@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/css-variables/variable-definition-cascading.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-definition-keywords.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-definition.html
 http://web-platform.test:8000/css/css-variables/variable-empty-name-reserved.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variable-exponential-blowup.html
+http://web-platform.test:8000/css/css-variables/variable-exponential-blowup.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-first-letter.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-first-line.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-invalidation.html
@@ -45,10 +45,10 @@ http://web-platform.test:8000/css/css-variables/variable-reference-shorthands-cs
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-reference.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-substitution-background-properties.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-substitution-basic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-substitution-filters.html
+http://web-platform.test:8000/css/css-variables/variable-substitution-filters.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-substitution-shorthands.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variable-substitution-variable-declaration.html
 http://web-platform.test:8000/css/css-variables/variable-transitions-transition-property-all-before-value.html
 http://web-platform.test:8000/css/css-variables/variable-transitions-value-before-transition-property-all.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-variables/variables-animation-math-functions.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variables-substitute-guaranteed-invalid.html
+http://web-platform.test:8000/css/css-variables/variables-substitute-guaranteed-invalid.html

@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A string Response body is its UTF-8 bytes</title>
+<link rel="help" href="https://fetch.spec.whatwg.org/#concept-bodyinit-extract">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[response-string-body-utf8] ' + document.title);
+  };
+}
+</script>
+<script>
+// "Extract a body" UTF-8 encodes a USVString, so "éé" is four bytes.
+new Response('éé').arrayBuffer().then(function (buffer) {
+  var bytes = Array.from(new Uint8Array(buffer));
+  console.assert(bytes.join(',') === '195,169,195,169',
+                 'arrayBuffer() holds the UTF-8 bytes: ' + bytes.join(','));
+  return new Response('éé').blob();
+}).then(function (blob) {
+  console.assert(blob.size === 4, 'blob() has the UTF-8 length: ' + blob.size);
+  return new Response('éé').text();
+}).then(function (text) {
+  console.assert(text === 'éé', 'text() round-trips: ' + text);
+}).catch(function (e) {
+  console.assert(false, 'unexpected rejection: ' + e);
+}).then(testEnd);
+</script>

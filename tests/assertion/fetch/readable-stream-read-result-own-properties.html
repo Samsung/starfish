@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ReadableStream read results define done and value as own data properties</title>
+<link rel="help" href="https://streams.spec.whatwg.org/#default-reader-read">
+<link rel="help" href="https://webidl.spec.whatwg.org/#js-dictionary">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[readable-stream-read-result-own-properties] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// The result is a ReadableStreamReadResult dictionary converted to JS, whose
+// members are created with CreateDataProperty: setters inherited from
+// Object.prototype must not run.
+var setterCalls = 0;
+['done', 'value'].forEach(function (name) {
+  Object.defineProperty(Object.prototype, name, {
+    set: function (v) { setterCalls++; },
+    configurable: true
+  });
+});
+
+function checkOwn(result, name, expected, label) {
+  var desc = Object.getOwnPropertyDescriptor(result, name);
+  console.assert(desc !== undefined, label + ': ' + name + ' is an own property');
+  if (!desc) {
+    return;
+  }
+  console.assert(desc.value === expected, label + ': ' + name + ' is ' + expected + ', got ' + desc.value);
+  console.assert(desc.writable && desc.enumerable && desc.configurable,
+                 label + ': ' + name + ' is a writable, enumerable, configurable data property');
+}
+
+var controller;
+var reader = new ReadableStream({ start: function (c) { controller = c; } }).getReader();
+var chunkRead = reader.read();
+var closeRead = reader.read();
+controller.enqueue('a');
+controller.close();
+
+Promise.all([chunkRead, closeRead]).then(function (results) {
+  checkOwn(results[0], 'done', false, 'chunk');
+  checkOwn(results[0], 'value', 'a', 'chunk');
+  checkOwn(results[1], 'done', true, 'close');
+  checkOwn(results[1], 'value', undefined, 'close');
+  console.assert(setterCalls === 0, 'inherited setters were not called: ' + setterCalls);
+}, function (e) {
+  console.assert(false, 'the reads settle: ' + e);
+}).then(function () {
+  delete Object.prototype.done;
+  delete Object.prototype.value;
+  testEnd();
+});
+</script>

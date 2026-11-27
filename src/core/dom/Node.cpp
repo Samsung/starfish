@@ -406,24 +406,54 @@ Optional<String*> Node::textContent() const
     switch (nodeType()) {
     case DOCUMENT_FRAGMENT_NODE:
     case ELEMENT_NODE: {
-        String* str = String::emptyString;
-        for (Node* child = firstChild(); child != nullptr;
-             child = child->nextSibling()) {
-            if (child->isText() || child->isElement()) {
-                STARFISH_ASSERT(child->textContent().hasValue());
-                str = str->concat(child->textContent().getValue());
-            }
-        }
-
+        // Walks the tree without recursion so a deep tree cannot overflow
+        // the native stack. Keeps the long-standing quirk that an element
+        // without a next sibling drops one trailing '\n' of its own text;
+        // trailing newlines are held back so the drop needs no rewrite.
         StringBuilder sb;
-        if (!nextSibling() && str->length()) {
-            size_t last = str->length() - 1;
-            if (str->charAt(last) == '\n') {
-                str = str->substring(0, last);
+        size_t heldNewlines = 0;
+        std::vector<size_t> entryLengths(1, 0);
+        const Node* parent = this;
+        Node* child = firstChild();
+        while (true) {
+            if (child) {
+                if (child->isText()) {
+                    String* data = child->asCharacterData()->data();
+                    size_t end = data->length();
+                    while (end && data->charAt(end - 1) == '\n') {
+                        end--;
+                    }
+                    if (end) {
+                        for (; heldNewlines; heldNewlines--) {
+                            sb.appendChar('\n');
+                        }
+                        sb.appendSubString(data, 0, end);
+                    }
+                    heldNewlines += data->length() - end;
+                } else if (child->isElement() && child->firstChild()) {
+                    entryLengths.push_back(sb.length() + heldNewlines);
+                    parent = child;
+                    child = child->firstChild();
+                    continue;
+                }
+                child = child->nextSibling();
+                continue;
             }
+            size_t entryLength = entryLengths.back();
+            entryLengths.pop_back();
+            if (heldNewlines && sb.length() + heldNewlines > entryLength &&
+                !parent->nextSibling()) {
+                heldNewlines--;
+            }
+            if (parent == this) {
+                break;
+            }
+            child = parent->nextSibling();
+            parent = parent->parentNode();
         }
-        sb.appendString(str);
-
+        for (; heldNewlines; heldNewlines--) {
+            sb.appendChar('\n');
+        }
         return sb.finalize();
     }
     case ATTRIBUTE_NODE:

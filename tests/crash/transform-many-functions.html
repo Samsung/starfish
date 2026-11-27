@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A transform list with a million functions does not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-transforms-1/#transform-property">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[transform-many-functions] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<div id="d"></div>
+<script>
+var d = document.getElementById('d');
+d.style.transform = 'translate(1px,1px) '.repeat(1000000);
+console.assert(typeof getComputedStyle(d).transform === 'string',
+               'the computed transform is still a string');
+// DOMMatrix parses its string argument as a transform list too.
+var matrix = null;
+try {
+  matrix = new DOMMatrix('translate(1px,1px) '.repeat(1000000) + 'matrix(1,0,0,1,2,3)');
+} catch (e) {
+}
+console.assert(matrix === null || typeof matrix.e === 'number',
+               'DOMMatrix survives a million transform functions');
+testEnd();
+</script>

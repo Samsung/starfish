@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid repeat() with zero-size or huge repetitions stays bounded</title>
+<link rel="help" href="https://www.w3.org/TR/css-grid-1/#auto-repeat">
+<link rel="help" href="https://www.w3.org/TR/css-grid-1/#overlarge-grids">
+<link rel="help" href="https://www.w3.org/TR/css-grid-1/#repeat-syntax">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[grid-repeat-limits] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not run out of memory.</p>
+<div id="zero" style="display: grid; width: 400px; grid-template-columns: repeat(auto-fill, 0px)"><div>x</div></div>
+<div id="zero-minmax" style="display: grid; width: 400px; grid-template-columns: repeat(auto-fill, minmax(0px, 0px))"><div>x</div></div>
+<div id="wide" style="display: grid; width: 100000000px; grid-template-columns: repeat(auto-fill, 1px)"><div>x</div></div>
+<div id="wide-minmax" style="display: grid; width: 100000000px; grid-template-columns: repeat(auto-fill, minmax(1px, 1px))"><div>x</div></div>
+<div id="count" style="display: grid; width: 400px; grid-template-columns: repeat(2147483647, 1px)"><div>x</div></div>
+<script>
+// Auto-fill floors each track to a UA minimum (1px suggested) when it
+// counts repetitions; the UA may also clamp an overly large grid.
+console.assert(document.getElementById('zero').offsetWidth === 400, 'auto-fill of 0px tracks lays out');
+console.assert(document.getElementById('zero-minmax').offsetWidth === 400, 'auto-fill of minmax(0px, 0px) lays out');
+console.assert(document.getElementById('wide').offsetWidth > 0, 'auto-fill of a very wide container lays out');
+console.assert(document.getElementById('wide-minmax').offsetWidth > 0, 'auto-fill of minmax in a very wide container lays out');
+console.assert(document.getElementById('count').offsetWidth === 400, 'a huge repeat count lays out');
+
+// The repeat count is an <integer [1,∞]>.
+console.assert(!CSS.supports('grid-template-columns', 'repeat(0, 1px)'), 'repeat(0, 1px) is invalid');
+console.assert(!CSS.supports('grid-template-columns', 'repeat(2.5, 1px)'), 'repeat(2.5, 1px) is invalid');
+// css-syntax-3: a number with an exponent is not an <integer>.
+console.assert(!CSS.supports('grid-template-columns', 'repeat(1e3, 1px)'), 'repeat(1e3, 1px) is invalid');
+console.assert(CSS.supports('grid-template-columns', 'repeat(2, 1px)'), 'repeat(2, 1px) is valid');
+testEnd();
+</script>

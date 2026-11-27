@@ -308,6 +308,12 @@ bool setScriptObjectPropertyThrowsException(ScriptBindingInstance* instance,
                                             ScriptString key,
                                             ScriptValue value);
 
+// CreateDataProperty: an own writable, enumerable, configurable property,
+// defined without running setters on the prototype chain.
+bool defineScriptObjectDataProperty(ScriptBindingInstance* instance,
+                                    ScriptObject object, ScriptValue key,
+                                    ScriptValue value);
+
 Optional<ScriptValue> getScriptObjectProperty(ScriptBindingInstance* instance,
                                               ScriptObject object,
                                               ScriptValue key);

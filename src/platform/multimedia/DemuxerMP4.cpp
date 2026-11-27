@@ -304,6 +304,15 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
             return false;
         }
 
+        // The ftyp parser walks the compatible-brand list four bytes at a
+        // time with an unsigned counter, so a length that is not a multiple
+        // of four would never reach zero.
+        if (typeInt == MP4_PARSER_DEFINE_TYPE_STRING("ftyp") &&
+            dataLength > 8 && (dataLength - 8) % 4 != 0) {
+            PRINT_STOP_REASON("ftyp brand list is not 4-byte aligned");
+            return false;
+        }
+
         MP4::Atom* atom = MP4::atomFactory(typeInt);
         ((MP4::DataAtom*)atom)->processData(&src, dataLength);
         bool success = fn(atom);
@@ -843,7 +852,8 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
                 for (size_t i = 0; i < parsingInfo.m_samples.size(); i++) {
                     size_t sampleSize =
                         resolvePacketSize(stream, parsingInfo, i);
-                    if (sampleSize <= 0 || sizeSum + sampleSize > mdat->size) {
+                    // Subtract rather than add: the sum can wrap on 32-bit.
+                    if (sampleSize <= 0 || sampleSize > mdat->size - sizeSum) {
                         DEMUXERMP4_LOG("Unexpected structure of MP4");
                         DEMUXERMP4_LOG("> MDAT: Wrong sample size");
                         return false;

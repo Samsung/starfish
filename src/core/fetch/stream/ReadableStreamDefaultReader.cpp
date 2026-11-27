@@ -34,32 +34,33 @@ DefaultReadRequest::DefaultReadRequest(Promise* promise)
 {
 }
 
+// The ReadableStreamReadResult dictionary converted to a JS object: its
+// members are defined with CreateDataProperty, so setters on
+// Object.prototype are not called.
+// https://webidl.spec.whatwg.org/#js-dictionary
+static ScriptValue createReadResult(ScriptBindingInstance* instance,
+                                    ScriptValue chunk, bool done)
+{
+    ScriptObject result = createEmptyScriptObject(instance);
+    defineScriptObjectDataProperty(
+        instance, result, createScriptValue(String::createASCIIString("done")),
+        createScriptValue(done));
+    defineScriptObjectDataProperty(
+        instance, result, createScriptValue(String::createASCIIString("value")),
+        chunk);
+    return createScriptValue(result);
+}
+
 void DefaultReadRequest::chunkSteps(ScriptBindingInstance* instance,
                                     ScriptValue chunk)
 {
-    ScriptObject result = createEmptyScriptObject(instance);
-    setScriptObjectProperty(
-        instance, result, createScriptValue(String::createASCIIString("done")),
-        createScriptValue(false));
-    setScriptObjectProperty(
-        instance, result, createScriptValue(String::createASCIIString("value")),
-        chunk);
-
-    m_promise->fulfill(createScriptValue(result));
+    m_promise->fulfill(createReadResult(instance, chunk, false));
 }
 
 void DefaultReadRequest::closeSteps(ScriptBindingInstance* instance,
                                     ScriptValue chunk)
 {
-    ScriptObject result = createEmptyScriptObject(instance);
-    setScriptObjectProperty(
-        instance, result, createScriptValue(String::createASCIIString("done")),
-        createScriptValue(true));
-    setScriptObjectProperty(
-        instance, result, createScriptValue(String::createASCIIString("value")),
-        chunk);
-
-    m_promise->fulfill(createScriptValue(result));
+    m_promise->fulfill(createReadResult(instance, chunk, true));
 }
 
 void DefaultReadRequest::errorSteps(ScriptBindingInstance* instance,
@@ -140,13 +141,18 @@ void ReadableStreamDefaultReader::fulfillReadRequest(ScriptValue chunk,
         return;
     }
 
-    if (done) {
-        m_readRequests.front()->closeSteps(scriptBindingInstance(), chunk);
-    } else {
-        m_readRequests.front()->chunkSteps(scriptBindingInstance(), chunk);
-    }
-
+    // Remove the request before running its steps, as the spec orders it:
+    // resolving the promise reads "then" from the result object, which can
+    // run page script that closes the stream or issues new reads, so the
+    // list may change under us.
+    DefaultReadRequest* request = m_readRequests.front();
     m_readRequests.erase(m_readRequests.begin());
+
+    if (done) {
+        request->closeSteps(scriptBindingInstance(), chunk);
+    } else {
+        request->chunkSteps(scriptBindingInstance(), chunk);
+    }
 }
 
 Promise* ReadableStreamDefaultReader::cancel()
@@ -176,12 +182,13 @@ void ReadableStreamDefaultReader::releaseLock()
 
 void ReadableStreamDefaultReader::runCloseStepsReadRequests()
 {
-    for (auto& request : m_readRequests) {
+    // Detach the list first: close steps can run page script that pushes new
+    // reads, which would reallocate the vector we are iterating.
+    GCVector<DefaultReadRequest*> requests;
+    requests.swap(m_readRequests);
+    for (DefaultReadRequest* request : requests) {
         request->closeSteps(scriptBindingInstance(), scriptUndefined());
     }
-
-    m_readRequests.clear();
-    m_readRequests.shrink_to_fit();
 }
 
 } // namespace Starfish

@@ -63,7 +63,7 @@ interface Element : Node {
 
 
   // [REF6]--------------------------------------------------------------
-  [CEReactions, TreatNullAs=EmptyString] attribute DOMString innerHTML;
+  [CEReactions, RaisesException, TreatNullAs=EmptyString] attribute DOMString innerHTML;
   [CEReactions, RaisesException, TreatNullAs=EmptyString] attribute DOMString outerHTML;
   [CEReactions, RaisesException] void insertAdjacentHTML(DOMString position, DOMString text);
 

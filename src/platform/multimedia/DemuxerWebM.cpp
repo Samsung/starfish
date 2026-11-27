@@ -35,7 +35,6 @@
 #include <climits>
 #include <cstring>
 #include <map>
-#include <set>
 #include <vector>
 
 #include "../third_party/webm/mkvparser.hpp"
@@ -234,6 +233,8 @@ public:
                 delete ((DemuxerWebM*)obj)->m_headerSegment;
                 std::vector<uint8_t>().swap(((DemuxerWebM*)obj)->m_blockBuffer);
                 std::vector<uint8_t>().swap(((DemuxerWebM*)obj)->m_readCache);
+                ((DemuxerWebM*)obj)->m_trackDefaultDurationsMs.clear();
+                ((DemuxerWebM*)obj)->m_streamIndexByTrack.clear();
             },
             NULL, NULL, NULL);
     }
@@ -388,7 +389,7 @@ public:
                 for (size_t j = 0; j < m_demuxerClients.size(); j++) {
                     m_demuxerClients[j]->onDetectStream(info);
                 }
-                m_emitTrackNumbers.insert((long long)trackNumber);
+                m_streamIndexByTrack[trackNumber] = trackNum - 1;
             } else if (trackType == mkvparser::Track::kAudio) {
                 const mkvparser::AudioTrack* const pAudioTrack =
                     static_cast<const mkvparser::AudioTrack*>(pTrack);
@@ -453,7 +454,7 @@ public:
                 for (size_t j = 0; j < m_demuxerClients.size(); j++) {
                     m_demuxerClients[j]->onDetectStream(info);
                 }
-                m_emitTrackNumbers.insert((long long)trackNumber);
+                m_streamIndexByTrack[trackNumber] = trackNum - 1;
             }
 
             if (pTrack == NULL) {
@@ -846,13 +847,14 @@ public:
 
         // Per-block track resolution (emit flag + default duration) depends
         // only on the track number, which is constant for every frame of a
-        // block. Without caching, the std::set/std::map lookups below run once
+        // block. Without caching, the std::map lookups below run once
         // per block -- i.e. once per video frame. A single-entry cache keyed on
         // the last track number collapses that to one lookup per same-track run
         // (all blocks of single-track video, and the runs within interleaved
         // A/V).
         long long cachedTrackNum = -1;
         bool cachedEmit = false;
+        size_t cachedStreamIndex = 0;
         uint64_t cachedTrackDurationMs = 0;
 
         while ((pCluster != NULL) && !pCluster->EOS()) {
@@ -870,12 +872,12 @@ public:
             while ((pBlockEntry != NULL) && !pBlockEntry->EOS()) {
                 const mkvparser::Block* const pBlock = pBlockEntry->GetBlock();
                 const long long trackNum = pBlock->GetTrackNumber();
-                const size_t tn = static_cast<size_t>(trackNum);
 
                 if (trackNum != cachedTrackNum) {
                     cachedTrackNum = trackNum;
-                    cachedEmit = m_emitTrackNumbers.find(trackNum) !=
-                                 m_emitTrackNumbers.end();
+                    auto found = m_streamIndexByTrack.find(trackNum);
+                    cachedEmit = found != m_streamIndexByTrack.end();
+                    cachedStreamIndex = cachedEmit ? found->second : 0;
                     cachedTrackDurationMs =
                         cachedEmit ? defaultDurationMsForTrack(trackNum) : 0;
                 }
@@ -966,8 +968,8 @@ public:
                     packet->m_hasIdr = pBlock->IsKey();
 
                     for (size_t j = 0; j < m_demuxerClients.size(); j++) {
-                        if (m_demuxerClients[j]->onDetectPacket(tn - 1,
-                                                                packet)) {
+                        if (m_demuxerClients[j]->onDetectPacket(
+                                cachedStreamIndex, packet)) {
                             // Ownership transferred to the client.
                             packet = nullptr;
                             break;
@@ -1056,10 +1058,12 @@ public:
     static constexpr uint64_t kMaxSaneElementSize = 64ull * 1024 * 1024;
     std::map<long long, uint64_t> m_trackDefaultDurationsMs;
     // Track numbers that resolved to a video/audio StreamInfo during
-    // findStreamInfo. Subtitle, metadata, and other auxiliary tracks
-    // share Clusters with video/audio in WebM but must not be forwarded
-    // to SourceBuffer as MediaPackets.
-    std::set<long long> m_emitTrackNumbers;
+    // findStreamInfo, mapped to that StreamInfo's index. Subtitle, metadata,
+    // and other auxiliary tracks share Clusters with video/audio in WebM but
+    // must not be forwarded to SourceBuffer as MediaPackets. The index is
+    // the dense Tracks position, never the free-form TrackNumber, which
+    // SourceBuffer would otherwise use to size its per-stream state.
+    std::map<long long, size_t> m_streamIndexByTrack;
     // Scratch buffer for bulk-reading the frame span of laced (multi-frame)
     // blocks in findStreamPacket. Grow-only, reused across calls; heap is
     // released by the GC finalizer (same pattern as
