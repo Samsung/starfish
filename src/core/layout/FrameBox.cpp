@@ -1445,14 +1445,25 @@ static Optional<BoxShadowImageKey> boxShadowImageKey(
 // in colour share one, and it blurs and stores at a quarter of the size of
 // an image. draw() paints the shape onto a canvas of width x height device
 // pixels; only its coverage is kept.
+//
+// The size follows the box, the blur and the spread, all of which a page
+// sets freely, so there is no mask when it is more than an image can hold
+// (see BufferedNativeImageData::tryCreate()) and the caller paints no shadow.
+// That is an implementation limit: CSS Backgrounds 3 gives a shadow no
+// maximum size.
 template <typename Draw>
-static BufferedNativeImageData* blurredShadowMask(WebView* webView,
-                                                  size_t width, size_t height,
-                                                  float stdDeviation,
-                                                  const Draw& draw)
+static Optional<BufferedNativeImageData*> blurredShadowMask(WebView* webView,
+                                                            double width,
+                                                            double height,
+                                                            float stdDeviation,
+                                                            const Draw& draw)
 {
-    BufferedNativeImageData* shape =
-        BufferedNativeImageData::create(width, height);
+    Optional<BufferedNativeImageData*> created =
+        BufferedNativeImageData::tryCreate(width, height);
+    if (!created) {
+        return nullptr;
+    }
+    BufferedNativeImageData* shape = created.value();
     Canvas* cv = Canvas::create(webView, shape);
     cv->clearColor(Unit::Color(0, 0, 0, 0));
     cv->setFillColor(Unit::Color(255, 255, 255, 255));
@@ -1460,12 +1471,12 @@ static BufferedNativeImageData* blurredShadowMask(WebView* webView,
     cv->flush();
     delete cv;
 
-    BufferedNativeImageData* mask =
-        BufferedNativeImageData::createAlphaMask(width, height);
-    for (size_t y = 0; y < height; y++) {
+    BufferedNativeImageData* mask = BufferedNativeImageData::createAlphaMask(
+        shape->width(), shape->height());
+    for (size_t y = 0; y < mask->height(); y++) {
         const uint8_t* s = shape->data() + y * shape->stride() + 3;
         uint8_t* d = mask->data() + y * mask->stride();
-        for (size_t x = 0; x < width; x++) {
+        for (size_t x = 0; x < mask->width(); x++) {
             d[x] = s[x * 4];
         }
     }
@@ -1809,9 +1820,13 @@ public:
                 isRejected(canvas, part)) {
                 continue;
             }
+            Optional<BufferedNativeImageData*> corner = piece(i);
+            if (!corner) {
+                continue;
+            }
             drawBoxShadowRotatePieceImage(
                 canvas, Unit::Rect(0, 0, size[i], size[i]), cornerRects[i],
-                part, 90 * i, piece(i), m_color, m_dpr);
+                part, 90 * i, corner.value(), m_color, m_dpr);
         }
 
         // The sides, from the last column (top, bottom) or the last row of
@@ -1831,12 +1846,16 @@ public:
                 isRejected(canvas, part)) {
                 continue;
             }
+            Optional<BufferedNativeImageData*> side = piece(0);
+            if (!side) {
+                break;
+            }
             bool alongX = i == 0 || i == 2;
             drawBoxShadowRotatePieceImage(
                 canvas,
                 alongX ? Unit::Rect(size[0] - 1, 0, 1, band)
                        : Unit::Rect(0, size[0] - 1, band, 1),
-                sideRects[i], part, (i == 1 || i == 2) ? 180 : 0, piece(0),
+                sideRects[i], part, (i == 1 || i == 2) ? 180 : 0, side.value(),
                 m_color, m_dpr);
         }
 
@@ -1901,7 +1920,8 @@ private:
     }
 
     // The piece of a corner, as the top-left corner it is drawn turned from.
-    BufferedNativeImageData* piece(size_t i)
+    // None when it is too large to make (see blurredShadowMask()).
+    Optional<BufferedNativeImageData*> piece(size_t i)
     {
         if (m_images[i]) {
             return m_images[i];
@@ -1934,8 +1954,8 @@ private:
         const LayoutRect shape(m_margin, m_margin, size * 2, size * 2);
         const BorderRadiusFixedData radii(m_horizontal[i], m_vertical[i], 0, 0,
                                           0, 0, 0, 0);
-        const size_t deviceSize = ceil(size * m_dpr);
-        BufferedNativeImageData* image =
+        const double deviceSize = ceil(size * m_dpr);
+        Optional<BufferedNativeImageData*> image =
             blurredShadowMask(m_webView, deviceSize, deviceSize,
                               m_blur / 2 * m_dpr, [&](Canvas* cv) {
                                   if (m_inset) {
@@ -1950,9 +1970,12 @@ private:
                                   }
                               });
 
-        m_images[i] = image;
+        if (!image) {
+            return nullptr;
+        }
+        m_images[i] = image.value();
         m_created[i] = true;
-        return image;
+        return m_images[i];
     }
 
     WebView* m_webView;
@@ -2264,18 +2287,24 @@ void FrameBox::paintBoxShadows(Canvas* canvas)
                     bool cachedImage = nativeImage != nullptr;
 
                     if (!nativeImage) {
-                        nativeImage = blurredShadowMask(
-                            wv, ceil(made.imageRect.width() * dpr),
-                            ceil(made.imageRect.height() * dpr),
-                            shadow->radius() / 2 * dpr, [&](Canvas* cv) {
-                                cv->translate(offset, offset);
-                                const LayoutRect clipRect(
-                                    0, 0, made.shadowRect.width(),
-                                    made.shadowRect.height());
-                                applyBorderRadiusClippingIfNeeds(cv, clipRect,
-                                                                 sd);
-                                cv->drawRect(made.shadowRect);
-                            });
+                        Optional<BufferedNativeImageData*> mask =
+                            blurredShadowMask(
+                                wv, ceil(made.imageRect.width() * dpr),
+                                ceil(made.imageRect.height() * dpr),
+                                shadow->radius() / 2 * dpr, [&](Canvas* cv) {
+                                    cv->translate(offset, offset);
+                                    const LayoutRect clipRect(
+                                        0, 0, made.shadowRect.width(),
+                                        made.shadowRect.height());
+                                    applyBorderRadiusClippingIfNeeds(
+                                        cv, clipRect, sd);
+                                    cv->drawRect(made.shadowRect);
+                                });
+                        if (!mask) {
+                            canvas->restore();
+                            continue;
+                        }
+                        nativeImage = mask.value();
                         // The shadow does not show through the border box.
                         if (made.borderRect.intersects(made.imageRect)) {
                             cutShapeFromMask(wv, nativeImage, [&](Canvas* cv) {
@@ -2596,7 +2625,7 @@ void FrameBox::paintInsetBoxShadows(Canvas* canvas)
                 bool cachedImage = nativeImage != nullptr;
 
                 if (!nativeImage) {
-                    nativeImage = blurredShadowMask(
+                    Optional<BufferedNativeImageData*> mask = blurredShadowMask(
                         wv, made.imageWidth, made.imageHeight,
                         shadow->radius() * dpr / 2, [&](Canvas* cv) {
                             // Draw an outline of Image
@@ -2620,6 +2649,10 @@ void FrameBox::paintInsetBoxShadows(Canvas* canvas)
                             }
                             cv->fill();
                         });
+                    if (!mask) {
+                        continue;
+                    }
+                    nativeImage = mask.value();
 
                     BufferedNativeImageData* cropped =
                         BufferedNativeImageData::createAlphaMask(

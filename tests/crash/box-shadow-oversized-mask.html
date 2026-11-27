@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A blurred box shadow too large for an image does not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-backgrounds-3/#box-shadow">
+<style>
+  body { margin: 0; }
+  div { height: 10px; }
+  /* Neither side of these boxes is short enough for a strip, so the mask
+     is that of the whole box. */
+  #outer {
+    border-left: double 122050169mm gray;
+    box-shadow: 172vmax 60991vmax 32in 106cm green;
+  }
+  #tall {
+    width: 400px;
+    height: 100000000px;
+    box-shadow: 3.5px 3.5px 8px green;
+  }
+  #inset {
+    width: 100000000px;
+    height: 400px;
+    box-shadow: inset 3.5px 3.5px 8px green;
+  }
+  #radius {
+    width: 100000000px;
+    height: 100000000px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px green;
+  }
+</style>
+</head>
+<body>
+<div id="outer"></div>
+<div id="inset"></div>
+<div id="radius"></div>
+<div id="tall"></div>
+<script>
+  window.onload = function () {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (typeof testEnd === "function") testEnd();
+      });
+    });
+  };
+</script>
+</body>
+</html>
