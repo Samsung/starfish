@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A module worker that throws at the top level keeps running</title>
+<script>
+// https://html.spec.whatwg.org/multipage/workers.html#run-a-worker: only a
+// module script that fails to fetch or parse makes the worker fail with a
+// plain error event. An exception thrown while it runs is reported like any
+// other (an ErrorEvent, if anything reaches the Worker) and the worker
+// carries on, so its timer still posts.
+var worker = new Worker('module-runtime-error-worker.js', { type: 'module' });
+var plainError = false;
+var timer = setTimeout(function () {
+  console.assert(false, 'the worker never posted after its exception');
+  if (window.testEnd) testEnd();
+}, 5000);
+worker.onerror = function (e) {
+  if (!(e instanceof ErrorEvent)) plainError = true;
+  e.preventDefault();
+};
+worker.onmessage = function (e) {
+  clearTimeout(timer);
+  console.assert(e.data === 'alive', 'message: ' + e.data);
+  console.assert(!plainError, 'no plain error event for a runtime exception');
+  if (window.testEnd) testEnd();
+};
+</script>

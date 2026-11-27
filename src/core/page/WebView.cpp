@@ -130,7 +130,8 @@ namespace {
 
 // STARFISH_LONG_FRAME_LOG=1 logs every rendering pass that overruns the 60Hz
 // frame budget, split by phase, so a dropped frame can be attributed to
-// script, layout, paint or composite on a production build.
+// script, layout, paint or composite. Product builds take no environment
+// switches, so it works in test builds only.
 class LongFrameLogger {
     using Clock = std::chrono::steady_clock;
 
@@ -182,11 +183,15 @@ private:
 
     static bool isEnabled()
     {
+#if defined(STARFISH_ENABLE_TEST)
         static const bool s_enabled = [] {
             const char* v = getenv("STARFISH_LONG_FRAME_LOG");
             return v && *v == '1';
         }();
         return s_enabled;
+#else
+        return false;
+#endif
     }
 
     static float millisecondsBetween(Clock::time_point from,
@@ -464,10 +469,12 @@ WebView::WebView(Starfish* starfish, const char* locale, const char* timezoneID,
     m_publicLayerUserDataMap["__internalWebContainerImplementLayerVariable"] =
         this;
 
+#if defined(STARFISH_ENABLE_TEST)
     // this is secret feature for testing(working on gl + efl webview)
     if (getenv("LWE_GL_COMPOSITOR_SCALE")) {
         m_glCompositorScale = atof(getenv("LWE_GL_COMPOSITOR_SCALE"));
     }
+#endif
 
     m_starfish->m_webViewInstanceCount++;
 

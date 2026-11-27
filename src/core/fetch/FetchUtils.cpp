@@ -257,6 +257,54 @@ bool FetchUtils::isForbiddenHeaderName(String* name)
     return false;
 }
 
+// Whether a method in value, split at the commas outside quoted strings,
+// is forbidden. A part that holds a quote is never a method, so the split
+// is all that "get, decode, and split" needs to get right here.
+// https://fetch.spec.whatwg.org/#header-value-get-decode-and-split
+static bool namesForbiddenMethod(String* value)
+{
+    std::string input = value->toUTF8NonGCString();
+    std::string part;
+    bool quoted = false;
+    for (size_t i = 0; i <= input.size(); ++i) {
+        char c = i < input.size() ? input[i] : ',';
+        if (quoted) {
+            if (c == '\\' && i + 1 < input.size()) {
+                part += c;
+                c = input[++i];
+            } else if (c == '"') {
+                quoted = false;
+            }
+            part += c;
+        } else if (c != ',') {
+            quoted = c == '"';
+            part += c;
+        } else {
+            size_t start = part.find_first_not_of(" \t");
+            size_t end = part.find_last_not_of(" \t");
+            if (start != std::string::npos &&
+                FetchUtils::isForbiddenMethod(
+                    String::fromUTF8(part.data() + start, end - start + 1))) {
+                return true;
+            }
+            part.clear();
+        }
+    }
+    return false;
+}
+
+// https://fetch.spec.whatwg.org/#forbidden-request-header
+bool FetchUtils::isForbiddenRequestHeader(String* name, String* value)
+{
+    if (isForbiddenHeaderName(name)) {
+        return true;
+    }
+    return (name->equalsIgnoreCase("X-HTTP-Method") ||
+            name->equalsIgnoreCase("X-HTTP-Method-Override") ||
+            name->equalsIgnoreCase("X-Method-Override")) &&
+           namesForbiddenMethod(value);
+}
+
 bool FetchUtils::prohibitsMixedSecurityContexts(ExecutionContext* context)
 {
     WebOrigin* origin = context->webOrigin();

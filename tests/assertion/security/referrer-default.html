@@ -21,9 +21,10 @@
   }
   setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
 
-  function referer(url) {
-    return fetch(url).then(function (r) { return r.text(); },
-                           function () { return 'rejected'; });
+  function referer(url, policy) {
+    return fetch(url, policy ? { referrerPolicy: policy } : {})
+      .then(function (r) { return r.text(); },
+            function () { return 'rejected'; });
   }
 
   // A fragment never reaches the server in a referrer.
@@ -35,15 +36,22 @@
   // (https://w3c.github.io/webappsec-referrer-policy/#strip-url).
   // A redirect to another origin applies the policy again for the new URL
   // (https://w3c.github.io/webappsec-referrer-policy/#set-requests-referrer-policy-on-redirect).
+  // "same-origin" sends no referrer to another origin, a redirect's
+  // target included.
   var redirect = '/web-origin/redirect?to=' + encodeURIComponent(cross + echo);
-  Promise.all([referer(echo), referer(cross + echo), referer(redirect)])
+  Promise.all([referer(echo), referer(cross + echo), referer(redirect),
+               referer(echo, 'same-origin'), referer(redirect, 'same-origin')])
     .then(function (r) {
-      var results = { same: r[0], cross: r[1], redirect: r[2] };
+      var results = { same: r[0], cross: r[1], redirect: r[2],
+                      sameOriginPolicy: r[3], sameOriginRedirect: r[4] };
       finish(results.same === page && results.cross === origin &&
-             results.redirect === origin,
+             results.redirect === origin &&
+             results.sameOriginPolicy === page &&
+             results.sameOriginRedirect === '',
              'same-origin gets the URL without fragment, cross-origin and a ' +
-             'cross-origin redirect the origin (expected ' + page + ', ' +
-             origin + '): ' + JSON.stringify(results));
+             'cross-origin redirect the origin, and nothing under ' +
+             '"same-origin" (expected ' + page + ', ' + origin + '): ' +
+             JSON.stringify(results));
     });
 }());
 </script>

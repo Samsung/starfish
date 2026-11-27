@@ -42,10 +42,6 @@
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
 
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-#include "core/modules/cast/CastServer.h"
-#endif
-
 namespace Starfish {
 
 WorkerAgent* WorkerAgent::create(Starfish* starfish)
@@ -85,19 +81,11 @@ ServiceWorkerAgent::ServiceWorkerAgent(Starfish* starfish)
     m_ipcAddress->acquire();
 
     m_SWServer = new ServiceWorkerServer(perProcess(), m_ipcAddress);
-
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-    m_castServer = CastServer::instance();
-#endif
 }
 
 void ServiceWorkerAgent::start()
 {
     m_SWServer->start();
-
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-    m_castServer->start();
-#endif
 }
 
 void ServiceWorkerAgent::destroy()
@@ -112,13 +100,6 @@ void ServiceWorkerAgent::destroy()
         m_SWServer->destroy();
         m_SWServer = nullptr;
     }
-
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-    if (m_castServer != nullptr) {
-        m_castServer->destroy();
-        m_castServer = nullptr;
-    }
-#endif
 
     for (const auto& webWorker : m_webWorkerList) {
         webWorker->destroy();

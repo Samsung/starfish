@@ -348,6 +348,8 @@ public:
     // Whether CSP connect-src allows the URL the redirects led to; reports a
     // violation when it does not.
     bool redirectAllowedByConnectSrc();
+    // https://fetch.spec.whatwg.org/#should-response-to-request-be-blocked-due-to-nosniff?
+    bool isBlockedByNosniff();
 
     bool isError()
     {
@@ -426,6 +428,15 @@ public:
         m_abortRequestState = type;
     }
 
+    // Makes the response a network error as soon as its headers arrive: the
+    // transfer stops at its next callback, and clients see no status,
+    // header or body of it.
+    void failWithNetworkError()
+    {
+        m_requestError = RequestErrorType::UnknownError;
+        requestAbortOnRequestClient();
+    }
+
     AbortRequestType abortErrorType()
     {
         return m_abortRequestState;
@@ -459,6 +470,7 @@ protected:
     void handleError(ProgressState error, RequestErrorType errorType);
     void handleConnectError();
     void handleResponseEOFwithPreflightRequestRedirected();
+    void finishWithError(ProgressState error);
 
     void pushIdlerHandle(size_t handle)
     {
@@ -496,6 +508,8 @@ protected:
     std::string m_lastEffectiveURL;
     std::string m_binaryBody;
     bool m_hasBinaryBody{ false };
+    // Counts abort()s, which also end the fetch a handler re-opens.
+    uint32_t m_fetchCount{ 0 };
 
     GCVector<size_t> m_requstedIdlers;
 

@@ -46,7 +46,9 @@ void ServiceWorkerScriptControllerClient::onReadyStateChange(
     }
 
     if (request->readyState() == ReadyState::Done) {
-        if (request->isError() == false && request->status() == 200) {
+        // nosniff as for the importScripts() of other workers.
+        if (request->isError() == false && request->status() == 200 &&
+            !request->isBlockedByNosniff()) {
             auto& response = request->response();
             String* text = String::fromUTF8(response.data(), response.size());
             if (m_serviceWorkerScriptController->evaluatefromString(text)) {

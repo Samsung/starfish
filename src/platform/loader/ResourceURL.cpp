@@ -1020,23 +1020,27 @@ String* ResourceURL::username()
                                   m_usernameEnd - m_usernameStart);
 }
 
+// https://url.spec.whatwg.org/#userinfo-percent-encode-set
+static String* percentEncodeUserinfo(String* value)
+{
+    static const char kHex[] = "0123456789ABCDEF";
+    std::string out;
+    for (unsigned char c : value->toUTF8NonGCString()) {
+        if (c <= 0x20 || c >= 0x7F || strchr("\"#<>?^`{}/:;=@[\\]|", c)) {
+            out += '%';
+            out += kHex[c >> 4];
+            out += kHex[c & 0xF];
+        } else {
+            out += c;
+        }
+    }
+    return String::fromUTF8(out.data(), out.size());
+}
+
 ResourceURL* ResourceURL::setUsername(String* newUsername)
 {
     STARFISH_ASSERT(newUsername != nullptr);
-
-    if (m_protocol >= HTTP_PROTOCOL && m_protocol <= HTTPS_PROTOCOL) {
-        StringBuilder builder;
-        builder.appendString(m_urlString->substring(0, m_usernameStart));
-        builder.appendString(newUsername);
-        if (m_passwordEnd == m_usernameEnd &&
-            m_usernameStart == m_usernameEnd) {
-            builder.appendChar('@');
-        }
-        builder.appendString(m_urlString->substring(
-            m_usernameEnd, m_urlString->length() - m_usernameEnd));
-        return new ResourceURL(builder.finalize());
-    }
-    return new ResourceURL(m_urlString);
+    return withCredentials(percentEncodeUserinfo(newUsername), password());
 }
 
 String* ResourceURL::password()
@@ -1052,27 +1056,36 @@ String* ResourceURL::password()
 ResourceURL* ResourceURL::setPassword(String* newPassword)
 {
     STARFISH_ASSERT(newPassword != nullptr);
+    return withCredentials(username(), percentEncodeUserinfo(newPassword));
+}
 
-    if (m_protocol >= HTTP_PROTOCOL && m_protocol <= HTTPS_PROTOCOL) {
-        StringBuilder builder;
-        // password exists
-        if (m_passwordEnd != m_usernameEnd) {
-            builder.appendString(m_urlString->substring(0, m_usernameEnd + 1));
-            builder.appendString(newPassword);
-        } else {
-            builder.appendString(m_urlString->substring(0, m_usernameEnd));
+// The serializer writes "username[:password]@" only when one of them is not
+// empty, and the password only when it is not empty.
+// https://url.spec.whatwg.org/#concept-url-serializer
+ResourceURL* ResourceURL::withCredentials(String* newUsername,
+                                          String* newPassword)
+{
+    if (m_protocol < HTTP_PROTOCOL || m_protocol > HTTPS_PROTOCOL) {
+        return new ResourceURL(m_urlString);
+    }
+    size_t hostStart = m_passwordEnd;
+    if (hostStart < m_urlString->length() &&
+        m_urlString->charAt(hostStart) == '@') {
+        hostStart++;
+    }
+    StringBuilder builder;
+    builder.appendString(m_urlString->substring(0, m_usernameStart));
+    if (!newUsername->isEmpty() || !newPassword->isEmpty()) {
+        builder.appendString(newUsername);
+        if (!newPassword->isEmpty()) {
             builder.appendChar(':');
             builder.appendString(newPassword);
-            // user not exists
-            if (m_usernameStart == m_usernameEnd) {
-                builder.appendChar('@');
-            }
         }
-        builder.appendString(m_urlString->substring(
-            m_passwordEnd, m_urlString->length() - m_passwordEnd));
-        return new ResourceURL(builder.finalize());
+        builder.appendChar('@');
     }
-    return new ResourceURL(m_urlString);
+    builder.appendString(
+        m_urlString->substring(hostStart, m_urlString->length() - hostStart));
+    return new ResourceURL(builder.finalize());
 }
 
 String* ResourceURL::host()

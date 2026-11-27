@@ -39,12 +39,6 @@ GlobalOptions::GlobalOptions()
 #else
     readEnvironmentValue("TRACE");
     readEnvironmentValue("CACHE_MODULE_PATH");
-    readEnvironmentValue("DEBUG_CAST");
-    readEnvironmentValue("DEBUG_CAST_TARGET_IP");
-#endif
-
-#if defined(STARFISH_ENABLE_SERVICE_WORKER)
-    readEnvironmentValue("SW_STORAGE");
 #endif
 }
 

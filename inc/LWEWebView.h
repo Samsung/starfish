@@ -266,6 +266,9 @@ public:
 
     void SetUserAgentString(const std::string& ua);
     void SetCacheMode(int mode);
+    // A product build ignores http_proxy and similar environment variables:
+    // page loads and media use this proxy for every host, loopback ones
+    // included, and connect directly when it is empty.
     void SetProxyURL(const std::string& proxyURL);
     void setDefaultFontSize(int size);
     void SetTTSMode(TTSMode value);

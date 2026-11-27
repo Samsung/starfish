@@ -57,11 +57,14 @@ void LoggerOption::registerFilterString(const std::string rawKeys)
 
 void LoggerOption::parseEnv()
 {
+#if defined(STARFISH_ENABLE_TEST)
+    // Product builds take no environment switches.
     const char* filterKeys = getenv("STARFISH_LOG");
     if (filterKeys != nullptr) {
         STARFISH_LOG_WARN("LOGGER FILTER: ON (%s)", filterKeys);
         registerFilterString(filterKeys);
     }
+#endif
 }
 
 namespace Starfish {

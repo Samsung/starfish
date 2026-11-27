@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An empty or unknown meta referrer leaves the policy unchanged</title>
+<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="">
+<meta name="referrer" content="not-a-policy">
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/echo-referer answers with the
+  // Referer it received and allows any origin to read it.
+  // https://html.spec.whatwg.org/multipage/semantics.html#meta-referrer
+  // returns before changing the policy for a meta outside the document
+  // tree (step 1), an empty content (step 3) or a value that is not a
+  // referrer policy (step 6). The parser sets name before content here, so
+  // each meta is also seen with no content yet.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var echo = '/web-origin/echo-referer';
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function referer(url) {
+    return fetch(url).then(function (r) { return r.text(); },
+                           function () { return 'rejected'; });
+  }
+
+  var detached = document.createElement('meta');
+  detached.setAttribute('name', 'referrer');
+  detached.setAttribute('content', 'unsafe-url');
+  var results = {};
+  referer(cross + echo).then(function (r) {
+    results.parsed = r;
+    var inserted = document.createElement('meta');
+    inserted.setAttribute('name', 'referrer');
+    inserted.setAttribute('content', 'no-referrer');
+    document.head.appendChild(inserted);
+    inserted.setAttribute('content', 'unknown');
+    inserted.setAttribute('content', '');
+    return referer(cross + echo);
+  }).then(function (r) {
+    results.changed = r;
+    document.head.appendChild(detached);
+    return referer(cross + echo);
+  }).then(function (r) {
+    results.inserted = r;
+    var page = location.href.split('#')[0];
+    finish(results.parsed === '' && results.changed === '' &&
+           results.inserted === page,
+           'no-referrer survives empty and unknown values and a detached ' +
+           'meta, which applies once inserted (expected "", "", ' + page +
+           '): ' + JSON.stringify(results));
+  });
+}());
+</script>

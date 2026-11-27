@@ -113,26 +113,57 @@ bool ContentSecurityPolicy::allowInlineEventHandler()
     return allowInline(CSPDirectives::ScriptSrc, nullptr);
 }
 
+// https://w3c.github.io/webappsec-csp/#strip-url-for-use-in-reports
+static String* blockedURIForReport(ResourceURL* url)
+{
+    if (!url->isHTTPFamilyURL() && !url->isWSURL() && !url->isWSSURL()) {
+        String* protocol = url->protocol();
+        return protocol->substring(0, protocol->length() - 1);
+    }
+    // serialize() leaves out the username and password.
+    return url->serialize(true);
+}
+
 bool ContentSecurityPolicy::allowSource(
-    CSPDirectives directive, ResourceURL* resUrl,
-    SecurityPolicyViolationEventDelegator eventDelegator)
+    CSPDirectives directive, ResourceURL* url, ResourceURL* reportedURL,
+    bool redirected, SecurityPolicyViolationEventDelegator eventDelegator)
 {
     if (s_bypass) {
         return true;
     }
     bool isAllowed = true;
     for (auto policy : m_policies) {
-        if (!policy->allowSource(directive, resUrl)) {
+        if (!policy->allowSource(directive, url, redirected)) {
             dispatchViolationEvent(getDirectiveName(directive),
-                                   resUrl->urlString(), eventDelegator);
+                                   blockedURIForReport(reportedURL),
+                                   eventDelegator);
             STARFISH_LOG_WARN(
                 "Refused to use '%s' as a source of '%s' because it violates "
                 "the Content Security Policy",
-                CSTR(resUrl->urlString()), CSTR(getDirectiveName(directive)));
+                CSTR(url->urlString()), CSTR(getDirectiveName(directive)));
             isAllowed = false;
         }
     }
     return isAllowed;
+}
+
+bool ContentSecurityPolicy::allowSource(
+    CSPDirectives directive, ResourceURL* resUrl,
+    SecurityPolicyViolationEventDelegator eventDelegator)
+{
+    return allowSource(directive, resUrl, resUrl, false, eventDelegator);
+}
+
+// A redirect target is matched without source-expression paths, and the
+// violation names the URL that was requested, so neither reveals the path
+// the redirect led to.
+// https://w3c.github.io/webappsec-csp/#match-url-to-source-expression
+// https://w3c.github.io/webappsec-csp/#create-violation-for-request
+bool ContentSecurityPolicy::allowRedirectedSource(CSPDirectives directive,
+                                                  ResourceURL* requestURL,
+                                                  ResourceURL* url)
+{
+    return allowSource(directive, url, requestURL, true, nullptr);
 }
 
 bool ContentSecurityPolicy::allowInline(CSPDirectives directive,

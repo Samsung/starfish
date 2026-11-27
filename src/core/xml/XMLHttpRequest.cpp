@@ -41,7 +41,6 @@
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
 #include "core/dom/Document.h"
 #include "core/dom/DOMParser.h"
-#include "core/dom/xml/XMLSerializer.h"
 #endif
 
 namespace Starfish {
@@ -70,8 +69,11 @@ public:
         String* eventName = String::emptyString;
         ProgressState progState = request->progressState();
         if (progState == ProgressState::Progress) {
-            // If the synchronous flag is set, don't fire this progress event.
-            if (request->isSync()) {
+            // If the synchronous flag is set, don't fire this progress event,
+            // nor for a response that already failed.
+            if (request->isSync() ||
+                (request->isError() &&
+                 request->readyState() != ReadyState::Done)) {
                 return;
             }
             eventName =
@@ -130,12 +132,16 @@ public:
     {
         if (fromExplicit) {
             if (request->readyState() == ReadyState::HeadersReceived) {
+                // A blocked redirect makes the response a network error, so
+                // nothing of the target reaches script.
+                // https://fetch.spec.whatwg.org/#main-fetch
                 if (!request->redirectAllowedByConnectSrc()) {
-                    request->requestAbortOnRequestClient();
+                    request->failWithNetworkError();
                 }
             } else if (request->readyState() == ReadyState::Loading ||
                        request->readyState() == ReadyState::Done) {
                 if (!request->isError()) {
+                    bool isDone = request->readyState() == ReadyState::Done;
                     auto mimeType =
                         MimeType::parseFromString(request->responseMimeType());
                     auto mimeString = request->responseMimeType();
@@ -149,24 +155,19 @@ public:
                         (mimeType.subtype()->contains("xml") &&
                          m_xhr->m_responseType ==
                              XMLHttpRequestResponseType::Empty)) {
+                        // responseText stays the text response whatever the
+                        // MIME type. A worker has no document response.
+                        // https://xhr.spec.whatwg.org/#text-response
+                        if (m_xhr->m_responseType ==
+                            XMLHttpRequestResponseType::Empty) {
+                            m_xhr->updateResponseText(isDone);
+                        }
                         if (m_xhr->executionContext()->hasWorkerGlobalScope()) {
                             m_xhr->m_responseXML = nullptr;
-                            const char* data =
-                                m_xhr->m_resourceRequest->response().data();
-                            const size_t size =
-                                m_xhr->m_resourceRequest->response().size();
-                            TextConverter textConverter(
-                                mimeString, String::fromUTF8("UTF-8"), data,
-                                size);
-                            m_xhr->m_responseText =
-                                textConverter.convert(data, size, true);
-                        } else {
-                            void* buffer = malloc(
-                                m_xhr->m_resourceRequest->response().size());
-                            STARFISH_RELEASE_ASSERT(buffer != nullptr);
-                            memcpy(buffer,
-                                   m_xhr->m_resourceRequest->response().data(),
-                                   m_xhr->m_resourceRequest->response().size());
+                        } else if (isDone) {
+                            // The document is created once, from the whole
+                            // body; until DONE responseXML is null.
+                            // https://xhr.spec.whatwg.org/#the-responsexml-attribute
                             DOMParser* parser = new DOMParser(
                                 m_xhr->executionContext()->document());
                             String* mimeTypeString =
@@ -174,7 +175,8 @@ public:
                             try {
                                 m_xhr->m_responseXML = parser->parseFromString(
                                     String::fromUTF8(
-                                        static_cast<const char*>(buffer),
+                                        m_xhr->m_resourceRequest->response()
+                                            .data(),
                                         m_xhr->m_resourceRequest->response()
                                             .size()),
                                     mimeTypeString);
@@ -193,15 +195,14 @@ public:
                                     errorMessage,
                                     String::fromUTF8("text/html"));
                             }
-                            free(buffer);
                             if (!m_xhr->m_responseXML->isXMLDocument()) {
                                 m_xhr->m_responseXML = nullptr;
                             }
-                            if (request->readyState() == ReadyState::Done) {
-                                m_xhr->m_resourceRequest->response().clear();
-                                m_xhr->m_resourceRequest->response()
-                                    .shrink_to_fit();
-                            }
+                        }
+                        if (isDone) {
+                            m_xhr->m_resourceRequest->response().clear();
+                            m_xhr->m_resourceRequest->response()
+                                .shrink_to_fit();
                         }
                     } else if (m_xhr->m_responseType ==
                                XMLHttpRequestResponseType::Json) {
@@ -219,19 +220,16 @@ public:
                             m_xhr->m_responseJsonObject =
                                 parseJSONStringToScriptValueOrNull(
                                     m_xhr->scriptBindingInstance(), text);
+                            m_xhr->m_resourceRequest->response().clear();
+                            m_xhr->m_resourceRequest->response()
+                                .shrink_to_fit();
                         }
                     } else if (m_xhr->m_responseType ==
                                    XMLHttpRequestResponseType::Empty ||
                                m_xhr->m_responseType ==
                                    XMLHttpRequestResponseType::Text) {
-                        TextConverter textConverter(
-                            mimeString, String::fromUTF8("UTF-8"),
-                            m_xhr->m_resourceRequest->response().data(),
-                            m_xhr->m_resourceRequest->response().size());
-                        m_xhr->m_responseText = textConverter.convert(
-                            m_xhr->m_resourceRequest->response().data(),
-                            m_xhr->m_resourceRequest->response().size(), true);
-                        if (request->readyState() == ReadyState::Done) {
+                        m_xhr->updateResponseText(isDone);
+                        if (isDone) {
                             m_xhr->m_resourceRequest->response().clear();
                             m_xhr->m_resourceRequest->response()
                                 .shrink_to_fit();
@@ -273,9 +271,28 @@ public:
                     } else {
                         STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
                     }
+                } else {
+                    // A network error has no body to decode.
+                    m_xhr->m_responseText = String::emptyString;
+                    m_xhr->m_responseTextStale = false;
                 }
             }
 
+            // A synchronous request fires readystatechange for DONE only, and
+            // a failed one goes straight to DONE; a failed synchronous one
+            // throws without firing it.
+            // https://xhr.spec.whatwg.org/#the-send()-method
+            // https://xhr.spec.whatwg.org/#request-error-steps
+            if ((request->isSync() || request->isError()) &&
+                (request->readyState() == ReadyState::HeadersReceived ||
+                 request->readyState() == ReadyState::Loading)) {
+                return;
+            }
+            if (request->isSync() && request->isError() &&
+                request->readyState() == ReadyState::Done &&
+                !request->url()->isFileURL() && !request->url()->isDataURL()) {
+                return;
+            }
             String* eventType = request->starfish()
                                     ->staticStrings()
                                     ->m_readystatechange.localName();
@@ -314,10 +331,33 @@ XMLHttpRequest::XMLHttpRequest(ExecutionContext* executionContext)
 void XMLHttpRequest::initResponseData()
 {
     m_responseText = String::emptyString;
+    m_responseTextStale = false;
     m_responseJsonObject = scriptNull();
     m_responseBlob = nullptr;
     m_responseArrayBuffer = scriptNull();
     m_responseXML = nullptr;
+}
+
+String* XMLHttpRequest::decodeResponseText() const
+{
+    String* mimeString = m_overrideMimeType
+                             ? m_overrideMimeType
+                             : m_resourceRequest->responseMimeType();
+    const ResponseBody& body = m_resourceRequest->response();
+    TextConverter textConverter(mimeString, String::fromUTF8("UTF-8"),
+                                body.data(), body.size());
+    return textConverter.convert(body.data(), body.size(), true);
+}
+
+// Decoding the whole body again for every chunk takes time quadratic in its
+// size, so while LOADING the text is decoded only when responseText is read.
+// https://xhr.spec.whatwg.org/#the-responsetext-attribute
+void XMLHttpRequest::updateResponseText(bool isDone)
+{
+    if (isDone) {
+        m_responseText = decodeResponseText();
+    }
+    m_responseTextStale = !isDone;
 }
 
 void XMLHttpRequest::send(Optional<String*> body)
@@ -368,22 +408,12 @@ DEFINE_EVENT_LISTENER(XMLHttpRequest, readystatechange);
 
 void XMLHttpRequest::open(String* method, String* url)
 {
-    open(method, url, true, String::emptyString, String::emptyString);
+    open(method, url, true, nullptr, nullptr);
 }
 
 void XMLHttpRequest::open(String* method, String* url, bool async,
                           Optional<String*> userName,
                           Optional<String*> password)
-{
-    String* uValue =
-        userName.hasValue() ? userName.getValue() : String::emptyString;
-    String* pValue =
-        password.hasValue() ? password.getValue() : String::emptyString;
-    open(method, url, async, uValue, pValue);
-}
-
-void XMLHttpRequest::open(String* method, String* url, bool async,
-                          String* userName, String* password)
 {
     // FIXME : https://xhr.spec.whatwg.org/#the-open()-method
     if (!HeadersData::isValidHTTPToken(method)) {
@@ -429,11 +459,13 @@ void XMLHttpRequest::open(String* method, String* url, bool async,
         reqData->m_syncLevel = RequestSyncLevel::AlwaysSync;
     }
 
-    if (userName->length()) {
-        reqData->m_url->setUsername(userName);
+    // https://xhr.spec.whatwg.org/#the-open()-method step 9: a non-null
+    // argument, even an empty one, replaces that part of the URL.
+    if (userName) {
+        reqData->m_url = reqData->m_url->setUsername(userName.value());
     }
-    if (password->length()) {
-        reqData->m_url->setPassword(password);
+    if (password) {
+        reqData->m_url = reqData->m_url->setPassword(password.value());
     }
     if (m_withCredentials) {
         reqData->m_credentials = RequestCredentials::Include;
@@ -454,6 +486,12 @@ void XMLHttpRequest::abort()
 
 void XMLHttpRequest::setResponseType(XMLHttpRequestResponseType type)
 {
+    // Outside a Window there is no document to parse a response into.
+    // https://xhr.spec.whatwg.org/#the-responsetype-attribute
+    if (type == XMLHttpRequestResponseType::Document &&
+        executionContext()->hasWorkerGlobalScope()) {
+        return;
+    }
     // If the state is LOADING or DONE, throw an "InvalidStateError" exception.
     if (m_resourceRequest->readyState() == ReadyState::Loading ||
         m_resourceRequest->readyState() == ReadyState::Done) {
@@ -464,7 +502,8 @@ void XMLHttpRequest::setResponseType(XMLHttpRequestResponseType type)
     }
     // If the JavaScript global environment is a document environment and the
     // synchronous flag is set, throw an "InvalidAccessError" exception.
-    if (m_resourceRequest->readyState() != ReadyState::Unset &&
+    if (executionContext()->hasDocument() &&
+        m_resourceRequest->readyState() != ReadyState::Unset &&
         m_resourceRequest->isSync()) {
         throw new DOMException(
             executionContext(), DOMException::INVALID_ACCESS_ERR,
@@ -472,8 +511,6 @@ void XMLHttpRequest::setResponseType(XMLHttpRequestResponseType type)
             "The response type cannot be changed for synchronous requests made "
             "from a document.");
     }
-    // TODO If the JavaScript global environment is a worker environment and the
-    // given value is "document", terminate these steps.
     // Set the responseType attribute's value to the given value.
     m_responseType = type;
 }
@@ -492,10 +529,10 @@ void XMLHttpRequest::setResponseType(String* typeStr)
         type = XMLHttpRequestResponseType::Json;
     } else if (typeStr->equals("text")) {
         type = XMLHttpRequestResponseType::Text;
-    } else {
-        auto s = typeStr->toUTF8NonGCString();
-        STARFISH_LOG_ERROR("setResponseType: Invalid value given: %s",
-                           s.data());
+    } else if (!typeStr->isEmpty()) {
+        // Web IDL ignores an assignment of a value outside the enumeration.
+        // https://webidl.spec.whatwg.org/#js-enumeration
+        return;
     }
 
     setResponseType(type);
@@ -532,8 +569,10 @@ uint8_t XMLHttpRequest::readyState() const
 
 uint16_t XMLHttpRequest::status() const
 {
+    // A network error's status is 0.
     if (m_resourceRequest->readyState() == ReadyState::Unset ||
-        m_resourceRequest->readyState() == ReadyState::Opened) {
+        m_resourceRequest->readyState() == ReadyState::Opened ||
+        m_resourceRequest->isError()) {
         return 0;
     }
     return m_resourceRequest->status();
@@ -542,7 +581,8 @@ uint16_t XMLHttpRequest::status() const
 String* XMLHttpRequest::statusText() const
 {
     if (m_resourceRequest->readyState() == ReadyState::Unset ||
-        m_resourceRequest->readyState() == ReadyState::Opened) {
+        m_resourceRequest->readyState() == ReadyState::Opened ||
+        m_resourceRequest->isError()) {
         return String::emptyString;
     }
     return httpStatusCodeToText(m_resourceRequest->status());
@@ -552,9 +592,8 @@ ScriptValue XMLHttpRequest::response() const
 {
     ScriptValue result;
 
-    if ((m_responseType == XMLHttpRequestResponseType::Empty ||
-         m_responseType == XMLHttpRequestResponseType::Text) &&
-        m_responseXML == nullptr) {
+    if (m_responseType == XMLHttpRequestResponseType::Empty ||
+        m_responseType == XMLHttpRequestResponseType::Text) {
         result = scriptStringToScriptValue(createScriptString(responseText()));
     } else if (m_responseType == XMLHttpRequestResponseType::Json) {
         result = m_responseJsonObject;
@@ -567,17 +606,11 @@ ScriptValue XMLHttpRequest::response() const
     } else if (m_responseType == XMLHttpRequestResponseType::ArrayBuffer) {
         result = m_responseArrayBuffer;
     } else if (m_responseXML) {
-        if (m_responseType == XMLHttpRequestResponseType::Document) {
-            result = m_responseXML->scriptValue();
-        } else if (m_responseXML->documentElement()) {
-            result = scriptStringToScriptValue(
-                createScriptString(XMLSerializer::serializeToXML(
-                    m_responseXML->documentElement(), true)));
-        } else {
-            result = scriptNull();
-        }
+        result = m_responseXML->scriptValue();
     } else {
-        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+        // A document response is null until DONE, and when it failed.
+        // https://xhr.spec.whatwg.org/#the-response-attribute
+        result = scriptNull();
     }
 #ifdef STARFISH_TC_COVERAGE
     STARFISH_LOG_INFO("&&&response");
@@ -600,6 +633,10 @@ String* XMLHttpRequest::responseText() const
 #ifdef STARFISH_TC_COVERAGE
     STARFISH_LOG_INFO("&&&responseText");
 #endif
+    if (m_responseTextStale) {
+        m_responseText = decodeResponseText();
+        m_responseTextStale = false;
+    }
     return m_responseText;
 }
 
@@ -687,7 +724,7 @@ void XMLHttpRequest::setRequestHeader(String* header, String* value)
                                "SyntaxError");
     }
 
-    if (FetchUtils::isForbiddenHeaderName(header)) {
+    if (FetchUtils::isForbiddenRequestHeader(header, value)) {
         STARFISH_LOG_WARN("Refused to set unsafe header \"%s\"",
                           header->toUTF8NonGCString().data());
         return;

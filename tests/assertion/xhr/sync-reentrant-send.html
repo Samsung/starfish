@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A synchronous XHR can be sent again from its own event handlers</title>
+<!-- XHR send(): a synchronous request fires readystatechange only for DONE,
+     then load and loadend (https://xhr.spec.whatwg.org/#the-send()-method,
+     "handle response end-of-body"). Script in those handlers may open() and
+     send() the same object again, synchronously, and the nested request
+     must complete instead of waiting forever on the first one.
+
+     A failed synchronous request throws without firing readystatechange
+     (https://xhr.spec.whatwg.org/#request-error-steps), and a synchronous
+     send() from the error handler of an asynchronous one completes too.
+
+     The document loads over file://, so the request to the test runner's
+     http_server (tool/runner/test_runner.py: internal_test(), port 11011)
+     is cross-origin; /status/200?acao answers "status 200" to any origin.
+     Nothing listens on port 1, so a request there fails to connect. -->
+<script>
+// Starfish's test build supplies testEnd()/console.assert and reports the
+// verdict. Elsewhere, shim a testEnd() that tallies console.assert results;
+// start the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (cond, msg) {
+    if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[sync-reentrant-send] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+var TARGET = 'http://localhost:11011/status/200?acao';
+var REFUSED = 'http://localhost:1/';
+
+// The second synchronous send() starts from readystatechange (DONE) of the
+// first.
+var states = [];
+var x = new XMLHttpRequest();
+var resent = false;
+var nestedText = null;
+x.onreadystatechange = function () {
+  states.push(x.readyState);
+  if (x.readyState === 4 && !resent) {
+    resent = true;
+    x.open('GET', TARGET, false);
+    x.send();
+    nestedText = x.responseText;
+  }
+};
+x.open('GET', TARGET, false);
+x.send();
+console.assert(states.join() === '1,4,1,4',
+               'readystatechange of a re-sent synchronous XHR: ' + states.join());
+console.assert(nestedText === 'status 200',
+               'nested synchronous response: ' + nestedText);
+
+var failedStates = [];
+var failed = new XMLHttpRequest();
+failed.onreadystatechange = function () { failedStates.push(failed.readyState); };
+failed.open('GET', REFUSED, false);
+var thrown = null;
+try {
+  failed.send();
+} catch (e) {
+  thrown = e.name;
+}
+console.assert(thrown === 'NetworkError' && failedStates.join() === '1',
+               'a failed synchronous send() throws without readystatechange: ' +
+               thrown + ' ' + failedStates.join());
+
+var pending = 2;
+function done() {
+  if (--pending === 0) {
+    testEnd();
+  }
+}
+
+// The synchronous send() starts from error of an asynchronous request.
+var z = new XMLHttpRequest();
+z.onerror = function () {
+  z.onerror = null;
+  z.onload = null;
+  z.open('GET', TARGET, false);
+  z.send();
+  console.assert(z.readyState === 4 && z.status === 200 &&
+                 z.responseText === 'status 200',
+                 'synchronous send() from an asynchronous error handler: ' +
+                 z.readyState + ' ' + z.status + ' ' + z.responseText);
+  done();
+};
+z.onload = function () {
+  console.assert(false, 'a request to a closed port loaded');
+  done();
+};
+z.open('GET', REFUSED);
+z.send();
+
+// The synchronous send() starts from load of an asynchronous request.
+var y = new XMLHttpRequest();
+y.onload = function () {
+  y.onload = null;
+  y.open('GET', TARGET, false);
+  y.send();
+  console.assert(y.readyState === 4 && y.status === 200 &&
+                 y.responseText === 'status 200',
+                 'synchronous send() from an asynchronous load handler: ' +
+                 y.readyState + ' ' + y.status + ' ' + y.responseText);
+  done();
+};
+y.onerror = function () {
+  console.assert(false, 'asynchronous request failed');
+  done();
+};
+y.open('GET', TARGET);
+y.send();
+</script>

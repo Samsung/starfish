@@ -54,6 +54,11 @@ http://web-platform.test:8000/workers/constructors/SharedWorker/port-onmessage.h
 http://web-platform.test:8000/workers/constructors/SharedWorker/port-properties.html
 http://web-platform.test:8000/workers/constructors/SharedWorker/port-readonly.html
 http://web-platform.test:8000/workers/constructors/SharedWorker/unexpected-global-properties.html
+http://web-platform.test:8000/fetch/nosniff/worker.html
+http://web-platform.test:8000/fetch/nosniff/importscripts.html
+http://web-platform.test:8000/workers/dedicated-worker-parse-error-failure.html
+http://web-platform.test:8000/workers/Worker_NosniffErr.htm
+http://web-platform.test:8000/workers/WorkerGlobalScope_importScripts_NosniffErr.htm
 http://web-platform.test:8000/workers/constructors/Worker/Blob-url.html
 http://web-platform.test:8000/workers/constructors/Worker/expected-self-properties.worker.html
 http://web-platform.test:8000/workers/constructors/Worker/unexpected-self-properties.worker.html

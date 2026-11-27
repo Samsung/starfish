@@ -20,7 +20,7 @@
 #include "StarfishConfig.h"
 
 #include "core/modules/message_loop/MessageLoop.h"
-#include "core/modules/cast/BaseRunnable.h"
+#include "core/modules/networking/BaseRunnable.h"
 
 namespace Starfish {
 

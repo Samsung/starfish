@@ -32,7 +32,6 @@ class PerProcess;
 class ServiceWorkerData;
 class NotificationService;
 class ServiceWorkerServer;
-class CastServer;
 class ServiceWorkerGlobalScope;
 class WorkerIPCAddress;
 
@@ -57,13 +56,6 @@ public:
     NotificationService* notificationService()
     {
         return m_notificationService;
-    }
-#endif
-
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-    CastServer* castServer()
-    {
-        return m_castServer;
     }
 #endif
 
@@ -100,10 +92,6 @@ private:
     GCVector<WebWorker*> m_webWorkerList;
     GCUnorderedMap<ServiceWorkerContextId, ServiceWorkerGlobalScope*, IdHash>
         m_globalScopeMap;
-
-#if defined(STARFISH_ENABLE_CAST_SERVICE)
-    CastServer* m_castServer;
-#endif
 };
 } // namespace Starfish
 

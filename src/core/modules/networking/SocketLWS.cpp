@@ -366,8 +366,8 @@ SocketLWS::SocketLWS(WebSocket* socket)
     if (!strcmp(prot, "https") || !strcmp(prot, "wss")) {
         // Verify the chain against client_ssl_ca_filepath and match the
         // hostname. Relaxing either of these is only acceptable where curl
-        // skips verification too (shouldIgnoreSSLVerify) or when web security
-        // has been explicitly turned off, both handled below.
+        // skips verification too (shouldIgnoreSSLVerify), handled below;
+        // turning web security off leaves TLS verified, as it does for https.
         useSSL = LCCSCF_USE_SSL;
     }
 
@@ -397,9 +397,7 @@ SocketLWS::SocketLWS(WebSocket* socket)
         m_lwsContextCreationInfo->client_ssl_ca_filepath =
             SocketLWSDefaultCertPath;
     }
-    if (useSSL &&
-        (shouldIgnoreSSLVerify() ||
-         webBase->getWebSecurityMode() == LWE::WebSecurityMode::Disable)) {
+    if (useSSL && shouldIgnoreSSLVerify()) {
         // On Windows (libwebsockets built with LWS_WITH_SCHANNEL) only
         // LCCSCF_ALLOW_SELFSIGNED is actually honored by the schannel TLS
         // backend -- LCCSCF_ALLOW_EXPIRED/_SKIP_SERVER_CERT_HOSTNAME_CHECK/

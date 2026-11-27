@@ -101,7 +101,8 @@ void HeadersData::append(String* name, String* value, bool* typeErrorOccurred)
         return;
     }
 
-    if (m_guard == Guard::Request && FetchUtils::isForbiddenHeaderName(name)) {
+    if (m_guard == Guard::Request &&
+        FetchUtils::isForbiddenRequestHeader(name, value)) {
         return;
     }
     // TODDO : Guard::RequestNoCors, Guard::Response
@@ -188,7 +189,8 @@ void HeadersData::set(String* name, String* value, bool* typeErrorOccurred)
         return;
     }
 
-    if (m_guard == Guard::Request && FetchUtils::isForbiddenHeaderName(name)) {
+    if (m_guard == Guard::Request &&
+        FetchUtils::isForbiddenRequestHeader(name, value)) {
         return;
     }
     // TODDO : Guard::RequestNoCors, Guard::Response

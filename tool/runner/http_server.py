@@ -14,6 +14,7 @@ import errno
 import sys
 import os
 import threading
+import time
 
 # A request to this path is answered with a description of that request instead
 # of a file. Serving files can only show a test what is on disk; a test that
@@ -46,6 +47,15 @@ hits_lock = threading.Lock()
 # "?moved" it gets a redirect to /revalidate/<key>-moved?etag instead.
 # /hits/<key> counts the full requests and /hits/<key>-304 the conditional ones.
 REVALIDATE_PATH = "/revalidate/"
+
+# /nosniff-cached/<key> serves JSON (text/javascript with "?js") as a script
+# body with nosniff and a max-age the HTTP cache keeps and serves without
+# revalidating; /hits/<key> counts the requests that arrive.
+NOSNIFF_CACHED_PATH = "/nosniff-cached/"
+
+# /chunked-xml answers a whole XML document to any origin, then a trailing
+# comment a moment later, so a client sees it LOADING with the document there.
+CHUNKED_XML_PATH = "/chunked-xml"
 
 
 class RequestHandler(SimpleHTTPRequestHandler):
@@ -169,6 +179,32 @@ class RequestHandler(SimpleHTTPRequestHandler):
                 self.send_header("Last-Modified", "Mon, 05 Oct 2026 10:00:00 GMT")
             super().end_headers()
             self.wfile.write(payload)
+        elif url.path.startswith(NOSNIFF_CACHED_PATH):
+            key = url.path[len(NOSNIFF_CACHED_PATH) :]
+            with hits_lock:
+                hits[key] += 1
+            payload = b"nosniffRan(%s);" % json.dumps(key).encode()
+            self.send_response(200)
+            js = "js" in url.query
+            self.send_header("Content-Type",
+                             "text/javascript" if js else "application/json")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "max-age=60")
+            # The HTTP cache stores only a response with a validator.
+            self.send_header("Last-Modified", "Mon, 05 Oct 2026 10:00:00 GMT")
+            # Without this server's default no-cache headers; see /revalidate/.
+            super().end_headers()
+            self.wfile.write(payload)
+        elif url.path == CHUNKED_XML_PATH:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(b'<?xml version="1.0"?><root><item id="b">x</item></root>')
+            self.wfile.flush()
+            time.sleep(0.5)
+            self.wfile.write(b"<!-- end -->")
         else:
             return False
         return True

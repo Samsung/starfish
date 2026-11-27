@@ -62,8 +62,6 @@ int main(int argc, char* argv[])
 
         if (startsWith(arg, std::string("--run-script="))) {
             scriptURL = arg.substr(strlen("--run-script="));
-        } else if (startsWith(arg, std::string("--debug-cast="))) {
-            setenv("DEBUG_CAST", argv[i] + strlen("--debug-cast="), 1);
         } else if (startsWith(arg, std::string("--data-dir="))) {
             dataDir = arg.substr(strlen("--data-dir="));
         }

@@ -19,7 +19,9 @@ http://web-platform.test:8000/xhr/abort-event-listeners.any.worker.html
 http://web-platform.test:8000/xhr/response-data-arraybuffer.htm
 # [auto-fail] http://web-platform.test:8000/xhr/send-redirect.htm
 http://web-platform.test:8000/xhr/send-response-upload-event-progress.htm
-# [auto-fail] http://web-platform.test:8000/xhr/responsetype.any.html
+http://web-platform.test:8000/xhr/responsetype.any.html
+http://web-platform.test:8000/xhr/responsetype.any.worker.html
+http://web-platform.test:8000/xhr/responseType-document-in-worker.html
 http://web-platform.test:8000/xhr/xmlhttprequest-sync-block-defer-scripts.html
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-header-sorted.htm
 http://web-platform.test:8000/xhr/overridemimetype-open-state-force-utf-8.htm
@@ -55,7 +57,7 @@ http://web-platform.test:8000/xhr/send-no-response-event-loadend.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-timeout-synconmain.html
 http://web-platform.test:8000/xhr/send-response-upload-event-loadstart.htm
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-501.htm
-# [auto-fail] http://web-platform.test:8000/xhr/setrequestheader-header-forbidden.htm
+http://web-platform.test:8000/xhr/setrequestheader-header-forbidden.htm
 http://web-platform.test:8000/xhr/getresponseheader-server-date.htm
 http://web-platform.test:8000/xhr/getallresponseheaders-status.htm
 http://web-platform.test:8000/xhr/open-url-base-inserted.htm
@@ -117,3 +119,6 @@ http://web-platform.test:8000/xhr/overridemimetype-unsent-state-force-shiftjis.a
 http://web-platform.test:8000/xhr/overridemimetype-unsent-state-force-shiftjis.any.worker.html
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-400.htm
 http://web-platform.test:8000/xhr/open-url-multi-window.htm
+http://web-platform.test:8000/xhr/send-sync-blocks-async.htm
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-no-response-event-order.htm
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-response-event-order.htm

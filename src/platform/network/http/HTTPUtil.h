@@ -50,6 +50,7 @@ struct HTTPContentInfo {
         , contentLength(0)
         , contentType()
         , contentTransferEncoding()
+        , nosniff(false)
     {
     }
 
@@ -57,6 +58,9 @@ struct HTTPContentInfo {
     size_t contentLength;
     std::string contentType;
     std::string contentTransferEncoding;
+    // X-Content-Type-Options: nosniff, kept so a stored script or style
+    // sheet is still blocked by it.
+    bool nosniff;
 };
 
 struct HTTPFreshnessInfo {
@@ -85,6 +89,8 @@ public:
     static CacheControl parseCacheControl(std::string directives);
     static HTTPFreshnessInfo getHTTPFreshnessInfoFromHeaders(
         ScriptBindingInstance* instance, const HeaderMap& headers);
+    // https://fetch.spec.whatwg.org/#determine-nosniff
+    static bool determineNosniff(const HeaderMap& headers);
     static HTTPContentInfo getHTTPContentInfoFromHeaders(
         const HeaderMap& headers);
 };

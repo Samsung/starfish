@@ -64,6 +64,9 @@ public:
     bool allowSource(
         CSPDirectives directive, ResourceURL* url,
         SecurityPolicyViolationEventDelegator eventDelegator = nullptr);
+    // For a fetch of requestURL that redirected to url.
+    bool allowRedirectedSource(CSPDirectives directive, ResourceURL* requestURL,
+                               ResourceURL* url);
     bool allowInline(CSPDirectives directive, String* scriptContent,
                      String* nonce = nullptr);
     bool allowEval(CSPDirectives directive);
@@ -98,6 +101,10 @@ public:
     }
 
 private:
+    bool allowSource(CSPDirectives directive, ResourceURL* url,
+                     ResourceURL* reportedURL, bool redirected,
+                     SecurityPolicyViolationEventDelegator eventDelegator);
+
     GCVector<ContentSecurityPolicyDirectiveList*> m_policies;
     ExecutionContext* m_executionContext;
 

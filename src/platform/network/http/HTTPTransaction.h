@@ -157,6 +157,12 @@ public:
         m_httpsRedirectsOnly = b;
     }
 
+    // The request's referrer policy is "same-origin".
+    void setSameOriginReferrerPolicy(bool b)
+    {
+        m_sameOriginReferrerPolicy = b;
+    }
+
     bool inPreflightRequest()
     {
         return m_inPreflightRequest;
@@ -210,6 +216,7 @@ private:
     bool m_isPreflightReqeustDone;
     bool m_useHttp2;
     bool m_httpsRedirectsOnly{ false };
+    bool m_sameOriginReferrerPolicy{ false };
 
 #ifdef STARFISH_ENABLE_TEST
     void printCurlRequestDump();

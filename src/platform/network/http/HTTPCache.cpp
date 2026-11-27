@@ -44,7 +44,7 @@
 #define INDEX_FILE_NAME "/index.txt"
 #define DEFAULT_HTTP_CACHE_SIZE 1024 * 1024 * 50
 #define MAX_ENTRY_FILE_SIZE (DEFAULT_HTTP_CACHE_SIZE * 0.04)
-#define NUM_OF_COL 18
+#define NUM_OF_COL 19
 
 namespace Starfish {
 
@@ -189,7 +189,7 @@ bool HTTPCache::initFromIndexFileIfPossible()
         // contentType(STRING) contentTransferEncoding(STRING) date(UINT)
         // age(UINT) rquestTime(UINT) responeTime(UINT) lastModified(UINT)
         // Etag(STRING) entryFilePath(STRING) lastModificationTime(UINT)
-        // byteLength(UINT)
+        // byteLength(UINT) nosniff(0|1)
 
         auto tempStr = columns[1].toUTF8NonGCString();
         String* urlString = String::fromUTF8(tempStr.data(), tempStr.length());
@@ -230,6 +230,9 @@ bool HTTPCache::initFromIndexFileIfPossible()
         einfo.entryFilePath = columns[15].toUTF8NonGCString();
         einfo.lastModificationTime = String::parseInt64(&columns[16]);
         einfo.byteLength = String::parseInt64(&columns[17]);
+
+        // 18
+        cinfo.nosniff = columns[18].equals("1");
 
         RefPtr<HTTPCacheEntry> newEntry =
             adoptRef(new HTTPCacheEntry(url, cc, cinfo, finfo, einfo));

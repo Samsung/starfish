@@ -39,7 +39,8 @@ public:
 
     void addDirective(String* value);
 
-    bool allowSource(CSPDirectives directive, ResourceURL* resUrl);
+    bool allowSource(CSPDirectives directive, ResourceURL* resUrl,
+                     bool redirected = false);
     bool allowNonceOrSource(CSPDirectives directive, String* nonce,
                             ResourceURL* resUrl);
     bool allowInline(CSPDirectives directive, String* scriptContent,

@@ -19,6 +19,7 @@
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/MessagePort.h"
+#include "core/extra/MimeType.h"
 #include "core/fetch/HeadersData.h"
 #include "core/fetch/RequestData.h"
 #include "core/modules/message_loop/MessageLoop.h"
@@ -28,48 +29,7 @@
 #include "core/page/WebBase.h"
 #include "platform/loader/ResourceURL.h"
 
-#include <algorithm>
-#include <cctype>
-#include <cstring>
-#include <string>
-
 namespace Starfish {
-
-// https://mimesniff.spec.whatwg.org/#javascript-mime-type
-static bool isJavaScriptMIMEType(String* type)
-{
-    if (!type) {
-        return false;
-    }
-    std::string essence = type->toUTF8NonGCString().data();
-    essence = essence.substr(0, essence.find(';'));
-    essence.erase(essence.find_last_not_of(" \t") + 1);
-    essence.erase(0, essence.find_first_not_of(" \t"));
-    std::transform(essence.begin(), essence.end(), essence.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-    static const char* const types[] = { "application/ecmascript",
-                                         "application/javascript",
-                                         "application/x-ecmascript",
-                                         "application/x-javascript",
-                                         "text/ecmascript",
-                                         "text/javascript",
-                                         "text/javascript1.0",
-                                         "text/javascript1.1",
-                                         "text/javascript1.2",
-                                         "text/javascript1.3",
-                                         "text/javascript1.4",
-                                         "text/javascript1.5",
-                                         "text/jscript",
-                                         "text/livescript",
-                                         "text/x-ecmascript",
-                                         "text/x-javascript" };
-    for (const char* candidate : types) {
-        if (essence == candidate) {
-            return true;
-        }
-    }
-    return false;
-}
 
 // https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-single-module-script
 // A network error, a non-ok status or a non-JavaScript MIME type gives a
@@ -93,7 +53,7 @@ public:
         Optional<String*> text;
         if (!request->isError() && request->status() >= 200 &&
             request->status() <= 299 &&
-            isJavaScriptMIMEType(request->responseMimeType())) {
+            MimeType::isJavaScriptMIMEType(request->responseMimeType())) {
             auto& response = request->response();
             text = String::fromUTF8(response.data(), response.size());
         }

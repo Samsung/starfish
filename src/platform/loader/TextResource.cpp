@@ -62,6 +62,13 @@ void TextResource::didLoadFinished()
                                   context->webBase()->getWebSecurityMode() !=
                                       LWE::WebSecurityMode::Disable;
 
+        // Fetch's main fetch turns a response blocked due to nosniff into a
+        // network error, before HTML's quirks-mode style sheet exception.
+        if (m_resourceRequest->isBlockedByNosniff()) {
+            Resource::didLoadFailed();
+            return;
+        }
+
         // https://html.spec.whatwg.org/multipage/links.html#link-type-stylesheet
         // Only a text/css response is a style sheet, except a same-origin
         // one in a quirks mode document; a data: URL is opaque, so never

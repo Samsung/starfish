@@ -106,7 +106,7 @@ public:
     bool allowNonce(String* content);
     bool allowScheme(String* str);
     bool allowScheme(ResourceURL* resUrl);
-    bool allowHost(ResourceURL* url);
+    bool allowHost(ResourceURL* url, bool redirected = false);
 
     bool hasNonceOrHash()
     {

@@ -101,9 +101,12 @@ public:
     {
         ::LWEDelegate::WebContainer* webContainer;
         float glScale = 1;
+#if defined(STARFISH_ENABLE_TEST)
+        // Product builds take no environment switches.
         if (getenv("LWE_GL_COMPOSITOR_SCALE")) {
             glScale = atof(getenv("LWE_GL_COMPOSITOR_SCALE"));
         }
+#endif
         if (glScale != 1) {
             width = (unsigned)(width / glScale);
             height = (unsigned)(height / glScale);

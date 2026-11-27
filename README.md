@@ -506,7 +506,14 @@ python tool\windows\run_youtube_iframe.py --browser build\windows-x64\Release\St
 
 Use `--video VIDEO_ID` to select another video. The helper serves the iframe
 over local HTTP and bypasses the corporate proxy only for loopback addresses;
-YouTube requests continue to use the configured proxy. Its status reports
+YouTube requests continue to use the proxy from `HTTP_PROXY`/`HTTPS_PROXY`.
+Only test builds (`STARFISH_MEDIA_PLAYBACK_TEST=ON`, or outside Windows a
+`CMAKE_BUILD_TYPE=Debug` or `ENABLE_TEST=1` build) read those variables,
+for page loads and FFmpeg media alike. A shipped build uses only the proxy
+URL its embedder sets with `SetProxyURL()`, for every host including
+loopback ones (FFmpeg media takes it only as an `http://` URL and still
+honors `no_proxy`), and connects directly without one, so behind a proxy
+configure with `-DSTARFISH_MEDIA_PLAYBACK_TEST=ON` as above. Its status reports
 playing time, mute and volume. Diagnostic logs use the existing compile-time
 logging configuration; no environment switch enables FFmpeg tracing.
 

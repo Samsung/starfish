@@ -61,6 +61,8 @@ public:
     String* content();
 
 protected:
+    void updateReferrerPolicy();
+
     String* m_name;
     String* m_content;
     String* m_httpEquiv;

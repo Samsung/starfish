@@ -57,6 +57,19 @@ def cases(context):
 
     context.add_route("/web-origin/echo-referer", echo_referer)
 
+    # Without an Authorization header it asks for Basic credentials, which a
+    # user agent sends from the URL on the retry; see url-credentials-mode.
+    def echo_authorization(handler):
+        auth = handler.headers.get("Authorization", "")
+        acao = ("Access-Control-Allow-Origin", "*")
+        if not auth:
+            reply(handler, status=401,
+                  headers=(acao, ("WWW-Authenticate", 'Basic realm="test"')))
+            return
+        reply(handler, auth.encode(), headers=(acao,))
+
+    context.add_route("/web-origin/echo-authorization", echo_authorization)
+
     def redirect(handler):
         to = parse_qs(urlsplit(handler.path).query)["to"][0]
         reply(handler, status=302, headers=(("Location", to),))
@@ -84,6 +97,20 @@ def cases(context):
 
     context.add_route("/web-origin/target", target)
 
+    def no_content(handler):
+        reply(handler, status=204,
+              headers=(("Access-Control-Allow-Origin", "*"),))
+
+    context.add_route("/web-origin/no-content", no_content)
+
+    # A page right under the root, whose cookie default-path is "/".
+    def root_page(handler):
+        reply(handler,
+              context.read("assertion/security/cookie-default-path.html")
+              .encode(), headers=(("Content-Type", "text/html"),))
+
+    context.add_route("/cookie-default-path.html", root_page)
+
     yield Case("worker-same-origin", context.http(
         "assertion/security/worker-origin.html?cross=" + cross))
     yield Case("idb-origin-isolation", context.http(
@@ -98,14 +125,22 @@ def cases(context):
         "assertion/security/request-guard.html?cross=" + cross))
     yield Case("referrer-default", context.http(
         "assertion/security/referrer-default.html?cross=" + cross))
+    yield Case("meta-referrer-keeps-policy", context.http(
+        "assertion/security/meta-referrer-keeps-policy.html?cross=" + cross))
+    yield Case("url-credentials-mode", context.http(
+        "assertion/security/url-credentials-mode.html?cross=" + cross))
     yield Case("same-origin-mode", context.http(
         "assertion/security/same-origin-mode.html?cross=" + cross))
     yield Case("cookie-domain", context.http(
         "assertion/security/cookie-domain.html?cross=" + cross))
+    yield Case("cookie-default-path", context.http("cookie-default-path.html"))
     yield Case("stylesheet-mime-quirks", context.http(
         "assertion/security/stylesheet-mime-quirks.html?cross=" + cross))
     yield Case("csp-connect-src", context.http(
         "assertion/security/csp-connect-src.html?cross=" + cross))
+    yield Case("csp-connect-src-redirect-path", context.http(
+        "assertion/security/csp-connect-src-redirect-path.html?cross=" +
+        cross))
 
 
 SUITE = Suite("web-origin", "Same-origin policy across web origins", cases)

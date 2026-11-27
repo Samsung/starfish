@@ -64,7 +64,7 @@ The compile-time flags that gate large chunks of this spec. "Default" is for the
 | MSE playback backend | `ENABLE_ESPLUSPLAYER=1` | off; auto-enabled for `CUSTOM=unified_common` with `TIZEN_MAJOR_VERSION >= 10`; on for the Tizen `common` RPM on Tizen 10+ and the `prod_tv` RPM on Tizen 6.5+. Requires `CMAKE_SYSTEM_NAME=Tizen` | Media Source playback uses the platform-default media path. |
 | Tizen tcore platform handles | `TIZEN_TCORE=1` or the Tizen RPM tcore product configuration | off for direct CMake builds; RPM builds select tcore from product macros (default on for Tizen 11+) | Tizen media uses EFL/ecore display handles. |
 | ffmpeg media player | `USE_FFMPEG_MEDIA_PLAYER=1` (and `STARFISH_WINDOWS_ENABLE_MULTIMEDIA=ON` on Windows) | off on Linux; on on Windows | `<video>`/`<audio>` use the platform-default media path (mock on Windows). |
-| CI media playback instrumentation | `STARFISH_MEDIA_PLAYBACK_TEST=ON` | off | Normal native audio output and platform TLS defaults; no CI frame fingerprints or paced test PCM sink. This test-only build also skips TLS certificate checks, adds no web API and must not ship. |
+| CI media playback instrumentation | `STARFISH_MEDIA_PLAYBACK_TEST=ON` | off | Normal native audio output and platform TLS defaults; no CI frame fingerprints or paced test PCM sink; only the embedder's proxy URL, not `http_proxy`/`no_proxy` from the environment. This test-only build also skips TLS certificate checks, adds no web API and must not ship. |
 | Painting | `BACKEND=glib_headless` (→ `STARFISH_HEADLESS`), or at run time the shell's `--headless` / `LWE::InitializeOption::Headless` | not selected (`glib_cairo_gl`, windowed) | Pages paint normally. Headless, text is still shaped with FreeType/HarfBuzz/fontconfig, web fonts load and images report their real sizes and fire `load` (on `glib_headless` only with `HEADLESS_ACCURATE_LAYOUT=1`, see below), but nothing is painted or composited: animated GIFs stay on their first frame, video frames are not converted to pixels and no audio is played, WebGL `getContext()` returns null, a 2D `<canvas>` draws nothing on `glib_headless` (it still rasterizes when a cairo build runs headless), `Page.captureScreenshot` returns a blank image and embedder `OnRendered` callbacks never fire. |
 | Accurate headless layout | `HEADLESS_ACCURATE_LAYOUT=1` (→ `STARFISH_HEADLESS_ACCURATE_LAYOUT`), with `BACKEND=glib_headless` | off | `glib_headless` measures text as font size × character count, loads no web fonts and fails every image (`error`, no intrinsic size). Builds started headless at run time always lay out accurately. |
 | Chrome DevTools Protocol server | `STARFISH_ENABLE_CDP=1` | off | No CDP endpoint. This surface is never visible to page script either way — see `docs/CDP.md`. |
@@ -2119,6 +2119,9 @@ The [X-Frame-Options](https://tools.ietf.org/html/rfc7034) HTTP response header 
 | [sameorigin]() | The page cannot be displayed in a frame, regardless of the site attempting to do so. | |
 | [allow-from uri]() | The page cannot be displayed in a frame, regardless of the site attempting to do so. | |
 
+#### X-Content-Type-Options
+The [X-Content-Type-Options](https://fetch.spec.whatwg.org/#x-content-type-options-header) response header with the value `nosniff` blocks a classic or module script, a worker script or an `importScripts()` script whose response has no JavaScript MIME type, and a style sheet (`<link>`, `@import`) that is not `text/css`, quirks mode included. Images and other destinations are unaffected. Without `nosniff`, worker scripts still load whatever their MIME type.
+
 Note: CORS handling is wired through the network stack and runs for `XMLHttpRequest`, the (partial) `fetch()` implementation and `<img crossorigin>` loads: an image that fails the check fires `error`, one that passes stays readable from a 2D canvas or a WebGL texture. `<script>` and `<link>` still fetch without CORS whatever their `crossorigin` attribute, so they send cookies to other origins even with `crossorigin="anonymous"`. Media elements fetch through their player, which sends no CORS headers and whatever credentials the platform player sends; with the FFmpeg player a `crossorigin` element first sends a CORS-mode HEAD request of the engine's own (with the attribute's credentials mode) to judge the response (see Video texture sources). `@font-face` fonts are fetched the same way: a cross-origin font loads without the CORS check CSS Fonts requires, and its request carries cookies. The `fetch()` global is exposed but parts of the Fetch spec (streaming response bodies, `Request.body.getReader()`) remain incomplete; for production paths prefer `XMLHttpRequest`.
 
 ### Content Security Policy
@@ -2252,7 +2255,7 @@ subsection under CSS for the property list.
 ## Additional Supported APIs
 
 ### XMLHttpRequest
-XMLHttpRequest is a constructor object. It is created by a `new` command, e.g., `var xhr = new XMLHttpRequest();` In addition, two XHR objects are created and executed concurrently by the threadpool by default.
+XMLHttpRequest is a constructor object. It is created by a `new` command, e.g., `var xhr = new XMLHttpRequest();` In addition, two XHR objects are created and executed concurrently by the threadpool by default. A response sent with a `Content-Encoding` whose decoded body grows past 64 MiB fails as a network error, as does such a `fetch()` or `EventSource` response.
 
 | Interface            | Type   | Name                      | Description |
 |----------------------|--------|---------------------------|-------------|

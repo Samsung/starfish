@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="connect-src http://127.0.0.1:*/web-origin/redirect http://127.0.0.1:*/web-origin/hop/allowed">
+<title>connect-src judges a redirect target by its origin, not its path</title>
+<script>
+(function () {
+  // ?cross= names another origin. /web-origin/redirect?to= answers with
+  // that Location as given, so a relative one resolves against
+  // /web-origin/redirect; /web-origin/target answers "LEAK" and
+  // /web-origin/no-content 204, both to any origin.
+  // After a redirect a source expression matches without its path, so a
+  // policy cannot reveal where a cross-origin redirect led
+  // (https://w3c.github.io/webappsec-csp/#source-list-paths-and-redirects),
+  // and the violation names the URL that was requested
+  // (https://w3c.github.io/webappsec-csp/#create-violation-for-request).
+  // A blocked redirect is a network error, of which XHR shows nothing
+  // (https://xhr.spec.whatwg.org/#request-error-steps).
+  var cross = new URLSearchParams(location.search).get('cross');
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+  var blocked = [];
+  document.addEventListener('securitypolicyviolation', function (e) {
+    blocked.push(e.blockedURI);
+  });
+  function redirect(to) {
+    return '/web-origin/redirect?to=' + encodeURIComponent(to);
+  }
+  function get(to) {
+    return fetch(redirect(to)).then(function () { return 'resolved'; },
+                                    function (e) { return e.name; });
+  }
+  function xhr(to) {
+    return new Promise(function (resolve) {
+      var seen = [];
+      var x = new XMLHttpRequest();
+      x.onreadystatechange = function () {
+        seen.push(x.readyState + ':' + x.status + ':' + x.responseText);
+      };
+      x.onload = function () { resolve('load ' + seen.join()); };
+      x.onerror = function () { resolve('error ' + seen.join()); };
+      x.open('GET', redirect(to));
+      x.send();
+    });
+  }
+
+  var leak = cross + '/web-origin/target';
+  var empty = cross + '/web-origin/no-content';
+  var results = {};
+  Promise.all([get('hop/allowed'), get('hop/other'), get(leak), xhr(leak),
+               xhr(empty)])
+    .then(function (r) {
+      results.allowed = r[0];
+      results.otherPath = r[1];
+      results.cross = r[2];
+      results.xhr = r[3];
+      results.xhrEmpty = r[4];
+      // Violation events are queued; let them arrive.
+      return new Promise(function (resolve) { setTimeout(resolve, 100); });
+    }).then(function () {
+      var requested = [leak, leak, empty].map(function (to) {
+        return location.origin + redirect(to);
+      });
+      results.blocked = blocked;
+      finish(results.allowed === 'resolved' &&
+             results.otherPath === 'resolved' &&
+             results.cross === 'TypeError' &&
+             results.xhr === 'error 1:0:,4:0:' &&
+             results.xhrEmpty === 'error 1:0:,4:0:' &&
+             blocked.slice().sort().join() === requested.sort().join(),
+             'a redirect is checked by origin and reported by the request ' +
+             'URL: ' + JSON.stringify(results));
+    });
+}());
+</script>

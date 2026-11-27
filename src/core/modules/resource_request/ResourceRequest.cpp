@@ -36,7 +36,10 @@
 #include "core/fetch/Response.h"
 #include "core/fetch/FetchUtils.h"
 #include "core/csp/ContentSecurityPolicy.h"
+#include "core/extra/MimeType.h"
+#include "platform/network/http/HTTPHeaderMap.h"
 #include "platform/network/http/HTTPResponse.h"
+#include "platform/network/http/HTTPUtil.h"
 
 namespace Starfish {
 
@@ -142,6 +145,7 @@ void ResourceRequest::initVariables()
     m_didSend = false;
     m_total = 0;
     m_loaded = 0;
+    m_abortRequestState = AbortRequestType::NoPendingRequest;
 }
 
 void ResourceRequest::clearIdlers()
@@ -172,11 +176,28 @@ void ResourceRequest::clearIdlers()
     }
 }
 
+// The end of a fetch fires several events, and a handler of any of them may
+// abort() or open() the request again. The rest of the old fetch's events
+// must then not reach the request, which by now belongs to the new fetch.
+// https://xhr.spec.whatwg.org/#the-open()-method
 void ResourceRequest::handleResponseEOF()
 {
+    uint32_t fetch = m_fetchCount;
     changeProgress(ProgressState::Progress, true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
     changeReadyState(ReadyState::Done, true);
-    changeProgress(ProgressState::Load, true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
+    // A client may fail the response once its headers arrive, as late as
+    // the DONE transition, when the transfer has no body left to stop.
+    changeProgress(isError() ? ProgressState::InError : ProgressState::Load,
+                   true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
     changeProgress(ProgressState::LoadEnd, true);
 }
 
@@ -184,17 +205,29 @@ void ResourceRequest::handleError(ProgressState error,
                                   RequestErrorType errorType)
 {
     m_requestError = errorType;
-    changeReadyState(ReadyState::Done, true);
-    changeProgress(ProgressState::Progress, true);
-    changeProgress(error, true);
-    changeProgress(ProgressState::LoadEnd, true);
+    finishWithError(error);
 }
 
 void ResourceRequest::handleResponseEOFwithPreflightRequestRedirected()
 {
+    finishWithError(ProgressState::InError);
+}
+
+void ResourceRequest::finishWithError(ProgressState error)
+{
+    uint32_t fetch = m_fetchCount;
     changeReadyState(ReadyState::Done, true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
     changeProgress(ProgressState::Progress, true);
-    changeProgress(ProgressState::InError, true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
+    changeProgress(error, true);
+    if (fetch != m_fetchCount) {
+        return;
+    }
     changeProgress(ProgressState::LoadEnd, true);
 }
 
@@ -359,6 +392,7 @@ void ResourceRequest::open(RequestData* reqData, HeadersData* headersData)
 
 void ResourceRequest::abort(bool isExplicitAction)
 {
+    m_fetchCount++;
     clearIdlers();
 
     if (m_readyState >= ReadyState::Unset) {
@@ -397,6 +431,29 @@ bool ResourceRequest::isSameOriginRequest()
     return executionContext()->webOrigin()->isSameOrigin(m_requestWebOrigin);
 }
 
+bool ResourceRequest::isBlockedByNosniff()
+{
+    if (!HTTPUtil::determineNosniff(responseHeaderMap())) {
+        return false;
+    }
+    switch (requestDestination()) {
+    case RequestDestination::AudioWorkLet:
+    case RequestDestination::PaintWorkLet:
+    case RequestDestination::Script:
+    case RequestDestination::ServiceWorker:
+    case RequestDestination::SharedWorker:
+    case RequestDestination::Worker:
+        return !MimeType::isJavaScriptMIMEType(responseMimeType());
+    case RequestDestination::Style: {
+        MimeType mimeType = MimeType::parseFromString(responseMimeType());
+        return !mimeType.isValid() ||
+               !mimeType.stringWithoutParameter()->equalsIgnoreCase("text/css");
+    }
+    default:
+        return false;
+    }
+}
+
 // connect-src applies to each URL a fetch reaches, redirect targets too.
 // https://fetch.spec.whatwg.org/#main-fetch
 // shortcut: the blocked request was already sent and intermediate hops are
@@ -407,12 +464,11 @@ bool ResourceRequest::redirectAllowedByConnectSrc()
     if (!isRedirected() || m_lastLocation.empty()) {
         return true;
     }
-    ResourceURL* url = new ResourceURL(
-        String::createASCIIString(m_lastLocation.data(), m_lastLocation.size()),
-        String::createASCIIString(m_lastEffectiveURL.data(),
-                                  m_lastEffectiveURL.size()));
-    return executionContext()->contentSecurityPolicy()->allowSource(
-        CSPDirectives::ConnectSrc, url);
+    // curl's effective URL is where the redirects led.
+    ResourceURL* url = new ResourceURL(String::createASCIIString(
+        m_lastEffectiveURL.data(), m_lastEffectiveURL.size()));
+    return executionContext()->contentSecurityPolicy()->allowRedirectedSource(
+        CSPDirectives::ConnectSrc, m_requestData->m_url, url);
 }
 
 void ResourceRequest::setRequestHeader(String* name, String* value)

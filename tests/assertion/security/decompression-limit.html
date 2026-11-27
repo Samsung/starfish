@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A content-encoded response may not decode past the size cap</title>
+<script>
+(function () {
+  // /decompression/small is 1000 bytes gzipped; /decompression/bomb is
+  // about 80 KB of gzip that decodes to 80 MiB. Starfish keeps at most
+  // 64 MiB of a content-encoded body in memory and fails the fetch past
+  // that, as Fetch lets a user agent end a fetch with a network error for
+  // its own resource limits; a browser without such a cap loads it.
+  // https://fetch.spec.whatwg.org/#concept-network-error
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 20000);
+
+  function xhr(url) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url);
+      x.responseType = 'arraybuffer';
+      x.onload = function () { resolve('length ' + x.response.byteLength); };
+      x.onerror = function () { resolve('error ' + x.status); };
+      x.send();
+    });
+  }
+  // A synchronous request holds its body itself until the end.
+  function syncXHR(url) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, false);
+    try {
+      x.send();
+      return 'length ' + x.responseText.length;
+    } catch (e) {
+      return e.name;
+    }
+  }
+  function get(url) {
+    return fetch(url).then(function (r) { return r.arrayBuffer(); })
+      .then(function (body) { return 'length ' + body.byteLength; },
+            function (e) { return e.name; });
+  }
+
+  Promise.all([xhr('/decompression/small'), get('/decompression/small'),
+               xhr('/decompression/bomb'), get('/decompression/bomb'),
+               syncXHR('/decompression/small'),
+               syncXHR('/decompression/bomb')])
+    .then(function (r) {
+      finish(r[0] === 'length 1000' && r[1] === 'length 1000' &&
+             r[2] === 'error 0' && r[3] === 'TypeError' &&
+             r[4] === 'length 1000' && r[5] === 'NetworkError',
+             'decoded size cap: ' + JSON.stringify(r));
+    });
+}());
+</script>

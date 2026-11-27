@@ -20,7 +20,7 @@
 #ifndef __StarfishLWSRunnable__
 #define __StarfishLWSRunnable__
 
-#include "core/modules/cast/BaseRunnable.h"
+#include "core/modules/networking/BaseRunnable.h"
 
 namespace Starfish {
 class SocketLWS;

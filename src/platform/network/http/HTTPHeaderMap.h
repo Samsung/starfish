@@ -30,6 +30,7 @@ namespace Starfish {
     F(kConnection, "Connection")                                      \
     F(kContentTransferEncoding, "Content-Transfer-Encoding")          \
     F(kContentLanguage, "Content-Language")                           \
+    F(kContentEncoding, "Content-Encoding")                           \
     F(kContentLength, "Content-Length")                               \
     F(kContentType, "Content-type")                                   \
     F(kContentDispoition, "Content-Disposition")                      \
@@ -74,6 +75,7 @@ namespace Starfish {
     F(kLocation, "Location")                                          \
     F(kKeepAlive, "Keep-Alive")                                       \
     F(kXFrameOptions, "X-Frame-Options")                              \
+    F(kXContentTypeOptions, "X-Content-Type-Options")                 \
     F(kUpgradeInsecureRequests, "Upgrade-Insecure-Requests")          \
     F(kAccessControlExposeHeaders, "Access-Control-Expose-Headers")   \
     F(kAccessControlRequestHeaders, "Access-Control-Request-Headers") \

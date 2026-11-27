@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>An XHR opened again from its own event handler leaves the old fetch</title>
+<!-- XHR open() terminates the ongoing fetch
+     (https://xhr.spec.whatwg.org/#the-open()-method), so once a handler of
+     the first fetch's end opens and sends the object again, the rest of
+     that fetch's events (load) are not fired, and only the second fetch
+     loads, with its own response.
+
+     The document loads over file://, so the requests to the test runner's
+     http_server (tool/runner/test_runner.py: internal_test(), port 11011)
+     are cross-origin; /status/<code>?acao answers "status <code>" to any
+     origin. -->
+<script>
+// Starfish's test build supplies testEnd()/console.assert and reports the
+// verdict. Elsewhere, shim a testEnd() that tallies console.assert results;
+// start the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (cond, msg) {
+    if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[reopen-from-handler] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+var SERVER = 'http://localhost:11011/status/';
+var events = [];
+var x = new XMLHttpRequest();
+var reopened = false;
+x.onreadystatechange = function () {
+  if (x.readyState !== 4) {
+    return;
+  }
+  events.push('done ' + x.responseText);
+  if (!reopened) {
+    reopened = true;
+    x.open('GET', SERVER + '202?acao');
+    x.send();
+  }
+};
+x.onload = function () {
+  events.push('load ' + x.responseText);
+  if (x.responseText !== 'status 202') {
+    return;
+  }
+  // Give a stray event of the first fetch the time to show up.
+  clearTimeout(timeout);
+  setTimeout(function () {
+    console.assert(events.join() ===
+                   'done status 201,done status 202,load status 202',
+                   'events of a fetch opened again from DONE: ' +
+                   events.join());
+    testEnd();
+  }, 200);
+};
+x.open('GET', SERVER + '201?acao');
+x.send();
+var timeout = setTimeout(function () {
+  console.assert(false, 'test did not complete: ' + events.join());
+  testEnd();
+}, 5000);
+</script>

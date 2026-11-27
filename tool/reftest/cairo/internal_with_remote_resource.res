@@ -4,3 +4,7 @@ tests/assertion/xhr/cors-3xx-without-location.html
 tests/assertion/svg/svg-image-no-external-requests.html
 tests/assertion/fetch/http-cache-304-keeps-stored-response.html
 tests/assertion/fetch/http-cache-redirected-revalidation.html
+tests/assertion/fetch/http-cache-keeps-nosniff.html
+tests/assertion/xhr/sync-reentrant-send.html
+tests/assertion/xhr/reopen-from-handler.html
+tests/assertion/xhr/responsexml-null-while-loading.html

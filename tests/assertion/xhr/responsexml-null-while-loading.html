@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>responseXML is null until DONE, responseText is there while LOADING</title>
+<!-- XHR: the responseXML getter returns null unless the state is DONE, so
+     the document is created once, from the whole body
+     (https://xhr.spec.whatwg.org/#the-responsexml-attribute), and so does
+     the response getter when responseType is "document"
+     (https://xhr.spec.whatwg.org/#the-response-attribute). responseText
+     is the text response of what has arrived so far, LOADING included
+     (https://xhr.spec.whatwg.org/#the-responsetext-attribute).
+
+     The document loads over file://, so the requests to the test runner's
+     http_server (tool/runner/test_runner.py: internal_test(), port 11011)
+     are cross-origin. /chunked-xml sends a whole XML document, then a
+     trailing comment half a second later; /status/200?acao answers
+     "status 200". Both allow any origin. -->
+<script>
+// Starfish's test build supplies testEnd()/console.assert and reports the
+// verdict. Elsewhere, shim a testEnd() that tallies console.assert results;
+// start the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (cond, msg) {
+    if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[responsexml-null-while-loading] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+var SERVER = 'http://localhost:11011';
+
+function load(url, responseType, onLoading, onDone) {
+  var x = new XMLHttpRequest();
+  x.responseType = responseType;
+  var sawLoading = false;
+  x.onreadystatechange = function () {
+    if (x.readyState === 3 && !sawLoading) {
+      sawLoading = true;
+      onLoading(x);
+    } else if (x.readyState === 4) {
+      console.assert(sawLoading, url + ': no readystatechange for LOADING');
+      onDone(x);
+    }
+  };
+  x.open('GET', url);
+  x.send();
+}
+
+var unsent = new XMLHttpRequest();
+unsent.responseType = 'document';
+console.assert(unsent.response === null,
+               'document response while UNSENT: ' + unsent.response);
+unsent.open('GET', SERVER + '/chunked-xml');
+console.assert(unsent.response === null,
+               'document response while OPENED: ' + unsent.response);
+
+// With responseType "", responseText and response stay the text response
+// for an XML MIME type too (https://xhr.spec.whatwg.org/#text-response).
+var XML_TEXT = '<?xml version="1.0"?><root><item id="b">x</item></root>' +
+               '<!-- end -->';
+load(SERVER + '/chunked-xml', '', function (x) {
+  console.assert(x.responseXML === null,
+                 'responseXML while LOADING: ' + x.responseXML);
+}, function (x) {
+  console.assert(x.responseXML !== null &&
+                 x.responseXML.documentElement.localName === 'root',
+                 'responseXML at DONE: ' + x.responseXML);
+  console.assert(x.responseText === XML_TEXT && x.response === XML_TEXT,
+                 'responseText and response of an XML response: ' +
+                 JSON.stringify([x.responseText, x.response]));
+  load(SERVER + '/chunked-xml', 'document', function (d) {
+    console.assert(d.response === null,
+                   'document response while LOADING: ' + d.response);
+  }, function (d) {
+    console.assert(d.response !== null &&
+                   d.response.documentElement.localName === 'root',
+                   'document response at DONE: ' + d.response);
+    loadText();
+  });
+});
+
+function loadText() {
+  var textWhileLoading = null;
+  load(SERVER + '/status/200?acao', '', function (y) {
+    textWhileLoading = y.responseText;
+  }, function (y) {
+    console.assert(textWhileLoading === 'status 200' &&
+                   y.responseText === 'status 200',
+                   'responseText while LOADING and at DONE: ' +
+                   JSON.stringify([textWhileLoading, y.responseText]));
+    testEnd();
+  });
+}
+</script>

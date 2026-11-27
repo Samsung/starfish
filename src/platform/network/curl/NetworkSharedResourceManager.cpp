@@ -267,12 +267,14 @@ static String* transformetoNetscapeCookieFormat(
     }
     int64_t expires = 0;
     bool hasExpiry = false;
+    Optional<int64_t> maxAgeExpires;
     String* domain = url->hostname();
+    // RFC 6265 5.1.4 default-path: up to the right-most "/", or "/" when
+    // the path has no "/" past its first character.
     String* path = url->pathname();
     size_t idx = path->lastIndexOf('/');
-    if (idx != SIZE_MAX) {
-        path = path->substring(0, idx);
-    }
+    path = (idx == SIZE_MAX || idx == 0) ? String::fromUTF8("/")
+                                         : path->substring(0, idx);
     const char* secure = "FALSE";
     Optional<String*> domainAttribute;
 
@@ -292,13 +294,22 @@ static String* transformetoNetscapeCookieFormat(
                     hasExpiry = true;
                 }
             } else if (key->equals("max-age")) {
-                String* value = pair[1].trim();
-                int64_t parsedValue = String::parseInt64(value);
-                time_t current = time(0);
-                if (parsedValue > 0 &&
-                    (USER_AGENT_MAXIMUM_DATE_VALUE - current) >= parsedValue) {
-                    expires = current + parsedValue;
-                    hasExpiry = true;
+                // RFC 6265 5.2.2: a value that is not an optional "-"
+                // followed by digits is ignored; zero or less expires the
+                // cookie at once, which deletes it.
+                std::string value = pair[1].trim()->toUTF8NonGCString().data();
+                size_t digits = (!value.empty() && value[0] == '-') ? 1 : 0;
+                if (value.size() > digits &&
+                    value.find_first_not_of("0123456789", digits) ==
+                        std::string::npos) {
+                    int64_t parsedValue = atoll(value.c_str());
+                    time_t current = time(0);
+                    if (parsedValue <= 0) {
+                        maxAgeExpires = int64_t{ 0 };
+                    } else if ((USER_AGENT_MAXIMUM_DATE_VALUE - current) >=
+                               parsedValue) {
+                        maxAgeExpires = current + parsedValue;
+                    }
                 }
             } else if (key->equals("domain")) {
                 // RFC 6265 5.2.3: ignore an empty value, drop a leading dot.
@@ -310,8 +321,12 @@ static String* transformetoNetscapeCookieFormat(
                     domainAttribute = value->toASCIILower();
                 }
             } else if (key->equals("path")) {
+                // RFC 6265 5.2.4: an empty value or one not starting with
+                // "/" keeps the default-path.
                 String* value = (new StringView(pair[1]))->trim();
-                path = value;
+                if (value->startsWith("/")) {
+                    path = value;
+                }
             }
         } else {
             String* key = tokens[i].trim()->toASCIILower();
@@ -319,6 +334,11 @@ static String* transformetoNetscapeCookieFormat(
                 secure = "TRUE";
             }
         }
+    }
+    // RFC 6265 5.3 step 3: Max-Age wins over Expires wherever it appears.
+    if (maxAgeExpires) {
+        expires = maxAgeExpires.value();
+        hasExpiry = true;
     }
     // A cookie with an explicit expiry in the past must be deleted, not kept.
     // The Netscape format reserves an expiry of 0 for session cookies, so a
@@ -341,11 +361,24 @@ static String* transformetoNetscapeCookieFormat(
         if (!domainMatch(domainAttribute.value(), domain, true)) {
             return String::emptyString;
         }
-        StringBuilder domainBuilder;
-        domainBuilder.appendString(".");
-        domainBuilder.appendString(domainAttribute.value());
-        domain = domainBuilder.finalize();
-        allowSubDomain = "TRUE";
+        // RFC 6265 5.3 step 5 ignores a cookie whose Domain is a public
+        // suffix, unless the suffix is the host itself, which leaves a
+        // host-only cookie.
+        // shortcut: only a single label (a TLD such as "com") counts as a
+        // public suffix, not "co.uk"; check the public suffix list when
+        // the engine ships one.
+        bool publicSuffix = domainAttribute.value()->find(".") == SIZE_MAX &&
+                            !domainAttribute.value()->equals("localhost");
+        if (publicSuffix && !domainAttribute.value()->equals(domain)) {
+            return String::emptyString;
+        }
+        if (!publicSuffix) {
+            StringBuilder domainBuilder;
+            domainBuilder.appendString(".");
+            domainBuilder.appendString(domainAttribute.value());
+            domain = domainBuilder.finalize();
+            allowSubDomain = "TRUE";
+        }
     }
     String* expiresStr = String::fromInt64(expires);
     StringBuilder builder;

@@ -53,7 +53,11 @@ public:
         }
 
         if (request->readyState() == ReadyState::Done) {
-            if (request->isError() == false && request->status() == 200) {
+            // shortcut: only nosniff makes a JavaScript MIME type required;
+            // HTML requires one for every worker script, which the worker
+            // script fetch rework should enforce.
+            if (request->isError() == false && request->status() == 200 &&
+                !request->isBlockedByNosniff()) {
                 auto& response = request->response();
                 auto* scriptSource = createScriptSource(
                     m_workerScriptController->scriptBindingInstance(),
@@ -104,7 +108,8 @@ public:
         }
 
         if (request->readyState() == ReadyState::Done) {
-            if (request->isError() == false && request->status() == 200) {
+            if (request->isError() == false && request->status() == 200 &&
+                !request->isBlockedByNosniff()) {
                 auto& response = request->response();
                 m_text = String::fromUTF8(response.data(), response.size());
 
@@ -240,9 +245,10 @@ ScriptLoadResult WorkerScriptController::loadJavaScriptModule(
                                : ScriptLoadResult::ScriptError;
     }
 
-    if (!executeModule(scriptBindingInstance(), root.value())) {
-        return ScriptLoadResult::ScriptError;
-    }
+    // A runtime exception is reported to the worker's global scope, as for a
+    // classic script; only a fetch or parse failure fails "run a worker".
+    // https://html.spec.whatwg.org/multipage/workers.html#run-a-worker
+    executeModule(scriptBindingInstance(), root.value());
     return ScriptLoadResult::Success;
 }
 

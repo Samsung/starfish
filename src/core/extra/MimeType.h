@@ -31,6 +31,8 @@ public:
     static MimeType parseFromString(String* str);
     // https://mimesniff.spec.whatwg.org/#xml-mime-type
     static bool isXMLMIMEType(String* str);
+    // https://mimesniff.spec.whatwg.org/#javascript-mime-type
+    static bool isJavaScriptMIMEType(String* str);
 
     bool isValid();
     bool hasParameter();

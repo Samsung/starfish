@@ -1091,6 +1091,7 @@ tests/assertion/window/postmessage-file-origin.html
 tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/url/URLsearchParams.html
 tests/assertion/url/root-relative-url-with-query.html
+tests/assertion/url/url-credentials-setters.html
 tests/assertion/blob/blob_arraybuffer_text_test.html
 tests/assertion/blob/blob-buffer-source-view.html
 tests/assertion/canvas/offscreen-bitmap-view.html
@@ -1138,6 +1139,8 @@ tests/assertion/websocket/bufferedAmount-after-close.html
 tests/assertion/websocket/worker-terminate.html
 tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html
+tests/assertion/worker/script-load-failure-error.html
+tests/assertion/worker/module-runtime-error-keeps-running.html
 tests/assertion/indexeddb/worker-concurrent.html
 tests/assertion/indexeddb/worker-terminate.html
 tests/assertion/indexeddb/window-requests.html

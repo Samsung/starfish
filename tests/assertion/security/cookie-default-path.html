@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>document.cookie defaults a root-level path to "/" and Max-Age decides expiry</title>
+<script>
+(function () {
+  // Served at /cookie-default-path.html, a path with a single "/".
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+
+  var id = Math.random().toString(36).slice(2);
+  var names = ['root' + id, 'empty' + id, 'rel' + id];
+  // https://www.rfc-editor.org/rfc/rfc6265#section-5.1.4: the default-path
+  // of a request path with at most one "/" is "/"; section 5.2.4: an empty
+  // Path or one not starting with "/" keeps the default-path.
+  document.cookie = names[0] + '=1; max-age=10';
+  document.cookie = names[1] + '=1; path=; max-age=10';
+  document.cookie = names[2] + '=1; path=relative; max-age=10';
+  // A Max-Age that is not a number is ignored (section 5.2.2), so this one
+  // is a session cookie.
+  var bad = 'bad' + id;
+  document.cookie = bad + '=1; max-age=soon';
+  names.push(bad);
+  var cookies = document.cookie;
+  var results = {};
+  names.forEach(function (name) {
+    results[name.slice(0, -id.length)] = cookies.indexOf(name + '=1') >= 0;
+    // Section 5.2.2: a Max-Age of zero or less expires, so deletes, it.
+    document.cookie = name + '=1; max-age=' + (name === bad ? '-1' : '0');
+  });
+  // Section 5.3 step 3: Max-Age wins over Expires in either order.
+  var later = 'Fri, 01 Jan 2100 00:00:00 GMT';
+  var first = 'first' + id, last = 'last' + id;
+  document.cookie = first + '=1; max-age=0; expires=' + later;
+  document.cookie = last + '=1; expires=' + later + '; max-age=0';
+  var left = document.cookie;
+  results.deleted = names.concat([first, last]).every(function (name) {
+    return left.indexOf(name + '=') < 0;
+  });
+  finish(results.root && results.empty && results.rel && results.bad &&
+         results.deleted,
+         'every cookie is stored with path "/" and deleted by max-age: ' +
+         JSON.stringify(results));
+}());
+</script>

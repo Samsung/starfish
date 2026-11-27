@@ -395,7 +395,8 @@ bool ContentSecurityPolicySourceListDirective::allowScheme(ResourceURL* resUrl)
     return false;
 }
 
-bool ContentSecurityPolicySourceListDirective::allowHost(ResourceURL* url)
+bool ContentSecurityPolicySourceListDirective::allowHost(ResourceURL* url,
+                                                         bool redirected)
 {
     if (url->origin()->equalsIgnoreCase("null")) {
         return false; // not URL scheme
@@ -407,7 +408,10 @@ bool ContentSecurityPolicySourceListDirective::allowHost(ResourceURL* url)
         } else if (!source->isStarPort &&
                    !matchePort(source->port, source->protocol, url)) {
             continue;
-        } else if (!matchePath(source->path, url->pathname())) {
+        } else if (!redirected && !matchePath(source->path, url->pathname())) {
+            // Paths only match before a redirect, so a policy does not reveal
+            // the path of a cross-origin redirect target.
+            // https://w3c.github.io/webappsec-csp/#source-list-paths-and-redirects
             continue;
         }
 

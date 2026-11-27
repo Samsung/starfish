@@ -80,6 +80,37 @@ bool MimeType::isXMLMIMEType(String* str)
     return essence->equals("text/xml") || essence->equals("application/xml");
 }
 
+bool MimeType::isJavaScriptMIMEType(String* str)
+{
+    MimeType mimeType = parseFromString(str);
+    if (!mimeType.isValid()) {
+        return false;
+    }
+    static const char* const essences[] = { "application/ecmascript",
+                                            "application/javascript",
+                                            "application/x-ecmascript",
+                                            "application/x-javascript",
+                                            "text/ecmascript",
+                                            "text/javascript",
+                                            "text/javascript1.0",
+                                            "text/javascript1.1",
+                                            "text/javascript1.2",
+                                            "text/javascript1.3",
+                                            "text/javascript1.4",
+                                            "text/javascript1.5",
+                                            "text/jscript",
+                                            "text/livescript",
+                                            "text/x-ecmascript",
+                                            "text/x-javascript" };
+    String* essence = mimeType.stringWithoutParameter();
+    for (const char* candidate : essences) {
+        if (essence->equalsIgnoreCase(candidate, strlen(candidate))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 MimeType MimeType::parseFromString(String* str)
 {
     MimeType invalid, result;

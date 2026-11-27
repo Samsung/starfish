@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A worker whose script cannot be fetched fires error</title>
+<script>
+// https://html.spec.whatwg.org/multipage/workers.html#run-a-worker: when
+// fetching the worker's script fails, an error event is fired at the Worker.
+// A revoked blob: URL fails to fetch in every engine.
+var url = URL.createObjectURL(new Blob(['postMessage(1);'],
+                                       { type: 'text/javascript' }));
+URL.revokeObjectURL(url);
+var worker = new Worker(url);
+var timer = setTimeout(function () {
+  console.assert(false, 'no error event within 5 s');
+  if (window.testEnd) testEnd();
+}, 5000);
+worker.onmessage = function () {
+  console.assert(false, 'the revoked script must not run');
+};
+worker.onerror = function (e) {
+  clearTimeout(timer);
+  console.assert(e.type === 'error', 'error event fired');
+  if (window.testEnd) testEnd();
+};
+</script>

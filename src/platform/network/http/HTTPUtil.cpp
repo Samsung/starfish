@@ -156,6 +156,8 @@ std::string HTTPUtil::tryToConvertToHeaderMapString(
     case 16:
         if (lower.compare("content-language") == 0) {
             ret = HTTPHeaderMap::kContentLanguage;
+        } else if (lower.compare("content-encoding") == 0) {
+            ret = HTTPHeaderMap::kContentEncoding;
         }
         break;
     case 17:
@@ -196,6 +198,8 @@ std::string HTTPUtil::tryToConvertToHeaderMapString(
             ret = HTTPHeaderMap::kAccessControlAllowHeaders;
         } else if (lower.compare("access-control-expose-headers") == 0) {
             ret = HTTPHeaderMap::kAccessControlExposeHeaders;
+        } else if (lower.compare("x-content-type-options") == 0) {
+            ret = HTTPHeaderMap::kXContentTypeOptions;
         }
         break;
     }
@@ -307,6 +311,21 @@ HTTPContentInfo HTTPUtil::getHTTPContentInfoFromHeaders(
         info.contentTransferEncoding = it->second;
     }
 
+    info.nosniff = determineNosniff(headers);
+
     return info;
+}
+
+bool HTTPUtil::determineNosniff(const HeaderMap& headers)
+{
+    auto it = headers.find(HTTPHeaderMap::kXContentTypeOptions);
+    if (it == headers.end()) {
+        return false;
+    }
+    // Only the first value counts; repeated headers are joined with ", ",
+    // so the first header decides.
+    std::string first = it->second.substr(0, it->second.find(','));
+    StringUtils::trimHTTPWhitespace(first);
+    return StringUtils::equalsIgnoreCase(first, "nosniff");
 }
 } // namespace Starfish

@@ -61,6 +61,11 @@ struct NetworkURLWorkerData {
     std::unique_ptr<HTTPTransaction> httpTransaction;
     std::vector<char> pendingResponseData;
     bool responseSpaceReserved;
+    // The body is sent with a Content-Encoding, so it is held decoded.
+    bool contentEncoded;
+    // Body size right after the last flush into request->response(), which
+    // the main thread may clear afterwards (EventSource consumes each chunk).
+    size_t flushedResponseBytes;
 #ifdef STARFISH_ENABLE_HTTPCACHE
     HTTPCacheEntry* cachedEntry;
 #endif
@@ -89,6 +94,7 @@ public:
 protected:
     static void responseHandler(size_t, void* data);
     static void abortHandeler(size_t, void* data);
+    static void releaseWorkerData(NetworkURLWorkerData* nwd);
 };
 
 class AsyncNetworkWorkHelper : public NetworkURLWorkerHelper {

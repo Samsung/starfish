@@ -174,6 +174,10 @@ public:
     // mid-stream resolution change by scaling such frames to fit.
     int m_maxFrameWidth{ 0 };
     int m_maxFrameHeight{ 0 };
+    // The embedder's proxy URL (SetProxyURL), empty to connect directly; a
+    // product build uses it in place of the environment's. Released in
+    // destroy(), like m_requestedLocation.
+    std::string m_proxyURL;
     AVFormatContext* m_fmtCtx;
     AVCodecContext* m_codecCtx;
     int m_videoStreamIndex;

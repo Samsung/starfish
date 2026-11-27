@@ -44,6 +44,7 @@ public:
         const std::string& name, const GCVector<String*>* exposedNames);
     static bool isForbiddenResponseHeaderName(const std::string& name);
     static bool isForbiddenHeaderName(String* name);
+    static bool isForbiddenRequestHeader(String* name, String* value);
     // https://w3c.github.io/webappsec-mixed-content/#categorize-settings-object
     // shortcut: only the context's own https origin counts; contexts that
     // inherit a secure ancestor (data:, srcdoc) and http://localhost

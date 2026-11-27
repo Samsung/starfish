@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A script blocked by nosniff stays blocked when served from the HTTP cache</title>
+<!-- Fetch blocks a script whose response says "X-Content-Type-Options:
+     nosniff" and has no JavaScript MIME type
+     (https://fetch.spec.whatwg.org/#should-response-to-request-be-blocked-due-to-nosniff?).
+     A stored response keeps its header fields (RFC 9111 3), so the second
+     load, which the HTTP cache answers, is blocked too.
+
+     The document loads over file:// and uses the test runner's http_server
+     (tool/runner/test_runner.py: internal_test(), port 11011):
+     /nosniff-cached/<key> serves application/json with nosniff and
+     "max-age=60" (text/javascript with "?js", which runs from the cache
+     too); /hits/<key> counts the requests that reached the server. -->
+<script>
+// Starfish's test build supplies testEnd()/console.assert. Elsewhere, start
+// the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (cond, msg) {
+    if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[http-cache-keeps-nosniff] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+var SERVER = 'http://localhost:11011/';
+var KEY = Date.now() + '-' + Math.floor(Math.random() * 1e9);
+var ran = 0;
+function nosniffRan() { ran++; }
+
+function load(done, key) {
+  var script = document.createElement('script');
+  script.src = SERVER + 'nosniff-cached/' + (key || KEY);
+  script.onload = function () { done('load'); };
+  script.onerror = function () { done('error'); };
+  document.head.appendChild(script);
+}
+
+load(function (first) {
+  load(function (second) {
+    fetch(SERVER + 'hits/' + KEY).then(function (r) { return r.text(); })
+      .then(function (count) {
+        console.assert(first === 'error' && second === 'error' && ran === 0,
+                       'both loads blocked: ' + first + ', ' + second +
+                       ', ran ' + ran);
+        console.assert(count === '1',
+                       'the second load came from the cache: ' + count +
+                       ' requests');
+        loadScript();
+      });
+  });
+});
+
+// A JavaScript MIME type passes nosniff, from the network and the cache.
+function loadScript() {
+  var key = KEY + '-js';
+  load(function (first) {
+    load(function (second) {
+      fetch(SERVER + 'hits/' + key).then(function (r) { return r.text(); })
+        .then(function (count) {
+          console.assert(first === 'load' && second === 'load' && ran === 2 &&
+                         count === '1',
+                         'a script with a JavaScript MIME type runs twice, ' +
+                         'once from the cache: ' + [first, second, ran,
+                         count].join());
+          testEnd();
+        });
+    }, key + '?js');
+  }, key + '?js');
+}
+</script>

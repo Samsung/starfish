@@ -13,6 +13,10 @@ http://web-platform.test:8000/fetch/api/headers/headers-structure.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-structure.any.worker.html
 http://web-platform.test:8000/fetch/api/headers/headers-casing.any.html
 http://web-platform.test:8000/fetch/api/headers/headers-casing.any.worker.html
+http://web-platform.test:8000/fetch/api/headers/headers-forbidden-override.any.html
+http://web-platform.test:8000/fetch/api/headers/headers-forbidden-override.any.worker.html
+http://web-platform.test:8000/fetch/api/basic/request-forbidden-headers.any.html
+http://web-platform.test:8000/fetch/api/basic/request-forbidden-headers.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.worker.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-2.any.html
@@ -65,3 +69,7 @@ http://web-platform.test:8000/fetch/api/policies/referrer-unsafe-url.html
 http://web-platform.test:8000/fetch/api/policies/referrer-unsafe-url-worker.html
 http://web-platform.test:8000/fetch/api/policies/csp-blocked.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/policies/csp-blocked-worker.html
+http://web-platform.test:8000/fetch/nosniff/script.html
+http://web-platform.test:8000/fetch/nosniff/stylesheet.html
+http://web-platform.test:8000/fetch/nosniff/image.html
+http://web-platform.test:8000/fetch/nosniff/parsing-nosniff.window.html

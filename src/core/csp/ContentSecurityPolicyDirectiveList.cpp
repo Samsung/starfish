@@ -187,7 +187,8 @@ static bool isAllowedCascadigDefault(CSPDirectives directive)
 }
 
 bool ContentSecurityPolicyDirectiveList::allowSource(CSPDirectives directive,
-                                                     ResourceURL* resUrl)
+                                                     ResourceURL* resUrl,
+                                                     bool redirected)
 {
     if (resUrl->isAboutURL()) {
         return true;
@@ -196,13 +197,13 @@ bool ContentSecurityPolicyDirectiveList::allowSource(CSPDirectives directive,
     auto sourceListDirective = getSourceList(directive);
     if (!sourceListDirective) {
         if (m_defaultSrc && isAllowedCascadigDefault(directive)) {
-            return allowSource(CSPDirectives::DefaultSrc, resUrl);
+            return allowSource(CSPDirectives::DefaultSrc, resUrl, redirected);
         }
         return true;
     } else if (isMatchingStar(sourceListDirective, resUrl) ||
                isMatchingSelf(sourceListDirective, resUrl) ||
                sourceListDirective->allowScheme(resUrl) ||
-               sourceListDirective->allowHost(resUrl)) {
+               sourceListDirective->allowHost(resUrl, redirected)) {
         return true;
     }
     return false;

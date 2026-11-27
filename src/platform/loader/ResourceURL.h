@@ -234,6 +234,7 @@ protected:
     void resolvePositions();
     void parseURLString(String* baseURL, String* url);
     bool isValidPort();
+    ResourceURL* withCredentials(String* newUsername, String* newPassword);
 
     String* m_string;
     String* m_urlString;

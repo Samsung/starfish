@@ -24,6 +24,7 @@
 #include "binding/ScriptBindingWorkerInstance.h"
 
 #include "core/modules/message_loop/MessageLoop.h"
+#include "core/dom/Event.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/worker/Worker.h"
 #include "core/modules/worker/WorkerHostProxy.h"
@@ -72,6 +73,17 @@ void DedicatedWorkerGlobalScope::initialize(
             },
             hostProxy);
     } else {
+        // HTML "run a worker": a script that fails to fetch or parse fires
+        // error at the Worker object. The task carries the Worker, which
+        // lives on the page's heap, like terminateWorker()'s.
+        m_workerObjectProxy->postTask(
+            [](void* data) {
+                Worker* worker = static_cast<Worker*>(data);
+                worker->dispatchEventByUA(new Event(
+                    worker->executionContext(),
+                    worker->staticStrings()->m_error.localName(), EventInit()));
+            },
+            m_workerObjectProxy->workerObject());
         m_workerObjectProxy->terminateWorker();
     }
 }

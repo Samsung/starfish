@@ -88,6 +88,8 @@ NetworkURLWorkerData::NetworkURLWorkerData(ResourceRequest* orgRequest)
               : nullptr)
     , httpTransaction(HTTPTransaction::create(curlMultiRequestData))
     , responseSpaceReserved(false)
+    , contentEncoded(false)
+    , flushedResponseBytes(0)
 #ifdef STARFISH_ENABLE_HTTPCACHE
     , cachedEntry(nullptr)
 #endif
@@ -135,9 +137,30 @@ static bool bypassesCors(ResourceRequest* request)
 
 static const size_t kMaxResponseReserveBytes = 64 * 1024 * 1024;
 
+// A small content-encoded body can decode to any size, so past this much of
+// it in memory the fetch ends with a network error, which Fetch leaves to the
+// user agent (https://fetch.spec.whatwg.org/#concept-network-error).
+static const size_t kMaxDecodedResponseBytes = 64 * 1024 * 1024;
+
 // Caller must hold request->m_mutex.
-static void reserveResponseSpaceOnce(NetworkURLWorkerData* nwd,
-                                     std::vector<char>& target)
+static bool exceedsDecodedResponseLimit(NetworkURLWorkerData* nwd,
+                                        size_t incomingBytes)
+{
+    if (!nwd->contentEncoded) {
+        return false;
+    }
+    // An async body is owned by the main thread once flushed, so the curl
+    // thread counts what it last flushed rather than reading the live body.
+    size_t heldBytes = nwd->request->isSync() ? nwd->request->response().size()
+                                              : nwd->flushedResponseBytes;
+    return heldBytes + nwd->pendingResponseData.size() + incomingBytes >
+           kMaxDecodedResponseBytes;
+}
+
+// Reads what the body's buffering depends on from the headers, once per
+// response. Caller must hold request->m_mutex.
+static void prepareResponseBodyOnce(NetworkURLWorkerData* nwd,
+                                    std::vector<char>& target)
 {
     if (nwd->responseSpaceReserved) {
         return;
@@ -145,6 +168,11 @@ static void reserveResponseSpaceOnce(NetworkURLWorkerData* nwd,
     nwd->responseSpaceReserved = true;
 
     const HeaderMap& headers = nwd->request->responseHeaderMap();
+    auto encoding = headers.find(HTTPHeaderMap::kContentEncoding);
+    nwd->contentEncoded =
+        encoding != headers.end() &&
+        !StringUtils::equalsIgnoreCase(encoding->second, "identity");
+
     auto it = headers.find(HTTPHeaderMap::kContentLength);
     if (it == headers.end()) {
         return;
@@ -160,6 +188,20 @@ static void reserveResponseSpaceOnce(NetworkURLWorkerData* nwd,
         std::min(static_cast<size_t>(contentLength), kMaxResponseReserveBytes));
 }
 
+// A decoded body stops at kMaxDecodedResponseBytes, so its buffer does not
+// double past that on the way.
+static void appendResponseData(NetworkURLWorkerData* nwd,
+                               std::vector<char>& target, const char* data,
+                               size_t size)
+{
+    size_t needed = target.size() + size;
+    if (nwd->contentEncoded && needed > target.capacity()) {
+        target.reserve(std::max(
+            needed, std::min(target.capacity() * 2, kMaxDecodedResponseBytes)));
+    }
+    target.insert(target.end(), data, data + size);
+}
+
 // Caller must hold request->m_mutex.
 static void flushPendingResponseData(NetworkURLWorkerData* nwd)
 {
@@ -167,10 +209,11 @@ static void flushPendingResponseData(NetworkURLWorkerData* nwd)
     if (response.empty()) {
         response = std::move(nwd->pendingResponseData);
     } else {
-        response.insert(response.end(), nwd->pendingResponseData.begin(),
-                        nwd->pendingResponseData.end());
+        appendResponseData(nwd, response, nwd->pendingResponseData.data(),
+                           nwd->pendingResponseData.size());
     }
     nwd->pendingResponseData.clear();
+    nwd->flushedResponseBytes = response.size();
 }
 
 // A 3xx header block with a Location is taken for a redirect hop and skips
@@ -283,6 +326,20 @@ void* NetworkURLResourceRequestJobDelegate::httpCacheWorker(void* data)
 }
 #endif
 
+// A synchronous request's network error leaves the handler as the
+// "NetworkError" exception send() throws, so the handlers free their data
+// on any exit.
+// https://xhr.spec.whatwg.org/#request-error-steps
+void NetworkURLWorkerHelper::releaseWorkerData(NetworkURLWorkerData* nwd)
+{
+    // A handler may have sent the request again; that fetch stays active.
+    if (nwd == nwd->request->m_activeNetworkURLWorkerData) {
+        nwd->request->m_activeNetworkURLWorkerData = nullptr;
+    }
+    nwd->~NetworkURLWorkerData();
+    GC_FREE(nwd);
+}
+
 void NetworkURLWorkerHelper::abortHandeler(size_t handle, void* data)
 {
     NetworkURLWorkerData* nwd = (NetworkURLWorkerData*)data;
@@ -291,19 +348,21 @@ void NetworkURLWorkerHelper::abortHandeler(size_t handle, void* data)
         nwd->request->executionContext()
             ->scriptBindingInstance()
             ->engineInstance());
+    std::unique_ptr<NetworkURLWorkerData, void (*)(NetworkURLWorkerData*)>
+        release(nwd, releaseWorkerData);
 
+    bool isActive;
     {
         Locker<Mutex> locker(*nwd->request->m_mutex);
-        if (nwd == nwd->request->m_activeNetworkURLWorkerData) {
-            nwd->request->m_responseData->m_status = 0;
-            nwd->request->handleError(ProgressState::InError,
-                                      RequestErrorType::UnknownError);
-            nwd->request->m_activeNetworkURLWorkerData = nullptr;
-        }
+        isActive = nwd == nwd->request->m_activeNetworkURLWorkerData;
     }
-
-    nwd->~NetworkURLWorkerData();
-    GC_FREE(nwd);
+    // Event handlers may open() and send() the request again, which takes
+    // the lock, so they run without it.
+    if (isActive) {
+        nwd->request->m_responseData->m_status = 0;
+        nwd->request->handleError(ProgressState::InError,
+                                  RequestErrorType::UnknownError);
+    }
 }
 
 void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
@@ -322,8 +381,8 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
         abortHandeler(handle, data);
         return;
     }
-
-    Locker<Mutex> locker(*nwd->request->m_mutex);
+    std::unique_ptr<NetworkURLWorkerData, void (*)(NetworkURLWorkerData*)>
+        release(nwd, releaseWorkerData);
 
     if (nwd->request->m_responseData->m_redirected &&
         nwd->httpTransaction->isPreflightReqeustDone()) {
@@ -331,18 +390,32 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
         nwd->request->m_responseData->m_status = 0;
         nwd->request->handleResponseEOFwithPreflightRequestRedirected();
     } else if (nwd->httpTransaction->res() == 0) {
-        if (nwd->request->m_pendingOnProgressEventIdlerHandle !=
-            MessageLoopInvalidID) {
-            ResourceRequest* request = nwd->request;
-            if (!request->isSync()) {
-                flushPendingResponseData(nwd);
+        ResourceRequest* request = nwd->request;
+        bool hadPendingProgress;
+        {
+            Locker<Mutex> locker(*request->m_mutex);
+            hadPendingProgress = request->m_pendingOnProgressEventIdlerHandle !=
+                                 MessageLoopInvalidID;
+            if (hadPendingProgress) {
+                if (!request->isSync()) {
+                    flushPendingResponseData(nwd);
+                }
+                request->webBase()->messageLoop()->removeIdlerWithNoGCRooting(
+                    request->m_pendingOnProgressEventIdlerHandle);
+                request->m_pendingOnProgressEventIdlerHandle =
+                    MessageLoopInvalidID;
             }
+        }
+        // Event handlers may open() and send() the request again, which takes
+        // the lock, so they run without it.
+        if (hadPendingProgress) {
             request->changeReadyState(ReadyState::Loading, true);
             request->changeProgress(ProgressState::Progress, true);
-
-            request->webBase()->messageLoop()->removeIdlerWithNoGCRooting(
-                request->m_pendingOnProgressEventIdlerHandle);
-            request->m_pendingOnProgressEventIdlerHandle = MessageLoopInvalidID;
+            // A handler aborted or re-opened the request; what is left here
+            // belongs to the old fetch.
+            if (nwd != request->m_activeNetworkURLWorkerData) {
+                return;
+            }
         }
 #ifdef STARFISH_ENABLE_HTTPCACHE
         Optional<HTTPCache*> cache = nwd->request->starfish()->httpCache();
@@ -420,10 +493,6 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
                 timerID);
         }
     }
-
-    nwd->request->m_activeNetworkURLWorkerData = nullptr;
-    nwd->~NetworkURLWorkerData();
-    GC_FREE(nwd);
 }
 
 void SyncNetworkWorkHelper::responseHandlerWrapper(NetworkURLWorkerData* nwd)
@@ -604,6 +673,10 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     // shortcut: this also refuses a redirect to http://localhost; check each
     // hop's URL once the engine follows redirects.
     nwd->httpTransaction->setHTTPSRedirectsOnly(blockMixedContent);
+    ResourceURL* referrer = m_orgProxy->referrer();
+    nwd->httpTransaction->setSameOriginReferrerPolicy(
+        referrer && referrer->isReferrerURL() &&
+        referrer->asReferrerURL()->policy() == ReferrerPolicy::SameOrigin);
     {
         std::string entityBody;
         if (m_orgProxy->hasBinaryRequestBody()) {
@@ -611,8 +684,21 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
         } else {
             entityBody = body->toUTF8NonGCString();
         }
+        // Fetch sends a URL's username and password only for a request that
+        // includes credentials, and curl would send them up front whatever
+        // the mode, so they are left out of the URL curl gets otherwise.
+        // https://fetch.spec.whatwg.org/#http-network-or-cache-fetch
+        // shortcut: an included URL credential still goes out before any 401
+        // rather than in answer to one; move it to the 401 retry once the
+        // engine handles authentication challenges itself.
+        ResourceURL* url = m_orgProxy->url();
+        if (!includeCredentials &&
+            (!url->username()->isEmpty() || !url->password()->isEmpty())) {
+            url = url->setUsername(String::emptyString)
+                      ->setPassword(String::emptyString);
+        }
         nwd->httpTransaction->setHTTPRequest(HTTPRequest::create(
-            m_orgProxy->url()->urlString()->toUTF8NonGCString(),
+            url->urlString()->toUTF8NonGCString(),
             m_orgProxy->url()->host()->toUTF8NonGCString(),
             m_orgProxy->method()->toUTF8NonGCString(), headers,
             std::move(entityBody), includeCredentials));
@@ -908,48 +994,32 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteCallback(void* ptr,
         return 0;
     }
 
-    Locker<Mutex> locker(*request->m_mutex);
-
     size_t realSize = size * nmemb;
-    if (nwd->httpTransaction->inPreflightRequest()) {
-        return realSize;
-    }
+    {
+        Locker<Mutex> locker(*request->m_mutex);
 
-    // curl never hands over the body of a redirect it follows.
-    if (!curlFollowedLastHop(nwd)) {
-        nwd->isAborted = true;
-        return 0;
-    }
+        if (nwd->httpTransaction->inPreflightRequest()) {
+            return realSize;
+        }
 
-    const char* memPtr = (const char*)ptr;
-    if (request->isSync()) {
-        auto& entityBody = request->response();
-        reserveResponseSpaceOnce(nwd, entityBody);
-        entityBody.insert(entityBody.end(), memPtr, memPtr + realSize);
-    } else {
-        reserveResponseSpaceOnce(nwd, nwd->pendingResponseData);
-        nwd->pendingResponseData.insert(nwd->pendingResponseData.end(), memPtr,
-                                        memPtr + realSize);
-    }
+        // curl never hands over the body of a redirect it follows.
+        if (!curlFollowedLastHop(nwd)) {
+            nwd->isAborted = true;
+            return 0;
+        }
 
-    if (request->m_pendingOnProgressEventIdlerHandle == MessageLoopInvalidID) {
-        if (request->isSync()) {
-            request->changeReadyState(ReadyState::Loading, true);
-            request->changeProgress(ProgressState::Progress, true);
+        auto& target =
+            request->isSync() ? request->response() : nwd->pendingResponseData;
+        prepareResponseBodyOnce(nwd, target);
+        if (exceedsDecodedResponseLimit(nwd, realSize)) {
+            nwd->isAborted = true;
+            return 0;
+        }
+        appendResponseData(nwd, target, (const char*)ptr, realSize);
 
-            if (request->m_abortRequestState !=
-                AbortRequestType::NoPendingRequest) {
-                nwd->isAborted = true;
-                nwd->needsToHandleError = (request->m_abortRequestState ==
-                                           AbortRequestType::AbortWithError)
-                                              ? true
-                                              : false;
-                request->m_responseData->m_status = 0;
-                request->m_abortRequestState =
-                    AbortRequestType::NoPendingRequest;
-                return 0;
-            }
-        } else {
+        if (!request->isSync() &&
+            request->m_pendingOnProgressEventIdlerHandle ==
+                MessageLoopInvalidID) {
             request->m_pendingOnProgressEventIdlerHandle =
                 request->webBase()
                     ->messageLoop()
@@ -1000,7 +1070,26 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteCallback(void* ptr,
                         nwd);
         }
     }
+    if (!request->isSync()) {
+        return realSize;
+    }
 
+    // A synchronous request runs on the context thread, and event handlers
+    // may open() and send() it again, which takes the lock, so they run
+    // without it.
+    request->changeReadyState(ReadyState::Loading, true);
+    request->changeProgress(ProgressState::Progress, true);
+
+    if (request->m_abortRequestState != AbortRequestType::NoPendingRequest) {
+        nwd->isAborted = true;
+        nwd->needsToHandleError =
+            (request->m_abortRequestState == AbortRequestType::AbortWithError)
+                ? true
+                : false;
+        request->m_responseData->m_status = 0;
+        request->m_abortRequestState = AbortRequestType::NoPendingRequest;
+        return 0;
+    }
     return realSize;
 }
 

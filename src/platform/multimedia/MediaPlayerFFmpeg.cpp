@@ -187,9 +187,23 @@ static int openWithEnginePolicy(AVFormatContext* ctx, AVIOContext** pb,
         options = &own;
     }
     bool verify = !shouldIgnoreSSLVerify();
+#if defined(STARFISH_ENABLE_TEST) || defined(STARFISH_MEDIA_PLAYBACK_TEST)
+    const char* proxy = nullptr;
+#else
+    // As for HTTPTransaction: a shipped build ignores http_proxy/no_proxy in
+    // the environment, which libavformat reads when this option is unset; an
+    // empty one connects directly. The input is opened with the embedder's
+    // proxy URL, which HLS hands on to what its playlists name.
+    // shortcut: libavformat still reads no_proxy from the environment and
+    // takes only an http:// proxy URL; give it its own proxy settings if an
+    // embedder needs either to differ.
+    const char* proxy = "";
+#endif
     int result;
     // Fails closed: unset, tls_verify defaults to 0 in libavformat < 63.
     if (av_dict_set(options, "tls_verify", verify ? "1" : "0", 0) < 0 ||
+        (proxy && av_dict_set(options, "http_proxy", proxy,
+                              AV_DICT_DONT_OVERWRITE) < 0) ||
         av_dict_set_int(options, "rw_timeout", kReadTimeoutUs, 0) < 0 ||
         (verify && curlCABundle() &&
          av_dict_set(options, "ca_file", curlCABundle(), 0) < 0)) {
@@ -488,6 +502,7 @@ void FfmpegWrapperPlayer::destroy()
         avio_context_free(&m_memoryIO);
     }
     std::string().swap(m_requestedLocation);
+    std::string().swap(m_proxyURL);
 }
 
 bool FfmpegWrapperPlayer::prepare(
@@ -553,6 +568,11 @@ bool FfmpegWrapperPlayer::prepare(
             // (tls_verify for http:); avformat_open_input() only hands those
             // back, to be freed, through a dictionary of the caller's.
             AVDictionary* unused = nullptr;
+#if !defined(STARFISH_ENABLE_TEST) && !defined(STARFISH_MEDIA_PLAYBACK_TEST)
+            if (av_dict_set(&unused, "http_proxy", m_proxyURL.c_str(), 0) < 0) {
+                return false;
+            }
+#endif
             int opened = avformat_open_input(
                 &m_fmtCtx, m_url->urlString()->toUTF8NonGCString().c_str(),
                 nullptr, &unused);
@@ -1988,6 +2008,7 @@ void MediaPlayerFFmpeg::prepare(ResourceURL* url)
         (int)m_container->webView()->maxVideoDecodeWidth();
     m_nativePlayer->m_maxFrameHeight =
         (int)m_container->webView()->maxVideoDecodeHeight();
+    m_nativePlayer->m_proxyURL = m_container->webView()->proxyURL();
     m_nativePlayer->m_audioDecodedCallback = [this](AVFrame* frame,
                                                     double position) {
         publishDecodedAudioFrame(frame, position,

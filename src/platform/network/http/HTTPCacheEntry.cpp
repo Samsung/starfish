@@ -178,6 +178,10 @@ void HTTPCacheEntry::readEntryHeaders(HeaderMap& out)
         out.insert(std::make_pair(HTTPHeaderMap::kContentTransferEncoding,
                                   m_httpContentInfo.contentTransferEncoding));
     }
+    if (m_httpContentInfo.nosniff) {
+        out.insert(
+            std::make_pair(HTTPHeaderMap::kXContentTypeOptions, "nosniff"));
+    }
 }
 
 bool HTTPCacheEntry::isFresh() const
@@ -218,6 +222,7 @@ String* HTTPCacheEntry::toString() const
     //  contentType(STRING) contentTransferEncoding(STRING) date(UINT) age(UINT)
     //  rquestTime(UINT) responeTime(UINT) lastModified(UINT) Etag(STRING)
     //  entryFilePath(STRING) lastModificationTime(UINT) byteLength(UINT)
+    //  nosniff(0|1)
 
     STARFISH_ASSERT(isMainThread() == true);
 
@@ -309,6 +314,9 @@ String* HTTPCacheEntry::toString() const
     snprintf(buf, sizeof(buf), "%zu", copied->m_entryFileInfo.byteLength);
     std::string byteLength(buf);
     builder.appendString(byteLength.data(), byteLength.size());
+    appendStringHelper(builder, kSeparator);
+
+    appendStringHelper(builder, copied->m_httpContentInfo.nosniff ? "1" : "0");
 
     return builder.finalize();
 }

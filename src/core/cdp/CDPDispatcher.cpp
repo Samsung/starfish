@@ -1166,10 +1166,7 @@ void CDPDispatcher::routeCast(CDPCommand& cmd, const std::string& method)
     // (mDNS/DIAL), no navigator.presentation, no tab/desktop mirroring
     // pipeline, and no sink registry reachable from the CDP main-frame
     // dispatcher, so no sink can ever exist and no cast session can ever
-    // start. (There is a DIAL/SSDP CastServer under src/core/modules/cast/
-    // gated by STARFISH_ENABLE_CAST_SERVICE, but it is a network-side
-    // receiver wired only into the ServiceWorker agent, not a CDP sink
-    // registry.) enable/ disable ack (presentationUrl not stored: with no
+    // start. enable/ disable ack (presentationUrl not stored: with no
     // discovery engine it would be dead state, not fidelity). setSinkToUse,
     // startDesktopMirroring, startTabMirroring and stopCasting -> -32000
     // "Sink not found": there is no sink registry, so every sinkName is

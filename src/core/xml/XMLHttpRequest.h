@@ -105,9 +105,6 @@ public:
     void open(String* method, String* url);
     void open(String* method, String* url, bool async,
               Optional<String*> userName, Optional<String*> password);
-    void open(String* method, String* url, bool async,
-              String* userName = String::emptyString,
-              String* password = String::emptyString);
     void send(Optional<String*> body);
     void send(String* body);
     void abort();
@@ -134,16 +131,20 @@ public:
 
 protected:
     void initResponseData();
+    String* decodeResponseText() const;
+    void updateResponseText(bool isDone);
     ResourceRequest* m_resourceRequest;
     XMLHttpRequestResponseType m_responseType;
     bool m_withCredentials;
+    // m_responseText lags behind the body received so far.
+    mutable bool m_responseTextStale;
     XMLHttpRequestUpload* m_upload;
 
     // overrideMimeType
     String* m_overrideMimeType;
 
     // for responseType = "text"
-    String* m_responseText;
+    mutable String* m_responseText;
 
     // for responseType = "json"
     ScriptValue m_responseJsonObject;

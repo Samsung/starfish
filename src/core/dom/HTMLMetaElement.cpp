@@ -29,6 +29,22 @@
 
 namespace Starfish {
 
+// The legacy keywords map to policies first.
+// https://html.spec.whatwg.org/multipage/semantics.html#meta-referrer
+static ReferrerPolicy metaReferrerPolicy(String* content)
+{
+    if (content->equalsIgnoreCase("never")) {
+        return ReferrerPolicy::NoReferrer;
+    } else if (content->equalsIgnoreCase("default")) {
+        return ReferrerPolicy::StrictOriginWhenCrossOrigin;
+    } else if (content->equalsIgnoreCase("always")) {
+        return ReferrerPolicy::UnsafeUrl;
+    } else if (content->equalsIgnoreCase("origin-when-crossorigin")) {
+        return ReferrerPolicy::OriginWhenCrossOrigin;
+    }
+    return ReferrerURL::policyFromString(content);
+}
+
 void* HTMLMetaElement::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(HTMLMetaElement));
@@ -69,14 +85,32 @@ void HTMLMetaElement::didAttributeChanged(QualifiedName name,
         }
     }
 
-    if (m_name->equalsIgnoreCase("referrer")) {
-        m_document->setReferrerPolicy(ReferrerURL::policyFromString(m_content));
+    if (name == starfish()->staticStrings()->m_name ||
+        name == starfish()->staticStrings()->m_content) {
+        updateReferrerPolicy();
+    }
+}
+
+// https://html.spec.whatwg.org/multipage/semantics.html#meta-referrer
+void HTMLMetaElement::updateReferrerPolicy()
+{
+    // Steps 1-3: only a meta in the document tree named "referrer" with a
+    // non-empty content counts.
+    if (!m_name->equalsIgnoreCase("referrer") || m_content->isEmpty() ||
+        !getRootNode()->isDocument()) {
+        return;
+    }
+    // Step 6: a value that is not a referrer policy leaves the policy as is.
+    ReferrerPolicy policy = metaReferrerPolicy(m_content);
+    if (policy != ReferrerPolicy::Empty) {
+        document()->setReferrerPolicy(policy);
     }
 }
 
 void HTMLMetaElement::didNodeInsertedToDocumentTree()
 {
     checkPlatformFlags();
+    updateReferrerPolicy();
 
     if (m_httpEquiv->equalsIgnoreCase("Content-Security-Policy") &&
         !m_content->isEmpty()) {
@@ -131,9 +165,7 @@ void HTMLMetaElement::setDomName(String* name)
 {
     m_name = name;
     checkPlatformFlags();
-    if (m_name->equalsIgnoreCase("referrer")) {
-        m_document->setReferrerPolicy(ReferrerURL::policyFromString(m_content));
-    }
+    updateReferrerPolicy();
 }
 
 String* HTMLMetaElement::domName()
@@ -165,6 +197,7 @@ void HTMLMetaElement::setContent(String* content)
             document()->setContentLanguage(m_content);
         }
     }
+    updateReferrerPolicy();
 }
 
 String* HTMLMetaElement::content()

@@ -55,6 +55,23 @@ bool shouldIgnoreSSLVerify()
 #endif
 }
 
+// A shipped build connects only through the proxy its embedder configures;
+// curl would otherwise also follow http_proxy/https_proxy/no_proxy from the
+// process environment. Test builds keep curl's environment handling.
+static void applyProxy(CURL* curl, const std::string& proxyURL)
+{
+#if defined(STARFISH_ENABLE_TEST) || defined(STARFISH_MEDIA_PLAYBACK_TEST)
+    if (proxyURL.size()) {
+        curl_easy_setopt(curl, CURLOPT_PROXY, proxyURL.data());
+    }
+#else
+    // An empty proxy string turns proxies off, and an explicit (empty)
+    // no-proxy list keeps the environment's from applying.
+    curl_easy_setopt(curl, CURLOPT_PROXY, proxyURL.data());
+    curl_easy_setopt(curl, CURLOPT_NOPROXY, "");
+#endif
+}
+
 HTTPTransaction::HTTPTransaction(CurlMultiRequestData* curlMultiRequestData)
     : m_httpRequest()
     , m_timeout(0)
@@ -162,9 +179,7 @@ void HTTPTransaction::preprocess()
     curl_easy_setopt(m_curl, CURLOPT_UPLOAD_BUFFERSIZE, 1024 * 64);
 #endif
 
-    if (m_proxyURL.size()) {
-        curl_easy_setopt(m_curl, CURLOPT_PROXY, m_proxyURL.data());
-    }
+    applyProxy(m_curl, m_proxyURL);
 
     // Enable all encoding (zlib, gzip)
     curl_easy_setopt(m_curl, CURLOPT_ACCEPT_ENCODING, "");
@@ -311,6 +326,31 @@ void HTTPTransaction::start()
     postprocess();
 }
 
+// A CORS-preflight request carries no credentials, so curl must not send
+// the URL's username and password either.
+// https://fetch.spec.whatwg.org/#cors-preflight-fetch
+static void setURLWithoutCredentials(CURL* curl, const std::string& url)
+{
+#if LIBCURL_VERSION_NUM >= 0x073E00
+    if (url.find('@') != std::string::npos) {
+        CURLU* parsed = curl_url();
+        char* stripped = nullptr;
+        bool ok =
+            parsed &&
+            curl_url_set(parsed, CURLUPART_URL, url.c_str(), 0) == CURLUE_OK &&
+            curl_url_set(parsed, CURLUPART_USER, nullptr, 0) == CURLUE_OK &&
+            curl_url_set(parsed, CURLUPART_PASSWORD, nullptr, 0) == CURLUE_OK &&
+            curl_url_get(parsed, CURLUPART_URL, &stripped, 0) == CURLUE_OK;
+        // An unparsable URL fails the request; curl copies the string.
+        curl_easy_setopt(curl, CURLOPT_URL, ok ? stripped : "");
+        curl_free(stripped);
+        curl_url_cleanup(parsed);
+        return;
+    }
+#endif
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+}
+
 void HTTPTransaction::startPreFlightRequest()
 {
     preprocess();
@@ -318,7 +358,7 @@ void HTTPTransaction::startPreFlightRequest()
     curl_easy_setopt(m_curl, CURLOPT_FOLLOWLOCATION, 0L);
     curl_easy_setopt(m_curl, CURLOPT_MAXREDIRS, 0);
     curl_easy_setopt(m_curl, CURLOPT_CUSTOMREQUEST, "OPTIONS");
-    curl_easy_setopt(m_curl, CURLOPT_URL, m_httpRequest->url().data());
+    setURLWithoutCredentials(m_curl, m_httpRequest->url());
     curl_easy_setopt(m_curl, CURLOPT_SHARE,
                      NetworkSharedResourceManager::getInstance()
                          ->curlNonCookieShareHandle());
@@ -415,10 +455,13 @@ static std::string curlURLPart(CURLU* url, CURLUPart part)
 
 // curl re-sends our Referer on every redirect hop. Reduce it as the default
 // strict-origin-when-cross-origin policy does for the new URL: the origin
-// only when cross-origin, nothing on an https -> http downgrade.
+// only when cross-origin, nothing on an https -> http downgrade. A
+// "same-origin" policy sends nothing cross-origin.
 // https://w3c.github.io/webappsec-referrer-policy/#set-requests-referrer-policy-on-redirect
-// shortcut: stricter than unsafe-url and no-referrer-when-downgrade ask for;
-// apply the request's own policy once the engine follows redirects.
+// shortcut: stricter than unsafe-url, no-referrer-when-downgrade and
+// origin-when-cross-origin ask for, and a Referer once dropped stays dropped
+// when the chain returns to the origin; apply the request's own policy to
+// each hop once the engine follows redirects.
 void HTTPTransaction::reduceRefererForRedirect(const std::string& location)
 {
     static const char kPrefix[] = "Referer:";
@@ -454,7 +497,8 @@ void HTTPTransaction::reduceRefererForRedirect(const std::string& location)
                                   curlURLPart(to, CURLUPART_PORT);
             if (sameOrigin) {
                 reduced.clear();
-            } else if (!(fromScheme == "https" && toScheme == "http")) {
+            } else if (!m_sameOriginReferrerPolicy &&
+                       !(fromScheme == "https" && toScheme == "http")) {
                 curl_url_set(from, CURLUPART_PATH, "/", 0);
                 curl_url_set(from, CURLUPART_QUERY, nullptr, 0);
                 curl_url_set(from, CURLUPART_FRAGMENT, nullptr, 0);
@@ -529,9 +573,7 @@ char* HTTPTransaction::effectiveURL()
 
 void HTTPTransaction::registerCurlHandlers()
 {
-    if (m_proxyURL.size()) {
-        curl_easy_setopt(m_curl, CURLOPT_PROXY, m_proxyURL.data());
-    }
+    applyProxy(m_curl, m_proxyURL);
 
     if (m_procCB) {
         curl_easy_setopt(m_curl, CURLOPT_XFERINFOFUNCTION, m_procCB);
