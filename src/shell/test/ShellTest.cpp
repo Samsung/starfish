@@ -65,6 +65,9 @@ TEST(ShellTest, CreateDestroyTest)
                             "about:blank" }));
 }
 
+#if defined(STARFISH_ENABLE_TEST)
+// Without the replay command its name is taken for a URL, and that run
+// never ends.
 TEST(ShellTest, ReplayRecording)
 {
     EXPECT_EQ(1, runShell({ "Starfish", "replay" }));
@@ -93,6 +96,7 @@ TEST(ShellTest, ReplayRecording)
                             "--timeout=2" }));
     unlink(path);
 }
+#endif
 
 TEST(ShellTest, MiniBrowserControls)
 {
