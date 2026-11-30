@@ -65,6 +65,71 @@ TEST(ShellTest, CreateDestroyTest)
                             "about:blank" }));
 }
 
+#if defined(SHELL_ENABLE_BROWSER)
+#if defined(STARFISH_ENABLE_TEST)
+// --screen-shot makes the engine exit the process and leaves its settings
+// in the environment, hence the fresh process. The engine takes
+// screenshots in test builds only.
+TEST(ShellBrowserDeathTest, ScreenShot)
+{
+    const char* path = "/tmp/starfish_shell_browser_test.png";
+    unlink(path);
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    EXPECT_EXIT(
+        {
+            runShell({ "Starfish", "browser",
+                       "data:text/html,<body>screenshot</body>",
+                       "--screen-shot=/tmp/starfish_shell_browser_test.png",
+                       "--width=320", "--height=240", "--timeout=20" });
+            exit(1);
+        },
+        ::testing::ExitedWithCode(0), "");
+    // The page fills the window: a screenshot run has no tab strip, which
+    // could be the view that gets captured otherwise.
+    unsigned char header[24] = {};
+    FILE* png = fopen(path, "rb");
+    ASSERT_NE(png, nullptr);
+    EXPECT_EQ(sizeof(header), fread(header, 1, sizeof(header), png));
+    fclose(png);
+    // Width and height, big-endian, at the start of the IHDR chunk.
+    EXPECT_EQ(320u, static_cast<unsigned>(header[18] << 8 | header[19]));
+    EXPECT_EQ(240u, static_cast<unsigned>(header[22] << 8 | header[23]));
+    unlink(path);
+}
+#endif
+
+TEST(ShellTest, BrowserMode)
+{
+    EXPECT_EQ(
+        0, runShell({ "Starfish", "browser", "about:blank", "--timeout=0.5" }));
+    // The URL is optional.
+    EXPECT_EQ(0, runShell({ "Starfish", "browser", "--timeout=0.5" }));
+    // Without the tab strip.
+    EXPECT_EQ(0, runShell({ "Starfish", "browser", "about:blank", "--no-ui",
+                            "--timeout=0.5" }));
+    // A UI directory without the UI page is an error.
+    EXPECT_EQ(1, runShell({ "Starfish", "browser", "about:blank",
+                            "--ui-dir=/nonexistent", "--timeout=0.5" }));
+    // Options the mode cannot honor are errors, not silently dropped.
+    EXPECT_EQ(1, runShell({ "Starfish", "browser", "about:blank",
+                            "--prefer-isolated-thread", "--timeout=0.5" }));
+    EXPECT_EQ(1, runShell({ "Starfish", "browser", "about:blank", "--headless",
+                            "--timeout=0.5" }));
+    // A screenshot is taken of one view, so of one tab.
+    EXPECT_EQ(1, runShell({ "Starfish", "browser", "about:blank", "about:blank",
+                            "--screen-shot=/tmp/starfish_shell_browser.png",
+                            "--timeout=0.5" }));
+#if defined(STARFISH_ENABLE_TEST)
+    // Other builds do not know the option.
+    EXPECT_EQ(1, runShell({ "Starfish", "browser", "about:blank", "about:blank",
+                            "--ref-test", "--timeout=0.5" }));
+#endif
+    // One tab per URL.
+    EXPECT_EQ(0, runShell({ "Starfish", "browser", "about:blank", "about:blank",
+                            "--timeout=0.5" }));
+}
+#endif
+
 #if defined(STARFISH_ENABLE_TEST)
 // Without the replay command its name is taken for a URL, and that run
 // never ends.
