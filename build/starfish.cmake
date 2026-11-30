@@ -234,6 +234,15 @@ TARGET_COMPILE_OPTIONS (${STARFISH_OBJECT_LIBRARY} PUBLIC ${LWE_CXXFLAGS})
 TARGET_LINK_LIBRARIES (starfish.shared_library ${STARFISH_LINK_LIBRARIES} ${LWE_LDFLAGS})
 TARGET_LINK_LIBRARIES (starfish.static_library ${STARFISH_LINK_LIBRARIES} ${LWE_LDFLAGS})
 
+IF (CMAKE_SYSTEM_NAME STREQUAL "Tizen" AND ENABLE_DYNAMIC_LOADER STREQUAL "1")
+    # Tizen's NODELETE libesplusplayer can resolve weak std::future
+    # definitions against this DSO and keep it mapped after dlclose.
+    SET (STARFISH_IMPL_SYMBOL_MAP "${CMAKE_CURRENT_LIST_DIR}/starfish_impl_tizen.map")
+    TARGET_LINK_LIBRARIES (starfish.shared_library
+        "-Wl,--version-script,${STARFISH_IMPL_SYMBOL_MAP}")
+    SET_PROPERTY (TARGET starfish.shared_library APPEND PROPERTY LINK_DEPENDS "${STARFISH_IMPL_SYMBOL_MAP}")
+ENDIF ()
+
 # Set output name
 SET_TARGET_PROPERTIES (starfish.shared_library PROPERTIES
         OUTPUT_NAME ${TARGETNAME}-impl
