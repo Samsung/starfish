@@ -28,6 +28,7 @@
 #include "core/dom/Traverse.h"
 #include "core/dom/parser/HTMLParser.h"
 #include "core/dom/xml/XMLSerializer.h"
+#include "core/layout/FrameTreeBuilder.h"
 #include "core/style/AdoptedStyleSheets.h"
 
 namespace Starfish {
@@ -272,11 +273,11 @@ void ShadowRoot::connectSlotWithSlottables()
                 }
             } else if (oldNodes.empty()) {
                 // The fallback content just left the flat tree; nothing will
-                // visit it again, so drop its now-stale style rather than
-                // keep serving it (and keep the pool entries) until the slot
-                // empties again.
+                // visit it again, so drop its now-stale frame and style rather
+                // than keep serving them until the slot empties again.
                 for (Node* child = slots[i]->firstChild(); child;
                      child = child->nextSibling()) {
+                    FrameTreeBuilder::clearTree(child);
                     child->clearCachedStyleRecursively();
                 }
             }
@@ -317,6 +318,10 @@ void ShadowRoot::connectSlotWithSlottables()
                 // will never visit an unassigned light-DOM child again to
                 // refresh (or clear) it. Clear its stale style now instead.
                 if (!oldNodes[j]->isSlotted()) {
+                    // Clear the detached frame subtree before wiping style so
+                    // FrameTreeBuilder::clearTree() can still descend through
+                    // frameless display:contents nodes.
+                    FrameTreeBuilder::clearTree(oldNodes[j]);
                     oldNodes[j]->clearCachedStyleRecursively();
                 }
             }
@@ -386,6 +391,7 @@ void ShadowRoot::didNodeRemoved(Node* parent, Node* oldChild)
     // connectSlotWithSlottables().
     for (auto* nd : formerAssignees) {
         if (!nd->isSlotted()) {
+            FrameTreeBuilder::clearTree(nd);
             nd->clearCachedStyleRecursively();
         }
     }

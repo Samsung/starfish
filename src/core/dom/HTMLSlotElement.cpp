@@ -25,6 +25,7 @@
 #include "core/dom/HTMLSlotElement.h"
 #include "core/dom/ShadowRoot.h"
 #include "core/dom/Text.h"
+#include "core/layout/FrameTreeBuilder.h"
 
 namespace Starfish {
 
@@ -99,8 +100,15 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
         }
     }
 
+    Optional<ShadowRoot*> thisRoot =
+        isInShadowRoot() ? Optional<ShadowRoot*>(parentShadowRoot())
+                         : NullOption;
+
     // Step 3: remove each node from any previous manual slot and update its
-    // back reference to this slot.
+    // back reference to this slot. Record any distinct manual shadow root that
+    // loses a node so its cached assignments and slottable flags are refreshed
+    // alongside this slot's root.
+    GCVector<ShadowRoot*> prevRoots;
     for (auto* nd : deduped) {
         if (Optional<HTMLSlotElement*> prevSlot = nd->manualSlotAssignment()) {
             if (prevSlot.value() != this) {
@@ -111,6 +119,23 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
                         break;
                     }
                 }
+                if (prevSlot->isInShadowRoot()) {
+                    ShadowRoot* prevRoot = prevSlot->parentShadowRoot();
+                    if (prevRoot->slotAssignmentEnum() ==
+                            SlotAssignmentMode::Manual &&
+                        (!thisRoot || prevRoot != thisRoot.value())) {
+                        bool seen = false;
+                        for (auto* r : prevRoots) {
+                            if (r == prevRoot) {
+                                seen = true;
+                                break;
+                            }
+                        }
+                        if (!seen) {
+                            prevRoots.push_back(prevRoot);
+                        }
+                    }
+                }
             }
         }
         nd->setManualSlotAssignment(this);
@@ -119,15 +144,15 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
     // Step 4: replace this slot's manual assignment list.
     m_manuallyAssignedNodes = deduped;
 
-    // Step 5: if this slot's root is a shadow root, run "assign slottables for
-    // a tree".
-    Node* nd = parentNode();
-    while (nd) {
-        if (nd->isShadowRoot()) {
-            nd->asShadowRoot()->connectSlotWithSlottables();
-            break;
-        }
-        nd = nd->parentNode();
+    // Step 5: run "assign slottables for a tree" for any previous manual
+    // shadow root that lost a node, and for this slot's root if it is a
+    // manual shadow root.
+    for (auto* prevRoot : prevRoots) {
+        prevRoot->connectSlotWithSlottables();
+    }
+    if (thisRoot &&
+        thisRoot.value()->slotAssignmentEnum() == SlotAssignmentMode::Manual) {
+        thisRoot.value()->connectSlotWithSlottables();
     }
 }
 
@@ -179,6 +204,23 @@ void HTMLSlotElement::didNodeRemoved(Node* parent, Node* oldChild)
     if (parent == this) {
         signalSlotChangeForFallbackMutation();
     }
+}
+
+void HTMLSlotElement::didNodeRemovedFromDocumentTree()
+{
+    // A formerly-assigned node that is not itself being removed from the
+    // document (e.g. only this <slot> left the shadow tree, not its host) gets
+    // no didNodeRemovedFromDocumentTree() call of its own, and nothing else
+    // will ever revisit it: Element::firstRenderingChild() only descends into
+    // a shadow-root host's shadow tree, so the top-down style-recalc and frame
+    // clear walks skip an unassigned light-DOM child for good. Clear its
+    // now-stale frame and style here instead of leaving them behind.
+    for (auto* assignee : m_assignedNodes) {
+        assignee->setIsSlotted(false);
+        FrameTreeBuilder::clearTree(assignee);
+        assignee->clearCachedStyleRecursively();
+    }
+    m_assignedNodes.clear();
 }
 
 void HTMLSlotElement::findFlattenedSlottables(GCVector<Node*>& result)

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>HTMLSlotElement.assign() updates previous shadow root when stealing a node</title>
+  <link rel="help" href="https://html.spec.whatwg.org/multipage/scripting.html#dom-slot-assign">
+</head>
+<body>
+  <div id="host1"><div id="n1" style="height: 20px;">slotted</div></div>
+  <div id="host2"></div>
+  <div id="host3"></div>
+  <div id="hostA"><div id="nA" style="height: 20px;">A</div></div>
+  <div id="hostB"><div id="nB" style="height: 20px;">B</div></div>
+  <script>
+    function makeManualHost(hostId) {
+      const host = document.getElementById(hostId);
+      const root = host.attachShadow({ mode: 'open', slotAssignment: 'manual' });
+      const slot = document.createElement('slot');
+      const fb = document.createElement('div');
+      fb.style.height = '15px';
+      fb.textContent = 'fallback';
+      slot.appendChild(fb);
+      root.appendChild(slot);
+      return { host, root, slot, fb };
+    }
+
+    const { host: host1, slot: s1, fb: fb1 } = makeManualHost('host1');
+    const { slot: s2 } = makeManualHost('host2');
+    const n1 = document.getElementById('n1');
+
+    const host3 = document.getElementById('host3');
+    const namedRoot = host3.attachShadow({ mode: 'open', slotAssignment: 'named' });
+    const namedSlot = document.createElement('slot');
+    namedRoot.appendChild(namedSlot);
+
+    let s1SlotChanges = 0;
+    let s2SlotChanges = 0;
+    s1.addEventListener('slotchange', () => { s1SlotChanges++; });
+    s2.addEventListener('slotchange', () => { s2SlotChanges++; });
+
+    // Case 1: another manual shadow tree's slot takes n1 from s1.
+    s1.assign(n1);
+    console.assert(s1.assignedNodes().length === 1 && s1.assignedNodes()[0] === n1,
+      's1 should initially contain n1');
+    console.assert(n1.assignedSlot === s1, 'n1.assignedSlot should be s1');
+    console.assert(n1.getBoundingClientRect().height === 20, 'n1 should be rendered in s1');
+    console.assert(fb1.getBoundingClientRect().height === 0, 's1 fallback should be hidden');
+
+    // Flush the initial slotchange microtask before testing cross-shadow steal.
+    Promise.resolve().then(() => {
+      console.assert(s1SlotChanges === 1, 'initial assign should fire slotchange on s1');
+
+      s2.assign(n1);
+      console.assert(s1.assignedNodes().length === 0,
+        's1.assignedNodes() must not contain n1 after s2.assign(n1)');
+      console.assert(s2.assignedNodes().length === 0,
+        's2.assignedNodes() must be empty when n1 is not host2 child');
+      console.assert(n1.assignedSlot === null,
+        'n1.assignedSlot must be null after s2.assign(n1)');
+      console.assert(n1.getBoundingClientRect().height === 0,
+        'n1 must no longer be rendered in s1 after s2.assign(n1)');
+      console.assert(fb1.getBoundingClientRect().height === 15,
+        's1 fallback must render again after s2.assign(n1)');
+
+      return Promise.resolve();
+    }).then(() => {
+      console.assert(s1SlotChanges === 2,
+        'cross-shadow steal should fire slotchange on s1, got: ' + s1SlotChanges);
+      console.assert(s2SlotChanges === 0,
+        's2 should not fire slotchange when its assignedNodes stayed empty');
+
+      // Case 2: a detached slot takes n1 from s1.
+      s1.assign(n1);
+      console.assert(s1.assignedNodes().length === 1 && s1.assignedNodes()[0] === n1,
+        's1 should re-assign n1');
+      console.assert(n1.getBoundingClientRect().height === 20,
+        'n1 should render in s1 again');
+      return Promise.resolve();
+    }).then(() => {
+      console.assert(s1SlotChanges === 3, 're-assign should fire slotchange on s1');
+
+      const detachedSlot = document.createElement('slot');
+      detachedSlot.assign(n1);
+      console.assert(s1.assignedNodes().length === 0,
+        's1.assignedNodes() must be empty after detachedSlot.assign(n1)');
+      console.assert(detachedSlot.assignedNodes().length === 0,
+        'detachedSlot.assignedNodes() must be empty');
+      console.assert(n1.assignedSlot === null,
+        'n1.assignedSlot must be null after detachedSlot.assign(n1)');
+      console.assert(n1.getBoundingClientRect().height === 0,
+        'n1 must no longer be rendered after detachedSlot.assign(n1)');
+      console.assert(fb1.getBoundingClientRect().height === 15,
+        's1 fallback must render again after detachedSlot.assign(n1)');
+
+      return Promise.resolve();
+    }).then(() => {
+      console.assert(s1SlotChanges === 4,
+        'detached slot steal should fire slotchange on s1, got: ' + s1SlotChanges);
+
+      // Case 3: a slot in a named shadow tree takes n1 from s1.
+      s1.assign(n1);
+      console.assert(s1.assignedNodes().length === 1, 's1 should assign n1 before named steal');
+      namedSlot.assign(n1);
+      console.assert(s1.assignedNodes().length === 0,
+        's1.assignedNodes() must be empty after namedSlot.assign(n1)');
+      console.assert(n1.assignedSlot === null,
+        'n1.assignedSlot must be null after namedSlot.assign(n1)');
+      console.assert(n1.getBoundingClientRect().height === 0,
+        'n1 must no longer be rendered after namedSlot.assign(n1)');
+
+      // Case 4: a single assign() steals nodes from two different manual shadow trees.
+      const { slot: sA } = makeManualHost('hostA');
+      const { slot: sB } = makeManualHost('hostB');
+      const nA = document.getElementById('nA');
+      const nB = document.getElementById('nB');
+      sA.assign(nA);
+      sB.assign(nB);
+      console.assert(sA.assignedNodes().length === 1 && sB.assignedNodes().length === 1,
+        'sA and sB should hold their respective nodes');
+
+      document.createElement('slot').assign(nA, nB);
+      console.assert(sA.assignedNodes().length === 0, 'sA must lose nA');
+      console.assert(sB.assignedNodes().length === 0, 'sB must lose nB');
+      console.assert(nA.assignedSlot === null && nB.assignedSlot === null,
+        'both nA and nB must have null assignedSlot');
+      console.assert(nA.getBoundingClientRect().height === 0 &&
+        nB.getBoundingClientRect().height === 0,
+        'neither nA nor nB should remain rendered');
+
+      if (typeof testEnd === 'function') {
+        testEnd();
+      }
+    });
+  </script>
+</body>
+</html>
