@@ -558,9 +558,7 @@ Optional<HTMLSlotElement*> Node::assignedSlotInternal() const
     // slot if it resides in this host's shadow tree
     // (https://dom.spec.whatwg.org/#finding-a-slot).
     if (sr.value()->slotAssignmentEnum() == SlotAssignmentMode::Manual) {
-        HTMLSlotElement* manualSlot =
-            starfish()->findManualSlotAssignment(const_cast<Node*>(this));
-        if (manualSlot) {
+        if (Optional<HTMLSlotElement*> manualSlot = manualSlotAssignment()) {
             for (Node* p = manualSlot->parentNode(); p; p = p->parentNode()) {
                 if (p->isShadowRoot()) {
                     if (p == sr.value()) {

@@ -67,6 +67,7 @@ public:
         , m_activeHtmlCollectionListsForClassName(nullptr)
         , m_activeNodeListVectorForName(nullptr)
         , m_registeredMutationObservers(nullptr)
+        , m_manualSlotAssignment(nullptr)
     {
     }
 
@@ -120,6 +121,7 @@ public:
     ActiveNodeListVector* m_activeNodeListVectorForName;
     Optional<GCVector<MutationObserverRegistration*>*>
         m_registeredMutationObservers;
+    Optional<HTMLSlotElement*> m_manualSlotAssignment;
 };
 
 struct GetRootNodeOptions {
@@ -326,6 +328,27 @@ public:
     // internalShadowRoot); only elements and text are slottable. When present
     // the value is non-null. Shared by rendering and event-path traversal.
     Optional<HTMLSlotElement*> assignedSlotInternal() const;
+
+    // Back reference for HTMLSlotElement.assign() manual slot assignment
+    // (https://html.spec.whatwg.org/multipage/scripting.html#dom-slot-assign).
+    Optional<HTMLSlotElement*> manualSlotAssignment() const
+    {
+        if (m_rareNodeMembers) {
+            return m_rareNodeMembers->m_manualSlotAssignment;
+        }
+        return NullOption;
+    }
+
+    void setManualSlotAssignment(Optional<HTMLSlotElement*> slot)
+    {
+        if (!slot) {
+            if (m_rareNodeMembers) {
+                m_rareNodeMembers->m_manualSlotAssignment = nullptr;
+            }
+            return;
+        }
+        ensureRareMembers()->m_manualSlotAssignment = slot;
+    }
 
     Node* parentNode() const
     {

@@ -76,11 +76,9 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
         }
     }
 
-    auto& backRefs = starfish()->manualSlotAssignments();
-
     // Step 1: clear back references for this slot's previous manual nodes.
     for (auto* old : m_manuallyAssignedNodes) {
-        backRefs.erase(old);
+        old->setManualSlotAssignment(nullptr);
     }
 
     // Step 2: deduplicate nodes, keeping the first occurrence.
@@ -104,10 +102,8 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
     // Step 3: remove each node from any previous manual slot and update its
     // back reference to this slot.
     for (auto* nd : deduped) {
-        auto iter = backRefs.find(nd);
-        if (iter != backRefs.end()) {
-            HTMLSlotElement* prevSlot = iter->second;
-            if (prevSlot && prevSlot != this) {
+        if (Optional<HTMLSlotElement*> prevSlot = nd->manualSlotAssignment()) {
+            if (prevSlot.value() != this) {
                 GCVector<Node*>& list = prevSlot->m_manuallyAssignedNodes;
                 for (size_t i = 0; i < list.size(); i++) {
                     if (list[i] == nd) {
@@ -116,9 +112,8 @@ void HTMLSlotElement::assign(const GCVector<ElementOrText>& nodes)
                     }
                 }
             }
-            backRefs.erase(iter);
         }
-        backRefs.insert(std::make_pair(nd, this));
+        nd->setManualSlotAssignment(this);
     }
 
     // Step 4: replace this slot's manual assignment list.
