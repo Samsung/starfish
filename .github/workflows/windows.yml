@@ -20,6 +20,10 @@ name: Build Starfish (windows)
 on:
   workflow_call:
     inputs:
+      x64_only:
+        description: 'Build only the x64 release artifact'
+        type: boolean
+        default: false
       pr_number:
         description: 'PR Number'
         default: 'main'
@@ -68,9 +72,11 @@ jobs:
       # arch's result.
       fail-fast: false
       matrix:
+        arch: ${{ fromJSON(inputs.x64_only && '["x64"]' || '["x86","x64"]') }}
         include:
-          - arch: x86
-            vcpkg_triplet: x86-windows
+          # Apply the Ninja settings first. The x64 entry overrides them.
+          # An explicit x86 entry here would add x86 to x64-only runs.
+          - vcpkg_triplet: x86-windows
             cmake_processor: x86
             # amd64_x86: cross tools (x64 host, x86 target), not vcvars32.bat
             # (native x86 host under WOW64) -- this pool's hardware is x64,
@@ -93,7 +99,6 @@ jobs:
             # Visual-Studio leg -- the configuration is selected below via
             # `cmake --build ... --config Release` instead.
             cmake_generator_args: '-G,Visual Studio 17 2022,-A,x64'
-            build_config: Release
     # `runs-on: [code-windows, code-win-2xlarge]` (a label list) never
     # attached a runner -- confirmed against NUI/dali-ui's own working
     # windows-build.yml on this same GHES instance, which addresses this
