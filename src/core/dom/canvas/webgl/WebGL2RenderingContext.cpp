@@ -2321,6 +2321,39 @@ Optional<GCAtomicVector<GLuint>> WebGL2RenderingContext::getUniformIndices(
         return Optional<GCAtomicVector<GLuint>>();
     }
 
+    // Some drivers accept element names that do not name an active
+    // uniform. Check indexed queries against the driver's reflected name.
+    std::vector<GLchar> activeName;
+    for (size_t i = 0; i < count; ++i) {
+        const auto& query = nameStrings[i];
+        if (indices[i] == GL_INVALID_INDEX ||
+            query.find('[') == std::string::npos) {
+            continue;
+        }
+        if (activeName.empty()) {
+            GLint maxLength = 0;
+            gl()->getProgramiv(program->glObject(),
+                               GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLength);
+            activeName.resize(maxLength);
+        }
+        GLsizei length = 0;
+        GLint size;
+        GLenum type;
+        gl()->getActiveUniform(program->glObject(), indices[i],
+                               activeName.size(), &length, &size, &type,
+                               activeName.data());
+        // An array can also be queried without its final "[0]".
+        size_t nameLength = length;
+        if (nameLength == query.size() + 3 &&
+            std::strcmp(activeName.data() + query.size(), "[0]") == 0) {
+            nameLength -= 3;
+        }
+        if (query.compare(0, query.size(), activeName.data(), nameLength) !=
+            0) {
+            indices[i] = GL_INVALID_INDEX;
+        }
+    }
+
     return indices;
 }
 

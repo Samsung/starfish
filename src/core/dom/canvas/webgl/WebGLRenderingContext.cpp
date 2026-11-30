@@ -3650,11 +3650,10 @@ void WebGLRenderingContext::compileShader(WebGLShader* shader)
     }
 
     if (webGLVersion() >= 2) {
-        // 1. Misplaced version directive: #version 300 es must be on line 1,
-        // column 0. This stays on the raw source: it is a byte-0 check, and
-        // the view's comment and continuation folding would move the column.
+        // GLSL ES 3.00 §3.4 permits whitespace before # on the first line.
         size_t versionPos = src.find("#version 300 es");
-        if (versionPos != std::string::npos && versionPos != 0) {
+        if (versionPos != std::string::npos &&
+            versionPos != src.find_first_not_of(" \t\v\f")) {
             shader->setCompileFailed(true);
             shader->setInfoLog("#version directive must be on the first line");
             return;
