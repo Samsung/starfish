@@ -118,6 +118,12 @@ public:
                           MiniBrowser::Settings& settings,
                           MiniBrowser::OtherOptions& others);
     static void setEnvironmentValues(const EnvironmentValues& env);
+    // Writes the settings options into the engine settings of a view.
+    static void applySettings(const Settings& settings,
+                              LWE::Settings& lweSettings);
+    // $HOME/Starfish-storage, the storage directory of a run that names
+    // none.
+    static std::string defaultStorageDir();
 
     MiniBrowser();
     ~MiniBrowser();

@@ -273,6 +273,13 @@ bool MiniBrowser::init(const InitOption& initOption,
 void MiniBrowser::setSettings(const Settings& settings)
 {
     LWE::Settings lweSettings = LWE_CALL(GetSettings());
+    applySettings(settings, lweSettings);
+    LWE_CALL(SetSettings(lweSettings));
+}
+
+void MiniBrowser::applySettings(const Settings& settings,
+                                LWE::Settings& lweSettings)
+{
     if (settings.customUserAgentString.length()) {
         lweSettings.SetUserAgentString(settings.customUserAgentString);
     }
@@ -315,8 +322,6 @@ void MiniBrowser::setSettings(const Settings& settings)
     lweSettings.SetTTSMode(settings.ttsMode);
     lweSettings.SetTTSLanguage(settings.language);
     lweSettings.SetUseHttp2(settings.useHTTP2);
-
-    LWE_CALL(SetSettings(lweSettings));
 }
 
 void MiniBrowser::loadURL(const std::string& url)
@@ -585,7 +590,11 @@ std::string MiniBrowser::storageDir()
     if (!m_storageDirOverride.empty()) {
         return m_storageDirOverride;
     }
+    return defaultStorageDir();
+}
 
+std::string MiniBrowser::defaultStorageDir()
+{
     std::string cacheDir = "/tmp";
     const char* homeDir = getenv("HOME");
     if (homeDir && strlen(homeDir)) {
