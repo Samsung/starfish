@@ -115,7 +115,8 @@ PlatformFontSelectorImplCairo::PlatformFontSelectorImplCairo(WebView* wv)
         CHECK_ERROR;
     }
     if (g_systemFontFaceUserCount++ == 0) {
-        // Uncollectable: thread-local storage is not a root of its own.
+        // NoGC keeps this thread-local map uncollectable and scanned.
+        // The collector follows its GC-allocated buckets to the font faces.
         g_systemFontFaces = new (NoGC) SystemFontFaceMap();
     }
 }
@@ -153,6 +154,8 @@ PlatformFontFace* PlatformFontSelectorImplCairo::loadFontFace(
 
 void PlatformFontSelectorImplCairo::clearCache()
 {
+    // ClearFontCache also clears glyph caches used by other views on this
+    // engine thread because they share these system font faces.
     for (auto& e : *g_systemFontFaces) {
         if (e.second) {
             e.second->clearCache();
