@@ -126,6 +126,72 @@ bool CalcValue::equals(const CalcValue& with) const
 #define MUL true
 #define DIV false
 
+void CalcTerm::combineNumberFactors()
+{
+    auto isProduct = [](const CalcTerm& term) {
+        const auto& ops = term.m_operators;
+        return !ops.empty() &&
+               std::find(ops.begin(), ops.end(), DIV) == ops.end();
+    };
+    if (!isProduct(*this)) {
+        return;
+    }
+
+    // CSS Values 4 simplifies child products before combining their number
+    // factors. Keep sums and comparison functions as single operands.
+    float coefficient = 1;
+    size_t numberCount = 0;
+    bool flattenedProduct = false;
+    CalcValue operand;
+    auto collect = [&](const CalcValue& value) {
+        if (value.type().isNumber()) {
+            float number = value.numberValue();
+            float product = coefficient * number;
+            if (!std::isfinite(product) ||
+                (product == 0 && coefficient != 0 && number != 0)) {
+                return false;
+            }
+            coefficient = product;
+            ++numberCount;
+        } else if (operand.type().isNone()) {
+            operand = value;
+        } else {
+            return false;
+        }
+        return true;
+    };
+    for (const CalcValue& value : m_values) {
+        if (value.type().isCalcData()) {
+            CalcData* child = value.calcDataValue();
+            if (child->type() == CalcData::Type::kCalc && child->isPositive() &&
+                child->terms().size() == 1) {
+                CalcTerm* term = child->terms()[0];
+                if (isProduct(*term)) {
+                    flattenedProduct = true;
+                    for (const auto& factor : term->m_values) {
+                        if (!collect(factor)) {
+                            return;
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
+        if (!collect(value)) {
+            return;
+        }
+    }
+    if (flattenedProduct && numberCount >= 2) {
+        m_values[0] = CalcValue(coefficient, false);
+        size_t factorCount = operand.type().isNone() ? 1 : 2;
+        if (factorCount == 2) {
+            m_values[1] = operand;
+        }
+        m_values.resize(factorCount);
+        m_operators.resize(factorCount - 1);
+    }
+}
+
 CalcValueType CalcTerm::type() const
 {
     STARFISH_ASSERT(m_values.size() - 1 == m_operators.size());

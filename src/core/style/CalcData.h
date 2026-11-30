@@ -268,6 +268,8 @@ public:
 
     CalcValueType type() const;
 
+    void combineNumberFactors();
+
     template <typename Leaf>
     float evaluate(Leaf& leaf) const;
 

@@ -14303,6 +14303,7 @@ static bool parseCalc(CSSPropertyParser& parser, CalcData* data,
             }
         }
 
+        term->combineNumberFactors();
         data->appendTerm(term);
 
         parser.consumeWhitespaces();

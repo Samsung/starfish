@@ -139,7 +139,7 @@ http://web-platform.test:8000/css/css-values/minmax-length-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-serialize.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-length-serialize.html
+http://web-platform.test:8000/css/css-values/minmax-length-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-number-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-values/minmax-number-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-number-serialize.html
