@@ -22,7 +22,6 @@
 #ifndef __StarfishIDBTaskQueue__
 #define __StarfishIDBTaskQueue__
 
-#include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <memory>
@@ -74,7 +73,6 @@ struct IDBTaskQueueItem {
 
 class IDBTaskQueue {
 public:
-    IDBTaskQueue();
     ~IDBTaskQueue();
 
     void run();
@@ -92,7 +90,7 @@ private:
 
     std::thread m_thread;
     std::deque<std::unique_ptr<IDBTaskQueueItem>> m_tasks;
-    std::atomic_bool m_isStopped;
+    bool m_isStopped{ false };
     std::mutex m_mutex;
     std::condition_variable m_cond;
     // The context of the item being worked on and whether that context was

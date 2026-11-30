@@ -37,8 +37,6 @@ IDBStorageManager& IDBStorageManager::instance()
 }
 
 IDBStorageManager::IDBStorageManager()
-    : m_isStared(false)
-    , m_taskQueue(std::make_unique<IDBTaskQueue>())
 {
     STARFISH_ASSERT(isMainThread());
 
@@ -55,11 +53,11 @@ void IDBStorageManager::start()
 {
     std::unique_lock<std::mutex> lock(m_mutex);
 
-    if (m_isStared) {
+    if (m_taskQueue) {
         return;
     }
-    m_isStared = true;
 
+    m_taskQueue = std::make_unique<IDBTaskQueue>();
     m_taskQueue->run();
 }
 
@@ -67,19 +65,15 @@ void IDBStorageManager::dispose()
 {
     std::unique_lock<std::mutex> lock(m_mutex);
 
-    if (!m_isStared) {
-        return;
-    }
-    m_isStared = false;
-
     m_taskQueue.reset();
+    m_connections.clear();
 }
 
 void IDBStorageManager::cancelTasks(ExecutionContext* context)
 {
     std::unique_lock<std::mutex> lock(m_mutex);
 
-    if (!m_isStared) {
+    if (!m_taskQueue) {
         return;
     }
 

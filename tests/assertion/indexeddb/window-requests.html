@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pending IndexedDB requests belong to the requesting window</title>
+<body>
+<script>
+const frame = document.createElement('iframe');
+const count = 8;
+let pending = count;
+let timeout = setTimeout(() => finish(false), 5000);
+
+function finish(passed) {
+  if (timeout === null) return;
+  clearTimeout(timeout);
+  timeout = null;
+  console.assert(passed, 'All database opens in the parent should succeed');
+  if (typeof testEnd === 'function') testEnd();
+}
+
+frame.onload = () => {
+  for (let i = 0; i < count; ++i) {
+    const request = indexedDB.open('window-requests');
+    request.onsuccess = () => {
+      request.result.close();
+      if (--pending === 0) finish(true);
+    };
+    request.onerror = () => finish(false);
+  }
+  frame.remove();
+};
+document.body.appendChild(frame);
+</script>

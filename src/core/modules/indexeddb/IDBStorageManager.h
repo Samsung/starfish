@@ -55,7 +55,6 @@ public:
 private:
     IDBStorageManager();
 
-    bool m_isStared;
     std::mutex m_mutex;
     std::unique_ptr<IDBTaskQueue> m_taskQueue;
     std::vector<std::unique_ptr<IDBConnection>> m_connections;

@@ -1140,6 +1140,7 @@ tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html
 tests/assertion/indexeddb/worker-concurrent.html
 tests/assertion/indexeddb/worker-terminate.html
+tests/assertion/indexeddb/window-requests.html
 tests/assertion/indexeddb/idb-name-path.html
 tests/assertion/event/mouse_enter_leave_event_order.html
 tests/assertion/event/scroll-suppresses-click.html

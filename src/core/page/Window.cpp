@@ -162,10 +162,6 @@ Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
     ServiceWorkerProcessManager::instance()->registerActiveGlobalScope(uid(),
                                                                        this);
 #endif
-
-#if defined(STARFISH_ENABLE_IDB)
-    IDBStorageManager::instance();
-#endif
 }
 
 Starfish* Window::starfish() const
@@ -308,10 +304,6 @@ void Window::dispose()
     }
 #ifdef STARFISH_ENABLE_SERVICE_WORKER
     ServiceWorkerProcessManager::instance()->deregisterActiveGlobalScope(uid());
-#endif
-
-#if defined(STARFISH_ENABLE_IDB)
-    IDBStorageManager::instance().dispose();
 #endif
 }
 

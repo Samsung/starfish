@@ -27,6 +27,9 @@
 #include "core/util/LineBreakerIteratorPool.h"
 #include "core/modules/profiling/Profiling.h"
 #include "core/modules/worker/WorkerManager.h"
+#if defined(STARFISH_ENABLE_IDB)
+#include "core/modules/indexeddb/IDBStorageManager.h"
+#endif
 
 #include "public/contract/CookieManagerDelegate.h"
 #ifdef STARFISH_ENABLE_HTTPCACHE
@@ -98,6 +101,10 @@ Starfish::Starfish(const StarfishConfiguration& config)
 
 #endif
 
+#if defined(STARFISH_ENABLE_IDB)
+    IDBStorageManager::instance();
+#endif
+
 #if defined(STARFISH_USE_WORKER_PROCESS)
     m_workerManager = WorkerManager::create(this);
 #endif
@@ -154,6 +161,10 @@ void Starfish::destroy()
         m_workerManager->destroy();
         m_workerManager = nullptr;
     }
+#endif
+
+#if defined(STARFISH_ENABLE_IDB)
+    IDBStorageManager::instance().dispose();
 #endif
 
     delete m_lineBreakIteratorPool;

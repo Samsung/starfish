@@ -24,7 +24,6 @@
 #include "core/page/WebBase.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/message_loop/MessageLoop.h"
-#include "core/modules/threading/Thread.h"
 #include "core/modules/indexeddb/IDBTransaction.h"
 #include "core/modules/indexeddb/IDBRequest.h"
 #include "core/modules/indexeddb/IDBConnection.h"
@@ -41,12 +40,6 @@ IDBTaskQueueItem::IDBTaskQueueItem(IDBTaskQueueMainWork work,
     , dropWork(dropWork)
     , workData(data)
 {
-}
-
-IDBTaskQueue::IDBTaskQueue()
-    : m_isStopped(false)
-{
-    STARFISH_ASSERT(isMainThread());
 }
 
 IDBTaskQueue::~IDBTaskQueue()
@@ -76,13 +69,15 @@ void IDBTaskQueue::worker(void* data)
 
     IDBConnectionData connectionData;
 
-    while (self->m_isStopped == false) {
+    while (true) {
         std::unique_ptr<IDBTaskQueueItem> item;
         {
             std::unique_lock<std::mutex> lock(self->m_mutex);
-            if (self->m_tasks.empty()) {
-                self->m_cond.wait(lock);
-                continue;
+            self->m_cond.wait(lock, [&] {
+                return self->m_isStopped || !self->m_tasks.empty();
+            });
+            if (self->m_isStopped) {
+                break;
             }
 
             item = std::move(self->m_tasks.front());
