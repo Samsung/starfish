@@ -11,6 +11,7 @@
     if (!document.body) {
       document.documentElement.appendChild(document.createElement('body'));
     }
+    document.body.style.cssText = 'margin:0;width:400px;height:400px;';
     window.__log = [];
     const el = document.createElement('div');
     el.id = 'target';
@@ -55,7 +56,7 @@
 
   const {result} = await dp.Runtime.evaluate(
       {expression: 'JSON.stringify(window.__log)'});
-  for (const line of JSON.parse(result.value)) {
+  for (const line of JSON.parse(result.result.value)) {
     testRunner.log(line);
   }
   testRunner.completeTest();

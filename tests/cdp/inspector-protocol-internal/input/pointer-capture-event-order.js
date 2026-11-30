@@ -51,7 +51,7 @@
 
   const {result} = await dp.Runtime.evaluate(
       {expression: 'JSON.stringify(window.__log)'});
-  for (const line of JSON.parse(result.value)) {
+  for (const line of JSON.parse(result.result.value)) {
     testRunner.log(line);
   }
   testRunner.completeTest();
