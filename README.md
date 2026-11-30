@@ -165,6 +165,10 @@ Default values are in **bold**.
   Enable coverage measurements with gcov
 * -DSHELL=[ **x11** | glib_headless ]<br>
   Create an executable build target.
+* -DSTARFISH_SHELL_BROWSER=[ **OFF** | ON ]<br>
+  Build the tabbed browser mode (`Starfish browser`), a development test
+  bed for multi-view embedding, into the shell. Needs
+  -DSHELL=x11 and -DBACKEND=glib_cairo_gl. CI builds with it.
 * -DCLI=[ **0** | 1 ]<br>
   Build the CLI on Linux. Requires a shell executable and
   -DSTARFISH_ENABLE_CDP=1.
@@ -201,6 +205,35 @@ out
 ```sh
 ./out/release/lightweight-web-engine 'html/file/path'
 ```
+
+A shell built with `-DSTARFISH_SHELL_BROWSER=ON` also starts as a small
+tabbed browser. It is a test bed for embedding the engine in a browser
+(several views, host-side compositing and input routing), not a product:
+
+```sh
+./out/release/lightweight-web-engine browser [URL...] [options]
+```
+
+In this mode the shell owns the window and its input, and each page is an
+`LWE::WebContainer` that renders into a texture the shell composites
+(`src/shell/browser`; its `README.md` describes the structure). Each URL
+opens in its own tab. The options of the
+plain shell apply (`--width`, `--height`, `--timeout`, `--storage-dir`,
+`--hide-window`, `--screen-shot`, ...), plus:
+
+* `--no-ui`: no tab strip or toolbar; the page fills the window. Meant for
+  test runners.
+* `--ui-dir=<path>`: where to read the tab strip page from. The default is
+  `src/shell/browser/ui` of the source tree the binary was built in, read
+  at start-up, so an edit there needs no rebuild.
+
+| Key | Action |
+|---|---|
+| Ctrl+T | Open a tab |
+| Ctrl+W | Close the active tab; closing the last one exits |
+| Ctrl+Tab, Ctrl+PageDown | Next tab |
+| Ctrl+Shift+Tab, Ctrl+PageUp | Previous tab |
+| Ctrl+L | Move to the address bar |
 
 Add `--headless` to run without a window, display or GPU: layout,
 scripting, input, accessibility and CDP work, but nothing is painted (see
