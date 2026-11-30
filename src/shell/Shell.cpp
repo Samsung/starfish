@@ -88,7 +88,9 @@ int Shell::run(int argc, char* argv[])
     }
 
     if (argv1 == "unit-test") {
-        return runUnitTest(argc, argv);
+        return runUnitTest(argc, argv, UnitTestRunner::Suites::PublicAPI);
+    } else if (argv1 == "shell-test") {
+        return runUnitTest(argc, argv, UnitTestRunner::Suites::Shell);
     } else if (argv1 == "create-destroy-test") {
         // Usage: ./Starfish create-destroy-test {repeat-count} {interval} {URL}
         return runCreateDestroyTest(argc, argv);
@@ -102,10 +104,10 @@ int Shell::run(int argc, char* argv[])
     }
 }
 
-int Shell::runUnitTest(int argc, char* argv[])
+int Shell::runUnitTest(int argc, char* argv[], UnitTestRunner::Suites suites)
 {
     UnitTestRunner runner;
-    runner.initialize(argc, argv);
+    runner.initialize(argc, argv, suites);
     return runner.runAllTests();
 }
 
@@ -290,6 +292,7 @@ void Shell::printUsage()
     puts("Usage:");
     puts("  ./Starfish <URL> [options]");
     puts("  ./Starfish unit-test [options]");
+    puts("  ./Starfish shell-test [options]");
     puts("  ./Starfish create-destroy-test {repeat-count} {interval} {URL}");
 #if defined(STARFISH_ENABLE_TEST)
     puts("  ./Starfish replay <recording.jsonl> [--speed=<factor>] [options]");

@@ -22,9 +22,20 @@
 
 #if defined(STARFISH_LINUX) || defined(STARFISH_TIZEN)
 #include "gtest/gtest.h"
+
+#include <string>
 #endif
 
 namespace StarfishShell {
+
+#if defined(STARFISH_LINUX) || defined(STARFISH_TIZEN)
+// The negative patterns of a filter follow its first '-'.
+static void excludeFromFilter(std::string& filter, const std::string& pattern)
+{
+    filter += filter.find('-') == std::string::npos ? "-" : ":";
+    filter += pattern;
+}
+#endif
 
 UnitTestRunner::UnitTestRunner()
 {
@@ -34,10 +45,26 @@ UnitTestRunner::~UnitTestRunner()
 {
 }
 
-void UnitTestRunner::initialize(int argc, char* argv[])
+void UnitTestRunner::initialize(int argc, char* argv[], Suites suites)
 {
 #if defined(STARFISH_LINUX) || defined(STARFISH_TIZEN)
     testing::InitGoogleTest(&argc, argv);
+    std::string filter = GTEST_FLAG_GET(filter);
+    if (suites == Suites::PublicAPI) {
+        excludeFromFilter(filter, "Shell*");
+    } else {
+        // A filter cannot require two patterns at once, so every other
+        // suite is excluded by name; a filter given on the command line
+        // then selects among the shell's suites only.
+        const testing::UnitTest* unitTest = testing::UnitTest::GetInstance();
+        for (int i = 0; i < unitTest->total_test_suite_count(); i++) {
+            std::string name = unitTest->GetTestSuite(i)->name();
+            if (name.compare(0, 5, "Shell") != 0) {
+                excludeFromFilter(filter, name + ".*");
+            }
+        }
+    }
+    GTEST_FLAG_SET(filter, filter);
 #endif
 }
 

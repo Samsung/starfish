@@ -24,6 +24,7 @@
 #include <cstdint>
 
 #include "MiniBrowser.h"
+#include "UnitTestRunner.h"
 
 namespace StarfishShell {
 
@@ -36,7 +37,7 @@ public:
 
 private:
     int runMiniBrowser(int argc, char* argv[]);
-    int runUnitTest(int argc, char* argv[]);
+    int runUnitTest(int argc, char* argv[], UnitTestRunner::Suites suites);
     int runCreateDestroyTest(int argc, char* argv[]);
 #if defined(STARFISH_ENABLE_TEST)
     int runReplay(int argc, char* argv[]);

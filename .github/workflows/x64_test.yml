@@ -149,6 +149,13 @@ jobs:
           max_attempts: 5
           command: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish unit-test || exit 1
 
+      - name: Run shell_test
+        uses: CODE-Actions/nick-fields-retry@v3
+        with:
+          timeout_minutes: 5
+          max_attempts: 5
+          command: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test || exit 1
+
   test_internal_test:
     needs: build_x64
     timeout-minutes: 60

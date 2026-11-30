@@ -549,10 +549,13 @@ machine with a live desktop session: the suites launch Starfish instances
 8-way in parallel, which spikes load on a real X server, and the fixed
 virtual screen keeps pixel/reftest comparisons reproducible.
 
-The unit tests (`Starfish unit-test`) also need `-noreset`:
+The unit tests cover the public embedding API (`Starfish unit-test`), and
+the tests of the shell itself run apart from them (`Starfish shell-test`).
+Both also need `-noreset`:
 
 ``` sh
 xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish unit-test
+xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test
 ```
 
 Xvfb resets itself when its last client disconnects, and Mesa opens and

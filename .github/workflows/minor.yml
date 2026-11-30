@@ -175,6 +175,9 @@ jobs:
       - name: Run unit tests
         run: xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish unit-test
 
+      - name: Run shell tests
+        run: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test
+
   x64_glib_headless:
     runs-on:  [ code-linux, code-2xlarge ]
     container:
@@ -288,6 +291,7 @@ jobs:
       - name: Unit tests (Google Test — APIRecorderTest + APIReplayerParserTest)
         run: |
             ./Starfish unit-test || exit 1
+            ./Starfish shell-test || exit 1
 
       - name: Integration — env var recording
         run: |

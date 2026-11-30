@@ -27,7 +27,11 @@ public:
     UnitTestRunner();
     ~UnitTestRunner();
 
-    void initialize(int argc, char* argv[]);
+    // The suites named Shell* test the shell itself and run on their
+    // own, so the others stay the tests of the public embedding API.
+    enum class Suites { PublicAPI, Shell };
+
+    void initialize(int argc, char* argv[], Suites suites);
     int runAllTests();
 
 private:

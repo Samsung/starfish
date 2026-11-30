@@ -104,7 +104,9 @@ Conventions:
 
 - Internal tests assert with `console.assert` and finish with `testEnd()`;
   they must also run unmodified in a plain browser.
-- Unit tests cover the public embedding API: `Starfish unit-test`.
+- Unit tests cover the public embedding API: `Starfish unit-test`. Tests of
+  the shell itself are in suites named `Shell*` and run with
+  `Starfish shell-test`.
 - A new test goes where its verdict comes from: `tests/assertion/` when the
   page judges itself, `tests/crash/` when it only has to survive, and
   `tests/pixel/` when it is compared with an image. `tests/pixel` is a
