@@ -1789,7 +1789,7 @@ section are supported.
 | | caption-side | 	top &#124; bottom | Positions the content of a table's &lt;caption&gt; on the specified side. | |
 | | border-spacing | 	&lt;length&gt; &lt;length&gt;? | Specifies the distance between the borders of adjacent table cells (only for the separated borders model). | |
 | | empty-cells | show &#124; hide | Hide border and background on empty cells in a table. | |
-| [Transform](https://www.w3.org/TR/css-transforms-1/) | transform | none &#124; &lt;transform-function&gt;+ | Applies a transformation to an element. **Recognized 2D functions:** `matrix(a,b,c,d,e,f)`, `translate(tx [, ty])`, `translateX(tx)`, `translateY(ty)`, `scale(sx [, sy])`, `scaleX(sx)`, `scaleY(sy)`, `rotate(<angle>)`, `skew(<angle> [, <angle>])`, `skewX(<angle>)`, `skewY(<angle>)`. **Recognized 3D functions:** `matrix3d(<16 numbers>)`, `translate3d(tx, ty, tz)`, `translateZ(tz)`, `scale3d(sx, sy, sz)`, `scaleZ(sz)`, `rotate3d(x, y, z, <angle>)`, `perspective(<length>)`. `rotateZ(θ)` and rotations about the Z axis in `rotate3d(x,y,z,θ)` render as planar rotations. `rotateX()` and `rotateY()` are unsupported. **Bug:** `getComputedStyle(el).transform` always returns `"none"` regardless of the actual transform — see "Angles" in the units audit. |
+| [Transform](https://www.w3.org/TR/css-transforms-1/) | transform | none &#124; &lt;transform-function&gt;+ | Applies a transformation to an element. **Recognized 2D functions:** `matrix(a,b,c,d,e,f)`, `translate(tx [, ty])`, `translateX(tx)`, `translateY(ty)`, `scale(sx [, sy])`, `scaleX(sx)`, `scaleY(sy)`, `rotate(<angle>)`, `skew(<angle> [, <angle>])`, `skewX(<angle>)`, `skewY(<angle>)`. **Recognized 3D functions:** `matrix3d(<16 numbers>)`, `translate3d(tx, ty, tz)`, `translateZ(tz)`, `scale3d(sx, sy, sz)`, `scaleZ(sz)`, `rotate3d(x, y, z, <angle>)`, `perspective(<length>)`. `rotateZ(θ)` and rotations about the Z axis in `rotate3d(x,y,z,θ)` render as planar rotations. `rotateX()` and `rotateY()` are unsupported. `scale()`, `scaleX()`, and `scaleY()` accept number-valued `calc()`, `min()`, `max()`, and `clamp()` arguments. |
 | | transform-origin | &lt;percentage&gt; &#124; &lt;length&gt; &#124; top &#124; right &#124; bottom &#124; left &#124; center | Changes the position of transformed elements | |
 | [User Interface](https://www.w3.org/TR/css-ui-4/) | user-select | none &#124; auto  | The user-select property enables authors to specify which elements in the document can be selected by the user and how. |  |
 | | caret-color | auto &#124; transparent &#124; currentColor &#124; &lt;color&gt; | The caret-color CSS property sets the color of the insertion caret. | |
@@ -1905,7 +1905,7 @@ Verified against `src/core/style/CSSStyleLookupTrie.cpp::lookupUnitType`, `src/c
 
 **Length / size units.** Supported: `px`, `em`, `rem`, `ex`, `ch`, `pt`, `pc`, `cm`, `mm`, `q`, `in`, `vw`, `vh`, `dvh`, `vmin`, `vmax`, `%`, `fr` (grid tracks only). Each `q` is one quarter of a millimeter, and both `q` and `Q` are accepted. Each `dvh` is 1% of the document's viewport height. Starfish has no retractable browser UI, so it resolves to the same length as `vh`. The other small, large, and dynamic viewport units and container units are unsupported.
 
-**Angles.** Parsing accepts `deg`, `rad`, `turn`, `grad` (`CSSStyleLookupTrie` returns the right `UnitType`). However, `getComputedStyle(el).transform` always returns `"none"` regardless of the rotate angle — i.e. the layout side does not synthesize the matrix at computed-style read time. The underlying rule is preserved (visible via `cssRules[i].cssText`), and rendering uses it; only the JS-visible computed value is missing.
+**Angles.** Parsing accepts `deg`, `rad`, `turn`, and `grad`. A planar rotation is exposed as a matrix by `getComputedStyle(el).transform`.
 
 **Times.** `s` and `ms` are supported on `transition-duration`/`animation-duration` and round-trip correctly; `calc(<time>)` works.
 
@@ -2057,7 +2057,7 @@ The CSS section above does not enumerate at-rules. Implementation status:
 | Category | Supported | Not supported |
 |----------|-----------|---------------|
 | Length | `px`, `em`, `rem`, `ex`, `ch`, `pt`, `pc`, `cm`, `mm`, `in`, `vw`, `vh`, `dvh`, `vmin`, `vmax`, `%`, `fr` (grid only) | `q`/`Q`, container-relative units (`cqw`/`cqi`/`cqb`/...), the other small/large/dynamic viewport units (`svw`/`lvw`/`dvw`/`svh`/...) |
-| Angle | `deg`, `rad`, `turn`, `grad` (parsed; rules retained) | — but `getComputedStyle.transform` always returns `"none"` (the computed-style serializer is missing for transforms; rendering still works) |
+| Angle | `deg`, `rad`, `turn`, `grad`. Planar rotations serialize to a matrix in computed style. | — |
 | Time | `s`, `ms` | — |
 | Resolution | `dpi`, `dpcm`, `dppx` (work in `@media`) | — |
 | Functional | `calc()`, `min()`, `max()`, `clamp()` (mixed units, nested, with `var()`); `var(--x, fallback)` including nested fallback | **`env(...)` is parser-rejected** — the entire declaration is dropped at parse time; the fallback value is **NOT** honored. |

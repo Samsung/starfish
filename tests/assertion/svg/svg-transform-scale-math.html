@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSS scale math and SVG transform attributes</title>
+<svg width="100" height="100">
+    <circle id="target" r="5" transform="scale(2, 3)"></circle>
+</svg>
+<script>
+if (typeof testEnd !== "function") {
+    var pass = 0;
+    var fail = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (condition) {
+            pass++;
+        } else {
+            fail++;
+            nativeAssert(false, message);
+        }
+    };
+    window.testEnd = function () {
+        var verdict = (fail === 0 ? "PASS" : "FAIL") +
+            " (" + pass + " passed, " + fail + " failed)";
+        console.log("[svg-transform-scale-math] " + verdict);
+        document.title = verdict;
+    };
+}
+
+var target = document.getElementById("target");
+var list = target.transform.baseVal;
+console.assert(list.numberOfItems === 1, "initial transform count: " + list.numberOfItems);
+var scale = list.getItem(0).matrix;
+console.assert(scale.a === 2 && scale.d === 3, "initial scale: " + scale.a + ", " + scale.d);
+
+target.setAttribute("transform", "scale(calc(1 + 1))");
+var attributeTransform = getComputedStyle(target).transform;
+console.assert(attributeTransform === "none", "invalid attribute transform: " + attributeTransform);
+console.assert(list.numberOfItems === 0, "invalid attribute transform count: " + list.numberOfItems);
+
+target.style.transform = "scale(calc(1 + 1), clamp(1, 3, 4))";
+var cssTransform = getComputedStyle(target).transform;
+console.assert(cssTransform === "matrix(2, 0, 0, 3, 0, 0)", "CSS transform: " + cssTransform);
+console.assert(list.numberOfItems === 0, "CSS must leave the attribute list empty: " + list.numberOfItems);
+
+target.setAttribute("transform", "scale(4)");
+console.assert(list.numberOfItems === 1, "restored attribute transform count: " + list.numberOfItems);
+if (list.numberOfItems === 1) {
+    scale = list.getItem(0).matrix;
+    console.assert(scale.a === 4 && scale.d === 4, "restored scale: " + scale.a + ", " + scale.d);
+}
+testEnd();
+</script>

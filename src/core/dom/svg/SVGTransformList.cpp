@@ -323,15 +323,15 @@ void SVGTransformList::updateListByAttribute()
         CSSStyleDeclaration::tokenizeCSSValue(tokens, str.data(), str.length());
 
         CSSStyleValuePair* value = new CSSStyleValuePair;
-        if (value->updateValueTransform(tokens, true,
-                                        Separator::SpaceSeparator) == false) {
-            STARFISH_ASSERT_NOT_REACHED();
+        if (!value->updateValueTransform(tokens, true,
+                                         Separator::SpaceSeparator) ||
+            value->valueKind() != CSSStyleValuePair::TransformFunctions) {
+            return;
         }
 
-        for (size_t i = 0; i < tokens.size(); ++i) {
-            CSSTransformFunction f = value->transformValue()->at(i);
+        for (const auto& function : *value->transformValue()) {
             SVGTransform* newItem = new SVGTransform(
-                m_sourceElement, AtomicString::emptyAtomicString(), f,
+                m_sourceElement, AtomicString::emptyAtomicString(), function,
                 isReadOnly());
 
             appendItemWithoutUpdateAttribute(newItem);

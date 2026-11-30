@@ -900,6 +900,7 @@ tests/assertion/svg/svg_switch_01.html
 tests/pixel/svg/search_icon.html
 tests/assertion/svg/svg_length-setValueAsString.html
 tests/assertion/svg/svg_animatedTransformList.html
+tests/assertion/svg/svg-transform-scale-math.html
 tests/pixel/svg/svg_background_01.html
 tests/pixel/svg/svg_background_02.html
 tests/pixel/svg/svg_background_03.html

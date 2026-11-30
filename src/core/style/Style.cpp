@@ -345,8 +345,10 @@ void CSSTransformFunctions::toTransformDataGroup(Element* element,
                        CSSStyleValuePair::ValueKind::CalcValueKind) {
                 CalcData* calcData = item.calcValue();
                 CalcValueType type = calcData->calcValueType();
-                if (type.isAngle() == true) {
+                if (type.isAngle()) {
                     dValues[i] = calcData->angleValue().toDegreeValue();
+                } else if (type.isNumber()) {
+                    dValues[i] = calcData->numberValue();
                 }
             } else if (item.valueKind() ==
                        CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
@@ -17895,6 +17897,17 @@ bool CSSStyleValuePair::updateValueTransformFunction(
                    ret.updateValueUnitNumber(
                        transformValueList[idx].trim(),
                        CSSPropertyParser::AllowNegative)) {
+            values->emplace_back(ret);
+        } else if (!canIgnoreUnit && unit == TransformUnit::Number &&
+                   (fkind == CSSTransformFunction::Kind::Scale ||
+                    fkind == CSSTransformFunction::Kind::ScaleX ||
+                    fkind == CSSTransformFunction::Kind::ScaleY) &&
+                   ret.updateValueUnitCalc(transformValueList[idx].trim(),
+                                           NumberParser,
+                                           CSSPropertyParser::AllowNegative)) {
+            // CSS Values 4 accepts math functions in number positions.
+            // The legacy SVG attribute grammar only takes number literals
+            // (CSS Transforms 1 #svg-syntax).
             values->emplace_back(ret);
         } else if (unit == TransformUnit::Angle &&
                    ret.updateValueUnitAngleOrCalc(
