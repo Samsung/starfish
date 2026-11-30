@@ -135,7 +135,7 @@ http://web-platform.test:8000/css/css-values/minmax-angle-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-angle-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-integer-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-computed.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/minmax-length-invalid.html
+http://web-platform.test:8000/css/css-values/minmax-length-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-serialize.html

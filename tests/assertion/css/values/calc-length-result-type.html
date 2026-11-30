@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSS math result types in length declarations</title>
+<div id="target"></div>
+<svg><circle id="shape" r="5"></circle></svg>
+<script>
+if (typeof testEnd !== "function") {
+    var pass = 0;
+    var fail = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (condition) {
+            pass++;
+        } else {
+            fail++;
+            nativeAssert(false, message);
+        }
+    };
+    window.testEnd = function () {
+        var verdict = (fail === 0 ? "PASS" : "FAIL") +
+            " (" + pass + " passed, " + fail + " failed)";
+        console.log("[calc-length-result-type] " + verdict);
+        document.title = verdict;
+    };
+}
+
+var target = document.getElementById("target");
+var style = target.style;
+[
+    "calc(1)", "calc(0.0)", "calc(-0)", "calc(+0)", "calc(0e0)", "min(0.0, 1px)"
+].forEach(function (value) {
+    style.width = "11px";
+    style.width = value;
+    console.assert(style.width === "11px", value + " changed the width to " + style.width);
+});
+
+style.width = "0";
+console.assert(style.width === "0px", "bare zero width: " + style.width);
+style.width = "";
+style.width = "calc(0.0 * 2px)";
+var zeroFactorWidth = getComputedStyle(target).width;
+console.assert(zeroFactorWidth === "0px", "zero factor width: " + zeroFactorWidth);
+style.width = "";
+style.width = "calc(20% + 1px)";
+console.assert(style.width !== "", "mixed length and percentage width: " + style.width);
+style.borderLeftWidth = "3px";
+style.borderLeftWidth = "calc(20% + 1px)";
+console.assert(style.borderLeftWidth === "3px", "mixed length changed border width to " + style.borderLeftWidth);
+
+var stroke = document.getElementById("shape").style;
+stroke.setProperty("stroke-width", "calc(1 + 2)");
+var strokeWidth = stroke.getPropertyValue("stroke-width");
+console.assert(strokeWidth !== "", "number-valued stroke-width: " + strokeWidth);
+
+testEnd();
+</script>

@@ -14111,9 +14111,10 @@ static bool parseCalc(CSSPropertyParser& parser, CalcData* data,
                                  CSSPropertyParser::AllowPercent);
 
             auto str = parser.parsedString();
-            // A unitless operand is a number even if the enclosing property
-            // accepts a bare zero as an angle.
+            // CSS Values 4 #calc-type-checking: a unitless operand is a
+            // number even where a bare zero could be a length or angle.
             const bool hasUnitSuffix = !str.empty() && isASCIIAlpha(str.back());
+            const bool hasPercentSuffix = !str.empty() && str.back() == '%';
             CalcValue val;
             if (parser.consumeIfNext('(')) {
                 CalcData* newData = new CalcData(str);
@@ -14164,10 +14165,9 @@ static bool parseCalc(CSSPropertyParser& parser, CalcData* data,
                 } else {
                     return false;
                 }
-            } else if (isLenParser &&
+            } else if (isLenParser && (hasUnitSuffix || hasPercentSuffix) &&
                        ret.updateValueUnitLength(CSSTokenValue(str),
-                                                 parserOption) &&
-                       str != "0") {
+                                                 parserOption)) {
                 if (unitParsed) {
                     return false;
                 }
@@ -14357,8 +14357,9 @@ bool CSSStyleValuePair::updateValueUnitCalc(const CSSTokenValue& token,
                                             uint8_t calcParserOption,
                                             uint8_t parserOption)
 {
-    bool isLenParser =
-        (calcParserOption == CSSStyleValuePair::CalcParserOption::LengthParser);
+    const bool allowsNumberResult = calcParserOption == LengthOrNumberParser;
+    const bool isLenParser =
+        calcParserOption == LengthParser || allowsNumberResult;
     bool isAngleParser =
         (calcParserOption == CSSStyleValuePair::CalcParserOption::AngleParser);
     bool isTimeParser =
@@ -14387,9 +14388,14 @@ bool CSSStyleValuePair::updateValueUnitCalc(const CSSTokenValue& token,
             parseCalc(parser, data, isLenParser, isAngleParser, isTimeParser,
                       isLineheightParser, isNumberParser, parserOption);
         if (result && parser.isEnd()) {
-            if (isTimeParser || isAngleParser) {
+            if (isLenParser || isTimeParser || isAngleParser) {
                 CalcValueType type = data->calcValueType();
-                if (!(isTimeParser ? type.isTime() : type.isAngle())) {
+                if ((isLenParser && !type.isLength() &&
+                     !(type.isNumber() && allowsNumberResult) &&
+                     !(type.isPercentage() &&
+                       (parserOption & CSSPropertyParser::AllowPercent))) ||
+                    (isTimeParser && !type.isTime()) ||
+                    (isAngleParser && !type.isAngle())) {
                     return false;
                 }
             }
@@ -14444,8 +14450,9 @@ bool CSSStyleValuePair::updateValueUnitLength(const CSSTokenValue& token,
     return CSSPropertyParser::parseLength(token.data(), option, this);
 }
 
-bool CSSStyleValuePair::updateValueUnitLengthOrCalc(const CSSTokenValue& token,
-                                                    uint8_t option)
+bool CSSStyleValuePair::updateValueUnitLengthOrCalc(
+    const CSSTokenValue& token, uint8_t option,
+    CalcParserOption calcParserOption)
 {
     if (updateValueUnitLength(token, option)) {
         return true;
@@ -14454,8 +14461,7 @@ bool CSSStyleValuePair::updateValueUnitLengthOrCalc(const CSSTokenValue& token,
         option = option & ~CSSPropertyParser::ParserOption::AllowNone;
         option = option & ~CSSPropertyParser::ParserOption::AllowWithoutUnit;
 
-        return updateValueUnitCalc(
-            token, CSSStyleValuePair::CalcParserOption::LengthParser, option);
+        return updateValueUnitCalc(token, calcParserOption, option);
     }
 }
 
@@ -14549,7 +14555,8 @@ bool CSSStyleValuePair::updateValueUnitBorderImageOutset(
                 CSSStyleValuePair::ValueKind::Number, (float)result));
         } else {
             CSSStyleValuePair ret;
-            if (!ret.updateValueUnitLengthOrCalc(value, 0)) {
+            if (!ret.updateValueUnitLengthOrCalc(value, 0,
+                                                 LengthOrNumberParser)) {
                 return false;
             }
             values->push_back(ret);
@@ -14589,8 +14596,10 @@ bool CSSStyleValuePair::updateValueUnitBorderImageWidth(
         } else {
             CSSStyleValuePair ret;
             if (!ret.updateValueUnitLengthOrCalc(
-                    value, CSSPropertyParser::AllowPercent |
-                               CSSPropertyParser::AllowAuto)) {
+                    value,
+                    CSSPropertyParser::AllowPercent |
+                        CSSPropertyParser::AllowAuto,
+                    LengthOrNumberParser)) {
                 return false;
             }
             values->push_back(ret);
@@ -18179,8 +18188,10 @@ bool CSSStyleValuePair::updateValueStrokeWidth(Document* document,
         return false;
     }
     return updateValueUnitLengthOrCalc(
-        tokens[0], CSSPropertyParser::ParserOption::AllowPercent |
-                       CSSPropertyParser::ParserOption::AllowWithoutUnit);
+        tokens[0],
+        CSSPropertyParser::ParserOption::AllowPercent |
+            CSSPropertyParser::ParserOption::AllowWithoutUnit,
+        LengthOrNumberParser);
 }
 
 bool CSSStyleValuePair::updateValueStrokeLineCap(Document* document,

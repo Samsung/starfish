@@ -377,6 +377,7 @@ tests/assertion/css/sizing/replaced-flex-item-min-max.html
 tests/assertion/css/values/calc-intrinsic-sizing.html
 tests/assertion/css/values/calc-serialization-order.html
 tests/assertion/css/values/calc-type-check.html
+tests/assertion/css/values/calc-length-result-type.html
 tests/assertion/css/values/calc-minmax-serialize.html
 tests/assertion/css/values/calc-minwidth-computed.html
 tests/assertion/css/values/minmax-eager-simplify.html
