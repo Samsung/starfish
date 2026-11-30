@@ -135,7 +135,7 @@ jobs:
         with:
           submodules: false
           allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Cheap insurance either way: harmless on a clean pool runner, and
       # necessary if this pool turns out to reuse a workspace across jobs the

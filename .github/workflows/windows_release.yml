@@ -1,0 +1,134 @@
+name: Release Windows x64
+
+on:
+  push:
+    branches:
+      - 'main'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-release-continuous
+  cancel-in-progress: true
+
+jobs:
+  prepare_source:
+    runs-on: [ code-linux, code-large ]
+    container:
+      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+      options: --user root
+    outputs:
+      thirdparty_key: ${{ steps.cache.outputs.branch }}
+
+    timeout-minutes: 30
+
+    steps:
+      - name: Setup deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d /root/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > /root/.ssh/id_rsa
+          chmod 600 /root/.ssh/id_rsa
+
+      - name: Checkout source
+        uses: CODE-Actions/checkout@v2
+        with:
+          submodules: false
+          allow-unsafe-pr-checkout: true
+          ref: ${{ github.sha }}
+
+      - name: Add safe directory
+        run: git config --global --add safe.directory /__w/starfish/starfish
+
+      - name: Build or reuse thirdparty submodule cache
+        id: cache
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: |
+          branch=$(./tool/ci/cache_starfish_thirdparty.sh)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+  build_windows:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/windows.yml
+    with:
+      pr_number: 'main'
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  publish_release:
+    needs: [ prepare_source, build_windows ]
+    runs-on: [ code-linux, code-large ]
+    container:
+      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+      options: --user root
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: CODE-Actions/checkout@v2
+        with:
+          submodules: false
+          allow-unsafe-pr-checkout: true
+          ref: ${{ github.sha }}
+
+      - name: Add safe directory
+        run: git config --global --add safe.directory /__w/starfish/starfish
+
+      - name: Download Windows x64 build artifact
+        uses: CODE-Actions/download-artifact@v2
+        with:
+          name: windows_build_x64
+          path: artifact_windows_x64
+
+      - name: Package Windows x64 binaries
+        run: |
+          python3 - << 'EOF'
+          import os
+          import zipfile
+
+          artifact_dir = "artifact_windows_x64"
+          archive_name = "starfish-windows-x64.zip"
+
+          print(f"Creating {archive_name} from {artifact_dir}...")
+          with zipfile.ZipFile(archive_name, "w", zipfile.ZIP_DEFLATED) as zf:
+              for root, _, files in os.walk(artifact_dir):
+                  for f in sorted(files):
+                      if f.endswith((".exe", ".dll", ".pdb")):
+                          file_path = os.path.join(root, f)
+                          arcname = os.path.relpath(file_path, artifact_dir)
+                          zf.write(file_path, arcname=arcname)
+                          print(f"  Added: {arcname}")
+
+          print(f"Archive size: {os.path.getsize(archive_name)} bytes")
+          EOF
+
+      - name: Publish Windows x64 binary to GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 tool/ci/publish_release_asset.py \
+            --tag "continuous" \
+            --title "Continuous Windows x64 Build" \
+            --file "starfish-windows-x64.zip" \
+            --sha "${{ github.sha }}"
+
+      - name: Mirror Windows x64 binary to Public GitHub Release
+        if: github.repository == 'lws/starfish' && env.PUBLIC_GITHUB_TOKEN != ''
+        env:
+          PUBLIC_GITHUB_TOKEN: ${{ secrets.PUBLIC_GITHUB_TOKEN }}
+        run: |
+          python3 tool/ci/publish_release_asset.py \
+            --repo "Samsung/starfish" \
+            --api-url "https://api.github.com" \
+            --token "${PUBLIC_GITHUB_TOKEN}" \
+            --tag "continuous" \
+            --title "Continuous Windows x64 Build" \
+            --file "starfish-windows-x64.zip" \
+            --sha "${{ github.sha }}"

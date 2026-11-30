@@ -6,6 +6,10 @@ on:
         - 'main'
         - 'ci_work'
 
+concurrency:
+  group: push-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build_latest_commit:
     runs-on:  [ code-linux, code-2xlarge ]
