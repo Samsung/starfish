@@ -258,6 +258,10 @@ constexpr UINT kMessagePageLoaded = WM_APP + 1;
 constexpr int kDefaultCaptureWidth = 1280;
 constexpr int kDefaultCaptureHeight = 800;
 
+// Default interactive window size is Full HD (1920x1080) client area.
+constexpr int kDefaultClientWidth = 1920;
+constexpr int kDefaultClientHeight = 1080;
+
 // Parses WxH, e.g. "1280x800".
 bool parseWindowSize(const std::wstring& value, int* width, int* height)
 {
@@ -319,22 +323,25 @@ public:
         // swapchain from the HWND's client rect at that moment, and while
         // ANGLE resizes the swapchain again once it notices the client rect
         // changed, that check runs on a later swap -- for a page that barely
-        // repaints, that may never happen. Showing/maximizing first means the
+        // repaints, that may never happen. Sizing first means the
         // renderer and the WebContainer (created further below, from the same
         // now-final GetClientRect) agree on size from frame one instead of
         // relying on ANGLE to reconcile them after the fact.
         //
-        // Screenshot runs get a fixed size rather than the maximized one, so
+        // Screenshot runs get a fixed size rather than the default one, so
         // the capture does not depend on the display the run happens to land
         // on -- and so the resize that forces the captured frame stays within
-        // a size this run chose.
-        if (!m_screenshotPath.empty() || m_fixedWindowSize) {
+        // a size this run chose. Interactive runs default to Full HD
+        // (1920x1080) client area shown normal without maximizing.
+        if (!m_screenshotPath.empty()) {
             // One pixel taller than asked for; see nudgeRepaint().
             setClientSize(m_captureWidth, m_captureHeight + 1);
-            ShowWindow(m_window, SW_SHOWNORMAL);
+        } else if (m_fixedWindowSize) {
+            setClientSize(m_captureWidth, m_captureHeight);
         } else {
-            ShowWindow(m_window, SW_SHOWMAXIMIZED);
+            setClientSize(kDefaultClientWidth, kDefaultClientHeight);
         }
+        ShowWindow(m_window, SW_SHOWNORMAL);
         UpdateWindow(m_window);
         SetFocus(m_window);
 
