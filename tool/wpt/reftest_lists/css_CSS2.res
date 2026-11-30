@@ -1366,7 +1366,7 @@ http://web-platform.test:8000/css/CSS2/floats/float-nowrap-9.html
 http://web-platform.test:8000/css/CSS2/floats/float-root.html
 http://web-platform.test:8000/css/CSS2/floats/float-table-align-left-quirk.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-under-flatten-under-preserve-3d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-with-absolutely-positioned-child-with-static-inset.html
+http://web-platform.test:8000/css/CSS2/floats/float-with-absolutely-positioned-child-with-static-inset.html
 http://web-platform.test:8000/css/CSS2/floats/floated-table-wider-than-specified.html
 http://web-platform.test:8000/css/CSS2/floats/floats-in-table-caption-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-line-wrap-shifted-001.html
@@ -1433,7 +1433,7 @@ http://web-platform.test:8000/css/CSS2/floats/floats-wrap-top-below-inline-002r.
 http://web-platform.test:8000/css/CSS2/floats/floats-wrap-top-below-inline-003l.xht
 http://web-platform.test:8000/css/CSS2/floats/floats-wrap-top-below-inline-003r.xht
 http://web-platform.test:8000/css/CSS2/floats/floats-zero-height-wrap-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-zero-height-wrap-002.xht
+http://web-platform.test:8000/css/CSS2/floats/floats-zero-height-wrap-002.xht
 http://web-platform.test:8000/css/CSS2/floats/intrinsic-size-float-and-line.html
 http://web-platform.test:8000/css/CSS2/floats/negative-block-margin-pushing-float-out-of-block-formatting-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/negative-margin-float-positioning.html

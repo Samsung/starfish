@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A float keeps its position when its only child becomes fixed</title>
+<link rel="help" href="https://www.w3.org/TR/CSS22/visuren.html#float-position">
+<style>
+  #row { width: 240px; margin-left: 30px; }
+  #row::after { content: ""; display: table; clear: both; }
+  #first { float: left; width: 100px; height: 60px; }
+  #column { float: left; width: 80px; margin: 0 10px; }
+  #panel { width: 80px; height: 20px; }
+  #marker { display: inline-block; width: 10px; height: 10px; }
+</style>
+<div><div id="row"></div></div>
+<script>
+if (typeof testEnd !== 'function') {
+  let failures = 0;
+  const nativeAssert = console.assert.bind(console);
+  console.assert = (condition, message) => {
+    if (!condition) ++failures;
+    nativeAssert(condition, message);
+  };
+  window.testEnd = () => { document.title = failures ? 'FAIL' : 'PASS'; };
+}
+
+const row = document.getElementById('row');
+console.assert(row.offsetHeight === 0, 'Initial row height: ' + row.offsetHeight);
+row.innerHTML = '<div id="first"></div><div id="column"><div id="panel"></div></div><span id="marker"></span>';
+console.assert(row.offsetHeight === 60, 'Row height after inserting floats: ' + row.offsetHeight);
+const first = document.getElementById('first');
+const column = document.getElementById('column');
+const panel = document.getElementById('panel');
+const marker = document.getElementById('marker');
+for (const side of ['left', 'right']) {
+  first.style.cssFloat = column.style.cssFloat = side;
+  panel.style.position = 'static';
+  const initial = panel.getBoundingClientRect().left;
+  const edge = first.getBoundingClientRect();
+  const expected = side === 'left' ? edge.right + 10 : edge.left - 90;
+  console.assert(initial === expected, side + ' initial panel x: ' + initial);
+  panel.style.position = 'fixed';
+  panel.style.bottom = '10px';
+  const fixed = panel.getBoundingClientRect().left;
+  console.assert(fixed === expected, side + ' fixed panel x: ' + fixed);
+  const markerX = marker.getBoundingClientRect().left;
+  const expectedMarker = side === 'left' ? edge.right : row.getBoundingClientRect().left;
+  console.assert(markerX === expectedMarker, side + ' inline marker x: ' + markerX);
+}
+testEnd();
+</script>

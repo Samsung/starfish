@@ -10810,6 +10810,13 @@ static ComputedStyleDamage applyStyleToElement(
                         e->markChildNeedsFrameTreeBuild();
                         e = e->renderingParentElement();
                     }
+                } else if (e->style()->seenPseudoElement(PseudoElementAfter) &&
+                           e->rareMembers()->m_pseudoElementMap->pseudoElement(
+                               PseudoElementAfter)) {
+                    // ::after follows the last DOM child. Appending frames
+                    // directly would place the new child after it.
+                    FrameTreeBuilder::
+                        needsFrameTreeBuildFromChildrenOfThisFrame(e->frame());
                 } else {
                     bool needsToExecuteNormalPath = true;
                     // A `display: contents` element has no box for

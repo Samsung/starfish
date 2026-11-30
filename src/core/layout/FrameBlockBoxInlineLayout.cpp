@@ -2243,53 +2243,49 @@ void LineFormattingContext::layoutLineBox(LayoutUnit yDiff, LayoutUnit height)
 void LineFormattingContext::insertFloatingBoxAndReLayoutLineBoxIfNeeds(
     FrameBox* box)
 {
-    if (box->height() == 0 && box->marginHeight() == 0) {
-        return;
-    }
-
     FloatingBoxLayoutContext& fbCtx = *m_floatingBoxLayoutContexts.rbegin();
+    // CSS 2.2 §9.5: a zero-height float still has a position, but a line
+    // starting at its outer bottom does not wrap around it.
+    bool affectsLine = box->outerHeight() > 0;
+    LayoutUnit oldLineBoxX = m_lineBoxX;
+    LayoutUnit x;
     if (box->usedFloating() == LeftFloatValue) {
-        fbCtx.m_hasFloat |= HasLeft;
-        LayoutUnit lastAccumulatedLeftFloatingBoxWidth =
-            fbCtx.m_accumulatedLeftFloatingBoxWidth;
-        LayoutUnit oldLineBoxX = m_lineBoxX;
-        fbCtx.m_accumulatedLeftFloatingBoxWidth += box->outerWidth();
-        if (fbCtx.m_y == 0 && box->outerWidth() > 0) {
-            m_lineBoxX = fbCtx.m_originalLineBoxX +
-                         fbCtx.m_accumulatedLeftFloatingBoxWidth;
-            m_lineBoxWidth = fbCtx.m_originalLineBoxWidth -
-                             fbCtx.m_accumulatedLeftFloatingBoxWidth -
-                             fbCtx.m_accumulatedRightFloatingBoxWidth;
-        }
-
-        box->setX(fbCtx.m_originalLineBoxX +
-                  lastAccumulatedLeftFloatingBoxWidth + box->marginLeft() -
-                  m_lineBoxX);
-
-        if (oldLineBoxX != m_lineBoxX) {
-            reCacheFloatingBoxes(oldLineBoxX - m_lineBoxX);
+        x = fbCtx.m_originalLineBoxX + fbCtx.m_accumulatedLeftFloatingBoxWidth +
+            box->marginLeft();
+        if (affectsLine) {
+            fbCtx.m_hasFloat |= HasLeft;
+            fbCtx.m_accumulatedLeftFloatingBoxWidth += box->outerWidth();
+            if (fbCtx.m_y == 0 && box->outerWidth() > 0) {
+                m_lineBoxX = fbCtx.m_originalLineBoxX +
+                             fbCtx.m_accumulatedLeftFloatingBoxWidth;
+            }
         }
     } else {
-        fbCtx.m_hasFloat |= HasRight;
-        fbCtx.m_accumulatedRightFloatingBoxWidth += box->outerWidth();
-        if (fbCtx.m_y == 0 && box->outerWidth() > 0) {
-            m_lineBoxWidth = fbCtx.m_originalLineBoxWidth -
-                             fbCtx.m_accumulatedLeftFloatingBoxWidth -
-                             fbCtx.m_accumulatedRightFloatingBoxWidth;
-        }
-
-        LayoutUnit rightFloatX = fbCtx.m_originalLineBoxX +
-                                 fbCtx.m_originalLineBoxWidth -
-                                 fbCtx.m_accumulatedRightFloatingBoxWidth;
+        LayoutUnit rightFloatX =
+            fbCtx.m_originalLineBoxX + fbCtx.m_originalLineBoxWidth -
+            fbCtx.m_accumulatedRightFloatingBoxWidth - box->outerWidth();
         LayoutUnit marginLeft = std::max(LayoutUnit(0), box->marginLeft());
         LayoutUnit marginRight = box->marginRight();
         if (marginRight < 0) {
             marginLeft = std::max(marginLeft, -marginRight - box->width());
         }
 
-        box->setX(rightFloatX + marginLeft - m_lineBoxX);
+        x = rightFloatX + marginLeft;
+        if (affectsLine) {
+            fbCtx.m_hasFloat |= HasRight;
+            fbCtx.m_accumulatedRightFloatingBoxWidth += box->outerWidth();
+        }
     }
 
+    if (affectsLine && fbCtx.m_y == 0 && box->outerWidth() > 0) {
+        m_lineBoxWidth = fbCtx.m_originalLineBoxWidth -
+                         fbCtx.m_accumulatedLeftFloatingBoxWidth -
+                         fbCtx.m_accumulatedRightFloatingBoxWidth;
+    }
+    if (oldLineBoxX != m_lineBoxX) {
+        reCacheFloatingBoxes(oldLineBoxX - m_lineBoxX);
+    }
+    box->setX(x - m_lineBoxX);
     box->setY(fbCtx.m_y + box->marginTop());
     currentLine()->insertInlineBox(box);
     m_layoutContext.registerFloatingBox(box);

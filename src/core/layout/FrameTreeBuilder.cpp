@@ -1243,8 +1243,15 @@ Frame* FrameTreeBuilder::buildTree(Node* current, FrameTreeBuilderContext& ctx,
         ctx.setIsInFrameInlineFlow(false);
     }
 
+    // Rebuilding a container's children also detaches its generated boxes.
+    // ::before and ::after must bracket the rebuilt children in tree order.
+    bool rebuildGeneratedContent =
+        needsCreatePseudoElement ||
+        (current->childNeedsFrameTreeBuild() && !currentFrame->firstChild());
     if (needsCreatePseudoElement) {
         buildListCounterInsideIfNeeds(ctx, current);
+    }
+    if (rebuildGeneratedContent) {
         createPseudoElement(current, PseudoElementType::PseudoElementBefore,
                             ctx);
     }
@@ -1312,7 +1319,7 @@ Frame* FrameTreeBuilder::buildTree(Node* current, FrameTreeBuilderContext& ctx,
         }
     }
 
-    if (needsCreatePseudoElement) {
+    if (rebuildGeneratedContent) {
         createPseudoElement(current, PseudoElementType::PseudoElementAfter,
                             ctx);
     }
