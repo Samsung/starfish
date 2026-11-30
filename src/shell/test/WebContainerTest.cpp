@@ -145,7 +145,7 @@ TEST_F(WebContainerCreationTest, CreateGL)
     EXPECT_TRUE(m_lwe != nullptr);
 }
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(STARFISH_HEADLESS)
 // The font files this process has mapped; FreeType maps the file of each
 // face it opens.
 static size_t countMappedFontFiles()
