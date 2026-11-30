@@ -2185,7 +2185,6 @@ void FrameBox::paintBoxShadows(Canvas* canvas)
                     canvas->restore();
                     ninePatch.finish();
                 } else {
-                    canvas->save();
                     const float dpr = wv->screenInfo().devicePixelRatio;
                     const float offset = ceil(radiusOffset / 2);
 
@@ -2211,6 +2210,19 @@ void FrameBox::paintBoxShadows(Canvas* canvas)
                     };
                     const Geometry real = geometry(width(), height());
 
+                    // A large box can produce a mask far beyond the canvas.
+                    // Skip it if none of the blurred shadow can be drawn.
+                    double clipLeft, clipTop, clipRight, clipBottom;
+                    if (canvas->clipExtents(clipLeft, clipTop, clipRight,
+                                            clipBottom) &&
+                        (real.imageRect.maxX() <= clipLeft ||
+                         real.imageRect.maxY() <= clipTop ||
+                         real.imageRect.x() >= clipRight ||
+                         real.imageRect.y() >= clipBottom)) {
+                        continue;
+                    }
+
+                    canvas->save();
                     // A strip when only one axis is too short: the mask is
                     // that of a box just long enough for the caps along the
                     // other axis. The caps are measured from the mask's
