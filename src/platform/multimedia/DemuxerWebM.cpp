@@ -97,10 +97,12 @@ public:
     //         lifetime of this reader -- one findStreamPacket call).
     // cache:  demuxer-owned grow-only scratch (DemuxerWebM::m_readCache);
     //         storage is reused across calls, window state is not.
+    // base:   source offset the synthetic Segment's payload starts at.
     WrappedSegmentReader(Starfish::DemuxerSource* source,
-                         std::vector<uint8_t>* cache)
+                         std::vector<uint8_t>* cache, long long base)
         : m_source(source)
         , m_cache(cache)
+        , m_base(base)
         , m_innerTotal((long long)source->onSeek(
               0, Starfish::DemuxerSource::SeekWhenceLookSize))
         , m_windowOffset(0)
@@ -122,7 +124,7 @@ public:
         if (len == 0) {
             return 0;
         }
-        long long innerPos = pos - kHeaderLen;
+        long long innerPos = m_base + pos - kHeaderLen;
 
         // Large reads (video frames via Frame::Read, the laced-block span
         // bulk read) go straight to the source: caching them would cost an
@@ -173,7 +175,8 @@ public:
     virtual int Length(long long* total, long long* available)
     {
         long long inner = (long long)m_source->onSeek(
-            0, Starfish::DemuxerSource::SeekWhenceLookSize);
+                              0, Starfish::DemuxerSource::SeekWhenceLookSize) -
+                          m_base;
         if (total) {
             *total = inner + kHeaderLen;
         }
@@ -202,6 +205,7 @@ private:
     }
 
     std::vector<uint8_t>* m_cache;
+    long long m_base;
     long long m_innerTotal;
     long long m_windowOffset;
     size_t m_windowLen;
@@ -590,10 +594,71 @@ public:
         if (allOnes) {
             return true; // unknown-size element (streaming Cluster)
         }
-        // One MSE-appended media segment is a handful of seconds; even a
-        // high-bitrate Cluster stays well under this.
-        const uint64_t kMaxSaneElementSize = 64ull * 1024 * 1024;
         return value <= kMaxSaneElementSize;
+    }
+
+    // Returns the offset of a known-size Cluster that starts in
+    // [from, bufferSize) but ends past bufferSize, or -1 when there is none.
+    // Players append one media segment in pieces (YouTube: the first ~64KB,
+    // then the rest), and LoadCluster reports such a Cluster as absent
+    // because the reader's total is the bytes appended so far; its head must
+    // wait for the rest instead of being discarded. Walks top-level elements
+    // the way LoadCluster does: complete ones are skipped and a Segment
+    // header is stepped into. Leaves the source position unspecified.
+    long long findPartialClusterStart(DemuxerSource* source, long long from,
+                                      long long bufferSize)
+    {
+        long long pos = from;
+        while (pos < bufferSize) {
+            uint8_t buf[12];
+            size_t got = 0;
+            int err = 0;
+            source->onSeek(pos, DemuxerSource::SeekWhenceSet);
+            source->onRead(sizeof(buf), got, err, buf);
+            if (got < 2 || !buf[0]) {
+                return -1;
+            }
+            int idLen = 1;
+            while (!(buf[0] & (0x80 >> (idLen - 1)))) {
+                idLen++;
+            }
+            if (idLen > 4 || got < (size_t)idLen + 1 || !buf[idLen]) {
+                return -1;
+            }
+            uint32_t id = 0;
+            for (int i = 0; i < idLen; i++) {
+                id = (id << 8) | buf[i];
+            }
+            const uint8_t first = buf[idLen];
+            int sizeLen = 1;
+            while (!(first & (0x80 >> (sizeLen - 1)))) {
+                sizeLen++;
+            }
+            if (got < (size_t)(idLen + sizeLen)) {
+                return -1;
+            }
+            const uint8_t mask = (uint8_t)(0x80 >> (sizeLen - 1)) - 1;
+            uint64_t size = first & mask;
+            bool unknownSize = size == mask;
+            for (int i = 1; i < sizeLen; i++) {
+                size = (size << 8) | buf[idLen + i];
+                unknownSize = unknownSize && buf[idLen + i] == 0xFF;
+            }
+            const long long payload = pos + idLen + sizeLen;
+            if (id == 0x18538067) { // Segment: its children follow
+                pos = payload;
+                continue;
+            }
+            if (unknownSize) {
+                return -1;
+            }
+            if (size <= (uint64_t)(bufferSize - payload)) {
+                pos = payload + (long long)size;
+                continue;
+            }
+            return (id == 0x1F43B675 && size <= kMaxSaneElementSize) ? pos : -1;
+        }
+        return -1;
     }
 
     virtual bool findStreamPacket(DemuxerSource* source)
@@ -607,6 +672,35 @@ public:
             (long long)source->onSeek(0, DemuxerSource::SeekWhenceCurrent);
         long long bufferSize =
             (long long)source->onSeek(0, DemuxerSource::SeekWhenceLookSize);
+
+        // The bytes kept from the previous append lead the buffer. They are
+        // stale when this append opens a new segment instead of continuing
+        // the kept Cluster (a player abandoning a segment without abort());
+        // parsing on would read the new segment as that Cluster's payload.
+        // mkvparser then starts at the new segment (base), so it is parsed in
+        // this call.
+        long long kept = m_keptPartialClusterBytes;
+        m_keptPartialClusterBytes = 0;
+        long long base = 0;
+        if (kept > entryPos && kept + 4 <= bufferSize) {
+            uint8_t id[4];
+            size_t got = 0;
+            int err = 0;
+            source->onSeek(kept, DemuxerSource::SeekWhenceSet);
+            source->onRead(sizeof(id), got, err, id);
+            const uint32_t v = ((uint32_t)id[0] << 24) |
+                               ((uint32_t)id[1] << 16) |
+                               ((uint32_t)id[2] << 8) | (uint32_t)id[3];
+            if (got == sizeof(id) && (v == 0x1F43B675 || v == 0x1A45DFA3)) {
+                STARFISH_LOG_INFO(
+                    "[WebM] dropped %lld bytes of an unfinished cluster: the "
+                    "next append starts a new segment",
+                    kept - entryPos);
+                entryPos = kept;
+                base = kept;
+            }
+            source->onSeek(entryPos, DemuxerSource::SeekWhenceSet);
+        }
 
         // Resync guard. A forward seek without a preceding abort() (the
         // YouTube player does this) leaves a partial Cluster from the old
@@ -654,7 +748,7 @@ public:
 
         // MSE feeds bare Cluster elements. Pretend a Segment-of-unknown-size
         // wraps the buffer so mkvparser can stream Clusters out of it.
-        WrappedSegmentReader src(source, &m_readCache);
+        WrappedSegmentReader src(source, &m_readCache, base);
         mkvparser::Segment* segment = nullptr;
         long long ignoredPos = 0;
         long long ret =
@@ -673,6 +767,8 @@ public:
         // m_bufferUnprocessed for the next appendBuffer.
         long long lastConsumedSyntheticEnd =
             (long long)WrappedSegmentReader::kHeaderLen;
+        const long long syntheticToSource =
+            base - (long long)WrappedSegmentReader::kHeaderLen;
         bool sawAnyCluster = false;
 
         ret = segment->LoadCluster();
@@ -723,6 +819,18 @@ public:
         m_stallEntryPos = -1;
         m_stallIncompleteCount = 0;
         if (ret > 0) {
+            delete segment;
+            long long partial =
+                findPartialClusterStart(source, entryPos, bufferSize);
+            if (partial >= 0) {
+                STARFISH_LOG_INFO(
+                    "[WebM] partial cluster at %lld "
+                    "(bufferSize=%lld), waiting for the rest",
+                    partial, bufferSize);
+                m_keptPartialClusterBytes = bufferSize - partial;
+                source->onSeek(partial, DemuxerSource::SeekWhenceSet);
+                return true;
+            }
             // No Cluster element in this buffer (e.g. init segment that only
             // carries EBML/Info/Tracks). Discard it -- everything has been
             // examined and there's nothing of value to keep around.
@@ -730,7 +838,6 @@ public:
                 "[WebM] LoadCluster no-cluster (ret>0) bufferSize=%lld "
                 "entryPos=%lld",
                 bufferSize, entryPos);
-            delete segment;
             source->onSeek(bufferSize, DemuxerSource::SeekWhenceSet);
             return true;
         }
@@ -755,8 +862,7 @@ public:
 
             if (status < 0) { // error
                 delete segment;
-                source->onSeek(lastConsumedSyntheticEnd -
-                                   (long long)WrappedSegmentReader::kHeaderLen,
+                source->onSeek(lastConsumedSyntheticEnd + syntheticToSource,
                                DemuxerSource::SeekWhenceSet);
                 return true;
             }
@@ -781,10 +887,9 @@ public:
                     long status2 = pCluster->GetNext(pBlockEntry, pBlockEntry);
                     if (status2 < 0) {
                         delete segment;
-                        source->onSeek(
-                            lastConsumedSyntheticEnd -
-                                (long long)WrappedSegmentReader::kHeaderLen,
-                            DemuxerSource::SeekWhenceSet);
+                        source->onSeek(lastConsumedSyntheticEnd +
+                                           syntheticToSource,
+                                       DemuxerSource::SeekWhenceSet);
                         return true;
                     }
                     continue;
@@ -878,10 +983,8 @@ public:
 
                 if (status < 0) {
                     delete segment;
-                    source->onSeek(
-                        lastConsumedSyntheticEnd -
-                            (long long)WrappedSegmentReader::kHeaderLen,
-                        DemuxerSource::SeekWhenceSet);
+                    source->onSeek(lastConsumedSyntheticEnd + syntheticToSource,
+                                   DemuxerSource::SeekWhenceSet);
                     return true;
                 }
             }
@@ -907,14 +1010,20 @@ public:
         long long innerConsumed;
         if (ret < 0) {
             // Partial trailing cluster -- keep its bytes unprocessed.
-            innerConsumed = lastConsumedSyntheticEnd -
-                            (long long)WrappedSegmentReader::kHeaderLen;
+            innerConsumed = lastConsumedSyntheticEnd + syntheticToSource;
         } else {
             // ret == 1 (or 0 then EOS): mkvparser walked through the rest of
             // the buffer without finding more clusters. Discard everything we
-            // examined.
+            // examined but the head of a Cluster still being appended.
             innerConsumed = bufferSize;
             (void)sawAnyCluster;
+            long long partial = findPartialClusterStart(
+                source, lastConsumedSyntheticEnd + syntheticToSource,
+                bufferSize);
+            if (partial >= 0) {
+                innerConsumed = partial;
+                m_keptPartialClusterBytes = bufferSize - partial;
+            }
         }
         if (innerConsumed < 0) {
             innerConsumed = 0;
@@ -939,6 +1048,12 @@ public:
     // results pinned at the same entryPos (see the ret<0 branch).
     long long m_stallEntryPos = -1;
     int m_stallIncompleteCount = 0;
+    // Size of the partial Cluster left unprocessed for the next append (see
+    // findPartialClusterStart); those bytes lead the next call's buffer.
+    long long m_keptPartialClusterBytes = 0;
+    // One MSE-appended media segment is a handful of seconds; even a
+    // high-bitrate Cluster stays well under this.
+    static constexpr uint64_t kMaxSaneElementSize = 64ull * 1024 * 1024;
     std::map<long long, uint64_t> m_trackDefaultDurationsMs;
     // Track numbers that resolved to a video/audio StreamInfo during
     // findStreamInfo. Subtitle, metadata, and other auxiliary tracks

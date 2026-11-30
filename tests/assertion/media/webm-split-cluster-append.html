@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebM clusters appended in pieces</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-segment-parser-loop">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[webm-split-cluster-append] " + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// The segment parser loop consumes appended bytes as a stream, so a media
+// segment may arrive over several appendBuffer() calls; players such as
+// YouTube append the first part of a Cluster before the rest has been
+// downloaded. Every piece must end up in the buffered ranges. The media file
+// is a copy of web-platform-tests media-source/webm (3-Clause BSD): six
+// Clusters of eight VP8 frames at 24fps, two seconds in all.
+var WEBM = {url: "resources/test-v-128k-320x240-24fps-8kfr.webm",
+            type: 'video/webm; codecs="vp8"'};
+
+// Reads the EBML element header at pos: its id, the payload offset and the
+// payload size.
+function element(bytes, pos) {
+  function vint(at, keepMarker) {
+    var first = bytes[at], length = 1;
+    while (!(first & (0x80 >> (length - 1)))) length++;
+    var value = keepMarker ? first : first & ((0x80 >> (length - 1)) - 1);
+    for (var i = 1; i < length; i++) value = value * 256 + bytes[at + i];
+    return {value: value, length: length};
+  }
+  var id = vint(pos, true), size = vint(pos + id.length, false);
+  return {id: id.value, payload: pos + id.length + size.length, size: size.value};
+}
+
+var SEGMENT = 0x18538067, CLUSTER = 0x1F43B675;
+
+// Returns the init segment end and the [start, end) of every Cluster.
+function layout(bytes) {
+  var header = element(bytes, 0);
+  var segment = element(bytes, header.payload + header.size);
+  console.assert(segment.id === SEGMENT, "the file has a Segment after the EBML header");
+  var clusters = [];
+  for (var pos = segment.payload; pos < bytes.length;) {
+    var e = element(bytes, pos);
+    if (e.id === CLUSTER) clusters.push([pos, e.payload + e.size]);
+    pos = e.payload + e.size;
+  }
+  return {initEnd: clusters[0][0], clusters: clusters};
+}
+
+function once(target, type) {
+  return new Promise(function (resolve) {
+    target.addEventListener(type, function handler(e) {
+      target.removeEventListener(type, handler);
+      resolve(e);
+    });
+  });
+}
+
+function appendPieces(buffer, pieces) {
+  return pieces.reduce(function (previous, piece) {
+    return previous.then(function () {
+      var done = once(buffer, "updateend");
+      buffer.appendBuffer(piece);
+      return done;
+    });
+  }, Promise.resolve());
+}
+
+var deadline = setTimeout(function () {
+  console.assert(false, "the appends finished in time");
+  testEnd();
+}, 20000);
+var video = document.createElement("video");
+video.muted = true;
+document.body.appendChild(video);
+var source = new MediaSource();
+var opened = once(source, "sourceopen");
+video.src = URL.createObjectURL(source);
+Promise.all([fetch(WEBM.url).then(function (r) { return r.arrayBuffer(); }), opened]).then(function (results) {
+  var bytes = new Uint8Array(results[0]);
+  var file = layout(bytes);
+  var c = file.clusters;
+  console.assert(c.length === 6, "the file has six Clusters, got " + c.length);
+  function slice(start, end) { return bytes.slice(start, end); }
+  var pieces = [slice(0, file.initEnd)];
+  // The first 5000 bytes of a Cluster, then the rest.
+  pieces.push(slice(c[0][0], c[0][0] + 5000), slice(c[0][0] + 5000, c[0][1]));
+  // A whole Cluster followed by the head of the next one, then its rest.
+  pieces.push(slice(c[1][0], c[2][0] + 1000), slice(c[2][0] + 1000, c[2][1]));
+  // Twenty pieces of one Cluster.
+  var step = Math.ceil((c[3][1] - c[3][0]) / 20);
+  for (var pos = c[3][0]; pos < c[3][1]; pos += step) {
+    pieces.push(slice(pos, Math.min(pos + step, c[3][1])));
+  }
+  // A cut inside the Cluster's element header.
+  pieces.push(slice(c[4][0], c[4][0] + 6), slice(c[4][0] + 6, c[4][1]));
+  pieces.push(slice(c[5][0], c[5][1]));
+  var buffer = source.addSourceBuffer(WEBM.type);
+  return appendPieces(buffer, pieces).then(function () {
+    var ranges = buffer.buffered, list = [];
+    for (var i = 0; i < ranges.length; i++) list.push(ranges.start(i) + "-" + ranges.end(i));
+    console.assert(ranges.length === 1, "one buffered range, got [" + list.join(", ") + "]");
+    console.assert(ranges.length && ranges.start(0) < 0.01,
+                   "the range starts at 0, got [" + list.join(", ") + "]");
+    console.assert(ranges.length && ranges.end(ranges.length - 1) > 1.9,
+                   "the range reaches the last frame, got [" + list.join(", ") + "]");
+  });
+}).catch(function (e) {
+  console.assert(false, "unexpected rejection: " + e);
+}).then(function () {
+  clearTimeout(deadline);
+  testEnd();
+});
+</script>
+</body>

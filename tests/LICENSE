@@ -12,6 +12,7 @@ https://github.com/web-platform-tests/wpt
 
     assertion/css/masking/support/
     assertion/media/resources/movie_5.mp4
+    assertion/media/resources/test-v-128k-320x240-24fps-8kfr.webm
     assertion/resize-observer/
     assertion/window/window-security.https.html
     fixtures/resources/wpt/
