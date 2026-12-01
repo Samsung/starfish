@@ -305,7 +305,6 @@ public:
 class PlatformFontSelectorImplCairo : public PlatformFontSelector {
 public:
     PlatformFontSelectorImplCairo(WebView* wv);
-    ~PlatformFontSelectorImplCairo();
 
     virtual UTF8StringDataNonGCStd findFont(
         const UTF8StringDataNonGCStd& familyName, bool isGenericName,

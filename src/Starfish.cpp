@@ -25,6 +25,7 @@
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/util/LineBreakerIteratorPool.h"
+#include "core/modules/canvas/font/Font.h"
 #include "core/modules/profiling/Profiling.h"
 #include "core/modules/worker/WorkerManager.h"
 #if defined(STARFISH_ENABLE_IDB)
@@ -169,6 +170,11 @@ void Starfish::destroy()
 
     delete m_lineBreakIteratorPool;
     m_lineBreakIteratorPool = nullptr;
+
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    // A worker host has no view, and is built without the font code.
+    PlatformFontSelector::releaseSharedFontFaces();
+#endif
 
     this->Starfish::~Starfish();
     GC_FREE(this);

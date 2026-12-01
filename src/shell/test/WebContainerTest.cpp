@@ -171,9 +171,10 @@ static size_t countMappedFontFiles()
 // view below draws the same text with the faces of the first.
 TEST_F(WebContainerCreationTest, ViewsShareSystemFontFaces)
 {
-    const char* page = "<p style='font-family: serif'>serif <b>bold</b></p>"
-                       "<p style='font-family: sans-serif'>sans <i>it</i></p>"
-                       "<p style='font-family: monospace'>mono</p>";
+    const char* page =
+        "<p style='font-family: serif'>serif <b>bold</b></p>"
+        "<p style='font-family: sans-serif'>sans <i>it</i></p>"
+        "<p style='font-family: monospace'>mono</p>";
     m_lwe = LWE::WebContainer::CreateGL(getWebContainerArgs(),
                                         getRendererConfig(m_window));
     ASSERT_TRUE(m_lwe);
@@ -193,6 +194,28 @@ TEST_F(WebContainerCreationTest, ViewsShareSystemFontFaces)
     m_lwe = second;
     m_window->appLoop()->start(1);
     EXPECT_EQ(withOneView, countMappedFontFiles());
+}
+
+// The faces outlive the last view: the next view draws with them instead
+// of opening the files again.
+TEST_F(WebContainerCreationTest, SystemFontFacesOutliveTheLastView)
+{
+    const char* page = "<p style='font-family: serif'>serif <b>bold</b></p>";
+    size_t withFirstView = 0;
+    for (int round = 0; round < 3; round++) {
+        LWE::WebContainer* view = LWE::WebContainer::CreateGL(
+            getWebContainerArgs(), getRendererConfig(m_window));
+        ASSERT_TRUE(view);
+        view->LoadData(page);
+        m_window->appLoop()->start(1);
+        if (round == 0) {
+            withFirstView = countMappedFontFiles();
+            ASSERT_GT(withFirstView, 0u);
+        }
+        EXPECT_EQ(withFirstView, countMappedFontFiles());
+        view->Destroy();
+        m_window->appLoop()->start(1);
+    }
 }
 #endif
 

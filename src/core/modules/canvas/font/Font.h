@@ -271,6 +271,9 @@ public:
     {
     }
     static PlatformFontSelector* create(WebView* webView);
+    // Font faces may be shared by the selectors of a thread and outlive
+    // them. This lets go of them; no selector of the thread is left.
+    static void releaseSharedFontFaces();
     virtual UTF8StringDataNonGCStd findFont(
         const UTF8StringDataNonGCStd& familyName, bool isGenericName,
         char style = 0, char weight = 4)

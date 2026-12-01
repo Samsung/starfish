@@ -116,6 +116,10 @@ PlatformFontSelector* PlatformFontSelector::create(WebView* wv)
     return new PlatformFontSelectorImplMock(wv);
 }
 
+void PlatformFontSelector::releaseSharedFontFaces()
+{
+}
+
 PlatformFontCache* PlatformFontCache::create(WebView* wv)
 {
     return new PlatformFontCacheImplMock();

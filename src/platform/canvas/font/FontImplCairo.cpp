@@ -98,13 +98,15 @@ void FontFaceImplCairo::clearNativeResources()
 // The faces of the system font files, shared by every view of a thread.
 // A view that opened its own made each view pay for the same file again,
 // and a closed view's faces outlived it for as long as cairo held on to
-// the scaled fonts drawn with them. The collector's heap is per thread,
-// hence one map per thread; it lives while the thread has a view.
+// the scaled fonts drawn with them. For the same reason the map is not
+// dropped with the thread's last view: cairo would still keep the faces
+// open, and the next view would open every file a second time. It goes
+// with the engine instance instead. The collector's heap is per thread,
+// hence one map per thread.
 typedef GCUnorderedMap<UTF8StringDataNonGCStd, FontFaceImplCairo*>
     SystemFontFaceMap;
 // Trivially destructible, so the thread's exit has nothing to run.
 static thread_local SystemFontFaceMap* g_systemFontFaces;
-static thread_local size_t g_systemFontFaceUserCount;
 
 PlatformFontSelectorImplCairo::PlatformFontSelectorImplCairo(WebView* wv)
     : PlatformFontSelector(wv)
@@ -114,19 +116,17 @@ PlatformFontSelectorImplCairo::PlatformFontSelectorImplCairo(WebView* wv)
         error = FT_Init_FreeType(&g_freeTypeInstance);
         CHECK_ERROR;
     }
-    if (g_systemFontFaceUserCount++ == 0) {
+    if (!g_systemFontFaces) {
         // NoGC keeps this thread-local map uncollectable and scanned.
         // The collector follows its GC-allocated buckets to the font faces.
         g_systemFontFaces = new (NoGC) SystemFontFaceMap();
     }
 }
 
-PlatformFontSelectorImplCairo::~PlatformFontSelectorImplCairo()
+void PlatformFontSelector::releaseSharedFontFaces()
 {
-    if (--g_systemFontFaceUserCount == 0) {
-        delete g_systemFontFaces;
-        g_systemFontFaces = nullptr;
-    }
+    delete g_systemFontFaces;
+    g_systemFontFaces = nullptr;
 }
 
 PlatformFontFace* PlatformFontSelectorImplCairo::loadFontFace(
