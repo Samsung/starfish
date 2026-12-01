@@ -79,7 +79,7 @@ namespace {
         }
         std::wstring wide(count, L'\0');
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.c_str(), -1,
-                            wide.data(), count);
+                            &wide[0], count);
         wide.pop_back();
         return wide;
     }
@@ -93,8 +93,8 @@ namespace {
             return {};
         }
         std::string text(count, '\0');
-        WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1,
-                            text.data(), count, nullptr, nullptr);
+        WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, &text[0],
+                            count, nullptr, nullptr);
         text.pop_back();
         return text;
     }
