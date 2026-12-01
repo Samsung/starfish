@@ -91,7 +91,7 @@ jobs:
           name: starfish-x64_clang_debug
           path: |
             ./out/debug/bin/lightweight-web-engine
-            ./out/debug/lib/*.so
+            ./out/debug/lib/*.so*
             ./build.ninja
             ./rules.ninja
 
@@ -159,11 +159,6 @@ jobs:
         run: |
           chmod a+x $PWD/out/debug/bin/lightweight-web-engine
           ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-          ln -s $PWD/out/debug/lib/libnanomsg.so ./out/debug/lib/libnanomsg.so.5
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.1.1
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.1.1
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.3
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.3
 
       # allow failure due to x11 server bug
       - name: Run unit_test
@@ -222,11 +217,6 @@ jobs:
           cp /root/workspace/Ahem.ttf ~/.fonts
           chmod a+x $PWD/out/debug/bin/lightweight-web-engine
           ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-          ln -s $PWD/out/debug/lib/libnanomsg.so ./out/debug/lib/libnanomsg.so.5
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.1.1
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.1.1
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.3
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.3
 
       - name: Build image diff tool
         run: |
@@ -288,11 +278,6 @@ jobs:
       - name: Prepare Test
         run: |
           chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-          ln -s $PWD/out/debug/lib/libnanomsg.so ./out/debug/lib/libnanomsg.so.5
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.1.1
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.1.1
-          ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.3
-          ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.3
 
       - name: Run khronos_smoke_test
         timeout-minutes: 15
