@@ -158,9 +158,7 @@ void ResourceRequest::clearIdlers()
 {
 #if defined(STARFISH_ENABLE_CDP)
     if (m_documentFetchObservation) {
-        std::lock_guard<std::mutex> lock(m_documentFetchObservation->mutex);
-        m_documentFetchObservation->sealed = true;
-        m_documentFetchObservation->pending.reset();
+        m_documentFetchObservation->discardHeaders();
     }
 #endif
     auto iter2 = m_requstedIdlers.begin();

@@ -21,6 +21,7 @@
 #define __StarfishCDPDispatcher__
 
 #include <array>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -296,6 +297,9 @@ private:
     std::array<NamedDomain, domainCount> domains() const;
 
     CDPServer* m_server;
+    // The server joins IO before destruction. Only main-thread callbacks
+    // dereference this token, and destruction invalidates it before teardown.
+    const std::shared_ptr<CDPDispatcher*> m_mainThreadReceiver;
     std::vector<TargetContext*> m_contexts; // [0] is the initial target
     TargetContext* m_current;               // selected per-dispatch
     std::string m_browserSessionId;         // Target.attachToBrowserTarget

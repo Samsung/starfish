@@ -470,11 +470,14 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
 
     // Keep flattened commands on the requested target's WebView.
     TargetContext* targetCtx = m_dispatcher->currentContext();
+    bool matchesExplicitTarget = false;
     if (hasStringParam(cmd, "targetId")) {
-        const char* targetId = (*cmd.params())["targetId"].GetString();
+        const auto& targetId = (*cmd.params())["targetId"];
         for (TargetContext* ctx : m_dispatcher->contexts()) {
-            if (ctx->session->targetId == targetId) {
+            if (ctx->session->targetId == targetId.GetString()) {
                 targetCtx = ctx;
+                matchesExplicitTarget =
+                    ctx->session->targetId.size() == targetId.GetStringLength();
                 break;
             }
         }
@@ -491,7 +494,8 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
     targetSession->clearDocumentFetchBodies();
     auto connection = cmd.connectionId();
     targetSession->documentFetchConnection =
-        m_dispatcher->server()->isConnectionReadyForFetch(connection)
+        matchesExplicitTarget &&
+                m_dispatcher->server()->isConnectionReadyForFetch(connection)
             ? connection.value()
             : 0;
     targetSession->attached = true;

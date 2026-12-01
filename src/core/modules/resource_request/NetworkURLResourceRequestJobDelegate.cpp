@@ -1428,26 +1428,56 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
                 status != 401 && status != 407) {
                 const char* effectiveURL = nwd->httpTransaction->effectiveURL();
                 if (effectiveURL && !std::strncmp(effectiveURL, "http://", 7)) {
-                    size_t remaining = 64 * 1024;
-                    for (const auto& entry : headers) {
-                        if (entry.first.size() > remaining ||
-                            entry.second.size() >
-                                remaining - entry.first.size()) {
-                            return realSize;
-                        }
-                        remaining -= entry.first.size() + entry.second.size();
-                    }
                     {
                         std::lock_guard<std::mutex> lock(observer->mutex);
                         if (observer->sealed || observer->captured) {
                             return realSize;
                         }
+                        // Even a skipped final block must not be replaced by
+                        // a later trailer or duplicate observation.
                         observer->captured = true;
-                        observer->pending.reset(new DocumentFetchHeaders{
-                            status,
-                            (double)longTickCount(),
-                            effectiveURL,
-                            { headers.begin(), headers.end() } });
+                        constexpr size_t maxSnapshotBytes = 64 * 1024;
+                        constexpr size_t maxHeaders = 128;
+                        // Include the map node, string terminators and a fixed
+                        // allowance for allocations, not just payload bytes.
+                        constexpr size_t entryCost =
+                            sizeof(std::pair<const std::string, std::string>) +
+                            8 * sizeof(void*) + 2;
+                        size_t remaining =
+                            maxSnapshotBytes - sizeof(DocumentFetchHeaders) - 1;
+                        auto charge = [&remaining](size_t bytes) {
+                            if (bytes > remaining) {
+                                return false;
+                            }
+                            remaining -= bytes;
+                            return true;
+                        };
+                        if (headers.size() > maxHeaders ||
+                            !charge(std::strlen(effectiveURL))) {
+                            return realSize;
+                        }
+                        for (const auto& entry : headers) {
+                            if (!charge(entryCost) ||
+                                !charge(entry.first.size()) ||
+                                !charge(entry.second.size())) {
+                                return realSize;
+                            }
+                        }
+                        auto snapshot = DocumentFetchHeaders::reserve(
+                            observer->receiver, maxSnapshotBytes - remaining);
+                        if (!snapshot) {
+                            return realSize;
+                        }
+                        try {
+                            snapshot->url = effectiveURL;
+                            snapshot->headers.insert(headers.begin(),
+                                                     headers.end());
+                        } catch (const std::bad_alloc&) {
+                            return realSize;
+                        }
+                        snapshot->status = status;
+                        snapshot->timestamp = (double)longTickCount();
+                        observer->pending = std::move(snapshot);
                     }
                     locker.unlock();
                     DocumentFetchObservation::schedule(std::move(observer));

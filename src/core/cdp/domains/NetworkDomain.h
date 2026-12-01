@@ -45,13 +45,28 @@ struct DocumentFetchReceiver {
     std::mutex mutex;
     IMessageLoop* loop;
     NetworkDomain* domain;
+    size_t pendingHeaderBytes = 0;
+    size_t pendingHeaderCount = 0;
 };
 
-struct DocumentFetchHeaders {
+class DocumentFetchHeaders {
+public:
+    static std::unique_ptr<DocumentFetchHeaders> reserve(
+        const std::weak_ptr<DocumentFetchReceiver>& receiver, size_t cost);
+    ~DocumentFetchHeaders();
+    DocumentFetchHeaders(const DocumentFetchHeaders&) = delete;
+    DocumentFetchHeaders& operator=(const DocumentFetchHeaders&) = delete;
+
     int status;
     double timestamp;
     std::string url;
     std::map<std::string, std::string> headers;
+
+private:
+    DocumentFetchHeaders(std::shared_ptr<DocumentFetchReceiver> receiver,
+                         size_t cost);
+    std::shared_ptr<DocumentFetchReceiver> m_receiver;
+    size_t m_cost;
 };
 
 // Plain transfer state; the worker never dereferences the main-thread receiver.
@@ -73,6 +88,7 @@ struct DocumentFetchObservation {
 
     static void deliver(const std::shared_ptr<DocumentFetchObservation>&);
     static void schedule(std::shared_ptr<DocumentFetchObservation>);
+    void discardHeaders();
 };
 
 // This request owns no session pointer; a later phase must revalidate all

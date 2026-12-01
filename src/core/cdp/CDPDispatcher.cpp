@@ -72,13 +72,14 @@ void setGlobalIgnoreSSLVerify(bool b);
 
 // Plain heap (no GC objects), created on IO thread, deleted on main thread.
 struct CDPMessageReq {
-    CDPDispatcher* dispatcher;
+    std::weak_ptr<CDPDispatcher*> receiver;
     std::string rawJson;
     Optional<uint64_t> connectionId;
 };
 
 CDPDispatcher::CDPDispatcher(CDPServer* server, WebView* webView)
     : m_server(server)
+    , m_mainThreadReceiver(std::make_shared<CDPDispatcher*>(this))
     , m_current(nullptr)
     , m_target(new TargetDomain(this))
     , m_page(new PageDomain(this))
@@ -109,6 +110,7 @@ CDPDispatcher::CDPDispatcher(CDPServer* server, WebView* webView)
 
 CDPDispatcher::~CDPDispatcher()
 {
+    *m_mainThreadReceiver = nullptr;
     // Security.setIgnoreCertificateErrors is a debugging aid scoped to the
     // CDP client; it must not outlive the server (see resetConnectionState).
     setGlobalIgnoreSSLVerify(false);
@@ -332,33 +334,33 @@ TargetContext* CDPDispatcher::contextForWebView(WebView* wv)
 void CDPDispatcher::onMessageFromIO(std::string&& rawJson,
                                     Optional<uint64_t> connectionId)
 {
-    CDPMessageReq* req =
-        new CDPMessageReq{ this, std::move(rawJson), connectionId };
-    // The IO thread always hands work to the initial WebView's main-thread
-    // message loop (the CDP-server-owning WebView). All WebViews share that one
-    // app main thread, so this is the correct (and only) main loop.
-    m_contexts.front()
-        ->webView->messageLoop()
-        ->addIdlerWithNoGCRootingInOtherThread(
-            nullptr, &CDPDispatcher::onMainTrampoline, req);
+    auto* req = new CDPMessageReq{ m_mainThreadReceiver, std::move(rawJson),
+                                   connectionId };
+    // Use the server's owning WebView, not the main-thread context list.
+    m_server->webView()->messageLoop()->addIdlerWithNoGCRootingInOtherThread(
+        nullptr, &CDPDispatcher::onMainTrampoline,
+        [](void* data) { delete static_cast<CDPMessageReq*>(data); }, req);
 }
 
 void CDPDispatcher::onMainTrampoline(size_t, void* data)
 {
-    CDPMessageReq* req = static_cast<CDPMessageReq*>(data);
-    req->dispatcher->dispatchOnMain(req->rawJson, req->connectionId);
-    delete req;
+    std::unique_ptr<CDPMessageReq> req(static_cast<CDPMessageReq*>(data));
+    auto receiver = req->receiver.lock();
+    if (receiver && *receiver) {
+        (*receiver)->dispatchOnMain(req->rawJson, req->connectionId);
+    }
 }
 
 struct ClosedCDPConnection {
-    CDPDispatcher* dispatcher;
+    std::weak_ptr<CDPDispatcher*> receiver;
     Optional<uint64_t> id;
 };
 
 void CDPDispatcher::onConnectionClosed(Optional<uint64_t> connectionId)
 {
     // A discarded idler must not acknowledge a reset that never ran.
-    auto* closed = new ClosedCDPConnection{ this, connectionId };
+    auto* closed =
+        new ClosedCDPConnection{ m_mainThreadReceiver, connectionId };
     m_server->webView()->messageLoop()->addIdlerWithNoGCRootingInOtherThread(
         nullptr, &CDPDispatcher::onConnectionClosedOnMain,
         [](void* data) { delete static_cast<ClosedCDPConnection*>(data); },
@@ -367,12 +369,16 @@ void CDPDispatcher::onConnectionClosed(Optional<uint64_t> connectionId)
 
 void CDPDispatcher::onConnectionClosedOnMain(size_t, void* data)
 {
-    auto* closed = static_cast<ClosedCDPConnection*>(data);
-    auto* dispatcher = closed->dispatcher;
-    auto id = closed->id;
-    delete closed;
-    dispatcher->resetConnectionState();
-    dispatcher->server()->didResetConnection(id);
+    std::unique_ptr<ClosedCDPConnection> closed(
+        static_cast<ClosedCDPConnection*>(data));
+    auto receiver = closed->receiver.lock();
+    if (!receiver || !*receiver) {
+        return;
+    }
+    (*receiver)->resetConnectionState();
+    if (*receiver) {
+        (*receiver)->server()->didResetConnection(closed->id);
+    }
 }
 
 void CDPDispatcher::resetConnectionState()

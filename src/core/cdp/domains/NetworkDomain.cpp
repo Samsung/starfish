@@ -688,6 +688,53 @@ void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
     request->m_documentFetchObservation = std::move(observation);
 }
 
+DocumentFetchHeaders::DocumentFetchHeaders(
+    std::shared_ptr<DocumentFetchReceiver> receiver, size_t cost)
+    : m_receiver(std::move(receiver))
+    , m_cost(cost)
+{
+}
+
+std::unique_ptr<DocumentFetchHeaders> DocumentFetchHeaders::reserve(
+    const std::weak_ptr<DocumentFetchReceiver>& receiver, size_t cost)
+{
+    auto target = receiver.lock();
+    if (!target) {
+        return nullptr;
+    }
+    constexpr size_t maxBytes = 1024 * 1024;
+    constexpr size_t maxCount = 64;
+    std::lock_guard<std::mutex> lock(target->mutex);
+    if (!target->loop || target->pendingHeaderCount >= maxCount ||
+        cost > maxBytes - target->pendingHeaderBytes) {
+        return nullptr;
+    }
+    auto snapshot = std::unique_ptr<DocumentFetchHeaders>(
+        new (std::nothrow) DocumentFetchHeaders(target, cost));
+    if (!snapshot) {
+        return nullptr;
+    }
+    target->pendingHeaderBytes += cost;
+    ++target->pendingHeaderCount;
+    return snapshot;
+}
+
+DocumentFetchHeaders::~DocumentFetchHeaders()
+{
+    headers.clear();
+    std::string().swap(url);
+    std::lock_guard<std::mutex> lock(m_receiver->mutex);
+    m_receiver->pendingHeaderBytes -= m_cost;
+    --m_receiver->pendingHeaderCount;
+}
+
+void DocumentFetchObservation::discardHeaders()
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    sealed = true;
+    pending.reset();
+}
+
 void DocumentFetchObservation::deliver(
     const std::shared_ptr<DocumentFetchObservation>& observation)
 {
@@ -695,31 +742,38 @@ void DocumentFetchObservation::deliver(
         // Only main-thread code dereferences or clears the domain pointer.
         if (target->domain) {
             target->domain->onDocumentFetchHeaders(*observation);
+            return;
         }
     }
+    observation->discardHeaders();
 }
 
 void DocumentFetchObservation::schedule(
     std::shared_ptr<DocumentFetchObservation> observation)
 {
-    auto target = observation->receiver.lock();
-    if (!target) {
-        return;
-    }
-    std::lock_guard<std::mutex> lock(target->mutex);
-    if (!target->loop) {
-        return;
-    }
     using Observation = std::shared_ptr<DocumentFetchObservation>;
-    target->loop->addIdlerWithNoGCRootingInOtherThread(
-        nullptr,
-        [](size_t, void* data) {
-            std::unique_ptr<Observation> queued(
-                static_cast<Observation*>(data));
-            deliver(*queued);
-        },
-        [](void* data) { delete static_cast<Observation*>(data); },
-        new Observation(std::move(observation)));
+    auto queued = std::unique_ptr<Observation>(new (std::nothrow)
+                                                   Observation(observation));
+    if (auto target = observation->receiver.lock()) {
+        std::lock_guard<std::mutex> lock(target->mutex);
+        if (target->loop && queued) {
+            target->loop->addIdlerWithNoGCRootingInOtherThread(
+                nullptr,
+                [](size_t, void* data) {
+                    std::unique_ptr<Observation> queued(
+                        static_cast<Observation*>(data));
+                    deliver(*queued);
+                },
+                [](void* data) {
+                    std::unique_ptr<Observation> queued(
+                        static_cast<Observation*>(data));
+                    (*queued)->discardHeaders();
+                },
+                queued.release());
+            return;
+        }
+    }
+    observation->discardHeaders();
 }
 
 void NetworkDomain::onDocumentFetchHeaders(
@@ -795,9 +849,7 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
         if (!request->isError()) {
             DocumentFetchObservation::deliver(observation);
         }
-        std::lock_guard<std::mutex> lock(observation->mutex);
-        observation->sealed = true;
-        observation->pending.reset();
+        observation->discardHeaders();
     }
     CDPDispatcher* dispatcher = nullptr;
     TargetContext* target = cdpTargetForDocument(document, dispatcher);
