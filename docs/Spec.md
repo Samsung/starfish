@@ -2934,15 +2934,14 @@ The logical-direction sizing properties from CSS Logical Properties 1 are **not*
 
 | Property | Status |
 |----------|--------|
-| `inline-size`, `block-size` | NOT recognized — use `width`/`height` directly. |
-| `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | NOT recognized. |
+| `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** Resolved against `writing-mode`/`direction`; `writing-mode` is not supported yet, so the block axis is fixed to vertical (horizontal-tb) and the properties map to `width`/`height` and their min/max forms. |
 | `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | NOT recognized. **Note:** physical `inset` shorthand IS supported (already documented in the add-on table above). |
 | `padding-block-start`/`-end`, `padding-inline-start`/`-end`, `padding-block`, `padding-inline` | **Recognized** (already in main + add-on tables). |
 | `margin-block-start`/`-end`, `margin-inline-start`/`-end`, `margin-block`, `margin-inline` | **Recognized**. |
 | `border-block-start`/`-end`, `border-inline-start`/`-end` (incl. `-color`/`-style`/`-width`) | **Recognized**. |
 | `border-start-start-radius`, `border-start-end-radius`, `border-end-start-radius`, `border-end-end-radius` | NOT recognized. Use the four physical radius properties. |
 
-> **Practical guidance:** physical longhands cover the typical needs. The audit-added logical entries are mostly margin/padding/border shorthands; modern `inline-size`/`block-size` and `inset-*-*` longhands are absent.
+> **Practical guidance:** physical longhands cover the typical needs. The logical sizing properties map to their physical counterparts while `writing-mode` is unsupported; the remaining logical gaps are the `inset-block`/`inset-inline` group and the four logical border radii.
 
 ### CSS Text 4 wrapping — partial surface
 

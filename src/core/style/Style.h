@@ -790,6 +790,12 @@ class CSSFilterFunction;
     F(MinWidth, minWidth, "min-width")                                         \
     F(MaxHeight, maxHeight, "max-height")                                      \
     F(MinHeight, minHeight, "min-height")                                      \
+    F(InlineSize, inlineSize, "inline-size")                                   \
+    F(BlockSize, blockSize, "block-size")                                      \
+    F(MinInlineSize, minInlineSize, "min-inline-size")                         \
+    F(MinBlockSize, minBlockSize, "min-block-size")                            \
+    F(MaxInlineSize, maxInlineSize, "max-inline-size")                         \
+    F(MaxBlockSize, maxBlockSize, "max-block-size")                            \
     F(WordWrap, wordWrap, "word-wrap")                                         \
     F(OverflowWrap, overflowWrap, "overflow-wrap")                             \
     F(Position, position, "position")                                          \

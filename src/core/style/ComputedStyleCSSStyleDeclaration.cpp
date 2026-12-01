@@ -228,8 +228,10 @@ ComputedStyleCSSStyleDeclaration::requiredStage(
         return requiredStageForLength(style->border().bottom().width());
     case CSSStyleValuePair::KeyKind::BorderLeftWidth:
         return requiredStageForLength(style->border().left().width());
+    case CSSStyleValuePair::KeyKind::InlineSize:
     case CSSStyleValuePair::KeyKind::Width:
         return requiredStageForLength(style->width());
+    case CSSStyleValuePair::KeyKind::BlockSize:
     case CSSStyleValuePair::KeyKind::Height:
         return requiredStageForLength(style->height());
     case CSSStyleValuePair::KeyKind::PaddingInlineEnd:
@@ -243,6 +245,8 @@ ComputedStyleCSSStyleDeclaration::requiredStage(
         // The matrix is resolved against the element's box.
         return style->hasTransforms() ? RequiredStyleResolveStage::Layout
                                       : RequiredStyleResolveStage::None;
+    case CSSStyleValuePair::KeyKind::MinInlineSize:
+    case CSSStyleValuePair::KeyKind::MinBlockSize:
     case CSSStyleValuePair::KeyKind::MinWidth:
     case CSSStyleValuePair::KeyKind::MinHeight:
         return RequiredStyleResolveStage::FrameTreeBuild;
@@ -935,9 +939,10 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             addValuePair(r);
         }
     } break;
+    case CSSStyleValuePair::KeyKind::InlineSize:
     case CSSStyleValuePair::KeyKind::Width: {
         CSSStyleValuePair w;
-        w.setKeyKind(CSSStyleValuePair::KeyKind::Width);
+        w.setKeyKind(keyKind);
         if (style->width().isFixed()) {
             w.setLengthValue(CSSLength(style->width().fixed()));
         } else if (frame && style->width().isDefinite(true)) {
@@ -949,13 +954,14 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             // cssom-1 #resolved-values: without a layout box the resolved
             // value is the computed value.
             w = lengthToCSSStyleValue(style->width());
-            w.setKeyKind(CSSStyleValuePair::KeyKind::Width);
+            w.setKeyKind(keyKind);
         }
         addValuePair(w);
     } break;
+    case CSSStyleValuePair::KeyKind::BlockSize:
     case CSSStyleValuePair::KeyKind::Height: {
         CSSStyleValuePair h;
-        h.setKeyKind(CSSStyleValuePair::KeyKind::Height);
+        h.setKeyKind(keyKind);
         if (style->height().isFixed()) {
             h.setLengthValue(CSSLength(style->height().fixed()));
         } else if (frame && frame->isFrameBox()) {
@@ -977,7 +983,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             // cssom-1 #resolved-values: without a layout box the resolved
             // value is the computed value.
             h = lengthToCSSStyleValue(style->height());
-            h.setKeyKind(CSSStyleValuePair::KeyKind::Height);
+            h.setKeyKind(keyKind);
         }
         addValuePair(h);
     } break;
@@ -1112,9 +1118,10 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
 
         addValuePair(fs);
     } break;
+    case CSSStyleValuePair::KeyKind::MinInlineSize:
     case CSSStyleValuePair::KeyKind::MinWidth: {
         CSSStyleValuePair minW;
-        minW.setKeyKind(CSSStyleValuePair::KeyKind::MinWidth);
+        minW.setKeyKind(keyKind);
         Length minWidth = style->minWidth();
 
         if (minWidth.isAuto()) {
@@ -1129,7 +1136,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             }
         } else if (minWidth.isDefinite(false)) {
             CSSStyleValuePair p = lengthToCSSStyleValue(minWidth);
-            p.setKeyKind(CSSStyleValuePair::KeyKind::MinWidth);
+            p.setKeyKind(keyKind);
             minW = p;
         } else if (minWidth.isPercent()) {
             minW.setPercentageValue(minWidth.percent());
@@ -1157,9 +1164,10 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
 
         addValuePair(minW);
     } break;
+    case CSSStyleValuePair::KeyKind::MinBlockSize:
     case CSSStyleValuePair::KeyKind::MinHeight: {
         CSSStyleValuePair minH;
-        minH.setKeyKind(CSSStyleValuePair::KeyKind::MinHeight);
+        minH.setKeyKind(keyKind);
         Length minHeight = style->minHeight();
 
         if (minHeight.isAuto()) {
@@ -1171,7 +1179,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             }
         } else if (minHeight.isDefinite(false)) {
             CSSStyleValuePair p = lengthToCSSStyleValue(minHeight);
-            p.setKeyKind(CSSStyleValuePair::KeyKind::MinHeight);
+            p.setKeyKind(keyKind);
             minH = p;
         } else if (minHeight.isPercent()) {
             minH.setPercentageValue(minHeight.percent());
@@ -1198,16 +1206,17 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
 
         addValuePair(minH);
     } break;
+    case CSSStyleValuePair::KeyKind::MaxInlineSize:
     case CSSStyleValuePair::KeyKind::MaxWidth: {
         CSSStyleValuePair maxW;
-        maxW.setKeyKind(CSSStyleValuePair::KeyKind::MaxWidth);
+        maxW.setKeyKind(keyKind);
         Length maxWidth = style->maxWidth();
 
         if (maxWidth.isAuto()) {
             maxW.setValueKind(CSSStyleValuePair::ValueKind::None);
         } else if (maxWidth.isDefinite(false)) {
             CSSStyleValuePair p = lengthToCSSStyleValue(maxWidth);
-            p.setKeyKind(CSSStyleValuePair::KeyKind::MaxWidth);
+            p.setKeyKind(keyKind);
             maxW = p;
         } else if (maxWidth.isPercent()) {
             maxW.setPercentageValue(maxWidth.percent());
@@ -1234,16 +1243,17 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
 
         addValuePair(maxW);
     } break;
+    case CSSStyleValuePair::KeyKind::MaxBlockSize:
     case CSSStyleValuePair::KeyKind::MaxHeight: {
         CSSStyleValuePair maxH;
-        maxH.setKeyKind(CSSStyleValuePair::KeyKind::MaxHeight);
+        maxH.setKeyKind(keyKind);
         Length maxHeight = style->maxHeight();
 
         if (maxHeight.isAuto()) {
             maxH.setValueKind(CSSStyleValuePair::ValueKind::None);
         } else if (maxHeight.isDefinite(false)) {
             CSSStyleValuePair p = lengthToCSSStyleValue(maxHeight);
-            p.setKeyKind(CSSStyleValuePair::KeyKind::MaxHeight);
+            p.setKeyKind(keyKind);
             maxH = p;
         } else if (maxHeight.isPercent()) {
             maxH.setPercentageValue(maxHeight.percent());

@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Logical sizing properties map to physical properties in horizontal-tb</title>
+<style>
+  #target { font-size: 40px; }
+</style>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[logical-size-mapping] " + document.title);
+  };
+}
+</script>
+<div id="target"></div>
+<script>
+// css-logical-1 #dimension-properties: inline-size/block-size and their
+// min/max forms are the logical counterparts of width/height and friends.
+// The engine fixes writing-mode to horizontal-tb (writing-mode is not
+// supported yet), so the mapping is inline -> width, block -> height.
+// All expectations cross-checked on Chrome 157.
+var target = document.getElementById("target");
+function reset() {
+  target.style.cssText = "";
+}
+function computed(prop, value, prop2) {
+  reset();
+  target.style[prop] = value;
+  return getComputedStyle(target)[prop2 || prop];
+}
+
+// inline-size flows into width
+console.assert(computed("inlineSize", "10px") === "10px",
+  "inline-size: 10px -> width: " + getComputedStyle(target).width);
+console.assert(getComputedStyle(target).inlineSize === "10px",
+  "inline-size computed: " + getComputedStyle(target).inlineSize);
+
+// block-size flows into height
+console.assert(computed("blockSize", "20px") === "20px",
+  "block-size: 20px -> height: " + getComputedStyle(target).height);
+
+// min/max logical forms flow into the physical min/max longhands
+console.assert(computed("minInlineSize", "30px", "minWidth") === "30px",
+  "min-inline-size: 30px -> min-width: " + getComputedStyle(target).minWidth);
+console.assert(computed("maxInlineSize", "5px", "maxWidth") === "5px",
+  "max-inline-size: 5px -> max-width: " + getComputedStyle(target).maxWidth);
+console.assert(computed("minBlockSize", "8px", "minHeight") === "8px",
+  "min-block-size: 8px -> min-height: " + getComputedStyle(target).minHeight);
+console.assert(computed("maxBlockSize", "9px", "maxHeight") === "9px",
+  "max-block-size: 9px -> max-height: " + getComputedStyle(target).maxHeight);
+
+// percentages stay percentages on the min/max computed values, as with the
+// physical properties
+console.assert(computed("minInlineSize", "20%", "minWidth") === "20%",
+  "min-inline-size: 20% -> min-width: " + getComputedStyle(target).minWidth);
+
+// intrinsic keywords are accepted (serialized keyword resolution of used
+// values is browser-specific, so acceptance is asserted via CSSOM)
+reset();
+target.style.inlineSize = "max-content";
+console.assert(target.style.inlineSize === "max-content",
+  "inline-size: max-content is accepted, got: " + target.style.inlineSize);
+
+// cascade: the later of the logical and the physical declaration wins
+reset();
+target.style.width = "10px";
+target.style.inlineSize = "20px";
+console.assert(getComputedStyle(target).width === "20px",
+  "width then inline-size wins: " + getComputedStyle(target).width);
+reset();
+target.style.inlineSize = "10px";
+target.style.width = "20px";
+console.assert(getComputedStyle(target).width === "20px",
+  "inline-size then width wins: " + getComputedStyle(target).width);
+
+// invalid values are rejected and the previous value survives
+reset();
+target.style.inlineSize = "10px";
+target.style.inlineSize = "-10px";
+console.assert(target.style.inlineSize === "10px",
+  "inline-size: -10px is rejected, got: " + target.style.inlineSize);
+reset();
+target.style.minInlineSize = "30px";
+target.style.minInlineSize = "-10px";
+console.assert(target.style.minInlineSize === "30px",
+  "min-inline-size: -10px is rejected, got: " + target.style.minInlineSize);
+testEnd();
+</script>

@@ -406,6 +406,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "background", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::Background;
             }
+            if (memcmp(data, "block-size", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::BlockSize;
+            }
             if (memcmp(data, "border-top", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderTop;
             }
@@ -535,6 +538,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             if (memcmp(data, "flex-shrink", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::FlexShrink;
+            }
+            break;
+        case 'i':
+            if (memcmp(data, "inline-size", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::InlineSize;
             }
             break;
         case 'l':
@@ -875,6 +883,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'm':
+            if (memcmp(data, "max-block-size", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::MaxBlockSize;
+            }
+            if (memcmp(data, "min-block-size", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::MinBlockSize;
+            }
             if (memcmp(data, "mix-blend-mode", 14) == 0) {
                 return CSSStyleValuePair::KeyKind::MixBlendMode;
             }
@@ -956,6 +970,14 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         case 's':
             if (memcmp(data, "stroke-linejoin", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::StrokeLineJoin;
+            }
+            break;
+        case 'm':
+            if (memcmp(data, "max-inline-size", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::MaxInlineSize;
+            }
+            if (memcmp(data, "min-inline-size", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::MinInlineSize;
             }
             break;
         }
@@ -1810,6 +1832,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'b':
+            if (memcmp(data, "blockSize", 9) == 0) {
+                return CSSStyleValuePair::KeyKind::BlockSize;
+            }
             if (memcmp(data, "borderTop", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderTop;
             }
@@ -1907,6 +1932,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             if (memcmp(data, "borderLeft", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderLeft;
+            }
+            break;
+        case 'i':
+            if (memcmp(data, "inlineSize", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::InlineSize;
             }
             break;
         case 'c':
@@ -2115,6 +2145,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "maskPosition", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::MaskPosition;
             }
+            if (memcmp(data, "maxBlockSize", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::MaxBlockSize;
+            }
+            if (memcmp(data, "minBlockSize", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::MinBlockSize;
+            }
             if (memcmp(data, "mixBlendMode", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::MixBlendMode;
             }
@@ -2236,6 +2272,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 'm':
             if (memcmp(data, "maskComposite", 13) == 0) {
                 return CSSStyleValuePair::KeyKind::MaskComposite;
+            }
+            if (memcmp(data, "maxInlineSize", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::MaxInlineSize;
+            }
+            if (memcmp(data, "minInlineSize", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::MinInlineSize;
             }
             break;
         }

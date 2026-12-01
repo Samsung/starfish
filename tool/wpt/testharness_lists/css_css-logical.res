@@ -53,9 +53,9 @@ http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-invali
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/inline-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/inline-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/inline-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/inline-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/inline-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/inline-size-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/inset-block-inline-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/inset-block-inline-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/inset-block-inline-shorthand.html
@@ -68,18 +68,18 @@ http://web-platform.test:8000/css/css-logical/parsing/inset-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/max-block-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/max-block-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/max-block-size-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/min-block-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/min-block-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/min-block-size-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/max-block-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/max-block-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/max-block-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/max-inline-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/min-block-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/min-block-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/min-block-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-shorthand.html

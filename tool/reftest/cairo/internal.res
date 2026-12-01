@@ -374,6 +374,7 @@ tests/assertion/css/sizing/flex-basis-content.html
 tests/assertion/css/sizing/margins-collapsed-through-top.html
 tests/assertion/css/sizing/replaced-flex-grid-item-size.html
 tests/assertion/css/sizing/replaced-flex-item-min-max.html
+tests/assertion/css/logical/logical-size-mapping.html
 tests/assertion/css/values/calc-intrinsic-sizing.html
 tests/assertion/css/values/calc-serialization-order.html
 tests/assertion/css/values/calc-type-check.html

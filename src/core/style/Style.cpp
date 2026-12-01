@@ -3957,6 +3957,7 @@ void StyleResolver::applyProperty(Element* element,
             style->m_clear = newCssValue.clearValue();
         }
         break;
+    case CSSStyleValuePair::KeyKind::InlineSize:
     case CSSStyleValuePair::KeyKind::Width:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setWidth(parentStyle->width());
@@ -3991,6 +3992,7 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::MaxInlineSize:
     case CSSStyleValuePair::KeyKind::MaxWidth:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setMaxWidth(parentStyle->maxWidth());
@@ -4028,6 +4030,7 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::MinInlineSize:
     case CSSStyleValuePair::KeyKind::MinWidth:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setMinWidth(parentStyle->minWidth());
@@ -4063,6 +4066,7 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::BlockSize:
     case CSSStyleValuePair::KeyKind::Height:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setHeight(parentStyle->height());
@@ -4090,6 +4094,7 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::MaxBlockSize:
     case CSSStyleValuePair::KeyKind::MaxHeight:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setMaxHeight(parentStyle->maxHeight());
@@ -4116,6 +4121,7 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::MinBlockSize:
     case CSSStyleValuePair::KeyKind::MinHeight:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setMinHeight(parentStyle->minHeight());
@@ -15183,6 +15189,45 @@ bool CSSStyleValuePair::updateValueMinWidth(Document* document,
     return updateValueWidthHeightKeyword(tokens) ||
            updateValueLength(tokens, CSSPropertyParser::AllowPercent |
                                          CSSPropertyParser::AllowAuto);
+}
+
+// css-logical-1 #dimension-properties: with 'writing-mode' unsupported the
+// block axis is vertical (horizontal-tb), so the logical sizing properties
+// resolve to their physical counterparts.
+bool CSSStyleValuePair::updateValueInlineSize(Document* document,
+                                              const CSSTokenVector& tokens)
+{
+    return updateValueWidth(document, tokens);
+}
+
+bool CSSStyleValuePair::updateValueBlockSize(Document* document,
+                                             const CSSTokenVector& tokens)
+{
+    return updateValueHeight(document, tokens);
+}
+
+bool CSSStyleValuePair::updateValueMinInlineSize(Document* document,
+                                                 const CSSTokenVector& tokens)
+{
+    return updateValueMinWidth(document, tokens);
+}
+
+bool CSSStyleValuePair::updateValueMinBlockSize(Document* document,
+                                                const CSSTokenVector& tokens)
+{
+    return updateValueMinHeight(document, tokens);
+}
+
+bool CSSStyleValuePair::updateValueMaxInlineSize(Document* document,
+                                                 const CSSTokenVector& tokens)
+{
+    return updateValueMaxWidth(document, tokens);
+}
+
+bool CSSStyleValuePair::updateValueMaxBlockSize(Document* document,
+                                                const CSSTokenVector& tokens)
+{
+    return updateValueMaxHeight(document, tokens);
 }
 
 bool CSSStyleValuePair::updateValueHeight(Document* document,
