@@ -129,6 +129,11 @@ public:
     bool domIncludesWhitespace = false;
     bool logEnabled = false;
     bool networkEnabled = false;
+    // Only explicitly attached, unambiguous clients own document Fetch data.
+    uint64_t documentFetchConnection = 0;
+    uint64_t documentFetchGeneration = 0;
+    bool documentFetchEnabled = false;
+    bool documentFetchAmbiguousAttachment = false;
     bool cssEnabled = false;
     bool domSnapshotEnabled = false;
     bool accessibilityEnabled = false;

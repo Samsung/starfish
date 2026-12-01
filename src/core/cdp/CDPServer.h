@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <set>
 #include <string>
 
 namespace Starfish {
@@ -64,6 +65,8 @@ public:
     // snapshot of the current connection. The send result reports whether the
     // connection matched, not whether the socket write succeeded.
     bool isConnectionCurrent(Optional<uint64_t> connectionId);
+    bool isConnectionReadyForFetch(Optional<uint64_t> connectionId);
+    void didResetConnection(Optional<uint64_t> connectionId);
     bool sendTextIfConnection(Optional<uint64_t> connectionId,
                               const std::string& utf8json);
 
@@ -83,6 +86,9 @@ private:
     // Guards m_conn against the IO thread tearing it down while the main thread
     // is writing via sendText() (read=IO, write=main; see design 2.6).
     std::mutex m_connMutex;
+    // Each queued main-thread reset must finish before a new Fetch owner can
+    // be installed. Guarded by m_connMutex, including IO-side insertion.
+    std::set<uint64_t> m_pendingConnectionResets;
 };
 
 } // namespace Starfish

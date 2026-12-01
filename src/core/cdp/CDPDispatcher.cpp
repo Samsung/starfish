@@ -350,19 +350,29 @@ void CDPDispatcher::onMainTrampoline(size_t, void* data)
     delete req;
 }
 
-void CDPDispatcher::onConnectionClosed()
+struct ClosedCDPConnection {
+    CDPDispatcher* dispatcher;
+    Optional<uint64_t> id;
+};
+
+void CDPDispatcher::onConnectionClosed(Optional<uint64_t> connectionId)
 {
-    // Posted from the IO thread; the actual reset must run on the main thread
-    // (CDPSession/TargetContext state is main-thread only).
-    m_contexts.front()
-        ->webView->messageLoop()
-        ->addIdlerWithNoGCRootingInOtherThread(
-            nullptr, &CDPDispatcher::onConnectionClosedOnMain, this);
+    // A discarded idler must not acknowledge a reset that never ran.
+    auto* closed = new ClosedCDPConnection{ this, connectionId };
+    m_server->webView()->messageLoop()->addIdlerWithNoGCRootingInOtherThread(
+        nullptr, &CDPDispatcher::onConnectionClosedOnMain,
+        [](void* data) { delete static_cast<ClosedCDPConnection*>(data); },
+        closed);
 }
 
 void CDPDispatcher::onConnectionClosedOnMain(size_t, void* data)
 {
-    static_cast<CDPDispatcher*>(data)->resetConnectionState();
+    auto* closed = static_cast<ClosedCDPConnection*>(data);
+    auto* dispatcher = closed->dispatcher;
+    auto id = closed->id;
+    delete closed;
+    dispatcher->resetConnectionState();
+    dispatcher->server()->didResetConnection(id);
 }
 
 void CDPDispatcher::resetConnectionState()

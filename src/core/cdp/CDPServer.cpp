@@ -120,6 +120,22 @@ bool CDPServer::isConnectionCurrent(Optional<uint64_t> connectionId)
            m_conn->connectionId().value() == connectionId.value();
 }
 
+bool CDPServer::isConnectionReadyForFetch(Optional<uint64_t> connectionId)
+{
+    std::lock_guard<std::mutex> lock(m_connMutex);
+    return m_pendingConnectionResets.empty() && connectionId &&
+           m_connAlive.load() && m_conn && m_conn->connectionId() &&
+           m_conn->connectionId().value() == connectionId.value();
+}
+
+void CDPServer::didResetConnection(Optional<uint64_t> connectionId)
+{
+    std::lock_guard<std::mutex> lock(m_connMutex);
+    if (connectionId) {
+        m_pendingConnectionResets.erase(connectionId.value());
+    }
+}
+
 bool CDPServer::sendTextIfConnection(Optional<uint64_t> connectionId,
                                      const std::string& utf8json)
 {
@@ -208,9 +224,13 @@ void* CDPServer::acceptLoop(void* data)
         while (self->m_isRunning && conn->pump()) {
         }
 
+        auto closedId = conn->connectionId();
         {
-            // Serialize teardown against a concurrent main-thread sendText().
+            // Publish the pending reset before another connection can be ready.
             std::lock_guard<std::mutex> lock(self->m_connMutex);
+            if (closedId) {
+                self->m_pendingConnectionResets.insert(closedId.value());
+            }
             self->m_connAlive.store(false);
             self->m_conn = nullptr;
             delete conn;
@@ -220,7 +240,7 @@ void* CDPServer::acceptLoop(void* data)
         // client gets a fresh attach handshake (otherwise browser.pages() is
         // empty on reconnect). Skip during shutdown.
         if (self->m_isRunning && self->m_dispatcher) {
-            self->m_dispatcher->onConnectionClosed();
+            self->m_dispatcher->onConnectionClosed(closedId);
         }
     }
 

@@ -25,6 +25,7 @@
 #include "../CDPDispatcher.h"
 #include "../CDPCommand.h"
 #include "../CDPSession.h"
+#include "../CDPServer.h"
 #include "../TargetContext.h"
 #include "core/page/WebView.h"
 #include "core/page/BrowsingContext.h"
@@ -52,6 +53,7 @@
 #include <regex>
 #include <algorithm>
 #include <map>
+#include <limits>
 
 namespace Starfish {
 
@@ -1028,6 +1030,16 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
     CDPSession* s = m_dispatcher->session();
 
     s->networkEnabled = true;
+    auto connection = cmd.connectionId();
+    if (!s->documentFetchEnabled && s->attached &&
+        !s->documentFetchAmbiguousAttachment && connection &&
+        s->documentFetchConnection == connection.value() &&
+        !cmd.sessionId().empty() && cmd.sessionId() == s->sessionId &&
+        m_dispatcher->server()->isConnectionReadyForFetch(connection) &&
+        s->documentFetchGeneration < std::numeric_limits<uint64_t>::max()) {
+        ++s->documentFetchGeneration;
+        s->documentFetchEnabled = true;
+    }
     cmd.sendResultEmpty();
 }
 
@@ -1036,6 +1048,7 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
     CDPSession* s = m_dispatcher->session();
 
     s->networkEnabled = false;
+    s->documentFetchEnabled = false;
     cmd.sendResultEmpty();
 }
 

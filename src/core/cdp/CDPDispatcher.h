@@ -79,7 +79,7 @@ public:
     // reset onto the main loop so a reconnecting client gets a fresh attach
     // handshake (session attach/enable flags are connection-scoped and would
     // otherwise leak across connections, leaving browser.pages() empty).
-    void onConnectionClosed();
+    void onConnectionClosed(Optional<uint64_t> connectionId);
 
     // Main-thread processing (delegation target). rapidjson parse + routing.
     void dispatchOnMain(const std::string& rawJson,
