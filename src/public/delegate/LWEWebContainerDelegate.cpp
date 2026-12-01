@@ -701,7 +701,7 @@ WebContainer* WebContainer::CreateGLWithPlatformImage(
             auto image = prepareImageCb();
             if (!adapter->acquire(
                     static_cast<tbm_surface_h>(image.imageAddress), target)) {
-                flushCb(newWebContainer, false);
+                flushCb(newWebContainer, true);
                 return false;
             }
             auto matrix = webView->renderer()->screenMatrix();
