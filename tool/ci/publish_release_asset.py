@@ -36,6 +36,7 @@ def main():
     parser = argparse.ArgumentParser(description="Upload or update a release asset.")
     parser.add_argument("--tag", required=True, help="Release tag name (e.g., continuous)")
     parser.add_argument("--title", required=True, help="Release title")
+    parser.add_argument("--platform", default="Windows x64", help="Platform named in the release description")
     parser.add_argument("--file", required=True, help="Path to asset file")
     parser.add_argument("--name", help="Asset name in release (defaults to file basename)")
     parser.add_argument("--sha", default="", help="Commit SHA being published")
@@ -70,7 +71,7 @@ def main():
     }
 
     body_desc = (
-        f"Continuous build for Windows x64.\n\n"
+        f"Continuous build for {args.platform}.\n\n"
         f"- Target commit: {args.sha if args.sha else 'latest'}\n"
         f"- Automatically generated and updated upon merge to main.\n"
     )

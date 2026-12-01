@@ -211,6 +211,39 @@ to `LWE::Initialize` and create views with
 `LWE::WebContainer::CreateHeadless`. The LWE CLI always starts the engine
 this way, so on the x11 shell it needs no display.
 
+### Continuous Linux x64 ZIP
+
+The desktop release workflow builds `starfish-linux-x64.zip` on pushes to
+`main` and on manual runs. Download the ZIP from the workflow's
+`starfish-linux-x64` artifact. The X11 shell is built in Ubuntu 18.04,
+and the extracted ZIP is exercised under X11 on 18.04 and under Weston
+with XWayland on 26.04.
+
+The workflow on `main` also publishes the ZIP to the
+[`continuous-linux` release](https://github.com/Samsung/starfish/releases/tag/continuous-linux)
+in `Samsung/starfish` using the existing `PUBLIC_GITHUB_TOKEN` secret.
+
+Build the same ZIP locally with Docker from an initialized checkout.
+
+```sh
+bash tool/release/build_linux.sh
+```
+
+The container build uses `-DSTARFISH_CREATE_SOURCE_SYMLINK=OFF` so that it can
+build from a read-only source tree.
+
+The archive is written to `out/linux-release/starfish-linux-x64.zip`. Unzip
+it and launch it from an Ubuntu desktop session.
+
+```sh
+unzip starfish-linux-x64.zip
+./starfish-linux-x64/bin/Starfish /absolute/path/to/page.html
+```
+
+The ZIP includes Starfish's application libraries. The desktop supplies the X11
+display (XWayland on Wayland), EGL/GLES libraries, graphics drivers and
+Fontconfig with system fonts.
+
 ## YouTube playback CI
 
 The Linux `glib_cairo_gl` / `x11` x64 port runs

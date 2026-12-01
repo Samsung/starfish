@@ -505,8 +505,14 @@ ELSEIF (${CMAKE_CXX_COMPILER_ID} MATCHES  "Clang")
  -Wno-unused-but-set-parameter -Wno-tautological-pointer-compare -Wno-unused-lambda-capture -Wno-delete-non-abstract-non-virtual-dtor -Wno-array-parameter -Wno-error=character-conversion -Wno-error=unnecessary-virtual-specifier -Wno-nontrivial-memcall)
 ENDIF()
 
+# GCC 8 already diagnoses the callback pointer round trips in the message loop.
+IF ((CMAKE_CXX_COMPILER_ID MATCHES "GNU" AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 8)
+    OR CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 9)
+    SET (LWE_CXXFLAGS_COMPILER ${LWE_CXXFLAGS_COMPILER} -Wno-cast-function-type)
+ENDIF()
+
 if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 9)
-    SET (LWE_CXXFLAGS_COMPILER ${LWE_CXXFLAGS_COMPILER} -Wno-attributes -Wno-deprecated-copy -Wno-cast-function-type -Wno-pessimizing-move -Wno-strict-aliasing -Wno-overloaded-virtual -Wno-builtin-macro-redefined)
+    SET (LWE_CXXFLAGS_COMPILER ${LWE_CXXFLAGS_COMPILER} -Wno-attributes -Wno-deprecated-copy -Wno-pessimizing-move -Wno-strict-aliasing -Wno-overloaded-virtual -Wno-builtin-macro-redefined)
 endif()
 
 # -Wmismatched-new-delete first appeared in GCC 10; GCC 9 (Tizen 6.0) needs
