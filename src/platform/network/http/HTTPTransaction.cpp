@@ -31,7 +31,7 @@
 
 #include <atomic>
 
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#ifdef STARFISH_WINDOWS
 #include "WindowsSystemProxy.h"
 #endif
 
@@ -612,7 +612,7 @@ void HTTPTransaction::registerCurlHandlers()
     }
 }
 
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#ifdef STARFISH_WINDOWS
 static bool resolveSystemProxyForURL(const char* url, const char* base,
                                      std::string& proxy)
 {
@@ -636,27 +636,27 @@ static bool resolveSystemProxyForURL(const char* url, const char* base,
 
 bool HTTPTransaction::redirectKeepsSystemProxy(const std::string& location)
 {
-    if (!windowsSystemProxyEnabled() || !m_proxyURL.empty()) {
+    if (!m_useSystemProxy) {
         return true;
     }
     // libcurl owns redirect replay and cannot safely change proxy mid-transfer.
     // Reject a hop that would send the request through the wrong route.
     std::string proxy;
     return resolveSystemProxyForURL(location.c_str(), effectiveURL(), proxy) &&
-           proxy == m_systemProxy;
+           proxy == m_proxyURL;
 }
 #endif
 
 void HTTPTransaction::startRequest()
 {
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
-    if (windowsSystemProxyEnabled() && m_proxyURL.empty()) {
+#ifdef STARFISH_WINDOWS
+    if (m_useSystemProxy) {
         if (!resolveSystemProxyForURL(m_httpRequest->url().c_str(), nullptr,
-                                      m_systemProxy)) {
+                                      m_proxyURL)) {
             m_res = CURLE_COULDNT_RESOLVE_PROXY;
             return;
         }
-        curl_easy_setopt(m_curl, CURLOPT_PROXY, m_systemProxy.c_str());
+        curl_easy_setopt(m_curl, CURLOPT_PROXY, m_proxyURL.c_str());
         curl_easy_setopt(m_curl, CURLOPT_NOPROXY, "");
     }
 #endif

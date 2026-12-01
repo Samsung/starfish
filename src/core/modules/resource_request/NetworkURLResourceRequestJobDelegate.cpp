@@ -1426,7 +1426,7 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
                                         location->second)) {
             return 0;
         }
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#ifdef STARFISH_WINDOWS
         if (!nwd->httpTransaction->redirectKeepsSystemProxy(location->second)) {
             return 0;
         }

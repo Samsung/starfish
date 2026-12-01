@@ -22,7 +22,6 @@
 #include "LWEWebView.h"
 
 #include "RendererANGLE.h"
-#include "WindowsSystemProxy.h"
 
 namespace {
 
@@ -984,7 +983,6 @@ private:
 
 int wmain(int argumentCount, wchar_t** arguments)
 {
-    Starfish::enableWindowsSystemProxy();
     Shell shell;
     return shell.run(argumentCount, arguments);
 }

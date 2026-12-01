@@ -64,7 +64,7 @@ public:
     // Transaction interface
     void start();
     void startPreFlightRequest();
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#ifdef STARFISH_WINDOWS
     bool redirectKeepsSystemProxy(const std::string& location);
 #endif
 
@@ -114,6 +114,9 @@ public:
     void setProxyURL(const std::string& url)
     {
         m_proxyURL = url;
+#ifdef STARFISH_WINDOWS
+        m_useSystemProxy = url.empty();
+#endif
     }
 
     CURLcode res()
@@ -197,8 +200,8 @@ private:
     CurlMultiRequestData* m_curlMultiRequestData;
 
     std::string m_proxyURL;
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
-    std::string m_systemProxy;
+#ifdef STARFISH_WINDOWS
+    bool m_useSystemProxy{ true };
 #endif
 
     ProgressCallBack m_procCB;

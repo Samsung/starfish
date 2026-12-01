@@ -1,4 +1,4 @@
-#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#ifdef STARFISH_WINDOWS
 
 #include "WindowsSystemProxy.h"
 
@@ -9,23 +9,16 @@
 
 namespace Starfish {
 
-static std::atomic<bool> s_enabled{ false };
-
-void enableWindowsSystemProxy()
-{
-    s_enabled.store(true);
-}
-
-bool windowsSystemProxyEnabled()
-{
-    return s_enabled.load();
-}
-
 namespace {
 
     struct ProxyConfig : WINHTTP_CURRENT_USER_IE_PROXY_CONFIG {
+        DWORD error;
+
         ProxyConfig()
             : WINHTTP_CURRENT_USER_IE_PROXY_CONFIG{}
+            , error(WinHttpGetIEProxyConfigForCurrentUser(this)
+                        ? ERROR_SUCCESS
+                        : GetLastError())
         {
         }
 
@@ -141,9 +134,11 @@ namespace {
 
 bool resolveWindowsSystemProxy(const std::string& url, std::string& proxy)
 {
-    ProxyConfig config;
-    if (!WinHttpGetIEProxyConfigForCurrentUser(&config)) {
-        return false;
+    static const ProxyConfig config;
+    if (config.error != ERROR_SUCCESS) {
+        // A Windows account can have no user proxy settings.
+        proxy.clear();
+        return config.error == ERROR_FILE_NOT_FOUND;
     }
     WINHTTP_AUTOPROXY_OPTIONS options{};
     if (config.lpszAutoConfigUrl && *config.lpszAutoConfigUrl) {
