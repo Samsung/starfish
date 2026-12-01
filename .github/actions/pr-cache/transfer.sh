@@ -47,7 +47,14 @@ case "$CACHE_OPERATION" in
         # GitHub artifacts omit Unix modes and dereference library symlinks.
         # Keep the build tree intact, including executable bits and symlinks.
         tar -czf "$archive" -- "${existing[@]}"
-        "${bart[@]}" --upload-file "$archive" --output /dev/null "$url"
+        if [[ "${RUNNER_OS:-}" == Windows ]]; then
+            # Use the same HTTP client as the workflow's vcpkg BART cache.
+            CACHE_ARCHIVE=$(cygpath -w "$archive") CACHE_URL="$url" \
+                powershell.exe -NoLogo -NoProfile -NonInteractive \
+                    -File "$(cygpath -w "$GITHUB_ACTION_PATH/upload.ps1")"
+        else
+            "${bart[@]}" --upload-file "$archive" --output /dev/null "$url"
+        fi
         printf 'Saved PR CI cache entry %s for run %s.\n' "$CACHE_NAME" "$GITHUB_RUN_ID"
         ;;
     restore)
