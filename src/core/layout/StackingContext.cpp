@@ -262,6 +262,24 @@ static bool canSplitBuffer(StackingContext* sc)
     return canSplitGraphicsBufferCond;
 }
 
+// The fewest tiles of at most tileSize that cover length, as counting them
+// up one by one finds it; a layer can be millions of tiles across.
+static size_t tileCountFor(float length, size_t tileSize)
+{
+    if (!std::isfinite(length) || !(length > tileSize)) {
+        return 1;
+    }
+    double estimate = std::ceil((double)length / (double)tileSize);
+    size_t count = estimate > 1 ? (size_t)estimate : 1;
+    while (count > 1 && !(length / (count - 1) > tileSize)) {
+        count--;
+    }
+    while (length / count > tileSize) {
+        count++;
+    }
+    return count;
+}
+
 GraphicsBufferHolder::GraphicsBufferHolder(size_t bufferWidth,
                                            size_t bufferHeight,
                                            size_t screenWidth,
@@ -317,9 +335,6 @@ GraphicsBufferHolder::GraphicsBufferHolder(size_t bufferWidth,
         m_horizontalTileCount = 1;
         m_tileDataHeight = ceil(bufferHeight * m_additionalPixelRatio);
         m_verticalTileCount = 1;
-
-        m_surfaces.resize(1);
-        m_surfaces[0] = nullptr;
     } else {
         size_t tileSize =
             ceil(CanvasSurface::g_canvasSurfaceTileSize /
@@ -328,46 +343,71 @@ GraphicsBufferHolder::GraphicsBufferHolder(size_t bufferWidth,
         float effectiveWidth = bufferWidth * m_additionalPixelRatio;
         float effectiveHeight = bufferHeight * m_additionalPixelRatio;
 
-        size_t wTextureCount = 1;
-        while (effectiveWidth / wTextureCount > tileSize) {
-            wTextureCount++;
-        }
+        size_t wTextureCount = tileCountFor(effectiveWidth, tileSize);
         m_tileDataWidth = ceil(effectiveWidth / (float)wTextureCount);
         m_horizontalTileCount = wTextureCount;
 
-        size_t hTextureCount = 1;
-        while (effectiveHeight / hTextureCount > tileSize) {
-            hTextureCount++;
-        }
+        size_t hTextureCount = tileCountFor(effectiveHeight, tileSize);
         m_tileDataHeight = ceil(effectiveHeight / (float)hTextureCount);
         m_verticalTileCount = hTextureCount;
+    }
+}
 
-        m_surfaces.resize(wTextureCount * hTextureCount);
-        for (size_t i = 0; i < m_surfaces.size(); i++) {
-            m_surfaces[i] = nullptr;
+size_t GraphicsBufferHolder::lowerBoundOfTile(size_t tileIndex) const
+{
+    size_t lo = 0;
+    size_t hi = m_surfaces.size();
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (m_surfaces[mid].tileIndex < tileIndex) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
         }
+    }
+    return lo;
+}
+
+Optional<CanvasSurface*> GraphicsBufferHolder::surfaceAt(size_t tileIndex) const
+{
+    size_t i = lowerBoundOfTile(tileIndex);
+    if (i < m_surfaces.size() && m_surfaces[i].tileIndex == tileIndex) {
+        return m_surfaces[i].surface;
+    }
+    return NullOption;
+}
+
+void GraphicsBufferHolder::setSurfaceAt(size_t tileIndex,
+                                        CanvasSurface* surface)
+{
+    size_t i = lowerBoundOfTile(tileIndex);
+    if (i < m_surfaces.size() && m_surfaces[i].tileIndex == tileIndex) {
+        m_surfaces[i].surface = surface;
+    } else {
+        m_surfaces.insert(i, TileSurface{ tileIndex, surface });
+    }
+}
+
+void GraphicsBufferHolder::detachSurfaceAt(size_t tileIndex)
+{
+    size_t i = lowerBoundOfTile(tileIndex);
+    if (i < m_surfaces.size() && m_surfaces[i].tileIndex == tileIndex) {
+        m_surfaces[i].surface->detachNativeBuffer();
+        m_surfaces.erase(i);
     }
 }
 
 void GraphicsBufferHolder::flushSurfaces()
 {
     for (size_t i = 0; i < m_surfaces.size(); i++) {
-        if (m_surfaces[i]) {
-            m_surfaces[i]->detachNativeBuffer();
-            m_surfaces[i] = nullptr;
-        }
+        m_surfaces[i].surface->detachNativeBuffer();
     }
+    m_surfaces.clear();
 }
 
 void GraphicsBufferHolder::detachNativeBuffers()
 {
-    for (size_t i = 0; i < m_surfaces.size(); i++) {
-        if (m_surfaces[i]) {
-            m_surfaces[i]->detachNativeBuffer();
-        }
-        m_surfaces[i] = nullptr;
-    }
-    m_surfaces.clear();
+    flushSurfaces();
 
     m_tileDataWidth = 0;
     m_tileDataHeight = 0;
@@ -2682,6 +2722,88 @@ static LayoutRect computeWindowRectOnScreen(StackingContext* ctx)
     return windowRect;
 }
 
+// Tiles [xStart, xEnd) x [yStart, yEnd) of a GraphicsBufferHolder.
+struct GraphicsBufferTileRange {
+    size_t xStart;
+    size_t xEnd;
+    size_t yStart;
+    size_t yEnd;
+
+    bool contains(size_t x, size_t y) const
+    {
+        return xStart <= x && x < xEnd && yStart <= y && y < yEnd;
+    }
+};
+
+// The tiles that can meet screenRect: every tile whose extent on the screen,
+// as the tile loops compute it, intersects screenRect, and a margin of tiles
+// around them. The loops still test each of these tiles; this only spares
+// them the rest, as a layer can have millions of tiles.
+static GraphicsBufferTileRange tilesNearScreenRect(
+    StackingContext* sc, GraphicsBufferHolder* holder, LayoutUnit minX,
+    LayoutUnit minY, const SkMatrix& screenMatrix, const LayoutRect& screenRect)
+{
+    size_t wCount = holder->horizontalTileCount();
+    size_t hCount = holder->verticalTileCount();
+    GraphicsBufferTileRange all = { 0, wCount, 0, hCount };
+    if (wCount * hCount <= 1 || holder->additionalPixelRatio() != 1 ||
+        screenMatrix.hasPerspective()) {
+        return all;
+    }
+    SkMatrix inverse;
+    SkScalar scales[2];
+    if (!screenMatrix.invert(&inverse) ||
+        !screenMatrix.getMinMaxScales(scales) || !(scales[0] > 0)) {
+        return all;
+    }
+
+    // The part of the layer under screenRect.
+    SkRect area =
+        SkRect::MakeXYWH((float)screenRect.x(), (float)screenRect.y(),
+                         (float)screenRect.width(), (float)screenRect.height());
+    inverse.mapRect(&area);
+
+    // A tile is tested by the bounds of its ink on the screen. They reach
+    // past the tile by at most its ink's diagonal there, which is at most
+    // that diagonal times scales[1] / scales[0] in the layer.
+    double tileWidth = holder->tileBufferWidth() / wCount;
+    double tileHeight = holder->tileBufferHeight() / hCount;
+    double outset = 0;
+    if (sc->hasFilterEffect()) {
+        LayoutRect ink = withCompositedFilterInk(sc, LayoutRect(0, 0, 1, 1));
+        outset =
+            std::max(std::max(-(float)ink.x(), -(float)ink.y()),
+                     std::max((float)ink.maxX() - 1, (float)ink.maxY() - 1));
+        outset = std::max(outset, 0.0);
+    }
+    double inkWidth = tileWidth + 2 * outset;
+    double inkHeight = tileHeight + 2 * outset;
+    double reach = outset +
+                   std::sqrt(inkWidth * inkWidth + inkHeight * inkHeight) *
+                       ((double)scales[1] / (double)scales[0]) +
+                   1;
+
+    // A tile more on each side covers the rounding to tiles.
+    auto index = [](double position, double tileSize, double offset,
+                    size_t count) -> size_t {
+        double i = std::floor(position / tileSize) + offset;
+        if (!(i > 0)) {
+            return 0;
+        }
+        return i < count ? (size_t)i : count;
+    };
+    GraphicsBufferTileRange range;
+    range.xStart =
+        index(area.left() - reach - (float)minX, tileWidth, -1, wCount);
+    range.xEnd =
+        index(area.right() + reach - (float)minX, tileWidth, 2, wCount);
+    range.yStart =
+        index(area.top() - reach - (float)minY, tileHeight, -1, hCount);
+    range.yEnd =
+        index(area.bottom() + reach - (float)minY, tileHeight, 2, hCount);
+    return range;
+}
+
 bool canSkipFillGraphicsBufferDueToOpacityIsZero(
     StackingContext* stackingContext)
 {
@@ -2731,9 +2853,6 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
             size_t hTextureCount =
                 m_rareData->m_graphicsBufferHolder->m_verticalTileCount;
 
-            size_t tileIndex = 0;
-            size_t coveredRowsCount = 0;
-
             auto screenMatrix = m_owner->computeScreenMatrix(true);
             LayoutRect screenRect = computeScreenRect(this);
             LayoutRect windowRect = computeWindowRectOnScreen(this);
@@ -2749,19 +2868,23 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
             size_t wVisibleTextureStart = wTextureCount;
             size_t wVisibleTextureEnd = 0;
 
-            for (size_t y = 0; y < hTextureCount; y++) {
-                size_t coveredColsCount = 0;
-                for (size_t x = 0; x < wTextureCount; x++) {
-                    size_t tileDataX = coveredColsCount;
-                    size_t tileDataY = coveredRowsCount;
+            // Every tile that can be on the screen is in nearScreen.
+            GraphicsBufferTileRange nearScreen =
+                tilesNearScreenRect(this, m_rareData->m_graphicsBufferHolder,
+                                    minX, minY, screenMatrix, screenRect);
+
+            for (size_t y = nearScreen.yStart; y < nearScreen.yEnd; y++) {
+                for (size_t x = nearScreen.xStart; x < nearScreen.xEnd; x++) {
+                    size_t tileDataX = x * wTileSize;
+                    size_t tileDataY = y * hTileSize;
                     size_t tileDataWidth = std::min(
                         wTileSize,
                         m_rareData->m_graphicsBufferHolder->bufferWidth() -
-                            coveredColsCount);
+                            tileDataX);
                     size_t tileDataHeight = std::min(
                         hTileSize,
                         m_rareData->m_graphicsBufferHolder->bufferHeight() -
-                            coveredRowsCount);
+                            tileDataY);
 
                     LayoutRect tileExtent = computeBoxExtent(
                         withCompositedFilterInk(
@@ -2790,10 +2913,7 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
                         hVisibleTextureEnd =
                             std::max(hVisibleTextureEnd, y + 1);
                     }
-
-                    coveredColsCount += wTileSize;
                 }
-                coveredRowsCount += hTileSize;
             }
 
             Scrolling* scrolling = nullptr;
@@ -2893,22 +3013,51 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
                         &d);
             }
 
-            tileIndex = 0;
-            coveredRowsCount = 0;
+            GraphicsBufferHolder* holder = m_rareData->m_graphicsBufferHolder;
 
-            for (size_t y = 0; y < hTextureCount; y++) {
-                size_t coveredColsCount = 0;
-                for (size_t x = 0; x < wTextureCount; x++) {
-                    size_t tileDataX = coveredColsCount;
-                    size_t tileDataY = coveredRowsCount;
+            // Drop the surfaces of the tiles to be neither shown nor painted
+            // ahead.
+            for (size_t i = holder->m_surfaces.size(); i-- > 0;) {
+                size_t tileIndex = holder->m_surfaces[i].tileIndex;
+                size_t y = tileIndex / wTextureCount;
+                size_t x = tileIndex % wTextureCount;
+                bool isVisible =
+                    hVisibleTextureStart <= y && y < hVisibleTextureEnd &&
+                    wVisibleTextureStart <= x && x < wVisibleTextureEnd;
+                bool isEarlyPainting = hEarlyPaintingTextureStart <= y &&
+                                       y < hEarlyPaintingTextureEnd &&
+                                       wEarlyPaintingTextureStart <= x &&
+                                       x < wEarlyPaintingTextureEnd;
+                if (!isVisible && !isEarlyPainting) {
+                    holder->detachSurfaceAt(tileIndex);
+                }
+            }
+
+            // Paint the tiles that are missing a surface, in rows.
+            size_t yStart =
+                std::min(hVisibleTextureStart, hEarlyPaintingTextureStart);
+            size_t yEnd =
+                std::min(hTextureCount, std::max(hVisibleTextureEnd,
+                                                 hEarlyPaintingTextureEnd));
+            size_t xStart =
+                std::min(wVisibleTextureStart, wEarlyPaintingTextureStart);
+            size_t xEnd =
+                std::min(wTextureCount, std::max(wVisibleTextureEnd,
+                                                 wEarlyPaintingTextureEnd));
+
+            for (size_t y = yStart; y < yEnd; y++) {
+                for (size_t x = xStart; x < xEnd; x++) {
+                    size_t tileIndex = y * wTextureCount + x;
+                    size_t tileDataX = x * wTileSize;
+                    size_t tileDataY = y * hTileSize;
                     size_t tileDataWidth = std::min(
                         wTileSize,
                         m_rareData->m_graphicsBufferHolder->tileBufferWidth() -
-                            coveredColsCount);
+                            tileDataX);
                     size_t tileDataHeight = std::min(
                         hTileSize,
                         m_rareData->m_graphicsBufferHolder->tileBufferHeight() -
-                            coveredRowsCount);
+                            tileDataY);
 
                     bool isVisible =
                         hVisibleTextureStart <= y && y < hVisibleTextureEnd &&
@@ -2919,8 +3068,7 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
                                            x < wEarlyPaintingTextureEnd;
 
                     if (isVisible || isEarlyPainting) {
-                        if (m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex] == nullptr) {
+                        if (!holder->surfaceAt(tileIndex)) {
                             if (m_owner->document()
                                     ->webView()
                                     ->didFirstRenderingAfterWakeup() &&
@@ -2932,7 +3080,6 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
                                     (uint64_t)WebView::
                                             g_fillingGraphicsBufferTileFrameTimeLimitInMS *
                                         1000) {
-                                    tileIndex++;
                                     continue;
                                 }
                             }
@@ -2980,28 +3127,11 @@ bool StackingContext::fillGraphicsBufferContentsWithoutClipRect()
                                 0, 0, canvasSurface->bufferWidth(),
                                 canvasSurface->bufferHeight());
 
-                            m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex] = canvasSurface;
-                        }
-                    } else {
-                        if (m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex]) {
-                            m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex]
-                                ->detachNativeBuffer();
-                            m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex] = nullptr;
+                            holder->setSurfaceAt(tileIndex, canvasSurface);
                         }
                     }
-
-                    tileIndex++;
-                    coveredColsCount += wTileSize;
                 }
-
-                coveredRowsCount += hTileSize;
             }
-
-            STARFISH_ASSERT(tileIndex == wTextureCount * hTextureCount);
         }
     }
 
@@ -3088,8 +3218,6 @@ bool StackingContext::fillGraphicsBufferContents(
     size_t hTileSize = m_rareData->m_graphicsBufferHolder->m_tileDataHeight;
     size_t wTextureCount =
         m_rareData->m_graphicsBufferHolder->m_horizontalTileCount;
-    size_t hTextureCount =
-        m_rareData->m_graphicsBufferHolder->m_verticalTileCount;
 
     auto screenMatrix = m_owner->computeScreenMatrix(true);
 
@@ -3101,22 +3229,48 @@ bool StackingContext::fillGraphicsBufferContents(
             LayoutRect(0, 0, m_owner->width(), m_owner->height()),
             m_owner->computeScreenMatrix(false));
     }
-    size_t tileIndex = 0;
-    size_t coveredRowsCount = 0;
+    GraphicsBufferHolder* holder = m_rareData->m_graphicsBufferHolder;
+    // Every tile that can be on the screen is in nearScreen; outside it only
+    // the tiles that have a surface need a look.
+    GraphicsBufferTileRange nearScreen =
+        tilesNearScreenRect(this, holder, minX, minY, screenMatrix, screenRect);
+    {
+        LayoutRect layerClipRect = globalCtx.repaintRegion[owner()->node()];
+        for (size_t i = holder->m_surfaces.size(); i-- > 0;) {
+            size_t tileIndex = holder->m_surfaces[i].tileIndex;
+            size_t y = tileIndex / wTextureCount;
+            size_t x = tileIndex % wTextureCount;
+            if (nearScreen.contains(x, y)) {
+                continue;
+            }
+            size_t tileDataX = x * wTileSize;
+            size_t tileDataY = y * hTileSize;
+            size_t tileDataWidth =
+                std::min(wTileSize, holder->tileBufferWidth() - tileDataX);
+            size_t tileDataHeight =
+                std::min(hTileSize, holder->tileBufferHeight() - tileDataY);
+            if (!layerClipRect.isEmpty() &&
+                layerClipRect.intersects(LayoutRect(
+                    (LayoutUnit)tileDataX + minX, (LayoutUnit)tileDataY + minY,
+                    tileDataWidth, tileDataHeight))) {
+                holder->detachSurfaceAt(tileIndex);
+            }
+        }
+    }
 
-    for (size_t y = 0; y < hTextureCount; y++) {
-        size_t coveredColsCount = 0;
-        for (size_t x = 0; x < wTextureCount; x++) {
-            size_t tileDataX = coveredColsCount;
-            size_t tileDataY = coveredRowsCount;
+    for (size_t y = nearScreen.yStart; y < nearScreen.yEnd; y++) {
+        for (size_t x = nearScreen.xStart; x < nearScreen.xEnd; x++) {
+            size_t tileIndex = y * wTextureCount + x;
+            size_t tileDataX = x * wTileSize;
+            size_t tileDataY = y * hTileSize;
             size_t tileDataWidth =
                 std::min(wTileSize,
                          m_rareData->m_graphicsBufferHolder->tileBufferWidth() -
-                             coveredColsCount);
+                             tileDataX);
             size_t tileDataHeight = std::min(
                 hTileSize,
                 m_rareData->m_graphicsBufferHolder->tileBufferHeight() -
-                    coveredRowsCount);
+                    tileDataY);
 
             LayoutRect tileExtent = computeBoxExtent(
                 withCompositedFilterInk(
@@ -3144,30 +3298,24 @@ bool StackingContext::fillGraphicsBufferContents(
                                minY);
 
             if (isOverlappedWithScreenClipRect && !willPaintOnScreen) {
-                if (m_rareData->m_graphicsBufferHolder->m_surfaces[tileIndex]) {
-                    m_rareData->m_graphicsBufferHolder->m_surfaces[tileIndex]
-                        ->detachNativeBuffer();
-                    m_rareData->m_graphicsBufferHolder->m_surfaces[tileIndex] =
-                        nullptr;
-                }
+                holder->detachSurfaceAt(tileIndex);
             } else if (willPaintOnScreen) {
                 bool gotNewBuffer = false;
-                if (!m_rareData->m_graphicsBufferHolder
-                         ->m_surfaces[tileIndex]) {
-                    m_rareData->m_graphicsBufferHolder->m_surfaces[tileIndex] =
+                if (!holder->surfaceAt(tileIndex)) {
+                    holder->setSurfaceAt(
+                        tileIndex,
                         CanvasSurface::create(
                             m_owner->document()->webView()->renderer(),
                             tileDataWidth, tileDataHeight,
                             additionalPixelRatio(),
                             computeSurfaceFlag(this, tileDataWidth,
-                                               tileDataHeight));
+                                               tileDataHeight)));
                     gotNewBuffer = true;
                 }
 
                 if (isOverlappedWithScreenClipRect || gotNewBuffer) {
                     CanvasSurface* canvasSurface =
-                        m_rareData->m_graphicsBufferHolder
-                            ->m_surfaces[tileIndex];
+                        holder->surfaceAt(tileIndex).value();
                     Canvas* canvas = Canvas::create(m_owner->node()->webView(),
                                                     canvasSurface);
 
@@ -3261,12 +3409,7 @@ bool StackingContext::fillGraphicsBufferContents(
                     drawnSomething = true;
                 }
             }
-
-            tileIndex++;
-            coveredColsCount += wTileSize;
         }
-
-        coveredRowsCount += hTileSize;
     }
 
     return drawnSomething;
@@ -3998,82 +4141,58 @@ void StackingContext::compositeStackingContext(Compositor* compositor)
                 m_rareData->m_graphicsBufferHolder->m_tileDataHeight;
             size_t wTextureCount =
                 m_rareData->m_graphicsBufferHolder->m_horizontalTileCount;
-            size_t hTextureCount =
-                m_rareData->m_graphicsBufferHolder->m_verticalTileCount;
 
-            size_t tileIndex = 0;
-            size_t coveredRowsCount = 0;
             float additionalPixelRatio = this->additionalPixelRatio();
 
             compositor->translate(minX, minY);
 
-            for (size_t y = 0; y < hTextureCount; y++) {
-                size_t coveredColsCount = 0;
-                for (size_t x = 0; x < wTextureCount; x++) {
-                    size_t tileDataX = coveredColsCount;
-                    size_t tileDataY = coveredRowsCount;
-                    size_t tileDataWidth = std::min(
-                        wTileSize,
-                        m_rareData->m_graphicsBufferHolder->tileBufferWidth() -
-                            coveredColsCount);
-                    size_t tileDataHeight = std::min(
-                        hTileSize,
-                        m_rareData->m_graphicsBufferHolder->tileBufferHeight() -
-                            coveredRowsCount);
+            // Only a tile with a surface has anything to draw; they are kept
+            // in rows, as drawn before.
+            GraphicsBufferHolder* holder = m_rareData->m_graphicsBufferHolder;
+            for (size_t i = 0; i < holder->m_surfaces.size(); i++) {
+                size_t tileIndex = holder->m_surfaces[i].tileIndex;
+                size_t tileDataX = (tileIndex % wTextureCount) * wTileSize;
+                size_t tileDataY = (tileIndex / wTextureCount) * hTileSize;
+                size_t tileDataWidth =
+                    std::min(wTileSize, holder->tileBufferWidth() - tileDataX);
+                size_t tileDataHeight =
+                    std::min(hTileSize, holder->tileBufferHeight() - tileDataY);
 
-                    LayoutRect tileExtent = computeBoxExtent(
-                        withCompositedFilterInk(
-                            this, LayoutRect(minX + (LayoutUnit)tileDataX,
-                                             minY + (LayoutUnit)tileDataY,
-                                             tileDataWidth, tileDataHeight)),
-                        screenMatrix);
+                LayoutRect tileExtent = computeBoxExtent(
+                    withCompositedFilterInk(
+                        this, LayoutRect(minX + (LayoutUnit)tileDataX,
+                                         minY + (LayoutUnit)tileDataY,
+                                         tileDataWidth, tileDataHeight)),
+                    screenMatrix);
 
-                    bool willPaintOnScreen = screenRect.intersects(tileExtent);
-                    if (!willPaintOnScreen) {
-                        tileIndex++;
-                        coveredColsCount += wTileSize;
-                        continue;
-                    }
-
-                    float tx = tileDataX / additionalPixelRatio;
-                    float ty = tileDataY / additionalPixelRatio;
-                    float w = tileDataWidth / additionalPixelRatio;
-                    float h = tileDataHeight / additionalPixelRatio;
-
-                    if (tileIndex < m_rareData->m_graphicsBufferHolder
-                                        ->m_surfaces.size() &&
-                        m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex] != nullptr) {
-                        addCompositingMasks(minX, minY);
-                        compositor->drawSurface(
-                            m_rareData->m_graphicsBufferHolder
-                                ->m_surfaces[tileIndex],
-                            Unit::Rect(tx, ty, w, h));
-                        if (compositingMaskCount) {
-                            compositor->clearMaskSurfaces();
-                        }
-#ifdef STARFISH_ENABLE_TEST
-                        if (UNLIKELY(owner()->node()->webView()->startUpFlag() &
-                                     StarfishStartUpFlag::
-                                         enableDebugGraphicsLayer)) {
-                            compositor->save();
-                            compositor->setFillColor(
-                                Unit::Color(255, 64, 0, 64));
-                            compositor->drawRect(Unit::Rect(tx, ty, 1, h));
-                            compositor->drawRect(Unit::Rect(tx, ty, w, 1));
-                            compositor->drawRect(
-                                Unit::Rect(tx, ty + h - 1, w, 1));
-                            compositor->drawRect(
-                                Unit::Rect(tx + w - 1, ty, 1, h));
-                            compositor->restore();
-                        }
-#endif
-                    }
-                    tileIndex++;
-                    coveredColsCount += wTileSize;
+                bool willPaintOnScreen = screenRect.intersects(tileExtent);
+                if (!willPaintOnScreen) {
+                    continue;
                 }
 
-                coveredRowsCount += hTileSize;
+                float tx = tileDataX / additionalPixelRatio;
+                float ty = tileDataY / additionalPixelRatio;
+                float w = tileDataWidth / additionalPixelRatio;
+                float h = tileDataHeight / additionalPixelRatio;
+
+                addCompositingMasks(minX, minY);
+                compositor->drawSurface(holder->m_surfaces[i].surface,
+                                        Unit::Rect(tx, ty, w, h));
+                if (compositingMaskCount) {
+                    compositor->clearMaskSurfaces();
+                }
+#ifdef STARFISH_ENABLE_TEST
+                if (UNLIKELY(owner()->node()->webView()->startUpFlag() &
+                             StarfishStartUpFlag::enableDebugGraphicsLayer)) {
+                    compositor->save();
+                    compositor->setFillColor(Unit::Color(255, 64, 0, 64));
+                    compositor->drawRect(Unit::Rect(tx, ty, 1, h));
+                    compositor->drawRect(Unit::Rect(tx, ty, w, 1));
+                    compositor->drawRect(Unit::Rect(tx, ty + h - 1, w, 1));
+                    compositor->drawRect(Unit::Rect(tx + w - 1, ty, 1, h));
+                    compositor->restore();
+                }
+#endif
             }
 
             compositor->restore();

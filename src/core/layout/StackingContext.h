@@ -105,11 +105,27 @@ public:
     void flushSurfaces();
     void detachNativeBuffers();
 
+    // The surface painted for the tile at index y * horizontalTileCount() + x,
+    // if it has one.
+    Optional<CanvasSurface*> surfaceAt(size_t tileIndex) const;
+    void setSurfaceAt(size_t tileIndex, CanvasSurface* surface);
+    void detachSurfaceAt(size_t tileIndex);
+
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 
 protected:
-    GCVector<CanvasSurface*> m_surfaces;
+    struct TileSurface {
+        size_t tileIndex;
+        CanvasSurface* surface;
+    };
+
+    size_t lowerBoundOfTile(size_t tileIndex) const;
+
+    // Only the tiles that have a surface, sorted by index. A layer can be
+    // tens of millions of pixels on a side, far more tiles than could each
+    // have a slot, and only those near the screen are ever painted.
+    GCVector<TileSurface> m_surfaces;
     size_t m_bufferWidth;
     size_t m_bufferHeight;
     size_t m_tileDataWidth;

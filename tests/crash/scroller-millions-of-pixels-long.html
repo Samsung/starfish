@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A scroll container millions of pixels on a side does not crash</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#scroll-container">
+<style>
+  body { margin: 0; }
+  .scroller { width: 400px; height: 300px; overflow: scroll; }
+  #rotated { transform: rotate(30deg); }
+  .content { width: 5000000px; height: 5000000px; background: green; }
+</style>
+</head>
+<body>
+<div class="scroller" id="plain"><div class="content"></div></div>
+<div class="scroller" id="rotated"><div class="content"></div></div>
+<script>
+  // Each scroller would take millions of 128px tiles; only those near the
+  // screen are made.
+  var positions = [[2500000, 2500000], [4999000, 10], [0, 4999000]];
+  function scrollAll(position) {
+    ["plain", "rotated"].forEach(function (id) {
+      var scroller = document.getElementById(id);
+      scroller.scrollLeft = position[0];
+      scroller.scrollTop = position[1];
+    });
+  }
+  window.onload = function () {
+    var i = 0;
+    function step() {
+      if (i == positions.length) {
+        if (typeof testEnd === "function") testEnd();
+        return;
+      }
+      scrollAll(positions[i++]);
+      requestAnimationFrame(function () {
+        requestAnimationFrame(step);
+      });
+    }
+    step();
+  };
+</script>
+</body>
+</html>
