@@ -20,3 +20,4 @@ http://localhost:11010/sdk/tests/conformance/glsl/misc/extension-enable-and-disa
 http://localhost:11010/sdk/tests/conformance/extensions/oes-standard-derivatives.html
 http://localhost:11010/sdk/tests/conformance2/textures/misc/copy-texture-image-same-texture.html
 http://localhost:11010/sdk/tests/conformance2/programs/get-uniform-indices.html
+http://localhost:11010/sdk/tests/conformance2/sync/sync-webgl-specific.html

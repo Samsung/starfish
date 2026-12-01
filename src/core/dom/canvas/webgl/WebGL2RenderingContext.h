@@ -125,7 +125,10 @@ public:
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 private:
+    friend class WebGL2RenderingContext;
     GLsync m_glObject;
+    enum class SignalState { Unsignaled, Pending, Signaled };
+    SignalState m_signalState = SignalState::Unsignaled;
 };
 
 class IndexedBufferBinding : public gc {
@@ -652,6 +655,7 @@ protected:
         unsigned long long srcOffset, GLuint srcLength);
 
 private:
+    bool canReportSignaled(WebGLSync* sync);
     bool checkInternalFormat(GLint internalFormat, GLenum format,
                              GLenum type) override;
     bool isSrcDataValid(ScriptArrayBufferView srcData, GLenum type) override;

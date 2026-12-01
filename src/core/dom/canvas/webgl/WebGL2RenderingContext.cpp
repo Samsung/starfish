@@ -36,6 +36,8 @@
 #include "core/dom/canvas/webgl/WebGLRenderingContextState.h"
 #include "core/dom/canvas/webgl/WebGLUniformLocation.h"
 #include "core/dom/canvas/HTMLCanvasElement.h"
+#include "core/modules/message_loop/MessageLoop.h"
+#include "core/page/WebBase.h"
 #include "core/page/Window.h"
 #include "core/util/debug/Trace.h"
 #include "platform/canvas/gl/GL.h"
@@ -1670,7 +1672,27 @@ Optional<WebGLSync*> WebGL2RenderingContext::fenceSync(GLenum condition,
     ENTER_CONTEXT_SCOPE(Optional<WebGLSync*>());
 
     GLsync sync = gl()->fenceSync(condition, flags);
+    if (!sync) {
+        return Optional<WebGLSync*>();
+    }
     return new WebGLSync(scriptBindingInstance(), this, sync);
+}
+
+bool WebGL2RenderingContext::canReportSignaled(WebGLSync* sync)
+{
+    using State = WebGLSync::SignalState;
+    if (sync->m_signalState == State::Unsignaled) {
+        // Once GL reports completion, publish it between script tasks so
+        // repeated status queries in one task observe the same state.
+        sync->m_signalState = State::Pending;
+        executionContext()->webBase()->messageLoop()->addIdler(
+            executionContext()->globalScope(),
+            [](size_t, void* data) {
+                static_cast<WebGLSync*>(data)->m_signalState = State::Signaled;
+            },
+            sync);
+    }
+    return sync->m_signalState == State::Signaled;
 }
 
 GLboolean WebGL2RenderingContext::isSync(Optional<WebGLSync*> sync)
@@ -1723,7 +1745,12 @@ GLenum WebGL2RenderingContext::clientWaitSync(WebGLSync* sync, GLbitfield flags,
         setGLError(GL_INVALID_VALUE);
         return GL_WAIT_FAILED;
     }
-    return gl()->clientWaitSync(sync->glObject(), flags, timeout);
+    GLenum result = gl()->clientWaitSync(sync->glObject(), flags, timeout);
+    if ((result == GL_ALREADY_SIGNALED || result == GL_CONDITION_SATISFIED) &&
+        !canReportSignaled(sync)) {
+        return GL_TIMEOUT_EXPIRED;
+    }
+    return result;
 }
 
 void WebGL2RenderingContext::waitSync(WebGLSync* sync, GLbitfield flags,
@@ -1773,6 +1800,10 @@ ScriptValue WebGL2RenderingContext::getSyncParameter(WebGLSync* sync,
         gl()->getSynciv(sync->glObject(), pname, 1, nullptr, &value);
         if (hasNewGLError()) {
             return scriptNull();
+        }
+        if (pname == GL_SYNC_STATUS && value == GL_SIGNALED &&
+            !canReportSignaled(sync)) {
+            value = GL_UNSIGNALED;
         }
         return createScriptValue(static_cast<GLenum>(value));
     }
