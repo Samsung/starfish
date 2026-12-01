@@ -22,6 +22,7 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "NetworkDomain.h"
+#include "PageDomain.h"
 #include "../CDPDispatcher.h"
 #include "../CDPCommand.h"
 #include "../CDPSession.h"
@@ -562,6 +563,133 @@ CDPSession* NetworkDomain::sessionForWebView(WebView* wv)
 {
     TargetContext* ctx = m_dispatcher->contextForWebView(wv);
     return ctx ? ctx->session : nullptr;
+}
+
+Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
+    Document* document, ResourceRequest* request)
+{
+    CDPDispatcher* dispatcher = nullptr;
+    TargetContext* target = cdpTargetForDocument(document, dispatcher);
+    if (!target || dispatcher != m_dispatcher) {
+        return nullptr;
+    }
+    CDPSession* session = target->session;
+    Optional<uint64_t> connection =
+        session->documentFetchConnection
+            ? Optional<uint64_t>(session->documentFetchConnection)
+            : Optional<uint64_t>();
+    if (!session->networkEnabled || !session->documentFetchEnabled ||
+        !session->attached || session->documentFetchAmbiguousAttachment ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection) ||
+        session->networkRequestCounter ==
+            std::numeric_limits<uint32_t>::max()) {
+        return nullptr;
+    }
+
+    CDPDispatcher::ScopedTarget current(m_dispatcher, target);
+    std::string frameId = m_dispatcher->page()->frameIdForBrowsingContext(
+        document->browsingContext());
+    if (frameId.empty()) {
+        return nullptr;
+    }
+    uint32_t number = session->networkRequestCounter + 1;
+    std::string requestId = "REQ-" + std::to_string(number);
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value params(rapidjson::kObjectType);
+    addStringMember(params, "requestId", requestId, alloc);
+    addStringMember(params, "loaderId", session->loaderId, alloc);
+    addStringMember(params, "frameId", frameId, alloc);
+    addStringMember(params, "documentURL",
+                    document->urlString()->toUTF8NonGCString(), alloc);
+    rapidjson::Value details(rapidjson::kObjectType);
+    addStringMember(details, "url",
+                    request->url()->urlString()->toUTF8NonGCString(), alloc);
+    addStringMember(details, "method", request->method()->toUTF8NonGCString(),
+                    alloc);
+    rapidjson::Value headers(rapidjson::kObjectType);
+    for (const auto& kv : request->resquestHeaderMap()) {
+        headers.AddMember(
+            rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
+            rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
+            alloc);
+    }
+    details.AddMember("headers", headers, alloc);
+    details.AddMember("initialPriority", "High", alloc);
+    std::string referrerPolicy =
+        request->referrer()->referrerPolicyString()->toUTF8NonGCString();
+    if (referrerPolicy.empty()) {
+        referrerPolicy = "strict-origin-when-cross-origin";
+    }
+    addStringMember(details, "referrerPolicy", referrerPolicy, alloc);
+    params.AddMember("request", details, alloc);
+    rapidjson::Value initiator(rapidjson::kObjectType);
+    initiator.AddMember("type", "script", alloc);
+    params.AddMember("initiator", initiator, alloc);
+    params.AddMember("type", "Fetch", alloc);
+    double timestamp = (double)longTickCount();
+    params.AddMember("timestamp", timestamp, alloc);
+    params.AddMember("wallTime", timestamp, alloc);
+    params.AddMember("redirectHasExtraInfo", false, alloc);
+    params.AddMember("hasUserGesture", false, alloc);
+    CDPCommand event(m_dispatcher, nullptr, session->sessionId, nullptr);
+    if (!event.sendEventIfConnection(connection, "Network.requestWillBeSent",
+                                     params, doc)) {
+        return nullptr;
+    }
+    session->networkRequestCounter = number;
+    // Resource's idle accounting cannot include Fetch until its real response
+    // lifecycle is tracked; do not perturb the existing navigation idle state.
+    DocumentFetchToken* token = new DocumentFetchToken;
+    token->connectionId = connection.value();
+    token->generation = session->documentFetchGeneration;
+    token->requestNumber = number;
+    return token;
+}
+
+void NetworkDomain::onDocumentFetchFinished(Document* document,
+                                            DocumentFetchToken* token,
+                                            ResourceRequest* request)
+{
+    CDPDispatcher* dispatcher = nullptr;
+    TargetContext* target = cdpTargetForDocument(document, dispatcher);
+    if (!target || dispatcher != m_dispatcher) {
+        return;
+    }
+    CDPSession* session = target->session;
+    Optional<uint64_t> connection(token->connectionId);
+    if (!session->networkEnabled || !session->documentFetchEnabled ||
+        !session->attached || session->documentFetchAmbiguousAttachment ||
+        session->documentFetchConnection != token->connectionId ||
+        session->documentFetchGeneration != token->generation ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        return;
+    }
+
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value params(rapidjson::kObjectType);
+    addStringMember(params, "requestId",
+                    "REQ-" + std::to_string(token->requestNumber), alloc);
+    params.AddMember("timestamp", (double)longTickCount(), alloc);
+    bool canceled = request->progressState() == ProgressState::Abort;
+    const char* method;
+    if (request->isError()) {
+        params.AddMember("type", "Fetch", alloc);
+        params.AddMember(
+            "errorText",
+            rapidjson::Value(canceled ? "net::ERR_ABORTED" : "net::ERR_FAILED",
+                             alloc),
+            alloc);
+        params.AddMember("canceled", canceled, alloc);
+        method = "Network.loadingFailed";
+    } else {
+        params.AddMember("encodedDataLength",
+                         (double)request->response().size(), alloc);
+        method = "Network.loadingFinished";
+    }
+    CDPCommand event(m_dispatcher, nullptr, session->sessionId, nullptr);
+    event.sendEventIfConnection(connection, method, params, doc);
 }
 
 std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,

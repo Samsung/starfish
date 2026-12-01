@@ -27,6 +27,10 @@
 #include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
 #include "platform/network/http/HTTPStatus.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include "core/cdp/CDPDispatcher.h"
+#include "core/cdp/domains/NetworkDomain.h"
+#endif
 
 namespace Starfish {
 
@@ -39,6 +43,11 @@ public:
 
     void onReadyStateChange(ResourceRequest* request, bool fromExplicit)
     {
+#if defined(STARFISH_ENABLE_CDP)
+        if (request->readyState() == ReadyState::Done) {
+            m_fetch->finishCDPRequest(request);
+        }
+#endif
         if (fromExplicit) {
             if (request->readyState() == ReadyState::Done) {
                 // Checked first so that a blocked redirect is reported even
@@ -108,6 +117,34 @@ static RequestData* requestDataWithReferrer(ExecutionContext* executionContext,
     return data;
 }
 
+#if defined(STARFISH_ENABLE_CDP)
+void Fetch::startCDPRequest()
+{
+    if (!executionContext()->hasDocument()) {
+        return;
+    }
+    Document* document = executionContext()->document();
+    if (CDPDispatcher* dispatcher = cdpDispatcherForDocument(document)) {
+        m_cdpFetchToken = dispatcher->network()->onDocumentFetchWillBeSent(
+            document, m_resourceRequest);
+    }
+}
+
+void Fetch::finishCDPRequest(ResourceRequest* request)
+{
+    if (!m_cdpFetchToken) {
+        return;
+    }
+    DocumentFetchToken* token = m_cdpFetchToken.value();
+    m_cdpFetchToken = nullptr;
+    Document* document = executionContext()->document();
+    if (CDPDispatcher* dispatcher = cdpDispatcherForDocument(document)) {
+        dispatcher->network()->onDocumentFetchFinished(document, token,
+                                                       request);
+    }
+}
+#endif
+
 void Fetch::start()
 {
     // A request blocked by CSP is a network error;
@@ -124,6 +161,9 @@ void Fetch::start()
     if (m_request->method()->equals("GET") ||
         m_request->method()->equals("HEAD")) {
         // This is a method that cannot have a body
+#if defined(STARFISH_ENABLE_CDP)
+        startCDPRequest();
+#endif
         m_resourceRequest->send();
         return;
     }
@@ -131,6 +171,9 @@ void Fetch::start()
     if (!m_request->bodyInit().hasValue()) {
         // A method that is allowed a body, used without one - for example
         // fetch(url, { method: 'POST' }).
+#if defined(STARFISH_ENABLE_CDP)
+        startCDPRequest();
+#endif
         m_resourceRequest->send();
         return;
     }
@@ -142,9 +185,16 @@ void Fetch::start()
         // necessarily valid UTF-8, so it has to travel as a binary entity
         // body instead of going through String.
         m_resourceRequest->setBinaryRequestBody(binaryData, binarySize);
+#if defined(STARFISH_ENABLE_CDP)
+        startCDPRequest();
+#endif
         m_resourceRequest->send();
     } else if (m_request->requestBody()->isTextType()) {
-        m_resourceRequest->send(m_request->requestBody()->extract());
+        String* body = m_request->requestBody()->extract();
+#if defined(STARFISH_ENABLE_CDP)
+        startCDPRequest();
+#endif
+        m_resourceRequest->send(body);
     } else {
         STARFISH_UNIMPLEMENTED();
     }

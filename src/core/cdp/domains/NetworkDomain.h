@@ -34,6 +34,15 @@ class CDPSession;
 class WebView;
 class Resource;
 class ResourceRequest;
+class Document;
+
+// This request owns no session pointer; a later phase must revalidate all
+// three values against the live target and connection before using them.
+struct DocumentFetchToken : public gc {
+    uint64_t connectionId;
+    uint64_t generation;
+    uint32_t requestNumber;
+};
 
 // The host of an origin or URL string ("http://127.0.0.1:8770" ->
 // "127.0.0.1"), or "" when there is none.
@@ -46,6 +55,11 @@ public:
     {
     }
     void processMessage(CDPCommand& cmd, const std::string& method) override;
+
+    Optional<DocumentFetchToken*> onDocumentFetchWillBeSent(
+        Document* document, ResourceRequest* request);
+    void onDocumentFetchFinished(Document* document, DocumentFetchToken* token,
+                                 ResourceRequest* request);
 
     // --- Real ResourceLoader hook (main thread) -------------------------
     // Called from Resource lifecycle methods when a real network resource is

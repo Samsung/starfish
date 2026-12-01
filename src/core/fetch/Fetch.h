@@ -35,6 +35,9 @@ extern RequestOrUSVString toRequestOrUSVStringFromValueRef(
     Escargot::ExecutionStateRef* state, Escargot::ValueRef* from);
 
 class Request;
+#if defined(STARFISH_ENABLE_CDP)
+class DocumentFetchToken;
+#endif
 
 class Fetch {
     Fetch(ExecutionContext* executionContext, Request* request,
@@ -49,6 +52,9 @@ public:
     void start();
     void success(ResourceRequest* request);
     void fail();
+#if defined(STARFISH_ENABLE_CDP)
+    void finishCDPRequest(ResourceRequest* request);
+#endif
     ExecutionContext* executionContext()
     {
         return m_executionContext;
@@ -60,6 +66,10 @@ private:
     Response* m_response;
     ResourceRequest* m_resourceRequest;
     Promise* m_promise;
+#if defined(STARFISH_ENABLE_CDP)
+    Optional<DocumentFetchToken*> m_cdpFetchToken;
+    void startCDPRequest();
+#endif
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
@@ -71,6 +81,9 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_response));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_resourceRequest));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_promise));
+#if defined(STARFISH_ENABLE_CDP)
+        GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_cdpFetchToken));
+#endif
     }
 };
 } // namespace Starfish
