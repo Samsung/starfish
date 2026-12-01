@@ -28,6 +28,7 @@
 #include "core/modules/threading/Thread.h"
 #include "core/modules/threading/ThreadPool.h"
 
+#include <limits>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -111,6 +112,40 @@ void CDPServer::sendText(const std::string& utf8json)
     }
 }
 
+bool CDPServer::isConnectionCurrent(Optional<uint64_t> connectionId)
+{
+    std::lock_guard<std::mutex> lock(m_connMutex);
+    return connectionId && m_connAlive.load() && m_conn &&
+           m_conn->connectionId() &&
+           m_conn->connectionId().value() == connectionId.value();
+}
+
+bool CDPServer::sendTextIfConnection(Optional<uint64_t> connectionId,
+                                     const std::string& utf8json)
+{
+    std::lock_guard<std::mutex> lock(m_connMutex);
+    if (!connectionId || !m_connAlive.load() || !m_conn ||
+        !m_conn->connectionId() ||
+        m_conn->connectionId().value() != connectionId.value()) {
+        return false;
+    }
+    m_conn->sendText(utf8json);
+    return true;
+}
+
+// Process-wide identity prevents a new CDPServer from reusing a live token.
+static Optional<uint64_t> nextConnectionId()
+{
+    static std::atomic<uint64_t> lastId{ 0 };
+    uint64_t current = lastId.load();
+    while (current != std::numeric_limits<uint64_t>::max()) {
+        if (lastId.compare_exchange_weak(current, current + 1)) {
+            return current + 1;
+        }
+    }
+    return nullptr;
+}
+
 void* CDPServer::acceptLoop(void* data)
 {
     CDPServer* self = (CDPServer*)data;
@@ -163,7 +198,7 @@ void* CDPServer::acceptLoop(void* data)
             break; // shutdown() or error
         }
 
-        CDPConnection* conn = new CDPConnection(self, fd);
+        CDPConnection* conn = new CDPConnection(self, fd, nextConnectionId());
         {
             std::lock_guard<std::mutex> lock(self->m_connMutex);
             self->m_conn = conn;

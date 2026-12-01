@@ -34,7 +34,7 @@ class CDPConnection {
 public:
     enum class State { Handshaking, Live, Closed };
 
-    CDPConnection(CDPServer* server, int fd);
+    CDPConnection(CDPServer* server, int fd, Optional<uint64_t> connectionId);
     ~CDPConnection();
 
     // Called on IO loop. recv -> process. Returns false to close connection.
@@ -52,6 +52,10 @@ public:
     {
         return m_fd;
     }
+    Optional<uint64_t> connectionId() const
+    {
+        return m_connectionId;
+    }
 
 private:
     bool doHandshake(const std::string& request);
@@ -63,6 +67,7 @@ private:
 
     CDPServer* m_server;
     int m_fd;
+    Optional<uint64_t> m_connectionId;
     // The IO thread answers pings while the main thread sends replies; one
     // frame must reach the socket whole before the next starts.
     std::mutex m_writeMutex;

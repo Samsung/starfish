@@ -36,9 +36,11 @@ namespace Starfish {
 
 static const char* kWsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-CDPConnection::CDPConnection(CDPServer* server, int fd)
+CDPConnection::CDPConnection(CDPServer* server, int fd,
+                             Optional<uint64_t> connectionId)
     : m_server(server)
     , m_fd(fd)
+    , m_connectionId(connectionId)
     , m_state(State::Handshaking)
 {
 }
@@ -237,7 +239,8 @@ bool CDPConnection::readFrames()
         m_recvBuf.erase(0, totalLen);
 
         if (opcode == 0x1) { // text
-            m_server->dispatcher()->onMessageFromIO(std::move(payload));
+            m_server->dispatcher()->onMessageFromIO(std::move(payload),
+                                                    m_connectionId);
         } else if (opcode == 0x9) { // ping -> pong
             std::string pong;
             pong.push_back((char)0x8A);

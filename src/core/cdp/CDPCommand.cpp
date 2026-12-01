@@ -31,11 +31,13 @@
 namespace Starfish {
 
 CDPCommand::CDPCommand(CDPDispatcher* d, Optional<int64_t> id,
-                       const std::string& sessionId, rapidjson::Value* params)
+                       const std::string& sessionId, rapidjson::Value* params,
+                       Optional<uint64_t> connectionId)
     : m_dispatcher(d)
     , m_id(id)
     , m_sessionId(sessionId)
     , m_params(params)
+    , m_connectionId(connectionId)
 {
 }
 
@@ -93,6 +95,25 @@ void CDPCommand::sendEvent(const char* method, rapidjson::Value& params,
     doc.AddMember("method", rapidjson::Value(method, alloc), alloc);
     doc.AddMember("params", params, alloc);
     emit(doc);
+}
+
+bool CDPCommand::sendEventIfConnection(Optional<uint64_t> connectionId,
+                                       const char* method,
+                                       rapidjson::Value& params,
+                                       rapidjson::Document& doc)
+{
+    rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
+    doc.SetObject();
+    doc.AddMember("method", rapidjson::Value(method, alloc), alloc);
+    doc.AddMember("params", params, alloc);
+    if (!m_sessionId.empty()) {
+        addStringMember(doc, "sessionId", m_sessionId, alloc);
+    }
+    rapidjson::StringBuffer buf;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buf);
+    doc.Accept(writer);
+    return m_dispatcher->server()->sendTextIfConnection(
+        connectionId, std::string(buf.GetString(), buf.GetSize()));
 }
 
 rapidjson::Value cdpQuad(double x, double y, double width, double height,

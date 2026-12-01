@@ -60,6 +60,13 @@ public:
     // connection. Guarded by m_connAlive (read=IO, write=main, see design 2.6).
     void sendText(const std::string& utf8json);
 
+    // The token must come from the owning WebSocket command, not a later
+    // snapshot of the current connection. The send result reports whether the
+    // connection matched, not whether the socket write succeeded.
+    bool isConnectionCurrent(Optional<uint64_t> connectionId);
+    bool sendTextIfConnection(Optional<uint64_t> connectionId,
+                              const std::string& utf8json);
+
 private:
     static void* acceptLoop(void* self); // IO thread entry
 

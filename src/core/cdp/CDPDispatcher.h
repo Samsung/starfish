@@ -72,7 +72,8 @@ public:
     ~CDPDispatcher();
 
     // Called on IO thread. raw UTF-8 only. Delegates to main thread.
-    void onMessageFromIO(std::string&& rawJson);
+    void onMessageFromIO(std::string&& rawJson,
+                         Optional<uint64_t> connectionId);
 
     // Called on IO thread when the single client connection drops. Posts a
     // reset onto the main loop so a reconnecting client gets a fresh attach
@@ -81,7 +82,8 @@ public:
     void onConnectionClosed();
 
     // Main-thread processing (delegation target). rapidjson parse + routing.
-    void dispatchOnMain(const std::string& rawJson);
+    void dispatchOnMain(const std::string& rawJson,
+                        Optional<uint64_t> connectionId);
 
     // Console bridge (main thread). level: "log"/"info"/"warning"/"error"/
     // "debug". Emits Log.entryAdded (if logEnabled) and

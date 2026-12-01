@@ -33,7 +33,8 @@ class CDPDispatcher;
 class CDPCommand {
 public:
     CDPCommand(CDPDispatcher* d, Optional<int64_t> id,
-               const std::string& sessionId, rapidjson::Value* params);
+               const std::string& sessionId, rapidjson::Value* params,
+               Optional<uint64_t> connectionId = nullptr);
 
     CDPDispatcher* dispatcher()
     {
@@ -46,6 +47,10 @@ public:
     const std::string& sessionId() const
     {
         return m_sessionId;
+    }
+    Optional<uint64_t> connectionId() const
+    {
+        return m_connectionId;
     }
     bool hasId() const
     {
@@ -64,6 +69,11 @@ public:
     void sendEvent(const char* method, rapidjson::Value& params,
                    rapidjson::Document& doc);
 
+    // For Fetch events owned by the connection that enabled Network.
+    bool sendEventIfConnection(Optional<uint64_t> connectionId,
+                               const char* method, rapidjson::Value& params,
+                               rapidjson::Document& doc);
+
 private:
     void emit(rapidjson::Document& doc);
 
@@ -71,6 +81,7 @@ private:
     Optional<int64_t> m_id;
     std::string m_sessionId;
     rapidjson::Value* m_params;
+    Optional<uint64_t> m_connectionId;
 };
 
 // Adds name: value, copying value into the document. Only a string literal

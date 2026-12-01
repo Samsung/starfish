@@ -74,6 +74,7 @@ void setGlobalIgnoreSSLVerify(bool b);
 struct CDPMessageReq {
     CDPDispatcher* dispatcher;
     std::string rawJson;
+    Optional<uint64_t> connectionId;
 };
 
 CDPDispatcher::CDPDispatcher(CDPServer* server, WebView* webView)
@@ -328,9 +329,11 @@ TargetContext* CDPDispatcher::contextForWebView(WebView* wv)
     return nullptr;
 }
 
-void CDPDispatcher::onMessageFromIO(std::string&& rawJson)
+void CDPDispatcher::onMessageFromIO(std::string&& rawJson,
+                                    Optional<uint64_t> connectionId)
 {
-    CDPMessageReq* req = new CDPMessageReq{ this, std::move(rawJson) };
+    CDPMessageReq* req =
+        new CDPMessageReq{ this, std::move(rawJson), connectionId };
     // The IO thread always hands work to the initial WebView's main-thread
     // message loop (the CDP-server-owning WebView). All WebViews share that one
     // app main thread, so this is the correct (and only) main loop.
@@ -343,7 +346,7 @@ void CDPDispatcher::onMessageFromIO(std::string&& rawJson)
 void CDPDispatcher::onMainTrampoline(size_t, void* data)
 {
     CDPMessageReq* req = static_cast<CDPMessageReq*>(data);
-    req->dispatcher->dispatchOnMain(req->rawJson);
+    req->dispatcher->dispatchOnMain(req->rawJson, req->connectionId);
     delete req;
 }
 
@@ -411,7 +414,8 @@ void CDPDispatcher::resetConnectionState()
     setGlobalIgnoreSSLVerify(false);
 }
 
-void CDPDispatcher::dispatchOnMain(const std::string& rawJson)
+void CDPDispatcher::dispatchOnMain(const std::string& rawJson,
+                                   Optional<uint64_t> connectionId)
 {
     rapidjson::Document doc;
     doc.Parse(rawJson.c_str());
@@ -436,7 +440,7 @@ void CDPDispatcher::dispatchOnMain(const std::string& rawJson)
         params = &doc["params"];
     }
 
-    CDPCommand cmd(this, id, sessionId, params);
+    CDPCommand cmd(this, id, sessionId, params, connectionId);
 
     if (!doc.HasMember("method") || !doc["method"].IsString()) {
         cmd.sendError(-32600, "'method' is missing");
