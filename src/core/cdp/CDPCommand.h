@@ -62,6 +62,8 @@ public:
     }
 
     void sendResult(rapidjson::Value& result, rapidjson::Document& doc);
+    void sendResultIfConnection(rapidjson::Value& result,
+                                rapidjson::Document& doc);
     void sendResultEmpty();
     void sendError(int code, const char* message);
 

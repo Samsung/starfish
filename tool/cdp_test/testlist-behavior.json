@@ -2329,8 +2329,7 @@
       "category": "timeout"
     },
     "network/get-response-body.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/initiator-at-import-rule.js": {
       "expected": "fail",

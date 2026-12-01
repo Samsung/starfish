@@ -21,10 +21,16 @@
 #define __StarfishNetworkURLResourceRequestJobDelegate__
 
 #include "core/modules/resource_request/ResourceRequestJob.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include <memory>
+#endif
 
 namespace Starfish {
 
 class ResourceRequest;
+#if defined(STARFISH_ENABLE_CDP)
+struct DocumentFetchObservation;
+#endif
 class NetworkURLWorkerHelper;
 class HTTPCacheEntry;
 class HTTPHeaderMap;
@@ -38,6 +44,9 @@ struct NetworkURLWorkerData {
     ~NetworkURLWorkerData();
 
     std::atomic<bool> isAborted;
+#if defined(STARFISH_ENABLE_CDP)
+    std::shared_ptr<DocumentFetchObservation> documentFetchObservation;
+#endif
     bool needsToHandleError;
     long lastTransactionResponseCode;
     // curl's redirect count when the last header block taken for a redirect

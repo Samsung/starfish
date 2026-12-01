@@ -24,11 +24,18 @@
 #include "core/fetch/RequestData.h"
 #include "core/fetch/ResponseData.h"
 #include "core/fetch/HeadersData.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include <memory>
+#endif
 
 namespace Starfish {
 
 class Document;
 class ResourceRequest;
+#if defined(STARFISH_ENABLE_CDP)
+struct DocumentFetchObservation;
+class NetworkDomain;
+#endif
 class FormDataSetItem;
 class WebOrigin;
 class Resource;
@@ -111,6 +118,10 @@ public:
 class ResourceRequest : public gc, public ResourceRequestJobInterface {
     friend class XMLHttpRequest;
     friend class NetworkURLWorkerHelper;
+#if defined(STARFISH_ENABLE_CDP)
+    friend class NetworkDomain;
+    std::shared_ptr<DocumentFetchObservation> m_documentFetchObservation;
+#endif
     friend class AsyncNetworkWorkHelper;
     // Grants ResourceRequestJobInterface::dispatchWorker() access to
     // pushIdlerHandle/removeIdlerHandle, so the shared sync/async +

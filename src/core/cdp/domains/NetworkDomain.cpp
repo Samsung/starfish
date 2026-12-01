@@ -33,6 +33,7 @@
 #include "core/page/Window.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/dom/DOMException.h"
+#include "core/modules/message_loop/MessageLoop.h"
 #include "core/dom/Document.h"
 #include "core/dom/Element.h"
 #include "platform/loader/ResourceURL.h"
@@ -559,6 +560,15 @@ namespace {
 
 } // namespace
 
+NetworkDomain::~NetworkDomain()
+{
+    if (m_documentFetchReceiver) {
+        std::lock_guard<std::mutex> lock(m_documentFetchReceiver->mutex);
+        m_documentFetchReceiver->loop = nullptr;
+        m_documentFetchReceiver->domain = nullptr;
+    }
+}
+
 CDPSession* NetworkDomain::sessionForWebView(WebView* wv)
 {
     TargetContext* ctx = m_dispatcher->contextForWebView(wv);
@@ -644,13 +654,151 @@ Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
     token->connectionId = connection.value();
     token->generation = session->documentFetchGeneration;
     token->requestNumber = number;
+    observeDocumentFetch(request, token, session, frameId);
     return token;
+}
+
+void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
+                                         DocumentFetchToken* token,
+                                         CDPSession* session,
+                                         const std::string& frameId)
+{
+    // Do not observe transports that can report an intermediate proxy CONNECT
+    // response as an origin header block. Start/terminal reporting is
+    // unchanged.
+    if (!request->url()->protocol()->equals("http:") ||
+        !request->isSameOriginRequest() || request->isSync()) {
+        return;
+    }
+    if (!m_documentFetchReceiver) {
+        m_documentFetchReceiver = std::make_shared<DocumentFetchReceiver>();
+        m_documentFetchReceiver->loop =
+            m_dispatcher->server()->webView()->messageLoop();
+        m_documentFetchReceiver->domain = this;
+    }
+    auto observation = std::make_shared<DocumentFetchObservation>();
+    observation->receiver = m_documentFetchReceiver;
+    observation->connectionId = token->connectionId;
+    observation->generation = token->generation;
+    observation->requestNumber = token->requestNumber;
+    observation->sessionId = session->sessionId;
+    observation->targetId = session->targetId;
+    observation->loaderId = session->loaderId;
+    observation->frameId = frameId;
+    request->m_documentFetchObservation = std::move(observation);
+}
+
+void DocumentFetchObservation::deliver(
+    const std::shared_ptr<DocumentFetchObservation>& observation)
+{
+    if (auto target = observation->receiver.lock()) {
+        // Only main-thread code dereferences or clears the domain pointer.
+        if (target->domain) {
+            target->domain->onDocumentFetchHeaders(*observation);
+        }
+    }
+}
+
+void DocumentFetchObservation::schedule(
+    std::shared_ptr<DocumentFetchObservation> observation)
+{
+    auto target = observation->receiver.lock();
+    if (!target) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(target->mutex);
+    if (!target->loop) {
+        return;
+    }
+    using Observation = std::shared_ptr<DocumentFetchObservation>;
+    target->loop->addIdlerWithNoGCRootingInOtherThread(
+        nullptr,
+        [](size_t, void* data) {
+            std::unique_ptr<Observation> queued(
+                static_cast<Observation*>(data));
+            deliver(*queued);
+        },
+        [](void* data) { delete static_cast<Observation*>(data); },
+        new Observation(std::move(observation)));
+}
+
+void NetworkDomain::onDocumentFetchHeaders(
+    DocumentFetchObservation& observation)
+{
+    std::unique_ptr<DocumentFetchHeaders> snapshot;
+    {
+        std::lock_guard<std::mutex> lock(observation.mutex);
+        if (observation.sealed || !observation.pending) {
+            return;
+        }
+        snapshot = std::move(observation.pending);
+    }
+    auto* target = m_dispatcher->contextForSession(observation.sessionId);
+    Optional<uint64_t> connection(observation.connectionId);
+    if (!target || target->session->targetId != observation.targetId ||
+        !target->session->documentFetchEnabled ||
+        target->session->documentFetchGeneration != observation.generation ||
+        target->session->documentFetchConnection != observation.connectionId ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        return;
+    }
+    std::string mime;
+    auto type = snapshot->headers.find(HTTPHeaderMap::kContentType);
+    if (type != snapshot->headers.end()) {
+        mime = type->second.substr(0, type->second.find(';'));
+    }
+    observation.base64 = mime.compare(0, 5, "text/") != 0 &&
+                         mime.find("javascript") == std::string::npos &&
+                         mime.find("json") == std::string::npos &&
+                         mime.find("xml") == std::string::npos;
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value params(rapidjson::kObjectType);
+    addStringMember(params, "requestId",
+                    "REQ-" + std::to_string(observation.requestNumber), alloc);
+    addStringMember(params, "loaderId", observation.loaderId, alloc);
+    addStringMember(params, "frameId", observation.frameId, alloc);
+    params.AddMember("timestamp", snapshot->timestamp, alloc);
+    params.AddMember("type", "Fetch", alloc);
+    params.AddMember("hasExtraInfo", false, alloc);
+    rapidjson::Value response(rapidjson::kObjectType);
+    addStringMember(response, "url", snapshot->url, alloc);
+    response.AddMember("status", snapshot->status, alloc);
+    response.AddMember("statusText",
+                       rapidjson::Value(statusText(snapshot->status), alloc),
+                       alloc);
+    rapidjson::Value headers(rapidjson::kObjectType);
+    for (const auto& entry : snapshot->headers) {
+        headers.AddMember(
+            rapidjson::Value(entry.first.c_str(), entry.first.size(), alloc),
+            rapidjson::Value(entry.second.c_str(), entry.second.size(), alloc),
+            alloc);
+    }
+    response.AddMember("headers", headers, alloc);
+    addStringMember(response, "mimeType", mime, alloc);
+    response.AddMember("connectionReused", false, alloc);
+    response.AddMember("connectionId", 0, alloc);
+    response.AddMember("encodedDataLength", 0, alloc);
+    response.AddMember("securityState", "insecure", alloc);
+    params.AddMember("response", response, alloc);
+    CDPCommand event(m_dispatcher, nullptr, observation.sessionId, nullptr);
+    observation.reported = event.sendEventIfConnection(
+        connection, "Network.responseReceived", params, doc);
 }
 
 void NetworkDomain::onDocumentFetchFinished(Document* document,
                                             DocumentFetchToken* token,
                                             ResourceRequest* request)
 {
+    auto observation = std::move(request->m_documentFetchObservation);
+    if (observation) {
+        if (!request->isError()) {
+            DocumentFetchObservation::deliver(observation);
+        }
+        std::lock_guard<std::mutex> lock(observation->mutex);
+        observation->sealed = true;
+        observation->pending.reset();
+    }
     CDPDispatcher* dispatcher = nullptr;
     TargetContext* target = cdpTargetForDocument(document, dispatcher);
     if (!target || dispatcher != m_dispatcher) {
@@ -684,8 +832,27 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
         params.AddMember("canceled", canceled, alloc);
         method = "Network.loadingFailed";
     } else {
-        params.AddMember("encodedDataLength",
-                         (double)request->response().size(), alloc);
+        auto& body = request->response();
+        if (observation && observation->reported) {
+            constexpr size_t maxResourceBytes = 1024 * 1024;
+            constexpr size_t maxTotalBytes = 8 * 1024 * 1024;
+            constexpr size_t maxEntries = 128;
+            if (body.size() <= maxResourceBytes) {
+                auto& saved = session->documentFetchBodies;
+                auto& bytes = session->documentFetchBodyBytes;
+                while (saved.size() >= maxEntries ||
+                       bytes + body.size() > maxTotalBytes) {
+                    bytes -= saved.begin()->second.bytes.size();
+                    saved.erase(saved.begin());
+                }
+                saved.emplace(token->requestNumber,
+                              CDPSession::DocumentFetchBody{
+                                  std::string(body.begin(), body.end()),
+                                  observation->base64 });
+                bytes += body.size();
+            }
+        }
+        params.AddMember("encodedDataLength", (double)body.size(), alloc);
         method = "Network.loadingFinished";
     }
     CDPCommand event(m_dispatcher, nullptr, session->sessionId, nullptr);
@@ -734,6 +901,13 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
         requestId = s->loaderId;
         s->lastNavigationRequestId = requestId;
     } else {
+        if (s->networkRequestCounter == std::numeric_limits<uint32_t>::max()) {
+            // The legacy counter can wrap. Do not retain Fetch data under IDs
+            // that the ResourceLoader is about to reuse.
+            s->clearDocumentFetchBodies();
+            s->documentFetchEnabled = false;
+            s->documentFetchConnection = 0;
+        }
         requestId = "REQ-" + std::to_string(++s->networkRequestCounter);
     }
 
@@ -1177,6 +1351,7 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
 
     s->networkEnabled = false;
     s->documentFetchEnabled = false;
+    s->clearDocumentFetchBodies();
     cmd.sendResultEmpty();
 }
 
@@ -1322,6 +1497,48 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
         cmd.sendError(-32000,
                       "No data found for resource with given identifier");
         return;
+    }
+
+    if (requestId.compare(0, 4, "REQ-") == 0) {
+        const unsigned long number =
+            std::strtoul(requestId.c_str() + 4, nullptr, 10);
+        if (number <= std::numeric_limits<uint32_t>::max() &&
+            requestId == "REQ-" + std::to_string(number)) {
+            auto body = s->documentFetchBodies.find(number);
+            if (body != s->documentFetchBodies.end()) {
+                auto connection = cmd.connectionId();
+                if (!connection ||
+                    s->documentFetchConnection != connection.value() ||
+                    !s->documentFetchEnabled || !s->attached ||
+                    s->documentFetchAmbiguousAttachment ||
+                    cmd.sessionId().empty() ||
+                    cmd.sessionId() != s->sessionId ||
+                    !m_dispatcher->server()->isConnectionReadyForFetch(
+                        connection)) {
+                    cmd.sendError(
+                        -32000,
+                        "No data found for resource with given identifier");
+                    return;
+                }
+                const auto& record = body->second;
+                rapidjson::Document doc;
+                auto& alloc = doc.GetAllocator();
+                rapidjson::Value result(rapidjson::kObjectType);
+                if (record.base64) {
+                    addStringMember(
+                        result, "body",
+                        cdpBase64Encode(reinterpret_cast<const uint8_t*>(
+                                            record.bytes.data()),
+                                        record.bytes.size()),
+                        alloc);
+                } else {
+                    addStringMember(result, "body", record.bytes, alloc);
+                }
+                result.AddMember("base64Encoded", record.base64, alloc);
+                cmd.sendResultIfConnection(result, doc);
+                return;
+            }
+        }
     }
 
     // Prefer the real bytes captured by the ResourceLoader hook (document

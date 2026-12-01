@@ -25,6 +25,9 @@
 #include <string>
 
 #include "rapidjson/document.h"
+#include <map>
+#include <memory>
+#include <mutex>
 
 namespace Starfish {
 
@@ -35,6 +38,42 @@ class WebView;
 class Resource;
 class ResourceRequest;
 class Document;
+class NetworkDomain;
+class IMessageLoop;
+
+struct DocumentFetchReceiver {
+    std::mutex mutex;
+    IMessageLoop* loop;
+    NetworkDomain* domain;
+};
+
+struct DocumentFetchHeaders {
+    int status;
+    double timestamp;
+    std::string url;
+    std::map<std::string, std::string> headers;
+};
+
+// Plain transfer state; the worker never dereferences the main-thread receiver.
+struct DocumentFetchObservation {
+    std::weak_ptr<DocumentFetchReceiver> receiver;
+    std::string sessionId;
+    std::string targetId;
+    std::string frameId;
+    std::string loaderId;
+    uint64_t connectionId;
+    uint64_t generation;
+    uint32_t requestNumber;
+    std::mutex mutex;
+    std::unique_ptr<DocumentFetchHeaders> pending;
+    bool sealed = false;
+    bool captured = false;
+    bool reported = false; // Main thread only.
+    bool base64 = false;
+
+    static void deliver(const std::shared_ptr<DocumentFetchObservation>&);
+    static void schedule(std::shared_ptr<DocumentFetchObservation>);
+};
 
 // This request owns no session pointer; a later phase must revalidate all
 // three values against the live target and connection before using them.
@@ -54,12 +93,17 @@ public:
         : m_dispatcher(d)
     {
     }
+    ~NetworkDomain() override;
     void processMessage(CDPCommand& cmd, const std::string& method) override;
 
     Optional<DocumentFetchToken*> onDocumentFetchWillBeSent(
         Document* document, ResourceRequest* request);
     void onDocumentFetchFinished(Document* document, DocumentFetchToken* token,
                                  ResourceRequest* request);
+    void onDocumentFetchHeaders(DocumentFetchObservation& observation);
+    void observeDocumentFetch(ResourceRequest* request,
+                              DocumentFetchToken* token, CDPSession* session,
+                              const std::string& frameId);
 
     // --- Real ResourceLoader hook (main thread) -------------------------
     // Called from Resource lifecycle methods when a real network resource is
@@ -190,6 +234,7 @@ private:
     static void onNetworkIdleTimer(void* data);
 
     CDPDispatcher* m_dispatcher;
+    std::shared_ptr<DocumentFetchReceiver> m_documentFetchReceiver;
 };
 
 } // namespace Starfish

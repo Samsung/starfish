@@ -40,6 +40,9 @@
 #include "platform/network/http/HTTPHeaderMap.h"
 #include "platform/network/http/HTTPResponse.h"
 #include "platform/network/http/HTTPUtil.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include "core/cdp/domains/NetworkDomain.h"
+#endif
 
 namespace Starfish {
 
@@ -58,6 +61,9 @@ void* ResourceRequest::operator new(size_t size)
 
 void ResourceRequest::clearNativeResources()
 {
+#if defined(STARFISH_ENABLE_CDP)
+    m_documentFetchObservation.reset();
+#endif
     std::string().swap(m_lastLocation);
     std::string().swap(m_lastEffectiveURL);
 }
@@ -150,6 +156,13 @@ void ResourceRequest::initVariables()
 
 void ResourceRequest::clearIdlers()
 {
+#if defined(STARFISH_ENABLE_CDP)
+    if (m_documentFetchObservation) {
+        std::lock_guard<std::mutex> lock(m_documentFetchObservation->mutex);
+        m_documentFetchObservation->sealed = true;
+        m_documentFetchObservation->pending.reset();
+    }
+#endif
     auto iter2 = m_requstedIdlers.begin();
     auto messageLoop = webBase()->messageLoop();
     while (iter2 != m_requstedIdlers.end()) {

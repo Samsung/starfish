@@ -65,6 +65,26 @@ void CDPCommand::sendResult(rapidjson::Value& result, rapidjson::Document& doc)
     emit(doc);
 }
 
+void CDPCommand::sendResultIfConnection(rapidjson::Value& result,
+                                        rapidjson::Document& doc)
+{
+    if (!m_connectionId || !m_id) {
+        return;
+    }
+    auto& alloc = doc.GetAllocator();
+    doc.SetObject();
+    doc.AddMember("id", m_id.value(), alloc);
+    doc.AddMember("result", result, alloc);
+    if (!m_sessionId.empty()) {
+        addStringMember(doc, "sessionId", m_sessionId, alloc);
+    }
+    rapidjson::StringBuffer buf;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buf);
+    doc.Accept(writer);
+    m_dispatcher->server()->sendTextIfConnection(
+        m_connectionId, std::string(buf.GetString(), buf.GetSize()));
+}
+
 void CDPCommand::sendResultEmpty()
 {
     rapidjson::Document doc;

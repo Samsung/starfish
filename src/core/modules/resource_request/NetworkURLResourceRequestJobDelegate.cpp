@@ -19,6 +19,8 @@
 
 #include "StarfishConfig.h"
 #include <curl/curl.h>
+#include <cstring>
+#include <mutex>
 
 #include "Starfish.h"
 #include "PlatformIntegrationData.h"
@@ -50,6 +52,9 @@
 #include "core/modules/threading/Locker.h"
 #include "core/page/WebBase.h"
 #include "core/dom/WebOrigin.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include "core/cdp/domains/NetworkDomain.h"
+#endif
 
 #ifndef STARFISH_CURL_HANDLE_CACHE_CLEAR_TIMEOUT_IN_MS
 #define STARFISH_CURL_HANDLE_CACHE_CLEAR_TIMEOUT_IN_MS 5000
@@ -601,6 +606,9 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     NetworkURLWorkerData* nwd = new (NoGC) NetworkURLWorkerData(m_orgProxy);
     STARFISH_ASSERT(nwd->request->executionContext()->isContextThread());
 
+#if defined(STARFISH_ENABLE_CDP)
+    nwd->documentFetchObservation = m_orgProxy->m_documentFetchObservation;
+#endif
     m_orgProxy->m_activeNetworkURLWorkerData = nwd;
     HTTPHeaderMap headers = *(m_orgProxy->m_requestHeaders->httpHeaderMap());
     if (m_orgProxy->method()->equals("GET")) {
@@ -1342,7 +1350,7 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
     NetworkURLWorkerData* nwd = (NetworkURLWorkerData*)data;
     ResourceRequest* request = nwd->request;
 
-    Locker<Mutex> locker(*request->m_mutex);
+    std::unique_lock<Mutex> locker(*request->m_mutex);
     nwd->httpTransaction->updateTransactionStatus();
     size_t realSize = size * nmemb;
     std::string rawHeader(static_cast<const char*>(ptr), realSize);
@@ -1409,6 +1417,43 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
             headers = std::move(
                 nwd->httpTransaction->httpResponse().headers().headerMap());
 
+#if defined(STARFISH_ENABLE_CDP)
+            auto observer = nwd->documentFetchObservation;
+            const int status = response.responseCode();
+            // Observe only an unambiguous origin response. A cache
+            // revalidation or authentication block is not the Fetch response.
+            if (observer && !nwd->isAborted && !nwd->corsFlag &&
+                !request->m_responseData->m_redirected &&
+                !nwd->httpTransaction->inPreflightRequest() && status != 304 &&
+                status != 401 && status != 407) {
+                const char* effectiveURL = nwd->httpTransaction->effectiveURL();
+                if (effectiveURL && !std::strncmp(effectiveURL, "http://", 7)) {
+                    size_t remaining = 64 * 1024;
+                    for (const auto& entry : headers) {
+                        if (entry.first.size() > remaining ||
+                            entry.second.size() >
+                                remaining - entry.first.size()) {
+                            return realSize;
+                        }
+                        remaining -= entry.first.size() + entry.second.size();
+                    }
+                    {
+                        std::lock_guard<std::mutex> lock(observer->mutex);
+                        if (observer->sealed || observer->captured) {
+                            return realSize;
+                        }
+                        observer->captured = true;
+                        observer->pending.reset(new DocumentFetchHeaders{
+                            status,
+                            (double)longTickCount(),
+                            effectiveURL,
+                            { headers.begin(), headers.end() } });
+                    }
+                    locker.unlock();
+                    DocumentFetchObservation::schedule(std::move(observer));
+                }
+            }
+#endif
         } else {
             nwd->httpTransaction->didReceiveHeader(rawHeader);
             if (response.isRedirectionResponseStatus()) {

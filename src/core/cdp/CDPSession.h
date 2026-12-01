@@ -134,6 +134,18 @@ public:
     uint64_t documentFetchGeneration = 0;
     bool documentFetchEnabled = false;
     bool documentFetchAmbiguousAttachment = false;
+
+    struct DocumentFetchBody {
+        std::string bytes;
+        bool base64;
+    };
+    std::map<uint32_t, DocumentFetchBody> documentFetchBodies;
+    size_t documentFetchBodyBytes = 0;
+    void clearDocumentFetchBodies()
+    {
+        documentFetchBodies.clear();
+        documentFetchBodyBytes = 0;
+    }
     bool cssEnabled = false;
     bool domSnapshotEnabled = false;
     bool accessibilityEnabled = false;
