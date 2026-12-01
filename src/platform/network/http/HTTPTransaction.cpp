@@ -31,6 +31,10 @@
 
 #include <atomic>
 
+#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+#include "WindowsSystemProxy.h"
+#endif
+
 namespace Starfish {
 
 // Process-wide TLS verify override (CDP Security.setIgnoreCertificateErrors).
@@ -608,8 +612,54 @@ void HTTPTransaction::registerCurlHandlers()
     }
 }
 
+#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+static bool resolveSystemProxyForURL(const char* url, const char* base,
+                                     std::string& proxy)
+{
+    CURLU* parsed = curl_url();
+    if (!parsed) {
+        return false;
+    }
+    char* cleanURL = nullptr;
+    const bool resolved =
+        (!base || curl_url_set(parsed, CURLUPART_URL, base, 0) == CURLUE_OK) &&
+        curl_url_set(parsed, CURLUPART_URL, url, 0) == CURLUE_OK &&
+        curl_url_set(parsed, CURLUPART_USER, nullptr, 0) == CURLUE_OK &&
+        curl_url_set(parsed, CURLUPART_PASSWORD, nullptr, 0) == CURLUE_OK &&
+        curl_url_set(parsed, CURLUPART_FRAGMENT, nullptr, 0) == CURLUE_OK &&
+        curl_url_get(parsed, CURLUPART_URL, &cleanURL, 0) == CURLUE_OK &&
+        resolveWindowsSystemProxy(cleanURL, proxy);
+    curl_free(cleanURL);
+    curl_url_cleanup(parsed);
+    return resolved;
+}
+
+bool HTTPTransaction::redirectKeepsSystemProxy(const std::string& location)
+{
+    if (!windowsSystemProxyEnabled() || !m_proxyURL.empty()) {
+        return true;
+    }
+    // libcurl owns redirect replay and cannot safely change proxy mid-transfer.
+    // Reject a hop that would send the request through the wrong route.
+    std::string proxy;
+    return resolveSystemProxyForURL(location.c_str(), effectiveURL(), proxy) &&
+           proxy == m_systemProxy;
+}
+#endif
+
 void HTTPTransaction::startRequest()
 {
+#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+    if (windowsSystemProxyEnabled() && m_proxyURL.empty()) {
+        if (!resolveSystemProxyForURL(m_httpRequest->url().c_str(), nullptr,
+                                      m_systemProxy)) {
+            m_res = CURLE_COULDNT_RESOLVE_PROXY;
+            return;
+        }
+        curl_easy_setopt(m_curl, CURLOPT_PROXY, m_systemProxy.c_str());
+        curl_easy_setopt(m_curl, CURLOPT_NOPROXY, "");
+    }
+#endif
     if (m_curlMultiRequestData) {
         m_curlMultiRequestData->m_curl = m_curl;
 

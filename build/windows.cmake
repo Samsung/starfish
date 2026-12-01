@@ -409,6 +409,8 @@ IF (STARFISH_WINDOWS_ENABLE_MULTIMEDIA AND USE_FFMPEG_MEDIA_PLAYER STREQUAL "1")
 ENDIF()
 
 IF (STARFISH_WINDOWS_BUILD_SHELL)
+    TARGET_COMPILE_DEFINITIONS (starfish.shared_library PRIVATE STARFISH_WINDOWS_SYSTEM_PROXY)
+    TARGET_LINK_LIBRARIES (starfish.shared_library winhttp)
     SET (STARFISH_WINDOWS_SHELL_SRC
         ${STARFISH_ROOT}/src/shell/windows/StarfishShell.cpp
         ${STARFISH_ROOT}/src/shell/windows/RendererANGLE.cpp)
@@ -418,6 +420,7 @@ IF (STARFISH_WINDOWS_BUILD_SHELL)
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
     TARGET_INCLUDE_DIRECTORIES (starfish.windows_shell PRIVATE
         ${STARFISH_ROOT}/inc
+        ${STARFISH_ROOT}/src/platform/network/http
         ${STARFISH_ROOT}/src/shell/windows)
     TARGET_COMPILE_OPTIONS (starfish.windows_shell PRIVATE
         ${STARFISH_CXXFLAGS}

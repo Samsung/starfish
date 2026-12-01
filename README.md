@@ -475,6 +475,12 @@ on the LWE thread that `LWE::LWE::Initialize` starts inside the DLL
 call there. Set
 `STARFISH_WINDOWS_BUILD_SHELL=OFF` (the default) when only the DLL is needed.
 
+StarfishShell uses the signed-in user's Windows proxy settings for HTTP and
+HTTPS, including automatic configuration (PAC). It uses the first route
+returned by Windows. If a redirect needs a different route, the shell stops
+that request rather than reusing the previous route. An explicit proxy set
+by an embedder takes precedence over system lookup.
+
 Multimedia is on by default for both x86 and x64. MP4Parser and WebM are emitted
 as `mp4parse.dll` and `webm.dll`; set
 `STARFISH_WINDOWS_ENABLE_MULTIMEDIA=OFF` for an engine-only build. Escargot,

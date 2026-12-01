@@ -1426,6 +1426,11 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
                                         location->second)) {
             return 0;
         }
+#ifdef STARFISH_WINDOWS_SYSTEM_PROXY
+        if (!nwd->httpTransaction->redirectKeepsSystemProxy(location->second)) {
+            return 0;
+        }
+#endif
         nwd->redirectCountAtHop = nwd->httpTransaction->redirectCount();
 #ifdef STARFISH_ENABLE_HTTPCACHE
         if (nwd->cachedEntry) {
