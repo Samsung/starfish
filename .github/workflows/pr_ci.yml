@@ -1,12 +1,40 @@
 name: Run PR
 
-on: [pull_request_target]
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
+  clear_pr_cache:
+    if: github.event.action == 'closed'
+    runs-on: [code-linux, code-large]
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      # Use the workflow commit even if the event's base SHA predates a
+      # simultaneous push to the base branch.
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Delete this PR's BART cache
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        with:
+          operation: delete
+
   # check_tidy and the ABI check run before anything below touches
   # third_party/BART: both are fast, fail-fast gates on a plain checkout,
   # and a failure at either step ends the job right there -- squash_
-  # thirdparty's heavier steps (cache build, deploy key, source-artifact
+  # thirdparty's heavier steps (cache build, deploy key, source-archive
   # publish) below them never run for a PR that just has a formatting or
   # ABI problem. Never add a `paths:` filter to the ABI step -- that would
   # let a PR that edits only contract_shim.cpp or the ABI checker itself
@@ -23,6 +51,7 @@ jobs:
   # own code-default): this job now also does squash_thirdparty's heavier
   # work.
   prepare_source:
+    if: github.event.action != 'closed'
     runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
@@ -180,19 +209,29 @@ jobs:
       # cairo' in .gitmodules", on a job that never asked for any submodule
       # content itself.
       #
-      # Publishing this checkout's own tracked tree as a plain artifact lets
+      # Publishing this checkout's own tracked tree as an archive lets
       # those jobs skip CODE-Actions/checkout entirely, so that internal bug
       # has nothing to run against there any more. `git archive` only walks
       # files tracked by THIS repo's own index -- a submodule (mode 160000)
       # entry has no blob, so archive silently skips it rather than
       # recursing in, meaning third_party's own size never reaches it and it
       # needs no exclude list.
-      - name: Publish this checkout as a source artifact
+      - name: Package this checkout for Android
         run: |
           git archive --format=tar.gz -o starfish-source.tar.gz HEAD
 
-      - uses: CODE-Actions/upload-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save starfish-source
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
           name: starfish-source
           path: |
             starfish-source.tar.gz

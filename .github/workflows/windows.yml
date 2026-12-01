@@ -446,8 +446,27 @@ jobs:
           python tool/ci/check_render_bmp.py out_windows/${{ matrix.build_config }}/features.bmp --require paint
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Check out trusted PR cache action
+        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save windows_build_${{ matrix.arch }}
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
+          name: windows_build_${{ matrix.arch }}
+          path: |
+            ./out_windows/${{ matrix.build_config }}/*.bmp
+            ./out_windows/${{ matrix.build_config }}/*.dll
+            ./out_windows/${{ matrix.build_config }}/StarfishShell.exe
       - uses: CODE-Actions/upload-artifact@v2
-        if: always()
+        if: ${{ always() && github.event_name != 'pull_request_target' }}
         with:
           name: windows_build_${{ matrix.arch }}
           path: |

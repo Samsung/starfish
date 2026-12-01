@@ -76,8 +76,19 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/test_youtube_playback.py --browser out/youtube/bin/lightweight-web-engine --expected-bits 64 --ignore-certificate-errors --output youtube-linux-x64
-      - uses: CODE-Actions/upload-artifact@v2
-        if: always()
+      - name: Check out trusted PR cache action
+        if: ${{ !cancelled() }}
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save youtube-linux-x64
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        if: ${{ !cancelled() }}
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
           name: youtube-linux-x64
           path: youtube-source/youtube-linux-x64/

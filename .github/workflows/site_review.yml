@@ -28,8 +28,18 @@ jobs:
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: bash tool/ci/cache_site_weights.sh
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_webgl_release
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_webgl_release
       - name: Fetch pinned capture dependencies from BART
         env:
@@ -74,9 +84,13 @@ jobs:
           fi
           export LD_LIBRARY_PATH="$PWD/out/webgl-ci/lib:${LD_LIBRARY_PATH:-}"
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/site_review.py
-      - uses: CODE-Actions/upload-artifact@v2
-        if: always()
+      - name: Save site-review
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        if: ${{ !cancelled() }}
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
         with:
+          operation: save
           name: site-review
           path: site-review/
 
@@ -89,10 +103,23 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Clear any previous capture on this runner
+        shell: bash
+        run: rm -rf -- site-review
+      - name: Restore site-review
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
         id: download
         continue-on-error: true
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
         with:
+          operation: restore
           name: site-review
           path: site-review
       - uses: CODE-Actions/github-script@v3
@@ -105,7 +132,7 @@ jobs:
             const run = process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY +
               '/actions/runs/' + process.env.GITHUB_RUN_ID;
             const file = 'site-review/report.md';
-            let evidence = 'Review unavailable. See the workflow log and screenshot artifact.';
+            let evidence = 'Review unavailable. See the workflow log for capture details.';
             if (fs.existsSync(file)) {
               const names = fs.readdirSync('site-review').filter(n => /^[A-Za-z0-9_-]+-(Chrome|Starfish)[.]jpg$/.test(n));
               const tree = [];

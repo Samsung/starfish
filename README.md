@@ -843,7 +843,11 @@ The PR comment shows a table for each site with separate Chrome and Starfish
 columns and one row per capture time. It reports both the side-by-side verdict
 and a second assessment that describes the separate browser images before
 comparing them at each timestamp. Both run with the same local CPU model.
-The `site-review` workflow artifact also contains the captures.
+For PRs from this repository and the trusted `sh8281-kim/starfish2` fork,
+CI transfers build outputs and captures between jobs through BART. Each
+workflow run has its own cache. A new run cancels the previous run for the
+same PR, and closing the PR removes its cache. Other forks use Actions
+artifacts. The rendered comparisons remain available in the PR comment.
 
 If you want to capture the screenshot on the command line, use:
 
@@ -892,8 +896,8 @@ The split preserves all active tests and known-failure comments. Run either
 suite locally under `xvfb-run`; use `--khronos-jobs "$(nproc)"` for dEQP
 parallelism. Khronos runs print completed/pass/fail counts and elapsed time
 every 30 seconds, including when all remaining tests are still running.
-Clang CI reuses the existing
-`starfish-x64_clang_debug` artifact and runs `khronos_smoke_test`, a 20-test
+Clang CI reuses the cached
+`starfish-x64_clang_debug` build and runs `khronos_smoke_test`, a 20-test
 subset covering WebGL 1, WebGL 2 and the SDK. Run it locally with
 `./tool/runner/test_runner.py khronos_smoke_test` under the same `xvfb-run`
 wrapper. Clang keeps 8 parallel tests with `LP_NUM_THREADS=4`.

@@ -89,8 +89,18 @@ jobs:
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --legacy
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --wait-for-worker --cycles 1
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread --wait-for-worker --cycles 1
-      - uses: CODE-Actions/upload-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
           name: starfish-x64_gcc_debug
           path: |
             ./out/debug/bin/lightweight-web-engine
@@ -133,8 +143,18 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -184,8 +204,18 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -278,8 +308,18 @@ jobs:
           tar czf starfish-x64_gcc_webgl_release.tar.gz \
             out/webgl-ci/bin/lightweight-web-engine out/webgl-ci/lib/*.so*
 
-      - uses: CODE-Actions/upload-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save starfish-x64_gcc_webgl_release
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
           name: starfish-x64_gcc_webgl_release
           path: starfish-x64_gcc_webgl_release.tar.gz
 
@@ -305,8 +345,18 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_webgl_release
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_webgl_release
 
       - name: Extract WebGL Release artifact
@@ -347,8 +397,18 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_webgl_release
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_webgl_release
 
       - name: Extract WebGL Release artifact
@@ -407,8 +467,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh webkit
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -460,8 +530,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh blink
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -513,8 +593,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh gecko
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -570,8 +660,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_wpt.sh
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test
@@ -626,8 +726,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_wpt.sh
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_gcc_debug
 
       - name: Prepare Test

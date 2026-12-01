@@ -1,0 +1,47 @@
+name: PR CI cache
+description: Transfer files between jobs of the same PR CI run
+inputs:
+  operation:
+    description: Save, restore or delete
+    required: true
+  name:
+    description: Cache entry name
+    required: false
+  path:
+    description: File patterns to save or the fallback artifact download directory
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Access BART
+      if: >-
+        inputs.operation == 'delete' ||
+        github.event.pull_request.head.repo.full_name == github.repository ||
+        github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2'
+      shell: bash
+      env:
+        CACHE_PR: ${{ github.event.pull_request.number }}
+        CACHE_OPERATION: ${{ inputs.operation }}
+        CACHE_NAME: ${{ inputs.name }}
+        CACHE_PATHS: ${{ inputs.path }}
+      run: bash "$GITHUB_ACTION_PATH/transfer.sh"
+
+    - name: Upload artifact for an external fork
+      if: >-
+        inputs.operation == 'save' &&
+        github.event.pull_request.head.repo.full_name != github.repository &&
+        github.event.pull_request.head.repo.full_name != 'sh8281-kim/starfish2'
+      uses: CODE-Actions/upload-artifact@v2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+
+    - name: Download artifact for an external fork
+      if: >-
+        inputs.operation == 'restore' &&
+        github.event.pull_request.head.repo.full_name != github.repository &&
+        github.event.pull_request.head.repo.full_name != 'sh8281-kim/starfish2'
+      uses: CODE-Actions/download-artifact@v2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}

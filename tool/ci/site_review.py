@@ -70,7 +70,7 @@ def wait_for_sites(page, console):
                 try:
                     state = console.notice(allow)
                 except queue.Empty:
-                    state = "loading" 
+                    state = "loading"
             else:
                 try:
                     state = page.evaluate(NOTICE, allow)

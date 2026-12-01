@@ -74,8 +74,18 @@ jobs:
       - name: Build ServiceWorker
         run: ninja -C uv_cairo_gl/debug starfish.serviceworker.executable
 
-      - uses: CODE-Actions/upload-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save starfish-x64_x11_worker
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
           name: starfish-x64_x11_worker
           path: |
             ./uv_cairo_gl/debug/bin/*
@@ -123,8 +133,18 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_wpt.sh
 
-      - uses: CODE-Actions/download-artifact@v2
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
         with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_x11_worker
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
           name: starfish-x64_x11_worker
 
       - name: Prepare Test
