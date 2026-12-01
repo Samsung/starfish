@@ -219,9 +219,10 @@ The desktop release workflow builds `starfish-linux-x64.zip` on pushes to
 and the extracted ZIP is exercised under X11 on 18.04 and under Weston
 with XWayland on 26.04.
 
-The workflow on `main` also publishes the ZIP to the
-[`continuous-linux` release](https://github.com/Samsung/starfish/releases/tag/continuous-linux)
-in `Samsung/starfish` using the existing `PUBLIC_GITHUB_TOKEN` secret.
+The workflow on `main` publishes the ZIP to the
+[`continuous-linux` release in `lws/starfish`](https://github.sec.samsung.net/lws/starfish/releases/tag/continuous-linux)
+and mirrors it to the
+[`continuous-linux` release in `Samsung/starfish`](https://github.com/Samsung/starfish/releases/tag/continuous-linux).
 
 Build the same ZIP locally with Docker from an initialized checkout.
 
