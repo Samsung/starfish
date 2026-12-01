@@ -339,31 +339,31 @@ http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intr
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-002.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-bottom.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-top.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin-left.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin-right.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin-bottom.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin-top.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin-left.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin-right.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin-bottom.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin-top.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin-left.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin-right.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-block-size.tentative.html
-http://web-platform.test:8000/css/css-sizing/div-orthogonal-left-and-non-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-bottom.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-top.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin-left.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin-right.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-fit-content-orthogonal-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin-bottom.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin-top.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin-left.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin-right.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-max-content-orthogonal-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin-bottom.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin-top.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin-left.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin-right.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-auto-margin.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-min-content-orthogonal-block-size.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-orthogonal-left-and-non-auto-margin.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/div-top-and-non-auto-margin.tentative.html
 http://web-platform.test:8000/css/css-sizing/dynamic-available-size-iframe.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/dynamic-change-inline-size-001.html

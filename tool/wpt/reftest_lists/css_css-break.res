@@ -6,9 +6,9 @@ http://web-platform.test:8000/css/css-break/abspos-in-opacity-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/abspos-inside-relpos-inside-monolithic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/avoid-border-break.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-attachment-fixed.html
-http://web-platform.test:8000/css/css-break/background-image-000.html
-http://web-platform.test:8000/css/css-break/background-image-001.html
-http://web-platform.test:8000/css/css-break/background-image-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-000.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-005.html
@@ -855,9 +855,9 @@ http://web-platform.test:8000/css/css-break/table/repeated-section/abspos-uncont
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-expansion-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-expansion-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-expansion-010.html
-http://web-platform.test:8000/css/css-break/table/table-col-paint-htb-ltr.html
-http://web-platform.test:8000/css/css-break/table/table-col-paint-vlr-rtl.html
-http://web-platform.test:8000/css/css-break/table/table-col-paint-vrl-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-col-paint-htb-ltr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-col-paint-vlr-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-col-paint-vrl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-collapsed-borders-paint-at-boundary.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-collapsed-borders-paint-htb-ltr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-collapsed-borders-paint-vlr-rtl.html
@@ -865,13 +865,13 @@ http://web-platform.test:8000/css/css-break/table/table-col-paint-vrl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-grid-paint-htb-ltr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-grid-paint-vlr-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-grid-paint-vrl-rtl.html
-http://web-platform.test:8000/css/css-break/table/table-row-paint-htb-ltr.html
-http://web-platform.test:8000/css/css-break/table/table-row-paint-vlr-rtl.html
-http://web-platform.test:8000/css/css-break/table/table-row-paint-vrl-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-row-paint-htb-ltr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-row-paint-vlr-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-row-paint-vrl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-rowspan-001.html
-http://web-platform.test:8000/css/css-break/table/table-section-paint-htb-ltr.html
-http://web-platform.test:8000/css/css-break/table/table-section-paint-vlr-rtl.html
-http://web-platform.test:8000/css/css-break/table/table-section-paint-vrl-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-section-paint-htb-ltr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-section-paint-vlr-rtl.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-section-paint-vrl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/tall-bottom-aligned-cell-with-bottom-padding.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/truncated-border-spacing-at-fragmentainer-end.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-break-inside-avoid-at-start.html

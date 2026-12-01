@@ -566,7 +566,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-012.html
-http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-013.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-015.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-016.html

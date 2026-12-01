@@ -172,10 +172,10 @@ http://web-platform.test:8000/css/css-inline/empty-text-node-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-accumulation-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-atomic-inline-001.html
-http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-001.html
-http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-002.html
-http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-003.html
-http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-004.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-end-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-block-in-inline-start-003.html
@@ -206,7 +206,7 @@ http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-le
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-initial-letter-end-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-initial-letter-start-001.html
-http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-002.html

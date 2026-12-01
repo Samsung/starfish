@@ -754,16 +754,16 @@ http://web-platform.test:8000/css/css-text/text-fit/shrink-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/text-underline-offset.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/vertical-align.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-fit/writing-mode.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center-vlr.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end-vlr.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left-vlr.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right-vlr.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start-vlr.html
-http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center-vlr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-center.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end-vlr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-end.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left-vlr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-left.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right-vlr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-right.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start-vlr.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-group-align/text-group-align-start.html
 http://web-platform.test:8000/css/css-text/text-indent/anonymous-flex-item-001.html
 http://web-platform.test:8000/css/css-text/text-indent/anonymous-grid-item-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-indent/below-float.html

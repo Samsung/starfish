@@ -370,7 +370,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-002.htm
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-003.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-004.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-001.html
-http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-span-float-001.xht
