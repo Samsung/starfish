@@ -3118,6 +3118,21 @@ void WebGL2RenderingContext::beginTransformFeedback(GLenum primitiveMode)
         return;
     }
 
+    // WebGL 2 forbids duplicate output buffers even for disjoint ranges
+    // or binding points not used by the current program.
+    const auto& bindings = transformFeedbackBufferBindings();
+    for (size_t i = 0; i < bindings.size(); ++i) {
+        if (!bindings[i]) {
+            continue;
+        }
+        for (size_t j = 0; j < i; ++j) {
+            if (bindings[j] && bindings[j]->buffer == bindings[i]->buffer) {
+                setGLError(GL_INVALID_OPERATION);
+                return;
+            }
+        }
+    }
+
     if (m_boundTransformFeedback) {
         if (m_boundTransformFeedback->isActive()) {
             setGLError(GL_INVALID_OPERATION);
