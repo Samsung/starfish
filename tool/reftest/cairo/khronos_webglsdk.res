@@ -22,3 +22,4 @@ http://localhost:11010/sdk/tests/conformance2/textures/misc/copy-texture-image-s
 http://localhost:11010/sdk/tests/conformance2/programs/get-uniform-indices.html
 http://localhost:11010/sdk/tests/conformance2/sync/sync-webgl-specific.html
 http://localhost:11010/sdk/tests/conformance2/transform_feedback/same-buffer-two-binding-points.html
+http://localhost:11010/sdk/tests/conformance2/transform_feedback/switching-objects.html

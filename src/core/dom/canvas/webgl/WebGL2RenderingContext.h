@@ -263,6 +263,7 @@ public:
                     m_activeQueryTransformFeedbackPrimitivesWritten);
     FILL_GC_POINTER(WebGL2RenderingContext, m_samplerBindings);
     FILL_GC_POINTER(WebGL2RenderingContext, m_boundTransformFeedback);
+    FILL_GC_POINTER(WebGL2RenderingContext, m_activeTransformFeedbacks);
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 public:
@@ -709,6 +710,9 @@ private:
     WebGLQuery* m_activeQueryAnySamplesPassedConservative = nullptr;
     WebGLQuery* m_activeQueryTransformFeedbackPrimitivesWritten = nullptr;
     GCVector<WebGLSampler*> m_samplerBindings;
+    // A null entry represents the default transform feedback object.
+    GCVector<WebGLTransformFeedback*> m_activeTransformFeedbacks;
+    bool canReplaceBufferStorage(GLenum target);
     WebGLTransformFeedback* m_boundTransformFeedback = nullptr;
     void samplerParameteriImpl(WebGLSampler* sampler, GLenum pname,
                                GLint param);

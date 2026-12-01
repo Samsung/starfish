@@ -3133,41 +3133,48 @@ void WebGL2RenderingContext::beginTransformFeedback(GLenum primitiveMode)
         }
     }
 
+    if (m_boundTransformFeedback && m_boundTransformFeedback->isActive()) {
+        setGLError(GL_INVALID_OPERATION);
+        return;
+    }
+    // Preserve earlier GL errors before recording this state transition.
+    while (hasNewGLError()) {
+    }
+    gl()->beginTransformFeedback(primitiveMode);
+    if (hasNewGLError()) {
+        return;
+    }
+    m_activeTransformFeedbacks.push_back(m_boundTransformFeedback);
     if (m_boundTransformFeedback) {
-        if (m_boundTransformFeedback->isActive()) {
-            setGLError(GL_INVALID_OPERATION);
-            return;
-        }
-        gl()->beginTransformFeedback(primitiveMode);
-        if (hasNewGLError()) {
-            return;
-        }
         m_boundTransformFeedback->setActive(true);
         m_boundTransformFeedback->setPaused(false);
         m_boundTransformFeedback->setPrimitiveMode(primitiveMode);
         m_boundTransformFeedback->setProgram(prog.value());
-    } else {
-        gl()->beginTransformFeedback(primitiveMode);
     }
 }
 
 void WebGL2RenderingContext::endTransformFeedback()
 {
     ENTER_CONTEXT_SCOPE();
+    auto active =
+        std::find(m_activeTransformFeedbacks.begin(),
+                  m_activeTransformFeedbacks.end(), m_boundTransformFeedback);
+    if (active == m_activeTransformFeedbacks.end()) {
+        setGLError(GL_INVALID_OPERATION);
+        return;
+    }
+    // Preserve earlier GL errors before recording this state transition.
+    while (hasNewGLError()) {
+    }
+    gl()->endTransformFeedback();
+    if (hasNewGLError()) {
+        return;
+    }
+    m_activeTransformFeedbacks.erase(active);
     if (m_boundTransformFeedback) {
-        if (!m_boundTransformFeedback->isActive()) {
-            setGLError(GL_INVALID_OPERATION);
-            return;
-        }
-        gl()->endTransformFeedback();
-        if (hasNewGLError()) {
-            return;
-        }
         m_boundTransformFeedback->setActive(false);
         m_boundTransformFeedback->setPaused(false);
         m_boundTransformFeedback->setProgram(nullptr);
-    } else {
-        gl()->endTransformFeedback();
     }
 }
 
@@ -4273,16 +4280,42 @@ void WebGL2RenderingContext::clearBufferfi(GLenum buffer, GLint drawbuffer,
     m_ownerHTMLCanvasElement->setNeedsComposite();
 }
 
+bool WebGL2RenderingContext::canReplaceBufferStorage(GLenum target)
+{
+    if (m_activeTransformFeedbacks.empty()) {
+        return true;
+    }
+    auto buffer = getState()->getBoundBuffer(target);
+    if (buffer.hasValue()) {
+        // A paused object keeps its output buffers even when unbound.
+        for (auto* feedback : m_activeTransformFeedbacks) {
+            const auto& bindings = feedback ? feedback->bufferBindings()
+                                            : m_transformFeedbackBufferBindings;
+            for (auto* binding : bindings) {
+                if (binding && binding->buffer == buffer.value()) {
+                    setGLError(GL_INVALID_OPERATION);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 void WebGL2RenderingContext::bufferData(GLenum target, WebGLsizeiptr size,
                                         GLenum usage)
 {
-    WebGLRenderingContext::bufferData(target, size, usage);
+    if (canReplaceBufferStorage(target)) {
+        WebGLRenderingContext::bufferData(target, size, usage);
+    }
 }
 
 void WebGL2RenderingContext::bufferData(
     GLenum target, Optional<AllowSharedBufferSource> srcData, GLenum usage)
 {
-    WebGLRenderingContext::bufferData(target, srcData, usage);
+    if (canReplaceBufferStorage(target)) {
+        WebGLRenderingContext::bufferData(target, srcData, usage);
+    }
 }
 
 void WebGL2RenderingContext::bufferSubData(GLenum target,
@@ -4313,6 +4346,10 @@ void WebGL2RenderingContext::bufferData(GLenum target,
     }
     if (srcOffset > srcLength || length > srcLength - srcOffset) {
         setGLError(GL_INVALID_VALUE);
+        return;
+    }
+
+    if (!canReplaceBufferStorage(target)) {
         return;
     }
 
