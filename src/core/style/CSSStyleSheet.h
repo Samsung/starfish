@@ -33,6 +33,7 @@ class MediaList;
 class MediaQueryEvaluator;
 class MediaQuerySet;
 class Node;
+class StyleResolver;
 class StyleRule;
 class StyleRuleBase;
 class StyleRuleImport;
@@ -205,12 +206,12 @@ public:
     void collectRulesFromImportedSheet(
         GCVector<StyleRuleImport*>& rules,
         GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-        MediaQueryResultList* viewportDependentResult,
+        StyleResolver& resolver, MediaQueryResultList* viewportDependentResult,
         MediaQueryResultList* deviceDependentResult);
     void collectStyleRules(
         GCVector<StyleRuleBase*>& rules,
         GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-        ResourceURL* url,
+        ResourceURL* url, StyleResolver& resolver,
         MediaQueryResultList* viewportDependentResult = nullptr,
         MediaQueryResultList* deviceDependentResult = nullptr);
 

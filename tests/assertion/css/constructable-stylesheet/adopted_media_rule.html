@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>adoptedStyleSheets: @media rules in a constructed sheet</title>
+</head>
+
+<body>
+  <div id="doc">doc</div>
+  <div id="host"></div>
+  <script>
+    if (typeof testEnd !== 'function') {
+      var __pass = 0, __fail = 0;
+      var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+      console.assert = function (cond, msg) {
+        if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+      };
+      window.testEnd = function () {
+        var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+          ' (' + __pass + ' passed, ' + __fail + ' failed)';
+        console.log('[adopted_media_rule] ' + verdict);
+        document.title = verdict;
+      };
+    }
+
+    var GREEN = 'rgb(0, 128, 0)';
+    var BLACK = 'rgb(0, 0, 0)';
+
+    var docSheet = new CSSStyleSheet();
+    docSheet.replaceSync(
+      '@media (min-width: 1px) { #doc { color: rgb(0, 128, 0); } }' +
+      '@media (max-width: 0px) { #doc { background-color: rgb(255, 0, 0); } }' +
+      '@supports (display: block) { @media all { #doc { font-size: 31px; } } }');
+    document.adoptedStyleSheets = [docSheet];
+
+    var doc = document.getElementById('doc');
+    var docStyle = getComputedStyle(doc);
+    console.assert(docStyle.color === GREEN,
+      'matching @media in a document-adopted sheet applies (got ' + docStyle.color + ')');
+    console.assert(docStyle.backgroundColor === 'rgba(0, 0, 0, 0)',
+      'non-matching @media in a document-adopted sheet is skipped (got ' +
+      docStyle.backgroundColor + ')');
+    console.assert(docStyle.fontSize === '31px',
+      '@media nested in @supports applies (got ' + docStyle.fontSize + ')');
+
+    var sr = document.getElementById('host').attachShadow({ mode: 'open' });
+    sr.innerHTML = '<span id="inner">inner</span>';
+    var shadowSheet = new CSSStyleSheet();
+    shadowSheet.replaceSync(
+      '@media (min-width: 1px) { #inner { color: rgb(0, 128, 0); } }');
+    sr.adoptedStyleSheets = [shadowSheet];
+
+    var inner = sr.getElementById('inner');
+    console.assert(getComputedStyle(inner).color === GREEN,
+      'matching @media in a shadow-adopted sheet applies (got ' +
+      getComputedStyle(inner).color + ')');
+
+    sr.adoptedStyleSheets = [];
+    console.assert(getComputedStyle(inner).color === BLACK,
+      'removing the shadow-adopted sheet drops its @media rule (got ' +
+      getComputedStyle(inner).color + ')');
+
+    testEnd();
+  </script>
+</body>
+
+</html>

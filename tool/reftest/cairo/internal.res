@@ -30,6 +30,7 @@ tests/assertion/css/constructable-stylesheet/constructor_options_test.html
 tests/assertion/css/constructable-stylesheet/constructor_spec_test.html
 tests/assertion/css/constructable-stylesheet/replaceSync_test.html
 tests/assertion/css/constructable-stylesheet/replace_test.html
+tests/assertion/css/constructable-stylesheet/adopted_media_rule.html
 tests/assertion/dom/frozenarray_test.html
 tests/assertion/web-animations/keyframes-object-binding.html
 tests/assertion/observable-array/identity_sameobject.html

@@ -11865,10 +11865,11 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
     sheet->clearStyleRules();
     sheet->clearKeyframesRules();
     sheet->collectRulesFromImportedSheet(sheet->importRules(), m_webFonts,
+                                         *this,
                                          &m_viewportDependentMediaQueryResults,
                                          &m_deviceDependentMediaQueryResults);
     sheet->collectStyleRules(sheet->childRules(), m_webFonts, sheet->url(),
-                             &m_viewportDependentMediaQueryResults,
+                             *this, &m_viewportDependentMediaQueryResults,
                              &m_deviceDependentMediaQueryResults);
 
     bool addedCrossScopeRule = false;

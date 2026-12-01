@@ -244,8 +244,8 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
     userAgentStyleSheet->parseSheetIfneeds();
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>> webFonts;
     userAgentStyleSheet->collectStyleRules(userAgentStyleSheet->childRules(),
-                                           webFonts,
-                                           userAgentStyleSheet->url());
+                                           webFonts, userAgentStyleSheet->url(),
+                                           styleResolver());
 
     size_t rules = userAgentStyleSheet->styleRules().size();
     for (size_t j = 0; j < rules; j++) {

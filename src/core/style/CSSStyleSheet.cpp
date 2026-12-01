@@ -331,7 +331,7 @@ bool CSSStyleSheet::matchesMediaQueries(
 void CSSStyleSheet::collectRulesFromImportedSheet(
     GCVector<StyleRuleImport*>& rules,
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-    MediaQueryResultList* viewportDependentResult,
+    StyleResolver& resolver, MediaQueryResultList* viewportDependentResult,
     MediaQueryResultList* deviceDependentResult)
 {
     if (disabled()) {
@@ -341,22 +341,21 @@ void CSSStyleSheet::collectRulesFromImportedSheet(
         if (rules[i]->isLoading()) {
             continue;
         }
-        if (matchesMediaQueries(origin()->styleResolver().mediaQueryEvaluator(),
-                                rules[i]->mediaQuerySet(),
-                                viewportDependentResult,
-                                deviceDependentResult)) {
+        if (matchesMediaQueries(
+                resolver.mediaQueryEvaluator(), rules[i]->mediaQuerySet(),
+                viewportDependentResult, deviceDependentResult)) {
             if (rules[i]->styleSheet()->importRules().size() > 0) {
                 collectRulesFromImportedSheet(
-                    rules[i]->styleSheet()->importRules(), webFonts,
+                    rules[i]->styleSheet()->importRules(), webFonts, resolver,
                     viewportDependentResult, deviceDependentResult);
             }
             if (rules[i]->styleSheet()->childRules().size() > 0) {
                 ResourceURL* url = new ResourceURL(
                     rules[i]->href(),
                     rules[i]->parentStyleSheet()->url()->urlString());
-                collectStyleRules(rules[i]->styleSheet()->childRules(),
-                                  webFonts, url, viewportDependentResult,
-                                  deviceDependentResult);
+                collectStyleRules(
+                    rules[i]->styleSheet()->childRules(), webFonts, url,
+                    resolver, viewportDependentResult, deviceDependentResult);
             }
         }
     }
@@ -365,7 +364,8 @@ void CSSStyleSheet::collectRulesFromImportedSheet(
 void CSSStyleSheet::collectStyleRules(
     GCVector<StyleRuleBase*>& rules,
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-    ResourceURL* url, MediaQueryResultList* viewportDependentResult,
+    ResourceURL* url, StyleResolver& resolver,
+    MediaQueryResultList* viewportDependentResult,
     MediaQueryResultList* deviceDependentResult)
 {
     if (disabled()) {
@@ -378,13 +378,10 @@ void CSSStyleSheet::collectStyleRules(
             m_styleRules.push_back(std::make_pair((StyleRule*)(*iter), url));
         } else if (rule->isMediaRule()) {
             StyleRuleMedia* media = (StyleRuleMedia*)(*iter);
-            auto resolver = origin()->styleResolver();
-            const MediaQueryEvaluator& evaluator =
-                resolver.mediaQueryEvaluator();
-            if (matchesMediaQueries(evaluator, media->mediaQuerySet(),
-                                    viewportDependentResult,
-                                    deviceDependentResult)) {
-                collectStyleRules(media->childRules(), webFonts, url,
+            if (matchesMediaQueries(
+                    resolver.mediaQueryEvaluator(), media->mediaQuerySet(),
+                    viewportDependentResult, deviceDependentResult)) {
+                collectStyleRules(media->childRules(), webFonts, url, resolver,
                                   viewportDependentResult,
                                   deviceDependentResult);
             }
@@ -395,7 +392,7 @@ void CSSStyleSheet::collectStyleRules(
             StyleRuleSupports* supports = rule->asStyleRuleSupports();
             if (supports->isSupported()) {
                 collectStyleRules(supports->childRules(), webFonts, url,
-                                  viewportDependentResult,
+                                  resolver, viewportDependentResult,
                                   deviceDependentResult);
             }
         } else if (rule->isKeyframesRule() == true) {
@@ -489,18 +486,18 @@ void CSSStyleSheet::willAddToDocument()
     }
     LongTaskFinder t("CSSStyleSheet::willAddToDocument", 1);
 
+    StyleResolver& resolver = m_origin->styleResolver();
     auto viewportDependentResult =
-        &m_origin->styleResolver().viewportDependentMediaQueryResults();
-    auto deviceDependentResult =
-        &m_origin->styleResolver().deviceDependentMediaQueryResults();
+        &resolver.viewportDependentMediaQueryResults();
+    auto deviceDependentResult = &resolver.deviceDependentMediaQueryResults();
 
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>> webFonts;
     clearStyleRules();
-    collectRulesFromImportedSheet(importRules(), webFonts,
+    collectRulesFromImportedSheet(importRules(), webFonts, resolver,
                                   viewportDependentResult,
                                   deviceDependentResult);
-    collectStyleRules(childRules(), webFonts, url(), viewportDependentResult,
-                      deviceDependentResult);
+    collectStyleRules(childRules(), webFonts, url(), resolver,
+                      viewportDependentResult, deviceDependentResult);
 
     AncestorSelectorFilter filter;
     invalidateStyleOfMatchedElementWorker(m_root, m_root->styleResolver(),
