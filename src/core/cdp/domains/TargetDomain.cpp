@@ -751,6 +751,19 @@ void TargetDomain::handleActivateTarget(CDPCommand& cmd, const std::string&)
 void TargetDomain::handleDetachFromTarget(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
+    if (hasStringParam(cmd, "sessionId")) {
+        std::string requestedSessionId = paramString(cmd, "sessionId");
+        if (requestedSessionId.empty() ||
+            requestedSessionId != m_dispatcher->browserSessionId()) {
+            TargetContext* target =
+                m_dispatcher->contextForSession(requestedSessionId);
+            if (!target || !target->session->attached) {
+                cmd.sendError(-32000, "No session with given id");
+                return;
+            }
+            s = target->session;
+        }
+    }
 
     std::string sid = s->sessionId;
     s->attached = false;
