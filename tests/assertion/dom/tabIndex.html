@@ -19,8 +19,28 @@
         parent.appendChild(document.createElement('div'))
         parent.appendChild(document.createElement('div'))
         let result = document.querySelectorAll('#parent [tabindex=\"0\"]');
-        testAssert(result.length == 1);
-        testEnd();
+        console.assert(result.length == 1);
+
+        for (const [tag, defaultValue] of [['a', 0], ['rect', -1]]) {
+            const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            console.assert(element.tabIndex === defaultValue, tag + ' default');
+            for (const [attribute, expected] of [
+                [' +2suffix', 2], ['-2147483648', -2147483648],
+                ['2147483647', 2147483647], ['2147483648', defaultValue],
+                ['-2147483649', defaultValue], ['invalid', defaultValue],
+                ['', defaultValue]
+            ]) {
+                element.setAttribute('tabindex', attribute);
+                console.assert(element.tabIndex === expected, tag + ' tabindex=' + attribute);
+            }
+            element.tabIndex = -3;
+            console.assert(element.tabIndex === -3, tag + ' IDL setter');
+            element.removeAttribute('tabindex');
+            console.assert(element.tabIndex === defaultValue, tag + ' after removal');
+        }
+        if (typeof testEnd === 'function') {
+            testEnd();
+        }
     }
     testStart()
 </script>

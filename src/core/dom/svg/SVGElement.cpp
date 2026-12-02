@@ -21,6 +21,7 @@
 #include "Starfish.h"
 #include "core/page/BrowsingContext.h"
 #include "core/dom/Document.h"
+#include "core/dom/parser/HTMLParserIdioms.h"
 #include "core/dom/svg/SVGElement.h"
 #include "core/dom/svg/SVGSVGElement.h"
 #include "core/dom/svg/SVGUseElement.h"
@@ -509,10 +510,14 @@ void SVGElement::styleForPresentationAttribute(
 
 int SVGElement::tabIndex()
 {
-    if (supportsFocus()) {
-        return Element::tabIndex();
+    auto attribute = getAttribute(starfish()->staticStrings()->m_tabindex);
+    int value;
+    if (attribute && parseHTMLInteger(attribute.value(), value)) {
+        return value;
     }
-    return -1;
+    return localName() == starfish()->staticStrings()->m_aTagName.localName()
+               ? 0
+               : -1;
 }
 
 static Optional<Element*> getElementByURLAndRegisterUsageToDocument(
