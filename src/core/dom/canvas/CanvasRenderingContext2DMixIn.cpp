@@ -44,6 +44,7 @@
 #include "core/dom/canvas/Path2D.h"
 #include "core/dom/canvas/CanvasGradient.h"
 #include "core/dom/canvas/CanvasPattern.h"
+#include "core/modules/canvas/image/SVGNativeImageData.h"
 #include "core/dom/canvas/HTMLCanvasElement.h"
 #include "core/dom/Document.h"
 #include "core/page/BrowsingContext.h"
@@ -844,6 +845,19 @@ CanvasPattern* CanvasRenderingContext2DMixIn::createPattern(
         // FIXME : nativeImageData can be nullptr after call
         // NativeImageData::attach on a canvas other than CanvasCairo currently
         return nullptr;
+    }
+
+    // The pattern paints a bitmap, which an SVG image only has once it is
+    // rasterized. Its size is page-controlled; when that bitmap cannot exist
+    // the image is treated as not fully decodable (null).
+    if (nativeImageData && nativeImageData->isSVGNativeImageData()) {
+        Optional<NativeImageData*> raster =
+            nativeImageData->asSVGNativeImageData()->rasterize(
+                nativeImageData->width(), nativeImageData->height());
+        if (!raster) {
+            return nullptr;
+        }
+        nativeImageData = raster.value();
     }
 
     auto ret = new CanvasPattern(executionContext(), nativeImageData, repeatX,

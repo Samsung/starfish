@@ -142,9 +142,12 @@ public:
         if (!pw || !ph) {
             return;
         }
-        NativeImageData* img = rasterize(pw, ph);
-        canvas->drawImage(img, dst, imageRenderingMode);
-        delete img;
+        Optional<NativeImageData*> img = rasterize(pw, ph);
+        if (!img) {
+            return;
+        }
+        canvas->drawImage(img.value(), dst, imageRenderingMode);
+        delete img.value();
     }
 
     virtual void paintContent(Canvas* canvas, const Unit::Rect& src,
@@ -152,9 +155,13 @@ public:
                               const DrawImageInfo& borderinfo,
                               ImageRenderingValue imageRenderingMode) override
     {
-        NativeImageData* img = rasterize(width(), height());
-        canvas->drawImage(img, src, dst, borderinfo, imageRenderingMode);
-        delete img;
+        Optional<NativeImageData*> img = rasterize(width(), height());
+        if (!img) {
+            return;
+        }
+        canvas->drawImage(img.value(), src, dst, borderinfo,
+                          imageRenderingMode);
+        delete img.value();
     }
 
     virtual void paintRepeatContent(
@@ -162,16 +169,23 @@ public:
         float imageHeight, bool xRepeat, bool yRepeat,
         ImageRenderingValue imageRenderingMode) override
     {
-        NativeImageData* img = rasterize(width(), height());
-        canvas->drawRepeatImage(img, dst, imageWidth, imageHeight, xRepeat,
-                                yRepeat, imageRenderingMode);
-        delete img;
+        Optional<NativeImageData*> img = rasterize(width(), height());
+        if (!img) {
+            return;
+        }
+        canvas->drawRepeatImage(img.value(), dst, imageWidth, imageHeight,
+                                xRepeat, yRepeat, imageRenderingMode);
+        delete img.value();
     }
 
-    virtual NativeImageData* rasterize(size_t w, size_t h) override
+    virtual Optional<NativeImageData*> rasterize(size_t w, size_t h) override
     {
-        NativeImageData* rasterizedSVGImage =
-            BufferedNativeImageData::create(w, h);
+        Optional<BufferedNativeImageData*> buffer =
+            BufferedNativeImageData::tryCreate(w, h);
+        if (!buffer) {
+            return nullptr;
+        }
+        NativeImageData* rasterizedSVGImage = buffer.value();
         rasterizedSVGImage->clear();
         // |w| and |h| are the buffer's pixels already: no device scale on top.
         Canvas* dummyCanvas = Canvas::create(

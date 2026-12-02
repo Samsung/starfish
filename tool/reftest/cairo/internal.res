@@ -1032,6 +1032,7 @@ tests/assertion/canvas/hidpi-canvas-bitmap-area-limit.html
 tests/assertion/canvas/create-image-bitmap-limits.html
 tests/assertion/canvas/canvas-shadow-oversized.html
 tests/assertion/canvas/canvas-size-attributes.html
+tests/assertion/canvas/createpattern-svg-image.html
 tests/pixel/css/overflow/overflow-pseudo-element.html
 #tests/pixel/iframe/iframe-hittest.html
 # [known-fail:PRE_FIX_BASELINE] tests/pixel/iframe/webgl-blend-in-iframe.html

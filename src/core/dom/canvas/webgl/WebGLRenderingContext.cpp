@@ -9961,8 +9961,14 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
             width = svgWidth;
             height = svgHeight;
             if (width > 0 && height > 0) {
-                rasterizedSVGImage =
+                Optional<NativeImageData*> raster =
                     imageData->asSVGNativeImageData()->rasterize(width, height);
+                if (!raster) {
+                    setGLError(GL_OUT_OF_MEMORY,
+                               "SVG image could not be rasterized");
+                    return;
+                }
+                rasterizedSVGImage = raster.value();
                 imageData = rasterizedSVGImage;
             } else {
                 // An SVG has no pixel buffer of its own; a zero size uploads

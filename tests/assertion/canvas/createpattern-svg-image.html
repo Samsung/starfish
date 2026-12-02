@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>createPattern() with an SVG image paints the image</title>
+<body>
+<canvas id="c" width="64" height="64"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[createpattern-svg-image] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-createpattern
+// A fully decoded SVG image is a usable pattern source; the pattern
+// paints its pixels, repeated as asked.
+
+function pixel(ctx, x, y) {
+  return Array.prototype.slice.call(ctx.getImageData(x, y, 1, 1).data);
+}
+
+function isRed(p) {
+  return p[0] > 200 && p[1] < 50 && p[2] < 50 && p[3] > 200;
+}
+
+var img = new Image();
+img.onload = function () {
+  var ctx = document.getElementById('c').getContext('2d');
+
+  var repeat = ctx.createPattern(img, 'repeat');
+  console.assert(repeat !== null, 'an SVG image gives a pattern');
+  ctx.fillStyle = repeat;
+  ctx.fillRect(0, 0, 64, 64);
+  console.assert(isRed(pixel(ctx, 8, 8)), 'the pattern paints the image, got ' +
+                 pixel(ctx, 8, 8));
+  console.assert(isRed(pixel(ctx, 48, 48)), 'a repeat pattern tiles, got ' +
+                 pixel(ctx, 48, 48));
+
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = ctx.createPattern(img, 'no-repeat');
+  ctx.fillRect(0, 0, 64, 64);
+  console.assert(isRed(pixel(ctx, 8, 8)),
+                 'a no-repeat pattern paints the image once, got ' +
+                 pixel(ctx, 8, 8));
+  console.assert(pixel(ctx, 48, 48)[3] === 0,
+                 'a no-repeat pattern does not tile, got ' + pixel(ctx, 48, 48));
+  huge(ctx);
+};
+
+// An SVG wider than a bitmap can be is not fully decodable here, so
+// createPattern() may give null; drawImage() and a repeated background of it
+// must not abort either.
+function huge(ctx) {
+  var big = new Image();
+  big.onload = function () {
+    var p = ctx.createPattern(big, 'repeat');
+    console.assert(p === null || p instanceof CanvasPattern,
+                   'a huge SVG gives null or a pattern, got ' + p);
+    ctx.drawImage(big, 0, 0, 64, 64);
+    var div = document.createElement('div');
+    div.style.cssText = 'width:64px;height:64px;background:url("' + big.src +
+                        '") repeat';
+    document.body.appendChild(div);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(testEnd);
+    });
+  };
+  big.onerror = function () {
+    console.assert(false, 'the huge SVG loads');
+    testEnd();
+  };
+  big.src = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40000" height="10">' +
+      '<rect width="40000" height="10" fill="red"/></svg>');
+}
+img.onerror = function () {
+  console.assert(false, 'red.svg loads');
+  testEnd();
+};
+img.src = 'red.svg';
+</script>

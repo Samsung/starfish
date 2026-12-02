@@ -297,6 +297,9 @@ http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.patt
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.image.null.html
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.image.string.html
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.image.undefined.html
+http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.nonexistent.html
+http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zeroheight.html
+http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zerowidth.html
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.canvas1.html
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.canvas2.html
 http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.pattern.modify.image1.html
