@@ -484,10 +484,13 @@ def wpt_serve_testharness():
     # peers, which this aggregate's CI job (x64_test.yml) does not build. They
     # are gated separately by the daemon-equipped wpt_serve_testharness_worker/
     # _serviceworker suites, so exclude them here and skip daemon startup.
+    # webrtc.res needs a -DWEBRTC=1 build, which this aggregate's CI job
+    # does not make; run it with wpt_serve_testharness_webrtc on such a build.
     # Web Audio lists run in the same `wpt serve` session, but with the
     # dedicated wpt_serve_testharness_webaudio concurrency.
     _wpt_serve_run_groups([
-        ((), ("worker.res", "serviceworker.res", "webaudio_*.res",
+        ((), ("worker.res", "serviceworker.res", "webrtc.res",
+              "webaudio_*.res",
               _WPT_WEBSTORAGE_LIST), 8, DEFAULT_TEST_TIMEOUT),
         _WPT_WEBAUDIO_GROUP,
         _WPT_WEBSTORAGE_GROUP,

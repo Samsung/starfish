@@ -175,10 +175,11 @@ xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/wpt/scripts/wpt_runner.py \
 
 Or through `test_runner.py`, which gates on the active lists —
 `wpt_serve_testharness` runs active testharness lists except the separate
-Worker/ServiceWorker suites. Each `wpt_serve_testharness_<module>` runs one
-group so a module can be checked in isolation; `wpt_serve_reftest` and
-`wpt_serve_crashtest` run the active lists for those two kinds. These are
-curated lists, not the complete WPT corpus:
+Worker/ServiceWorker suites and `webrtc.res`, which needs a `-DWEBRTC=1`
+build and runs through `wpt_serve_testharness_webrtc`. Each
+`wpt_serve_testharness_<module>` runs one group so a module can be checked in
+isolation; `wpt_serve_reftest` and `wpt_serve_crashtest` run the active lists
+for those two kinds. These are curated lists, not the complete WPT corpus:
 
 ```sh
 xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py wpt_serve_testharness
