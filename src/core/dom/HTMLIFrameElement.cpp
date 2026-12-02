@@ -134,7 +134,7 @@ void HTMLIFrameElement::didAttributeChanged(QualifiedName name,
     HTMLElement::didAttributeChanged(name, old, value, attributeCreated,
                                      attributeRemoved);
     if (name == starfish()->staticStrings()->m_src) {
-        if (!inHTMLConstructionSite()) {
+        if (isConnected() && !inHTMLConstructionSite()) {
             unloadSrc();
             if (value->length() && document()->doesParticipateInRendering()) {
                 loadSrc();
@@ -166,7 +166,7 @@ void HTMLIFrameElement::didAttributeChanged(QualifiedName name,
                 StyleChangeReason::JustNeedsRecalcSelf);
         }
     } else if (name == starfish()->staticStrings()->m_srcdoc) {
-        if (!inHTMLConstructionSite()) {
+        if (isConnected() && !inHTMLConstructionSite()) {
             unloadSrc();
             if (value->length() && document()->doesParticipateInRendering()) {
                 loadSrcDoc();

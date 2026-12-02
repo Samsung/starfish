@@ -31,6 +31,9 @@ function mark(name) {
   }
 }
 var frame = document.createElement("iframe");
+frame.src = "about:blank";
+console.assert(frame.contentWindow === null,
+  "setting src before insertion must leave contentWindow null");
 document.body.appendChild(frame);
 var win = frame.contentWindow;
 
@@ -44,6 +47,10 @@ script.textContent =
   "try { setTimeout(function () { mark('own setTimeout'); }, 0); } catch (e) {}" +
   "try { requestAnimationFrame(function () { mark('own requestAnimationFrame'); }); } catch (e) {}";
 (doc.body || doc.documentElement).appendChild(script);
+
+frame.srcdoc = "<p>updated</p>";
+console.assert(frame.contentWindow === null,
+  "setting srcdoc after removal must leave contentWindow null");
 
 function attempt(arm) {
   try {
