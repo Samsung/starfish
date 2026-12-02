@@ -192,34 +192,6 @@ void MediaStream::VideoFrameObserver::stop()
     }
 }
 
-#if 0 && defined(STARFISH_WEBRTC_DEBUG)
-void MediaStream::VideoFrameObserver::writeImageToFile(std::string& filename)
-{
-    FILE* imageFile = fopen(filename.data(), "wb");
-    if (imageFile == nullptr) {
-        STARFISH_LOG_WARN("ERROR: Cannot open output file");
-        return;
-    }
-
-    fprintf(imageFile, "P3\n");                       // P3 filetype
-    fprintf(imageFile, "%d %d\n", m_width, m_height); // dimensions
-    fprintf(imageFile, "255\n");                      // Max pixel
-
-    int pos = 0;
-    for (int y = 0; y < m_height; y++) {
-        for (int x = 0; x < m_width; x++) {
-            fprintf(imageFile, "%d ", m_image[pos + 0]); // r
-            fprintf(imageFile, "%d ", m_image[pos + 1]); // g
-            fprintf(imageFile, "%d ", m_image[pos + 2]); // b
-            pos += 4;                                    // skip a
-        }
-        fprintf(imageFile, "\n");
-    }
-    fprintf(imageFile, "\n");
-    fclose(imageFile);
-}
-#endif
-
 #endif
 
 // https://w3c.github.io/mediacapture-main/#dom-mediastream-constructor

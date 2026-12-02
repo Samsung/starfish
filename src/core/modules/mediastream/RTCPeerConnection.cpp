@@ -57,24 +57,6 @@
 
 namespace Starfish {
 
-#if defined(STARFISH_WEBRTC_DEBUG)
-class AudioTrackObserver : public b2bua::AudioFrame {
-    virtual void UpdateFrame(int id, uint32_t timestamp, const int16_t* data,
-                             size_t samplesPerChannel, int sampleRateHz,
-                             size_t numChannels)
-    {
-    }
-};
-
-class VideoFrameObserver
-    : public libwebrtc::RTCVideoRenderer<
-          libwebrtc::scoped_refptr<libwebrtc::RTCVideoFrame>> {
-public:
-    void OnFrame(
-        libwebrtc::scoped_refptr<libwebrtc::RTCVideoFrame> frame) override {};
-};
-#endif
-
 ExecutionContext* ObserverBase::executionContext()
 {
     return m_peerConnection->executionContext();

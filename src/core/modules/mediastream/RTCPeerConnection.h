@@ -43,20 +43,6 @@
 
 #include <EscargotPublic.h>
 
-#define STARFISH_WEBRTC_DEBUG
-
-#ifdef STARFISH_WEBRTC_DEBUG
-#include <sys/types.h>
-#include <sys/syscall.h>
-#include <pthread.h>
-
-#define WEBRTC_LOGI(STR, ...)
-#define WEBRTC_LOGE(...) WEBRTC_LOGI(__VA_ARGS__)
-#else
-#define WEBRTC_LOGI(...)
-#define WEBRTC_LOGE(...)
-#endif
-
 namespace Starfish {
 class ExecutionContext;
 class Event;

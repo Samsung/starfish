@@ -126,9 +126,6 @@ public:
 
     private:
         void setSize(int width, int height);
-#if defined(STARFISH_WEBRTC_DEBUG)
-        void writeImageToFile(std::string& filename);
-#endif
         MediaStream* m_mediaStream{ nullptr };
         libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack> m_videoTrack;
 
