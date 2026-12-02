@@ -152,6 +152,9 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/range.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-2.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/required_attribute.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-input-element/pattern_attribute.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/telephone.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/password.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/url.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-width.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-type-button.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-labels.html

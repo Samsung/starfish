@@ -1168,7 +1168,7 @@ tests/assertion/event/pointerevent_constructor.html
 tests/assertion/forms/range-keyboard.html
 tests/assertion/forms/range-pointer.html
 tests/assertion/forms/range-appearance-none.html
-tests/assertion/forms/select-value-setter-no-events.html
+tests/assertion/forms/form-control-value-setters.html
 tests/assertion/forms/select-reselect-crash.html
 tests/assertion/forms/select-picker-in-iframe.html
 tests/assertion/forms/select-length-cap.html

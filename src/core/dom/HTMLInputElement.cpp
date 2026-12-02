@@ -24,6 +24,7 @@
 
 #include "core/dom/Event.h"
 #include "core/dom/HTMLInputElement.h"
+#include "core/dom/parser/HTMLParserIdioms.h"
 #include "core/dom/Document.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Text.h"
@@ -217,9 +218,8 @@ bool HTMLInputElement::shouldCreateFrameText()
     return false;
 }
 
-String* HTMLInputElement::type()
+static String* normalizedInputType(String* typeAttr, StaticStrings* strings)
 {
-    String* typeAttr = getAttributeOrEmpty(starfish()->staticStrings()->m_type);
     typeAttr = typeAttr->toASCIILower();
 
     if (typeAttr->equals("hidden") || typeAttr->equals("text") ||
@@ -236,7 +236,13 @@ String* HTMLInputElement::type()
         return typeAttr;
     }
 
-    return starfish()->staticStrings()->m_text.localName();
+    return strings->m_text.localName();
+}
+
+String* HTMLInputElement::type()
+{
+    auto* strings = starfish()->staticStrings();
+    return normalizedInputType(getAttributeOrEmpty(strings->m_type), strings);
 }
 
 String* HTMLInputElement::defaultValue()
@@ -249,11 +255,21 @@ void HTMLInputElement::setDefaultValue(String* defaultValue)
     setAttribute(starfish()->staticStrings()->m_value, defaultValue);
 }
 
-// IDL attribute
+static bool hasTextValue(String* state)
+{
+    return state->equals("text") || state->equals("search") ||
+           state->equals("tel") || state->equals("password") ||
+           state->equals("url") || state->equals("email");
+}
+
 String* HTMLInputElement::value()
 {
     if (!m_dirtiness) {
-        if (type()->equals("range")) {
+        auto* state = type();
+        if (hasTextValue(state)) {
+            return m_value;
+        }
+        if (state->equals("range")) {
             // The value content attribute has not been through the range
             // state's sanitization when it is absent, or when it was set
             // before `type` became range, so run it here.
@@ -287,12 +303,78 @@ void HTMLInputElement::setValue(String* val)
     }
 }
 
+static String* stripInputNewlines(String* value)
+{
+    auto chars = value->bufferAccessData();
+    StringBuilder builder;
+    size_t start = 0;
+    for (size_t i = 0; i < chars.length; ++i) {
+        auto ch = chars.charAt(i);
+        if (ch == '\n' || ch == '\r') {
+            builder.appendSubString(value, start, i);
+            start = i + 1;
+        }
+    }
+    if (!start) {
+        return value;
+    }
+    builder.appendSubString(value, start, chars.length);
+    return builder.finalize();
+}
+
+static String* sanitizeEmailList(String* value)
+{
+    // HTML's multiple-email state uses Infra's split on commas. Whitespace
+    // inside a token is significant, and a final comma adds no empty token.
+    auto chars = value->bufferAccessData();
+    StringBuilder builder;
+    size_t kept = 0;
+    auto omit = [&](size_t first, size_t last) {
+        if (first != last) {
+            builder.appendSubString(value, kept, first);
+            kept = last;
+        }
+    };
+    for (size_t start = 0; start < chars.length;) {
+        size_t end = start;
+        while (end < chars.length && chars.charAt(end) != ',') {
+            ++end;
+        }
+        size_t first = start;
+        size_t last = end;
+        while (first < last && isHTMLSpace(chars.charAt(first))) {
+            ++first;
+        }
+        while (first < last && isHTMLSpace(chars.charAt(last - 1))) {
+            --last;
+        }
+        omit(start, first);
+        omit(last, end);
+        start = end + 1;
+    }
+    if (chars.length && chars.charAt(chars.length - 1) == ',') {
+        omit(chars.length - 1, chars.length);
+    }
+    if (!kept) {
+        return value;
+    }
+    builder.appendSubString(value, kept, chars.length);
+    return builder.finalize();
+}
+
 void HTMLInputElement::sanitizeValue()
 {
-    if (type()->equals("date") || type()->equals("month") ||
-        type()->equals("week") || type()->equals("time") ||
-        type()->equals("datetime-local")) {
-        // TODO
+    // HTML defines a separate value sanitization algorithm for each input
+    // state. The value content attribute remains the author's original text.
+    auto* state = type();
+    if (state->equals("email") && multiple()) {
+        m_value = sanitizeEmailList(m_value);
+    } else if (state->equals("url") || state->equals("email")) {
+        m_value =
+            stripLeadingAndTrailingHTMLSpaces(stripInputNewlines(m_value));
+    } else if (state->equals("text") || state->equals("search") ||
+               state->equals("tel") || state->equals("password")) {
+        m_value = stripInputNewlines(m_value);
     } else if (type()->equals("range")) {
         m_value = sanitizedRangeValue(m_value);
     } else if (type()->equals("number")) {
@@ -572,7 +654,7 @@ void HTMLInputElement::activationBehavior()
 
 void HTMLInputElement::reset()
 {
-    m_dirtyValueFlag = m_dirtyCheckness = false;
+    m_dirtiness = m_dirtyValueFlag = m_dirtyCheckness = false;
 
     m_value = defaultValue();
     m_checkness = defaultChecked();
@@ -658,7 +740,21 @@ void HTMLInputElement::didAttributeChanged(QualifiedName name,
                                          attributeRemoved);
 
     if (name == starfish()->staticStrings()->m_type) {
+        auto* strings = starfish()->staticStrings();
+        auto* previous = old ? normalizedInputType(old.value(), strings)
+                             : strings->m_text.localName();
+        auto* state = type();
+        if (hasTextValue(state) && !previous->equals(state)) {
+            if (!hasTextValue(previous) && !m_dirtiness) {
+                m_value = defaultValue();
+            }
+            sanitizeValue();
+        }
         setNeedsFrameTreeBuild();
+    } else if (name == starfish()->staticStrings()->m_multiple &&
+               type()->equals("email")) {
+        sanitizeValue();
+        setNeedsFrameTreeBuildWithoutSelf();
     } else if (name == starfish()->staticStrings()->m_min ||
                name == starfish()->staticStrings()->m_max ||
                name == starfish()->staticStrings()->m_step) {

@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Form control value setters</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/form-elements.html#dom-select-value">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[form-control-value-setters] " + document.title);
+  };
+}
+</script>
+<select id="s"><option value="a">A</option><option value="b">B</option></select>
+<script>
+var s = document.getElementById("s");
+var events = [];
+s.addEventListener("change", function () { events.push("change"); });
+s.addEventListener("input", function () { events.push("input"); });
+s.value = "b";
+console.assert(s.value === "b" && s.selectedIndex === 1, "value setter selects the matching option");
+var form = document.createElement("form");
+var input = document.createElement("input");
+form.appendChild(input);
+input.addEventListener("change", function () { events.push("change"); });
+input.addEventListener("input", function () { events.push("input"); });
+input.defaultValue = " a\r\nb ";
+console.assert(input.value === " ab ", "text strips newlines in a clean value");
+console.assert(input.defaultValue === " a\r\nb ", "the content attribute keeps its source");
+input.value = " x\ny ";
+input.defaultValue = " p\rq ";
+console.assert(input.value === " xy ", "a dirty value survives attribute changes");
+input.type = "url";
+console.assert(input.value === "xy", "switching to URL trims the dirty value");
+form.reset();
+console.assert(input.value === "pq", "reset sanitizes the default in the current state");
+input.defaultValue = " r\ns ";
+console.assert(input.value === "rs", "after reset the value follows its default");
+
+input.type = "text";
+console.assert(input.value === "rs", "switching from URL keeps the sanitized clean value");
+input.type = "email";
+input.value = " a@b , c@d ";
+console.assert(input.value === "a@b , c@d", "single email trims the whole value");
+input.multiple = true;
+console.assert(input.value === "a@b,c@d", "enabling multiple trims each address");
+input.multiple = false;
+console.assert(input.value === "a@b,c@d", "disabling multiple keeps the current value");
+setTimeout(function () {
+  console.assert(events.length === 0, "no events, got: " + events.join(","));
+  testEnd();
+}, 0);
+</script>
