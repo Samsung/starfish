@@ -80,6 +80,19 @@ Blob::Blob(ExecutionContext* executionContext, Blob::BlobData blobData)
 {
 }
 
+// File API applies the same printable ASCII range to Blob construction
+// and slicing before converting the type to ASCII lowercase.
+static String* normalizedBlobType(String* type)
+{
+    for (size_t i = 0; i < type->length(); ++i) {
+        auto ch = type->charAt(i);
+        if (ch < 0x20 || ch > 0x7E) {
+            return String::emptyString;
+        }
+    }
+    return type->toASCIILower();
+}
+
 void Blob::initialize(const GCVector<BufferSourceOrBlobOrDOMString>& blobParts,
                       const BlobPropertyBag& options)
 {
@@ -134,7 +147,7 @@ void Blob::initialize(const GCVector<BufferSourceOrBlobOrDOMString>& blobParts,
 
     m_blobData.m_size = totalByteLength;
     if (options.hasType()) {
-        m_blobData.m_type = options.type();
+        m_blobData.m_type = normalizedBlobType(options.type());
     }
     m_blobData.m_data = buffer;
     m_blobData.m_isClosed = false;
@@ -198,15 +211,7 @@ Blob* Blob::slice(int64_t start, int64_t end, String* contentType)
         relativeEnd = std::min((int64_t)end, (int64_t)size);
     }
 
-    String* newType = contentType;
-    for (size_t i = 0; i < newType->length(); i++) {
-        char32_t c = newType->charAt(i);
-        if (c < 0x20 || c > 0x7E) {
-            newType = String::emptyString;
-            break;
-        }
-    }
-    newType = newType->toASCIILower();
+    auto* newType = normalizedBlobType(contentType);
     size_t span = (size_t)std::max(relativeEnd - relativeStart, (int64_t)0);
     STARFISH_ASSERT(relativeStart >= 0);
     void* newStart = ((char*)m_blobData.m_data) + relativeStart;
