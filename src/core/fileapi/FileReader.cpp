@@ -84,25 +84,29 @@ void FileReader::readAsDataURL(Blob* blob)
 
 void FileReader::abort()
 {
+    // https://w3c.github.io/FileAPI/#dfn-abort
     m_resultInText = nullptr;
     m_resultInArrayBuffer = nullptr;
 
-    if (m_readyState == ReadyState::Empty) {
+    if (m_readyState != ReadyState::Loading) {
         return;
     }
 
-    if (m_requstedIdler != 0) {
-        executionContext()->webBase()->messageLoop()->removeIdler(
-            m_requstedIdler);
-        m_requstedIdler = 0;
-    }
-
-    if (m_readyState == ReadyState::Loading) {
-        m_readyState = ReadyState::Done;
-    }
+    m_readyState = ReadyState::Done;
+    executionContext()->webBase()->messageLoop()->removeIdler(m_requstedIdler);
+    m_requstedIdler = MessageLoopInvalidID;
 
     dispatchProgressEvent(ProgressState::Abort);
-    dispatchProgressEvent(ProgressState::LoadEnd);
+    dispatchLoadEndUnlessLoading();
+}
+
+// https://w3c.github.io/FileAPI/#readOperation: a load, error or abort
+// listener may have started a new read, and loadend then belongs to it.
+void FileReader::dispatchLoadEndUnlessLoading()
+{
+    if (m_readyState != ReadyState::Loading) {
+        dispatchProgressEvent(ProgressState::LoadEnd);
+    }
 }
 
 uint8_t FileReader::readyState() const
@@ -127,7 +131,6 @@ void FileReader::readText(Blob* blob, String* encoding)
     m_blob = blob;
     // Set fr’s state to "loading".
     m_readyState = ReadyState::Loading;
-    dispatchProgressEvent(ProgressState::LoadStart);
 
     // Set fr’s result to null.
     m_resultInText = nullptr;
@@ -140,6 +143,7 @@ void FileReader::readText(Blob* blob, String* encoding)
                 executionContext()->globalScope(),
                 [](size_t handle, void* data) {
                     FileReader* fr = (FileReader*)data;
+                    fr->m_requstedIdler = MessageLoopInvalidID;
                     Blob* blob = fr->m_blob;
                     fr->m_resultInText = String::fromUTF16(
                         (const char16_t*)blob->data(), (blob->size() / 2));
@@ -150,7 +154,7 @@ void FileReader::readText(Blob* blob, String* encoding)
                     } else {
                         fr->dispatchProgressEvent(ProgressState::InError);
                     }
-                    fr->dispatchProgressEvent(ProgressState::LoadEnd);
+                    fr->dispatchLoadEndUnlessLoading();
                 },
                 this);
     } else {
@@ -160,6 +164,7 @@ void FileReader::readText(Blob* blob, String* encoding)
                 executionContext()->globalScope(),
                 [](size_t handle, void* data) {
                     FileReader* fr = (FileReader*)data;
+                    fr->m_requstedIdler = MessageLoopInvalidID;
                     Blob* blob = fr->m_blob;
                     fr->m_resultInText = String::fromUTF8(
                         (const char*)blob->data(), blob->size());
@@ -170,10 +175,13 @@ void FileReader::readText(Blob* blob, String* encoding)
                     } else {
                         fr->dispatchProgressEvent(ProgressState::InError);
                     }
-                    fr->dispatchProgressEvent(ProgressState::LoadEnd);
+                    fr->dispatchLoadEndUnlessLoading();
                 },
                 this);
     }
+    // After the read is queued, so abort() from a loadstart listener can
+    // cancel it.
+    dispatchProgressEvent(ProgressState::LoadStart);
 }
 
 void FileReader::readArrayBuffer(Blob* blob)
@@ -188,7 +196,6 @@ void FileReader::readArrayBuffer(Blob* blob)
     m_blob = blob;
     // Set fr’s state to "loading".
     m_readyState = ReadyState::Loading;
-    dispatchProgressEvent(ProgressState::LoadStart);
 
     // Set fr’s result to null.
     m_resultInText = nullptr;
@@ -198,6 +205,7 @@ void FileReader::readArrayBuffer(Blob* blob)
         executionContext()->globalScope(),
         [](size_t handle, void* data) {
             FileReader* fr = (FileReader*)data;
+            fr->m_requstedIdler = MessageLoopInvalidID;
             Blob* blob = fr->m_blob;
             void* buffer = malloc(blob->size());
             memcpy(buffer, blob->data(), blob->size());
@@ -211,9 +219,12 @@ void FileReader::readArrayBuffer(Blob* blob)
             } else {
                 fr->dispatchProgressEvent(ProgressState::InError);
             }
-            fr->dispatchProgressEvent(ProgressState::LoadEnd);
+            fr->dispatchLoadEndUnlessLoading();
         },
         this);
+    // After the read is queued, so abort() from a loadstart listener can
+    // cancel it.
+    dispatchProgressEvent(ProgressState::LoadStart);
 }
 
 void FileReader::dispatchProgressEvent(ProgressState progState)
@@ -264,7 +275,8 @@ Optional<DOMStringOrArrayBuffer> FileReader::result() const
         // read as ArrayBuffer
         return DOMStringOrArrayBuffer::createArrayBuffer(m_resultInArrayBuffer);
     }
-    return DOMStringOrArrayBuffer::createDOMString(String::emptyString);
+    // No read has completed (or abort() cleared it): the result is null.
+    return nullptr;
 }
 
 } // namespace Starfish

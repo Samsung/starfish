@@ -78,6 +78,7 @@ private:
     void readText(Blob* blob);
     void readArrayBuffer(Blob* blob);
     void dispatchProgressEvent(ProgressState progState);
+    void dispatchLoadEndUnlessLoading();
 
     ExecutionContext* m_executionContext;
     ReadyState m_readyState;

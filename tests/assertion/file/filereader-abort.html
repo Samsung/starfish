@@ -1,0 +1,134 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FileReader.abort() follows the File API abort steps</title>
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[filereader-abort] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// https://w3c.github.io/FileAPI/#dfn-abort
+// Step 1: abort() on a reader that is "empty" or "done" only clears the
+// result; it fires nothing and must not touch another reader's read.
+// Steps 3-6: aborting a read in progress cancels it, so a loadstart
+// listener calling abort() sees abort and loadend but never load.
+
+var blob = new Blob(['abc']);
+
+function record(reader, log) {
+  ['loadstart', 'load', 'abort', 'error', 'loadend'].forEach(function (type) {
+    reader.addEventListener(type, function () { log.push(type); });
+  });
+}
+
+function doneReaderAbort(next) {
+  var r1 = new FileReader();
+  r1.onloadend = function () {
+    r1.onloadend = null;
+    var r1Events = [];
+    record(r1, r1Events);
+    var r2 = new FileReader();
+    var timer = setTimeout(function () {
+      console.assert(false, 'the second reader loads after abort() on a ' +
+                     'finished reader');
+      next();
+    }, 2000);
+    r2.onload = function () {
+      clearTimeout(timer);
+      console.assert(r2.result === 'abc', 'the second reader reads the blob');
+      console.assert(r1Events.length === 0,
+                     'abort() on a finished reader fires nothing, got ' +
+                     r1Events.join());
+      console.assert(r1.result === null,
+                     'abort() on a finished reader clears its result');
+      console.assert(r1.readyState === FileReader.DONE,
+                     'abort() leaves a finished reader DONE');
+      next();
+    };
+    r2.readAsText(blob);
+    r1.abort();
+  };
+  r1.readAsText(blob);
+}
+
+function abortFromLoadstart(next) {
+  var reader = new FileReader();
+  var events = [];
+  record(reader, events);
+  reader.addEventListener('loadstart', function () { reader.abort(); });
+  reader.readAsArrayBuffer(blob);
+  setTimeout(function () {
+    console.assert(events.join() === 'loadstart,abort,loadend',
+                   'abort() in loadstart cancels the read, got ' +
+                   events.join());
+    console.assert(reader.result === null, 'an aborted read has no result');
+    next();
+  }, 500);
+}
+
+// https://w3c.github.io/FileAPI/#readOperation: loadend fires only if the
+// state is not "loading", so a read started from a load listener, or after
+// abort() in loadstart, gets the only loadend.
+function restartInLoad(next) {
+  var reader = new FileReader();
+  var events = [];
+  record(reader, events);
+  var restarted = false;
+  reader.addEventListener('load', function () {
+    if (!restarted) {
+      restarted = true;
+      reader.readAsText(new Blob(['second']));
+    }
+  });
+  reader.readAsText(blob);
+  setTimeout(function () {
+    console.assert(events.join() === 'loadstart,load,loadstart,load,loadend',
+                   'a read restarted in load has the only loadend, got ' +
+                   events.join());
+    console.assert(reader.result === 'second', 'the restarted read wins');
+    next();
+  }, 500);
+}
+
+function abortAndRestartInLoadstart(next) {
+  var reader = new FileReader();
+  var results = [];
+  reader.onloadstart = function () {
+    reader.onloadstart = null;
+    reader.abort();
+    reader.onloadend = function () { results.push(reader.result); };
+    reader.readAsText(new Blob(['restarted']));
+  };
+  reader.readAsText(new Blob([new Uint8Array(0x10000)]));
+  setTimeout(function () {
+    console.assert(results.join() === 'restarted',
+                   'abort and restart in loadstart reads the second blob, ' +
+                   'got ' + results.join());
+    next();
+  }, 500);
+}
+
+doneReaderAbort(function () {
+  abortFromLoadstart(function () {
+    restartInLoad(function () {
+      abortAndRestartInLoadstart(testEnd);
+    });
+  });
+});
+</script>

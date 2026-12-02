@@ -1115,6 +1115,7 @@ tests/assertion/blob/blob-buffer-source-view.html
 tests/assertion/canvas/offscreen-bitmap-view.html
 tests/assertion/file/file_constructor.html
 tests/assertion/file/file_text.html
+tests/assertion/file/filereader-abort.html
 tests/crash/gif-playback-crash.html
 tests/crash/gif-oversized-screen.html
 tests/crash/gif-frame-off-screen.html
