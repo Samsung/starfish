@@ -296,22 +296,9 @@ void HTMLInputElement::sanitizeValue()
     } else if (type()->equals("range")) {
         m_value = sanitizedRangeValue(m_value);
     } else if (type()->equals("number")) {
-        // TODO
-        for (size_t i = 0; i < m_value->length(); i++) {
-            size_t pos = i;
-            char32_t ch = m_value->charAt(pos);
-            if (!isdigit(ch)) {
-                m_value = String::emptyString;
-                break;
-            }
-        }
-
-        if (m_value->length()) {
-            size_t pos = m_value->length() - 1;
-            char32_t ch = m_value->charAt(pos);
-            if (!isdigit(ch)) {
-                m_value = m_value->substring(0, pos);
-            }
+        double number;
+        if (!parseFloatingPointNumber(m_value, &number)) {
+            m_value = String::emptyString;
         }
     }
 }
