@@ -843,11 +843,10 @@ The PR comment shows a table for each site with separate Chrome and Starfish
 columns and one row per capture time. It reports both the side-by-side verdict
 and a second assessment that describes the separate browser images before
 comparing them at each timestamp. Both run with the same local CPU model.
-For PRs from this repository and the trusted `sh8281-kim/starfish2` fork,
-CI transfers build outputs and captures between jobs through BART. Each
-workflow run has its own cache. A new run cancels the previous run for the
-same PR, and closing the PR removes its cache. Other forks use Actions
-artifacts. The rendered comparisons remain available in the PR comment.
+The rendering review runs for every PR, including PRs from forks. CI uses
+BART caches or Actions artifacts to transfer build outputs and captures
+between jobs. BART caches are scoped to each run and removed when the PR
+closes. A new run cancels the previous run for the same PR.
 
 If you want to capture the screenshot on the command line, use:
 

@@ -4,9 +4,6 @@ on:
 
 jobs:
   capture:
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository ||
-      github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2'
     runs-on: [runner-type3]
     timeout-minutes: 60
     permissions:
@@ -96,7 +93,7 @@ jobs:
 
   publish:
     needs: capture
-    if: always() && !cancelled()
+    if: always() && !cancelled() && needs.capture.result != 'skipped'
     runs-on: [code-linux, code-large]
     permissions:
       contents: write
