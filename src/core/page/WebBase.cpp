@@ -48,7 +48,9 @@ WebBase::WebBase(Starfish* starfish, MessageLoop* messageLoop, Timer* timer,
     UErrorCode err = U_ZERO_ERROR;
     char buf[512];
     auto len = uloc_getName(locale, buf, sizeof(buf), &err);
-    if (U_FAILURE(err) || len <= 0) {
+    // A name that fills buf is left unterminated (only a warning), so it is
+    // treated like a failure.
+    if (U_FAILURE(err) || len <= 0 || len >= (int32_t)sizeof(buf)) {
         // uloc_getName() reports success for an empty locale, so an embedder
         // without a system language (e.g. dali-extension web-engine-lwe when
         // vconf is unreachable) would surface an empty navigator.language.
@@ -64,7 +66,7 @@ WebBase::WebBase(Starfish* starfish, MessageLoop* messageLoop, Timer* timer,
         } else {
             len = 0;
         }
-        if (U_FAILURE(err) || len <= 0) {
+        if (U_FAILURE(err) || len <= 0 || len >= (int32_t)sizeof(buf)) {
             // The default locale itself can be empty; still keep a
             // well-formed language tag.
             buf[0] = 'e';
@@ -72,8 +74,23 @@ WebBase::WebBase(Starfish* starfish, MessageLoop* messageLoop, Timer* timer,
             len = 2;
         }
     }
+    // ICU maps the C/POSIX locale to "en_US_POSIX", whose tag would be
+    // "en-US-u-va-posix"; a user language is plain "en-US".
+    static const char posixSuffix[] = "_POSIX";
+    const size_t posixLength = sizeof(posixSuffix) - 1;
+    if (len > (int32_t)posixLength &&
+        !memcmp(buf + len - posixLength, posixSuffix, posixLength)) {
+        len -= posixLength;
+    }
     buf[len] = 0;
-    m_locale = buf;
+    // HTML navigator.language is a BCP 47 language tag, while ICU locale IDs
+    // use "_" separators (ko_KR).
+    // https://html.spec.whatwg.org/multipage/system-state.html#dom-navigator-language
+    char tag[sizeof(buf)];
+    err = U_ZERO_ERROR;
+    int32_t tagLength = uloc_toLanguageTag(buf, tag, sizeof(tag), true, &err);
+    m_locale = U_SUCCESS(err) && tagLength > 0 ? std::string(tag, tagLength)
+                                               : std::string("en");
 
 #ifndef STARFISH_THREAD_POOL_SIZE
 #define STARFISH_THREAD_POOL_SIZE 6

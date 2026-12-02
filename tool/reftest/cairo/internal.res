@@ -1296,4 +1296,5 @@ tests/assertion/media/webm-split-cluster-append.html
 tests/assertion/layout/zero-height-float-fixed-child.html
 tests/assertion/css/cssom/import-rule-without-whitespace.html
 tests/assertion/fetch/readable-stream-read-result-own-properties.html
+tests/assertion/window/navigator-language-bcp47.html
 tests/assertion/event/add-event-listener-options.html

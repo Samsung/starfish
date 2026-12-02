@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>navigator.language is a BCP 47 language tag</title>
+<script>
+// https://html.spec.whatwg.org/multipage/system-state.html#dom-navigator-language
+// navigator.language returns a valid BCP 47 language tag, in a window and in
+// a worker alike (ICU locale IDs such as "ko_KR" are not).
+var lang = navigator.language;
+console.assert(typeof lang === "string" && lang.length > 0, "non-empty: " + lang);
+console.assert(lang.indexOf("_") === -1, "no '_' separator: " + lang);
+var canonical;
+try {
+    canonical = Intl.getCanonicalLocales(lang)[0];
+} catch (e) {
+    canonical = "threw " + e;
+}
+console.assert(canonical === lang, "canonical tag: " + lang + " vs " + canonical);
+
+var worker = new Worker(URL.createObjectURL(new Blob(["postMessage(navigator.language)"])));
+worker.onmessage = function (e) {
+    console.assert(e.data === lang, "worker matches window: " + e.data + " vs " + lang);
+    if (window.testEnd) testEnd();
+};
+</script>
