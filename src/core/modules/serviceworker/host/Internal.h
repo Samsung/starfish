@@ -69,6 +69,9 @@ public:
                       Escargot::ObjectRef* fetchCacheStreamWrap,
                       RequestInfo& request); // binding interface
 
+    ScriptObject wrapFetchCacheStream(FetchCacheStream* stream);
+    Optional<FetchCacheStream*> unwrapFetchCacheStream(ScriptObject wrap);
+
     void setUrl(ResourceURL* url)
     {
         m_url = url;
@@ -85,6 +88,8 @@ private:
     FetchCacheStream* m_fetchCacheStream{ nullptr };
     GlobalScope* m_globalScope{ nullptr };
     ScriptBindingInstance* m_scriptBindingInstance{ nullptr };
+    // Cache handle given to script -> hidden object holding its stream.
+    ScriptWeakMap m_fetchCacheStreamWraps{ nullptr };
 };
 
 } // namespace Starfish

@@ -85,29 +85,6 @@ private:
 
 int CacheTask::s_taskId = 0;
 
-class ObjectWrap {
-public:
-    template <class T>
-    static inline T* Unwrap(ObjectRef* object)
-    {
-        STARFISH_ASSERT(object != nullptr);
-        STARFISH_ASSERT(object->extraData() != nullptr);
-        return reinterpret_cast<T*>(object->extraData());
-    }
-
-    static ObjectRef* Wrap(ContextRef* context, void* data)
-    {
-        const auto& r = Evaluator::execute(
-            context, [](ExecutionStateRef* state) -> ValueRef* {
-                return ObjectRef::create(state);
-            });
-        STARFISH_ASSERT(r.isSuccessful());
-        ObjectRef* object = r.result->asObject();
-        object->setExtraData(data);
-        return object;
-    }
-};
-
 Internal::Internal(GlobalScope* globalScope,
                    ScriptBindingInstance* scriptBindingInstance)
     : ScriptWrappable(this)
@@ -119,6 +96,36 @@ Internal::Internal(GlobalScope* globalScope,
 
     m_fetchCacheStream = new FetchCacheStream(
         starfish->storagePathProvider().getServiceWorkerDataDirectoryPath());
+}
+
+// The handle script sees is a plain object with no extraData; the stream
+// hangs off a hidden object in a native-held WeakMap. Script therefore
+// cannot forge a handle, and no non-ScriptWrappable pointer is reachable
+// from script-visible extraData (bindings cast that to ScriptWrappable*).
+ScriptObject Internal::wrapFetchCacheStream(FetchCacheStream* stream)
+{
+    if (!m_fetchCacheStreamWraps) {
+        m_fetchCacheStreamWraps = createScriptWeakMap(m_scriptBindingInstance);
+    }
+    ScriptObject wrap = createEmptyScriptObject(m_scriptBindingInstance);
+    ScriptObject holder = createScriptObject(m_scriptBindingInstance, nullptr,
+                                             std::string(), stream);
+    setScriptWeakMapValue(m_scriptBindingInstance, m_fetchCacheStreamWraps,
+                          wrap, holder);
+    return wrap;
+}
+
+Optional<FetchCacheStream*> Internal::unwrapFetchCacheStream(ScriptObject wrap)
+{
+    if (!m_fetchCacheStreamWraps) {
+        return nullptr;
+    }
+    ScriptValue holder = getScriptWeakMapValue(m_scriptBindingInstance,
+                                               m_fetchCacheStreamWraps, wrap);
+    if (!holder->isObject()) {
+        return nullptr;
+    }
+    return static_cast<FetchCacheStream*>(holder->asObject()->extraData());
 }
 
 Promise* Internal::open(String* cacheName)
@@ -137,18 +144,17 @@ Promise* Internal::open(String* cacheName)
             TRACE(INTERNAL, taskId(), CSTR(url), hash, CSTR(m_cacheName));
             STARFISH_ASSERT(m_url != nullptr);
             STARFISH_ASSERT(m_cacheName != nullptr);
-            STARFISH_ASSERT(m_context != nullptr);
 
             auto fetchCacheStream = new FetchCacheStream(m_localStorageRootDir);
             m_result = fetchCacheStream->open(m_url->urlString()->hashValue(),
                                               CSTR(m_cacheName));
             if (m_result) {
-                m_resultValue = ObjectWrap::Wrap(m_context, fetchCacheStream);
+                m_resultValue =
+                    m_internal->wrapFetchCacheStream(fetchCacheStream);
             }
         }
         ResourceURL* m_url{ nullptr };
         String* m_cacheName{ nullptr };
-        ContextRef* m_context{ nullptr };
         std::string m_localStorageRootDir;
     };
 
@@ -159,7 +165,6 @@ Promise* Internal::open(String* cacheName)
 
     task->m_url = m_url;
     task->m_cacheName = cacheName;
-    task->m_context = context;
     task->m_localStorageRootDir =
         starfish->storagePathProvider().getServiceWorkerDataDirectoryPath();
     task->start();
@@ -191,11 +196,18 @@ Promise* Internal::put(ObjectRef* fetchCacheStreamWrap, Request* request,
     };
 
     auto promise = new Promise(m_scriptBindingInstance);
+    Optional<FetchCacheStream*> stream =
+        unwrapFetchCacheStream(fetchCacheStreamWrap);
+    if (!stream) {
+        promise->reject(
+            scriptTypeError(m_scriptBindingInstance,
+                            String::createASCIIString("Invalid cache handle")));
+        return promise;
+    }
     auto task = new CachePutTask(this, promise);
     task->m_request = request;
     task->m_response = response;
-    task->m_fetchCacheStream =
-        ObjectWrap::Unwrap<FetchCacheStream>(fetchCacheStreamWrap);
+    task->m_fetchCacheStream = stream.value();
     task->start();
 
     return promise;
@@ -252,11 +264,18 @@ Promise* Internal::matchAll(ExecutionContext* executionContext,
     };
 
     auto promise = new Promise(m_scriptBindingInstance);
+    Optional<FetchCacheStream*> stream =
+        unwrapFetchCacheStream(fetchCacheStreamWrap);
+    if (!stream) {
+        promise->reject(
+            scriptTypeError(m_scriptBindingInstance,
+                            String::createASCIIString("Invalid cache handle")));
+        return promise;
+    }
     auto task = new CacheMatchAllTask(this, promise);
     task->m_context = m_scriptBindingInstance->scriptContext();
 
-    task->m_fetchCacheStream =
-        ObjectWrap::Unwrap<FetchCacheStream>(fetchCacheStreamWrap);
+    task->m_fetchCacheStream = stream.value();
     task->m_url = (new Request(executionContext, requestInfo))->url();
     task->m_response = new Response(executionContext);
 

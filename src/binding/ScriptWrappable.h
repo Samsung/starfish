@@ -57,6 +57,7 @@ class BigUint64ArrayObjectRef;
 class SharedArrayBufferObjectRef;
 class MapObjectRef;
 class SetObjectRef;
+class WeakMapObjectRef;
 class ProxyObjectRef;
 
 template <typename T>
@@ -116,6 +117,7 @@ typedef Escargot::OptionalRef<Escargot::ValueRef> ScriptOptionalValue;
 typedef Escargot::ScriptRef* ScriptModule;
 typedef Escargot::MapObjectRef* ScriptMap;
 typedef Escargot::SetObjectRef* ScriptSet;
+typedef Escargot::WeakMapObjectRef* ScriptWeakMap;
 typedef Escargot::ProxyObjectRef* ScriptProxyObject;
 
 void staticallyInitScriptEngine();
@@ -313,6 +315,13 @@ bool setScriptObjectPropertyThrowsException(ScriptBindingInstance* instance,
 bool defineScriptObjectDataProperty(ScriptBindingInstance* instance,
                                     ScriptObject object, ScriptValue key,
                                     ScriptValue value);
+
+ScriptWeakMap createScriptWeakMap(ScriptBindingInstance* instance);
+void setScriptWeakMapValue(ScriptBindingInstance* instance, ScriptWeakMap map,
+                           ScriptObject key, ScriptValue value);
+// Undefined when key has no entry.
+ScriptValue getScriptWeakMapValue(ScriptBindingInstance* instance,
+                                  ScriptWeakMap map, ScriptObject key);
 
 Optional<ScriptValue> getScriptObjectProperty(ScriptBindingInstance* instance,
                                               ScriptObject object,

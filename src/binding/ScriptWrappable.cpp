@@ -1256,6 +1256,41 @@ bool defineScriptObjectDataProperty(ScriptBindingInstance* instance,
     return !sbresult.error.hasValue() && sbresult.result->asBoolean();
 }
 
+ScriptWeakMap createScriptWeakMap(ScriptBindingInstance* instance)
+{
+    return static_cast<ScriptWeakMap>(
+        Evaluator::execute(instance->scriptContext(),
+                           [](ExecutionStateRef* state) -> ValueRef* {
+                               return WeakMapObjectRef::create(state);
+                           })
+            .result->asObject());
+}
+
+void setScriptWeakMapValue(ScriptBindingInstance* instance, ScriptWeakMap map,
+                           ScriptObject key, ScriptValue value)
+{
+    Evaluator::execute(
+        instance->scriptContext(),
+        [](ExecutionStateRef* state, ScriptWeakMap map, ScriptObject key,
+           ScriptValue value) -> ValueRef* {
+            map->set(state, key, value);
+            return ValueRef::createUndefined();
+        },
+        map, key, value);
+}
+
+ScriptValue getScriptWeakMapValue(ScriptBindingInstance* instance,
+                                  ScriptWeakMap map, ScriptObject key)
+{
+    auto sbresult = Evaluator::execute(
+        instance->scriptContext(),
+        [](ExecutionStateRef* state, ScriptWeakMap map,
+           ScriptObject key) -> ValueRef* { return map->get(state, key); },
+        map, key);
+    return sbresult.isSuccessful() ? sbresult.result
+                                   : ValueRef::createUndefined();
+}
+
 Optional<ScriptValue> getScriptObjectProperty(ScriptBindingInstance* instance,
                                               ScriptObject object,
                                               ScriptValue key)
