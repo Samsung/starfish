@@ -27,16 +27,17 @@
 #include "rapidjson/encodings.h"
 
 typedef rapidjson::GenericStringBuffer<rapidjson::UTF8<>> JosnStringBuffer;
-typedef rapidjson::GenericValue<rapidjson::UTF8<>> JsonValue;
+typedef rapidjson::GenericValue<rapidjson::UTF8<>, rapidjson::CrtAllocator>
+    JsonValue;
 
 namespace Starfish {
 
 StoragePersistent::StoragePersistent(StorageType storageType,
                                      WebOrigin* webOrigin,
-                                     String* localStoragePath)
+                                     StorageDiskWriter* diskWriter)
     : StorageInternal(storageType, webOrigin)
+    , m_diskWriter(diskWriter)
 {
-    m_diskWriter = new StorageDiskWriter(localStoragePath);
     m_diskWriter->load(m_cache, m_webOrigin);
 }
 
@@ -56,9 +57,11 @@ Optional<String*> StoragePersistent::key(unsigned long index)
 
 Optional<String*> StoragePersistent::getItem(String* key)
 {
+    // The map holds every item: it is loaded whole and kept in step with
+    // the file.
     auto itr = m_cache.find(key);
     if (itr == m_cache.end()) {
-        return m_diskWriter->getItem(m_webOrigin, key);
+        return nullptr;
     }
 
     return itr->second;
@@ -109,42 +112,20 @@ StorageDiskWriter::StorageDiskWriter(String* localStoragePath)
     : m_localStoragePath(localStoragePath)
     , m_jsonDocument(new JsonDocument())
 {
-    m_jsonDocument->SetObject();
+    loadFromFileToJsonDocument();
+    // Every change is written when it is made; a write from here could
+    // only replace the file with an older copy.
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
         [](void* obj, void* cd) {
-            StorageDiskWriter* mgr = (StorageDiskWriter*)obj;
-            mgr->writeJsonDocumentAsFile();
-            delete mgr->m_jsonDocument;
+            delete ((StorageDiskWriter*)obj)->m_jsonDocument;
         },
         NULL, NULL, NULL);
-}
-
-Optional<String*> StorageDiskWriter::getItem(WebOrigin* webOrigin, String* key)
-{
-    auto serializedOrigin = webOrigin->serialize()->toUTF8NonGCString();
-    auto& allocator = m_jsonDocument->GetAllocator();
-
-    JsonValue::MemberIterator it1 =
-        m_jsonDocument->FindMember(serializedOrigin.data());
-    if (it1 != m_jsonDocument->MemberEnd()) {
-        auto& o = it1->value;
-        auto utf8Key = key->toUTF8NonGCString();
-        JsonValue k(utf8Key.data(), utf8Key.length(), allocator);
-        JsonValue::MemberIterator it2 = o.FindMember(k);
-        if (it2 != o.MemberEnd()) {
-            return String::fromUTF8(it2->value.GetString(),
-                                    it2->value.GetStringLength());
-        }
-    }
-    return nullptr;
 }
 
 void StorageDiskWriter::load(GCUnorderedMap<String*, String*>& out,
                              WebOrigin* webOrigin)
 {
-    loadFromFileToJsonDocument();
-
     auto serializedOrigin = webOrigin->serialize()->toUTF8NonGCString();
 
     JsonValue::MemberIterator it1 =

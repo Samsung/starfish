@@ -31,6 +31,7 @@ class LineBreakIteratorPool;
 class Mutex;
 class WorkerManager;
 class Profiler;
+class StorageNamespace;
 
 #if defined(STARFISH_ENABLE_HTTPCACHE)
 class HTTPCache;
@@ -91,6 +92,10 @@ public:
     }
 
     String* localStorageFilePath();
+    // Every document of this process reaches an origin's localStorage map
+    // through this one namespace (Storage "obtain a local storage bottle
+    // map"), so writes are seen at once and one writer owns the file.
+    StorageNamespace* localStorageNamespace();
 
 #ifdef STARFISH_ENABLE_HTTPCACHE
     Optional<HTTPCache*> httpCache();
@@ -158,6 +163,7 @@ protected:
     GCUnorderedMap<void*, size_t> m_rootMap;
     AtomicStringMap m_atomicStringMap;
     GCUnorderedMap<String*, size_t> m_caseInsensitiveAttrSet;
+    StorageNamespace* m_localStorageNamespace = nullptr;
 
 #ifdef STARFISH_ENABLE_HTTPCACHE
     HTTPCache* m_httpCache = nullptr;

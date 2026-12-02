@@ -29,12 +29,15 @@ namespace Starfish {
 class WebOrigin;
 class StorageDiskWriter;
 
-typedef rapidjson::GenericDocument<rapidjson::UTF8<>> JsonDocument;
+// CrtAllocator frees a replaced or removed value; the default pool
+// allocator would keep every value ever set for the process lifetime.
+typedef rapidjson::GenericDocument<rapidjson::UTF8<>, rapidjson::CrtAllocator>
+    JsonDocument;
 
 class StoragePersistent : public StorageInternal {
 public:
     StoragePersistent(StorageType storageType, WebOrigin* webOrigin,
-                      String* localStoragePath);
+                      StorageDiskWriter* diskWriter);
     virtual ~StoragePersistent(){};
 
     unsigned long length() override;
@@ -51,13 +54,13 @@ private:
     StorageDiskWriter* m_diskWriter = nullptr;
 };
 
+// Holds the whole file, read once, and writes it back on every change.
 class StorageDiskWriter : public gc {
 public:
     StorageDiskWriter(String* localStoragePath);
     virtual ~StorageDiskWriter(){};
 
     void load(GCUnorderedMap<String*, String*>& out, WebOrigin* webOrigin);
-    Optional<String*> getItem(WebOrigin* webOrigin, String* key);
     void setItem(WebOrigin* webOrigin, String* key, String* value);
     void removeItem(WebOrigin* webOrigin, String* key);
     void clear(WebOrigin* webOrigin);

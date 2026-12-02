@@ -31,7 +31,6 @@ class ServiceWorkerData;
 class ServiceWorkerScriptController;
 class ResourceURL;
 class ErrorEventInit;
-class StorageNamespaceProvider;
 class StorageNamespace;
 class CustomStorage;
 class Internal;
@@ -76,12 +75,9 @@ private:
                    GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_serviceWorker));
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_internal));
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope,
-                                        m_storageNamespaceProvider));
-        GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope,
                                         m_localStorageNamespace));
     }
     ServiceWorkerData* m_serviceWorker{ nullptr };
-    StorageNamespaceProvider* m_storageNamespaceProvider{ nullptr };
     StorageNamespace* m_localStorageNamespace{ nullptr };
     Internal* m_internal{ nullptr };
 };

@@ -49,7 +49,6 @@ enum StarfishDeviceKind {
 class Document;
 class BrowsingContext;
 class Window;
-class StorageNamespaceProvider;
 class StorageNamespace;
 class HistoryManager;
 class ScriptEngineInstance;
@@ -731,8 +730,6 @@ private:
     BrowsingContext* m_topLevelBrowsingContext;
 
     ScriptEngineInstance* m_scriptEngineInstance;
-
-    StorageNamespaceProvider* m_storageNamespaceProvider;
 
     StorageNamespace* m_localStorageNamespace;
     StorageNamespace* m_sessionStorageNamespace;

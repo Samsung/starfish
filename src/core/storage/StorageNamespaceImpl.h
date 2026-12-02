@@ -29,6 +29,7 @@ namespace Starfish {
 
 class StorageInternal;
 class StorageManager;
+class StorageDiskWriter;
 class Window;
 
 using GCWebOriginToStorageMap =
@@ -48,6 +49,9 @@ public:
 private:
     StorageType m_storageType;
     Optional<String*> m_localStoragePath;
+    // The file of every origin in this namespace: one writer for all, so
+    // no origin's write replaces the file with a stale copy of another's.
+    Optional<StorageDiskWriter*> m_diskWriter;
 
     GCWebOriginToStorageMap m_originToStorage;
 };

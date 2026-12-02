@@ -24,10 +24,13 @@
 #include "LWEWebView.h"
 #include "Window.h"
 
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <sys/stat.h>
+#include <vector>
 
 namespace StarfishShell {
 
@@ -735,6 +738,91 @@ TEST_F(WebContainerLocaleTest, EmptyLocaleFallsBackToDefaultLanguage)
 
     m_lwe->RegisterOnPageLoadedHandler(
         [](LWE::WebContainer*, const std::string&) {});
+}
+
+// Every document of an origin reaches one localStorage map (Storage
+// "obtain a local storage bottle map"): a second container sees the first
+// one's writes at once, and the file keeps the writes of both.
+class LocalStorageSharingTest : public ::testing::Test {
+protected:
+    void SetUp() override
+    {
+        mkdir(kStorage, 0700);
+        std::remove((std::string(kStorage) + "localStorage.txt").c_str());
+        m_page = std::string(kStorage) + "blank.html";
+        std::ofstream(m_page) << "<!doctype html><title>blank</title>";
+        start();
+    }
+
+    void TearDown() override
+    {
+        stop();
+    }
+
+    void start()
+    {
+        LWE::LWE::Initialize(kStorage);
+        m_window = Window::create();
+        m_window->setInitHint(HINT_VISIBLE, 0);
+        m_window->init("Starfish", 800, 600);
+    }
+
+    void stop()
+    {
+        for (LWE::WebContainer* container : m_containers) {
+            container->RegisterOnPageLoadedHandler(
+                [](LWE::WebContainer*, const std::string&) {});
+            container->Destroy();
+        }
+        m_containers.clear();
+        delete m_window;
+        m_window = nullptr;
+        LWE::LWE::Finalize();
+    }
+
+    LWE::WebContainer* open()
+    {
+        LWE::WebContainer* container = LWE::WebContainer::CreateGL(
+            getWebContainerArgs(), getRendererConfig(m_window));
+        m_containers.push_back(container);
+        bool loaded = false;
+        container->RegisterOnPageLoadedHandler(
+            [this, &loaded](LWE::WebContainer*, const std::string&) {
+                loaded = true;
+                m_window->appLoop()->stop();
+            });
+        container->LoadURL("file://" + m_page);
+        m_window->appLoop()->start(5);
+        EXPECT_TRUE(loaded);
+        return container;
+    }
+
+    static constexpr const char* kStorage =
+        "/tmp/starfish_storage_local_sharing/";
+    std::string m_page;
+    Window* m_window = nullptr;
+    std::vector<LWE::WebContainer*> m_containers;
+};
+
+TEST_F(LocalStorageSharingTest, ContainersShareOneMapAndFile)
+{
+    LWE::WebContainer* first = open();
+    LWE::WebContainer* second = open();
+    ASSERT_TRUE(first && second);
+
+    // The first container reads the map before the second one writes.
+    EXPECT_EQ("null", first->EvaluateJavaScript(
+                          "JSON.stringify(localStorage.getItem('x'))"));
+    second->EvaluateJavaScript("localStorage.setItem('x', '1')");
+    EXPECT_EQ("1", first->EvaluateJavaScript("localStorage.getItem('x')"));
+    first->EvaluateJavaScript("localStorage.setItem('y', '2')");
+
+    stop();
+    start();
+    LWE::WebContainer* later = open();
+    ASSERT_TRUE(later);
+    EXPECT_EQ("1", later->EvaluateJavaScript("localStorage.getItem('x')"));
+    EXPECT_EQ("2", later->EvaluateJavaScript("localStorage.getItem('y')"));
 }
 
 } // namespace StarfishShell

@@ -29,7 +29,8 @@ namespace Starfish {
 StorageNamespaceImpl::StorageNamespaceImpl(StorageType storageType,
                                            Optional<String*> localStoragePath)
     : m_storageType(storageType)
-    , m_localStoragePath(localStoragePath)
+    , m_localStoragePath(storageType == StorageType::Local ? localStoragePath
+                                                           : nullptr)
 {
 }
 
@@ -38,10 +39,13 @@ StorageInternal* StorageNamespaceImpl::storageInternal(WebOrigin* webOrigin)
     StorageInternal* storageInternal = nullptr;
     auto itr = m_originToStorage.find(webOrigin);
     if (itr == m_originToStorage.end()) {
-        if (m_storageType == StorageType::Local &&
-            m_localStoragePath.hasValue()) {
+        // The writer reads the whole file, so not before an origin needs it.
+        if (m_localStoragePath && !m_diskWriter) {
+            m_diskWriter = new StorageDiskWriter(m_localStoragePath.value());
+        }
+        if (m_diskWriter) {
             storageInternal = new StoragePersistent(m_storageType, webOrigin,
-                                                    m_localStoragePath.value());
+                                                    m_diskWriter.value());
         } else {
             storageInternal = new StorageMemory(m_storageType, webOrigin);
         }

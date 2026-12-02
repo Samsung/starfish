@@ -170,7 +170,6 @@ FILE (GLOB STARFISH_WORKER_CORE_SRC
     ${STARFISH_ROOT}/src/core/storage/StorageInternal*.cpp
     ${STARFISH_ROOT}/src/core/storage/StorageNamespace*.cpp
     ${STARFISH_ROOT}/src/core/storage/StoragePersistent*.cpp
-    ${STARFISH_ROOT}/src/core/storage/WebStorage*.cpp
 )
 
 FILE (GLOB STARFISH_SHARED_WORKER_CORE_SRC

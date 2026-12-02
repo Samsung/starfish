@@ -26,6 +26,7 @@
 #include "core/modules/message_loop/Timer.h"
 #include "core/util/LineBreakerIteratorPool.h"
 #include "core/modules/canvas/font/Font.h"
+#include "core/storage/StorageNamespaceImpl.h"
 #include "core/modules/profiling/Profiling.h"
 #include "core/modules/worker/WorkerManager.h"
 #if defined(STARFISH_ENABLE_IDB)
@@ -127,6 +128,7 @@ void* Starfish::operator new(size_t size)
         markHashTable(desc, GC_WORD_OFFSET(Starfish, m_rootMap));
         markHashTable(desc, GC_WORD_OFFSET(Starfish, m_atomicStringMap));
         markHashTable(desc, GC_WORD_OFFSET(Starfish, m_caseInsensitiveAttrSet));
+        GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_localStorageNamespace));
 
 #if defined(STARFISH_ENABLE_HTTPCACHE)
         GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_httpCache));
@@ -288,6 +290,15 @@ String* Starfish::localStorageFilePath()
     std::string pathStdString =
         m_storagePathProvider.getLocalStorageDataFilePath();
     return String::fromUTF8(pathStdString.data(), pathStdString.size());
+}
+
+StorageNamespace* Starfish::localStorageNamespace()
+{
+    if (!m_localStorageNamespace) {
+        m_localStorageNamespace = new StorageNamespaceImpl(
+            StorageType::Local, localStorageFilePath());
+    }
+    return m_localStorageNamespace;
 }
 
 #ifdef STARFISH_ENABLE_HTTPCACHE

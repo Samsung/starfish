@@ -39,7 +39,6 @@
 
 #include "Starfish.h"
 #include "core/storage/StorageNamespace.h"
-#include "core/storage/WebStorageNamespaceProvider.h"
 #include "core/modules/serviceworker/cache/CustomStorage.h"
 #include "core/modules/serviceworker/cache/CachePolyfillLoader.h"
 #include "core/modules/serviceworker/host/Internal.h"
@@ -89,10 +88,10 @@ void ServiceWorkerGlobalScope::initCacheStorage()
         return;
     }
 
-    m_storageNamespaceProvider = WebStorageNamespaceProvider::create(
-        m_webWorker->starfish()->localStorageFilePath());
-    m_localStorageNamespace =
-        m_storageNamespaceProvider->createLocalStorageNamespace();
+    // shortcut: the page process writes the same file; across the two
+    // processes the last writer wins. Upgrade with a merge before write or
+    // a file lock if pages and service workers must both persist.
+    m_localStorageNamespace = m_webWorker->starfish()->localStorageNamespace();
 }
 
 Internal* ServiceWorkerGlobalScope::internal()

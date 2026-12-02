@@ -71,7 +71,7 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/storage/Storage.h"
 #include "core/storage/StorageNamespace.h"
-#include "core/storage/WebStorageNamespaceProvider.h"
+#include "core/storage/StorageNamespaceImpl.h"
 #include "core/modules/canvas/image/BufferedNativeImageData.h"
 #if defined(STARFISH_ENABLE_WEBAUDIO)
 #include "core/modules/webaudio/BaseAudioContext.h"
@@ -365,7 +365,6 @@ WebView::WebView(Starfish* starfish, const char* locale, const char* timezoneID,
     , m_renderer(Renderer::create(starfish, w, h))
     , m_topLevelBrowsingContext(nullptr)
     , m_scriptEngineInstance(nullptr)
-    , m_storageNamespaceProvider(nullptr)
     , m_localStorageNamespace(nullptr)
     , m_sessionStorageNamespace(nullptr)
     , m_historyManager(nullptr)
@@ -530,7 +529,6 @@ void* WebView::operator new(size_t size)
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_topLevelBrowsingContext));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_scriptEngineInstance));
 
-        GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_storageNamespaceProvider));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_localStorageNamespace));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_sessionStorageNamespace));
 
@@ -1022,13 +1020,9 @@ void WebView::removeScriptEngineInstance()
 
 void WebView::initStorage()
 {
-    // TODO: The name of disk storage file name should be auto-generated
-    m_storageNamespaceProvider =
-        WebStorageNamespaceProvider::create(m_starfish->localStorageFilePath());
-    m_localStorageNamespace =
-        m_storageNamespaceProvider->createLocalStorageNamespace();
+    m_localStorageNamespace = m_starfish->localStorageNamespace();
     m_sessionStorageNamespace =
-        m_storageNamespaceProvider->createSessionStorageNamespace();
+        new StorageNamespaceImpl(StorageType::Session, nullptr);
 }
 
 static String* resolvePath(String* filePath)
