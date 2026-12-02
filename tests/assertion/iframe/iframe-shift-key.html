@@ -3,9 +3,11 @@
 <title>Left and right Shift keys through a focused iframe</title>
 <link rel="help" href="https://www.w3.org/TR/uievents-code/#key-alphanumeric-functional">
 <link rel="help" href="https://www.w3.org/TR/uievents-key/#keys-modifier">
-<p>Press and release left Shift, then right Shift.</p>
-<iframe srcdoc="<canvas width='200' height='100'></canvas>"
+<p>Press left Shift, right Shift, Tab, Space, Tab, Shift+Tab, then Backspace.</p>
+<button id="before">Before frame</button>
+<iframe srcdoc="<input type='checkbox' id='box'>"
         onload="run(this)"></iframe>
+<button id="after">After frame</button>
 <script>
 function run(frame) {
   const expected = [
@@ -23,7 +25,7 @@ function run(frame) {
     if (next === expected.length) {
       frame.contentWindow.removeEventListener('keydown', check);
       frame.contentWindow.removeEventListener('keyup', check);
-      if (typeof testEnd === 'function') testEnd();
+      checkNavigation(frame);
     }
   }
   frame.contentWindow.addEventListener('keydown', check);
@@ -34,6 +36,39 @@ function run(frame) {
       simulateKeyDown(code);
       simulateKeyUp(code);
     }
+  }
+}
+function checkNavigation(frame) {
+  const box = frame.contentDocument.getElementById('box');
+  const after = document.getElementById('after');
+  let tabReleases = 0;
+  function released(event) {
+    if (event.key === 'Tab') {
+      const expected = [box, after, box][tabReleases++];
+      console.assert(event.code === 'Tab' && event.target === expected,
+                     'Tab should reach the control in sequential order');
+      if (expected === after)
+        console.assert(box.checked, 'Space should activate the focused checkbox');
+    } else if (event.key === 'Backspace') {
+      console.assert(event.code === 'Backspace' && event.target === box &&
+                     tabReleases === 3, 'Shift+Tab should return to the checkbox');
+      window.removeEventListener('keyup', released);
+      frame.contentWindow.removeEventListener('keyup', released);
+      if (typeof testEnd === 'function') testEnd();
+    }
+  }
+  window.addEventListener('keyup', released);
+  frame.contentWindow.addEventListener('keyup', released);
+  document.getElementById('before').focus();
+  if (typeof simulateKeyDown === 'function') {
+    function press(key) { simulateKeyDown(key); simulateKeyUp(key); }
+    press('Tab');
+    press('Space');
+    press('Tab');
+    simulateKeyDown('ShiftLeft');
+    press('Tab');
+    simulateKeyUp('ShiftLeft');
+    press('Backspace');
   }
 }
 </script>

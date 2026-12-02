@@ -418,6 +418,7 @@ private:
 
     bool m_isScriptingEnabled : 1;
     bool m_isSVGImage : 1;
+    bool m_spaceActivationPending : 1;
 
     size_t m_pendingStyleSheetCount;
     size_t m_pendingRenderingCount;

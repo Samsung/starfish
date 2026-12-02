@@ -1894,8 +1894,9 @@ const GCAtomicVector<Element*>& Document::focusRing()
         Traverse::collectDescendants(
             m_focusRingCache, this,
             [&](Element* e) -> bool {
-                if (e->isHTMLElement() && e->tabIndex() >= 0 &&
-                    !e->asHTMLElement()->disabled() && e->frame()) {
+                if (e->isHTMLElement() && e->frame() && e->supportsFocus() &&
+                    e->tabIndex() >= 0 && !e->isDisabledFormControl() &&
+                    !e->asHTMLElement()->disabled()) {
                     if (e->style()->visibility() !=
                         VisibilityValue::VisibleVisibilityValue) {
                         return false;

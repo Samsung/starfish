@@ -25,6 +25,9 @@
     inner.style.cssText = 'width:80px;height:80px;';
     root.appendChild(inner);
 
+    for (const type of ['pointermove', 'mousemove', 'pointerup', 'mouseup', 'click']) {
+      host.addEventListener(type, e => __log.push(e.type + ' target=' + e.target.id));
+    }
     inner.addEventListener('mouseenter', (e) => {
       __log.push('inner mouseenter composed=' + e.composed);
     });
@@ -42,6 +45,8 @@
   await dp.Input.dispatchMouseEvent({type: 'mouseMoved', x: 30, y: 30});
   await dp.Input.dispatchMouseEvent(
       {type: 'mousePressed', x: 30, y: 30, button: 'left', clickCount: 1});
+  await dp.Input.dispatchMouseEvent(
+      {type: 'mouseReleased', x: 30, y: 30, button: 'left', clickCount: 1});
   await dp.Input.dispatchTouchEvent(
       {type: 'touchStart', touchPoints: [{x: 30, y: 30}]});
 

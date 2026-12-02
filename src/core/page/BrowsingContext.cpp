@@ -157,6 +157,7 @@ void BrowsingContext::initFlags()
     m_needsLayout = false;
 
     m_keydownEventDefaultPrevented = false;
+    m_spaceActivationPending = false;
     m_compositionStartEventDefeaultPrevented = false;
 
     m_hasRootElementBackground = false;
@@ -1030,6 +1031,7 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
 // https://www.w3.org/TR/html5/editing.html#unfocusing-steps
 void BrowsingContext::releaseFocusedNode(Node* n, bool resetActiveElement)
 {
+    m_spaceActivationPending = false;
     didFocusEvent();
 
     if (m_focusedNode) {
@@ -1263,10 +1265,6 @@ bool BrowsingContext::isInnerIFrameEvent(Node* targetNode, double& posX,
         targetNode->asHTMLIFrameElement()->browsingContext() &&
         targetNode->asHTMLIFrameElement()->frame()) {
         auto iframe = targetNode->asHTMLIFrameElement();
-        if (iframe->scrolling()->toASCIILower()->equals("no")) {
-            return false;
-        }
-
         auto fb = iframe->frame()->asFrameBox();
         // posX/posY are page coordinates of this browsing context, so the
         // iframe's offset must reflect scrolled ancestors (e.g. an
@@ -2005,37 +2003,29 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
          kind == MouseEventKind::MouseEventUp)) {
         t = m_pointerCaptureTarget;
     }
+    // Pointer Events, mapping for devices that support hover: dispatch the
+    // pointer event before its corresponding compatibility mouse event.
+    // https://www.w3.org/TR/pointerevents3/#mapping-for-devices-that-support-hover
     switch (kind) {
     case MouseEventKind::MouseEventDown: {
         webView()->setScrollOccurredDuringGesture(false);
-        // Dispatch mousedown event
-        name = starfish()->staticStrings()->m_mousedown.localName();
-        MouseData downData(data);
-        downData.setRelatedTarget(nullptr);
-        Event* me = createMouseEvent(document(), name, downData);
-        returnValue = !document()->window()->dispatchEventByUA(t, me);
+        data.setRelatedTarget(nullptr);
         Event* pe = createPointerEvent(
             document(), starfish()->staticStrings()->m_pointerdown.localName(),
-            downData, starfish()->staticStrings()->m_pointerTypeMouse);
+            data, starfish()->staticStrings()->m_pointerTypeMouse);
         document()->window()->dispatchEventByUA(t, pe);
+        name = starfish()->staticStrings()->m_mousedown.localName();
+        returnValue = !document()->window()->dispatchEventByUA(
+            t, createMouseEvent(document(), name, data));
         break;
     }
     case MouseEventKind::MouseEventMove: {
-        // Once scroll has started, don't dispatch mousemove to JS.
         if (webView()->scrollOccurredDuringGesture()) {
             break;
         }
-        // Dispatch mousemove event
-        name = starfish()->staticStrings()->m_mousemove.localName();
-        // Reuse the by-value `data` local instead of allocating a separate
-        // MouseData copy per (throttled, high-frequency) move. relatedTarget
-        // is never read again after this branch, so mutating it here is safe.
         data.setRelatedTarget(nullptr);
-        Event* me = createMouseEvent(document(), name, data);
-        returnValue = !document()->window()->dispatchEventByUA(t, me);
-        // Only dispatch the high-frequency pointermove if some node on the
-        // (possibly captured) event path actually listens for it; otherwise
-        // skip the redundant second full 3-phase dispatch per move.
+        // Avoid a second event allocation and dispatch for high-frequency
+        // moves when the event path has no pointermove listener.
         if (t->hasListenerForTypeOnPath(
                 starfish()->staticStrings()->m_pointermove.localName())) {
             Event* pe = createPointerEvent(
@@ -2044,24 +2034,25 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
                 starfish()->staticStrings()->m_pointerTypeMouse);
             document()->window()->dispatchEventByUA(t, pe);
         }
+        name = starfish()->staticStrings()->m_mousemove.localName();
+        returnValue = !document()->window()->dispatchEventByUA(
+            t, createMouseEvent(document(), name, data));
         break;
     }
     case MouseEventKind::MouseEventUp: {
-        // Dispatch mouseup event
-        name = starfish()->staticStrings()->m_mouseup.localName();
-        MouseData upData(data);
-        upData.setRelatedTarget(nullptr);
-        Event* me = createMouseEvent(document(), name, upData);
-        returnValue = !document()->window()->dispatchEventByUA(t, me);
+        data.setRelatedTarget(nullptr);
         Event* pe = createPointerEvent(
             document(), starfish()->staticStrings()->m_pointerup.localName(),
-            upData, starfish()->staticStrings()->m_pointerTypeMouse);
+            data, starfish()->staticStrings()->m_pointerTypeMouse);
         document()->window()->dispatchEventByUA(t, pe);
+        name = starfish()->staticStrings()->m_mouseup.localName();
+        returnValue = !document()->window()->dispatchEventByUA(
+            t, createMouseEvent(document(), name, data));
 
         // Implicit pointer capture release on pointerup.
         m_pendingPointerCaptureTarget = nullptr;
         processPendingPointerCapture(
-            upData, starfish()->staticStrings()->m_pointerTypeMouse);
+            data, starfish()->staticStrings()->m_pointerTypeMouse);
 
         if (clickableEvent) {
             if (webView()->linkEffectEnabled() &&
@@ -2276,18 +2267,20 @@ void BrowsingContext::dispatchKeyEvent(KeyEventKind kind,
                 if (e->keyValue() == KeyValue::EnterKey) {
                     shouldDispatchInputEvent = false;
                 }
-                if (target->isHTMLButtonElement() ||
-                    (target->isHTMLInputElement() &&
-                     target->asHTMLInputElement()->hasActivationBehavior())) {
-                    String* eventType =
-                        starfish()->staticStrings()->m_click.localName();
-                    Node* t = target;
-                    if (t) {
-                        t = t->nearestParentElement();
-                        document()->window()->dispatchEventByUA(
-                            t, new Event(document()->executionContext(),
-                                         eventType, EventInit(true, true)));
-                        e->defaultPrevented();
+                if (target == m_focusedNode &&
+                    (target->isHTMLButtonElement() ||
+                     (target->isHTMLInputElement() &&
+                      target->asHTMLInputElement()->hasActivationBehavior())) &&
+                    !target->asElement()->isDisabledFormControl()) {
+                    if (e->keyValue() == KeyValue::SpaceKey) {
+                        m_spaceActivationPending = true;
+                    } else if (!target->isHTMLInputElement() ||
+                               (!target->asHTMLInputElement()->type()->equals(
+                                    "checkbox") &&
+                                !target->asHTMLInputElement()->type()->equals(
+                                    "radio"))) {
+                        target->dispatchEventByUA(
+                            document()->createSimulatedMouseClickEvent());
                     }
                 }
             } else if (e->keyValue() >= KeyValue::ArrowDownKey &&
@@ -2322,6 +2315,20 @@ void BrowsingContext::dispatchKeyEvent(KeyEventKind kind,
 #endif
                 }
             }
+        }
+    }
+
+    // Space activates a focused control on release. Blur or cancellation
+    // of either key event must leave the control unactivated.
+    if (kind == KeyEventKind::KeyEventUp &&
+        e->keyValue() == KeyValue::SpaceKey) {
+        bool activate = m_spaceActivationPending && !e->defaultPrevented() &&
+                        target == m_focusedNode &&
+                        !target->asElement()->isDisabledFormControl();
+        m_spaceActivationPending = false;
+        if (activate) {
+            target->dispatchEventByUA(
+                document()->createSimulatedMouseClickEvent());
         }
     }
 
@@ -2468,7 +2475,8 @@ void BrowsingContext::focusNavigation(bool forward)
         current--;
     }
 
-    if (current == SIZE_MAX) {
+    if (current == SIZE_MAX ||
+        (!forward && !current && !isTopLevelBrowsingContext())) {
         if (isTopLevelBrowsingContext()) {
             current = focusRing.size() - 1;
         } else {
@@ -2486,12 +2494,31 @@ void BrowsingContext::focusNavigation(bool forward)
         }
     }
 
-    if (focusRing[current]) {
-        focusRing[current]->scrollIntoViewIfNeeded();
-        setFocusedNode(focusRing[current], false);
-    } else {
+    Optional<Element*> target = focusRing[current];
+    if (!target) {
         releaseFocusedNode(nullptr);
+        return;
     }
+
+    // A child navigable contributes its own sequential focus order at the
+    // position of the iframe in its parent's order.
+    // https://html.spec.whatwg.org/multipage/interaction.html#sequential-focus-navigation
+    while (target->isHTMLIFrameElement()) {
+        Optional<BrowsingContext*> child =
+            target->asHTMLIFrameElement()->browsingContext();
+        if (!child) {
+            break;
+        }
+        const auto& items = child->document()->focusRing();
+        // Entry zero represents the document viewport.
+        if (items.size() <= 1) {
+            break;
+        }
+        target = forward ? items[1] : items.back();
+    }
+    target->scrollIntoViewIfNeeded();
+    target->document()->browsingContext()->setFocusedNode(target.value(),
+                                                          false);
 }
 
 void BrowsingContext::dispatchCompositionEvent(CompositionEventKind kind,

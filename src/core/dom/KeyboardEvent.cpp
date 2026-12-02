@@ -34,6 +34,10 @@ String* keyValueToKey(KeyValue v)
     } else if (v >= Digit0Key && v <= Digit9Key) {
         char ch = v - Digit0Key + '0';
         return String::createASCIIString(ch);
+    } else if (v == TabKey) {
+        return String::createASCIIString("Tab");
+    } else if (v == BackspaceKey) {
+        return String::createASCIIString("Backspace");
     } else if (v == EnterKey) {
         return String::createASCIIString("Enter");
     } else if (v == ShiftLeftKey || v == ShiftRightKey) {
@@ -221,6 +225,10 @@ String* keyValueToCode(KeyValue v)
         buf[5] = ch;
         buf[6] = 0;
         return String::createASCIIString(buf);
+    } else if (v == TabKey) {
+        return String::createASCIIString("Tab");
+    } else if (v == BackspaceKey) {
+        return String::createASCIIString("Backspace");
     } else if (v == EnterKey) {
         return String::createASCIIString("Enter");
     } else if (v == EscapeKey) {

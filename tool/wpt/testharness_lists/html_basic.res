@@ -148,6 +148,7 @@ http://web-platform.test:8000/html/semantics/forms/the-option-element/option-sel
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-form.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/search_input.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/number.html
+http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter-frame.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-2.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/required_attribute.html
@@ -551,4 +552,4 @@ http://web-platform.test:8000/html/webappapis/timers/negative-settimeout.any.htm
 http://web-platform.test:8000/html/webappapis/timers/negative-settimeout.any.worker.html
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.html
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter.html
+http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter.html

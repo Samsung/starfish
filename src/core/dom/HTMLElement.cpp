@@ -30,6 +30,7 @@
 #include "core/dom/DOMException.h"
 #include "core/dom/HTMLBRElement.h"
 #include "core/dom/DocumentFragment.h"
+#include "core/dom/parser/HTMLParserIdioms.h"
 #include "core/dom/RenderedText.h"
 #include "core/layout/FrameBox.h"
 #include "core/layout/FrameBlockBox.h"
@@ -265,16 +266,23 @@ void HTMLElement::styleForPresentationAttribute(
 
 int HTMLElement::tabIndex()
 {
-    if (!supportsFocus()) {
-        return -1;
+    auto* names = starfish()->staticStrings();
+    auto attr = getAttribute(names->m_tabindex);
+    int value;
+    if (attr && parseHTMLInteger(attr.value(), value)) {
+        return value;
     }
-    auto result = getAttribute(starfish()->staticStrings()->m_tabindex);
-    if (result) {
-        return String::parseInt(result.value());
-    }
-    // HTML "tabIndex" getter: a summary for its parent details defaults to
-    // 0, so it takes part in sequential focus navigation.
-    return HTMLDetailsElement::summaryOwner(this) ? 0 : -1;
+    // The default tabIndex depends on the element type even when the
+    // element is disabled or hidden.
+    // https://html.spec.whatwg.org/multipage/interaction.html#dom-tabindex
+    return isHTMLInputElement() || isHTMLButtonElement() ||
+                   isHTMLSelectElement() || isHTMLTextAreaElement() ||
+                   localName() == names->m_objectTagName.localName() ||
+                   localName() == names->m_frameTagName.localName() ||
+                   localName() == names->m_areaTagName.localName() ||
+                   HTMLDetailsElement::summaryOwner(this)
+               ? 0
+               : -1;
 }
 
 LayoutRect HTMLElement::offsetRect()

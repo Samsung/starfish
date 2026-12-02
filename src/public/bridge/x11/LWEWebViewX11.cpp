@@ -517,6 +517,7 @@ public:
                         case XK_BackSpace:
                             return ::LWE::KeyValue::BackspaceKey;
                         case XK_Tab:
+                        case XK_ISO_Left_Tab:
                             return ::LWE::KeyValue::TabKey;
                         case XK_Return:
                             return ::LWE::KeyValue::EnterKey;
@@ -612,8 +613,8 @@ public:
                         // This is a special key, handle it directly
                         m_keyCallback(keyValue, event.type == KeyPress ? 1 : 0);
                         handled = true;
-                    } else if (m_ic) {
-                        // Try XIM for character input
+                    } else if (m_ic && event.type == KeyPress) {
+                        // Xlib only defines XmbLookupString for KeyPress.
                         int len =
                             XmbLookupString(m_ic, &event.xkey, buf,
                                             sizeof(buf) - 1, &keysym, &status);
@@ -638,8 +639,8 @@ public:
                             }
                         }
                     } else {
-                        // No XIM, use keysym conversion for printable
-                        // characters
+                        // Key releases and presses without an input method
+                        // use the normal X key lookup.
                         if (result > 0 &&
                             isprint(static_cast<unsigned char>(buf[0]))) {
                             m_keyCallback(static_cast<unsigned char>(buf[0]),

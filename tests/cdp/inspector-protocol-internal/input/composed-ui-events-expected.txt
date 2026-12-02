@@ -1,6 +1,11 @@
 Tests composed flag on trusted mouse, touch, and pointer events across shadow DOM
+pointermove target=host
+mousemove target=host
 inner mouseenter composed=false
-host mousedown target=host composed=true
 host pointerdown pointerType=mouse target=host composed=true
+host mousedown target=host composed=true
+pointerup target=host
+mouseup target=host
+click target=host
 host touchstart target=host composed=true
 host pointerdown pointerType=touch target=host composed=true
