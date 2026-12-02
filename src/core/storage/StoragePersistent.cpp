@@ -26,6 +26,12 @@
 #include "rapidjson/writer.h"
 #include "rapidjson/encodings.h"
 
+#if defined(OS_WINDOWS)
+#include <process.h> // _getpid()
+#else
+#include <unistd.h> // getpid()
+#endif
+
 typedef rapidjson::GenericStringBuffer<rapidjson::UTF8<>> JosnStringBuffer;
 typedef rapidjson::GenericValue<rapidjson::UTF8<>, rapidjson::CrtAllocator>
     JsonValue;
@@ -212,6 +218,15 @@ unsigned long StorageDiskWriter::size(WebOrigin* webOrigin)
     return 0;
 }
 
+static int currentProcessID()
+{
+#if defined(OS_WINDOWS)
+    return _getpid();
+#else
+    return getpid();
+#endif
+}
+
 void StorageDiskWriter::loadFromFileToJsonDocument()
 {
     auto fileIO = PlatformFile::open(m_localStoragePath, PlatformFile::Read);
@@ -223,6 +238,20 @@ void StorageDiskWriter::loadFromFileToJsonDocument()
         }
     }
     if (!m_jsonDocument->IsObject()) {
+        if (fileIO) {
+            fileIO.reset();
+            // Moved aside instead of being overwritten by the next write, so
+            // a file that does not parse loses nothing for good. Only one copy
+            // is kept, the first, so repeated corruption cannot fill the disk.
+            // shortcut: two processes starting on the same corrupt file can
+            // both find no copy and the second rename wins; use a
+            // no-replace move if that ever matters.
+            std::string path = m_localStoragePath->toUTF8NonGCString().data();
+            std::string corruptPath = path + ".corrupt";
+            if (!PlatformFile::open(corruptPath, PlatformFile::Read)) {
+                PlatformFileUtil::replaceFile(path, corruptPath);
+            }
+        }
         JsonDocument().Swap(*m_jsonDocument);
         m_jsonDocument->SetObject();
     }
@@ -235,9 +264,28 @@ void StorageDiskWriter::writeJsonDocumentAsFile()
     rapidjson::Writer<JosnStringBuffer> writer(buffer);
     m_jsonDocument->Accept(writer);
 
-    auto fileIO = PlatformFile::open(m_localStoragePath, PlatformFile::Write);
-    if (fileIO) {
-        fileIO->write((void*)buffer.GetString(), 1, buffer.GetSize());
+    // Written aside and renamed over the file, so a failed or interrupted
+    // write leaves the previous file whole instead of a truncated one that
+    // would parse as empty and lose every origin's items.
+    // shortcut: no fsync, as every change rewrites the file; a power loss
+    // right after the rename relies on the filesystem ordering the data
+    // before the rename (ext4 auto_da_alloc). Sync if that is not enough.
+    std::string path = m_localStoragePath->toUTF8NonGCString().data();
+    // Per process: a page process and a service worker host can write the
+    // same file, and a shared temporary file would interleave their bytes.
+    std::string temporaryPath =
+        path + ".tmp." + std::to_string(currentProcessID());
+    bool written = false;
+    {
+        auto fileIO = PlatformFile::open(temporaryPath, PlatformFile::Write);
+        if (fileIO) {
+            written = fileIO->write((void*)buffer.GetString(), 1,
+                                    buffer.GetSize()) == buffer.GetSize() &&
+                      fileIO->flush() == 0;
+        }
+    }
+    if (!written || !PlatformFileUtil::replaceFile(temporaryPath, path)) {
+        PlatformFileUtil::removeFile(temporaryPath);
     }
 }
 } // namespace Starfish

@@ -104,6 +104,17 @@ bool PlatformFileUtil::removeFile(const std::string& filePath)
     return remove(filePath.data()) == 0;
 }
 
+bool PlatformFileUtil::replaceFile(const std::string& from,
+                                   const std::string& to)
+{
+#if defined(OS_WINDOWS)
+    return MoveFileExW(toWideString(from).data(), toWideString(to).data(),
+                       MOVEFILE_REPLACE_EXISTING);
+#else
+    return rename(from.data(), to.data()) == 0;
+#endif
+}
+
 Optional<std::string> PlatformFileUtil::absolutePath(
     const std::string& filePath)
 {

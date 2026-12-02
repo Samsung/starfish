@@ -25,6 +25,8 @@ namespace Starfish {
 class PlatformFileUtil {
 public:
     static bool removeFile(const std::string& filePath);
+    // Moves from over to, replacing it in one step.
+    static bool replaceFile(const std::string& from, const std::string& to);
     static Optional<std::string> absolutePath(const std::string& filePath);
     static std::string joinPath(const std::string& dirPath,
                                 const std::string& name);
