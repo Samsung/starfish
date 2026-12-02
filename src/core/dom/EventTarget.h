@@ -24,6 +24,7 @@
 
 namespace Starfish {
 
+class AddEventListenerOptions;
 class Event;
 class Node;
 class Window;
@@ -82,6 +83,26 @@ public:
         m_capture = capture;
     }
 
+    bool once() const
+    {
+        return m_once;
+    }
+
+    void setOnce(bool once)
+    {
+        m_once = once;
+    }
+
+    bool passive() const
+    {
+        return m_passive;
+    }
+
+    void setPassive(bool passive)
+    {
+        m_passive = passive;
+    }
+
     bool needParse()
     {
         return m_isNeedToParse;
@@ -105,6 +126,8 @@ protected:
     bool m_capture : 1;
     mutable bool m_isNeedToParse : 1;
     mutable bool m_removed : 1;
+    bool m_once : 1;
+    bool m_passive : 1;
 
     union {
         mutable AttributeStringEventFunctionData* m_scriptStringNeedToParse;
@@ -118,6 +141,8 @@ private:
         , m_capture(useCapture)
         , m_isNeedToParse(false)
         , m_removed(false)
+        , m_once(false)
+        , m_passive(false)
         , m_listener(fn)
     {
     }
@@ -128,6 +153,8 @@ private:
         , m_capture(useCapture)
         , m_isNeedToParse(true)
         , m_removed(false)
+        , m_once(false)
+        , m_passive(false)
         , m_scriptStringNeedToParse(
               new AttributeStringEventFunctionData(target, scriptString))
     {
@@ -160,6 +187,8 @@ public:
 
     bool addEventListener(const String* eventType, EventListener* listener,
                           bool useCapture = false);
+    void addEventListener(const String* eventType, EventListener* listener,
+                          const AddEventListenerOptions& options);
     bool removeEventListener(const String* eventType, EventListener* listener,
                              bool useCapture = false);
 
@@ -224,6 +253,13 @@ public:
 
     void clearEventListeners()
     {
+        // Marked like removeEventListener() does, so a pending dispatch and
+        // an AbortSignal's removal record skip them.
+        for (auto& entry : m_eventListeners) {
+            for (EventListener* listener : *entry.second) {
+                listener->markRemoved();
+            }
+        }
         m_eventListeners.clear();
     }
 

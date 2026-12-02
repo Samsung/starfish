@@ -64,9 +64,44 @@ void AbortSignal::signalAbort(ScriptValue reason)
     }
     setAbortReason(reason);
     // Set the reason before synchronous dispatch, including reentrant abort().
-    // https://dom.spec.whatwg.org/#run-the-abort-steps
+    // https://dom.spec.whatwg.org/#run-the-abort-steps: run then empty the
+    // abort algorithms, then fire abort.
+    GCVector<ListenerRemoval> removals;
+    removals.swap(m_listenerRemovals);
+    for (auto& removal : removals) {
+        // Abort removes that very listener; once removed (by
+        // removeEventListener or once) it must not take a later equal one.
+        // While it is listed it is the only (type, callback, capture) match,
+        // since duplicates are never added.
+        if (removal.m_listener->isRemoved()) {
+            continue;
+        }
+        removal.m_target->removeEventListener(
+            removal.m_type, removal.m_listener, removal.m_listener->capture());
+    }
     dispatchEventByUA(
         new Event(executionContext(), staticStrings()->m_abort.localName()));
+}
+
+void AbortSignal::addListenerRemoval(EventTarget* target, const String* type,
+                                     EventListener* listener)
+{
+    // A long-lived signal must not pin listeners already removed. Prune only
+    // when full, and grow if at least half is still live, so a push stays
+    // amortized O(1).
+    size_t capacity = m_listenerRemovals.capacity();
+    if (m_listenerRemovals.size() == capacity) {
+        m_listenerRemovals.erase(
+            std::remove_if(m_listenerRemovals.begin(), m_listenerRemovals.end(),
+                           [](const ListenerRemoval& removal) {
+                               return removal.m_listener->isRemoved();
+                           }),
+            m_listenerRemovals.end());
+        if (m_listenerRemovals.size() * 2 > capacity) {
+            m_listenerRemovals.reserve(capacity + 1);
+        }
+    }
+    m_listenerRemovals.push_back({ target, type, listener });
 }
 
 void AbortSignal::throwIfAborted()

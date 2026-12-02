@@ -9,8 +9,11 @@
  Exposed=(Window,Worker)]
 interface EventTarget {
   // constructor();
-  [ForceDenyStrictMode] void addEventListener(DOMString type, EventListener? callback, optional boolean capture);
-  [ForceDenyStrictMode] void removeEventListener(DOMString type, EventListener? callback, optional boolean captures);
+  // [Custom]: hand-written in EventTargetCustomBinding.cpp until the
+  // generated union converter falls back to ToBoolean (Web IDL union step 17)
+  // and reads inherited dictionary members first.
+  [Custom, ForceDenyStrictMode] void addEventListener(DOMString type, EventListener? callback, optional (AddEventListenerOptions or boolean) options /* = {} */);
+  [Custom, ForceDenyStrictMode] void removeEventListener(DOMString type, EventListener? callback, optional (EventListenerOptions or boolean) options /* = {} */);
   [RaisesException, ForceDenyStrictMode] boolean dispatchEvent(Event event);
 };
 

@@ -698,8 +698,8 @@ section are supported.
 |  | method | scrollTo(x, y) / scrollTo(ScrollToOptions) | Same as `scroll`. |
 |  | method | scrollBy(x, y) / scrollBy(ScrollToOptions) | Scrolls the element's scrolling box by the given delta. |
 | [EventTarget](https://dom.spec.whatwg.org/#interface-eventtarget) | interface | EventTarget | Represents the target to which an event is dispatched when something has occurred. |
-| | method | void addEventListener(DOMString type, EventListener? callback, optional boolean capture=false) | Adds the specified EventListener-compatible object to the list of event listeners for the specified event type on the EventTarget on which it's called. (NOTE: The lightweight web engine only supports boolean type for third argument) |
-| | method | void removeEventListener(DOMString type, EventListener? callback, optional boolean captures=false) | Removes from the EventTarget an event listener previously registered with EventTarget.addEventListener(). (NOTE: The lightweight web engine only supports boolean type for third argument) |
+| | method | void addEventListener(DOMString type, EventListener? callback, optional (AddEventListenerOptions or boolean) options = {}) | Adds the specified EventListener-compatible object to the list of event listeners for the specified event type on the EventTarget on which it's called. Options: `capture`, `once`, `passive`, `signal`. (NOTE: an omitted `passive` is false — the default passive value for touch/wheel listeners on Window/Document/html/body is not applied) |
+| | method | void removeEventListener(DOMString type, EventListener? callback, optional (EventListenerOptions or boolean) options = {}) | Removes from the EventTarget an event listener previously registered with EventTarget.addEventListener(). Options: `capture`. |
 | | method | boolean dispatchEvent(Event event) | Dispatches an Event at the specified EventTarget, invoking the affected EventListeners in the appropriate order. |
 | [ElementCSSInlineStyle](https://drafts.csswg.org/cssom/#elementcssinlinestyle) | interface | ElementCSSInlineStyle | The ElementCSSInlineStyle interface provides access to inline style properties of an element. |
 |  | attribute | style | Return a live CSS declaration block. |
@@ -2407,7 +2407,8 @@ is built, Worker globals. Sources: `src/core/dom/AbortController.idl` and
 | `AbortController` | Constructor, same-object `signal`, `abort(optional reason)`. |
 | `AbortSignal` | Extends `EventTarget`; not directly constructible. Static `abort(optional reason)`, readonly `aborted` and `reason`, `throwIfAborted()`, `onabort`. |
 | Cancellation semantics | Synchronous trusted `abort` event, first reason wins, omitted/undefined reason creates an `AbortError` DOMException in the signal's realm. Arbitrary JS reasons retain identity. Static `abort()` does not dispatch an event. |
-| Not yet implemented | Static `AbortSignal.timeout()` / `any()`, `addEventListener({signal})` cancellation, and Fetch/Request/stream cancellation integration. Providing a signal to these APIs does not enable cancellation. |
+| Listener removal | `addEventListener(type, callback, {signal})` removes the listener when the signal aborts, before the `abort` event; an already aborted signal adds nothing. |
+| Not yet implemented | Static `AbortSignal.timeout()` / `any()`, and Fetch/Request/stream cancellation integration. Providing a signal to these APIs does not enable cancellation. |
 
 Window coverage is registered in `tool/wpt/testharness_lists/dom_abort.res`:
 `event.any.html`, `AbortSignal.any.html`, and `reason-constructor.html`.

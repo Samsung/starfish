@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>addEventListener options dictionary</title>
+<div id=outer><div id=inner></div></div>
+<script>
+// https://dom.spec.whatwg.org/#interface-eventtarget
+// (AddEventListenerOptions or boolean): capture, once, passive and signal.
+var inner = document.getElementById("inner");
+var outer = document.getElementById("outer");
+
+var onceCalls = 0;
+inner.addEventListener("once", function () {
+    onceCalls++;
+    // Removed before it is invoked, so a nested dispatch does not re-enter.
+    inner.dispatchEvent(new Event("once"));
+}, {once: true});
+inner.dispatchEvent(new Event("once"));
+inner.dispatchEvent(new Event("once"));
+console.assert(onceCalls === 1, "once: listener ran " + onceCalls + " times");
+
+var order = [];
+outer.addEventListener("phase", function () { order.push("outer"); }, {capture: false});
+inner.addEventListener("phase", function () { order.push("inner"); });
+inner.dispatchEvent(new Event("phase", {bubbles: true}));
+console.assert(order.join() === "inner,outer", "{capture:false} is the bubble phase: " + order.join());
+
+order = [];
+outer.addEventListener("number", function () { order.push("outer"); }, 2.3);
+inner.addEventListener("number", function () { order.push("inner"); });
+inner.dispatchEvent(new Event("number", {bubbles: true}));
+console.assert(order.join() === "outer,inner", "a non-boolean capture is ToBoolean()ed: " + order.join());
+
+// Web IDL reads inherited dictionary members first, each in lexicographic order.
+var read = [];
+inner.addEventListener("read", null, {
+    get signal() { read.push("signal"); return undefined; },
+    get passive() { read.push("passive"); return false; },
+    get once() { read.push("once"); return false; },
+    get capture() { read.push("capture"); return false; }
+});
+console.assert(read.join() === "capture,once,passive,signal", "members read: " + read.join());
+
+var passiveEvent = new Event("passive", {cancelable: true});
+var otherPrevented;
+inner.addEventListener("passive", function (e) { e.preventDefault(); }, {passive: true});
+inner.addEventListener("passive", function (e) { otherPrevented = e.defaultPrevented; });
+console.assert(inner.dispatchEvent(passiveEvent), "passive: dispatchEvent() returns true");
+console.assert(!passiveEvent.defaultPrevented && otherPrevented === false, "passive: preventDefault() is ignored");
+
+var controller = new AbortController();
+var signalCalls = 0;
+var counter = function () { signalCalls++; };
+inner.addEventListener("signal", counter, {signal: controller.signal});
+inner.dispatchEvent(new Event("signal"));
+controller.abort();
+inner.dispatchEvent(new Event("signal"));
+console.assert(signalCalls === 1, "signal: abort removes the listener, calls " + signalCalls);
+inner.addEventListener("signal", counter, {signal: controller.signal});
+inner.dispatchEvent(new Event("signal"));
+console.assert(signalCalls === 1, "signal: an aborted signal adds nothing, calls " + signalCalls);
+
+// Abort removes only the listener that signal registered, not a later or
+// earlier registration with the same callback and capture.
+var readdController = new AbortController();
+var readdCalls = 0;
+var readd = function () { readdCalls++; };
+for (var i = 0; i < 40; i++) {
+    inner.addEventListener("readd", readd, {signal: readdController.signal});
+    inner.removeEventListener("readd", readd);
+}
+inner.addEventListener("readd", readd);
+readdController.abort();
+inner.dispatchEvent(new Event("readd"));
+console.assert(readdCalls === 1, "signal: re-added listener survives abort, calls " + readdCalls);
+
+var dupController = new AbortController();
+var dupCalls = 0;
+var dup = function () { dupCalls++; };
+inner.addEventListener("dup", dup);
+inner.addEventListener("dup", dup, {signal: dupController.signal});
+dupController.abort();
+inner.dispatchEvent(new Event("dup"));
+console.assert(dupCalls === 1, "signal: duplicate add leaves the original on abort, calls " + dupCalls);
+
+var threw = null;
+try {
+    inner.addEventListener("null-signal", function () {}, {signal: null});
+} catch (e) {
+    threw = e;
+}
+console.assert(threw instanceof TypeError, "{signal: null} throws a TypeError: " + threw);
+
+var removedCalls = 0;
+var removed = function () { removedCalls++; };
+inner.addEventListener("remove", removed);
+inner.removeEventListener("remove", removed, {capture: false});
+inner.dispatchEvent(new Event("remove"));
+console.assert(removedCalls === 0, "removeEventListener({capture:false}) matches, calls " + removedCalls);
+
+// The operation stays callable without a receiver from sloppy-mode script;
+// the test only ends if this load listener runs.
+addEventListener("load", function () {
+    if (window.testEnd) testEnd();
+});
+</script>

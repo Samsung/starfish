@@ -224,11 +224,17 @@ public:
         m_composed = composed;
     }
 
+    // https://dom.spec.whatwg.org/#set-the-canceled-flag
     void preventDefault()
     {
-        if (m_cancelable) {
+        if (m_cancelable && !m_inPassiveListener) {
             m_defaultPrevented = true; // canceled flag
         }
+    }
+
+    void setInPassiveListener(bool inPassiveListener)
+    {
+        m_inPassiveListener = inPassiveListener;
     }
     bool defaultPrevented() const
     {
@@ -305,6 +311,7 @@ private:
     bool m_composed;
 
     bool m_isTrusted;
+    bool m_inPassiveListener; // in passive listener flag
     DOMTimeStamp m_timeStamp;
 
     bool m_isDispatched; // dispatch flag

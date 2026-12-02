@@ -43,10 +43,22 @@ public:
     EventListener* onabort();
     void setOnabort(EventListener* listener);
 
+    // The abort algorithm addEventListener's signal option adds.
+    // https://dom.spec.whatwg.org/#add-an-event-listener
+    void addListenerRemoval(EventTarget* target, const String* type,
+                            EventListener* listener);
+
 private:
     void setAbortReason(ScriptValue reason);
     // A GC-traced JS value also preserves object identity across reason reads.
     ScriptValue m_reason;
+
+    struct ListenerRemoval {
+        EventTarget* m_target;
+        const String* m_type;
+        EventListener* m_listener;
+    };
+    GCVector<ListenerRemoval> m_listenerRemovals;
 };
 
 } // namespace Starfish

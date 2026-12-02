@@ -35,6 +35,14 @@ http://web-platform.test:8000/dom/events/Event-type.html
 http://web-platform.test:8000/dom/events/Event-constants.html
 http://web-platform.test:8000/dom/events/EventTarget-removeEventListener.any.html
 http://web-platform.test:8000/dom/events/EventTarget-removeEventListener.any.worker.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-once.any.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-once.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.worker.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-signal.any.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-signal.any.worker.html
+http://web-platform.test:8000/dom/events/remove-all-listeners.html
+http://web-platform.test:8000/dom/events/EventListenerOptions-capture.html
 http://web-platform.test:8000/dom/events/Event-type-empty.html
 # [auto-fail] http://web-platform.test:8000/dom/events/Event-dispatch-handlers-changed.html
 http://web-platform.test:8000/dom/events/Event-dispatch-target-moved.html

@@ -20,7 +20,9 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/AbortSignal.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/EventListenerOptions.h"
 #include "core/dom/EventTarget.h"
 #include "core/dom/ErrorEvent.h"
 #include "core/page/WebBase.h"
@@ -178,6 +180,24 @@ bool EventTarget::addEventListener(const String* eventType,
     // STARFISH_LOG_INFO("EventTarget::addEventListener - Added \"%s[%lu]\"",
     // eventType.string()->toUTF8NonGCString().data(), v->size() - 1);
     return true;
+}
+
+// https://dom.spec.whatwg.org/#add-an-event-listener
+void EventTarget::addEventListener(const String* eventType,
+                                   EventListener* listener,
+                                   const AddEventListenerOptions& options)
+{
+    AbortSignal* signal = options.signal();
+    if ((signal && signal->aborted()) || !listener) {
+        return;
+    }
+    listener->setOnce(options.once());
+    listener->setPassive(options.passive());
+    // A duplicate is not added, and its abort step removes a listener that
+    // is not in the list, i.e. does nothing; so record only an added one.
+    if (addEventListener(eventType, listener, options.capture()) && signal) {
+        signal->addListenerRemoval(this, eventType, listener);
+    }
 }
 
 bool EventTarget::removeEventListener(const String* eventType,
@@ -365,8 +385,15 @@ static void invokeEventListeners(EventTarget* target, Event* event,
             break;
         }
         if (listener->capture() == capture && !listener->isRemoved()) {
+            // https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke
+            if (listener->once()) {
+                target->removeEventListener(event->type(), listener,
+                                            listener->capture());
+            }
             event->setCurrentTarget(target);
+            event->setInPassiveListener(listener->passive());
             listener->call(event);
+            event->setInPassiveListener(false);
         }
     }
 }

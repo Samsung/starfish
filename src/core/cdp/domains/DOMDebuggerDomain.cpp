@@ -84,10 +84,8 @@ void DOMDebuggerDomain::processMessage(CDPCommand& cmd,
                     rapidjson::Value entryObj(rapidjson::kObjectType);
                     addStringMember(entryObj, "type", typeStr, alloc);
                     entryObj.AddMember("useCapture", l->capture(), alloc);
-                    // starfish does not track the passive/once listener
-                    // options; report false (CDP fields are required booleans).
-                    entryObj.AddMember("passive", false, alloc);
-                    entryObj.AddMember("once", false, alloc);
+                    entryObj.AddMember("passive", l->passive(), alloc);
+                    entryObj.AddMember("once", l->once(), alloc);
                     // handler: the listener callback as a function
                     // RemoteObject.
                     if (scripting) {

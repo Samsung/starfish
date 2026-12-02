@@ -84,6 +84,7 @@ Event::Event(ExecutionContext* executionContext)
     , m_defaultPrevented(false)
     , m_composed(false)
     , m_isTrusted(false)
+    , m_inPassiveListener(false)
     , m_timeStamp(timestamp())
     , m_isDispatched(false)
 {
