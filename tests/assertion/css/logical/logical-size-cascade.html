@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Logical sizing declaration order and revert in horizontal-tb</title>
+<link rel="help" href="https://www.w3.org/TR/css-logical-1/#dimension-properties">
+<link rel="help" href="https://drafts.csswg.org/cssom/#set-a-css-declaration">
+<link rel="help" href="https://www.w3.org/TR/css-cascade-5/#revert">
+<style>
+  #container { width: 240px; height: 180px; writing-mode: horizontal-tb; }
+  #stylesheet-order { width: 10px; inline-size: 20px; width: 30px; }
+  #stylesheet-priority { width: 10px !important; inline-size: 20px !important; width: 30px; }
+</style>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0;
+  var failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) {
+      passed++;
+    } else {
+      failed++;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[logical-size-cascade] " + document.title);
+  };
+}
+</script>
+<div id="container">
+  <div id="target"></div>
+  <div id="reference"></div>
+  <div id="stylesheet-order"></div>
+  <div id="stylesheet-priority"></div>
+</div>
+<script>
+var target = document.getElementById("target");
+var reference = document.getElementById("reference");
+var pairs = [
+  ["width", "inline-size"],
+  ["height", "block-size"],
+  ["min-width", "min-inline-size"],
+  ["min-height", "min-block-size"],
+  ["max-width", "max-inline-size"],
+  ["max-height", "max-block-size"]
+];
+
+function assertComputed(property, expected, description) {
+  var actual = getComputedStyle(target).getPropertyValue(property);
+  console.assert(actual === expected,
+    description + ": expected " + expected + ", got " + actual);
+}
+
+function checkCascade(first, second, physical) {
+  target.style.cssText = "";
+  target.style.setProperty(first, "10px");
+  target.style.setProperty(second, "20px");
+  target.style.setProperty(first, "30px");
+  assertComputed(physical, "30px", "Resetting " + first + " after " + second);
+
+  // A winning revert rolls back both declarations in the mapped pair.
+  target.style.cssText = first + ": 10px; " + second + ": revert";
+  var expected = getComputedStyle(reference).getPropertyValue(physical);
+  assertComputed(physical, expected, second + ": revert after " + first);
+}
+
+pairs.forEach(function (pair) {
+  var physical = pair[0];
+  var logical = pair[1];
+  checkCascade(physical, logical, physical);
+  checkCascade(logical, physical, physical);
+});
+// Setting the same value still changes its cascade position.
+target.style.cssText = "width: 10px; inline-size: 20px";
+target.style.width = "10px";
+assertComputed("width", "10px", "Resetting width to its existing value");
+
+// Block and inline dimensions belong to the same CSSOM size group.
+target.style.cssText = "width: 10px; block-size: 20px";
+target.style.width = "10px";
+var firstProperty = target.style.item(0);
+console.assert(firstProperty === "block-size",
+  "Resetting width after block-size: expected block-size first, got " + firstProperty);
+
+target.style.cssText = "inline-size: revert; width: 30px";
+assertComputed("width", "30px", "An overridden revert has no effect");
+
+var stylesheetOrder = getComputedStyle(document.getElementById("stylesheet-order")).width;
+console.assert(stylesheetOrder === "30px",
+  "Repeated stylesheet width: expected 30px, got " + stylesheetOrder);
+
+var stylesheetPriority = getComputedStyle(document.getElementById("stylesheet-priority")).width;
+console.assert(stylesheetPriority === "20px",
+  "Lower-priority repeated stylesheet width: expected 20px, got " + stylesheetPriority);
+
+testEnd();
+</script>

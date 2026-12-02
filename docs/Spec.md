@@ -2930,11 +2930,9 @@ Of the function set in CSS Images L4, only `linear-gradient(...)`, `radial-gradi
 
 ### Logical sizing properties — runtime caveats
 
-The logical-direction sizing properties from CSS Logical Properties 1 are **not** in the parser trie:
-
 | Property | Status |
 |----------|--------|
-| `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** Resolved against `writing-mode`/`direction`; `writing-mode` is not supported yet, so the block axis is fixed to vertical (horizontal-tb) and the properties map to `width`/`height` and their min/max forms. |
+| `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** Under the supported `horizontal-tb` writing mode, inline sizing maps to `width` and block sizing maps to `height`, including their min/max forms. |
 | `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | NOT recognized. **Note:** physical `inset` shorthand IS supported (already documented in the add-on table above). |
 | `padding-block-start`/`-end`, `padding-inline-start`/`-end`, `padding-block`, `padding-inline` | **Recognized** (already in main + add-on tables). |
 | `margin-block-start`/`-end`, `margin-inline-start`/`-end`, `margin-block`, `margin-inline` | **Recognized**. |

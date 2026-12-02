@@ -8771,10 +8771,22 @@ static CSSStyleValuePair::KeyKind physicalCascadeKey(
     CSSStyleValuePair::KeyKind key, DirectionValue direction)
 {
     using Key = CSSStyleValuePair::KeyKind;
-    // The supported flow-relative sides use horizontal writing mode. They
-    // belong to the same cascade as their corresponding physical sides.
+    // With horizontal writing mode, each logical property shares its
+    // cascade with the physical property it maps to.
     bool rtl = direction == DirectionValue::RtlDirectionValue;
     switch (key) {
+    case Key::InlineSize:
+        return Key::Width;
+    case Key::BlockSize:
+        return Key::Height;
+    case Key::MinInlineSize:
+        return Key::MinWidth;
+    case Key::MinBlockSize:
+        return Key::MinHeight;
+    case Key::MaxInlineSize:
+        return Key::MaxWidth;
+    case Key::MaxBlockSize:
+        return Key::MaxHeight;
 #define MAP_SIDES(Prefix, Suffix)                                            \
     case Key::Prefix##BlockStart##Suffix:                                    \
         return Key::Prefix##Top##Suffix;                                     \

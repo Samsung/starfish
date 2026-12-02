@@ -42,6 +42,8 @@
 #include "core/dom/MutationObservationScope.h"
 #include "core/dom/Node.h"
 
+#include <array>
+
 namespace Starfish {
 
 //  https://github.com/lattera/freebsd/blob/master/lib/libc/string/strnstr.c#L42
@@ -1796,6 +1798,36 @@ void CSSStyleDeclaration::addValuePair(const CSSStyleValuePair& p)
     rootPointerValueIfExists(p);
 }
 
+// CSSOM preserves order between different mapping modes in each size group.
+// Both axes are in that group, even when writing mode is fixed.
+static std::array<CSSStyleValuePair::KeyKind, 2> oppositeSizingProperties(
+    CSSStyleValuePair::KeyKind key)
+{
+    using Key = CSSStyleValuePair::KeyKind;
+    switch (key) {
+    case Key::Width:
+    case Key::Height:
+        return { Key::InlineSize, Key::BlockSize };
+    case Key::InlineSize:
+    case Key::BlockSize:
+        return { Key::Width, Key::Height };
+    case Key::MinWidth:
+    case Key::MinHeight:
+        return { Key::MinInlineSize, Key::MinBlockSize };
+    case Key::MinInlineSize:
+    case Key::MinBlockSize:
+        return { Key::MinWidth, Key::MinHeight };
+    case Key::MaxWidth:
+    case Key::MaxHeight:
+        return { Key::MaxInlineSize, Key::MaxBlockSize };
+    case Key::MaxInlineSize:
+    case Key::MaxBlockSize:
+        return { Key::MaxWidth, Key::MaxHeight };
+    default:
+        return { Key::Unknown, Key::Unknown };
+    }
+}
+
 void CSSStyleDeclaration::addCSSValuePair(CSSStyleValuePair::KeyKind keyKind,
                                           const CSSStyleValuePair& value)
 {
@@ -1809,13 +1841,18 @@ void CSSStyleDeclaration::addCSSValuePair(CSSStyleValuePair::KeyKind keyKind,
             if (isInlineStyle() || value.flagImportant() == true ||
                 (value.flagImportant() == false &&
                  m_cssValues[i].flagImportant() == false)) {
-                // A repeated longhand can appear on either side of all.
-                // Preserve the position of the winning declaration.
-                if (m_mayRevertInCascade &&
+                // Preserve the winner's position relative to 'all' and
+                // declarations using the opposite sizing mapping.
+                using Key = CSSStyleValuePair::KeyKind;
+                auto opposite = oppositeSizingProperties(keyKind);
+                if ((m_mayRevertInCascade || opposite[0] != Key::Unknown) &&
                     std::any_of(m_cssValues.begin() + i + 1, m_cssValues.end(),
-                                [](const CSSStyleValuePair& pair) {
-                                    return pair.keyKind() ==
-                                           CSSStyleValuePair::All;
+                                [&](const CSSStyleValuePair& pair) {
+                                    Key other = pair.keyKind();
+                                    return other == opposite[0] ||
+                                           other == opposite[1] ||
+                                           (m_mayRevertInCascade &&
+                                            other == Key::All);
                                 })) {
                     removeRootPointerValue(m_cssValues[i]);
                     m_cssValues.erase(m_cssValues.begin() + i);
