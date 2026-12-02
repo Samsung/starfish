@@ -1,5 +1,7 @@
 """Same-origin policy cases; the cross origin is localhost on this server."""
 
+import http.server
+import threading
 from urllib.parse import parse_qs, urlsplit
 
 from . import Case, Suite
@@ -141,6 +143,28 @@ def cases(context):
     yield Case("csp-connect-src-redirect-path", context.http(
         "assertion/security/csp-connect-src-redirect-path.html?cross=" +
         cross))
+    # 127.1.0.1 is loopback too, and shares its last two labels ("0.1")
+    # with 127.0.0.1, which an origin-domain heuristic once matched.
+    class Sibling(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            reply(self, b"<p>sibling</p>",
+                  headers=(("Content-Type", "text/html"),))
+
+    sibling = http.server.ThreadingHTTPServer(("127.1.0.1", 0), Sibling)
+    threading.Thread(target=sibling.serve_forever, daemon=True).start()
+    context.fixtures.callback(sibling.server_close)
+    context.fixtures.callback(sibling.shutdown)
+    yield Case("sibling-host-frame", context.http(
+        "assertion/security/origin-boundaries.html?case=cross-origin-frame"
+        "&cross=http://127.1.0.1:%d" % sibling.server_port))
+    for name in ("cross-origin-frame", "base-href-referrer",
+                 "blob-url-origin"):
+        yield Case(name, context.http(
+            "assertion/security/origin-boundaries.html?case=" + name +
+            "&cross=" + cross))
 
 
 SUITE = Suite("web-origin", "Same-origin policy across web origins", cases)

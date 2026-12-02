@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Origin checks that page-controlled input cannot bypass</title>
+<body>
+<script>
+(function () {
+  // ?case= picks one check; ?cross= names another origin, whose
+  // /web-origin/target answers any request.
+  var params = new URLSearchParams(location.search);
+  var cross = params.get('cross');
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  function errorName(f) {
+    try {
+      f();
+      return 'none';
+    } catch (e) {
+      return e.name;
+    }
+  }
+
+  var cases = {
+    // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#dom-iframe-contentdocument
+    // is null for a document that is not same origin-domain, and a Window
+    // member other than the cross-origin accessible ones throws SecurityError
+    // even when reached as `this` of a function from this realm
+    // (https://html.spec.whatwg.org/multipage/nav-history-apis.html#crossoriginproperties-(-o-)).
+    'cross-origin-frame': function () {
+      var frame = document.createElement('iframe');
+      frame.onload = function () {
+        var win = frame.contentWindow;
+        var results = {
+          contentDocument: frame.contentDocument,
+          document: errorName(function () { return win.document; }),
+          setTimeoutThis: errorName(function () {
+            setTimeout.call(win, function () {}, 0);
+          }),
+          postMessage: errorName(function () { win.postMessage('x', '*'); })
+        };
+        finish(results.contentDocument === null &&
+               results.document === 'SecurityError' &&
+               results.setTimeoutThis === 'SecurityError' &&
+               results.postMessage === 'none',
+               'a cross-origin frame hides its document and refuses ' +
+               'Window members, but takes postMessage: ' +
+               JSON.stringify(results));
+      };
+      frame.src = cross + '/web-origin/target';
+      document.body.appendChild(frame);
+    },
+    // https://fetch.spec.whatwg.org/#dom-request: a referrer that is not same
+    // origin with the settings object's origin becomes "client". <base href>
+    // changes how URLs parse, not the document's origin.
+    'base-href-referrer': function () {
+      var base = document.createElement('base');
+      base.href = cross + '/';
+      document.head.appendChild(base);
+      var foreign = new Request(cross + '/x', { referrer: cross + '/page' });
+      var own = new Request(location.origin + '/x',
+                            { referrer: location.origin + '/page' });
+      finish(foreign.referrer === 'about:client' &&
+             own.referrer === location.origin + '/page',
+             'a referrer from the <base href> origin is not same origin ' +
+             '(got ' + foreign.referrer + ', own ' + own.referrer + ')');
+    },
+    // https://w3c.github.io/FileAPI/#unicodeBlobURL: blob:<origin>/<UUID>,
+    // and the URL store entry keeps its creator's origin, so a URL whose
+    // origin text is rewritten does not resolve.
+    'blob-url-origin': function () {
+      var url = URL.createObjectURL(new Blob(['own']));
+      var prefix = 'blob:' + location.origin + '/';
+      var uuid = url.slice(prefix.length);
+      var wellFormed = url.indexOf(prefix) === 0 &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+          .test(uuid);
+      var rewritten = 'blob:' + cross + '/' + uuid;
+      Promise.all([
+        fetch(url).then(function (r) { return r.text(); },
+                        function (e) { return 'rejected ' + e.name; }),
+        fetch(rewritten).then(function (r) { return r.text(); },
+                              function (e) { return 'rejected ' + e.name; })
+      ]).then(function (r) {
+        finish(wellFormed && r[0] === 'own' && r[1] === 'rejected TypeError',
+               'blob URL ' + url + ' is blob:<origin>/<v4 UUID> and ' +
+               'resolves only with its own origin: ' + JSON.stringify(r));
+      });
+    }
+  };
+  cases[params.get('case')]();
+}());
+</script>
