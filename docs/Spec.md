@@ -2932,7 +2932,7 @@ Of the function set in CSS Images L4, only `linear-gradient(...)`, `radial-gradi
 
 | Property | Status |
 |----------|--------|
-| `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** Under the supported `horizontal-tb` writing mode, inline sizing maps to `width` and block sizing maps to `height`, including their min/max forms. |
+| `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** The `writing-mode` property is unsupported. Logical sizing uses fixed `horizontal-tb` axes, mapping inline sizes to `width` and block sizes to `height`, including their min/max forms. |
 | `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | NOT recognized. **Note:** physical `inset` shorthand IS supported (already documented in the add-on table above). |
 | `padding-block-start`/`-end`, `padding-inline-start`/`-end`, `padding-block`, `padding-inline` | **Recognized** (already in main + add-on tables). |
 | `margin-block-start`/`-end`, `margin-inline-start`/`-end`, `margin-block`, `margin-inline` | **Recognized**. |
