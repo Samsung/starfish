@@ -112,6 +112,8 @@ struct RTCOfferOptions : public RTCOfferAnswerOptions {
 struct RTCAnswerOptions : public RTCOfferAnswerOptions {};
 
 class ObserverBase : public gc {
+    friend class RTCDataChannelObserver;
+
 public:
     ObserverBase(RTCPeerConnection* peerConnection)
         : m_peerConnection(peerConnection)
@@ -135,6 +137,50 @@ protected:
 
     RTCPeerConnection* m_peerConnection = nullptr;
     GCVector<Promise*> m_promises;
+};
+
+class PeerConnectionObserver;
+
+// Registered with a native data channel and called on libwebrtc threads;
+// forwards to the RTCDataChannel on the main thread. It is not GC memory, so
+// OnDataChannel() can register it on the thread that announces a remote
+// channel, before that channel's first message arrives.
+class RTCDataChannelObserver : public libwebrtc::RTCDataChannelObserver {
+public:
+    explicit RTCDataChannelObserver(PeerConnectionObserver* connection)
+        : m_connection(connection)
+        , m_target(std::make_shared<Target>())
+    {
+    }
+
+    void OnStateChange(libwebrtc::RTCDataChannelState state) override;
+    void OnMessage(const char* buffer, int length, bool binary) override;
+
+    // Main thread.
+    void bind(RTCDataChannel* dataChannel)
+    {
+        m_target->channel = dataChannel;
+    }
+    // Main thread, only after the native channel stopped calling this
+    // observer (native Close() or UnregisterObserver()): frees it, and the
+    // notifications still queued are dropped.
+    void detach()
+    {
+        m_target->channel = nullptr;
+        delete this;
+    }
+
+private:
+    // Shared with the queued notifications, which may run or be dropped
+    // after this observer is gone. |channel| is weak and main-thread only.
+    struct Target {
+        RTCDataChannel* channel{ nullptr };
+    };
+
+    void post(std::function<void(RTCDataChannel*)> notification);
+
+    PeerConnectionObserver* m_connection;
+    std::shared_ptr<Target> m_target;
 };
 
 class PeerConnectionObserver : public ObserverBase,
@@ -411,6 +457,11 @@ public:
     DOMException* toDomException(std::string type);
 
     bool isClosed();
+    void removeDataChannel(RTCDataChannel* dataChannel);
+    void didOpenDataChannel()
+    {
+        m_sctpEstablished = true;
+    }
     void addStream(Optional<MediaStream*> stream);
     GCVector<MediaStream*> getRemoteStreams();
     MediaStream* remoteStream(
@@ -455,7 +506,8 @@ private:
     GCVector<RTCDataChannel*> m_dataChannels;
     GCVector<MediaStream*> m_remoteStreams;
     bool m_closed = false;
-    bool m_wait = false;
+    // A data channel has opened, so the SCTP association is up.
+    bool m_sctpEstablished = false;
     // Promises handed to libwebrtc plus callbacks posted from its threads;
     // both hold raw pointers to this connection and its observers.
     std::atomic<size_t> m_nativeCallbacks{ 0 };

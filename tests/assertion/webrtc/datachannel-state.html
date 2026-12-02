@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RTCDataChannel readyState, attributes and close()</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "RTCDataChannel state complete";
+    };
+}
+
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+// Records every state event |channel| fires.
+function recordEvents(channel) {
+    const events = [];
+    for (const type of ["open", "closing", "close", "error"]) {
+        channel.addEventListener(type, function () {
+            events.push(type + ":" + channel.readyState);
+        });
+    }
+    return events;
+}
+
+async function run() {
+    const pc = new RTCPeerConnection();
+    const channel = pc.createDataChannel("채널");
+    console.assert(channel.label === "채널", "label keeps non-ASCII text");
+    console.assert(channel.readyState === "connecting",
+                   "a new channel is connecting: " + channel.readyState);
+    console.assert(channel.binaryType === "arraybuffer",
+                   "binaryType defaults to arraybuffer: " + channel.binaryType);
+    channel.binaryType = "blob";
+    console.assert(channel.binaryType === "blob", "binaryType can be blob");
+    channel.binaryType = "jellyfish";
+    console.assert(channel.binaryType === "blob",
+                   "an invalid binaryType is ignored: " + channel.binaryType);
+    console.assert(channel.ordered === true && channel.negotiated === false &&
+                   channel.maxRetransmits === null &&
+                   channel.maxPacketLifeTime === null,
+                   "default init attributes");
+
+    let name = "no exception";
+    try {
+        channel.send("too early");
+    } catch (e) {
+        name = e.name;
+    }
+    console.assert(name === "InvalidStateError",
+                   "send() while connecting throws InvalidStateError: " + name);
+
+    const configured = pc.createDataChannel("configured", {
+        ordered: false, maxRetransmits: 3, negotiated: true, id: 5
+    });
+    console.assert(configured.ordered === false, "ordered reflects init");
+    console.assert(configured.maxRetransmits === 3,
+                   "maxRetransmits reflects init: " + configured.maxRetransmits);
+    console.assert(configured.maxPacketLifeTime === null,
+                   "maxPacketLifeTime stays null");
+    console.assert(configured.negotiated === true, "negotiated reflects init");
+    console.assert(configured.id === 5, "id reflects init: " + configured.id);
+
+    // webrtc-pc close(): closing at once, then close without closing.
+    const events = recordEvents(channel);
+    channel.close();
+    console.assert(channel.readyState === "closing",
+                   "close() makes the channel closing: " + channel.readyState);
+    channel.close();
+    await wait(200);
+    console.assert(channel.readyState === "closed",
+                   "the channel ends closed: " + channel.readyState);
+    console.assert(events.join() === "close:closed",
+                   "close() fires only close: " + events.join());
+    name = "no exception";
+    try {
+        channel.send("too late");
+    } catch (e) {
+        name = e.name;
+    }
+    console.assert(name === "InvalidStateError",
+                   "send() when closed throws InvalidStateError: " + name);
+
+    // webrtc-pc RTCPeerConnection close(): channels close without events.
+    const configuredEvents = recordEvents(configured);
+    pc.close();
+    console.assert(configured.readyState === "closed",
+                   "closing the connection closes its channels: " +
+                   configured.readyState);
+    await wait(200);
+    console.assert(configuredEvents.length === 0,
+                   "closing the connection fires no channel events: " +
+                   configuredEvents.join());
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

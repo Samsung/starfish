@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Removing a frame while DataChannel messages are queued</title>
+<body>
+<p>This test should not crash.</p>
+<script>
+// The first frame floods a loopback DataChannel and is removed as soon as
+// the first message arrives, so the messages still queued for its main
+// thread are dropped with its tasks.
+const floodScript = `
+const pc1 = new RTCPeerConnection();
+const pc2 = new RTCPeerConnection();
+pc1.onicecandidate = function (e) { pc2.addIceCandidate(e.candidate).catch(function () {}); };
+pc2.onicecandidate = function (e) { pc1.addIceCandidate(e.candidate).catch(function () {}); };
+pc2.ondatachannel = function (e) {
+    e.channel.onmessage = function () { parent.postMessage("flooding", "*"); };
+};
+const dc = pc1.createDataChannel("flood");
+dc.onopen = function () {
+    const chunk = "x".repeat(65536);
+    for (let i = 0; i < 200; i++) {
+        dc.send(chunk);
+    }
+};
+(async function () {
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+})();
+`;
+
+// The second frame removes itself once its channel opens, after blocking
+// long enough for the other end's datachannel notification, which holds
+// the native channel, to be queued and then dropped with the frame.
+const announceScript = `
+const pc1 = new RTCPeerConnection();
+const pc2 = new RTCPeerConnection();
+pc1.onicecandidate = function (e) { pc2.addIceCandidate(e.candidate).catch(function () {}); };
+pc2.onicecandidate = function (e) { pc1.addIceCandidate(e.candidate).catch(function () {}); };
+const dc = pc1.createDataChannel("announce");
+dc.onopen = function () {
+    const until = Date.now() + 300;
+    while (Date.now() < until) {}
+    parent.postMessage("removing", "*");
+    parent.removeFrame();
+};
+(async function () {
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+})();
+`;
+
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function done() {
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+}
+
+// Loads |script| in a frame and waits for it to post |signal|, giving up
+// after a while: ICE needs a non-loopback interface, without one the frame
+// just goes.
+async function runFrame(script, signal) {
+    const frame = document.createElement("iframe");
+    const signalled = new Promise(function (resolve) {
+        window.addEventListener("message", function (e) {
+            if (e.data === signal) {
+                resolve();
+            }
+        });
+    });
+    window.removeFrame = function () { frame.remove(); };
+    frame.srcdoc = "<script>" + script + "<\/script>";
+    document.body.appendChild(frame);
+    await Promise.race([signalled, wait(10000)]);
+    frame.remove();
+    for (let i = 0; i < 20; i++) {
+        const garbage = [];
+        for (let j = 0; j < 50000; j++) {
+            garbage.push({ index: j });
+        }
+        await wait(0);
+    }
+}
+
+async function run() {
+    await runFrame(floodScript, "flooding");
+    await runFrame(announceScript, "removing");
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    done();
+} else {
+    run().catch(function () {}).then(done);
+}
+</script>

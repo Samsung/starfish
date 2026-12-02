@@ -24,12 +24,16 @@
 
 #include "core/dom/EventTarget.h"
 #include "binding/ScriptWrappable.h"
+#include "core/modules/networking/BinaryType.h"
 
 #include "rtc_data_channel.h"
+#include "rtc_peerconnection_factory.h"
 
 namespace Starfish {
+class Blob;
 class RTCDataChannel;
-class WebRtcManager;
+class RTCDataChannelObserver;
+class RTCPeerConnection;
 
 struct RTCDataChannelInit {
     DEFINE_GETTER_SETTER(bool, ordered, Ordered)
@@ -52,22 +56,15 @@ struct RTCDataChannelInit {
     bool m_hasId{ false };
 };
 
-class RTCDataChannelObserver : public gc,
-                               public libwebrtc::RTCDataChannelObserver {
-public:
-    RTCDataChannelObserver(RTCDataChannel* dataChannel);
-    void OnStateChange(libwebrtc::RTCDataChannelState state) override;
-    void OnMessage(const char* buffer, int length, bool binary) override;
-
-private:
-    RTCDataChannel* m_dataChannel{ nullptr };
-};
-
 class RTCDataChannel : public EventTarget {
 public:
-    RTCDataChannel(
-        ExecutionContext* executionContext, RTCDataChannelInit init,
-        libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> rpcSctpTransport);
+    enum class ReadyState : uint8_t { Connecting, Open, Closing, Closed };
+
+    RTCDataChannel(ExecutionContext* executionContext,
+                   RTCPeerConnection* peerConnection,
+                   const RTCDataChannelInit& init,
+                   libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> backend,
+                   RTCDataChannelObserver* observer, ReadyState readyState);
     virtual ~RTCDataChannel();
     void dispose();
 
@@ -81,7 +78,7 @@ public:
     DEFINE_GETTER(String*, protocol);
     bool negotiated();
     Optional<uint32_t> id();
-    DEFINE_GETTER(String*, priority);
+    String* priority();
     String* readyState();
 
 #define VIRTUAL
@@ -98,22 +95,48 @@ public:
     String* binaryType();
     void setBinaryType(String* binaryType);
 
+    void close();
     void send(String* data);
+    void send(Blob* data);
+    void send(ScriptArrayBuffer data);
+    void send(ScriptArrayBufferView data);
 
     libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> backend()
     {
         return m_backend;
     }
 
+    // Main-thread handlers for libwebrtc's notifications.
+    void didChangeState(libwebrtc::RTCDataChannelState state);
+    void didReceiveMessage(const std::string& data, bool binary);
+    void announceOpen();
+    // Closes the channel with its connection, which fires no events.
+    void closeWithConnection();
+
 private:
+    void didClose();
+    void throwIfNotOpen();
+
     ExecutionContext* m_executionContext{ nullptr };
-    WebRtcManager* m_webRtcManager{ nullptr };
+    RTCPeerConnection* m_peerConnection{ nullptr };
     RTCDataChannelObserver* m_observer{ nullptr };
 
     String* m_protocol{ String::emptyString };
-    String* m_priority{ String::createASCIIString("low") };
-    String* m_binaryType{ String::createASCIIString("blob") };
+    Optional<uint32_t> m_maxPacketLifeTime;
+    Optional<uint32_t> m_maxRetransmits;
+    // https://w3c.github.io/webrtc-pc/#dfn-readystate
+    ReadyState m_readyState;
+    BinaryType m_binaryType{ BinaryType::Arraybuffer };
+    bool m_ordered;
+    bool m_negotiated;
+    // Readable after dispose() released m_backend.
+    String* m_label;
+    Optional<uint32_t> m_id;
 
+    // A closed channel leaves its connection and may be finalized after the
+    // window has dropped its factory; this keeps libwebrtc's threads alive
+    // until m_backend is released.
+    libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory> m_factory;
     libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> m_backend;
 };
 } // namespace Starfish

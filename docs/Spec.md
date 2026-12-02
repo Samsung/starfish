@@ -3563,8 +3563,12 @@ The WebRTC support is in an early stage.
 | | attribute | EventHandler onclosing | The event type of this event handler is Event. |
 | | attribute | EventHandler onclose | The event type of this event handler is Event. |
 | | attribute | EventHandler onmessage | The event type of this event handler is message. |
-| | attribute | DOMString binaryType | The binaryType attribute MUST, on getting, return the value to which it was last set. |
+| | attribute | DOMString binaryType | The binaryType attribute MUST, on getting, return the value to which it was last set. Starts as "arraybuffer"; values other than "blob" and "arraybuffer" are ignored. |
+| | method | void close() | Closes the RTCDataChannel. It may be called regardless of whether the RTCDataChannel object was created by this peer or the remote peer. |
 | | method | void send(USVString data) | Run the steps described by the send() algorithm with argument type string object. |
+| | method | void send(Blob data) | Run the steps described by the send() algorithm with argument type Blob object. |
+| | method | void send(ArrayBuffer data) | Run the steps described by the send() algorithm with argument type ArrayBuffer object. |
+| | method | void send(ArrayBufferView data) | Run the steps described by the send() algorithm with argument type ArrayBufferView object. |
 | [RTCDataChannelEvent](https://w3c.github.io/webrtc-pc/#dom-rtcdatachannelevent)| interface | | |
 | | readonly attribute | RTCDataChannel channel | The channel attribute represents the RTCDataChannel object associated with the event. |
 | [RTCIceTransportPolicy](https://w3c.github.io/webrtc-pc/#dom-rtcicetransportpolicy) | enum | RTCIceTransportPolicy | | |

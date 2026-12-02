@@ -196,13 +196,16 @@ void PeerConnectionObserver::OnPeerConnectionState(
         }
 
         switch (state) {
+        // SCTP runs over DTLS, so the association is gone with it.
         case libwebrtc::RTCPeerConnectionState::RTCPeerConnectionStateClosed:
             m_peerConnection->m_connectionState =
                 String::createASCIIString("closed");
+            m_peerConnection->m_sctpEstablished = false;
             break;
         case libwebrtc::RTCPeerConnectionState::RTCPeerConnectionStateFailed:
             m_peerConnection->m_connectionState =
                 String::createASCIIString("failed");
+            m_peerConnection->m_sctpEstablished = false;
             break;
         case libwebrtc::RTCPeerConnectionState::
             RTCPeerConnectionStateDisconnected:
@@ -297,14 +300,41 @@ void PeerConnectionObserver::OnRemoveTrack(
 void PeerConnectionObserver::OnDataChannel(
     libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> channel)
 {
-    postCallback([this, channel] {
+    // https://w3c.github.io/webrtc-pc/#receiving-messages-on-a-data-channel
+    // Observe the channel right away, on this thread: the wrapper drops
+    // messages that arrive while it has no observer.
+    RTCDataChannelObserver* observer = new RTCDataChannelObserver(this);
+    channel->RegisterObserver(observer);
+    // Owns the observer until an RTCDataChannel takes it, so a notification
+    // that is dropped at teardown, or finds the connection closed, still
+    // unregisters and frees it.
+    struct Unbound {
+        libwebrtc::scoped_refptr<libwebrtc::RTCDataChannel> channel;
+        RTCDataChannelObserver* observer;
+        ~Unbound()
+        {
+            if (observer) {
+                channel->UnregisterObserver();
+                observer->detach();
+            }
+        }
+    };
+    std::shared_ptr<Unbound> unbound(new Unbound{ channel, observer });
+    postCallback([this, unbound = std::move(unbound)] {
         if (m_peerConnection->isClosed() || m_peerConnection->isDisposed()) {
             return;
         }
 
+        // shortcut: the wrapper exposes no protocol, ordering or
+        // reliability of a remote channel, so they read as the defaults.
+        // Upgrade when it gains getters for them.
         RTCDataChannelInit channelInit;
-        RTCDataChannel* rtcChannel =
-            new RTCDataChannel(executionContext(), channelInit, channel);
+        // Open before the event, so its handler can send.
+        RTCDataChannel* rtcChannel = new RTCDataChannel(
+            executionContext(), m_peerConnection, channelInit, unbound->channel,
+            std::exchange(unbound->observer, nullptr),
+            RTCDataChannel::ReadyState::Open);
+        m_peerConnection->m_dataChannels.push_back(rtcChannel);
 
         String* eventType = executionContext()
                                 ->starfish()
@@ -315,6 +345,7 @@ void PeerConnectionObserver::OnDataChannel(
         RTCDataChannelEvent* e =
             new RTCDataChannelEvent(executionContext(), eventType, eventInit);
         m_peerConnection->dispatchEventByUA(e);
+        rtcChannel->announceOpen();
     });
 }
 
@@ -771,6 +802,9 @@ void RTCPeerConnection::dispose()
     // posted before the window clears its idlers, and the data channel
     // wrappers libwebrtc still notifies while closing are alive.
     if (!m_closed) {
+        for (auto dataChannel : m_dataChannels) {
+            dataChannel->closeWithConnection();
+        }
         m_backend->Close();
     }
 
@@ -1612,6 +1646,9 @@ void RTCPeerConnection::close()
     for (auto* transceiver : m_transceivers) {
         transceiver->stop();
     }
+    for (auto* dataChannel : m_dataChannels) {
+        dataChannel->closeWithConnection();
+    }
     // Close() is a blocking call on the signaling thread, so an observer
     // callback that saw the observer before DeRegister has already posted
     // (and counted) itself when it returns.
@@ -1620,13 +1657,21 @@ void RTCPeerConnection::close()
 }
 
 // shortcut: a callback libwebrtc never delivers (e.g. one dropped after the
-// native connection is gone) keeps a closed connection rooted, and so does
-// any RTCDataChannel, whose observer idlers also hold raw pointers. Upgrade
-// when those paths report completion or hold GC references.
+// native connection is gone) keeps a closed connection rooted. Upgrade when
+// those paths report completion or hold GC references.
 void RTCPeerConnection::releaseIfIdle()
 {
-    if (m_closed && !m_nativeCallbacks && m_dataChannels.empty()) {
+    if (m_closed && !m_nativeCallbacks) {
         m_webRtcManager->deletePeerConnection(this);
+    }
+}
+
+void RTCPeerConnection::removeDataChannel(RTCDataChannel* dataChannel)
+{
+    auto iter =
+        std::find(m_dataChannels.begin(), m_dataChannels.end(), dataChannel);
+    if (iter != m_dataChannels.end()) {
+        m_dataChannels.erase(iter);
     }
 }
 
@@ -1681,6 +1726,10 @@ RTCDataChannel* RTCPeerConnection::createDataChannel(
         init.maxRetransmits = dataChannelDict.maxRetransmits();
     }
     init.ordered = dataChannelDict.ordered();
+    // shortcut: the wrapper's string copies with strncpy but keeps the byte
+    // count, so text after a NUL would come back uninitialized; the label
+    // and protocol are cut at the first NUL instead. Upgrade when the
+    // wrapper copies by length.
     init.protocol =
         std::string(dataChannelDict.protocol()->toUTF8NonGCString().data());
     init.negotiated = dataChannelDict.negotiated();
@@ -1716,9 +1765,27 @@ RTCDataChannel* RTCPeerConnection::createDataChannel(
                                "Invalid configuration");
     }
 
-    RTCDataChannel* rtcDataChannel =
-        new RTCDataChannel(executionContext(), dataChannelDict, dataChannel);
+    RTCDataChannelObserver* observer =
+        new RTCDataChannelObserver(m_peerConnectionObserver);
+    dataChannel->RegisterObserver(observer);
+    RTCDataChannel* rtcDataChannel = new RTCDataChannel(
+        executionContext(), this, dataChannelDict, dataChannel, observer,
+        RTCDataChannel::ReadyState::Connecting);
     m_dataChannels.push_back(rtcDataChannel);
+
+    // shortcut: over an established SCTP association libwebrtc opens the
+    // channel inside CreateDataChannel(), before any observer is attached,
+    // and the wrapper exposes no native state, so announce it open in a
+    // task. Upgrade when the wrapper reports the native state.
+    if (m_sctpEstablished) {
+        executionContext()->webBase()->messageLoop()->addIdler(
+            executionContext()->globalScope(),
+            [](size_t, void* data) {
+                static_cast<RTCDataChannel*>(data)->didChangeState(
+                    libwebrtc::RTCDataChannelState::RTCDataChannelOpen);
+            },
+            rtcDataChannel);
+    }
 
     return rtcDataChannel;
 }

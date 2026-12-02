@@ -78,11 +78,14 @@ tests/assertion/webrtc/close.html
 tests/assertion/webrtc/non-capture-tracks.html
 tests/assertion/webrtc/srcobject-reassign.html
 tests/assertion/webrtc/ended-track.html
+tests/assertion/webrtc/datachannel-state.html
+tests/assertion/webrtc/datachannel-loopback.html
 tests/assertion/webrtc/remote-stream-outlives-connection.html
 tests/assertion/webrtc/ontrack-remote-stream-tracks.html
 tests/assertion/webrtc/media-stream-constructors.html
 tests/crash/webrtc-srcobject-load-race.html
 tests/crash/webrtc-stream-finalizers.html
+tests/crash/webrtc-datachannel-teardown.html
 tests/crash/webrtc-frame-teardown.html
 tests/assertion/observable-array/write_through.html
 tests/assertion/observable-array/whole_assignment.html

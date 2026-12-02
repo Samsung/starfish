@@ -1,0 +1,219 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RTCDataChannel between two connections in one page</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "RTCDataChannel loopback complete";
+    };
+}
+
+// Resolves with |promise|'s value, or "timeout" after |ms|.
+function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (resolve) {
+        setTimeout(function () { resolve("timeout"); }, ms);
+    })]);
+}
+
+function nextEvent(target, type) {
+    return new Promise(function (resolve) {
+        target.addEventListener(type, resolve);
+    });
+}
+
+// Records every state event |channel| fires, with the state it saw.
+function recordEvents(channel) {
+    const events = [];
+    for (const type of ["open", "closing", "close", "error"]) {
+        channel.addEventListener(type, function () {
+            events.push(type + ":" + channel.readyState);
+        });
+    }
+    return events;
+}
+
+async function connect(pc1, pc2) {
+    pc1.onicecandidate = function (e) {
+        if (e.candidate) {
+            pc2.addIceCandidate(e.candidate).catch(function () {});
+        }
+    };
+    pc2.onicecandidate = function (e) {
+        if (e.candidate) {
+            pc1.addIceCandidate(e.candidate).catch(function () {});
+        }
+    };
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+}
+
+// Resolves with the next |count| messages |channel| receives.
+function collectMessages(channel, count) {
+    return new Promise(function (resolve) {
+        const messages = [];
+        channel.onmessage = function (e) {
+            messages.push(e.data);
+            if (messages.length === count) {
+                resolve(messages);
+            }
+        };
+    });
+}
+
+function bytesOf(buffer) {
+    return Array.from(new Uint8Array(buffer)).join();
+}
+
+// webrtc-pc "receiving messages": text as a string, binary as an
+// ArrayBuffer or a Blob, as binaryType says.
+async function checkMessages(local, remote) {
+    let received = collectMessages(remote, 4);
+    local.send("héllo");
+    local.send(new Uint8Array([1, 2, 3]).buffer);
+    local.send(new Uint8Array([9, 4, 5, 6, 9]).subarray(1, 4));
+    local.send(new Blob([new Uint8Array([7, 8])]));
+    let messages = await withTimeout(received, 5000);
+    console.assert(messages !== "timeout", "four messages arrive");
+    if (messages === "timeout") {
+        return;
+    }
+    console.assert(messages[0] === "héllo", "a string arrives as a string");
+    console.assert(messages[1] instanceof ArrayBuffer &&
+                   bytesOf(messages[1]) === "1,2,3",
+                   "an ArrayBuffer arrives as an ArrayBuffer");
+    console.assert(messages[2] instanceof ArrayBuffer &&
+                   bytesOf(messages[2]) === "4,5,6",
+                   "a view sends only its bytes");
+    console.assert(messages[3] instanceof ArrayBuffer &&
+                   bytesOf(messages[3]) === "7,8",
+                   "a Blob arrives as an ArrayBuffer by default");
+
+    remote.binaryType = "blob";
+    received = collectMessages(remote, 1);
+    local.send(new Uint8Array([1, 2, 3, 4]));
+    messages = await withTimeout(received, 5000);
+    console.assert(messages !== "timeout" && messages[0] instanceof Blob &&
+                   messages[0].size === 4,
+                   "binaryType blob delivers a Blob");
+}
+
+async function run(pc1, pc2) {
+    const local = pc1.createDataChannel("loop");
+    const localEvents = recordEvents(local);
+    const announced = new Promise(function (resolve) {
+        pc2.ondatachannel = function (e) {
+            // webrtc-pc: a remote channel is open in its datachannel event,
+            // and its open event follows.
+            const remoteEvents = recordEvents(e.channel);
+            remoteEvents.push("datachannel:" + e.channel.readyState);
+            resolve({ channel: e.channel, events: remoteEvents });
+        };
+    });
+    await connect(pc1, pc2);
+    const remote = await withTimeout(announced, 10000);
+    if (remote === "timeout") {
+        // ICE needs a non-loopback interface; a bare container has none.
+        console.log("SKIP: the two connections did not connect");
+        return;
+    }
+    if (local.readyState !== "open") {
+        await withTimeout(nextEvent(local, "open"), 5000);
+    }
+    await withTimeout(new Promise(function (resolve) {
+        setTimeout(resolve, 0);
+    }), 100);
+    console.assert(remote.events.join() === "datachannel:open,open:open",
+                   "remote channel is open in datachannel, then fires open: " +
+                   remote.events.join());
+    console.assert(localEvents.join() === "open:open",
+                   "local channel fires open once: " + localEvents.join());
+
+    // A channel created over the established association opens as well.
+    const late = pc1.createDataChannel("late");
+    await withTimeout(nextEvent(late, "open"), 5000);
+    console.assert(late.readyState === "open",
+                   "a channel created after connecting opens: " +
+                   late.readyState);
+    await checkMessages(local, remote.channel);
+
+    // webrtc-pc "receiving messages": a message sent as soon as a channel
+    // opens is delivered, on a channel the remote peer announces and on one
+    // created over the established association.
+    const firstOnRemote = new Promise(function (resolve) {
+        pc2.ondatachannel = function (e) {
+            if (e.channel.label === "eager") {
+                e.channel.onmessage = function (m) { resolve(m.data); };
+            } else {
+                e.channel.send("reply");
+            }
+        };
+    });
+    const eager = pc1.createDataChannel("eager");
+    eager.onopen = function () { eager.send("first"); };
+    console.assert(await withTimeout(firstOnRemote, 5000) === "first",
+                   "a message sent in onopen reaches the remote channel");
+    const replyOnLocal = new Promise(function (resolve) {
+        const replying = pc1.createDataChannel("replying");
+        replying.onmessage = function (m) {
+            resolve(replying.readyState + ":" + m.data);
+        };
+    });
+    console.assert(await withTimeout(replyOnLocal, 5000) === "open:reply",
+                   "a message sent from the remote datachannel event " +
+                   "reaches the new local channel");
+
+    // The connection keeps an open channel alive, so a page that keeps
+    // only its handler still gets messages after a GC.
+    const unreferenced = new Promise(function (resolve) {
+        pc2.ondatachannel = function (e) {
+            e.channel.onmessage = function (m) { resolve(m.data); };
+        };
+    });
+    const second = pc1.createDataChannel("unreferenced");
+    await withTimeout(nextEvent(second, "open"), 5000);
+    for (let i = 0; i < 20; i++) {
+        const garbage = [];
+        for (let j = 0; j < 50000; j++) {
+            garbage.push({ index: j });
+        }
+        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    }
+    if (second.readyState === "open") {
+        second.send("still there");
+    }
+    console.assert(await withTimeout(unreferenced, 5000) === "still there",
+                   "a channel the page dropped still receives");
+
+    const closed = Promise.all([nextEvent(local, "close"),
+                                nextEvent(remote.channel, "close")]);
+    local.close();
+    console.assert(local.readyState === "closing",
+                   "close() makes the channel closing");
+    await withTimeout(closed, 5000);
+    console.assert(remote.channel.readyState === "closed",
+                   "the remote channel ends closed: " +
+                   remote.channel.readyState);
+    console.assert(remote.events.join() ===
+                   "datachannel:open,open:open,closing:closing,close:closed",
+                   "the remote side sees closing, then close: " +
+                   remote.events.join());
+    console.assert(localEvents.join() === "open:open,close:closed",
+                   "the closing side sees only close: " + localEvents.join());
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    const pc1 = new RTCPeerConnection();
+    const pc2 = new RTCPeerConnection();
+    run(pc1, pc2).catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        pc1.close();
+        pc2.close();
+        testEnd();
+    });
+}
+</script>
