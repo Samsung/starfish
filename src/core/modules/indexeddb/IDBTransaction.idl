@@ -18,7 +18,7 @@ interface IDBTransaction : EventTarget {
 
   // Event handlers:
   [Unimplemented] attribute EventHandler onabort;
-  [Unimplemented] attribute EventHandler oncomplete;
+  attribute EventHandler oncomplete;
   [Unimplemented] attribute EventHandler onerror;
 };
 

@@ -57,6 +57,8 @@ public:
     void failOpenRequest(IDBRequestErrorType error);
 
     void upgradeNeeded();
+    void upgradeTransactionFinished();
+    void upgradeTransactionAborted();
 
     DEFINE_GETTER_SETTER(IDBDatabase*, database, Database);
 

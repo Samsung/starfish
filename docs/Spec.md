@@ -255,7 +255,7 @@ section are supported.
 > - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window.
 > - `SharedWorker`, `SharedWorkerGlobalScope` — `SHARED_WORKER=1`
 > - `ServiceWorker`, `ServiceWorkerRegistration`, `ServiceWorkerContainer` ([Unimplemented]), `ServiceWorkerGlobalScope`, `Notification`, `PushManager`, `PushSubscription`, `PushSubscriptionOptions`, `Cache`, `caches`, `FetchEvent`, `ExtendableEvent` — `SERVICE_WORKER=1`
-> - `IDBFactory`, `IDBDatabase`, `IDBObjectStore`, `IDBCursor` ([Unimplemented]), `IDBIndex`, `IDBKeyRange` ([Unimplemented]), `IDBOpenDBRequest` ([Unimplemented]), `IDBRequest`, `IDBTransaction` ([Unimplemented]) — `IDB=1`
+> - `IDBFactory`, `IDBDatabase`, `IDBObjectStore`, `IDBCursor` ([Unimplemented]), `IDBIndex`, `IDBKeyRange` ([Unimplemented]), `IDBOpenDBRequest` ([Unimplemented]), `IDBRequest`, `IDBTransaction` (`oncomplete` fires on auto-commit; `commit()`, `abort()`, `onabort`, `onerror` [Unimplemented]) — `IDB=1`
 > - `SpeechSynthesis`, `SpeechSynthesisUtterance`, `SpeechSynthesisVoice`, `SpeechSynthesisEvent` — `STARFISH_ENABLE_TTS` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port)
 >
 > The `CMAKE_SYSTEM_NAME=Linux CMAKE_SYSTEM_PROCESSOR=x86_64` release build that `README.md` builds ships with `WEBGL=0`, `WEBRTC=0`, `WORKER=0`, `SHARED_WORKER=0`, `SERVICE_WORKER=0`, `IDB=0`, plus TTS/WebAudio/WebSocket on. Other hosts and arches differ — see [Build-Conditional Surface](#build-conditional-surface) for the full table.

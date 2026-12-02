@@ -25,6 +25,7 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/Event.h"
 #include "core/modules/indexeddb/IDBDatabase.h"
+#include "core/modules/indexeddb/IDBTransaction.h"
 #include "core/modules/indexeddb/IDBOpenDBRequest.h"
 
 namespace Starfish {
@@ -61,15 +62,37 @@ void IDBOpenDBRequest::upgradeNeeded()
     STARFISH_ASSERT(m_database);
     TRACE(IDB);
 
-    m_database->startVersionChangeTransaction();
+    // https://w3c.github.io/IndexedDB/#upgrade-a-database
+    IDBTransaction* transaction = m_database->startVersionChangeTransaction();
+    transaction->setOpenRequest(this);
+    m_transaction = transaction;
 
     m_result = m_database->scriptValue();
+    m_done = true;
 
     Event* event = new Event(m_executionContext,
                              staticStrings()->m_upgradeneeded.localName(),
                              EventInit(true, true));
 
-    EventTarget::dispatchEventIdleTimeByUA(event);
+    // Dispatched from this task so the transaction is inactive once the
+    // listeners return.
+    dispatchEventByUA(event);
+
+    transaction->deactivate();
+}
+
+void IDBOpenDBRequest::upgradeTransactionFinished()
+{
+    // https://w3c.github.io/IndexedDB/#commit-a-transaction
+    // The request drops the upgrade transaction, then succeeds.
+    m_transaction = nullptr;
+    successOpenRequest();
+}
+
+void IDBOpenDBRequest::upgradeTransactionAborted()
+{
+    m_transaction = nullptr;
+    failOpenRequest(IDBRequestErrorType::AbortError);
 }
 
 DEFINE_EVENT_LISTENER(IDBOpenDBRequest, upgradeneeded);

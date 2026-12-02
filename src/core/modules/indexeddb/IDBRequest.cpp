@@ -39,7 +39,6 @@ IDBRequest::IDBRequest(ExecutionContext* executionContext)
     , m_error(nullptr)
     , m_source(scriptNull())
     , m_transaction(nullptr)
-    , m_readyState(IDBRequestReadyState::Pending)
     , m_processed(false)
     , m_done(false)
 {
@@ -63,6 +62,11 @@ DOMException* IDBRequest::errorCodeToDOMException(
             executionContext,
             String::createASCIIString("The data cannot be overwritten."),
             String::createASCIIString("ConstraintError"));
+    } else if (error == IDBRequestErrorType::AbortError) {
+        return new DOMException(
+            executionContext,
+            String::createASCIIString("The transaction was aborted."),
+            String::createASCIIString("AbortError"));
     }
 
     STARFISH_ASSERT_NOT_REACHED();
@@ -71,14 +75,11 @@ DOMException* IDBRequest::errorCodeToDOMException(
 
 String* IDBRequest::readyState() const
 {
-    if (m_readyState == IDBRequestReadyState::Pending) {
-        return String::createASCIIString("pending");
-    } else if (m_readyState == IDBRequestReadyState::Done) {
+    // https://w3c.github.io/IndexedDB/#dom-idbrequest-readystate
+    if (m_done) {
         return String::createASCIIString("done");
     }
-
-    STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-    return String::emptyString;
+    return String::createASCIIString("pending");
 }
 
 void IDBRequest::executeRequest(IDBObjectStore* source,
@@ -109,12 +110,12 @@ void IDBRequest::success(ScriptValue result)
         m_transaction->setState(IDBTransaction::State::Active);
     }
 
-    dispatchSuccessEvent();
+    // The transaction is active only while the listeners run, so the event is
+    // dispatched from this task rather than queued.
+    dispatchEventByUA(
+        new Event(m_executionContext, staticStrings()->m_success.localName()));
 
-    m_transaction->setState(IDBTransaction::State::Inactive);
-
-    // TODO: 8-3. If transaction’s request list is empty, then run commit a
-    // transaction with transaction.
+    m_transaction->deactivate();
 }
 
 void IDBRequest::fail(DOMException* result)
@@ -130,16 +131,18 @@ void IDBRequest::fail(DOMException* result)
         m_transaction->setState(IDBTransaction::State::Active);
     }
 
-    dispatchErrorEvent();
+    // Dispatched from this task for the same reason as in success().
+    Event* event =
+        new Event(m_executionContext, staticStrings()->m_error.localName(),
+                  EventInit(true, true));
+    dispatchEventByUA(event);
 
-    m_transaction->setState(IDBTransaction::State::Inactive);
-
-    // TODO: 8-3. If event’s canceled flag is false, then run abort a
-    // transaction using transaction and request's error, and terminate these
-    // steps.
-
-    // TODO: 8-4. If transaction’s request list is empty, then run commit a
-    // transaction with transaction.
+    if (event->defaultPrevented()) {
+        m_transaction->deactivate();
+    } else if (m_transaction->state() == IDBTransaction::State::Active) {
+        // 8-3. An unhandled error aborts the transaction.
+        m_transaction->abortWithError(m_error);
+    }
 }
 
 void IDBRequest::dispatchSuccessEvent()

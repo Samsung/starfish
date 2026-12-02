@@ -76,6 +76,10 @@ public:
                                       IDBObjectStoreParameters options);
 
     IDBTransaction* startVersionChangeTransaction();
+    void endVersionChangeTransaction()
+    {
+        m_versionChangeTransaction = nullptr;
+    }
 
     void close();
 

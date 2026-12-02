@@ -23,6 +23,8 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/DOMStringList.h"
 #include "core/dom/DOMException.h"
+#include "core/page/WebBase.h"
+#include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/indexeddb/IDBKeyPath.h"
 #include "core/modules/indexeddb/IDBObjectStore.h"
 #include "core/modules/indexeddb/IDBConnection.h"
@@ -59,17 +61,33 @@ IDBTransaction* IDBDatabase::transaction(
     DOMStringOrSequenceOfDOMString storeNames, String* mode,
     const IDBTransactionOptions& options)
 {
+    // https://w3c.github.io/IndexedDB/#dom-idbdatabase-transaction
+    // shortcut: no NotFoundError for unknown names, since a connection that
+    // did not run an upgrade has not loaded its store names; upgrade when the
+    // backend reports them on open.
+    DOMStringList* scope = new DOMStringList(m_executionContext);
     if (storeNames.isSequenceOfDOMStringValue()) {
         for (String* name : storeNames.getSequenceOfDOMStringValue()) {
-            m_objectStoreNames->push_back(name);
+            scope->push_back(name);
         }
     } else if (storeNames.isDOMStringValue()) {
-        m_objectStoreNames->push_back(storeNames.getDOMStringValue());
+        scope->push_back(storeNames.getDOMStringValue());
     }
 
-    return new IDBTransaction(m_executionContext, this,
-                              IDBUtils::transactionModeToType(mode),
-                              options.m_durability);
+    IDBTransaction* transaction = new IDBTransaction(
+        m_executionContext, this, scope, IDBUtils::transactionModeToType(mode),
+        options.m_durability);
+
+    // The transaction turns inactive when the task that created it ends.
+    // https://w3c.github.io/IndexedDB/#cleanup-indexed-database-transactions
+    m_executionContext->webBase()->messageLoop()->addIdler(
+        m_executionContext->globalScope(),
+        [](size_t, void* data) {
+            static_cast<IDBTransaction*>(data)->deactivate();
+        },
+        transaction);
+
+    return transaction;
 }
 
 IDBObjectStore* IDBDatabase::createObjectStore(String* name)

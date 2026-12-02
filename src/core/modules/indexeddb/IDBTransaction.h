@@ -28,6 +28,7 @@
 namespace Starfish {
 
 class IDBObjectStore;
+class IDBOpenDBRequest;
 
 enum class IDBTransactionMode : uint8_t { ReadOnly, ReadWrite, VersionChange };
 
@@ -42,7 +43,7 @@ public:
     };
 
     IDBTransaction(ExecutionContext* executionContext, IDBDatabase* db,
-                   IDBTransactionMode mode,
+                   DOMStringList* objectStoreNames, IDBTransactionMode mode,
                    IDBTransactionDurability durability);
     IDBTransaction(ExecutionContext* executionContext, IDBDatabase* db);
 
@@ -71,12 +72,33 @@ public:
     void addRequest(IDBRequest* request);
     void removeRequest(IDBRequest* request);
 
+    // Sets an active transaction inactive, and commits it when no request is
+    // left. https://w3c.github.io/IndexedDB/#transaction-lifecycle
+    void deactivate();
+
+    // https://w3c.github.io/IndexedDB/#abort-a-transaction
+    void abortWithError(DOMException* error);
+
+    void setOpenRequest(IDBOpenDBRequest* request)
+    {
+        m_openRequest = request;
+    }
+
     DEFINE_GETTER(DOMStringList*, objectStoreNames);
     DEFINE_GETTER(IDBDatabase*, db);
     DEFINE_GETTER(DOMException*, error);
     DEFINE_GETTER_SETTER(State, state, State);
 
+#define VIRTUAL
+#define OVERRIDE
+    DECLARE_EVENT_LISTENER(complete);
+#undef VIRTUAL
+#undef OVERRIDE
+
 private:
+    void commit();
+    void finish();
+
     ExecutionContext* m_executionContext;
     DOMStringList* m_objectStoreNames;
     IDBTransactionMode m_mode;
@@ -85,6 +107,9 @@ private:
     DOMException* m_error;
     State m_state;
     GCVector<IDBRequest*> m_requestList;
+    // The open request of an upgrade transaction, which succeeds once the
+    // transaction finishes.
+    IDBOpenDBRequest* m_openRequest{ nullptr };
 };
 } // namespace Starfish
 

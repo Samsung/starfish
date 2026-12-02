@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB transactions commit automatically and fire complete</title>
+<body>
+<script>
+// https://w3c.github.io/IndexedDB/#transaction-lifecycle
+// A transaction commits once it is inactive and its requests are done, and
+// "complete" is then fired at it. The upgrade transaction completes before
+// the open request's success event. An error event that is not canceled
+// aborts the transaction instead, so "complete" is not fired, and an aborted
+// upgrade fails the open request with an "AbortError".
+// https://w3c.github.io/IndexedDB/#fire-an-error-event
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+var log = [];
+var request = indexedDB.open('tx-complete-' + Date.now(), 1);
+request.onupgradeneeded = function () {
+  var tx = request.transaction;
+  check(tx && tx.mode === 'versionchange',
+        'upgradeneeded has the versionchange transaction');
+  log.push('upgradeneeded');
+  request.result.createObjectStore('s');
+  tx.oncomplete = function () { log.push('upgrade-complete'); };
+};
+request.onerror = function () { finish(false, 'open failed'); };
+request.onsuccess = function () {
+  try {
+    log.push('success');
+    check(log.join() === 'upgradeneeded,upgrade-complete,success',
+          'upgrade order: ' + log.join());
+    check(request.transaction === null,
+          'the open request drops the upgrade transaction');
+    runTransactions(request.result);
+  } catch (e) {
+    finish(false, e.message);
+  }
+};
+
+function runTransactions(db) {
+  var pending = 3;
+  var events = [];
+  function done() {
+    if (--pending) return;
+    if (!checkOrder(events)) {
+      finish(false, 'transactions completed: ' + events.join());
+      return;
+    }
+    runAbortedReadWrite(db);
+  }
+
+  var readwrite = db.transaction('s', 'readwrite');
+  var completes = 0;
+  var put = readwrite.objectStore('s').put('a', 1);
+  put.onsuccess = function () {
+    events.push('put');
+    // The transaction is active again while the success event is dispatched.
+    readwrite.objectStore('s').put('b', 2).onsuccess = function () {
+      events.push('put2');
+    };
+  };
+  readwrite.oncomplete = function () {
+    completes++;
+    events.push('rw-complete');
+    setTimeout(function () {
+      if (completes !== 1) finish(false, 'complete fired ' + completes + ' times');
+      else done();
+    }, 0);
+  };
+
+  var listened = db.transaction('s', 'readwrite');
+  listened.objectStore('s').put('c', 3);
+  listened.addEventListener('complete', function () {
+    events.push('listener-complete');
+    done();
+  });
+
+  var empty = db.transaction(['s'], 'readonly');
+  empty.oncomplete = function () {
+    events.push('empty-complete');
+    done();
+  };
+
+  if (db.objectStoreNames.length !== 1) {
+    finish(false, 'transaction() changed objectStoreNames: ' +
+           db.objectStoreNames.length);
+  }
+}
+
+// The three transactions may complete in any order; only the order within
+// the readwrite transaction is fixed.
+function checkOrder(events) {
+  var put = events.indexOf('put');
+  var put2 = events.indexOf('put2');
+  var complete = events.indexOf('rw-complete');
+  return events.length === 5 && put >= 0 && put < put2 && put2 < complete &&
+         events.indexOf('listener-complete') >= 0 &&
+         events.indexOf('empty-complete') >= 0;
+}
+
+// Key 1 exists, so add() fails; the error is not canceled. The put() after it
+// may still run, but the transaction must not complete.
+function runAbortedReadWrite(db) {
+  var tx = db.transaction('s', 'readwrite');
+  var completed = false;
+  var store = tx.objectStore('s');
+  var add = store.add('dup', 1);
+  var put = store.put('n', 9);
+  tx.oncomplete = function () { completed = true; };
+  var errorName = null;
+  add.onerror = function () { errorName = add.error && add.error.name; };
+  put.onsuccess = put.onerror = function () {
+    setTimeout(function () {
+      if (completed || errorName !== 'ConstraintError' ||
+          !tx.error || tx.error.name !== 'ConstraintError') {
+        finish(false, 'uncanceled error: completed=' + completed + ' add=' +
+               errorName + ' tx.error=' + (tx.error && tx.error.name));
+        return;
+      }
+      runAbortedUpgrade();
+    }, 100);
+  };
+}
+
+function runAbortedUpgrade() {
+  var completed = false;
+  var open = indexedDB.open('tx-abort-upgrade-' + Date.now(), 1);
+  open.onupgradeneeded = function () {
+    var store = open.result.createObjectStore('s');
+    open.transaction.oncomplete = function () { completed = true; };
+    store.add('x', 1);
+    store.add('y', 1);
+  };
+  open.onsuccess = function () {
+    finish(false, 'an aborted upgrade opened the database');
+  };
+  open.onerror = function () {
+    finish(!completed && open.error && open.error.name === 'AbortError' &&
+           open.transaction === null && open.result === undefined,
+           'aborted upgrade: completed=' + completed + ' error=' +
+           (open.error && open.error.name));
+  };
+}
+</script>

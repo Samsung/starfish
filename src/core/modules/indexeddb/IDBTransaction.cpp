@@ -20,7 +20,13 @@
 #if defined(STARFISH_ENABLE_IDB)
 
 #include "StarfishConfig.h"
+#include "Starfish.h"
 #include "core/dom/DOMStringList.h"
+#include "core/dom/Event.h"
+#include "core/dom/ExecutionContext.h"
+#include "core/page/WebBase.h"
+#include "core/modules/message_loop/MessageLoop.h"
+#include "core/modules/indexeddb/IDBOpenDBRequest.h"
 #include "core/modules/indexeddb/IDBUtils.h"
 #include "core/modules/indexeddb/IDBObjectStore.h"
 #include "core/modules/indexeddb/IDBTransaction.h"
@@ -28,11 +34,12 @@
 namespace Starfish {
 
 IDBTransaction::IDBTransaction(ExecutionContext* executionContext,
-                               IDBDatabase* db, IDBTransactionMode mode,
+                               IDBDatabase* db, DOMStringList* objectStoreNames,
+                               IDBTransactionMode mode,
                                IDBTransactionDurability durability)
     : EventTarget()
     , m_executionContext(executionContext)
-    , m_objectStoreNames(db->objectStoreNames())
+    , m_objectStoreNames(objectStoreNames)
     , m_mode(mode)
     , m_durability(durability)
     , m_db(db)
@@ -43,7 +50,8 @@ IDBTransaction::IDBTransaction(ExecutionContext* executionContext,
 
 IDBTransaction::IDBTransaction(ExecutionContext* executionContext,
                                IDBDatabase* db)
-    : IDBTransaction(executionContext, db, IDBTransactionMode::ReadOnly,
+    : IDBTransaction(executionContext, db, db->objectStoreNames(),
+                     IDBTransactionMode::ReadOnly,
                      IDBTransactionDurability::Default)
 {
 }
@@ -74,6 +82,69 @@ void IDBTransaction::removeRequest(IDBRequest* request)
         std::remove(m_requestList.begin(), m_requestList.end(), request),
         m_requestList.end());
 }
+
+void IDBTransaction::deactivate()
+{
+    if (m_state != State::Active) {
+        return;
+    }
+    m_state = State::Inactive;
+    if (m_requestList.empty()) {
+        commit();
+    }
+}
+
+void IDBTransaction::commit()
+{
+    // https://w3c.github.io/IndexedDB/#commit-a-transaction
+    // Each request is written to the backing store as it runs, so there is
+    // nothing left to flush; only the completion is queued.
+    m_state = State::Committing;
+    m_executionContext->webBase()->messageLoop()->addIdler(
+        m_executionContext->globalScope(),
+        [](size_t, void* data) {
+            static_cast<IDBTransaction*>(data)->finish();
+        },
+        this);
+}
+
+// shortcut: no "abort" event, writes already made stay in the backing store,
+// requests already queued still report success, and an aborted upgrade keeps
+// the new version (the IDB thread records it at open), so reopening with it
+// skips upgradeneeded; roll back once the backing store keeps changes per
+// transaction.
+void IDBTransaction::abortWithError(DOMException* error)
+{
+    // A finished transaction never commits, so "complete" is not fired.
+    m_error = error;
+    m_state = State::Finished;
+    if (m_mode == IDBTransactionMode::VersionChange) {
+        m_db->endVersionChangeTransaction();
+    }
+
+    // https://w3c.github.io/IndexedDB/#open-a-database-connection
+    // An aborted upgrade fails the open request with an "AbortError".
+    if (m_openRequest) {
+        m_openRequest->upgradeTransactionAborted();
+    }
+}
+
+void IDBTransaction::finish()
+{
+    m_state = State::Finished;
+    if (m_mode == IDBTransactionMode::VersionChange) {
+        m_db->endVersionChangeTransaction();
+    }
+
+    dispatchEventByUA(
+        new Event(m_executionContext, staticStrings()->m_complete.localName()));
+
+    if (m_openRequest) {
+        m_openRequest->upgradeTransactionFinished();
+    }
+}
+
+DEFINE_EVENT_LISTENER(IDBTransaction, complete);
 
 } // namespace Starfish
 

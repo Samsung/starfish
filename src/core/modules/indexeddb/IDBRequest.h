@@ -37,11 +37,7 @@ enum class IDBRequestErrorType : uint8_t {
     Unknown,
     VersionError,
     OverWriteError,
-};
-
-enum class IDBRequestReadyState : uint8_t {
-    Pending,
-    Done,
+    AbortError,
 };
 
 class IDBRequest : public EventTarget {
@@ -95,7 +91,6 @@ protected:
     DOMException* m_error;
     ScriptValue m_source;
     IDBTransaction* m_transaction;
-    IDBRequestReadyState m_readyState;
     bool m_processed;
     bool m_done;
 };

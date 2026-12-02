@@ -107,11 +107,12 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
 
                 request->setDatabase(db);
 
+                // An upgrade succeeds once its transaction finishes.
                 if (requestData->upgradeNeeded) {
                     request->upgradeNeeded();
+                } else {
+                    request->successOpenRequest();
                 }
-
-                request->successOpenRequest();
             }
 
             delete requestData;
