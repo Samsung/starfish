@@ -73,8 +73,11 @@ def cases(context):
     context.add_route("/web-origin/echo-authorization", echo_authorization)
 
     def redirect(handler):
-        to = parse_qs(urlsplit(handler.path).query)["to"][0]
-        reply(handler, status=302, headers=(("Location", to),))
+        query = parse_qs(urlsplit(handler.path).query)
+        headers = [("Location", query["to"][0])]
+        if "cors" in query:
+            headers.append(("Access-Control-Allow-Origin", "*"))
+        reply(handler, status=302, headers=headers)
 
     context.add_route("/web-origin/redirect", redirect)
 
@@ -113,6 +116,13 @@ def cases(context):
 
     context.add_route("/cookie-default-path.html", root_page)
 
+    def echo_origin(handler):
+        origin = handler.headers.get("Origin", "")
+        reply(handler, origin.encode(),
+              headers=(("Access-Control-Allow-Origin", origin or "*"),))
+
+    context.add_route("/web-origin/echo-origin", echo_origin)
+
     yield Case("worker-same-origin", context.http(
         "assertion/security/worker-origin.html?cross=" + cross))
     yield Case("idb-origin-isolation", context.http(
@@ -138,6 +148,8 @@ def cases(context):
     yield Case("cookie-default-path", context.http("cookie-default-path.html"))
     yield Case("stylesheet-mime-quirks", context.http(
         "assertion/security/stylesheet-mime-quirks.html?cross=" + cross))
+    yield Case("cors-redirect-hop", context.http(
+        "assertion/security/cors-redirect-hop.html?cross=" + cross))
     yield Case("csp-connect-src", context.http(
         "assertion/security/csp-connect-src.html?cross=" + cross))
     yield Case("csp-connect-src-redirect-path", context.http(

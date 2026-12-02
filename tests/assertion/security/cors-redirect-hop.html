@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A CORS fetch checks every redirect off its origin</title>
+<body>
+<script>
+(function () {
+  // ?cross= names another origin; /web-origin/vtt?id= is readable by any
+  // origin and records the id, /web-origin/vtt?read= tells whether that id
+  // was requested, /web-origin/redirect?to= redirects (with &cors=1 the
+  // redirect itself allows any origin), /web-origin/echo-origin allows and
+  // returns the Origin it was sent.
+  var cross = new URLSearchParams(location.search).get('cross');
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+  setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+
+  var token = Math.random().toString(36).slice(2);
+  function vtt(origin, id) {
+    return origin + '/web-origin/vtt?id=' + token + id;
+  }
+  function redirect(origin, to, cors) {
+    return origin + '/web-origin/redirect?to=' + encodeURIComponent(to) +
+           (cors ? '&cors=1' : '');
+  }
+  function outcome(url) {
+    return fetch(url).then(function (r) { return r.text(); })
+      .then(function (t) { return 'resolved ' + t; },
+            function (e) { return e.name; });
+  }
+  function requested(id) {
+    return fetch('/web-origin/vtt?read=' + token + id)
+      .then(function (r) { return r.text(); });
+  }
+
+  Promise.all([
+    // https://fetch.spec.whatwg.org/#http-fetch: a "cors"-tainted redirect
+    // without CORS consent is a network error, so its target never sees the
+    // request.
+    outcome(redirect(cross, vtt(cross, 'a'))).then(function (o) {
+      return requested('a').then(function (seen) { return o + ' ' + seen; });
+    }),
+    // A same-origin redirect is not CORS-checked.
+    outcome(redirect('', vtt(cross, 'b'))).then(function (o) {
+      return o.indexOf('resolved') === 0 ? 'resolved' : o;
+    }),
+    // https://fetch.spec.whatwg.org/#http-redirect-fetch: a redirect from
+    // another origin to a third one (here back to this one) sends the
+    // request's origin as "null".
+    outcome(redirect(cross, location.origin + '/web-origin/echo-origin', true))
+  ]).then(function (r) {
+    var results = { crossHop: r[0], sameHop: r[1], taintedOrigin: r[2] };
+    finish(results.crossHop === 'TypeError 0' &&
+           results.sameHop === 'resolved' &&
+           results.taintedOrigin === 'resolved null',
+           'cross-origin redirects are CORS-checked: ' + JSON.stringify(results));
+  });
+}());
+</script>

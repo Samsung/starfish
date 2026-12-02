@@ -105,6 +105,10 @@ public:
     // of the requests that follow redirects. Call from the header callback
     // of the redirect response before curl follows it.
     void excludeValidatorsFromRemainingRedirects();
+    // Sends and checks "Origin: null" for the rest of the redirect chain.
+    // Call from the header callback of the redirect response before curl
+    // follows it.
+    void taintOriginForRemainingRedirects();
 
     void setTimeout(const long timeout)
     {

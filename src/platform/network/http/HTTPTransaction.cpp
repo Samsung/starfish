@@ -551,6 +551,24 @@ void HTTPTransaction::excludeValidatorsFromRemainingRedirects()
     }
 }
 
+// A tainted request origin serializes as "null".
+// https://fetch.spec.whatwg.org/#serializing-a-request-origin
+void HTTPTransaction::taintOriginForRemainingRedirects()
+{
+    m_httpRequest->headers().headerMap()[HTTPHeaderMap::kOrigin] = "null";
+    static const char kTainted[] = "Origin: null";
+    for (curl_slist* item = m_headerList; item; item = item->next) {
+        size_t length = strlen(HTTPHeaderMap::kOrigin);
+        // curl reads the list again for each request; a serialized origin
+        // is never shorter than "null", so it is rewritten in place.
+        if (!strncasecmp(item->data, HTTPHeaderMap::kOrigin, length) &&
+            item->data[length] == ':' &&
+            strlen(item->data) >= sizeof(kTainted) - 1) {
+            memcpy(item->data, kTainted, sizeof(kTainted));
+        }
+    }
+}
+
 void HTTPTransaction::excludeCredentialsFromRemainingRedirects()
 {
     if (!m_httpRequest->includeCredentials() || m_credentialsExcluded) {

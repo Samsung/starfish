@@ -1259,6 +1259,32 @@ static bool redirectLeavesInitialOrigin(HTTPTransaction* transaction,
            initialOrigin != curlURLOrigin(location.data(), effectiveURL);
 }
 
+// A redirect from a URL off the request's origin to yet another origin
+// taints the request's origin. A request that started on its own origin has
+// no Origin header, and its origin is the initial URL's.
+// https://fetch.spec.whatwg.org/#http-redirect-fetch
+// Caution : Use in curlWriteHeaderCallback only, on a redirect response
+static void taintOriginIfRedirectCrossesOrigins(NetworkURLWorkerData* nwd,
+                                                const std::string& location)
+{
+    HTTPTransaction* transaction = nwd->httpTransaction.get();
+    char* effectiveURL = transaction->effectiveURL();
+    if (!effectiveURL) {
+        return;
+    }
+    const auto& reqHeaders = transaction->httpRequest().headers().headerMap();
+    auto originHeader = reqHeaders.find(HTTPHeaderMap::kOrigin);
+    std::string requestOrigin =
+        originHeader != reqHeaders.end()
+            ? curlURLOrigin(originHeader->second.data())
+            : curlURLOrigin(transaction->httpRequest().url().data());
+    std::string currentOrigin = curlURLOrigin(effectiveURL);
+    if (requestOrigin != currentOrigin &&
+        currentOrigin != curlURLOrigin(location.data(), effectiveURL)) {
+        transaction->taintOriginForRemainingRedirects();
+    }
+}
+
 // Fetch includes credentials in a "same-origin" request only while its
 // response tainting is "basic", so they are dropped for every hop after the
 // chain leaves the request's origin, even one that returns there.
@@ -1516,6 +1542,13 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
         // Once a hop has left the initial origin the response stays "cors",
         // even if the chain returns there (A -> B -> A).
         taintIfEffectiveURLIsCrossOrigin(nwd);
+        // A "cors"-tainted redirect response is CORS-checked like a final
+        // one, so a hop off the request's origin cannot pass the request on
+        // without consent. https://fetch.spec.whatwg.org/#http-fetch
+        if (nwd->corsFlag && !bypassesCors(request) && !checkCors(nwd)) {
+            return 0;
+        }
+        taintOriginIfRedirectCrossesOrigins(nwd, location->second);
         excludeCredentialsIfRedirectLeavesOrigin(nwd);
         // curl follows the Location. Until the final response's header block
         // above recomputes it, the response is tainted, so a chain that ends
