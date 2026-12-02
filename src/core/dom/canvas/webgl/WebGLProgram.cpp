@@ -128,6 +128,75 @@ void WebGLProgram::updateFragColorOutput()
     }
 }
 
+void WebGLProgram::updateAttribLocations(GL* gl)
+{
+    m_attribLocations = 0;
+    m_intAttribLocations = 0;
+    m_uintAttribLocations = 0;
+    GLint count = 0;
+    gl->getProgramiv(glObject(), GL_ACTIVE_ATTRIBUTES, &count);
+    GLint maxNameLength = 0;
+    gl->getProgramiv(glObject(), GL_ACTIVE_ATTRIBUTE_MAX_LENGTH,
+                     &maxNameLength);
+    if (count <= 0 || maxNameLength <= 0) {
+        return;
+    }
+    std::vector<char> name(maxNameLength, '\0');
+    for (GLint index = 0; index < count; ++index) {
+        GLint size = 0;
+        GLenum type = 0;
+        GLsizei length = 0;
+        gl->getActiveAttrib(glObject(), index, maxNameLength, &length, &size,
+                            &type, name.data());
+        const GLint location = gl->getAttribLocation(glObject(), name.data());
+        if (location < 0) {
+            // Built-ins such as gl_VertexID have no array behind them.
+            continue;
+        }
+        GLint columns = 1;
+        uint32_t* typeMask = nullptr;
+        switch (type) {
+        case GL_FLOAT_MAT2:
+        case GL_FLOAT_MAT2x3:
+        case GL_FLOAT_MAT2x4:
+            columns = 2;
+            break;
+        case GL_FLOAT_MAT3:
+        case GL_FLOAT_MAT3x2:
+        case GL_FLOAT_MAT3x4:
+            columns = 3;
+            break;
+        case GL_FLOAT_MAT4:
+        case GL_FLOAT_MAT4x2:
+        case GL_FLOAT_MAT4x3:
+            columns = 4;
+            break;
+        case GL_INT:
+        case GL_INT_VEC2:
+        case GL_INT_VEC3:
+        case GL_INT_VEC4:
+            typeMask = &m_intAttribLocations;
+            break;
+        case GL_UNSIGNED_INT:
+        case GL_UNSIGNED_INT_VEC2:
+        case GL_UNSIGNED_INT_VEC3:
+        case GL_UNSIGNED_INT_VEC4:
+            typeMask = &m_uintAttribLocations;
+            break;
+        default:
+            break;
+        }
+        // The context tracks the first 32 arrays and no more
+        // (WebGLRenderingContextState::kMaxVertexAttribs), nor do the masks.
+        for (GLint i = location; i < location + columns && i < 32; ++i) {
+            m_attribLocations |= 1u << i;
+            if (typeMask) {
+                *typeMask |= 1u << i;
+            }
+        }
+    }
+}
+
 void WebGLProgram::updateSamplers(GL* gl)
 {
     m_samplers.clear();

@@ -697,7 +697,6 @@ protected:
     // DRAW_BUFFER0 of the default framebuffer, BACK or NONE (drawBuffers()).
     GLenum m_defaultDrawBuffer = 0x405; /* GL_BACK */
     GLErrorSet m_GLErrors;
-    GLint getCurrentProgram();
     void completePendingJobs();
     // Runs `read`, a readPixels or copyTex(Sub)Image* call, with the
     // drawing buffer's resolved image bound to READ_FRAMEBUFFER in place of

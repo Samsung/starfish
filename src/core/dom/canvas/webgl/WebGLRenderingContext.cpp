@@ -4496,55 +4496,19 @@ bool WebGLRenderingContext::hasOnlyNonZeroAttribDivisors()
     // Only arrays the program actually reads matter: an array can be left
     // enabled at a location this program does not use, and counting it would
     // reject a legal draw.
-    GLint program = getCurrentProgram();
+    WebGLProgram* program = m_state->webGLProgram().valueOrNull();
     if (!program) {
         return false;
     }
-
-    GLint activeAttribCount = 0;
-    m_gl->getProgramiv(program, GL_ACTIVE_ATTRIBUTES, &activeAttribCount);
-    if (activeAttribCount <= 0) {
-        return false;
-    }
-
-    GLint maxNameLength = 0;
-    m_gl->getProgramiv(program, GL_ACTIVE_ATTRIBUTE_MAX_LENGTH, &maxNameLength);
-    if (maxNameLength <= 0) {
-        return false;
-    }
-    std::vector<char> name(static_cast<size_t>(maxNameLength) + 1);
-
-    bool sawEnabledArray = false;
-    for (GLint i = 0; i < activeAttribCount; ++i) {
-        GLsizei nameLength = 0;
-        GLint size = 0;
-        GLenum type = 0;
-        m_gl->getActiveAttrib(program, static_cast<GLuint>(i), maxNameLength,
-                              &nameLength, &size, &type, name.data());
-        name[static_cast<size_t>(nameLength)] = '\0';
-
-        int location = m_gl->getAttribLocation(program, name.data());
-        if (location < 0) {
-            // Built-ins such as gl_VertexID have no array behind them.
-            continue;
-        }
-
-        GLint enabled = 0;
-        m_gl->getVertexAttribiv(static_cast<GLuint>(location),
-                                GL_VERTEX_ATTRIB_ARRAY_ENABLED, &enabled);
-        if (!enabled) {
-            continue;
-        }
-
-        GLint divisor = 0;
-        m_gl->getVertexAttribiv(static_cast<GLuint>(location),
-                                GL_VERTEX_ATTRIB_ARRAY_DIVISOR, &divisor);
-        if (divisor == 0) {
+    const uint32_t read = program->attribLocations() & m_state->arraysEnabled();
+    for (GLuint index = 0;
+         index < WebGLRenderingContextState::kMaxVertexAttribs; ++index) {
+        if ((read & (1u << index)) &&
+            m_state->getVertexAttribPointer(index).divisor == 0) {
             return false;
         }
-        sawEnabledArray = true;
     }
-    return sawEnabledArray;
+    return read != 0;
 }
 
 bool WebGLRenderingContext::hasEnoughElementArrayData(GLsizei count,
@@ -4590,116 +4554,71 @@ bool WebGLRenderingContext::hasEnoughVertexArrayData(int64_t vertexCount,
 {
     // Only arrays the program reads are fetched, so only they can run past
     // their buffer.
-    GLint program = getCurrentProgram();
+    WebGLProgram* program = m_state->webGLProgram().valueOrNull();
     if (!program) {
         return true;
     }
-
-    GLint activeAttribCount = 0;
-    m_gl->getProgramiv(program, GL_ACTIVE_ATTRIBUTES, &activeAttribCount);
-    GLint maxNameLength = 0;
-    m_gl->getProgramiv(program, GL_ACTIVE_ATTRIBUTE_MAX_LENGTH, &maxNameLength);
-    if (activeAttribCount <= 0 || maxNameLength <= 0) {
-        return true;
-    }
-    std::vector<char> name(static_cast<size_t>(maxNameLength) + 1);
-
-    for (GLint i = 0; i < activeAttribCount; ++i) {
-        GLsizei nameLength = 0;
-        GLint size = 0;
-        GLenum type = 0;
-        m_gl->getActiveAttrib(program, static_cast<GLuint>(i), maxNameLength,
-                              &nameLength, &size, &type, name.data());
-        name[static_cast<size_t>(nameLength)] = '\0';
-
-        int location = m_gl->getAttribLocation(program, name.data());
-        if (location < 0) {
+    const uint32_t read = program->attribLocations() & m_state->arraysEnabled();
+    for (GLuint index = 0;
+         index < WebGLRenderingContextState::kMaxVertexAttribs; ++index) {
+        if (!(read & (1u << index))) {
+            continue;
+        }
+        WebGLRenderingContextState::AttribPointer pointer =
+            m_state->getVertexAttribPointer(index);
+        if (!pointer.buffer) {
+            // The missing buffer is reported separately.
             continue;
         }
 
-        // A matrix attribute takes one location per column.
-        GLint columns = 1;
-        switch (type) {
-        case GL_FLOAT_MAT2:
-        case GL_FLOAT_MAT2x3:
-        case GL_FLOAT_MAT2x4:
-            columns = 2;
+        int64_t elementBytes = 0;
+        switch (pointer.type) {
+        case GL_BYTE:
+        case GL_UNSIGNED_BYTE:
+            elementBytes = pointer.size;
             break;
-        case GL_FLOAT_MAT3:
-        case GL_FLOAT_MAT3x2:
-        case GL_FLOAT_MAT3x4:
-            columns = 3;
+        case GL_SHORT:
+        case GL_UNSIGNED_SHORT:
+        case GL_HALF_FLOAT:
+            elementBytes = static_cast<int64_t>(pointer.size) * 2;
             break;
-        case GL_FLOAT_MAT4:
-        case GL_FLOAT_MAT4x2:
-        case GL_FLOAT_MAT4x3:
-            columns = 4;
+        case GL_INT:
+        case GL_UNSIGNED_INT:
+        case GL_FLOAT:
+            elementBytes = static_cast<int64_t>(pointer.size) * 4;
+            break;
+        case GL_INT_2_10_10_10_REV:
+        case GL_UNSIGNED_INT_2_10_10_10_REV:
+            elementBytes = 4;
             break;
         default:
-            break;
+            // An unknown type is GL's to reject.
+            continue;
         }
 
-        for (GLint column = 0; column < columns; ++column) {
-            GLuint index = static_cast<GLuint>(location + column);
-            if (!m_state->isVertexAttribArrayEnabled(index)) {
+        // How many elements of this array the draw fetches. An instanced
+        // array advances once per divisor instances, from instance 0.
+        int64_t elements = 0;
+        if (pointer.divisor == 0) {
+            if (vertexCount < 0) {
                 continue;
             }
-            WebGLRenderingContextState::AttribPointer pointer =
-                m_state->getVertexAttribPointer(index);
-            if (!pointer.buffer) {
-                // The missing buffer is reported separately.
-                continue;
-            }
+            elements = vertexCount;
+        } else {
+            elements =
+                (static_cast<int64_t>(instanceCount) + pointer.divisor - 1) /
+                pointer.divisor;
+        }
+        if (elements <= 0) {
+            continue;
+        }
 
-            int64_t elementBytes = 0;
-            switch (pointer.type) {
-            case GL_BYTE:
-            case GL_UNSIGNED_BYTE:
-                elementBytes = pointer.size;
-                break;
-            case GL_SHORT:
-            case GL_UNSIGNED_SHORT:
-            case GL_HALF_FLOAT:
-                elementBytes = static_cast<int64_t>(pointer.size) * 2;
-                break;
-            case GL_INT:
-            case GL_UNSIGNED_INT:
-            case GL_FLOAT:
-                elementBytes = static_cast<int64_t>(pointer.size) * 4;
-                break;
-            case GL_INT_2_10_10_10_REV:
-            case GL_UNSIGNED_INT_2_10_10_10_REV:
-                elementBytes = 4;
-                break;
-            default:
-                // An unknown type is GL's to reject.
-                continue;
-            }
-
-            // How many elements of this array the draw fetches. An instanced
-            // array advances once per divisor instances, from instance 0.
-            int64_t elements = 0;
-            if (pointer.divisor == 0) {
-                if (vertexCount < 0) {
-                    continue;
-                }
-                elements = vertexCount;
-            } else {
-                elements = (static_cast<int64_t>(instanceCount) +
-                            pointer.divisor - 1) /
-                           pointer.divisor;
-            }
-            if (elements <= 0) {
-                continue;
-            }
-
-            // vertexAttribPointer rejected a negative offset.
-            int64_t stride = pointer.stride ? pointer.stride : elementBytes;
-            if (!isRangeWithin(pointer.offset,
-                               (elements - 1) * stride + elementBytes,
-                               pointer.buffer.value()->byteLength())) {
-                return false;
-            }
+        // vertexAttribPointer rejected a negative offset.
+        int64_t stride = pointer.stride ? pointer.stride : elementBytes;
+        if (!isRangeWithin(pointer.offset,
+                           (elements - 1) * stride + elementBytes,
+                           pointer.buffer.value()->byteLength())) {
+            return false;
         }
     }
     return true;
@@ -4960,7 +4879,7 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
-    if (!getCurrentProgram()) {
+    if (!m_state->webGLProgram()) {
         // If the CURRENT_PROGRAM is null, an INVALID_OPERATION error will be
         // generated.
         setGLError(GL_INVALID_OPERATION);
@@ -7334,6 +7253,7 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
     if (linkStatus == GL_TRUE) {
         program->updateSamplers(m_gl);
         program->updateFragColorOutput();
+        program->updateAttribLocations(m_gl);
     }
 
     program->incrementLinkCount();
@@ -11414,13 +11334,6 @@ GLuint WebGLRenderingContext::getCurrentFBO()
                : m_framebufferTexture->fbo();
 }
 
-GLint WebGLRenderingContext::getCurrentProgram()
-{
-    GLint program = 0;
-    m_gl->getIntegerv(GL_CURRENT_PROGRAM, &program);
-    return program;
-}
-
 WebGLTexture* WebGLRenderingContext::sampledTexture(GLuint unit,
                                                     GLenum target) const
 {
@@ -11665,43 +11578,22 @@ bool WebGLRenderingContext::validateDrawCallVertexAttribs()
         return true;
     }
 
-    GLint program = getCurrentProgram();
-    if (program == 0) {
+    WebGLProgram* program = m_state->webGLProgram().valueOrNull();
+    if (!program) {
         return true;
     }
 
-    GLint activeAttribs = 0;
-    m_gl->getProgramiv(program, GL_ACTIVE_ATTRIBUTES, &activeAttribs);
-    for (GLint i = 0; i < activeAttribs; ++i) {
-        char nameBuf[256];
-        GLsizei length = 0;
-        GLint size = 0;
-        GLenum type = 0;
-        m_gl->getActiveAttrib(program, i, sizeof(nameBuf), &length, &size,
-                              &type, nameBuf);
-        GLint location = m_gl->getAttribLocation(program, nameBuf);
-        if (location < 0) {
+    const uint32_t read = program->attribLocations();
+    const uint32_t ints = program->intAttribLocations();
+    const uint32_t uints = program->uintAttribLocations();
+    for (GLuint location = 0;
+         location < WebGLRenderingContextState::kMaxVertexAttribs; ++location) {
+        const uint32_t bit = 1u << location;
+        if (!(read & bit)) {
             continue;
         }
-
-        bool isShaderInt = false;
-        bool isShaderUint = false;
-        switch (type) {
-        case GL_INT:
-        case GL_INT_VEC2:
-        case GL_INT_VEC3:
-        case GL_INT_VEC4:
-            isShaderInt = true;
-            break;
-        case GL_UNSIGNED_INT:
-        case GL_UNSIGNED_INT_VEC2:
-        case GL_UNSIGNED_INT_VEC3:
-        case GL_UNSIGNED_INT_VEC4:
-            isShaderUint = true;
-            break;
-        default:
-            break;
-        }
+        bool isShaderInt = ints & bit;
+        bool isShaderUint = uints & bit;
 
         bool arrayEnabled = m_state->isVertexAttribArrayEnabled(location);
         if (arrayEnabled) {

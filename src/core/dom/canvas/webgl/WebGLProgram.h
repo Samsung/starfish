@@ -129,6 +129,24 @@ public:
     // just linked.
     void updateFragColorOutput();
 
+    // Bit i: the last successful link reads vertex attribute location i, a
+    // matrix one bit per column; the int and uint masks mark the locations
+    // of signed and unsigned integer attributes.
+    uint32_t attribLocations() const
+    {
+        return m_attribLocations;
+    }
+    uint32_t intAttribLocations() const
+    {
+        return m_intAttribLocations;
+    }
+    uint32_t uintAttribLocations() const
+    {
+        return m_uintAttribLocations;
+    }
+    // Rebuilds the masks from the driver's last successful link.
+    void updateAttribLocations(GL* gl);
+
     void setLinkFailed(bool linkFailed)
     {
         m_linkFailed = linkFailed;
@@ -182,6 +200,9 @@ private:
     GLenum m_transformFeedbackBufferMode = 0x8C80; // GL_INTERLEAVED_ATTRIBS
     GLint m_transformFeedbackVaryingsCount = 0;
     uint32_t m_linkCount = 0;
+    uint32_t m_attribLocations = 0;
+    uint32_t m_intAttribLocations = 0;
+    uint32_t m_uintAttribLocations = 0;
 };
 } // namespace Starfish
 

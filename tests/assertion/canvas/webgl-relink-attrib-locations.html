@@ -1,0 +1,130 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL draw checks follow the attribute locations of the last link</title>
+<canvas id="a" width="4" height="4"></canvas>
+<canvas id="b" width="4" height="4"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-relink-attrib-locations] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// The draw checks only look at the arrays the current program reads:
+// the range check (WebGL 1.0 "Enabled Vertex Attributes and Range
+// Checking"), ANGLE_instanced_arrays' "at least one array with divisor 0"
+// rule and WebGL 2.0's attribute type match. Relinking the current program
+// after bindAttribLocation() moves its attribute, and a successful link
+// installs the new executable at once (OpenGL ES 2.0 §2.10.3), so every
+// check must follow the new location.
+
+function hex(v) { return '0x' + v.toString(16); }
+
+function expectError(gl, expected, label) {
+  var error = gl.getError();
+  console.assert(error === expected,
+                 label + ' -> ' + hex(expected) + ', got ' + hex(error));
+}
+
+function program(gl, vs, fs) {
+  var p = gl.createProgram();
+  [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (s) {
+    var shader = gl.createShader(s[0]);
+    gl.shaderSource(shader, s[1]);
+    gl.compileShader(shader);
+    gl.attachShader(p, shader);
+  });
+  return p;
+}
+
+function relink(gl, p, location, label) {
+  gl.bindAttribLocation(p, location, 'a');
+  gl.linkProgram(p);
+  console.assert(gl.getProgramParameter(p, gl.LINK_STATUS), label + ' links');
+  console.assert(gl.getAttribLocation(p, 'a') === location,
+                 label + ' puts a at ' + location + ', got ' +
+                 gl.getAttribLocation(p, 'a'));
+}
+
+function arrayAt(gl, location, floats) {
+  var buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(floats), gl.STATIC_DRAW);
+  gl.vertexAttribPointer(location, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(location);
+}
+
+// WebGL 1.0: range check and the divisor rule.
+var gl = document.getElementById('a').getContext('webgl');
+var p = program(gl, 'attribute vec4 a; void main() { gl_Position = a; }',
+                'precision mediump float; void main() { gl_FragColor = vec4(1.0); }');
+relink(gl, p, 1, 'the first link');
+gl.useProgram(p);
+arrayAt(gl, 0, new Array(8).fill(0));  // two vertices
+arrayAt(gl, 1, new Array(4).fill(0));  // one vertex
+expectError(gl, gl.NO_ERROR, 'setup');
+
+gl.drawArrays(gl.POINTS, 0, 2);
+expectError(gl, gl.INVALID_OPERATION,
+            'two vertices from the one-vertex array at location 1');
+
+relink(gl, p, 0, 'relinking the current program');
+gl.drawArrays(gl.POINTS, 0, 2);
+expectError(gl, gl.NO_ERROR,
+            'two vertices from the two-vertex array at the new location 0');
+
+var ext = gl.getExtension('ANGLE_instanced_arrays');
+if (ext) {
+  ext.vertexAttribDivisorANGLE(0, 1);
+  ext.drawArraysInstancedANGLE(gl.POINTS, 0, 1, 1);
+  expectError(gl, gl.INVALID_OPERATION,
+              'the only array read has a non-zero divisor');
+  relink(gl, p, 1, 'relinking back');
+  ext.drawArraysInstancedANGLE(gl.POINTS, 0, 1, 1);
+  expectError(gl, gl.NO_ERROR, 'the array read now has divisor 0');
+  ext.vertexAttribDivisorANGLE(0, 0);
+}
+
+// WebGL 2.0: an integer attribute needs an integer array at its location.
+var gl2 = document.getElementById('b').getContext('webgl2');
+if (gl2) {
+  var q = program(gl2,
+                  '#version 300 es\nin ivec4 a;\n' +
+                  'void main() { gl_Position = vec4(a); }',
+                  '#version 300 es\nprecision mediump float;\nout vec4 o;\n' +
+                  'void main() { o = vec4(1.0); }');
+  relink(gl2, q, 1, 'the WebGL 2 link');
+  gl2.useProgram(q);
+  var buffer = gl2.createBuffer();
+  gl2.bindBuffer(gl2.ARRAY_BUFFER, buffer);
+  gl2.bufferData(gl2.ARRAY_BUFFER, new Int32Array(8), gl2.STATIC_DRAW);
+  gl2.vertexAttribPointer(0, 4, gl2.FLOAT, false, 0, 0);
+  gl2.enableVertexAttribArray(0);
+  gl2.vertexAttribIPointer(1, 4, gl2.INT, 0, 0);
+  gl2.enableVertexAttribArray(1);
+  expectError(gl2, gl2.NO_ERROR, 'WebGL 2 setup');
+
+  gl2.drawArrays(gl2.POINTS, 0, 1);
+  expectError(gl2, gl2.NO_ERROR, 'ivec4 a reads the int array at location 1');
+  relink(gl2, q, 0, 'relinking the WebGL 2 program');
+  gl2.drawArrays(gl2.POINTS, 0, 1);
+  expectError(gl2, gl2.INVALID_OPERATION,
+              'ivec4 a now reads the float array at location 0');
+}
+
+testEnd();
+</script>
