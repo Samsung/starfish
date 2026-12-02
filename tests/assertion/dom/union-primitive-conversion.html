@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Primitive values convert to a union's string, numeric or boolean member</title>
+<body>
+<select id="s"><option>a</option></select>
+<script>
+// https://webidl.spec.whatwg.org/#js-union steps 14, 16, 17 and 19: a value
+// matching no member type converts to the string member, else the numeric
+// member, else the boolean member, and is otherwise a TypeError.
+var failures = [];
+function check(condition, message) {
+  if (!condition) failures.push(message);
+}
+function threw(f) {
+  try { f(); } catch (e) { return e.name; }
+  return 'nothing';
+}
+
+// (Node or DOMString)
+var host = document.createElement('div');
+host.append(5);
+check(host.textContent === '5' && host.firstChild.nodeType === Node.TEXT_NODE,
+      'append(5): ' + JSON.stringify(host.textContent));
+host.firstChild.before(true);
+check(host.textContent === 'true5', 'before(true): ' + JSON.stringify(host.textContent));
+host.lastChild.replaceWith(1);
+check(host.textContent === 'true1', 'replaceWith(1): ' + JSON.stringify(host.textContent));
+
+// (BufferSource or Blob or USVString)
+var blobSize = new Blob([5, true, null]).size;
+check(blobSize === 9, 'Blob([5, true, null]).size: ' + blobSize);
+
+// (HTMLElement or long): a string converts to the numeric member.
+var select = document.getElementById('s');
+var option = document.createElement('option');
+option.text = 'b';
+select.add(option, '0');
+check(select.options[0] === option, 'select.add(option, "0") did not insert first');
+
+// (DOMString or sequence<unrestricted double>): 5 is the string "5".
+check(threw(function () { new DOMMatrix(5); }) === 'SyntaxError',
+      'new DOMMatrix(5) threw ' + threw(function () { new DOMMatrix(5); }));
+
+// BufferSource has no primitive member.
+check(threw(function () { new TextDecoder().decode(5); }) === 'TypeError',
+      'TextDecoder.decode(5) threw ' + threw(function () { new TextDecoder().decode(5); }));
+
+// An explicit undefined before a given argument is a missing argument.
+var decoded;
+check(threw(function () { decoded = new TextDecoder().decode(undefined, { stream: true }); }) === 'nothing' &&
+      decoded === '',
+      'TextDecoder.decode(undefined, {stream: true}) threw ' +
+      threw(function () { new TextDecoder().decode(undefined, { stream: true }); }));
+
+// BodyInit: 123 is the string "123".
+new Response(123).text().then(function (text) {
+  check(text === '123', 'new Response(123).text(): ' + JSON.stringify(text));
+}, function (e) {
+  check(false, 'new Response(123) failed: ' + e);
+}).then(function () {
+  console.assert(failures.length === 0, failures.join('; ') || 'unions convert primitives');
+  if (typeof testEnd === 'function') testEnd();
+});
+</script>

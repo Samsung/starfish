@@ -1291,6 +1291,7 @@ tests/assertion/css/calc-sum-roundtrip.html
 tests/assertion/event/event-handler-idl-attributes.html
 tests/assertion/document/document-api-surface.html
 tests/assertion/dom/element-api-surface.html
+# [known-fail:NEEDS_BINDING_GENERATOR_UNION_FIX] tests/assertion/dom/union-primitive-conversion.html
 tests/assertion/window/window-console-api-surface.html
 tests/assertion/media/media-source-api.html
 tests/assertion/css/background/background-position-inherit.html
