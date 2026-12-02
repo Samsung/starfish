@@ -161,6 +161,30 @@ public:
     Promise* m_promise;
 };
 
+// Settles the play promises "notify about playing" took, in the task after
+// the one that fires playing.
+class MediaOperationQueueDataSettlePlayPromises
+    : public MediaOperationQueueData {
+public:
+    MediaOperationQueueDataSettlePlayPromises(
+        HTMLMediaElement* p, GCVector<MediaOperationQueueData*>&& requests,
+        bool started)
+        : MediaOperationQueueData(p)
+        , m_requests(std::move(requests))
+        , m_started(started)
+    {
+    }
+
+    virtual void processOperationQueue() override;
+    // Load step 3: a removed task still settles its promises.
+    virtual void cancelOperation() override;
+    void settle();
+
+    GCVector<MediaOperationQueueData*> m_requests;
+    // Whether a player was there to start playback.
+    bool m_started;
+};
+
 class MediaOperationQueueDataRequestPause : public MediaOperationQueueData {
 public:
     MediaOperationQueueDataRequestPause(HTMLMediaElement* p)
@@ -239,6 +263,7 @@ class HTMLMediaElement : public HTMLElement {
     friend class MediaOperationQueueDataRequestPrepare;
     friend class MediaOperationQueueDataRequestDispatchEvent;
     friend class MediaOperationQueueDataBatchedDispatchEvent;
+    friend class MediaOperationQueueDataSettlePlayPromises;
 
 public:
 #if defined(STARFISH_ENABLE_WEBAUDIO)
@@ -489,6 +514,16 @@ protected:
     void appendToPlayOperationQueue(MediaOperationQueueData* data)
     {
         m_playOperationQueue.push_back(data);
+    }
+
+    // https://html.spec.whatwg.org/multipage/media.html#take-pending-play-promises
+    // Settling a play promise runs script that can play() or load() again,
+    // so the pending list is emptied before any of them settles.
+    GCVector<MediaOperationQueueData*> takePendingPlayPromises()
+    {
+        GCVector<MediaOperationQueueData*> promises;
+        promises.swap(m_playOperationQueue);
+        return promises;
     }
 
     void abortEveryPendingOperation(DOMException* exceptionForPlayPromise);

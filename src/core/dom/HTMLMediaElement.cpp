@@ -246,8 +246,10 @@ void HTMLMediaElement::load()
     // promises or reject pending play promises, immediately resolve or reject
     // those promises in the order the corresponding tasks were queued.
     // 4. Remove each task in pending tasks from its task queue
+    // Pending play promises still in the list get the AbortError of step
+    // 6.6.2 here as well.
     abortEveryPendingOperation(new DOMException(
-        executionContext(), DOMException::DOM_EXCEPTION,
+        executionContext(), DOMException::ABORT_ERR,
         "The play() request was interrupted by a new load request."));
 
     // 5. If the media element's networkState is set to NETWORK_LOADING or
@@ -283,14 +285,12 @@ void HTMLMediaElement::load()
 
             // 6.6.2. Take pending play promises and reject pending play
             // promises with the result and an "AbortError" DOMException.
-            auto iter = m_playOperationQueue.begin();
-            while (iter != m_playOperationQueue.end()) {
+            for (auto* request : takePendingPlayPromises()) {
                 DOMException* exception = new DOMException(
                     executionContext(), DOMException::ABORT_ERR,
                     "play request is aborted by load operation");
-                ((MediaOperationQueueDataRequestPlay*)(*iter))
+                ((MediaOperationQueueDataRequestPlay*)request)
                     ->m_promise->reject(exception->scriptValue());
-                iter = m_playOperationQueue.erase(iter);
             }
         }
 
@@ -507,11 +507,9 @@ Promise* HTMLMediaElement::play()
         // HAVE_FUTURE_DATA or HAVE_ENOUGH_DATA,
         // take pending play promises and queue a task to resolve pending play
         // promises with the result.
-        auto iter = m_playOperationQueue.begin();
-        while (iter != m_playOperationQueue.end()) {
-            ((MediaOperationQueueDataRequestPlay*)(*iter))
+        for (auto* request : takePendingPlayPromises()) {
+            ((MediaOperationQueueDataRequestPlay*)request)
                 ->processOperationQueue();
-            iter = m_playOperationQueue.erase(iter);
         }
     }
 
@@ -1099,13 +1097,21 @@ HTMLMediaElement::ReadyState HTMLMediaElement::readyState()
 void HTMLMediaElement::notifyAboutPlaying()
 {
     // https://html.spec.whatwg.org/multipage/embedded-content.html#notify-about-playing
+    // The promises are settled by a queued task after playing fires. A player
+    // callback gets here, and a continuation run inside it could reload the
+    // element and destroy that player under its own call.
     setPlayStartPos(currentTime());
     dispatchPlayingEvent();
-    while (m_playOperationQueue.size()) {
-        ((MediaOperationQueueDataRequestPlay*)m_playOperationQueue.front())
-            ->processOperationQueue();
-        m_playOperationQueue.erase(m_playOperationQueue.begin());
+    GCVector<MediaOperationQueueData*> promises = takePendingPlayPromises();
+    if (promises.empty()) {
+        return;
     }
+    MediaPlayer* player = activeMediaPlayer();
+    if (player) {
+        player->play();
+    }
+    appendToOperationQueue(new MediaOperationQueueDataSettlePlayPromises(
+        this, std::move(promises), player));
 }
 
 void HTMLMediaElement::mediaPlayerNotifyUpdateReadyStateItsContainer(
@@ -1437,10 +1443,9 @@ void HTMLMediaElement::abortEveryPendingOperation(
         m_operationQueue.erase(m_operationQueue.begin());
     }
 
-    while (m_playOperationQueue.size()) {
-        ((MediaOperationQueueDataRequestPlay*)m_playOperationQueue.front())
+    for (auto* request : takePendingPlayPromises()) {
+        ((MediaOperationQueueDataRequestPlay*)request)
             ->cancelOperationWithException(exceptionForPlayPromise);
-        m_playOperationQueue.erase(m_playOperationQueue.begin());
     }
 
     if (m_currentPendingOperationHandle != MessageLoopInvalidID) {
@@ -1854,14 +1859,12 @@ void MediaOperationQueueDataRequestPause::processOperationQueue()
     m_mediaElement->dispatchPauseEventNow();
     // Reject pending play promises with promises and an "AbortError"
     // DOMException.
-    auto iter = m_mediaElement->m_playOperationQueue.begin();
-    while (iter != m_mediaElement->m_playOperationQueue.end()) {
+    for (auto* request : m_mediaElement->takePendingPlayPromises()) {
         DOMException* exception = new DOMException(
             m_mediaElement->executionContext(), DOMException::ABORT_ERR,
             "play request is aborted by pause()");
-        ((MediaOperationQueueDataRequestPlay*)(*iter))
+        ((MediaOperationQueueDataRequestPlay*)request)
             ->m_promise->reject(exception->scriptValue());
-        iter = m_mediaElement->m_playOperationQueue.erase(iter);
     }
 }
 
@@ -1920,6 +1923,44 @@ void MediaOperationQueueDataRequestPlay::processOperationQueue()
             new DOMException(m_mediaElement->executionContext(),
                              DOMException::ABORT_ERR, "Undefined player error");
         m_promise->reject(exception->scriptValue());
+    }
+}
+
+void MediaOperationQueueDataSettlePlayPromises::processOperationQueue()
+{
+    // Same protocol as an event dispatch: hand the queue back first.
+    m_mediaElement->processNextOperationQueue();
+    settle();
+}
+
+void MediaOperationQueueDataSettlePlayPromises::cancelOperation()
+{
+    // A task of its own, since the queue being aborted may be walked by a
+    // player callback that continuations must not run inside.
+    m_mediaElement->webView()->messageLoop()->addIdler(
+        m_mediaElement->window(),
+        [](size_t, void* data) {
+            static_cast<MediaOperationQueueDataSettlePlayPromises*>(data)
+                ->settle();
+        },
+        this);
+}
+
+void MediaOperationQueueDataSettlePlayPromises::settle()
+{
+    GCVector<MediaOperationQueueData*> requests;
+    requests.swap(m_requests);
+    for (auto* request : requests) {
+        Promise* promise =
+            ((MediaOperationQueueDataRequestPlay*)request)->m_promise;
+        if (m_started) {
+            promise->fulfill(scriptUndefined());
+        } else {
+            DOMException* exception = new DOMException(
+                m_mediaElement->executionContext(), DOMException::ABORT_ERR,
+                "Undefined player error");
+            promise->reject(exception->scriptValue());
+        }
     }
 }
 

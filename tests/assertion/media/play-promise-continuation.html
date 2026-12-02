@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Script after a settled play() promise can play and reload</title>
+<body>
+<script>
+// HTML "take pending play promises": the element settles its pending play
+// promises after taking them out of its list, so the continuation of one
+// may call play(), pause() or reload the element.
+var SRC = "resources/movie_5.mp4";
+
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "play() continuation complete";
+    };
+}
+
+// Resolves with how |promise| settled, or "timeout" so a hang fails fast.
+function outcome(promise) {
+    return Promise.race([
+        promise.then(function () {
+            return "fulfilled";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 10000);
+        })
+    ]);
+}
+
+async function run() {
+    var video = document.createElement("video");
+    video.muted = true;
+    document.body.appendChild(video);
+
+    // play() during the load is resolved once enough data is there.
+    video.src = SRC;
+    var result = await outcome(video.play());
+    console.assert(result === "fulfilled", "play() resolves: " + result);
+
+    // The continuation reloads (setting src always does) and plays again.
+    video.src = SRC;
+    result = await outcome(video.play());
+    console.assert(result === "fulfilled",
+                   "play() after a reload in the continuation resolves: " +
+                   result);
+
+    // ... and clears the source.
+    video.removeAttribute("src");
+    video.load();
+    console.assert(video.paused, "load() without a source pauses");
+
+    // A play() still pending when the element reloads is aborted.
+    video.src = SRC;
+    var pending = video.play();
+    video.load();
+    result = await outcome(pending);
+    console.assert(result === "AbortError",
+                   "a pending play() is aborted by load(): " + result);
+    result = await outcome(video.play());
+    console.assert(result === "fulfilled",
+                   "play() after the aborted one resolves: " + result);
+    video.pause();
+    console.assert(video.paused, "pause() in the continuation");
+
+    // "Notify about playing" takes the pending play promises before it fires
+    // playing, so a load() in the handler cannot drop them: they resolve.
+    video.addEventListener("playing", function () {
+        video.load();
+    }, { once: true });
+    result = await outcome(video.play());
+    console.assert(result === "fulfilled",
+                   "play() resolves after load() in playing: " + result);
+}
+
+run().catch(function (error) {
+    console.assert(false, "unexpected exception: " + error);
+}).then(function () {
+    testEnd();
+});
+</script>

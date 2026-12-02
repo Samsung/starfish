@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Script after a resolved play() can reload the media element</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "play() continuation complete";
+    };
+}
+
+// Resolves with how |promise| settled, or "timeout" so a hang fails fast.
+function outcome(promise) {
+    return Promise.race([
+        promise.then(function () {
+            return "fulfilled";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 5000);
+        })
+    ]);
+}
+
+// HTML "take pending play promises": the continuation of a play promise
+// runs while the element resolves its pending promises, and may play(),
+// pause() or reload the element.
+async function run() {
+    const video = document.createElement("video");
+    document.documentElement.appendChild(video);
+    const a = new MediaStream();
+    const b = new MediaStream();
+    video.srcObject = a;
+    console.assert(await outcome(video.play()) === "fulfilled",
+                   "play() resolves");
+    video.srcObject = null;
+    console.assert(video.srcObject === null,
+                   "srcObject cleared in the continuation");
+    video.srcObject = b;
+    console.assert(await outcome(video.play()) === "fulfilled",
+                   "play() after the reload resolves");
+    video.pause();
+    console.assert(video.paused, "pause() in the continuation");
+    const again = video.play();
+    video.srcObject = null;
+    console.assert(await outcome(again) !== "timeout",
+                   "a play() followed by a reload settles");
+}
+
+if (typeof MediaStream !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>
