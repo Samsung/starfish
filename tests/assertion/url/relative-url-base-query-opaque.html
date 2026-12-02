@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Relative URLs ignore the base query and fragment; opaque bases take "#" and absolute URLs</title>
+<body>
+<script>
+// https://url.spec.whatwg.org/#relative-state
+// https://url.spec.whatwg.org/#no-scheme-state
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+var failures = [];
+[
+  ['../../x', 'http://h/a/b/c.html?q=http://x/y', 'http://h/x'],
+  ['z', 'http://h/a/b?q=/', 'http://h/a/z'],
+  ['z', 'http://h/a/b#/frag/', 'http://h/a/z'],
+  ['?n', 'http://h/a/b?old', 'http://h/a/b?n'],
+  ['x?a=../b', 'http://h/p/q', 'http://h/p/x?a=../b'],
+  ['r?u=http://x/y', 'http://h/a/b', 'http://h/a/r?u=http://x/y'],
+  ['', 'http://h/a?b#c', 'http://h/a?b'],
+  ['#f', 'data:text/html,hi', 'data:text/html,hi#f'],
+  ['http://x/y', 'data:text/html,hi', 'http://x/y'],
+  ['data:/example.com/', 'http://example.org/foo/bar', 'data:/example.com/'],
+].forEach(function (c) {
+  var got;
+  try { got = new URL(c[0], c[1]).href; } catch (e) { got = e.name; }
+  if (got !== c[2]) failures.push(JSON.stringify(c[0]) + ' @ ' + c[1] + ' -> ' + got);
+});
+// An opaque base takes neither a scheme-relative nor a path-relative URL.
+// These are invalid (a TypeError in a conforming browser); they must not
+// crash or hang.
+try { new URL('//x/y', 'data:text/html,hi'); } catch (e) {}
+try { new URL('../x', 'data:text/html,hi'); } catch (e) {}
+
+function frameResult(html) {
+  return new Promise(function (resolve) {
+    var frame = document.createElement('iframe');
+    addEventListener('message', function listener(e) {
+      if (e.source !== frame.contentWindow) return;
+      removeEventListener('message', listener);
+      frame.remove();
+      resolve(e.data);
+    });
+    frame.src = 'data:text/html,' + encodeURIComponent(html);
+    document.body.appendChild(frame);
+  });
+}
+
+// A data: document resolves its <base href> against its own URL.
+var baseFrame = frameResult(
+  '<base href="https://example.test/dir/"><a id=l href="y.html"></a><script>' +
+  'parent.postMessage(document.baseURI + " " + document.getElementById("l").href, "*");' +
+  '<' + '/script>');
+// A fragment navigation in a data: document stays in the same document.
+var hashFrame = frameResult(
+  '<script>if (location.hash) { parent.postMessage("reloaded", "*"); } else {' +
+  ' window.marker = 1; location.href = "#frag";' +
+  ' setTimeout(function () { parent.postMessage(location.hash + " " + window.marker, "*"); }, 100); }' +
+  '<' + '/script>');
+
+Promise.all([baseFrame, hashFrame]).then(function (results) {
+  if (results[0] !== 'https://example.test/dir/ https://example.test/dir/y.html')
+    failures.push('data: document with <base>: ' + results[0]);
+  if (results[1] !== '#frag 1')
+    failures.push('fragment navigation in a data: document: ' + results[1]);
+  finish(failures.length === 0, failures.join('; ') || 'all URLs resolved');
+});
+</script>

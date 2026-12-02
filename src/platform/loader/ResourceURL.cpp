@@ -333,9 +333,10 @@ bool ResourceURL::isValidURL(String* url)
     STARFISH_ASSERT(url != nullptr);
 
     // TODO: checking for the validity of a url requires a regexp check.
-    // For the time being, we check for valid characters only.
+    // For the time being, we check for valid characters only. A blob: URL
+    // has no "//" (https://w3c.github.io/FileAPI/#url).
     if (!(url->startsWith("http://") || url->startsWith("https://") ||
-          url->startsWith("file://") || url->startsWith("blob://") ||
+          url->startsWith("file://") || url->startsWith("blob:") ||
           url->startsWith("data:") || url->startsWith("about:") ||
           url->startsWith("javascript:") || url->startsWith("ws://") ||
           url->startsWith("wss://"))) {
@@ -606,12 +607,21 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     bool isAbsolute = false;
     bool isBaseUrlValid = true;
 
+    // A "://" inside the path, query or fragment does not start a scheme.
+    size_t schemeSeparator = url->find("://");
     if (url->startsWith("data:", false) || url->startsWith("blob:", false) ||
         url->startsWith("about:", false) || url->startsWith("ws:", false) ||
         url->startsWith("wss:", false) ||
-        url->startsWith("javascript:", false) || url->contains("://")) {
+        url->startsWith("javascript:", false) ||
+        (schemeSeparator != SIZE_MAX && schemeSeparator > 0 &&
+         schemeSeparator <
+             std::min({ url->find("/"), url->find("?"), url->find("#") }))) {
         isAbsolute = true;
     }
+    // An input with a scheme ignores the base, and a fragment-only input is
+    // the one relative input an opaque-path base (data:, about:, blob:, ...)
+    // accepts. https://url.spec.whatwg.org/#no-scheme-state
+    bool needsHierarchicalBase = !isAbsolute && !url->startsWith("#");
 
     if (baseURL->equals(String::emptyString)) {
         if (!isAbsolute) {
@@ -656,66 +666,39 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
         }
     }
 
-    if (isBaseUrlValid && !isAbsolute && !baseURL->equals("about:blank")) {
-        STARFISH_ASSERT(baseURL->contains("://"));
-        bool baseEndsWithSlash = baseURL->charAt(baseURL->length() - 1) == '/';
-
-        if (url->startsWith("./")) {
-            url = url->substring(2, url->length() - 2);
-        }
-
-        if (baseEndsWithSlash || urlLength == 0) {
-            url = baseURL->concat(url);
-        } else if (url->startsWith("?")) {
-            if (!url->substring(0, url->lastIndexOf('?'))->contains(":")) {
-                url = baseURL->concat(url);
+    if (!isAbsolute) {
+        // The base's query and fragment are not part of its path.
+        // https://url.spec.whatwg.org/#relative-state
+        size_t hashPos = baseURL->find("#");
+        String* baseWithoutFragment =
+            hashPos == SIZE_MAX ? baseURL : baseURL->substring(0, hashPos);
+        if (url->startsWith("#")) {
+            url = baseWithoutFragment->concat(url);
+        } else if (isBaseUrlValid) {
+            STARFISH_ASSERT(baseURL->contains("://"));
+            size_t queryPos = baseWithoutFragment->find("?");
+            String* basePath =
+                queryPos == SIZE_MAX
+                    ? baseWithoutFragment
+                    : baseWithoutFragment->substring(0, queryPos);
+            if (urlLength == 0) {
+                url = baseWithoutFragment;
+            } else if (url->startsWith("?")) {
+                url = basePath->concat(url);
+            } else {
+                if (url->startsWith("./")) {
+                    url = url->substring(2, url->length() - 2);
+                }
+                size_t authorityStart = basePath->find("://") + 3;
+                if (basePath->find("/", 1, authorityStart) != SIZE_MAX) {
+                    basePath =
+                        basePath->substring(0, basePath->lastIndexOf('/'));
+                }
+                // Dot segments are removed from the path below.
+                url = basePath->concat(String::createASCIIString("/"))
+                          ->concat(url);
             }
-        } else if (url->startsWith("#")) {
-            // A fragment-only reference replaces baseURL's fragment rather
-            // than appending to it (URL spec: the fragment is not part of
-            // the "path"/"input" being resolved against). Without stripping
-            // it here, resolving the same fragment-only reference against a
-            // URL that already carries a fragment (e.g. after a same-document
-            // fragment navigation) would keep growing the string
-            // ("p#a" -> "p#a#a" -> ...) instead of replacing it.
-            size_t hashPos = baseURL->find("#");
-            if (hashPos != SIZE_MAX) {
-                baseURL = baseURL->substring(0, hashPos);
-            }
-            url = baseURL->concat(url);
-        } else {
-            size_t f = baseURL->find("://");
-            STARFISH_ASSERT(f != SIZE_MAX);
-            f += 3;
-            size_t f2 = baseURL->find("/", 1, f);
-            if (f2 != SIZE_MAX) {
-                baseURL = baseURL->substring(0, baseURL->lastIndexOf('/'));
-            }
-            url = baseURL->concat(String::createASCIIString("/"))->concat(url);
         }
-    }
-
-    // remove `../` from url if possible
-    size_t dotdotSlashPos;
-    while ((dotdotSlashPos = url->rfind("../", 3, url->length())) != SIZE_MAX) {
-        int64_t newLength = static_cast<int64_t>(url->length()) -
-                            static_cast<int64_t>(dotdotSlashPos) - 3;
-        if (newLength < 0) {
-            break;
-        }
-        size_t slashPos = url->rfind("/", 1, dotdotSlashPos - 2);
-        while (dotdotSlashPos > 3 &&
-               url->rfind("../", 3, dotdotSlashPos - 1) == dotdotSlashPos - 3) {
-            dotdotSlashPos -= 3;
-            slashPos = url->rfind("/", 1, dotdotSlashPos - 2);
-        }
-        if (slashPos == SIZE_MAX) {
-            break;
-        }
-        StringBuilder sb;
-        sb.appendSubString(url, 0, slashPos + 1);
-        sb.appendSubString(url, dotdotSlashPos + 3, url->length());
-        url = sb.finalize();
     }
 
     m_urlString = url;
@@ -750,7 +733,10 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
 
     resolvePositions();
 
-    if (m_urlString->charAt(m_protocolEnd) == '/') {
+    // shortcut: data: and blob: keep "." and ".." segments, since
+    // resolvePositions() gives them no path; upgrade when it does.
+    if (m_protocol != BLOB_PROTOCOL && m_protocol != DATA_PROTOCOL &&
+        m_urlString->charAt(m_protocolEnd) == '/') {
         String* origPath = pathname();
         String* newPath = removingDots(origPath);
         if (newPath != origPath) {
@@ -767,7 +753,7 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
 
     // TODO: need to check validity for other components (protocol, host,
     // etc)
-    if (!isBaseUrlValid) {
+    if (needsHierarchicalBase && !isBaseUrlValid) {
         m_isValid = false;
         return;
     }

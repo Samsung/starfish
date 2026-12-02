@@ -369,6 +369,13 @@ http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-style-data-url-quirks.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_unspecified.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_empty.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_about_blank.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_srcdoc.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_specified.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_multiple.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_invalid.html
+# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base-data.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base-javascript.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-vspace-hspace-s.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-vspace-hspace.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/margin-collapsing-quirks/multicol-standards-mode.html

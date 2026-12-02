@@ -51,7 +51,7 @@ AbstractWorker::AbstractWorker(ExecutionContext* executionContext,
 ResourceURL* AbstractWorker::resolveURL(String* scriptURL)
 {
     // baseURI(), as elsewhere: a data: document has no base to resolve
-    // against, and its full URL would make even absolute URLs invalid.
+    // against.
     String* baseURL = m_executionContext->baseURL()->baseURI();
     ResourceURL* url = new ResourceURL(scriptURL, baseURL);
     if (!url->isValid()) {

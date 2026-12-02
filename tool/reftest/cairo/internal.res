@@ -1125,6 +1125,7 @@ tests/assertion/url/root-relative-url-with-query.html
 tests/assertion/url/url-credentials-setters.html
 tests/assertion/url/url-userinfo-host.html
 tests/assertion/url/urlsearchparams-percent-decode.html
+tests/assertion/url/relative-url-base-query-opaque.html
 tests/assertion/blob/blob_arraybuffer_text_test.html
 tests/assertion/blob/blob-buffer-source-view.html
 tests/assertion/canvas/offscreen-bitmap-view.html
