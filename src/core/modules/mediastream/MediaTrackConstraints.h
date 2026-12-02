@@ -29,10 +29,23 @@ namespace Starfish {
 class ExecutionContext;
 
 struct MediaTrackConstraints : MediaTrackConstraintSet {
-    DEFINE_GETTER_SETTER_WITH_HASFLAG(GCVector<MediaTrackConstraintSet>,
-                                      advanced, Advanced)
+    // shortcut: the generated booleanOrMediaTrackConstraints union
+    // copy-assigns this struct onto storage it never constructed, so the
+    // assignment must not read the old value; the advanced list therefore
+    // sits behind a GC pointer. Store it inline again once the binding
+    // generator constructs union members in place.
+    GCVector<MediaTrackConstraintSet> advanced() const
+    {
+        return m_advanced ? *m_advanced : GCVector<MediaTrackConstraintSet>();
+    }
+    void setAdvanced(const GCVector<MediaTrackConstraintSet>& advanced)
+    {
+        m_advanced = new GCVector<MediaTrackConstraintSet>(advanced);
+        m_hasAdvanced = true;
+    }
+    DEFINE_HASFLAG_GETTER(Advanced)
 
-    GCVector<MediaTrackConstraintSet> m_advanced;
+    GCVector<MediaTrackConstraintSet>* m_advanced{ nullptr };
     bool m_hasAdvanced{ false };
 };
 } // namespace Starfish

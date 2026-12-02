@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>getUserMedia() from a cross-origin frame</title>
+<script>
+// Reports how getUserMedia() settled to the top-level page, from this frame
+// and from a data: frame it creates.
+function report(result) {
+    top.postMessage("gum:" + result, "*");
+}
+
+if (!navigator.mediaDevices) {
+    report("unsupported");
+} else {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+        s.getTracks().forEach(function (track) { track.stop(); });
+        report("stream");
+    }, function (error) {
+        report(error.name);
+    });
+}
+
+// A data: document has an opaque origin, like a file: or app top level;
+// it must not inherit the capture permission this frame lacks.
+const child = document.createElement("iframe");
+child.src = "data:text/html,<script>" +
+    "function r(x) { top.postMessage('gum-data:' + x, '*'); }" +
+    "navigator.mediaDevices.getUserMedia({ audio: true }).then(" +
+    "function (s) { s.getTracks().forEach(function (t) { t.stop(); });" +
+    " r('stream'); }, function (e) { r(e.name); });" +
+    "<\/script>";
+document.documentElement.appendChild(child);
+</script>

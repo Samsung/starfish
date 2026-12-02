@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>getUserMedia() requests and errors</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "getUserMedia requests complete";
+    };
+}
+
+// Resolves with the error name, or "stream" after stopping the tracks of a
+// granted stream; "timeout" makes a hang fail fast.
+function request(constraints) {
+    return Promise.race([
+        navigator.mediaDevices.getUserMedia(constraints).then(function (s) {
+            s.getTracks().forEach(function (track) { track.stop(); });
+            return "stream";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 10000);
+        })
+    ]);
+}
+
+// Without a device, or with one that cannot start, the request fails with
+// these names; this PC may have neither camera nor microphone.
+const captureOutcomes = ["stream", "NotFoundError", "NotReadableError"];
+
+async function run() {
+    // mediacapture-main getUserMedia steps 2-3.
+    let result = await request({});
+    console.assert(result === "TypeError", "{} is a TypeError: " + result);
+    result = await request({ audio: false, video: false });
+    console.assert(result === "TypeError",
+                   "requesting nothing is a TypeError: " + result);
+
+    // A constraints dictionary requests the kind.
+    result = await request({ audio: {} });
+    console.assert(captureOutcomes.includes(result),
+                   "{audio: {}} is a request: " + result);
+    result = await request({ video: { width: { ideal: 320 } } });
+    console.assert(captureOutcomes.includes(result),
+                   "{video: {width: {ideal}}} is a request: " + result);
+    result = await request({ video: true });
+    console.assert(captureOutcomes.includes(result),
+                   "{video: true}: " + result);
+    // An advanced constraint set list converts and is a request too.
+    result = await request({ video: { advanced: [{ width: 320 },
+                                                 { width: 640 }] } });
+    console.assert(captureOutcomes.includes(result),
+                   "{video: {advanced}} is a request: " + result);
+
+    // Sizes outside every camera mode: an exact one cannot be met, a bare one
+    // is clamped.
+    result = await request({ video: { width: { exact: 0 } } });
+    console.assert(result === "OverconstrainedError",
+                   "{video: {width: {exact: 0}}}: " + result);
+    result = await request({ video: { height: { exact: 100000 } } });
+    console.assert(result === "OverconstrainedError",
+                   "{video: {height: {exact: 100000}}}: " + result);
+    result = await request({ video: { width: 100000, height: 0 } });
+    console.assert(captureOutcomes.includes(result),
+                   "{video: {width: 100000, height: 0}}: " + result);
+}
+
+if (typeof navigator.mediaDevices !== "object" ||
+    typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

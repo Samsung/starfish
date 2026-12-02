@@ -344,9 +344,9 @@ WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
 
     int numberOfVideoDevices = manager->videoDevice()->NumberOfDevices();
 
-    int32_t width = MediaDevices::kWidth;
-    int32_t height = MediaDevices::kHeight;
-    int32_t fps = MediaDevices::kFps;
+    int32_t width = width_;
+    int32_t height = height_;
+    int32_t fps = fps_;
 
     for (int i = 0; i < numberOfVideoDevices; i++) {
         manager->videoDevice()->GetDeviceName(i, strNameUTF8, 256, strGuidUTF8,

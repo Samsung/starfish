@@ -6,6 +6,7 @@ tests/assertion/fetch/http-cache-304-keeps-stored-response.html
 tests/assertion/fetch/http-cache-redirected-revalidation.html
 tests/assertion/fetch/http-cache-keeps-nosniff.html
 tests/assertion/xhr/sync-reentrant-send.html
+tests/assertion/webrtc/gum-cross-origin-frame.html
 tests/assertion/xhr/reopen-from-handler.html
 tests/assertion/xhr/responsexml-null-while-loading.html
 tests/assertion/fullscreen/fullscreen-cross-origin-iframe.html

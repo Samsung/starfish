@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>getUserMedia() is refused in a cross-origin frame</title>
+<script>
+// Served by tool/runner/test_runner.py internal_test() on port 11011:
+//   python3 tool/runner/http_server.py -d tests/fixtures/served-resources \
+//       --bind localhost 11011
+const FRAME = "http://localhost:11011/webrtc/gum-frame.html";
+
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "getUserMedia cross-origin frame complete";
+    };
+}
+
+function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (resolve) {
+        setTimeout(function () { resolve("timeout"); }, ms);
+    })]);
+}
+
+function request() {
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(
+        function (s) {
+            s.getTracks().forEach(function (track) { track.stop(); });
+            return "stream";
+        }, function (error) {
+            return error.name;
+        });
+}
+
+async function run() {
+    // The top-level file: document may capture (it may still lack a device).
+    const top = await withTimeout(request(), 10000);
+    console.assert(top !== "NotAllowedError" && top !== "timeout",
+                   "the top-level document is not refused: " + top);
+
+    // mediacapture-main: camera and microphone default to 'self', so a
+    // cross-origin frame is refused.
+    function message(prefix) {
+        return new Promise(function (resolve) {
+            window.addEventListener("message", function (e) {
+                if (typeof e.data === "string" && e.data.startsWith(prefix)) {
+                    resolve(e.data.slice(prefix.length));
+                }
+            });
+        });
+    }
+    const framed = message("gum:");
+    const nested = message("gum-data:");
+    const direct = message("gum-own-data:");
+    const iframe = document.createElement("iframe");
+    iframe.src = FRAME;
+    document.documentElement.appendChild(iframe);
+    let result = await withTimeout(framed, 10000);
+    console.assert(result === "NotAllowedError",
+                   "a cross-origin frame is refused: " + result);
+    // Permissions Policy: a frame cannot pass on what its parent lacks, even
+    // to a data: document whose opaque origin resembles the top level's.
+    result = await withTimeout(nested, 10000);
+    console.assert(result === "NotAllowedError",
+                   "a data: frame inside the cross-origin frame is refused: " +
+                   result);
+
+    // HTML: a data: document's opaque origin is same origin only with
+    // itself, so it is cross-origin even directly below a file: page.
+    const own = document.createElement("iframe");
+    own.src = "data:text/html,<script>" +
+        "navigator.mediaDevices.getUserMedia({ audio: true }).then(" +
+        "function (s) { s.getTracks().forEach(function (t) { t.stop(); });" +
+        " top.postMessage('gum-own-data:stream', '*'); }," +
+        " function (e) { top.postMessage('gum-own-data:' + e.name, '*'); });" +
+        "<\/script>";
+    document.documentElement.appendChild(own);
+    result = await withTimeout(direct, 10000);
+    console.assert(result === "NotAllowedError",
+                   "a data: frame of the page is refused: " + result);
+
+    // srcdoc and about:blank documents get the page's own origin, so they
+    // are same origin with it and are not refused.
+    function requestScript(prefix) {
+        return "navigator.mediaDevices.getUserMedia({ audio: true }).then(" +
+            "function (s) { s.getTracks().forEach(function (t) { t.stop(); });" +
+            " top.postMessage('" + prefix + "stream', '*'); }," +
+            " function (e) { top.postMessage('" + prefix + "' + e.name, '*'); });";
+    }
+    const fromSrcdoc = message("gum-srcdoc:");
+    const srcdoc = document.createElement("iframe");
+    srcdoc.srcdoc = "<script>" + requestScript("gum-srcdoc:") + "<\/script>";
+    document.documentElement.appendChild(srcdoc);
+    result = await withTimeout(fromSrcdoc, 10000);
+    console.assert(result !== "NotAllowedError" && result !== "timeout",
+                   "a srcdoc frame of the page is not refused: " + result);
+
+    const fromBlank = message("gum-blank:");
+    const blank = document.createElement("iframe");
+    document.documentElement.appendChild(blank);
+    const script = blank.contentDocument.createElement("script");
+    script.textContent = requestScript("gum-blank:");
+    blank.contentDocument.documentElement.appendChild(script);
+    result = await withTimeout(fromBlank, 10000);
+    console.assert(result !== "NotAllowedError" && result !== "timeout",
+                   "an about:blank frame of the page is not refused: " +
+                   result);
+}
+
+if (typeof navigator.mediaDevices !== "object" ||
+    typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

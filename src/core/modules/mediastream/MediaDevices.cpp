@@ -71,6 +71,53 @@ ExecutionContext* MediaDevices::executionContext() const
     return m_executionContext;
 }
 
+// No camera mode is larger; the capturer takes sizes as int32_t.
+static const size_t kMaxSize = 8192;
+
+static size_t clampSize(size_t size)
+{
+    return std::min(std::max<size_t>(size, 1), kMaxSize);
+}
+
+// A width or height constraint: a bare value, or the exact or ideal value
+// of a range. Returns 0 for an exact value no camera can meet.
+// shortcut: the camera opens at its nearest mode, without the
+// OverconstrainedError an unmet exact value in range calls for, and min, max
+// and advanced are ignored (mediacapture-main "SelectSettings"); implement
+// the fitness-distance selection when cameras report their modes.
+static size_t constrainedSize(const unsignedlongOrConstrainULongRange& value,
+                              size_t fallback)
+{
+    if (value.isunsignedlongValue()) {
+        return clampSize(value.getunsignedlongValue());
+    }
+    if (value.isConstrainULongRangeValue()) {
+        ConstrainULongRange range = value.getConstrainULongRangeValue();
+        if (range.hasExact()) {
+            return range.exact() && range.exact() <= kMaxSize ? range.exact()
+                                                              : 0;
+        }
+        if (range.hasIdeal()) {
+            return clampSize(range.ideal());
+        }
+    }
+    return fallback;
+}
+
+// getUserMedia step 6.3.7: no device of the kind is NotFoundError, a device
+// that cannot be started is NotReadableError.
+static DOMException* captureError(ExecutionContext* executionContext,
+                                  int deviceCount)
+{
+    if (!deviceCount) {
+        return new DOMException(executionContext, DOMException::NOT_FOUND_ERR,
+                                "Requested device not found");
+    }
+    return new DOMException(executionContext,
+                            String::createASCIIString("Could not start device"),
+                            String::createASCIIString("NotReadableError"));
+}
+
 // https://w3c.github.io/mediacapture-main/#dom-mediadevices-getusermedia
 Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
 {
@@ -114,6 +161,21 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
                 return;
             }
 
+            // getUserMedia() is [SecureContext], which the binding generator
+            // does not enforce, and camera and microphone default to the
+            // 'self' allowlist of Permissions Policy.
+            if (!md->document()->isSecureContext() ||
+                !md->document()->allowedToUseSelfFeature(false)) {
+                STARFISH_LOG_ERROR("%s: NotAllowedError", __func__);
+                auto exception = new DOMException(
+                    md->executionContext(),
+                    String::createASCIIString(
+                        "Capture needs a secure, same-origin context"),
+                    String::createASCIIString("NotAllowedError"));
+                promise->reject(exception->scriptValue());
+                return;
+            }
+
 #if !defined(STARFISH_ENABLE_WEBRTC)
         // No capture backend exists without WebRTC: "If the result is
         // an empty set, reject p with a new DOMException object whose
@@ -135,43 +197,65 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
                                 ->scriptValue());
 #else
             // 5-6.3.1
-            MediaStream* mediaStream = new MediaStream(md->executionContext());
+            ExecutionContext* context = md->executionContext();
+            WebRtcManager* manager =
+                md->document()->window()->navigator()->webRtcManager();
+            size_t width = kWidth;
+            size_t height = kHeight;
+            if (constraints.isEnableVideo() &&
+                constraints.m_video.isMediaTrackConstraintsValue()) {
+                MediaTrackConstraints videoConstraints =
+                    constraints.m_video.getMediaTrackConstraintsValue();
+                if (videoConstraints.hasWidth()) {
+                    width = constrainedSize(videoConstraints.width(), kWidth);
+                }
+                if (videoConstraints.hasHeight()) {
+                    height =
+                        constrainedSize(videoConstraints.height(), kHeight);
+                }
+            }
+            // shortcut: a DOMException named OverconstrainedError, without
+            // the constraint attribute of the OverconstrainedError interface.
+            if (!width || !height) {
+                promise->reject(
+                    (new DOMException(
+                         context,
+                         String::createASCIIString(
+                             "No camera mode meets the exact size"),
+                         String::createASCIIString("OverconstrainedError")))
+                        ->scriptValue());
+                return;
+            }
+
+            MediaStream* mediaStream = new MediaStream(context);
             if (constraints.isEnableAudio()) {
+                // libwebrtc makes a silent track when there is no microphone.
+                int devices = manager->audioDevice()->RecordingDevices();
                 AudioStreamTrack* audioTrack =
-                    new AudioStreamTrack(md->executionContext());
+                    devices ? new AudioStreamTrack(context) : nullptr;
+                if (!audioTrack || !audioTrack->backend()) {
+                    STARFISH_LOG_ERROR("%s: no audio track", __func__);
+                    promise->reject(
+                        captureError(context, devices)->scriptValue());
+                    return;
+                }
                 mediaStream->addTrack(audioTrack);
             }
 
             if (constraints.isEnableVideo()) {
-                WebCamStreamTrack* videoTrack = nullptr;
-                if (constraints.m_video.isbooleanValue()) {
-                    videoTrack = new WebCamStreamTrack(md->executionContext(),
-                                                       kWidth, kHeight, kFps);
-                } else {
-                    size_t width = kWidth;
-                    size_t height = kHeight;
-
-                    MediaTrackConstraints videoConstraints =
-                        constraints.m_video.getMediaTrackConstraintsValue();
-                    unsignedlongOrConstrainULongRange width_c =
-                        videoConstraints.width();
-                    unsignedlongOrConstrainULongRange height_c =
-                        videoConstraints.height();
-                    if (width_c.isConstrainULongRangeValue() &&
-                        height_c.isConstrainULongRangeValue()) {
-                        width = width_c.getConstrainULongRangeValue().exact();
-                        height = height_c.getConstrainULongRangeValue().exact();
-                    }
-                    videoTrack = new WebCamStreamTrack(md->executionContext(),
-                                                       width, height, kFps);
-                }
+                WebCamStreamTrack* videoTrack =
+                    new WebCamStreamTrack(context, width, height, kFps);
                 if (!videoTrack->backend()) {
                     STARFISH_LOG_ERROR("%s: Failed to create a WebCamStream",
                                        __func__);
-                    auto exception = new DOMException(
-                        md->executionContext(), DOMException::DOM_EXCEPTION,
-                        "Failed to create a WebCamStream");
-                    promise->reject(exception->scriptValue());
+                    // Release the microphone opened above.
+                    for (auto* track : mediaStream->getTracks()) {
+                        track->stop();
+                    }
+                    promise->reject(
+                        captureError(context,
+                                     manager->videoDevice()->NumberOfDevices())
+                            ->scriptValue());
                     return;
                 }
 

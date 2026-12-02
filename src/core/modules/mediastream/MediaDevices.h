@@ -48,11 +48,8 @@ struct MediaStreamConstraints {
         if (m_audio.isbooleanValue()) {
             result = m_audio.getbooleanValue();
         } else if (m_audio.isMediaTrackConstraintsValue()) {
-            MediaTrackConstraints audioConstraint =
-                m_audio.getMediaTrackConstraintsValue();
-            result =
-                audioConstraint.hasAdvanced() ||
-                (audioConstraint.hasWidth() && audioConstraint.hasHeight());
+            // A constraints dictionary, even an empty one, requests the kind.
+            result = true;
         }
         return result;
     }
@@ -63,11 +60,8 @@ struct MediaStreamConstraints {
         if (m_video.isbooleanValue()) {
             result = m_video.getbooleanValue();
         } else if (m_video.isMediaTrackConstraintsValue()) {
-            MediaTrackConstraints videoConstraint =
-                m_video.getMediaTrackConstraintsValue();
-            result =
-                videoConstraint.hasAdvanced() ||
-                (videoConstraint.hasWidth() && videoConstraint.hasHeight());
+            // A constraints dictionary, even an empty one, requests the kind.
+            result = true;
         }
         return result;
     }
