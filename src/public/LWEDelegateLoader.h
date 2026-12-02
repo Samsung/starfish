@@ -62,6 +62,8 @@ public:
     bool unload();
     bool isLoaded();
     bool supportsGLRenderTarget();
+    decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)
+    getGLFrameCommandRegistration();
 
 private:
     LWEDelegateLoader() = default;

@@ -67,7 +67,7 @@ void screenShotInRendering(WebView* wv, const char* path,
 class RendererGL : public Renderer {
 public:
     RendererGL(Starfish* starfish, uint32_t width, uint32_t height)
-        : Renderer(starfish)
+        : Renderer(starfish, StarfishRendererType::kOpenGL)
         , m_width(width)
         , m_height(height)
         , m_glPaintingSurface(nullptr)
@@ -122,6 +122,11 @@ public:
     virtual bool captureScreenshotRGBA(std::vector<uint8_t>& outRGBA,
                                        uint32_t& outW, uint32_t& outH) override
     {
+        // The recorded frame lives in a consumer-owned framebuffer which may
+        // be in a different share group. Producer readback cannot capture it.
+        if (recordsCompositorCommands()) {
+            return false;
+        }
         // GL enum literals (stable values; GLTypes.h has no GL constants).
         const int kGL_RGBA = 0x1908;
         const int kGL_UNSIGNED_BYTE = 0x1401;
@@ -177,6 +182,28 @@ public:
 
     virtual RenderResult rendering() override
     {
+        if (!m_recordsFrameCommands ||
+            m_recordedFrameState == RecordedFrameState::Synchronous) {
+            return renderGLFrame();
+        }
+        if (m_recordedFrameState == RecordedFrameState::FinalOutputAllowed) {
+            // The outer request owns the consumer's output target.
+            return RenderResult();
+        }
+        struct FrameScope {
+            RecordedFrameState& state;
+            ~FrameScope() { state = RecordedFrameState::Idle; }
+        } scope{ m_recordedFrameState };
+        // A rendered handler can start another render in this invocation.
+        m_recordedFrameState = m_renderingFinishedCallback
+                                   ? RecordedFrameState::Synchronous
+                                   : RecordedFrameState::FinalOutputAllowed;
+        m_submittedFinalOutput = false;
+        return renderGLFrame();
+    }
+
+    RenderResult renderGLFrame()
+    {
         if (UNLIKELY(!canRendering())) {
             return RenderResult();
         }
@@ -198,15 +225,19 @@ public:
             }
             setExternalGLRenderTarget(target);
             constexpr GLenum framebufferTarget = 0x8D40; // GL_FRAMEBUFFER
-            gl()->bindFramebuffer(framebufferTarget, target.framebuffer);
+            if (!recordsCompositorCommands()) {
+                gl()->bindFramebuffer(framebufferTarget, target.framebuffer);
+            }
         }
 
         m_compositorContext->willRendering();
 
-        RenderResult ret = Renderer::rendering();
+        // With recorded commands a paint-only frame is uploaded and replayed
+        // below, after the page finishes painting.
+        const bool recorded = recordsCompositorCommands();
+        RenderResult ret = recorded ? renderFrame({}) : Renderer::rendering();
         if (ret.didPaintingOrCompositing) {
-            if (webView()->didCompositeBefore()) {
-            } else {
+            if (!m_submittedFinalOutput && !webView()->didCompositeBefore()) {
                 m_glPaintingSurface->unmapBufferAndNotifyUpdatedRegion(
                     (int)ret.updateRect.x(), (int)ret.updateRect.y(),
                     (int)ret.updateRect.width(), (int)ret.updateRect.height());
@@ -217,8 +248,11 @@ public:
                 c->clearColor(Unit::Color(0, 0, 0, 0));
                 c->drawSurface(m_glPaintingSurface,
                                Unit::Rect(0, 0, width(), height()));
-                delete c;
+                finishOutputCompositor(c);
                 webView()->mutableScreenInfo().devicePixelRatio = oldDPR;
+            }
+            if (recorded && m_renderingFinishedCallback) {
+                m_renderingFinishedCallback(ret);
             }
             m_compositorContext->didRendering();
             swapBuffers();
@@ -238,7 +272,7 @@ public:
                         c->drawSurface(m_glPaintingSurface,
                                        Unit::Rect(0, 0, width(), height()));
                     }
-                    delete c;
+                    finishOutputCompositor(c);
                     webView()->mutableScreenInfo().devicePixelRatio = oldDPR;
                 }
                 m_compositorContext->didRendering();
@@ -330,7 +364,8 @@ public:
         if (m_suppressSwapForCapture) {
             return;
         }
-        m_onSwapBuffer(this, m_mayNeedsSync);
+        bool compositorNeedsSync = m_compositorContext->takeNeedsSync();
+        m_onSwapBuffer(this, m_mayNeedsSync || compositorNeedsSync);
         m_mayNeedsSync = false;
     }
 

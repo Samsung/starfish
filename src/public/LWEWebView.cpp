@@ -894,6 +894,94 @@ WebContainer* WebContainer::CreateGLWithRenderTarget(
 #endif
 }
 
+static decltype(WebContainerProcTable::SetCompositorCommandCallbacks)
+getCommandRegistration()
+{
+#ifdef STARFISH_API_ENABLE_LOADER
+    return LWEDelegateLoader::getSafeInstance()
+        ->kWebContainerProcTable.SetCompositorCommandCallbacks;
+#else
+    return LWEDelegate_WebContainer_SetCompositorCommandCallbacks;
+#endif
+}
+
+WebContainer* WebContainer::CreateGLWithRecordedFrameCommands(
+    const WebContainerArguments& args, const RendererGLConfiguration& config,
+    const AcquireGLRenderTarget& acquireTarget,
+    const PrepareGLTexture& prepareTexture, const SubmitGLFrameCommands& submit)
+{
+#ifdef STARFISH_API_ENABLE_LOADER
+    auto setCallbacks =
+        LWEDelegateLoader::getSafeInstance()->getGLFrameCommandRegistration();
+#else
+    auto setCallbacks = &LWEDelegate_WebContainer_SetGLFrameCommandCallbacks;
+#endif
+    if (!setCallbacks || !prepareTexture || !submit) {
+        return nullptr;
+    }
+    auto* view = CreateGLWithRenderTarget(args, config, acquireTarget);
+    if (view) {
+        Starfish::GLFrameCommandCallbacks callbacks{ prepareTexture, submit };
+        if (!setCallbacks(reinterpret_cast<uintptr_t>(view->m_delegate.get()),
+                          reinterpret_cast<uintptr_t>(&callbacks))) {
+            view->Destroy();
+            return nullptr;
+        }
+    }
+    return view;
+}
+
+WebContainer* WebContainer::CreateGLWithRecordedCommands(
+    const WebContainerArguments& args, const RendererGLConfiguration& config,
+    const AcquireGLRenderTarget& acquireTarget,
+    const PrepareGLTexture& prepareTexture, const SubmitGLCommands& submit)
+{
+    if (!prepareTexture || !submit) {
+        return nullptr;
+    }
+    auto setCallbacks = getCommandRegistration();
+    if (!setCallbacks) {
+        return nullptr;
+    }
+    auto* view = CreateGLWithRenderTarget(args, config, acquireTarget);
+    if (view) {
+        Starfish::CompositorCommandCallbacks callbacks{ prepareTexture,
+                                                        submit };
+        if (!setCallbacks(reinterpret_cast<uintptr_t>(view->m_delegate.get()),
+                          reinterpret_cast<uintptr_t>(&callbacks))) {
+            view->Destroy();
+            return nullptr;
+        }
+    }
+    return view;
+}
+
+WebContainer* WebContainer::CreateSoftwareWithRecordedCommands(
+    const WebContainerArguments& args,
+    const AcquireSoftwareRenderTarget& acquireTarget,
+    const ReleaseSoftwareRenderTarget& releaseTarget,
+    const SubmitSoftwareCommands& submit)
+{
+    if (!submit) {
+        return nullptr;
+    }
+    auto setCallbacks = getCommandRegistration();
+    if (!setCallbacks) {
+        return nullptr;
+    }
+    auto* view =
+        CreateSoftwareWithRenderTarget(args, acquireTarget, releaseTarget);
+    if (view) {
+        Starfish::CompositorCommandCallbacks callbacks{ {}, submit };
+        if (!setCallbacks(reinterpret_cast<uintptr_t>(view->m_delegate.get()),
+                          reinterpret_cast<uintptr_t>(&callbacks))) {
+            view->Destroy();
+            return nullptr;
+        }
+    }
+    return view;
+}
+
 WebContainer* WebContainer::CreateWebContainer(void* delegate)
 {
     WebContainer* instance = new WebContainer();

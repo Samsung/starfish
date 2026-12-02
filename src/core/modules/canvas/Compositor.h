@@ -39,13 +39,17 @@ public:
     }
     virtual void willRendering() = 0;
     virtual void didRendering() = 0;
+    virtual bool takeNeedsSync()
+    {
+        return false;
+    }
     virtual void onIdle() = 0;
     // Orders the current (shared) context's following GL commands after the
     // last composited frame without blocking the CPU.
     virtual void waitForLastFrameOnGPU() = 0;
 };
 
-class Compositor : public gc {
+class Compositor {
 protected:
     Compositor()
     {
@@ -59,9 +63,9 @@ public:
     static void destroyCompositorContext(Renderer* renderer,
                                          CompositorContext* ctx);
 
-    static uint32_t maximumTextureSize(Starfish* starfish);
+    static uint32_t maximumTextureSize(WebView* view);
 
-    static bool supportsFilterEffect(Starfish* starfish, size_t textureWidth,
+    static bool supportsFilterEffect(WebView* view, size_t textureWidth,
                                      size_t textureHeight);
 
     virtual ~Compositor()

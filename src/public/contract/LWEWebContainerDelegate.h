@@ -312,7 +312,13 @@ protected:
 // C wrappers used for dlopen/dlsym.
 extern "C" {
 
+bool EXPORT_UNMANAGED_API
+LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(uintptr_t container,
+                                                     uintptr_t callbacks);
 // Optional registration entry point; absent in older implementations.
+bool EXPORT_UNMANAGED_API
+LWEDelegate_WebContainer_SetCompositorCommandCallbacks(uintptr_t container,
+                                                       uintptr_t callbacks);
 bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLRenderTargetCallbacks(
     uintptr_t container, uintptr_t callbacks);
 uintptr_t EXPORT_UNMANAGED_API
@@ -358,6 +364,7 @@ typedef struct {
                                 const char*, const char*);
     bool (*SetGLRenderTargetCallbacks)(uintptr_t, uintptr_t);
     uintptr_t (*CreateSoftwareWithRenderTarget)(uintptr_t, uintptr_t);
+    bool (*SetCompositorCommandCallbacks)(uintptr_t, uintptr_t);
 
 } WebContainerProcTable;
 }

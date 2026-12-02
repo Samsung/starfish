@@ -397,6 +397,16 @@ public:
     using ReleaseSoftwareRenderTarget =
         std::function<void(WebContainer*, bool)>;
 
+    // Run replay before returning. Its pixels belong to the acquired software
+    // target and are ready for the embedder when releaseTarget runs.
+    using SubmitSoftwareCommands =
+        std::function<void(const std::function<void()>& replay)>;
+    static WebContainer* CreateSoftwareWithRecordedCommands(
+        const WebContainerArguments& args,
+        const AcquireSoftwareRenderTarget& acquireTarget,
+        const ReleaseSoftwareRenderTarget& releaseTarget,
+        const SubmitSoftwareCommands& submit);
+
     static WebContainer* CreateSoftwareWithRenderTarget(
         const WebContainerArguments& args,
         const AcquireSoftwareRenderTarget& acquireTarget,
@@ -407,6 +417,36 @@ public:
         const RendererGLConfiguration& config,
         const AcquireGLRenderTarget& acquireTarget,
         const ReleaseGLRenderTarget& releaseTarget = {});
+
+    // The producer exports each layer texture while its own context is current.
+    // nativeImage is a borrowed EGLImage for external textures, zero for 2D.
+    // The returned function supplies a texture name of the same target in the
+    // consumer's context. An empty function or a zero name skips the pass.
+    using PrepareGLTexture =
+        std::function<std::function<unsigned()>(unsigned, uintptr_t)>;
+    // Run replay once with an isolated consumer GL context current. Order
+    // consumer sampling after the producer's uploads (for example, flush a
+    // shared fence on the producer and wait on the consumer). Before returning,
+    // wait for sampling to finish. Both callbacks and their arguments are
+    // scoped to this pass.
+    using SubmitGLCommands =
+        std::function<void(const std::function<void()>& replay)>;
+
+    // finalOutput identifies the last output pass of this rendering invocation.
+    // The consumer can release its render callback after replaying that pass.
+    // Sampling must still be complete before submit returns to the producer.
+    using SubmitGLFrameCommands =
+        std::function<void(const std::function<void()>& replay, bool finalOutput)>;
+    static WebContainer* CreateGLWithRecordedFrameCommands(
+        const WebContainerArguments& args, const RendererGLConfiguration& config,
+        const AcquireGLRenderTarget& acquireTarget,
+        const PrepareGLTexture& prepareTexture, const SubmitGLFrameCommands& submit);
+
+    static WebContainer* CreateGLWithRecordedCommands(
+        const WebContainerArguments& args,
+        const RendererGLConfiguration& config,
+        const AcquireGLRenderTarget& acquireTarget,
+        const PrepareGLTexture& prepareTexture, const SubmitGLCommands& submit);
 
     void RegisterOnRenderedHandler(
         const std::function<void(WebContainer*,

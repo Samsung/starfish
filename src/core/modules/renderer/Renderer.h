@@ -61,6 +61,7 @@ class Compositor;
 class CompositorContext;
 class Node;
 class WebView;
+enum class StarfishRendererType;
 class NativeImageData;
 class MouseData;
 class TouchData;
@@ -128,8 +129,12 @@ private:
 
 public:
     virtual ~Renderer(){};
-    static Renderer* create(Starfish* starfish, uint32_t width,
-                            uint32_t height);
+    static Renderer* create(Starfish* starfish, StarfishRendererType type,
+                            uint32_t width, uint32_t height);
+    StarfishRendererType rendererType() const
+    {
+        return m_rendererType;
+    }
 
     virtual uint32_t width() = 0;
     virtual uint32_t height() = 0;
@@ -243,6 +248,41 @@ public:
     void registerGLRenderTargetCallbacks(const GLRenderTargetCallbacks& cb)
     {
         m_glRenderTargetCallbacks = cb;
+    }
+
+    void registerCompositorCommandCallbacks(
+        const CompositorCommandCallbacks& cb)
+    {
+        m_compositorCommandCallbacks.reset(new CompositorCommandCallbacks(cb));
+    }
+
+    void registerGLFrameCommandCallbacks(const GLFrameCommandCallbacks& cb)
+    {
+        m_recordsFrameCommands = true;
+        registerCompositorCommandCallbacks(
+            { cb.prepareTexture,
+              [this, cb](const std::function<void()>& replay) {
+                  const bool terminal =
+                      m_recordedFrameState ==
+                          RecordedFrameState::FinalOutputAllowed &&
+                      m_finishingOutput;
+                  if (terminal) {
+                      m_submittedFinalOutput = true;
+                  }
+                  cb.submit(replay, terminal);
+              } });
+    }
+
+    void finishOutputCompositor(Compositor* compositor);
+
+    bool recordsCompositorCommands() const
+    {
+        return !!m_compositorCommandCallbacks;
+    }
+
+    const CompositorCommandCallbacks& compositorCommandCallbacks() const
+    {
+        return *m_compositorCommandCallbacks;
     }
 
     void registerSoftwareRenderTargetCallbacks(
@@ -407,7 +447,9 @@ public:
     GL* gl();
 #endif
 protected:
-    Renderer(Starfish* starfish);
+    Renderer(Starfish* starfish, StarfishRendererType type);
+    RenderResult renderFrame(
+        const std::function<void(const RenderResult&)>& onPainted);
     void clearNativeHandlers();
     void scheduleNextFrame(unsigned delayMs);
 
@@ -424,11 +466,18 @@ protected:
     float m_lastMouseMoveY;
     uint64_t m_lastMouseMoveEventFiredTime;
     bool m_isDestroyed;
+    const StarfishRendererType m_rendererType;
 
     std::function<void(Renderer* renderer)> m_setNeedsRenderingCallback;
 
     std::function<RenderInfo(void)> m_renderingPrepareCallback;
+    bool m_recordsFrameCommands{ false };
+    enum class RecordedFrameState { Idle, Synchronous, FinalOutputAllowed };
+    RecordedFrameState m_recordedFrameState{ RecordedFrameState::Idle };
+    bool m_finishingOutput{ false };
+    bool m_submittedFinalOutput{ false };
     GLRenderTargetCallbacks m_glRenderTargetCallbacks;
+    std::unique_ptr<CompositorCommandCallbacks> m_compositorCommandCallbacks;
     SoftwareRenderTargetCallbacks m_softwareRenderTargetCallbacks;
     std::function<void(const RenderResult& renderResult)>
         m_renderingFinishedCallback;

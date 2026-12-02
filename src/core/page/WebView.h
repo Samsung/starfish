@@ -164,8 +164,7 @@ class WebView : public WebBase {
 public:
     static WebView* create(
         Starfish* starfish, const char* locale, const char* timezoneID,
-        uint32_t windowInitalWidth, uint32_t windowInitalHeight,
-        uint32_t defaultFontSize, String* defaultFontName,
+        Renderer* renderer, uint32_t defaultFontSize, String* defaultFontName,
         const ScreenInfo& info,
         String* customUserAgentString = String::emptyString,
         String* builtinPolyfillPathString = String::emptyString);
@@ -723,7 +722,7 @@ public:
 
 private:
     WebView(Starfish* starfish, const char* locale, const char* timezoneID,
-            uint32_t w, uint32_t h, uint32_t defaultFontSize,
+            Renderer* renderer, uint32_t defaultFontSize,
             String* defaultFontName, const ScreenInfo& info,
             String* customUserAgentString, String* builtinPolyfillPathString);
 

@@ -317,7 +317,7 @@ CanvasSurface* CanvasSurface::create(Renderer* renderer, size_t w, size_t h,
     return CanvasSurfaceFactory::createSimple(renderer, w, h,
                                               additionalPixelRatio, flag);
 #else
-    StarfishRendererType rendererType = renderer->starfish()->rendererType();
+    StarfishRendererType rendererType = renderer->rendererType();
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CanvasSurfaceFactory::createGL(renderer, w, h,
                                               additionalPixelRatio, flag);

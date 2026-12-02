@@ -316,7 +316,7 @@ GraphicsBufferHolder::GraphicsBufferHolder(size_t bufferWidth,
     if (canSplitGraphicsBufferCond && !sc->inScrollWithGraphicsBufferActive() &&
         !filteredBeyondScreen) {
         uint32_t maxTextureSize =
-            Compositor::maximumTextureSize(sc->owner()->document()->starfish());
+            Compositor::maximumTextureSize(sc->owner()->document()->webView());
         float effectiveWidth = bufferWidth * m_additionalPixelRatio;
         float effectiveHeight = bufferHeight * m_additionalPixelRatio;
         if (effectiveWidth <= maxTextureSize &&
@@ -1083,7 +1083,7 @@ void StackingContext::computeStackingContextProperties(
     // The filter applies to the element and its descendants as one image
     // (Filter Effects 1), so descendants paint into this layer rather than
     // each into its own.
-    if (Compositor::supportsFilterEffect(m_owner->document()->starfish(), 1,
+    if (Compositor::supportsFilterEffect(m_owner->document()->webView(), 1,
                                          1) ==
             true /* test whatever compositor supports filter */
         && owner()->style()->hasAvailableFilter()) {
@@ -1478,7 +1478,7 @@ static CanvasSurface::CanvasSurfaceFlag computeSurfaceFlag(StackingContext* sc,
     if (!sc->inScrollWithGraphicsBufferActive()) {
         float pr = sc->additionalPixelRatio();
         uint32_t maxTextureSize =
-            Compositor::maximumTextureSize(sc->owner()->document()->starfish());
+            Compositor::maximumTextureSize(sc->owner()->document()->webView());
         if (tileWidth * pr <= maxTextureSize &&
             tileHeight * pr <= maxTextureSize) {
             return CanvasSurface::PreferUnitedTexture;
@@ -1653,7 +1653,7 @@ void StackingContext::applyStackingContextProperties(
             if (m_owner->style()->hasAvailableFilter() &&
                 !m_rareData->m_visibleRect.isEmpty() &&
                 !Compositor::supportsFilterEffect(
-                    m_owner->document()->starfish(), 1, 1)) {
+                    m_owner->document()->webView(), 1, 1)) {
                 m_rareData->m_visibleRect = m_owner->style()->filter()->inkRect(
                     m_rareData->m_visibleRect);
             }
@@ -2182,7 +2182,7 @@ void StackingContext::fillGraphicsBufferContents(
     auto shape = owner()->style()->clipPathShape();
     if (shape && !(owner()->style()->hasAvailableFilter() &&
                    Compositor::supportsFilterEffect(
-                       m_owner->document()->starfish(),
+                       m_owner->document()->webView(),
                        canvas->renderTargetInfo().m_width,
                        canvas->renderTargetInfo().m_height))) {
         owner()->clipToClipPathShape(canvas, shape.value());
@@ -2315,7 +2315,7 @@ void StackingContext::fillGraphicsBufferContents(
 
     if (!canRejectPainting) {
         if (m_hasFilterEffect && !Compositor::supportsFilterEffect(
-                                     m_owner->document()->starfish(),
+                                     m_owner->document()->webView(),
                                      canvas->renderTargetInfo().m_width,
                                      canvas->renderTargetInfo().m_height)) {
             FilterContext filterContext(&canvas, this, ctx);
@@ -3453,7 +3453,7 @@ void StackingContext::paintStackingContext(Canvas* canvas,
     // Unless the compositor applies them to the layer this paints into.
     const bool appliesFilters =
         m_hasFilterEffect &&
-        !Compositor::supportsFilterEffect(m_owner->document()->starfish(),
+        !Compositor::supportsFilterEffect(m_owner->document()->webView(),
                                           canvas->renderTargetInfo().m_width,
                                           canvas->renderTargetInfo().m_height);
 
@@ -4012,7 +4012,7 @@ void StackingContext::compositeStackingContext(
         bool hasFilterEffect = false;
         if (m_hasFilterEffect &&
             Compositor::supportsFilterEffect(
-                m_owner->document()->starfish(),
+                m_owner->document()->webView(),
                 holder ? holder->m_tileDataWidth : bufferWidth,
                 holder ? holder->m_tileDataHeight : bufferHeight)) {
             hasFilterEffect = true;
@@ -4534,7 +4534,7 @@ void StackingContext::updateMaskSurface()
     float devicePixelRatio =
         m_owner->node()->webView()->screenInfo().devicePixelRatio;
     float maxSize =
-        Compositor::maximumTextureSize(m_owner->document()->starfish());
+        Compositor::maximumTextureSize(m_owner->document()->webView());
     float maxLogicalSize = std::max(1.0f, maxSize - 1) / devicePixelRatio;
     float scale = std::min(1.0f, std::min(maxLogicalSize / rect.width(),
                                           maxLogicalSize / rect.height()));

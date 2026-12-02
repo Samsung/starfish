@@ -33,7 +33,7 @@ namespace Starfish {
 
 Compositor* Compositor::create3D(WebView* webview, CompositorContext* ctx)
 {
-    StarfishRendererType rendererType = webview->starfish()->rendererType();
+    StarfishRendererType rendererType = webview->renderer()->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::create3dGl(webview, ctx);
@@ -51,7 +51,7 @@ Compositor* Compositor::create3D(WebView* webview, CompositorContext* ctx)
 Compositor* Compositor::create2D(WebView* webview, CompositorContext* ctx,
                                  CanvasSurface* surface)
 {
-    StarfishRendererType rendererType = webview->starfish()->rendererType();
+    StarfishRendererType rendererType = webview->renderer()->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::create2dGl(webview, ctx, surface);
@@ -68,7 +68,7 @@ Compositor* Compositor::create2D(WebView* webview, CompositorContext* ctx,
 
 CompositorContext* Compositor::initCompositorContext(Renderer* renderer)
 {
-    StarfishRendererType rendererType = renderer->starfish()->rendererType();
+    StarfishRendererType rendererType = renderer->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::initCompositorContextGl(renderer);
@@ -86,7 +86,7 @@ CompositorContext* Compositor::initCompositorContext(Renderer* renderer)
 void Compositor::destroyCompositorContext(Renderer* renderer,
                                           CompositorContext* ctx)
 {
-    StarfishRendererType rendererType = renderer->starfish()->rendererType();
+    StarfishRendererType rendererType = renderer->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::destroyCompositorContextGl(renderer, ctx);
@@ -100,9 +100,9 @@ void Compositor::destroyCompositorContext(Renderer* renderer,
     STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
 }
 
-uint32_t Compositor::maximumTextureSize(Starfish* starfish)
+uint32_t Compositor::maximumTextureSize(WebView* view)
 {
-    StarfishRendererType rendererType = starfish->rendererType();
+    StarfishRendererType rendererType = view->renderer()->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::maximumTextureSizeGl();
@@ -117,10 +117,10 @@ uint32_t Compositor::maximumTextureSize(Starfish* starfish)
     return 0;
 }
 
-bool Compositor::supportsFilterEffect(Starfish* starfish, size_t textureWidth,
+bool Compositor::supportsFilterEffect(WebView* view, size_t textureWidth,
                                       size_t textureHeight)
 {
-    StarfishRendererType rendererType = starfish->rendererType();
+    StarfishRendererType rendererType = view->renderer()->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::supportsFilterEffectGl(textureWidth,

@@ -262,8 +262,7 @@ String* HTMLCanvasElement::toDataURL(String* type, ScriptValue quality)
         // context. Transparent black is all-zero in either pixel order, so
         // one zero row with a stride of 0 stands in for every row.
         CanvasRenderingContext::calculateDimension(
-            executionContext()->starfish(), bitmapWidth, bitmapHeight, width(),
-            height());
+            webView(), bitmapWidth, bitmapHeight, width(), height());
         blankRow.resize(bitmapWidth * 4);
         pixels = blankRow.data();
     }

@@ -165,6 +165,14 @@ CONTRACT_ABI_CHECK_WRAPPER(WebContainerProcTable, SetGLRenderTargetCallbacks,
 CONTRACT_ABI_CHECK_WRAPPER(
     WebContainerProcTable, CreateSoftwareWithRenderTarget,
     LWEDelegate_WebContainer_CreateSoftwareWithRenderTarget);
+CONTRACT_ABI_CHECK_WRAPPER(
+    WebContainerProcTable, SetCompositorCommandCallbacks,
+    LWEDelegate_WebContainer_SetCompositorCommandCallbacks);
+// The optional frame registration is resolved by name. Both registrations
+// use the same ABI without adding a slot to the existing procedure table.
+CONTRACT_ABI_CHECK_WRAPPER(
+    WebContainerProcTable, SetCompositorCommandCallbacks,
+    LWEDelegate_WebContainer_SetGLFrameCommandCallbacks);
 
 CONTRACT_ABI_CHECK_WRAPPER(WebViewProcTable, Create,
                            LWEDelegate_WebView_Create);

@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #if !defined(STARFISH_HEADLESS)
+#include "platform/canvas/CairoRecording.h"
 
 #include "Starfish.h"
 
@@ -39,7 +40,7 @@
 
 namespace Starfish {
 
-class CompositorImplCairo : public Compositor {
+class CompositorImplCairo : public Compositor, public gc {
     void initFromBuffer(void* buffer, int width, int height, int stride)
     {
         m_surface = cairo_image_surface_create_for_data(
@@ -53,6 +54,25 @@ class CompositorImplCairo : public Compositor {
     }
 
 public:
+    CompositorImplCairo(WebView* view, cairo_surface_t* surface, int w, int h)
+        : m_webView(view)
+        , m_stateSize(0)
+        , m_surface(cairo_surface_reference(surface))
+        , m_canvas(cairo_create(surface))
+        , m_width(w)
+        , m_height(h)
+        , m_shouldDestroyCairo(true)
+        , m_shouldDestroySurface(true)
+        , m_maskCount(0)
+    {
+        cairo_surface_set_device_scale(m_surface,
+                                       view->screenInfo().devicePixelRatio,
+                                       view->screenInfo().devicePixelRatio);
+        m_opacityVector.push_back(1);
+        cairo_set_antialias(m_canvas, CAIRO_ANTIALIAS_FAST);
+        save();
+    }
+
     CompositorImplCairo(WebView* webView, CanvasSurface* data)
     {
         m_webView = webView;
@@ -384,7 +404,9 @@ public:
                     cairo_mask(m_canvas, maskPattern);
 
                     cairo_pattern_destroy(maskPattern);
+                    cairo_surface_finish(maskImage);
                     cairo_surface_destroy(maskImage);
+                    mask->unmapBufferAndNotifyUpdatedRegion(0, 0, 0, 0);
                 }
                 cairo_pattern_destroy(resizePattern);
 
@@ -396,6 +418,7 @@ public:
                            data->bufferHeight(), true);
         }
 
+        cairo_surface_finish(image);
         cairo_surface_destroy(image);
         data->unmapBufferAndNotifyUpdatedRegion(0, 0, 0, 0);
     }
@@ -514,6 +537,13 @@ protected:
     MaskSurface m_masks[maxMaskSurfaces];
     size_t m_maskCount;
 };
+
+Compositor* createCairoRecordingCompositor(WebView* view,
+                                           cairo_surface_t* surface, int width,
+                                           int height)
+{
+    return new CompositorImplCairo(view, surface, width, height);
+}
 
 uint32_t CompositorFactory::maximumTextureSizeCairo()
 {

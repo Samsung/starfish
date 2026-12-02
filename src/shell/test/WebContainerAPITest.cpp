@@ -24,11 +24,24 @@
 #include "LWEWebView.h"
 #include "Window.h"
 
+#if defined(STARFISH_SHELL_X11) || defined(STARFISH_SHELL_X11_WEBCONTAINER)
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GLES2/gl2.h>
+#include <GLES2/gl2ext.h>
+#if defined(STARFISH_USE_FFMPEG_MEDIAPLAYER)
+#include <glib.h>
+#endif
+#endif
+
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <functional>
+#include <memory>
+#include <mutex>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -578,7 +591,7 @@ class WebContainerVariantTest : public ::testing::Test {
 protected:
     void SetUp() override
     {
-        LWE::LWE::Initialize(kStorage);
+        LWE::LWE::Initialize(kStorage, m_initializeOption);
         m_window = Window::create();
         m_window->setInitHint(HINT_VISIBLE, 0);
         m_window->init("Starfish", 320, 240);
@@ -630,9 +643,981 @@ protected:
             [](LWE::WebContainer*, const std::string&) {});
     }
 
+    LWE::InitializeOption m_initializeOption = LWE::InitializeOption::None;
     Window* m_window = nullptr;
     LWE::WebContainer* m_lwe = nullptr;
 };
+
+#if defined(STARFISH_SHELL_X11) || defined(STARFISH_SHELL_X11_WEBCONTAINER)
+class WebContainerGLReplayTest : public WebContainerVariantTest {
+protected:
+    using Target = LWE::WebContainer::GLRenderTarget;
+    enum { width = 320, height = 240 };
+
+    void SetUp() override
+    {
+        WebContainerVariantTest::SetUp();
+        m_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+        ASSERT_TRUE(eglInitialize(m_display, nullptr, nullptr));
+        const EGLint attributes[] = { EGL_SURFACE_TYPE,
+                                      EGL_PBUFFER_BIT,
+                                      EGL_RENDERABLE_TYPE,
+                                      EGL_OPENGL_ES2_BIT,
+                                      EGL_RED_SIZE,
+                                      8,
+                                      EGL_GREEN_SIZE,
+                                      8,
+                                      EGL_BLUE_SIZE,
+                                      8,
+                                      EGL_ALPHA_SIZE,
+                                      8,
+                                      EGL_NONE };
+        EGLint count = 0;
+        ASSERT_TRUE(
+            eglChooseConfig(m_display, attributes, &m_config, 1, &count));
+        ASSERT_EQ(1, count);
+        const EGLint extent[] = { EGL_WIDTH, width, EGL_HEIGHT, height,
+                                  EGL_NONE };
+        m_producerSurface =
+            eglCreatePbufferSurface(m_display, m_config, extent);
+        m_consumerSurface =
+            eglCreatePbufferSurface(m_display, m_config, extent);
+        ASSERT_NE(EGL_NO_SURFACE, m_producerSurface);
+        ASSERT_NE(EGL_NO_SURFACE, m_consumerSurface);
+        m_producer = createContext(EGL_NO_CONTEXT);
+        m_consumer = createContext(m_producer);
+        ASSERT_NE(EGL_NO_CONTEXT, m_producer);
+        ASSERT_NE(EGL_NO_CONTEXT, m_consumer);
+
+        ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+        glGenTextures(1, &m_targetTexture);
+        glBindTexture(GL_TEXTURE_2D, m_targetTexture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
+        ASSERT_NO_FATAL_FAILURE(
+            attachTarget(m_producerFramebuffer, m_targetTexture));
+        glFinish();
+        ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+        ASSERT_NO_FATAL_FAILURE(
+            attachTarget(m_consumerFramebuffer, m_targetTexture));
+        ASSERT_TRUE(clearCurrent());
+        ASSERT_TRUE(strstr(eglQueryString(m_display, EGL_EXTENSIONS),
+                           "EGL_KHR_fence_sync"));
+        m_createSync = reinterpret_cast<PFNEGLCREATESYNCKHRPROC>(
+            eglGetProcAddress("eglCreateSyncKHR"));
+        m_waitSync = reinterpret_cast<PFNEGLCLIENTWAITSYNCKHRPROC>(
+            eglGetProcAddress("eglClientWaitSyncKHR"));
+        m_destroySync = reinterpret_cast<PFNEGLDESTROYSYNCKHRPROC>(
+            eglGetProcAddress("eglDestroySyncKHR"));
+        ASSERT_TRUE(m_createSync && m_waitSync && m_destroySync);
+    }
+
+    void TearDown() override
+    {
+        destroyView();
+        if (m_display != EGL_NO_DISPLAY) {
+            clearCurrent();
+            if (m_consumer != EGL_NO_CONTEXT) {
+                eglDestroyContext(m_display, m_consumer);
+            }
+            if (m_producer != EGL_NO_CONTEXT) {
+                eglDestroyContext(m_display, m_producer);
+            }
+            if (m_consumerSurface != EGL_NO_SURFACE) {
+                eglDestroySurface(m_display, m_consumerSurface);
+            }
+            if (m_producerSurface != EGL_NO_SURFACE) {
+                eglDestroySurface(m_display, m_producerSurface);
+            }
+        }
+        WebContainerVariantTest::TearDown();
+    }
+
+    EGLContext createContext(EGLContext share)
+    {
+        const EGLint attributes[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+        return eglCreateContext(m_display, m_config, share, attributes);
+    }
+
+    bool makeCurrent(EGLContext context, EGLSurface surface)
+    {
+        return eglMakeCurrent(m_display, surface, surface, context) == EGL_TRUE;
+    }
+
+    bool clearCurrent()
+    {
+        return makeCurrent(EGL_NO_CONTEXT, EGL_NO_SURFACE);
+    }
+
+    void attachTarget(GLuint& framebuffer, GLuint texture)
+    {
+        glGenFramebuffers(1, &framebuffer);
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                               GL_TEXTURE_2D, texture, 0);
+        ASSERT_EQ(static_cast<GLenum>(GL_FRAMEBUFFER_COMPLETE),
+                  glCheckFramebufferStatus(GL_FRAMEBUFFER));
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+
+    void clearTarget(GLuint framebuffer)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0, 1, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+
+    EGLSyncKHR fence()
+    {
+        EGLSyncKHR sync = m_createSync(m_display, EGL_SYNC_FENCE_KHR, nullptr);
+        EXPECT_NE(EGL_NO_SYNC_KHR, sync);
+        glFlush();
+        return sync;
+    }
+
+    void waitAndDestroy(EGLSyncKHR sync)
+    {
+        ASSERT_NE(EGL_NO_SYNC_KHR, sync);
+        const EGLint result = m_waitSync(m_display, sync, 0, 5000000000ULL);
+        EXPECT_TRUE(m_destroySync(m_display, sync));
+        ASSERT_EQ(EGL_CONDITION_SATISFIED_KHR, result);
+    }
+
+    void readTarget()
+    {
+        GLint framebuffer = 0;
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_producerFramebuffer);
+        std::lock_guard<std::mutex> lock(m_pixelsMutex);
+        m_pixels.resize(width * height * 4);
+        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE,
+                     m_pixels.data());
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    }
+
+    void submit(const std::function<void()>& replay)
+    {
+        ASSERT_EQ(m_producer, eglGetCurrentContext());
+        const EGLSyncKHR ready = fence();
+        EGLSyncKHR consumed = EGL_NO_SYNC_KHR;
+        std::thread render([&] {
+            ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+            ASSERT_NO_FATAL_FAILURE(waitAndDestroy(ready));
+            clearTarget(m_consumerFramebuffer);
+            replay();
+            glDeleteTextures(m_frameTextures.size(), m_frameTextures.data());
+            m_frameTextures.clear();
+            EXPECT_EQ(m_consumer, eglGetCurrentContext());
+            EXPECT_EQ(m_consumerSurface, eglGetCurrentSurface(EGL_DRAW));
+            consumed = fence();
+            ASSERT_TRUE(clearCurrent());
+        });
+        render.join();
+        ASSERT_NO_FATAL_FAILURE(waitAndDestroy(consumed));
+        ASSERT_EQ(m_producer, eglGetCurrentContext());
+        readTarget();
+    }
+
+    void destroyView()
+    {
+        if (m_lwe) {
+            m_lwe->Destroy();
+            m_lwe = nullptr;
+        }
+    }
+
+    void createView(
+        bool recorded,
+        const LWE::WebContainer::PrepareGLTexture& prepareTexture = {},
+        const std::function<void(Target&)>& configureTarget = {},
+        bool frameCommands = false)
+    {
+        auto cfg = getRendererConfig(m_window);
+        cfg.onMakeCurrent = [this](LWE::WebContainer*) {
+            ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+        };
+        cfg.onClearCurrentContext = [this](LWE::WebContainer*) {
+            return clearCurrent();
+        };
+        cfg.onSwapBuffers = [](LWE::WebContainer*, bool) {};
+        cfg.onCreateSharedContext = [this](LWE::WebContainer*) {
+            return reinterpret_cast<uintptr_t>(createContext(m_producer));
+        };
+        cfg.onMakeCurrentWithContext = [this](LWE::WebContainer*,
+                                              uintptr_t ctx) {
+            return makeCurrent(reinterpret_cast<EGLContext>(ctx),
+                               m_producerSurface);
+        };
+        cfg.onDestroyContext = [this](LWE::WebContainer*, uintptr_t ctx) {
+            return eglDestroyContext(m_display, reinterpret_cast<EGLContext>(
+                                                    ctx)) == EGL_TRUE;
+        };
+        cfg.onGetProcAddress = [](LWE::WebContainer*, const char* name) {
+            return reinterpret_cast<void*>(eglGetProcAddress(name));
+        };
+        cfg.onIsSupportedExtension = [this](LWE::WebContainer*,
+                                            const char* ext) {
+            return strstr(eglQueryString(m_display, EGL_EXTENSIONS), ext) !=
+                   nullptr;
+        };
+        auto acquire = [this, recorded, configureTarget](LWE::WebContainer*,
+                                                         Target& t) {
+            EXPECT_EQ(m_producer, eglGetCurrentContext());
+            m_receivedFinalOutput = false;
+            t = {};
+            t.width = width;
+            t.height = t.clipHeight = height;
+            t.clipX = 10;
+            t.clipWidth = width - t.clipX;
+            t.matrix[0] = t.matrix[4] = t.matrix[8] = 1;
+            t.opacity = t.color[0] = t.color[1] = t.color[2] = 1;
+            t.preserveContents = true;
+            t.framebuffer =
+                recorded ? m_consumerFramebuffer : m_producerFramebuffer;
+            if (configureTarget) {
+                configureTarget(t);
+            }
+            if (!recorded) {
+                clearTarget(t.framebuffer);
+            }
+            return true;
+        };
+        {
+            std::lock_guard<std::mutex> lock(m_pixelsMutex);
+            m_pixels.clear();
+        }
+        if (recorded) {
+            auto prepare = [this, prepareTexture](unsigned name,
+                                                  uintptr_t nativeImage) {
+                auto import = prepareTexture ? prepareTexture(name, nativeImage)
+                                             : std::function<unsigned()>{};
+                EXPECT_EQ(m_producer, eglGetCurrentContext());
+                auto producerThread = std::this_thread::get_id();
+                return [this, producerThread, name, import] {
+                    EXPECT_EQ(m_consumer, eglGetCurrentContext());
+                    EXPECT_NE(producerThread, std::this_thread::get_id());
+                    ++m_imports;
+                    if (import) {
+                        return import();
+                    }
+                    EXPECT_TRUE(glIsTexture(name));
+                    return name;
+                };
+            };
+            if (frameCommands) {
+                m_lwe = LWE::WebContainer::CreateGLWithRecordedFrameCommands(
+                    args(), cfg, acquire, prepare,
+                    [this](const std::function<void()>& replay,
+                           bool finalOutput) {
+                        EXPECT_FALSE(m_receivedFinalOutput);
+                        m_receivedFinalOutput = finalOutput;
+                        if (finalOutput) {
+                            ++m_terminalSubmissions;
+                        }
+                        submit(replay);
+                    });
+            } else {
+                m_lwe = LWE::WebContainer::CreateGLWithRecordedCommands(
+                    args(), cfg, acquire, prepare,
+                    [this](const std::function<void()>& replay) {
+                        submit(replay);
+                    });
+            }
+        } else {
+            m_lwe = LWE::WebContainer::CreateGLWithRenderTarget(
+                args(), cfg, acquire, [this](LWE::WebContainer*, bool drawn) {
+                    if (drawn) {
+                        readTarget();
+                    }
+                });
+        }
+        ASSERT_TRUE(m_lwe);
+    }
+
+    ::testing::AssertionResult waitForPixel(int x, int y, int r, int g, int b,
+                                            int tolerance = 2, int alpha = 255)
+    {
+        int last[4] = { -1, -1, -1, -1 };
+        if (runUntil([&] {
+                std::lock_guard<std::mutex> lock(m_pixelsMutex);
+                if (m_pixels.empty()) {
+                    return false;
+                }
+                const auto offset = 4 * ((height - 1 - y) * width + x);
+                for (int i = 0; i < 4; ++i) {
+                    last[i] = m_pixels[offset + i];
+                }
+                return std::abs(last[0] - r) <= tolerance &&
+                       std::abs(last[1] - g) <= tolerance &&
+                       std::abs(last[2] - b) <= tolerance &&
+                       std::abs(last[3] - alpha) <= tolerance;
+            })) {
+            return ::testing::AssertionSuccess();
+        }
+        return ::testing::AssertionFailure()
+               << "pixel (" << x << ", " << y << ") was RGBA(" << last[0]
+               << ", " << last[1] << ", " << last[2] << ", " << last[3] << ")";
+    }
+
+    std::vector<uint8_t> snapshot()
+    {
+        std::lock_guard<std::mutex> lock(m_pixelsMutex);
+        return m_pixels;
+    }
+
+    EGLDisplay m_display = EGL_NO_DISPLAY;
+    EGLConfig m_config{};
+    EGLContext m_producer = EGL_NO_CONTEXT, m_consumer = EGL_NO_CONTEXT;
+    EGLSurface m_producerSurface = EGL_NO_SURFACE,
+               m_consumerSurface = EGL_NO_SURFACE;
+    GLuint m_targetTexture = 0, m_producerFramebuffer = 0,
+           m_consumerFramebuffer = 0;
+    std::vector<GLuint> m_frameTextures;
+    std::atomic<unsigned> m_imports{ 0 };
+    std::atomic<unsigned> m_terminalSubmissions{ 0 };
+    bool m_receivedFinalOutput{ false };
+    std::mutex m_pixelsMutex;
+    std::vector<uint8_t> m_pixels;
+    PFNEGLCREATESYNCKHRPROC m_createSync = nullptr;
+    PFNEGLCLIENTWAITSYNCKHRPROC m_waitSync = nullptr;
+    PFNEGLDESTROYSYNCKHRPROC m_destroySync = nullptr;
+};
+
+#if defined(STARFISH_LINUX) && defined(STARFISH_GLIB_CAIRO_GL)
+class WebContainerThreadedGLReplayTest : public WebContainerGLReplayTest {
+protected:
+    void SetUp() override
+    {
+        m_initializeOption = LWE::InitializeOption::PreferSeparateThread;
+        WebContainerGLReplayTest::SetUp();
+    }
+};
+
+TEST_F(WebContainerThreadedGLReplayTest, ReplayFromDedicatedLWEThread)
+{
+    ASSERT_TRUE(LWE::LWE::IsUsingSeparateThread());
+    const auto host = std::this_thread::get_id();
+    ASSERT_NO_FATAL_FAILURE(createView(true, [host](unsigned name, uintptr_t) {
+        const auto producer = std::this_thread::get_id();
+        EXPECT_NE(host, producer);
+        return [host, producer, name] {
+            const auto consumer = std::this_thread::get_id();
+            EXPECT_NE(host, consumer);
+            EXPECT_NE(producer, consumer);
+            return name;
+        };
+    }));
+    m_lwe->LoadData(R"HTML(
+        <body style="margin:0"><canvas width="96" height="96"></canvas>
+        <script>
+        const ctx = document.querySelector('canvas').getContext('2d');
+        function paint(color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 96, 96);
+        }
+        paint('#990033');
+        </script>)HTML");
+    ASSERT_TRUE(waitForPixel(42, 60, 153, 0, 51));
+    const unsigned firstFrameImports = m_imports.load();
+    ASSERT_GT(firstFrameImports, 0u);
+    m_lwe->EvaluateJavaScript("paint('#3388cc')");
+    EXPECT_TRUE(waitForPixel(42, 60, 51, 136, 204));
+    EXPECT_GT(m_imports.load(), firstFrameImports);
+}
+#endif
+
+TEST_F(WebContainerGLReplayTest, FinalOutputForPaintAndCompositedLayer)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true, {}, {}, true));
+    m_lwe->LoadData("<body style='margin:0;background:#993311'></body>");
+    ASSERT_TRUE(waitForPixel(42, 60, 153, 51, 17));
+    const auto painted = m_terminalSubmissions.load();
+    EXPECT_GT(painted, 0u);
+    m_lwe->EvaluateJavaScript(
+        "document.body.innerHTML = \"<div style='transform:translateZ(0);"
+        "background:#3388cc;width:100px;height:100px'></div>\"");
+    ASSERT_TRUE(waitForPixel(42, 60, 51, 136, 204));
+    EXPECT_GT(m_terminalSubmissions.load(), painted);
+}
+
+TEST_F(WebContainerGLReplayTest, RenderedHandlerKeepsSubmissionSynchronous)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true, {}, {}, true));
+    auto notifications = std::make_shared<std::atomic<unsigned>>(0u);
+    m_lwe->RegisterOnRenderedHandler(
+        [notifications](LWE::WebContainer*,
+                        const LWE::WebContainer::RenderResult&) {
+            ++*notifications;
+        });
+    const auto before = m_terminalSubmissions.load();
+    m_lwe->LoadData("<body style='margin:0;background:#993311'></body>");
+    ASSERT_TRUE(waitForPixel(42, 60, 153, 51, 17));
+    EXPECT_EQ(before, m_terminalSubmissions.load());
+    EXPECT_GT(notifications->load(), 0u);
+    destroyView();
+}
+
+TEST_F(WebContainerGLReplayTest, ReplayMatchesDirectCompositing)
+{
+    std::vector<uint8_t> reference;
+    for (bool recorded : { false, true }) {
+        SCOPED_TRACE(recorded ? "replayed" : "direct");
+        ASSERT_NO_FATAL_FAILURE(createView(recorded));
+        m_lwe->LoadData(R"HTML(
+            <style>
+            * {margin:0} body {background:#fff}
+            div {position:absolute;top:20px;width:60px;height:60px}
+            #paint {left:20px;background:red;transform:translateZ(0)}
+            #mask {left:100px;background:blue;mask-image:linear-gradient(to right,black 50%,transparent 50%)}
+            #blur {left:180px;background:lime;filter:blur(3px) grayscale(1)}
+            #clip {left:250px;background:black;opacity:.5;clip-path:circle(22px)}
+            </style><div id=paint>Layer</div><div id=mask></div>
+            <div id=blur></div><div id=clip></div>)HTML");
+        ASSERT_TRUE(waitForPixel(42, 60, 255, 0, 0));
+        EXPECT_TRUE(waitForPixel(2, 60, 0, 255, 0));
+        EXPECT_TRUE(waitForPixel(115, 60, 0, 0, 255));
+        EXPECT_TRUE(waitForPixel(145, 60, 255, 255, 255));
+        EXPECT_TRUE(waitForPixel(210, 50, 182, 182, 182, 4));
+        EXPECT_TRUE(waitForPixel(280, 50, 128, 128, 128, 3));
+        EXPECT_TRUE(waitForPixel(251, 21, 255, 255, 255));
+        m_lwe->EvaluateJavaScript(
+            "document.querySelector('#paint').style.background='blue'");
+        ASSERT_TRUE(waitForPixel(42, 60, 0, 0, 255));
+        auto pixels = snapshot();
+        if (recorded) {
+            EXPECT_TRUE(reference == pixels);
+            EXPECT_GT(m_imports.load(), 0u);
+        } else {
+            reference = std::move(pixels);
+        }
+        destroyView();
+    }
+}
+
+TEST_F(WebContainerGLReplayTest, ReplayModulatesAndClipsTransformedTarget)
+{
+    for (bool recorded : { false, true }) {
+        SCOPED_TRACE(recorded ? "replayed" : "direct");
+        auto moved = std::make_shared<std::atomic<bool>>(false);
+        ASSERT_NO_FATAL_FAILURE(createView(recorded, {}, [moved](Target& t) {
+            t.clipX = 20;
+            t.clipY = 80;
+            t.clipWidth = 180;
+            t.clipHeight = 100;
+            t.matrix[2] = *moved ? 100 : 55;
+            t.matrix[5] = 90;
+            t.color[0] = .5f;
+            t.color[2] = .25f;
+            t.opacity = .5f;
+            t.preserveContents = false;
+        }));
+        m_lwe->LoadData("<body style='margin:0;background:#c08040'></body>");
+        // The clip covers y=[60,160) in page coordinates. The part of
+        // the clip before the translated page is cleared to transparent.
+        ASSERT_TRUE(waitForPixel(80, 120, 48, 64, 8, 2, 128));
+        EXPECT_TRUE(waitForPixel(40, 120, 0, 0, 0, 0, 0));
+        EXPECT_TRUE(waitForPixel(80, 75, 0, 0, 0, 0, 0));
+        EXPECT_TRUE(waitForPixel(210, 120, 0, 255, 0));
+        EXPECT_TRUE(waitForPixel(80, 170, 0, 255, 0));
+
+        *moved = true;
+        m_lwe->EvaluateJavaScript("document.body.style.background='#4080c0'");
+        ASSERT_TRUE(waitForPixel(135, 120, 16, 64, 24, 2, 128));
+        EXPECT_TRUE(waitForPixel(80, 120, 0, 0, 0, 0, 0));
+        destroyView();
+    }
+}
+
+TEST_F(WebContainerGLReplayTest, ReplaySamplesConsumerTexture)
+{
+    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+    GLuint replacement = 0;
+    glGenTextures(1, &replacement);
+    glBindTexture(GL_TEXTURE_2D, replacement);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    const uint8_t texel[] = { 219, 34, 219, 255 };
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                 texel);
+    ASSERT_TRUE(clearCurrent());
+    ASSERT_NO_FATAL_FAILURE(
+        createView(true, [replacement](unsigned, uintptr_t) {
+            return [replacement] { return replacement; };
+        }));
+    m_lwe->LoadData(R"HTML(
+        <body style="margin:0"><canvas width="96" height="96"></canvas>
+        <script>const ctx=document.querySelector('canvas').getContext('2d');
+        ctx.fillStyle='red';ctx.fillRect(0,0,96,96);</script>)HTML");
+    ASSERT_TRUE(waitForPixel(42, 60, 219, 34, 219));
+    EXPECT_TRUE(waitForPixel(2, 60, 0, 255, 0));
+    EXPECT_GT(m_imports.load(), 0u);
+}
+
+#if defined(STARFISH_USE_FFMPEG_MEDIAPLAYER)
+TEST_F(WebContainerGLReplayTest, ReplayDecodedVideoFrames)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData(
+        "<body style='margin:0;background:#182838'>"
+        "<video id='movie' muted loop "
+        "style='width:160px;height:120px'></video>");
+    ASSERT_TRUE(waitForPixel(220, 160, 24, 40, 56));
+
+    // Both fixtures contain moving video. Their centers stay red (VP8) or
+    // green (H.264), so the sample does not depend on decoder scheduling.
+    struct Video {
+        const char* file;
+        const char* type;
+        int red, green;
+    };
+    const Video videos[] = {
+        { "tests/assertion/media/resources/test-v-128k-320x240-24fps-8kfr.webm",
+          "video/webm", 255, 0 },
+        { "tests/assertion/media/resources/test-v-128k-640x480-30fps-10kfr.mp4",
+          "video/mp4", 0, 255 }
+    };
+    for (const auto& video : videos) {
+        SCOPED_TRACE(video.file);
+        gchar* bytes = nullptr;
+        gsize length;
+        ASSERT_TRUE(g_file_get_contents(video.file, &bytes, &length, nullptr));
+        gchar* encoded =
+            g_base64_encode(reinterpret_cast<const guchar*>(bytes), length);
+        g_free(bytes);
+        auto script = std::string("movie.src='data:") + video.type +
+                      ";base64," + encoded + "';movie.muted=true;movie.play()";
+        g_free(encoded);
+        const unsigned previousImports = m_imports.load();
+        m_lwe->EvaluateJavaScript(script);
+        ASSERT_TRUE(waitForPixel(80, 60, video.red, video.green, 0, 18));
+        ASSERT_TRUE(runUntil([&] {
+            return m_lwe->EvaluateJavaScript("movie.currentTime > 0.1") ==
+                   "true";
+        }));
+        EXPECT_GT(m_imports.load(), previousImports);
+        EXPECT_TRUE(waitForPixel(220, 160, 24, 40, 56));
+    }
+}
+#endif
+
+TEST_F(WebContainerGLReplayTest, ReplayImportedImagesInUnsharedContext)
+{
+    // The consumer and producer have separate object namespaces. EGLImages
+    // carry the host target in one direction and each painted layer in the
+    // other.
+    auto createImage = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(
+        eglGetProcAddress("eglCreateImageKHR"));
+    auto destroyImage = reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(
+        eglGetProcAddress("eglDestroyImageKHR"));
+    auto bindImage = reinterpret_cast<PFNGLEGLIMAGETARGETTEXTURE2DOESPROC>(
+        eglGetProcAddress("glEGLImageTargetTexture2DOES"));
+    const char* extensions = eglQueryString(m_display, EGL_EXTENSIONS);
+    if (!strstr(extensions, "EGL_KHR_gl_texture_2D_image") || !createImage ||
+        !destroyImage || !bindImage) {
+        GTEST_SKIP() << "EGL texture image import unavailable";
+    }
+    auto exportImage = [this, createImage, destroyImage](GLuint name) {
+        const EGLint attributes[] = { EGL_IMAGE_PRESERVED_KHR, EGL_TRUE,
+                                      EGL_NONE };
+        EGLImageKHR image = createImage(
+            m_display, m_producer, EGL_GL_TEXTURE_2D_KHR,
+            reinterpret_cast<EGLClientBuffer>(static_cast<uintptr_t>(name)),
+            attributes);
+        EXPECT_NE(EGL_NO_IMAGE_KHR, image);
+        return std::shared_ptr<void>(
+            image, [this, destroyImage](EGLImageKHR handle) {
+                if (handle) {
+                    EXPECT_TRUE(destroyImage(m_display, handle));
+                }
+            });
+    };
+    auto importImage = [bindImage](EGLImageKHR image) {
+        GLuint name = 0;
+        glGenTextures(1, &name);
+        glBindTexture(GL_TEXTURE_2D, name);
+        bindImage(GL_TEXTURE_2D, image);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        EXPECT_EQ(static_cast<GLenum>(GL_NO_ERROR), glGetError());
+        return name;
+    };
+    ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+    auto targetImage = exportImage(m_targetTexture);
+    ASSERT_TRUE(targetImage);
+    ASSERT_TRUE(eglDestroyContext(m_display, m_consumer));
+    m_consumer = createContext(EGL_NO_CONTEXT);
+    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+    ASSERT_NO_FATAL_FAILURE(
+        attachTarget(m_consumerFramebuffer, importImage(targetImage.get())));
+    ASSERT_TRUE(clearCurrent());
+    ASSERT_NO_FATAL_FAILURE(
+        createView(true, [this, exportImage,
+                          importImage](unsigned name, uintptr_t nativeImage) {
+            EXPECT_EQ(0u, nativeImage);
+            auto image = exportImage(name);
+            return [this, image, importImage] {
+                if (!image)
+                    return 0u;
+                GLuint imported = importImage(image.get());
+                m_frameTextures.push_back(imported);
+                return imported;
+            };
+        }));
+    m_lwe->LoadData(R"HTML(
+        <body style="margin:0"><canvas width="96" height="96"></canvas>
+        <script>const ctx=document.querySelector('canvas').getContext('2d');
+        function fill(c) { ctx.fillStyle=c;ctx.fillRect(0,0,96,96); }
+        fill('#dd2211');</script>)HTML");
+    ASSERT_TRUE(waitForPixel(42, 60, 221, 34, 17));
+    m_lwe->EvaluateJavaScript("fill('#1122dd')");
+    ASSERT_TRUE(waitForPixel(42, 60, 17, 34, 221));
+    m_lwe->EvaluateJavaScript("fill('#22bb22')");
+    EXPECT_TRUE(waitForPixel(42, 60, 34, 187, 34));
+    EXPECT_TRUE(waitForPixel(2, 60, 0, 255, 0));
+    EXPECT_GT(m_imports.load(), 0u);
+}
+
+#if defined(STARFISH_ENABLE_WEBGL)
+TEST_F(WebContainerGLReplayTest, ReplayUpdatedWebGLCanvas)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData(R"HTML(
+        <body style="margin:0;background:#abc"><canvas width="96" height="96"></canvas>
+        <script>
+        const gl = document.querySelector('canvas').getContext('webgl',
+            {antialias:false, preserveDrawingBuffer:true});
+        function paint(red, blue) {
+            gl.disable(gl.SCISSOR_TEST);
+            gl.clearColor(red, 0, blue, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(0,0,96,32);
+            gl.clearColor(1,1,0,1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        paint(1, 0);
+        </script>)HTML");
+    ASSERT_TRUE(waitForPixel(42, 20, 255, 0, 0));
+    EXPECT_TRUE(waitForPixel(42, 80, 255, 255, 0));
+    EXPECT_TRUE(waitForPixel(150, 120, 170, 187, 204));
+    m_lwe->EvaluateJavaScript("paint(0,1)");
+    ASSERT_TRUE(waitForPixel(42, 20, 0, 0, 255));
+    EXPECT_TRUE(waitForPixel(42, 80, 255, 255, 0));
+    EXPECT_TRUE(waitForPixel(2, 20, 0, 255, 0));
+    EXPECT_GT(m_imports.load(), 0u);
+}
+#endif
+#endif
+
+#if defined(STARFISH_SHELL_X11) || defined(STARFISH_SHELL_X11_WEBCONTAINER)
+TEST_F(WebContainerGLReplayTest, ReplayAlongsideSoftwareView)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData("<body style='background:red'></body>");
+    ASSERT_TRUE(waitForPixel(80, 80, 255, 0, 0));
+
+    std::vector<uint32_t> pixels(320 * 240);
+    std::atomic<uint32_t> center{ 0 };
+    auto destroy = [](LWE::WebContainer* view) { view->Destroy(); };
+    std::unique_ptr<LWE::WebContainer, decltype(destroy)> software(
+        LWE::WebContainer::CreateSoftwareWithRecordedCommands(
+            args(),
+            [&](LWE::WebContainer*,
+                LWE::WebContainer::SoftwareRenderTarget& target) {
+                target = { pixels.data(), 320 * sizeof(uint32_t), 320, 240 };
+                return true;
+            },
+            [&](LWE::WebContainer*, bool painted) {
+                if (painted) {
+                    center = pixels[120 * 320 + 160];
+                }
+            },
+            [](const std::function<void()>& replay) {
+                std::thread consumer(replay);
+                consumer.join();
+            }),
+        destroy);
+    ASSERT_TRUE(software);
+    software->LoadData("<body style='background:lime'></body>");
+    ASSERT_TRUE(runUntil([&] { return center == 0xff00ff00u; }));
+    m_lwe->EvaluateJavaScript("document.body.style.background='blue'");
+    ASSERT_TRUE(waitForPixel(80, 80, 0, 0, 255));
+
+    destroyView();
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData("<body style='background:yellow'></body>");
+    ASSERT_TRUE(waitForPixel(80, 80, 255, 255, 0));
+    software->EvaluateJavaScript("document.body.style.background='magenta'");
+    ASSERT_TRUE(runUntil([&] { return center == 0xffff00ffu; }));
+}
+#endif
+
+#if !defined(SHELL_HOST_HEADLESS_WEBCONTAINER)
+TEST_F(WebContainerVariantTest, ReplaySoftwareOnConsumerThread)
+{
+    // A non-tight stride exposes writes outside the view, including the last
+    // row. Snapshots are published only after the target has been released.
+    struct Frame {
+        static size_t stride()
+        {
+            return 327;
+        }
+        std::vector<uint32_t> pixels =
+            std::vector<uint32_t>(stride() * 241, 0xdecafbad);
+        std::shared_ptr<std::vector<uint32_t>> presented;
+        std::thread::id producer;
+        bool acquired = false;
+        bool replayed = false;
+        bool notified = false;
+        unsigned partialUpdates = 0;
+    };
+
+    const char* html = R"HTML(
+      <!DOCTYPE html><style>
+      * {margin:0} body {background:white}
+      #patch {position:absolute;left:12px;top:14px;width:20px;height:16px;background:red}
+      #tile {position:absolute;left:44px;top:10px;width:45px;height:40px;overflow:hidden}
+      #tile div {width:60px;height:50px;border-radius:12px;opacity:.75;
+                 background:linear-gradient(90deg, blue, lime);transform:rotate(12deg)}
+      #photo {position:absolute;left:12px;top:60px;width:15px;height:14px}
+      canvas {position:absolute;left:44px;top:58px}
+      #label {position:absolute;left:94px;top:12px;font:14px sans-serif;
+              color:#432; text-shadow:1px 1px 1px #888}
+      #mark {position:absolute;left:0;top:0;width:5px;height:5px;background:#aa1133}
+      </style>
+      <div id="patch"></div><div id="tile"><div></div></div>
+      <img id="photo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwTJ0IAAHyASiROhZkAAAAAElFTkSuQmCC">
+      <canvas width="32" height="23"></canvas><div id="label">Replay</div><div id="mark"></div>
+      <script>
+        const ctx = document.querySelector('canvas').getContext('2d');
+        ctx.fillStyle = '#3a65bd'; ctx.fillRect(0, 0, 32, 23);
+        ctx.clearRect(12, 8, 8, 5);
+      </script>)HTML";
+    const char* change =
+        "document.getElementById('patch').style.background='#62c271';"
+        "document.getElementById('mark').style.background='#2244bb';";
+    for (unsigned dpr : { 1u, 2u }) {
+        SCOPED_TRACE(dpr);
+        std::vector<std::shared_ptr<std::vector<uint32_t>>> direct;
+        for (bool record : { false, true }) {
+            SCOPED_TRACE(record);
+            auto frame = std::make_shared<Frame>();
+            auto acquire =
+                [frame](LWE::WebContainer*,
+                        LWE::WebContainer::SoftwareRenderTarget& target) {
+                    EXPECT_FALSE(frame->acquired);
+                    frame->producer = std::this_thread::get_id();
+                    frame->acquired = true;
+                    frame->notified = frame->replayed = false;
+                    target = { frame->pixels.data(),
+                               Frame::stride() * sizeof(uint32_t), 320, 240 };
+                    return true;
+                };
+            auto release = [frame, record](LWE::WebContainer*, bool painted) {
+                EXPECT_TRUE(frame->acquired);
+                EXPECT_EQ(frame->producer, std::this_thread::get_id());
+                if (painted) {
+                    EXPECT_EQ(record, frame->replayed);
+                    if (frame->notified) {
+                        std::atomic_store(
+                            &frame->presented,
+                            std::make_shared<std::vector<uint32_t>>(
+                                frame->pixels));
+                    }
+                } else {
+                    EXPECT_FALSE(frame->notified);
+                    EXPECT_FALSE(frame->replayed);
+                }
+                frame->acquired = false;
+            };
+            auto viewArgs = args();
+            viewArgs.devicePixelRatio = dpr;
+            if (record) {
+                m_lwe = LWE::WebContainer::CreateSoftwareWithRecordedCommands(
+                    viewArgs, acquire, release,
+                    [frame](const std::function<void()>& replay) {
+                        EXPECT_EQ(frame->producer, std::this_thread::get_id());
+                        EXPECT_TRUE(frame->acquired);
+                        EXPECT_FALSE(frame->notified);
+                        std::thread consumer([&] {
+                            EXPECT_NE(frame->producer,
+                                      std::this_thread::get_id());
+                            replay();
+                        });
+                        consumer.join();
+                        frame->replayed = true;
+                    });
+            } else {
+                m_lwe = LWE::WebContainer::CreateSoftwareWithRenderTarget(
+                    viewArgs, acquire, release);
+            }
+            ASSERT_TRUE(m_lwe);
+            m_lwe->RegisterOnRenderedHandler(
+                [frame, record](LWE::WebContainer*,
+                                const LWE::WebContainer::RenderResult& r) {
+                    EXPECT_TRUE(frame->acquired);
+                    EXPECT_EQ(record, frame->replayed);
+                    EXPECT_EQ(frame->producer, std::this_thread::get_id());
+                    EXPECT_EQ(frame->pixels.data(), r.updatedBufferAddress);
+                    frame->notified = true;
+                    if (r.updatedWidth > 0 && r.updatedWidth < 320) {
+                        ++frame->partialUpdates;
+                    }
+                });
+            auto settings = m_lwe->GetSettings();
+            settings.SetBaseBackgroundColor(0, 0, 0, 0);
+            m_lwe->SetSettings(settings);
+            std::shared_ptr<std::vector<uint32_t>> image;
+            auto waitForMarker = [&](uint32_t color) {
+                return runUntil([&] {
+                    image = std::atomic_load(&frame->presented);
+                    return image && (*image)[Frame::stride() + 1] == color;
+                });
+            };
+            // No composited content: a local invalidation repaints a small
+            // damage rect into the same padded buffer.
+            m_lwe->LoadData(
+                "<!doctype html><style>*{margin:0}body{background:#eee}"
+                "b{position:absolute;z-index:1;left:0;top:0;width:10px;"
+                "height:10px;background:#123456}</style><b></b>");
+            ASSERT_TRUE(waitForMarker(0xff123456));
+            m_lwe->EvaluateJavaScript(
+                "document.querySelector('b').style.background='#784512'");
+            ASSERT_TRUE(waitForMarker(0xff784512));
+            EXPECT_EQ(0xffeeeeeeu, (*image)[200 * Frame::stride() + 200]);
+            m_lwe->LoadData(html);
+            unsigned stage = 0;
+            for (uint32_t marker :
+                 { 0xffaa1133u, 0xff2244bbu, 0xff00aaaau, 0xffde2317u }) {
+                SCOPED_TRACE(stage);
+                if (stage == 1) {
+                    m_lwe->EvaluateJavaScript(change);
+                } else if (stage == 2) {
+                    m_lwe->EvaluateJavaScript(
+                        "document.getElementById('tile').style.transform='"
+                        "translateZ(0)';"
+                        "document.getElementById('label').style.filter='blur("
+                        "1px)';"
+                        "document.getElementById('mark').style.background='#"
+                        "00aaaa';");
+                } else if (stage == 3) {
+                    m_lwe->EvaluateJavaScript(
+                        "document.body.style.background='transparent';"
+                        "document.getElementById('tile').style.maskImage="
+                        "'linear-gradient(to right, black 45%, transparent "
+                        "55%)';"
+                        "document.getElementById('mark').style.background='#"
+                        "de2317';");
+                }
+                // Decoding the data URL can finish one frame after layout.
+                ASSERT_TRUE(runUntil([&] {
+                    image = std::atomic_load(&frame->presented);
+                    return image && (*image)[Frame::stride() + 1] == marker &&
+                           (*image)[65 * dpr * Frame::stride() + 18 * dpr] ==
+                               0xff316591u;
+                }));
+                auto pixel = [&](unsigned x, unsigned y) {
+                    return (*image)[y * dpr * Frame::stride() + x * dpr];
+                };
+                EXPECT_EQ(stage ? 0xff62c271u : 0xffff0000u, pixel(20, 20));
+                EXPECT_EQ(0xff316591u, pixel(18, 65));
+                EXPECT_EQ(0xff3a65bdu, pixel(46, 60));
+                EXPECT_EQ(stage == 3 ? 0u : 0xffffffffu, pixel(80, 95));
+                for (size_t y = 0; y < 241; ++y) {
+                    const size_t start = (y == 240 ? 0 : 320);
+                    for (size_t x = start; x < Frame::stride(); ++x) {
+                        ASSERT_EQ(0xdecafbadu,
+                                  (*image)[y * Frame::stride() + x]);
+                    }
+                }
+                if (record) {
+                    EXPECT_EQ(*direct[stage], *image);
+                } else {
+                    direct.push_back(image);
+                }
+                ++stage;
+            }
+            m_lwe->Destroy();
+            m_lwe = nullptr;
+            EXPECT_FALSE(frame->acquired);
+            EXPECT_GT(frame->partialUpdates, 0u);
+        }
+    }
+}
+
+TEST_F(WebContainerVariantTest, ReplaySoftwareTargetAvailability)
+{
+    enum class Status { Unavailable, ShortStride, UnalignedStride, Ready };
+    struct Host {
+        std::vector<uint32_t> pixels =
+            std::vector<uint32_t>(320 * 240, 0xdecafbad);
+        std::atomic<Status> status{ Status::Unavailable };
+        Status acquiredStatus = Status::Unavailable;
+        std::atomic<unsigned> declined{ 0 }, skipped{ 0 }, submitted{ 0 };
+        unsigned acquired = 0, released = 0;
+        std::atomic<uint32_t> center{ 0 };
+    };
+    auto host = std::make_shared<Host>();
+    m_lwe = LWE::WebContainer::CreateSoftwareWithRecordedCommands(
+        args(),
+        [host](LWE::WebContainer*,
+               LWE::WebContainer::SoftwareRenderTarget& target) {
+            host->acquiredStatus = host->status.load();
+            if (host->acquiredStatus == Status::Unavailable) {
+                ++host->declined;
+                return false;
+            }
+            size_t stride = 320 * sizeof(uint32_t);
+            if (host->acquiredStatus == Status::ShortStride) {
+                stride -= sizeof(uint32_t);
+            } else if (host->acquiredStatus == Status::UnalignedStride) {
+                ++stride;
+            }
+            target = { host->pixels.data(), stride, 320, 240 };
+            ++host->acquired;
+            return true;
+        },
+        [host](LWE::WebContainer*, bool painted) {
+            ++host->released;
+            if (host->acquiredStatus != Status::Ready) {
+                EXPECT_FALSE(painted);
+                ++host->skipped;
+            } else if (painted) {
+                host->center = host->pixels[120 * 320 + 160];
+            }
+        },
+        [host](const std::function<void()>& replay) {
+            EXPECT_EQ(Status::Ready, host->acquiredStatus);
+            std::thread consumer(replay);
+            consumer.join();
+            ++host->submitted;
+        });
+    ASSERT_TRUE(m_lwe);
+    m_lwe->LoadData("<body style='background:red'></body>");
+    ASSERT_TRUE(runUntil([&] { return host->declined > 0; }));
+    for (Status status : { Status::ShortStride, Status::UnalignedStride }) {
+        auto previous = host->skipped.load();
+        host->status = status;
+        m_lwe->LoadData("<body style='background:blue'></body>");
+        ASSERT_TRUE(runUntil([&] { return host->skipped > previous; }));
+    }
+    EXPECT_EQ(0u, host->submitted.load());
+    EXPECT_EQ(0xdecafbadu, host->pixels.front());
+    host->status = Status::Ready;
+    m_lwe->LoadData("<body style='background:lime'></body>");
+    ASSERT_TRUE(runUntil([&] { return host->center == 0xff00ff00u; }));
+    m_lwe->Destroy();
+    m_lwe = nullptr;
+    EXPECT_EQ(host->acquired, host->released);
+    EXPECT_GT(host->submitted.load(), 0u);
+}
+#endif
 
 // A headless shell has no GL to render into the target.
 #if !defined(SHELL_HOST_HEADLESS_WEBCONTAINER)

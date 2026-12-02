@@ -30,6 +30,7 @@
 #include "../TargetContext.h"
 
 #include "core/page/WebView.h"
+#include "core/modules/renderer/Renderer.h"
 #include "core/page/BrowsingContext.h"
 #include "core/dom/Document.h"
 #include "core/style/ComputedStyle.h"
@@ -66,9 +67,11 @@ static WebView* spawnWebView(WebView* src)
     uint32_t w = (uint32_t)info.rect.size().width();
     uint32_t h = (uint32_t)info.rect.size().height();
     String* fontName = src->initialFontFamilyDatas()[1].m_familyName.string();
+    auto* renderer = Renderer::create(src->starfish(),
+                                      src->renderer()->rendererType(), w, h);
     return WebView::create(src->starfish(), src->locale().c_str(),
-                           src->timezoneID()->toUTF8NonGCString().c_str(), w, h,
-                           src->defaultFontSize(), fontName, info,
+                           src->timezoneID()->toUTF8NonGCString().c_str(),
+                           renderer, src->defaultFontSize(), fontName, info,
                            src->customUserAgentString(),
                            src->builtinPolyfillPathString());
 }

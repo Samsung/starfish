@@ -25,7 +25,7 @@
 
 namespace Starfish {
 
-class CompositorMock : public Compositor {
+class CompositorMock : public Compositor, public gc {
 public:
     CompositorMock(WebView* webview, CanvasSurface* data)
     {

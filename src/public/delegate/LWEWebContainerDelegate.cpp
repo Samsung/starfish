@@ -182,14 +182,14 @@ static Starfish::WebView* createStarfishWebViewInstance(
     STARFISH_RELEASE_ASSERT(timezoneID != nullptr);
 
     // A headless process never paints, so it keeps its headless renderer.
-    if (useSwRenderer && !LWEDelegate::g_starfishInstance->isHeadless()) {
-        LWEDelegate::g_starfishInstance->setRendererType(
-            Starfish::StarfishRendererType::kSoftware);
-    }
+    auto* starfish = LWEDelegate::g_starfishInstance;
+    auto type = useSwRenderer && !starfish->isHeadless()
+                    ? Starfish::StarfishRendererType::kSoftware
+                    : starfish->rendererType();
+    auto* renderer = Starfish::Renderer::create(starfish, type, width, height);
 
     ::Starfish::WebView* webView = ::Starfish::WebView::create(
-        LWEDelegate::g_starfishInstance, locale, timezoneID, width, height,
-        LWE_DEFAULT_FONT_SIZE,
+        starfish, locale, timezoneID, renderer, LWE_DEFAULT_FONT_SIZE,
         Starfish::String::createASCIIString(defaultFontName,
                                             strlen(defaultFontName)),
         info,
@@ -363,6 +363,22 @@ public:
 
     WebContainerImpl(Starfish::WebView* webView);
 
+    void SetGLFrameCommandCallbacks(const Starfish::GLFrameCommandCallbacks& cb)
+    {
+        ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() {
+            m_webView->renderer()->registerGLFrameCommandCallbacks(cb);
+        });
+    }
+
+    void SetCompositorCommandCallbacks(
+        const Starfish::CompositorCommandCallbacks& callbacks)
+    {
+        ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() {
+            m_webView->renderer()->registerCompositorCommandCallbacks(
+                callbacks);
+        });
+    }
+
     void SetGLRenderTargetCallbacks(
         const Starfish::GLRenderTargetCallbacks& callbacks)
     {
@@ -447,7 +463,8 @@ WebContainer* WebContainer::CreateWithBuffer(void* buffer, unsigned width,
     WebContainer* newWebContainer = nullptr;
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() -> void {
         Starfish::WebView* webView = createStarfishWebViewInstance(
-            width, height, scaleFactor, defaultFontName, locale, timezoneID);
+            width, height, scaleFactor, defaultFontName, locale, timezoneID,
+            true);
 
         newWebContainer = new (NoGC) WebContainerImpl(webView);
         newWebContainer->UpdateBuffer(buffer, width, height, stride);
@@ -1997,6 +2014,37 @@ void WebContainerImpl::SetNeedsFullRepainting()
 } // namespace LWEDelegate
 
 extern "C" {
+
+bool EXPORT_UNMANAGED_API
+LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(uintptr_t container,
+                                                     uintptr_t callbacks)
+{
+#if defined(STARFISH_HEADLESS)
+    return false;
+#else
+    static_cast<LWEDelegate::WebContainerImpl*>(
+        reinterpret_cast<LWEDelegate::WebContainer*>(container))
+        ->SetGLFrameCommandCallbacks(
+            *reinterpret_cast<const Starfish::GLFrameCommandCallbacks*>(callbacks));
+    return true;
+#endif
+}
+
+bool EXPORT_UNMANAGED_API
+LWEDelegate_WebContainer_SetCompositorCommandCallbacks(uintptr_t container,
+                                                       uintptr_t callbacks)
+{
+#if defined(STARFISH_HEADLESS)
+    return false;
+#else
+    static_cast<LWEDelegate::WebContainerImpl*>(
+        reinterpret_cast<LWEDelegate::WebContainer*>(container))
+        ->SetCompositorCommandCallbacks(
+            *reinterpret_cast<Starfish::CompositorCommandCallbacks*>(
+                callbacks));
+    return true;
+#endif
+}
 
 bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLRenderTargetCallbacks(
     uintptr_t container, uintptr_t callbacks)

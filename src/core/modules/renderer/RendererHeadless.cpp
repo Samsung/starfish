@@ -53,7 +53,7 @@ void screenShotInRendering(WebView*, char const*, std::function<void()>)
 class RendererHeadless : public Renderer {
 public:
     RendererHeadless(Starfish* starfish, uint32_t width, uint32_t height)
-        : Renderer(starfish)
+        : Renderer(starfish, StarfishRendererType::kHeadless)
         , m_width(width)
         , m_height(height)
     {

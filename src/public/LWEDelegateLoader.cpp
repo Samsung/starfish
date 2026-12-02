@@ -149,6 +149,13 @@ bool LWEDelegateLoader::unload()
     return true;
 }
 
+decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)
+LWEDelegateLoader::getGLFrameCommandRegistration()
+{
+    return reinterpret_cast<decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)>(
+        dlsym(m_handle, "LWEDelegate_WebContainer_SetGLFrameCommandCallbacks"));
+}
+
 bool LWEDelegateLoader::supportsGLRenderTarget()
 {
     return kWebContainerProcTable.SetGLRenderTargetCallbacks != nullptr;
@@ -252,6 +259,9 @@ bool LWEDelegateLoader::loadWebContainerProcTable()
         reinterpret_cast<decltype(WebContainerProcTable::CreateHeadless)>(
             dlsym(m_handle, "LWEDelegate_WebContainer_CreateHeadless"));
 
+    kWebContainerProcTable.SetCompositorCommandCallbacks = reinterpret_cast<
+        decltype(WebContainerProcTable::SetCompositorCommandCallbacks)>(dlsym(
+        m_handle, "LWEDelegate_WebContainer_SetCompositorCommandCallbacks"));
     kWebContainerProcTable.SetGLRenderTargetCallbacks = reinterpret_cast<
         decltype(WebContainerProcTable::SetGLRenderTargetCallbacks)>(
         dlsym(m_handle, "LWEDelegate_WebContainer_SetGLRenderTargetCallbacks"));

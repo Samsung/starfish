@@ -68,9 +68,10 @@ const TransformationMatrix& TransformationMatrix::identityMatrix()
 // The if-def statements below are temporary soluation to avoid affecting other
 // ports of LWE except flutter. In the future, It will be removed when LWE's all
 // ports are changed to a single binary.
-Renderer* Renderer::create(Starfish* starfish, uint32_t width, uint32_t height)
+Renderer* Renderer::create(Starfish* starfish,
+                           StarfishRendererType rendererType, uint32_t width,
+                           uint32_t height)
 {
-    StarfishRendererType rendererType = starfish->rendererType();
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return RendererFactory::createGL(starfish, width, height);
@@ -85,7 +86,7 @@ Renderer* Renderer::create(Starfish* starfish, uint32_t width, uint32_t height)
     return nullptr;
 }
 
-Renderer::Renderer(Starfish* starfish)
+Renderer::Renderer(Starfish* starfish, StarfishRendererType type)
     : m_starfish(starfish)
     , m_webView(nullptr)
     , m_renderingAnimator(TimerInvalidID)
@@ -95,6 +96,7 @@ Renderer::Renderer(Starfish* starfish)
     , m_lastMouseMoveY(std::numeric_limits<float>::max())
     , m_lastMouseMoveEventFiredTime(0)
     , m_isDestroyed(false)
+    , m_rendererType(type)
 #ifdef STARFISH_ENABLE_VIRTUAL_CURSOR
     , m_isButtonOfVirtualCursorClicked(false)
     , m_virtualCursorX(-1)
@@ -142,6 +144,7 @@ void Renderer::clearNativeHandlers()
     m_renderingPrepareCallback = nullptr;
     m_renderingFinishedCallback = nullptr;
     m_glRenderTargetCallbacks = {};
+    m_compositorCommandCallbacks.reset();
     m_softwareRenderTargetCallbacks = {};
 
     m_showSoftwareKeyboardIfPossibleCallback = nullptr;
@@ -432,6 +435,13 @@ void Renderer::clearResources()
 // One frame at 60Hz.
 static constexpr unsigned frameIntervalMs = 16;
 
+void Renderer::finishOutputCompositor(Compositor* compositor)
+{
+    m_finishingOutput = true;
+    delete compositor;
+    m_finishingOutput = false;
+}
+
 void Renderer::setNeedsRendering()
 {
     if (UNLIKELY(!canRendering())) {
@@ -518,6 +528,12 @@ void Renderer::scheduleNextFrame(unsigned delayMs)
 
 RenderResult Renderer::rendering()
 {
+    return renderFrame(m_renderingFinishedCallback);
+}
+
+RenderResult Renderer::renderFrame(
+    const std::function<void(const RenderResult&)>& onPainted)
+{
 #ifdef STARFISH_ENABLE_TEST
     g_renderingCount++;
 #endif
@@ -526,8 +542,8 @@ RenderResult Renderer::rendering()
     }
 
     auto renderResult = webView()->rendering();
-    if (renderResult.didPaintingOrCompositing && m_renderingFinishedCallback) {
-        m_renderingFinishedCallback(renderResult);
+    if (renderResult.didPaintingOrCompositing && onPainted) {
+        onPainted(renderResult);
     }
     if (m_setNeedsRenderingCallback) {
         if (webView()->needsContinuousRendering()) {

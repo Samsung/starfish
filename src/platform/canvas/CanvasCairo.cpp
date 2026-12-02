@@ -18,6 +18,9 @@
  */
 
 #include "StarfishConfig.h"
+#if !defined(STARFISH_HEADLESS)
+#include "platform/canvas/CairoRecording.h"
+#endif
 #include "Starfish.h"
 
 #if defined(PORT_CANVAS_BACKEND_CAIRO)
@@ -606,6 +609,19 @@ public:
         STARFISH_ASSERT(m_canvas != nullptr);
         STARFISH_ASSERT(m_surface != nullptr);
 
+        init();
+        save();
+    }
+
+    CanvasCairo(WebView* view, cairo_surface_t* surface, int width, int height)
+    {
+        m_shouldDestroyCairo = true;
+        m_shouldDestroySurface = true;
+        m_surface = cairo_surface_reference(surface);
+        m_canvas = cairo_create(m_surface);
+        m_renderTargetInfo = CanvasRenderTargetInfo(
+            nullptr, width, height, 0, view->screenInfo().devicePixelRatio);
+        applyDevicePixelRatio();
         init();
         save();
     }
@@ -1451,6 +1467,9 @@ public:
         drawImageCairo(imageSurface, dst, imageWidth, imageHeight,
                        imageRenderingMode);
 
+        if (cairo_surface_get_type(m_surface) == CAIRO_SURFACE_TYPE_RECORDING) {
+            cairo_surface_finish(imageSurface);
+        }
         cairo_surface_destroy(imageSurface);
     }
 
@@ -1525,6 +1544,10 @@ public:
                        imageRenderingMode);
 
         if (surfaceWasCreated) {
+            if (cairo_surface_get_type(m_surface) ==
+                CAIRO_SURFACE_TYPE_RECORDING) {
+                cairo_surface_finish(image);
+            }
             cairo_surface_destroy(image);
         }
     }
@@ -1674,6 +1697,10 @@ public:
 
         cairo_pattern_destroy(pattern);
         if (image) {
+            if (cairo_surface_get_type(m_surface) ==
+                CAIRO_SURFACE_TYPE_RECORDING) {
+                cairo_surface_finish(image);
+            }
             cairo_surface_destroy(image);
         }
         cairo_restore(m_canvas);
@@ -1726,6 +1753,10 @@ public:
                                  borderinfo, imageRenderingMode);
         }
         if (surfaceWasCreated == true) {
+            if (cairo_surface_get_type(m_surface) ==
+                CAIRO_SURFACE_TYPE_RECORDING) {
+                cairo_surface_finish(srcImage);
+            }
             cairo_surface_destroy(srcImage);
         }
         if (srcImage != image) {
@@ -3012,6 +3043,12 @@ protected:
     // Scratch pixels for the colour put on a mask under such a clip.
     std::vector<uint8_t> m_tintedImage;
 };
+
+Canvas* createCairoRecordingCanvas(WebView* view, cairo_surface_t* surface,
+                                   int width, int height)
+{
+    return new CanvasCairo(view, surface, width, height);
+}
 
 Canvas* Canvas::create(WebView* webView, CanvasSurface* data, CanvasFlag flag)
 {

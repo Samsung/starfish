@@ -82,8 +82,6 @@ bool EXPORT_UNMANAGED_API LWEImplTest_Exercise(const char* url)
             container = LWEDelegate::WebContainer::CreateHeadless(
                 320, 240, 1, "serif", "en-US", "UTC");
 #else
-            LWEDelegate::g_starfishInstance->setRendererType(
-                Starfish::StarfishRendererType::kSoftware);
             container = LWEDelegate::WebContainer::CreateWithBuffer(
                 pixels.data(), 320, 240, 320 * 4, 1, "serif", "en-US", "UTC");
             container->RegisterPreRenderingHandler([&] {
