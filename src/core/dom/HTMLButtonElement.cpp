@@ -48,6 +48,16 @@ void* HTMLButtonElement::operator new(size_t size)
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
 
+String* HTMLButtonElement::value()
+{
+    return getAttributeOrEmpty(starfish()->staticStrings()->m_value);
+}
+
+void HTMLButtonElement::setValue(String* value)
+{
+    setAttribute(starfish()->staticStrings()->m_value, value);
+}
+
 String* HTMLButtonElement::type()
 {
     String* typeAttr = getAttributeOrEmpty(starfish()->staticStrings()->m_type);

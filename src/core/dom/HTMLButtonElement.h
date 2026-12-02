@@ -37,6 +37,8 @@ public:
 
     // 4.10.6 Interface Button
     String* type() override;
+    String* value() override;
+    void setValue(String* value) override;
 
     // Other methods
     bool handleDefaultEvent(Event* event) override;

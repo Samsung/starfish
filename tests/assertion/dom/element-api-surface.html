@@ -70,11 +70,20 @@ console.assert(threw, "insertAdjacentText rejects an unknown position");
 host.querySelector("b").outerHTML = "<em id=replaced>r</em>";
 console.assert(document.getElementById("replaced").parentNode === host, "outerHTML setter");
 
-// tabIndex and name reflect their attributes.
+// Button properties reflect their attributes.
 var button = document.getElementById("button");
 button.tabIndex = 3;
 console.assert(button.getAttribute("tabindex") === "3", "tabIndex reflects");
 console.assert(button.name === "go", "name");
+console.assert(button.value === "", "missing button value");
+button.setAttribute("value", "from markup");
+console.assert(button.value === "from markup", "button value reads its attribute");
+button.value = "from script";
+console.assert(button.getAttribute("value") === "from script", "button value updates its attribute");
+button.value = "";
+console.assert(button.getAttribute("value") === "", "empty button value keeps the attribute");
+button.removeAttribute("value");
+console.assert(button.value === "", "removed button value");
 button.focus();
 console.assert(document.activeElement === button, "focus");
 button.blur();
