@@ -440,7 +440,9 @@ public:
     ADD_DISPATCH_EVENT_DECL(Volumechange)
 #undef ADD_DISPATCH_EVENT_DECL
 
-    void giveupFetchingResource(bool shouldSetError = true);
+    void giveupFetchingResource(
+        unsigned short errorCode = MediaError::MEDIA_ERR_NETWORK);
+    void dedicatedMediaSourceFailure();
     void setNetworkStateAsHaveNothing();
 
     void dispose()
@@ -490,7 +492,6 @@ protected:
     void closeMediaPlayer();
 
     void resourceSelection();
-    void dedicatedMediaSourceFailure();
 
     void startOperationQueueIfNeeded()
     {
@@ -527,6 +528,7 @@ protected:
     }
 
     void abortEveryPendingOperation(DOMException* exceptionForPlayPromise);
+    MediaOperationQueueData* takeNextOperation();
 
     void notifyAboutPlaying();
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A failed MSE append still fires its events</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-append-error">
+<link rel="help" href="https://w3c.github.io/media-source/#end-of-stream-algorithm">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/media.html#dedicated-media-source-failure-steps">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-append-error-events] ' + document.title);
+  };
+}
+</script>
+<body>
+<video id="v"></video>
+<script>
+var v = document.getElementById('v');
+var mediaSource = new MediaSource();
+var events = [];
+var done = false;
+
+function finish() {
+  if (done) return;
+  done = true;
+  console.assert(events.join() === 'updatestart,error,updateend',
+                 'the SourceBuffer fires updatestart, error, updateend; got ' +
+                 events.join());
+  console.assert(sb && !sb.updating, 'the append is no longer updating');
+  // 'ended', or 'closed' once an engine detaches the failed source.
+  console.assert(mediaSource.readyState !== 'open', 'the source is no longer open');
+  console.assert(sourceEnded, 'sourceended fired');
+  console.assert(elementError, 'error fired at the media element');
+  console.assert(v.error && v.error.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED,
+                 'the element reports MEDIA_ERR_SRC_NOT_SUPPORTED before any metadata');
+  testEnd();
+}
+
+var sb = null;
+var sourceEnded = false;
+var elementError = false;
+v.addEventListener('error', function () { elementError = true; });
+mediaSource.addEventListener('sourceended', function () { sourceEnded = true; });
+v.src = URL.createObjectURL(mediaSource);
+mediaSource.addEventListener('sourceopen', function () {
+  sb = mediaSource.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+  ['updatestart', 'update', 'error', 'abort', 'updateend'].forEach(function (type) {
+    sb.addEventListener(type, function () {
+      events.push(type);
+      if (type === 'updateend') setTimeout(finish, 100);
+    });
+  });
+  // A media segment (moof) before any initialization segment is an append
+  // error (ISO BMFF byte stream format; MSE segment parser loop).
+  var box = new Uint8Array(24);
+  box.set([0, 0, 0, 24, 0x6d, 0x6f, 0x6f, 0x66]);
+  sb.appendBuffer(box);
+});
+setTimeout(finish, 5000);
+</script>

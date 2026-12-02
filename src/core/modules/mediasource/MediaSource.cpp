@@ -280,15 +280,25 @@ void MediaSource::endOfStreamInternal(EndOfStreamError error)
             }
         }
         setDuration(lastTimeStamp / 1000.0);
-    } else if (error == Network) {
+    }
+
+    // Change the readyState attribute value to "ended" and queue sourceended.
+    // These are steps 1-2, before the error steps below, which fire error at
+    // the element: its handler may detach this source or call endOfStream()
+    // again, and must see "ended". (The no-error duration change above stays
+    // first because setDuration() requires "open".)
+    setReadyState(Ended);
+
+    if (error == Network) {
         // If the HTMLMediaElement.readyState attribute equals HAVE_NOTHING
         if (attachedMediaElement()->readyState() ==
             HTMLMediaElement::HAVE_NOTHING) {
             // Run the "If the media data cannot be fetched at all, due to
             // network errors, causing the user agent to give up trying to fetch
             // the resource" steps of the resource fetch algorithm's media data
-            // processing steps list.
-            attachedMediaElement()->giveupFetchingResource(false);
+            // processing steps list, which end in the dedicated media source
+            // failure steps.
+            attachedMediaElement()->dedicatedMediaSourceFailure();
         } else {
             // If the HTMLMediaElement.readyState attribute is greater than
             // HAVE_NOTHING
@@ -296,7 +306,6 @@ void MediaSource::endOfStreamInternal(EndOfStreamError error)
             // has been received, causing the user agent to give up trying to
             // fetch the resource" steps of the resource fetch algorithm's media
             // data processing steps list.
-            // TODO add error
             attachedMediaElement()->giveupFetchingResource();
         }
     } else if (error == Decode) {
@@ -306,21 +315,18 @@ void MediaSource::endOfStreamInternal(EndOfStreamError error)
             // Run the "If the media data can be fetched but is found by
             // inspection to be in an unsupported format, or can otherwise not
             // be rendered at all" steps of the resource fetch algorithm's media
-            // data processing steps list.
-            attachedMediaElement()->giveupFetchingResource(false);
+            // data processing steps list, which end in the dedicated media
+            // source failure steps.
+            attachedMediaElement()->dedicatedMediaSourceFailure();
         } else {
             // If the HTMLMediaElement.readyState attribute is greater than
             // HAVE_NOTHING
             // Run the media data is corrupted steps of the resource fetch
             // algorithm's media data processing steps list.
-            // TODO add error
-            attachedMediaElement()->giveupFetchingResource();
+            attachedMediaElement()->giveupFetchingResource(
+                MediaError::MEDIA_ERR_DECODE);
         }
     }
-
-    // Change the readyState attribute value to "ended".
-    // Queue a task to fire a simple event named sourceended at the MediaSource.
-    setReadyState(Ended);
 }
 
 void MediaSource::setDuration(double d, bool checkCurrentDuration)

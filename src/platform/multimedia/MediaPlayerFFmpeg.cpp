@@ -2318,6 +2318,9 @@ void MediaPlayerFFmpeg::dispose()
 #endif
     if (m_activeMediaSource != nullptr) {
         m_activeMediaSource->removeClient(m_mseClient);
+        // MSE "detaching from a media element": readyState becomes "closed"
+        // and sourceclose is queued, as the Tizen players do.
+        m_activeMediaSource->detach();
         m_activeMediaSource = nullptr;
     }
     if (m_mseClient != nullptr) {

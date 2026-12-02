@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An error handler can reload after an MSE failure</title>
+<link rel="help" href="https://w3c.github.io/media-source/#end-of-stream-algorithm">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/media.html#dedicated-media-source-failure-steps">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-error-handler-reload] ' + document.title);
+  };
+}
+</script>
+<body>
+<video id="v"></video>
+<script>
+var v = document.getElementById('v');
+var first = new MediaSource();
+var second = new MediaSource();
+var done = false;
+function finish(reloaded) {
+  if (done) return;
+  done = true;
+  console.assert(reloaded, 'the source set in onerror opens');
+  // Detaching the failed source in onerror left it closed, not ended.
+  console.assert(first.readyState === 'closed',
+                 'the detached source stays closed, got ' + first.readyState);
+  console.assert(updateEndAfterReload, 'updateend fires after an error handler reloads');
+  console.assert(reentered === 'InvalidStateError',
+                 'endOfStream() in onerror throws InvalidStateError, got ' + reentered);
+  testEnd();
+}
+second.addEventListener('sourceopen', function () { setTimeout(function () { finish(true); }, 300); });
+v.addEventListener('error', function () {
+  // A fallback load started by the page must survive the failure steps.
+  v.src = URL.createObjectURL(second);
+}, { once: true });
+v.src = URL.createObjectURL(first);
+first.addEventListener('sourceopen', function () {
+  // Failing before any metadata runs the dedicated media source failure
+  // steps, which fire error at the element.
+  first.endOfStream('decode');
+});
+
+// The source is already "ended" when the error handler runs, so calling
+// endOfStream() again there throws instead of re-entering the algorithm.
+var v2 = document.createElement('video');
+var third = new MediaSource();
+var reentered = null;
+v2.addEventListener('error', function () {
+  try {
+    third.endOfStream();
+    reentered = 'no exception';
+  } catch (e) {
+    reentered = e.name;
+  }
+});
+v2.src = URL.createObjectURL(third);
+third.addEventListener('sourceopen', function () { third.endOfStream('network'); });
+document.body.appendChild(v2);
+
+// A SourceBuffer error handler that reloads the element does not cancel the
+// SourceBuffer's own updateend that follows it.
+var v3 = document.createElement('video');
+var fourth = new MediaSource();
+var updateEndAfterReload = false;
+v3.src = URL.createObjectURL(fourth);
+fourth.addEventListener('sourceopen', function () {
+  var sb = fourth.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+  sb.addEventListener('error', function () {
+    v3.removeAttribute('src');
+    v3.load();
+  });
+  sb.addEventListener('updateend', function () { updateEndAfterReload = true; });
+  // A media segment before any initialization segment is an append error.
+  var box = new Uint8Array(24);
+  box.set([0, 0, 0, 24, 0x6d, 0x6f, 0x6f, 0x66]);
+  sb.appendBuffer(box);
+});
+document.body.appendChild(v3);
+
+setTimeout(function () { finish(false); }, 5000);
+</script>

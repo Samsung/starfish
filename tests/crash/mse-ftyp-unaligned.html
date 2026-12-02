@@ -29,16 +29,14 @@ mediaSource.addEventListener('sourceopen', function () {
   sb.appendBuffer(new Uint8Array([0, 0, 0, 18, 0x66, 0x74, 0x79, 0x70,
                                   0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 1,
                                   0x69, 0x73]));
-  // Poll rather than wait for updateend: this engine drops the events of a
-  // failed append when it ends the stream right after.
-  var polls = 0;
-  (function poll() {
-    if (sb.updating && ++polls < 100) {
-      setTimeout(poll, 50);
-      return;
-    }
+  var done = false;
+  function finish() {
+    if (done) return;
+    done = true;
     console.assert(!sb.updating, 'the append finished');
     testEnd();
-  })();
+  }
+  sb.addEventListener('updateend', finish);
+  setTimeout(finish, 5000);
 });
 </script>

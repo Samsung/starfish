@@ -1,6 +1,6 @@
 http://web-platform.test:8000/media-source/SourceBuffer-abort-readyState.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/SourceBuffer-abort-removed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/SourceBuffer-abort-updating.html
+http://web-platform.test:8000/media-source/SourceBuffer-abort-updating.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/SourceBuffer-abort.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/SourceBuffer-appendWindowEnd-rounding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/SourceBuffer-short-frame-endOfStream.html
@@ -32,7 +32,7 @@ http://web-platform.test:8000/media-source/mediasource-addsourcebuffer.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-changetype-play-without-codecs-parameter.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-changetype-play.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-changetype.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-closed.html
+http://web-platform.test:8000/media-source/mediasource-closed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-config-change-mp4-a-bitrate.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-config-change-mp4-av-audio-bitrate.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-config-change-mp4-av-framesize.html

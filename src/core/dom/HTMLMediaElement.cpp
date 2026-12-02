@@ -410,11 +410,10 @@ void HTMLMediaElement::dedicatedMediaSourceFailure()
     m_networkState = NETWORK_NO_SOURCE;
 
     // TODO Set the element's show poster flag to true.
-    // Fire a simple event named error at the media element.
-    dispatchErrorEventNow();
-
     // Reject pending play promises with promises and a "NotSupportedError"
-    // DOMException.
+    // DOMException. Done before firing error (HTML runs these steps as a
+    // queued task, so nothing of ours is pending after it): a handler that
+    // starts a new load must not have that load aborted here.
     abortEveryPendingOperation(new DOMException(executionContext(),
                                                 DOMException::NOT_SUPPORTED_ERR,
                                                 "cannot play media"));
@@ -422,33 +421,34 @@ void HTMLMediaElement::dedicatedMediaSourceFailure()
     // Set the element's delaying-the-load-event flag to false. This stops
     // delaying the load event.
     m_delayingTheLoadEvent = false;
+
+    // Fire a simple event named error at the media element.
+    dispatchErrorEventNow();
 }
 
-void HTMLMediaElement::giveupFetchingResource(bool shouldSetError)
+void HTMLMediaElement::giveupFetchingResource(unsigned short errorCode)
 {
-    if (shouldSetError) {
-        // STARFISH_ASSERT(m_readyState > HAVE_NOTHING);
-        // Set the error attribute to a new MediaError object whose code is
-        // MEDIA_ERR_NETWORK; mid-stream failures only.
-        m_error =
-            new MediaError(executionContext(), MediaError::MEDIA_ERR_NETWORK);
+    // Set the error attribute to a new MediaError object whose code is
+    // MEDIA_ERR_NETWORK, or MEDIA_ERR_DECODE for the "media data is
+    // corrupted" steps; mid-stream failures only.
+    m_error = new MediaError(executionContext(), errorCode);
 
-        // Set the element's networkState attribute to the NETWORK_IDLE value.
-        m_networkState = NETWORK_IDLE;
+    // Set the element's networkState attribute to the NETWORK_IDLE value.
+    m_networkState = NETWORK_IDLE;
 
-        // Set the element's delaying-the-load-event flag to false. This stops
-        // delaying the load event.
-        m_delayingTheLoadEvent = false;
+    // Set the element's delaying-the-load-event flag to false. This stops
+    // delaying the load event.
+    m_delayingTheLoadEvent = false;
 
-        // Fire a simple event named error at the media element.
-        dispatchErrorEventNow();
-    }
-
+    // Abort the overall resource selection algorithm, before firing error so
+    // that a load the handler starts is not aborted with it.
     m_resourceSelectionContext = nullptr;
-    // Abort the overall resource selection algorithm
     abortEveryPendingOperation(new DOMException(executionContext(),
                                                 DOMException::NOT_SUPPORTED_ERR,
                                                 "cannot play media"));
+
+    // Fire a simple event named error at the media element.
+    dispatchErrorEventNow();
 }
 
 Promise* HTMLMediaElement::play()
@@ -1438,10 +1438,21 @@ void HTMLMediaElement::abortEveryPendingOperation(
         m_currentOperation = nullptr;
     }
 
-    while (m_operationQueue.size()) {
-        m_operationQueue.front()->cancelOperation();
-        m_operationQueue.erase(m_operationQueue.begin());
+    // HTML load() step 4 removes only the media element's own tasks; the
+    // events Media Source Extensions queues at a SourceBuffer, MediaSource
+    // or SourceBufferList stay queued (e.g. updateend after an append
+    // error). https://w3c.github.io/media-source/#sourcebuffer-append-error
+    GCVector<MediaOperationQueueData*> kept;
+    for (auto* op : m_operationQueue) {
+        if (op->isEventDispatchRequest() &&
+            !((MediaOperationQueueDataRequestDispatchEvent*)op)
+                 ->m_target->isNode()) {
+            kept.push_back(op);
+        } else {
+            op->cancelOperation();
+        }
     }
+    m_operationQueue.swap(kept);
 
     for (auto* request : takePendingPlayPromises()) {
         ((MediaOperationQueueDataRequestPlay*)request)
@@ -1457,12 +1468,18 @@ void HTMLMediaElement::abortEveryPendingOperation(
     m_pendingSeek = std::numeric_limits<double>::quiet_NaN();
     STARFISH_ASSERT(m_currentPendingOperationCount == 0);
     STARFISH_ASSERT(m_currentPendingOperationHandle == MessageLoopInvalidID);
+    startOperationQueueIfNeeded();
 }
 
 void HTMLMediaElement::processNextOperationQueue()
 {
-    STARFISH_ASSERT(m_currentPendingOperationCount == 0);
     m_currentOperation = nullptr;
+    // abortEveryPendingOperation() restarts the queue for the media source
+    // events it keeps, and the operation it cancelled may still hand the
+    // queue back afterwards; the queue is then already running.
+    if (m_currentPendingOperationCount) {
+        return;
+    }
 
     if (m_operationQueue.size()) {
         STARFISH_ASSERT(m_currentPendingOperationCount == 0);
@@ -1471,47 +1488,50 @@ void HTMLMediaElement::processNextOperationQueue()
                         MessageLoopInvalidID);
 
         m_currentPendingOperationCount++;
-        MediaOperationQueueData* next = m_operationQueue.front();
-        STARFISH_ASSERT(!next->isPlayRequest());
-        m_operationQueue.erase(m_operationQueue.begin());
-
-        const size_t kMaxBatchedEventDispatch = 4;
-        if (next->isEventDispatchRequest() && m_operationQueue.size() &&
-            m_operationQueue.front()->isEventDispatchRequest()) {
-            MediaOperationQueueDataBatchedDispatchEvent* batch =
-                new MediaOperationQueueDataBatchedDispatchEvent(this);
-            batch->m_ops.push_back(
-                (MediaOperationQueueDataRequestDispatchEvent*)next);
-            while (batch->m_ops.size() < kMaxBatchedEventDispatch &&
-                   m_operationQueue.size() &&
-                   m_operationQueue.front()->isEventDispatchRequest()) {
-                batch->m_ops.push_back(
-                    (MediaOperationQueueDataRequestDispatchEvent*)
-                        m_operationQueue.front());
-                m_operationQueue.erase(m_operationQueue.begin());
-            }
-            next = batch;
-        }
-
+        // An entry leaves the queue only when its own task runs, so an
+        // abort before then still sees it, cancels it or keeps it.
         m_currentPendingOperationHandle = webView()->messageLoop()->addIdler(
             window(),
             [](size_t, void* data) {
-                MediaOperationQueueData* queueData =
-                    (MediaOperationQueueData*)data;
-                // Clear pending data
-                queueData->m_mediaElement->m_currentPendingOperationHandle =
-                    MessageLoopInvalidID;
-                queueData->m_mediaElement->m_currentPendingOperationCount--;
-                STARFISH_ASSERT(
-                    queueData->m_mediaElement->m_currentPendingOperationCount ==
-                    0);
-
-                // Register and execute current processing operation
-                queueData->m_mediaElement->m_currentOperation = queueData;
-                queueData->processOperationQueue();
+                HTMLMediaElement* self = (HTMLMediaElement*)data;
+                self->m_currentPendingOperationHandle = MessageLoopInvalidID;
+                self->m_currentPendingOperationCount--;
+                STARFISH_ASSERT(self->m_currentPendingOperationCount == 0);
+                // dispose() empties the queue without removing this task.
+                if (!self->m_operationQueue.size()) {
+                    return;
+                }
+                self->m_currentOperation = self->takeNextOperation();
+                self->m_currentOperation->processOperationQueue();
             },
-            next);
+            this);
     }
+}
+
+MediaOperationQueueData* HTMLMediaElement::takeNextOperation()
+{
+    MediaOperationQueueData* next = m_operationQueue.front();
+    STARFISH_ASSERT(!next->isPlayRequest());
+    m_operationQueue.erase(m_operationQueue.begin());
+
+    const size_t kMaxBatchedEventDispatch = 4;
+    if (next->isEventDispatchRequest() && m_operationQueue.size() &&
+        m_operationQueue.front()->isEventDispatchRequest()) {
+        MediaOperationQueueDataBatchedDispatchEvent* batch =
+            new MediaOperationQueueDataBatchedDispatchEvent(this);
+        batch->m_ops.push_back(
+            (MediaOperationQueueDataRequestDispatchEvent*)next);
+        while (batch->m_ops.size() < kMaxBatchedEventDispatch &&
+               m_operationQueue.size() &&
+               m_operationQueue.front()->isEventDispatchRequest()) {
+            batch->m_ops.push_back(
+                (MediaOperationQueueDataRequestDispatchEvent*)
+                    m_operationQueue.front());
+            m_operationQueue.erase(m_operationQueue.begin());
+        }
+        next = batch;
+    }
+    return next;
 }
 
 void HTMLMediaElement::setPlayStartPos(double start)
@@ -1887,12 +1907,17 @@ void MediaOperationQueueDataBatchedDispatchEvent::processOperationQueue()
     self->processNextOperationQueue();
     size_t generation = self->m_operationQueueAbortGeneration;
     for (size_t i = 0; i < m_ops.size(); i++) {
-        m_ops[i]->m_target->dispatchEventByUA(m_ops[i]->m_event);
         // A handler may have run abortEveryPendingOperation (load(), src
-        // change, MSE failure) or dispose(). The remaining batched events
-        // are exactly the queue entries abort would have cleared.
-        if (self->m_operationQueueAbortGeneration != generation ||
-            !self->starfish()->isAlive()) {
+        // change, MSE failure): as in the queue, the element's own events
+        // are dropped and the media source events stay due.
+        if (self->m_operationQueueAbortGeneration != generation &&
+            m_ops[i]->m_target->isNode()) {
+            continue;
+        }
+        m_ops[i]->m_target->dispatchEventByUA(m_ops[i]->m_event);
+        // dispose() drops every pending event.
+        if (!self->starfish()->isAlive() ||
+            self->document()->browsingContext()->isDisposed()) {
             return;
         }
     }
