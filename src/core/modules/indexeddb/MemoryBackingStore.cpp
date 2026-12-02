@@ -111,14 +111,14 @@ IDBRequestErrorType MemoryBackingStore::addOrPut(const std::string& storeName,
     PlatformDirectoryUtil::createDirectory(path);
 
     path = joinPath(path, String::fromInt64(keyHash));
-    auto out = PlatformFile::open(path, PlatformFile::FileMode::Write);
-
-    if (!out) {
-        return IDBRequestErrorType::Unknown;
+    // Checked before opening for write, which truncates the record.
+    if (noOverwrite && PlatformFile::open(path, PlatformFile::FileMode::Read)) {
+        return IDBRequestErrorType::OverWriteError;
     }
 
-    if (noOverwrite && out->size() != 0) {
-        return IDBRequestErrorType::OverWriteError;
+    auto out = PlatformFile::open(path, PlatformFile::FileMode::Write);
+    if (!out) {
+        return IDBRequestErrorType::Unknown;
     }
 
     TRACE(CSTR(path));
