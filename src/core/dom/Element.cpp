@@ -2906,12 +2906,36 @@ Promise* Element::requestFullscreen()
     // Spec returns Promise<void>. Players (e.g. YouTube) chain .then()/.catch()
     // on the result, so a void return would throw and abort fullscreen.
     Promise* promise = new Promise(document()->scriptBindingInstance());
-    // Per the Fullscreen spec, reject with a TypeError when the element is not
-    // connected to a document; only enter fullscreen and fulfill otherwise.
-    if (!isConnected()) {
+    // Fullscreen requestFullscreen() steps 5 and 10: an element that is not
+    // connected, or whose document is not allowed to use "fullscreen",
+    // rejects with a TypeError and fires fullscreenerror, at the element if
+    // it is still connected and in that document, else at the document.
+    // shortcut: transient activation is not tracked, so step 5 does not
+    // require a user gesture; TV apps enter fullscreen on load. Add it with
+    // user activation tracking.
+    if (!isConnected() || !document()->fullscreenEnabled()) {
         auto exception = new DOMException(
             executionContext(), DOMException::SCRIPT_TYPE_ERR, "TypeError");
         promise->reject(exception->scriptValue());
+        document()->window()->webView()->messageLoop()->addIdler(
+            document()->window(),
+            [](size_t, void* data, void* data1) {
+                Element* element = (Element*)data;
+                Document* document = (Document*)data1;
+                EventTarget* target =
+                    element->isConnected() && element->document() == document
+                        ? (EventTarget*)element
+                        : (EventTarget*)document;
+                EventInit init(true, false);
+                init.setComposed(true);
+                target->dispatchEventByUA(
+                    new Event(document->executionContext(),
+                              document->starfish()
+                                  ->staticStrings()
+                                  ->m_fullscreenerror.localName(),
+                              init));
+            },
+            this, document());
         return promise;
     }
     document()->enterFullscreen(this);

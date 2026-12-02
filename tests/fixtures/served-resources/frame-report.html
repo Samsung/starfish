@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reports to its parent what this frame may use</title>
+<script>
+// Embedded cross-origin by tests/assertion/fullscreen/ and
+// tests/assertion/security/ tests: ?fullscreen or ?geolocation picks what to
+// report, as a JSON message to the parent.
+function report(data) {
+  parent.postMessage(JSON.stringify(data), '*');
+}
+
+var query = location.search.slice(1);
+if (query === 'fullscreen') {
+  var enabled = document.fullscreenEnabled;
+  if (enabled) {
+    // Without user activation a browser may still refuse the request, so
+    // an allowed frame reports only that it is enabled.
+    report({ enabled: true });
+  } else {
+    var result = { enabled: false, error: false, request: null };
+    var pending = 2;
+    var done = function () {
+      if (--pending === 0) report(result);
+    };
+    document.addEventListener('fullscreenerror', function () {
+      result.error = true;
+      done();
+    });
+    document.documentElement.requestFullscreen().then(function () {
+      result.request = 'fulfilled';
+      done();
+    }, function (e) {
+      result.request = e.name;
+      done();
+    });
+  }
+} else if (query === 'geolocation') {
+  navigator.geolocation.getCurrentPosition(function () {
+    report({ geolocation: 'position' });
+  }, function (e) {
+    report({ geolocation: e.code });
+  });
+}
+</script>

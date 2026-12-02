@@ -89,6 +89,10 @@ StaticStrings::StaticStrings(Starfish* starfish)
     m_src = QualifiedName(AtomicString::createAtomicString(starfish, "src"));
     m_srcdoc =
         QualifiedName(AtomicString::createAtomicString(starfish, "srcdoc"));
+    m_allow =
+        QualifiedName(AtomicString::createAtomicString(starfish, "allow"));
+    m_allowfullscreen = QualifiedName(
+        AtomicString::createAtomicString(starfish, "allowfullscreen"));
     m_width =
         QualifiedName(AtomicString::createAtomicString(starfish, "width"));
     m_height =
@@ -755,6 +759,8 @@ StaticStrings::StaticStrings(Starfish* starfish)
         QualifiedName(AtomicString::createAtomicString(starfish, "onresize"));
     m_fullscreenchange = QualifiedName(
         AtomicString::createAtomicString(starfish, "fullscreenchange"));
+    m_fullscreenerror = QualifiedName(
+        AtomicString::createAtomicString(starfish, "fullscreenerror"));
     m_webkitfullscreenchange = QualifiedName(
         AtomicString::createAtomicString(starfish, "webkitfullscreenchange"));
     m_message =

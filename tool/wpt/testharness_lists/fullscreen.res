@@ -1,4 +1,4 @@
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-active-document.html
+http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-active-document.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-nested-in-iframe.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-nested-shadow-dom.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-nested.html
@@ -6,8 +6,8 @@
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-twice.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-element.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-active-document.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-cross-origin.sub.html
+http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-active-document.html
+http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-cross-origin.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-removing-allowfullscreen.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen-timing.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen.sub.html
@@ -26,7 +26,7 @@
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-ready-check-iframe-child.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-ready-check-not-allowed-cross-origin.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-ready-check-not-in-document.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-active-document.html
+http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-active-document.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-after-error.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-and-exit-iframe.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-and-move-to-iframe.html

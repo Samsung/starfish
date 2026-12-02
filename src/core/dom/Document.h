@@ -581,8 +581,12 @@ public:
     }
     bool fullscreenEnabled()
     {
-        return true;
+        return allowedToUseSelfFeature(true);
     }
+    // HTML "allowed to use" for a policy-controlled feature whose default
+    // allowlist is 'self'; allowfullscreen says whether the iframe attribute
+    // of that name enables the feature, as it does for "fullscreen".
+    bool allowedToUseSelfFeature(bool allowfullscreen);
     // Enter: make element the fullscreen element. Called by
     // Element::requestFullscreen().
     void enterFullscreen(Element* element);

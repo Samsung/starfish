@@ -346,6 +346,8 @@ public:
     QualifiedName m_style;
     QualifiedName m_src;
     QualifiedName m_srcdoc;
+    QualifiedName m_allow;
+    QualifiedName m_allowfullscreen;
     QualifiedName m_width;
     QualifiedName m_height;
     QualifiedName m_rel;
@@ -700,6 +702,7 @@ public:
     QualifiedName m_resize;
     QualifiedName m_onresize;
     QualifiedName m_fullscreenchange;
+    QualifiedName m_fullscreenerror;
     QualifiedName m_webkitfullscreenchange;
     QualifiedName m_message;
     QualifiedName m_onmessage;

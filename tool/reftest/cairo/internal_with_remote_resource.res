@@ -8,3 +8,4 @@ tests/assertion/fetch/http-cache-keeps-nosniff.html
 tests/assertion/xhr/sync-reentrant-send.html
 tests/assertion/xhr/reopen-from-handler.html
 tests/assertion/xhr/responsexml-null-while-loading.html
+tests/assertion/fullscreen/fullscreen-cross-origin-iframe.html

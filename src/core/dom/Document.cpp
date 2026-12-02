@@ -18,6 +18,7 @@
  */
 
 #include <SkMatrix.h>
+#include <sstream>
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
@@ -2150,6 +2151,104 @@ static Element* ownerIFrameOf(Document* document)
         return nullptr;
     }
     return bc->sourceElement();
+}
+
+// https://w3c.github.io/webappsec-permissions-policy/#declared-origin
+// 'src' names the origin of the iframe's src URL, not of whatever document
+// the frame has navigated to since; srcdoc and a missing or unparsable src
+// declare the container document's origin.
+static bool isDeclaredOrigin(Element* container, Document* document)
+{
+    Document* parent = container->document();
+    Optional<String*> src =
+        container->getAttribute(container->staticStrings()->m_src);
+    if (container->hasAttribute(container->staticStrings()->m_srcdoc) !=
+            SIZE_MAX ||
+        !src) {
+        return document->webOrigin()->isSameOrigin(parent->webOrigin());
+    }
+    ResourceURL* url =
+        new ResourceURL(src.value(), parent->baseURL()->baseURI());
+    if (!ResourceURL::isValidURL(url->urlString())) {
+        return document->webOrigin()->isSameOrigin(parent->webOrigin());
+    }
+    return document->webOrigin()->isSameOrigin(
+        WebOrigin::createDocumentOrigin(url));
+}
+
+// https://w3c.github.io/webappsec-permissions-policy/#iframe-allow-attribute
+// shortcut: only a "fullscreen" directive whose allowlist is absent ('src'),
+// * or 'src' is read; other features and origin allowlists are ignored.
+static bool allowAttributeAllowsFullscreen(Element* container,
+                                           Document* document)
+{
+    Optional<String*> allow =
+        container->getAttribute(container->staticStrings()->m_allow);
+    if (!allow) {
+        return false;
+    }
+    std::string policy = allow.value()->toUTF8NonGCString().data();
+    size_t start = 0;
+    while (start <= policy.size()) {
+        size_t end = std::min(policy.find(';', start), policy.size());
+        std::istringstream directive(policy.substr(start, end - start));
+        std::string feature;
+        if (directive >> feature && feature == "fullscreen") {
+            std::string origin;
+            if (!(directive >> origin)) {
+                return isDeclaredOrigin(container, document);
+            }
+            do {
+                if (origin == "*") {
+                    return true;
+                }
+                if (origin == "'src'" &&
+                    isDeclaredOrigin(container, document)) {
+                    return true;
+                }
+            } while (directive >> origin);
+            return false;
+        }
+        start = end + 1;
+    }
+    return false;
+}
+
+// https://html.spec.whatwg.org/multipage/iframe-embed-object.html#allowed-to-use
+// Permissions-Policy headers are not supported, so the inherited policy of a
+// 'self' feature reduces to: a nested document may use it when its
+// container's document may and they are same origin, or when allowfullscreen
+// counts and the iframe has it (which allows every origin, Fullscreen
+// "Permissions Policy integration") or allows fullscreen in its allow
+// attribute.
+// shortcut: the attributes are read now rather than when the nested
+// document was created; snapshot them at navigation if that ever matters.
+bool Document::allowedToUseSelfFeature(bool allowfullscreen)
+{
+    if (!isFullyActive()) {
+        return false;
+    }
+    // The embedder's web-security opt-out lifts the policy too; web content
+    // cannot turn it off.
+    if (webView()->getWebSecurityMode() == LWE::WebSecurityMode::Disable) {
+        return true;
+    }
+    Document* document = this;
+    while (!document->browsingContext()->isTopLevelBrowsingContext()) {
+        Element* container = document->browsingContext()->sourceElement();
+        Document* parent = container->document();
+        bool allowedByAttribute =
+            allowfullscreen &&
+            (container->hasAttribute(
+                 starfish()->staticStrings()->m_allowfullscreen) != SIZE_MAX ||
+             allowAttributeAllowsFullscreen(container, document));
+        if (!allowedByAttribute &&
+            !document->webOrigin()->isSameOrigin(parent->webOrigin())) {
+            return false;
+        }
+        document = parent;
+    }
+    return true;
 }
 
 void Document::enterFullscreen(Element* element)

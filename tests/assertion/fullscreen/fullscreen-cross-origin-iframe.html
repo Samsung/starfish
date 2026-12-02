@@ -1,0 +1,115 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A cross-origin iframe needs allowfullscreen to use fullscreen</title>
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[fullscreen-cross-origin-iframe] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// https://fullscreen.spec.whatwg.org/#dom-element-requestfullscreen
+// A document may use fullscreen only when it is "allowed to use" the
+// "fullscreen" feature, whose default allowlist is 'self'
+// (https://fullscreen.spec.whatwg.org/#permissions-policy-integration):
+// a cross-origin iframe needs allowfullscreen or allow="fullscreen", a
+// same-origin one does not. allow="fullscreen" (allowlist 'src') covers
+// only the origin of the iframe's src URL
+// (https://w3c.github.io/webappsec-permissions-policy/#declared-origin), so
+// it no longer applies once the frame navigates to another origin.
+// Otherwise fullscreenEnabled is false and requestFullscreen() rejects with
+// a TypeError and fires fullscreenerror, leaving the parent alone. Served
+// by the internal test server on localhost:11011.
+
+var frameURL = 'http://localhost:11011/frame-report.html?fullscreen';
+var otherOriginURL = 'http://127.0.0.1:11011/frame-report.html?fullscreen';
+var results = {};
+var finished = false;
+
+function finish(timedOut) {
+  if (finished) return;
+  finished = true;
+  clearTimeout(timer);
+  console.assert(!timedOut, 'every frame reports, got ' +
+                 Object.keys(results).join(' '));
+  var denied = results.denied || {};
+  console.assert(denied.enabled === false,
+                 'a cross-origin iframe without allowfullscreen is not ' +
+                 'fullscreen enabled');
+  console.assert(denied.request === 'TypeError',
+                 'its requestFullscreen() rejects with a TypeError, got ' +
+                 denied.request);
+  console.assert(denied.error === true, 'it gets a fullscreenerror event');
+  console.assert(document.fullscreenElement === null,
+                 'the parent does not enter fullscreen');
+  console.assert(results.allowed && results.allowed.enabled === true,
+                 'a cross-origin iframe with allowfullscreen is enabled');
+  console.assert(results.allowAttribute &&
+                 results.allowAttribute.enabled === true,
+                 'a cross-origin iframe with allow="fullscreen" is enabled');
+  console.assert(results.sameOrigin && results.sameOrigin.enabled === true,
+                 'a same-origin iframe is enabled without allowfullscreen');
+  console.assert(results.navigated && results.navigated.enabled === false,
+                 'allow="fullscreen" does not cover a document navigated ' +
+                 'away from the src origin');
+  testEnd();
+}
+var timer = setTimeout(function () { finish(true); }, 5000);
+
+var frames = {};
+var navigatedAway = false;
+addEventListener('message', function (event) {
+  for (var name in frames) {
+    if (frames[name].contentWindow === event.source) {
+      if (name === 'navigated' && !navigatedAway) {
+        // Its first document is from the src origin; move it elsewhere.
+        navigatedAway = true;
+        frames[name].contentWindow.location = otherOriginURL;
+        return;
+      }
+      results[name] = JSON.parse(event.data);
+    }
+  }
+  if (Object.keys(results).length === 5) finish(false);
+});
+
+function add(name, setup) {
+  var frame = document.createElement('iframe');
+  setup(frame);
+  frames[name] = frame;
+  document.body.appendChild(frame);
+}
+
+add('denied', function (frame) { frame.src = frameURL; });
+add('allowed', function (frame) {
+  frame.setAttribute('allowfullscreen', '');
+  frame.src = frameURL;
+});
+add('allowAttribute', function (frame) {
+  frame.setAttribute('allow', 'fullscreen');
+  frame.src = frameURL;
+});
+add('navigated', function (frame) {
+  frame.setAttribute('allow', 'fullscreen');
+  frame.src = frameURL;
+});
+add('sameOrigin', function (frame) {
+  frame.srcdoc = '<script>parent.postMessage(JSON.stringify(' +
+                 '{ enabled: document.fullscreenEnabled }), "*")<\/script>';
+});
+</script>
