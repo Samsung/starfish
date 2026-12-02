@@ -41,13 +41,13 @@ http://web-platform.test:8000/fetch/api/basic/accept-header.any.html
 http://web-platform.test:8000/fetch/api/basic/accept-header.any.worker.html
 http://web-platform.test:8000/fetch/api/basic/request-head.any.html
 http://web-platform.test:8000/fetch/api/basic/request-head.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.worker.html
+http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.html
+http://web-platform.test:8000/fetch/api/basic/mode-same-origin.any.worker.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer-redirected-worker.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer.any.html
 http://web-platform.test:8000/fetch/api/basic/request-referrer.any.worker.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/basic/referrer.any.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/basic/referrer.any.worker.html
+http://web-platform.test:8000/fetch/api/basic/referrer.any.html
+http://web-platform.test:8000/fetch/api/basic/referrer.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer-override.any.html

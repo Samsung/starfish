@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fetch(request, init) builds its request from both arguments</title>
+<body>
+<script>
+// https://fetch.spec.whatwg.org/#fetch-method (step 2: new Request(input, init))
+// https://fetch.spec.whatwg.org/#dom-request
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function post(body) {
+  return new Request('data:,x', { method: 'POST', body: body });
+}
+function rejectsWithTypeError(promise, name) {
+  return promise.then(function () { return name + ' resolved'; },
+                      function (e) { return e instanceof TypeError ? '' : name + ' rejected with ' + e; });
+}
+function throwsTypeError(f, name) {
+  try { f(); } catch (e) { return e instanceof TypeError ? '' : name + ' threw ' + e; }
+  return name + ' did not throw';
+}
+
+var checks = [];
+// init is applied to a Request input.
+checks.push(rejectsWithTypeError(fetch(new Request('data:,x'), { method: 'CONNECT' }),
+                                 'init method CONNECT'));
+checks.push(rejectsWithTypeError(fetch(new Request('data:,x'), { method: 'GET', body: 'a' }),
+                                 'init GET with a body'));
+checks.push(rejectsWithTypeError(fetch(post('a'), { method: 'GET' }),
+                                 'GET init over an input body'));
+
+// fetch() takes the input's body, so the input cannot be used again.
+var sent = post('a');
+fetch(sent).catch(function () {});
+var sentUsed = sent.bodyUsed;
+checks.push(rejectsWithTypeError(fetch(sent), 'fetching a used request again'));
+
+// A request built from another one keeps its body when init has none.
+checks.push(new Request(post('abc'), { method: 'PUT' }).text().then(function (text) {
+  return text === 'abc' ? '' : 'body kept through init without a body: ' + JSON.stringify(text);
+}));
+
+// clone() leaves the original usable; a read request cannot be reused.
+var cloned = post('c');
+var copy = cloned.clone();
+var clonedUsed = cloned.bodyUsed;
+checks.push(copy.text().then(function (text) {
+  return text === 'c' ? '' : 'clone body: ' + JSON.stringify(text);
+}));
+var readResponse = new Response('r');
+checks.push(readResponse.text().then(function () {
+  return throwsTypeError(function () { readResponse.clone(); }, 'clone() of a used response');
+}));
+var read = post('r');
+checks.push(read.text().then(function () {
+  return throwsTypeError(function () { new Request(read); }, 'new Request(used request)') ||
+         throwsTypeError(function () { read.clone(); }, 'clone() of a used request');
+}));
+
+// A stream body is either carried into the new request or refused, never
+// silently dropped.
+checks.push(Promise.resolve().then(function () {
+  var stream = new ReadableStream({ start: function (c) {
+    c.enqueue(new TextEncoder().encode('s')); c.close();
+  } });
+  var streamed = new Request('data:,x', { method: 'POST', body: stream, duplex: 'half' });
+  var copy;
+  try { copy = new Request(streamed); } catch (e) {
+    return e instanceof TypeError ? '' : 'stream body copy threw ' + e;
+  }
+  return copy.text().then(function (text) {
+    return text === 's' ? '' : 'stream body copied as ' + JSON.stringify(text);
+  });
+}).catch(function (e) { return 'stream body: ' + e; }));
+// clone() of a stream body is either a copy or refused, never empty.
+[function (body) { return new Request('data:,x', { method: 'POST', body: body, duplex: 'half' }); },
+ function (body) { return new Response(body); }].forEach(function (make, i) {
+  checks.push(Promise.resolve().then(function () {
+    var original = make(new ReadableStream({ start: function (c) {
+      c.enqueue(new TextEncoder().encode('c')); c.close();
+    } }));
+    var copy;
+    try { copy = original.clone(); } catch (e) {
+      return e instanceof TypeError ? '' : 'stream clone ' + i + ' threw ' + e;
+    }
+    return copy.text().then(function (text) {
+      return text === 'c' ? '' : 'stream clone ' + i + ' copied as ' + JSON.stringify(text);
+    });
+  }).catch(function (e) { return 'stream clone ' + i + ': ' + e; }));
+});
+
+Promise.all(checks).then(function (results) {
+  if (!sentUsed) results.push('fetch(request) did not mark the request used');
+  if (clonedUsed) results.push('clone() marked the original used');
+  var failures = results.filter(function (r) { return r; });
+  finish(failures.length === 0, failures.join('; ') || 'fetch() used both input and init');
+});
+</script>

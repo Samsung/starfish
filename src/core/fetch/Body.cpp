@@ -580,13 +580,22 @@ void Body::copyBody(Body* body)
     if (srcBody.hasValue()) {
         BodyInit srcBodyValue = srcBody.getValue();
         if (srcBodyValue.isUSVStringValue()) {
-            auto bodyValueString =
-                srcBodyValue.getUSVStringValue()->toUTF8NonGCString();
-            m_bodyInit = BodyInit::createUSVString(String::fromUTF8(
-                bodyValueString.data(), bodyValueString.size()));
+            // A String is immutable, so both bodies can share it.
+            m_bodyInit =
+                BodyInit::createUSVString(srcBodyValue.getUSVStringValue());
         } else if (srcBodyValue.isArrayBufferViewOrArrayBufferValue()) {
             m_bodyInit = BodyInit::createArrayBufferViewOrArrayBuffer(
                 srcBodyValue.getArrayBufferViewOrArrayBufferValue());
+        } else if (srcBodyValue.isBlobValue()) {
+            // A Blob is immutable, so both bodies can share it.
+            m_bodyInit = BodyInit::createBlob(srcBodyValue.getBlobValue());
+        } else if (srcBodyValue.isReadableStreamValue()) {
+            // shortcut: a stream body is neither moved (new Request(request))
+            // nor teed (clone()) as the spec does, and would be lost, so it
+            // is refused; carry it once streams can be teed.
+            throw new DOMException(executionContext(),
+                                   DOMException::Code::SCRIPT_TYPE_ERR,
+                                   "A ReadableStream body cannot be copied");
         } else {
             STARFISH_UNSUPPORTED("Copying this BodyInit type");
         }

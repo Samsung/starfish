@@ -229,8 +229,8 @@ Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info)
     Promise* promise = new Promise(executionContext->scriptBindingInstance());
     Request* request = nullptr;
     try {
-        request = info.isRequestValue() ? info.getRequestValue()
-                                        : new Request(executionContext, info);
+        // https://fetch.spec.whatwg.org/#fetch-method step 2
+        request = new Request(executionContext, info);
     } catch (DOMException* exception) {
         promise->reject(exception->scriptValue());
         return promise;
@@ -247,9 +247,8 @@ Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info,
     Promise* promise = new Promise(executionContext->scriptBindingInstance());
     Request* request = nullptr;
     try {
-        request = info.isRequestValue()
-                      ? info.getRequestValue()
-                      : new Request(executionContext, info, init);
+        // https://fetch.spec.whatwg.org/#fetch-method step 2
+        request = new Request(executionContext, info, init);
     } catch (DOMException* exception) {
         promise->reject(exception->scriptValue());
         return promise;

@@ -27,6 +27,7 @@
 #include "core/dom/WebOrigin.h"
 #include "core/dom/DOMException.h"
 #include "core/fetch/FetchUtils.h"
+#include "core/fetch/stream/ReadableStream.h"
 
 #include <EscargotPublic.h>
 using namespace Escargot;
@@ -133,6 +134,9 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
     m_headers->setGuard(Guard::Request);
 
     String* fallbackMode = String::emptyString;
+    // The input's body, taken over when init has no body;
+    // https://fetch.spec.whatwg.org/#dom-request steps 34-42.
+    Body* inputBody = nullptr;
 
     // check input is string or Request
     if (input->isRequestValue()) {
@@ -155,12 +159,16 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
             m_headers->copyHeaders(request->m_headers);
         }
 
-        if (m_body->bodyDisturbedOrLocked()) {
-            throw new DOMException(executionContext(),
-                                   DOMException::Code::SCRIPT_TYPE_ERR,
-                                   "Request input is disturbed or locked");
+        if (request->bodyInit().hasValue() &&
+            !(init && init->hasBody() && init->body().hasValue())) {
+            inputBody = request->requestBody();
+            if (inputBody->bodyDisturbedOrLocked()) {
+                throw new DOMException(executionContext(),
+                                       DOMException::Code::SCRIPT_TYPE_ERR,
+                                       "Request input is disturbed or locked");
+            }
+            m_body->copyBody(inputBody);
         }
-        m_body->copyBody(request->requestBody());
 
     } else {
         if (input->isUSVStringValue()) {
@@ -180,6 +188,13 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
             fallbackMode = String::createASCIIString("cors");
             m_data->m_mode = RequestData::requestModeFromString(fallbackMode);
         }
+    }
+
+    // Only a request that was built takes the input's body, which leaves the
+    // input disturbed.
+    if (inputBody) {
+        inputBody->createReadableStream();
+        inputBody->body()->setDisturbed(true);
     }
 }
 
@@ -271,8 +286,9 @@ void Request::buildRequestInit(RequestInit* init, String* fallbackMode)
         checkMethodCanHaveBody();
 
         m_body->setBodyInit(init->body().value());
-    } else {
-        m_body->setBodyInit(nullptr);
+    } else if (m_body->bodyInit().hasValue()) {
+        // The body taken from the input still rules out GET and HEAD.
+        checkMethodCanHaveBody();
     }
 
     if (!m_body->contentType()->isEmpty() &&
@@ -297,8 +313,17 @@ ScriptBindingInstance* Request::scriptBindingInstance()
 
 Request* Request::clone()
 {
-    RequestInfo requestInfo = RequestOrUSVString::createRequest(this);
-    return new Request(executionContext(), requestInfo);
+    // Unlike the constructor, cloning leaves this request usable.
+    // https://fetch.spec.whatwg.org/#dom-request-clone
+    if (m_body->bodyDisturbedOrLocked()) {
+        throw new DOMException(executionContext(),
+                               DOMException::Code::SCRIPT_TYPE_ERR,
+                               "Request is disturbed or locked");
+    }
+    Request* request = new Request(executionContext(), m_data);
+    request->m_headers->copyHeaders(m_headers);
+    request->m_body->copyBody(m_body);
+    return request;
 }
 
 Headers* Request::headers()
