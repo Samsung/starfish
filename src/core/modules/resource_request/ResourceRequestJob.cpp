@@ -344,13 +344,21 @@ void DataURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
                                                String* url)
 {
-    request->m_responseData->m_status = 200;
-
+    // Fetch processes a data: URL after serializing it without its fragment.
+    size_t fragment = url->indexOf('#');
+    size_t end = fragment == SIZE_MAX ? url->length() : fragment;
     size_t idxColon = url->indexOf(':');
     size_t idx = url->indexOf(',');
+    if (idx >= end) {
+        request->handleError(ProgressState::InError,
+                             RequestErrorType::BadURLError);
+        return;
+    }
+
+    request->m_responseData->m_status = 200;
 
     String* mimeType = String::emptyString;
-    if (idx != SIZE_MAX && idxColon != SIZE_MAX && idxColon < idx) {
+    if (idxColon < idx) {
         String* sub =
             url->substring(idxColon + 1, idx - idxColon - 1)->toASCIILower();
         mimeType = sub;
@@ -369,8 +377,7 @@ void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
     request->changeReadyState(ReadyState::Loading, true);
 
     // TODO filter url string correctly according RFC 3986
-    auto decodedURL =
-        decodeURI(url->substring(idx + 1, url->length() - idx - 1), false);
+    auto decodedURL = decodeURI(url->substring(idx + 1, end - idx - 1), false);
     if (!decodedURL.hasValue()) {
         auto s = request->url()->urlString()->toUTF8NonGCString();
         request->m_responseData->m_status = 0;
