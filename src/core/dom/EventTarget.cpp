@@ -63,6 +63,20 @@ enum ErrorArgumentSequence {
 
 enum DefaultArgumentSequence { DEFAULT_ARG_EVENT, DEFAULT_ARG_SIZE };
 
+static bool isWindowOrWorkerGlobalScope(EventTarget* target)
+{
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (target->isWindow()) {
+        return true;
+    }
+#endif
+#if defined(STARFISH_ENABLE_WORKER)
+    return target->isWorkerGlobalScope();
+#else
+    return false;
+#endif
+}
+
 ScriptValue EventListener::call(Event* event)
 {
     ScriptValue listenerFunc = scriptValue();
@@ -72,10 +86,13 @@ ScriptValue EventListener::call(Event* event)
         ScriptValue* argv;
         size_t argc = 0;
         // https://html.spec.whatwg.org/multipage/webappapis.html#the-event-handler-processing-algorithm
-        // Only "error" events get the five-argument handler call; others
-        // carried by an ErrorEvent, such as processorerror, pass the event.
-        if (event->isErrorEvent() && isAttribute() &&
-            event->type()->equals("error")) {
+        // Only a global error handler receives the five legacy arguments
+        // and cancels on true. Element and Document handlers receive the event.
+        bool specialErrorHandling =
+            isAttribute() && event->isErrorEvent() &&
+            event->type()->equals("error") &&
+            isWindowOrWorkerGlobalScope(event->currentTarget());
+        if (specialErrorHandling) {
             argc = ERROR_ARG_SIZE;
             argv = ALLOCA(sizeof(ScriptValue) * argc, ScriptValue);
             ErrorEvent* errorEvent = event->asErrorEvent();
@@ -107,10 +124,8 @@ ScriptValue EventListener::call(Event* event)
             }
         }
 
-        // NOTE: non-standard, but many browsers do this.
-        // https://www.w3.org/TR/DOM-Level-3-Events/#event-flow
-        if (isAttribute() && event->cancelable() &&
-            isBooleanScriptValue(value) && !scriptValueAsBoolean(value)) {
+        if (isAttribute() && isBooleanScriptValue(value) &&
+            scriptValueAsBoolean(value) == specialErrorHandling) {
             event->preventDefault();
         }
     }

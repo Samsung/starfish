@@ -4,6 +4,8 @@ http://web-platform.test:8000/html/webappapis/timers/setinterval-settimeout-clam
 http://web-platform.test:8000/html/webappapis/timers/timer-nesting-not-inherited-in-microtask.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone.any.html
 http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-indexed.html
+http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-processing-algorithm-error/body-element-synthetic-errorevent.html
+http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-processing-algorithm-error/window-synthetic-errorevent.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/scripting/processing-model-2/window-onerror-runtime-error-throw.html
 http://web-platform.test:8000/html/webappapis/scripting/processing-model-2/runtime-error-same-origin-with-hash.html
 http://web-platform.test:8000/html/webappapis/scripting/processing-model-2/runtime-error-same-origin.html
