@@ -79,6 +79,35 @@ target.style.insetInlineStart = "18px";
 check(target.style.insetInline, "", "An overridden pending longhand prevents shorthand serialization");
 check(getComputedStyle(target).insetInline, "18px 10px", "A longhand can override half of a pending shorthand");
 
+target.style.cssText = "--offsets: 12px 13px; inset-inline: var(--offsets); direction: ltr";
+check(target.style.cssText.indexOf("inset-inline: var(--offsets);") >= 0, true,
+  "CSS text preserves the original shorthand while both pending sides exist");
+target.style.removeProperty("inset-inline-start");
+check(getComputedStyle(target).left, "auto", "Removing a pending start clears its offset");
+check(getComputedStyle(target).right, "13px", "Removing a pending start retains the end");
+check(target.style.insetInline, "", "A partially removed pending shorthand cannot be read back");
+check(target.style.cssText.indexOf("inset-inline-end: ;") >= 0, true,
+  "CSS text serializes the remaining pending longhand with an empty value");
+
+target.style.cssText = "--offsets: 12px 13px; inset-inline: var(--offsets) !important; direction: ltr";
+target.style.setProperty("inset-inline-start", "33px");
+check(getComputedStyle(target).left, "33px", "CSSOM replaces one important pending longhand");
+check(getComputedStyle(target).right, "13px", "CSSOM keeps the other important pending longhand");
+check(target.style.getPropertyPriority("inset-inline-start"), "", "The replaced longhand loses its priority");
+check(target.style.getPropertyPriority("inset-inline-end"), "important", "The other pending longhand retains priority");
+target.style.insetInlineStart = "";
+check(getComputedStyle(target).left, "auto", "Removing the replacement does not revive the pending start");
+
+target.style.cssText = "left: 17px; right: 18px; inset-inline: var(--missing) 23px";
+check(getComputedStyle(target).left, "auto", "A missing variable invalidates the entire shorthand");
+check(getComputedStyle(target).right, "auto", "A missing variable cannot leave the second token in effect");
+target.style.cssText = "inset-block: 23px var(--missing)";
+check(getComputedStyle(target).top, "auto", "A missing second token invalidates the first token");
+target.style.cssText = "inset-inline: var(--missing, 19px) 23px";
+check(getComputedStyle(target).insetInline, "19px 23px", "A valid fallback supplies the missing token");
+target.style.cssText = "inset-inline: var(--missing,) 23px";
+check(getComputedStyle(target).insetInline, "23px", "An explicit empty fallback leaves the other token");
+
 target.style.cssText = "inset-inline: 1px 2px !important";
 check(target.style.getPropertyPriority("inset-inline"), "important", "The shorthand reports its priority");
 target.style.setProperty("inset-inline-start", "1px");

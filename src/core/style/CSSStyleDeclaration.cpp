@@ -1809,44 +1809,26 @@ static bool isPhysicalInset(DeclarationKey key)
            key == Key::Left || key == Key::Inset;
 }
 
-static bool isLogicalInset(DeclarationKey key)
-{
-    return CSSStyleValuePair::isLogicalInsetLonghand(key) ||
-           key == DeclarationKey::InsetBlock ||
-           key == DeclarationKey::InsetInline;
-}
-
-static bool pendingInsetCovers(DeclarationKey shorthand, DeclarationKey key)
-{
-    using Key = DeclarationKey;
-    switch (shorthand) {
-    case Key::Inset:
-        return isPhysicalInset(key);
-    case Key::InsetBlock:
-        return key == Key::InsetBlockStart || key == Key::InsetBlockEnd;
-    case Key::InsetInline:
-        return key == Key::InsetInlineStart || key == Key::InsetInlineEnd;
-    default:
-        return false;
-    }
-}
-
-// A logical inset var() shorthand supplies pending values to both longhands.
 static Optional<const CSSStyleValuePair*> longhandDeclaration(
     const GCAtomicVector<CSSStyleValuePair>& declarations, DeclarationKey key)
 {
-    const bool logicalInset = CSSStyleValuePair::isLogicalInsetLonghand(key);
-    Optional<const CSSStyleValuePair*> winner;
-    for (const auto& declaration : declarations) {
-        if ((declaration.keyKind() == key ||
-             (logicalInset &&
-              pendingInsetCovers(declaration.keyKind(), key))) &&
-            (!winner || !winner->flagImportant() ||
-             declaration.flagImportant())) {
-            winner = &declaration;
-        }
+    const auto it = std::find_if(declarations.begin(), declarations.end(),
+                                 [key](const CSSStyleValuePair& declaration) {
+                                     return declaration.keyKind() == key;
+                                 });
+    if (it == declarations.end()) {
+        return nullptr;
     }
-    return winner;
+    return &*it;
+}
+
+static bool samePendingInset(const CSSStyleValuePair& first,
+                             const CSSStyleValuePair& second)
+{
+    return first.pendingInsetShorthand() != DeclarationKey::Unknown &&
+           first.pendingInsetShorthand() == second.pendingInsetShorthand() &&
+           first.flagImportant() == second.flagImportant() &&
+           first.varFunctionValue()->equals(second.varFunctionValue());
 }
 
 // CSSOM preserves order across mapping modes within each logical property
@@ -1883,7 +1865,7 @@ void CSSStyleDeclaration::addCSSValuePair(CSSStyleValuePair::KeyKind keyKind,
                                           const CSSStyleValuePair& value)
 {
     using Key = CSSStyleValuePair::KeyKind;
-    m_hasLogicalInset |= isLogicalInset(keyKind);
+    m_hasLogicalInset |= CSSStyleValuePair::isLogicalInsetLonghand(keyKind);
 
     // A var() substitution may produce a CSS-wide keyword. Keep the hint
     // until this block is cleared, even if a matching value is removed.
@@ -1899,22 +1881,20 @@ void CSSStyleDeclaration::addCSSValuePair(CSSStyleValuePair::KeyKind keyKind,
                 // declarations using the opposite mapping.
                 auto opposite = oppositeSizingProperties(keyKind);
                 const bool physicalInset = isPhysicalInset(keyKind);
-                const bool logicalInset = isLogicalInset(keyKind);
+                const bool logicalInset =
+                    CSSStyleValuePair::isLogicalInsetLonghand(keyKind);
                 if ((m_mayRevertInCascade || opposite[0] != Key::Unknown ||
                      physicalInset || logicalInset) &&
                     std::any_of(
                         m_cssValues.begin() + i + 1, m_cssValues.end(),
                         [&](const CSSStyleValuePair& pair) {
                             Key other = pair.keyKind();
-                            // An unexpanded inset shorthand can also
-                            // overwrite earlier longhands via var().
                             return other == opposite[0] ||
                                    other == opposite[1] ||
-                                   (physicalInset && isLogicalInset(other)) ||
+                                   (physicalInset &&
+                                    CSSStyleValuePair::isLogicalInsetLonghand(
+                                        other)) ||
                                    (logicalInset && isPhysicalInset(other)) ||
-                                   ((physicalInset || logicalInset) &&
-                                    (pendingInsetCovers(other, keyKind) ||
-                                     pendingInsetCovers(keyKind, other))) ||
                                    ((m_mayRevertInCascade || physicalInset ||
                                      logicalInset) &&
                                     other == Key::All);
@@ -2321,13 +2301,6 @@ String* CSSStyleDeclaration::getPropertyValueInternalFor<
     CSSStyleValuePair::KeyKind keyKind)
 {
     updateValue(keyKind);
-    if (CSSStyleValuePair::isLogicalInsetLonghand(keyKind)) {
-        auto declaration = longhandDeclaration(m_cssValues, keyKind);
-        return declaration && declaration->keyKind() == keyKind
-                   ? declaration->toString()
-                   : String::emptyString;
-    }
-
     for (unsigned i = 0; i < m_cssValues.size(); i++) {
         if (m_cssValues[i].keyKind() == keyKind)
             return m_cssValues[i].toString();
@@ -2340,10 +2313,6 @@ String* CSSStyleDeclaration::getPropertyValueInternalFor<
     CSSStyleDeclaration::PropertyType::kShorthand>(
     CSSStyleValuePair::KeyKind keyKind)
 {
-    using Key = CSSStyleValuePair::KeyKind;
-    if (keyKind == Key::InsetBlock || keyKind == Key::InsetInline) {
-        return keyKind == Key::InsetBlock ? InsetBlock() : InsetInline();
-    }
     // Use macros to prevent missing shorthanded properties.
     switch (keyKind) {
 #define GET_ATTR(name, ...)                                                \
@@ -2392,15 +2361,8 @@ String* CSSStyleDeclaration::getPropertyPriority(String* name)
         &keyKind);
 
     auto isImportant = [&](CSSStyleValuePair::KeyKind key) {
-        if (CSSStyleValuePair::isLogicalInsetLonghand(key)) {
-            auto declaration = longhandDeclaration(m_cssValues, key);
-            return declaration && declaration->flagImportant();
-        }
-        auto iter = std::find_if(m_cssValues.begin(), m_cssValues.end(),
-                                 [key](const CSSStyleValuePair& pair) {
-                                     return pair.keyKind() == key;
-                                 });
-        return iter != m_cssValues.end() && iter->flagImportant();
+        auto declaration = longhandDeclaration(m_cssValues, key);
+        return declaration && declaration->flagImportant();
     };
 
     using Key = CSSStyleValuePair::KeyKind;
@@ -2769,25 +2731,53 @@ String* CSSStyleDeclaration::generateCSSText() const
         itValue += pos;
     }
     for (; itValue != m_cssValues.end(); itValue++) {
-        if (hasImportantAllProperty) {
-            if (itValue->flagImportant()) {
-                txt.appendString(itValue->keyName());
-                txt.appendString(": ");
-                txt.appendString(itValue->toString());
-                if (itValue->flagImportant()) {
-                    txt.appendString(" !important");
+        if (hasImportantAllProperty && !itValue->flagImportant()) {
+            continue;
+        }
+        using Key = CSSStyleValuePair::KeyKind;
+        auto shorthand = itValue->pendingInsetShorthand();
+        bool serializeShorthand = false;
+        if (shorthand != Key::Unknown) {
+            const auto key = itValue->keyKind();
+            const auto otherKey =
+                shorthand == Key::InsetBlock
+                    ? (key == Key::InsetBlockStart ? Key::InsetBlockEnd
+                                                   : Key::InsetBlockStart)
+                    : (key == Key::InsetInlineStart ? Key::InsetInlineEnd
+                                                    : Key::InsetInlineStart);
+            auto other = longhandDeclaration(m_cssValues, otherKey);
+            if (other && samePendingInset(*itValue, *other.value())) {
+                const auto* currentDeclaration = &*itValue;
+                const auto* otherDeclaration = other.value();
+                auto bounds = std::minmax(currentDeclaration, otherDeclaration);
+                // Coalescing logical sides cannot reorder a physical offset
+                // or 'all' that separates them in the declaration block.
+                serializeShorthand =
+                    std::none_of(bounds.first + 1, bounds.second,
+                                 [](const CSSStyleValuePair& pair) {
+                                     return isPhysicalInset(pair.keyKind()) ||
+                                            pair.keyKind() == Key::All;
+                                 });
+                if (serializeShorthand && other.value() < &*itValue) {
+                    continue;
                 }
-                txt.appendString("; ");
             }
+        }
+        if (serializeShorthand) {
+            CSSStyleValuePair shorthandValue = *itValue;
+            shorthandValue.setKeyKind(shorthand);
+            txt.appendString(shorthandValue.keyName());
+            txt.appendString(": ");
+            txt.appendString(itValue->varFunctionValue());
         } else {
             txt.appendString(itValue->keyName());
             txt.appendString(": ");
             txt.appendString(itValue->toString());
-            if (itValue->flagImportant()) {
-                txt.appendString(" !important");
-            }
-            txt.appendString("; ");
         }
+        if (itValue->flagImportant()) {
+            txt.appendString(" !important");
+        }
+        txt.appendString("; ");
     }
     return txt.finalize()->trim();
 }
@@ -4883,11 +4873,12 @@ String* CSSStyleDeclaration::twoLonghandShorthand(
             secondDeclaration->flagImportant()) {
         return String::emptyString;
     }
-    if (firstDeclaration.value() == secondDeclaration.value()) {
-        return firstDeclaration->toString();
+    if (samePendingInset(*firstDeclaration.value(),
+                         *secondDeclaration.value())) {
+        return firstDeclaration->varFunctionValue();
     }
-    if (firstDeclaration->keyKind() != first ||
-        secondDeclaration->keyKind() != second) {
+    if (firstDeclaration->pendingInsetShorthand() != DeclarationKey::Unknown ||
+        secondDeclaration->pendingInsetShorthand() != DeclarationKey::Unknown) {
         return String::emptyString;
     }
 
@@ -4909,8 +4900,7 @@ String* CSSStyleDeclaration::Overflow()
     return twoLonghandShorthand(Key::OverflowX, Key::OverflowY);
 }
 
-void CSSStyleDeclaration::setLogicalInset(CSSStyleValuePair::KeyKind shorthand,
-                                          CSSStyleValuePair::KeyKind start,
+void CSSStyleDeclaration::setLogicalInset(CSSStyleValuePair::KeyKind start,
                                           CSSStyleValuePair::KeyKind end,
                                           const char* value, size_t length,
                                           bool isImportant)
@@ -4923,7 +4913,9 @@ void CSSStyleDeclaration::setLogicalInset(CSSStyleValuePair::KeyKind shorthand,
     if (first.updateValueVarReferences(tokens)) {
         first.setFlagImportant(isImportant);
         first.setValue(String::fromUTF8(value, length));
-        addCSSValuePair(shorthand, first);
+        first.setTemporaryValueKind(CSSStyleValuePair::PendingInsetShorthand);
+        addCSSValuePair(start, first);
+        addCSSValuePair(end, first);
         return;
     }
 
@@ -4940,13 +4932,6 @@ void CSSStyleDeclaration::setLogicalInset(CSSStyleValuePair::KeyKind shorthand,
         } else if (!second.updateValueUnitInset(tokens[1])) {
             return;
         }
-    }
-    if (hasCSSValuePair(shorthand)) {
-        if (!isInlineStyle() && !isImportant &&
-            getCSSValuePair(shorthand).flagImportant()) {
-            return;
-        }
-        removeCSSValuePair(shorthand);
     }
     first.setFlagImportant(isImportant);
     second.setFlagImportant(isImportant);
@@ -4968,8 +4953,8 @@ void CSSStyleDeclaration::setInsetBlock(const char* value, size_t length,
         return;
     }
     using Key = CSSStyleValuePair::KeyKind;
-    setLogicalInset(Key::InsetBlock, Key::InsetBlockStart, Key::InsetBlockEnd,
-                    value, length, isImportant);
+    setLogicalInset(Key::InsetBlockStart, Key::InsetBlockEnd, value, length,
+                    isImportant);
 }
 
 void CSSStyleDeclaration::removeInsetBlock()
@@ -4977,7 +4962,6 @@ void CSSStyleDeclaration::removeInsetBlock()
     using Key = CSSStyleValuePair::KeyKind;
     removeCSSValuePair(Key::InsetBlockStart);
     removeCSSValuePair(Key::InsetBlockEnd);
-    removeCSSValuePair(Key::InsetBlock);
 }
 
 String* CSSStyleDeclaration::InsetInline()
@@ -4994,8 +4978,8 @@ void CSSStyleDeclaration::setInsetInline(const char* value, size_t length,
         return;
     }
     using Key = CSSStyleValuePair::KeyKind;
-    setLogicalInset(Key::InsetInline, Key::InsetInlineStart,
-                    Key::InsetInlineEnd, value, length, isImportant);
+    setLogicalInset(Key::InsetInlineStart, Key::InsetInlineEnd, value, length,
+                    isImportant);
 }
 
 void CSSStyleDeclaration::removeInsetInline()
@@ -5003,7 +4987,6 @@ void CSSStyleDeclaration::removeInsetInline()
     using Key = CSSStyleValuePair::KeyKind;
     removeCSSValuePair(Key::InsetInlineStart);
     removeCSSValuePair(Key::InsetInlineEnd);
-    removeCSSValuePair(Key::InsetInline);
 }
 
 // https://drafts.csswg.org/css-text-4/#text-wrap

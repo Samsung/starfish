@@ -1364,7 +1364,10 @@ public:
         AnimateMotionValueKind,
 
         // scroll-marker-group
-        ScrollMarkerGroupValueKind
+        ScrollMarkerGroupValueKind,
+
+        // Temporary kind for a longhand from a logical inset var() shorthand.
+        PendingInsetShorthand
     };
 
     enum class TransformUnit {
@@ -3008,6 +3011,15 @@ public:
     bool updateValueUnitPadding(const CSSTokenValue& token);
     // CSS Logical 1 maps offsets by the element's direction in horizontal-tb.
     static KeyKind physicalInsetKey(KeyKind key, DirectionValue direction);
+    KeyKind pendingInsetShorthand() const
+    {
+        if (m_temporaryValueKind != PendingInsetShorthand) {
+            return Unknown;
+        }
+        return m_keyKind == InsetBlockStart || m_keyKind == InsetBlockEnd
+                   ? InsetBlock
+                   : InsetInline;
+    }
     static bool isLogicalInsetLonghand(KeyKind key)
     {
         return key >= InsetBlockStart && key <= InsetInlineEnd;
@@ -4005,7 +4017,8 @@ public:
 
     static CSSTokenValue resolveVarReferencedValue(
         Node* node, OptionalUTF8String utf8String,
-        Optional<const MutablePropertyValueList*> cssCustomValues);
+        Optional<const MutablePropertyValueList*> cssCustomValues,
+        bool rejectMissingVariables = false);
 
     CSSTokenValue resolveVarReferencedValue(
         Node* node, const CSSStyleValuePair& cssValuePair);

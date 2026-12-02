@@ -477,8 +477,7 @@ protected:
 
     String* twoLonghandShorthand(CSSStyleValuePair::KeyKind first,
                                  CSSStyleValuePair::KeyKind second);
-    void setLogicalInset(CSSStyleValuePair::KeyKind shorthand,
-                         CSSStyleValuePair::KeyKind start,
+    void setLogicalInset(CSSStyleValuePair::KeyKind start,
                          CSSStyleValuePair::KeyKind end, const char* value,
                          size_t length, bool isImportant);
     void setFourSidedShorthandProperty(

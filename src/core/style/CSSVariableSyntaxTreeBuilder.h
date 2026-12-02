@@ -119,7 +119,8 @@ public:
     typedef VectorWithInlineStorage<256, char, std::allocator<char>>
         StyleString;
     StyleString generateStyle(Node* node,
-                              Optional<const MutablePropertyValueList*>);
+                              Optional<const MutablePropertyValueList*>,
+                              bool* missing = nullptr);
 
     void dump();
 

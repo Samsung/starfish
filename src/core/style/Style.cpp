@@ -1245,8 +1245,11 @@ bool CSSStyleValuePair::valueEquals(const CSSStyleValuePair& src) const
     case UrlValueKind:
     case PathFunctionValueKind:
     case Attr:
-    case VarFunctionValueKind:
         return m_value.m_stringValue->equals(src.m_value.m_stringValue);
+
+    case VarFunctionValueKind:
+        return m_temporaryValueKind == src.m_temporaryValueKind &&
+               m_value.m_stringValue->equals(src.m_value.m_stringValue);
 
     case AtomicStringValueKind:
         return m_value.m_atomicStringValue == src.m_value.m_atomicStringValue;
@@ -2689,8 +2692,11 @@ String* CSSStyleValuePair::toString() const
         return gridTemplateAreas()->toString();
     case CSSStyleValuePair::ValueKind::CounterFunctionValueKind:
         return counterFunctionValue()->toString();
+    case CSSStyleValuePair::ValueKind::PendingInsetShorthand:
+        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
     case CSSStyleValuePair::ValueKind::VarFunctionValueKind:
-        return varFunctionValue();
+        return pendingInsetShorthand() == Unknown ? varFunctionValue()
+                                                  : String::emptyString;
     case CSSStyleValuePair::ValueKind::TextOverflowValueKind: {
         auto value = textOverflowValue();
         if (value.hasClipValue()) {
@@ -3662,8 +3668,9 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
     volatile const char* forceKeepPointer = utf8String.m_buffer;
     utf8String.m_buffer = utf8String.m_buffer + startIndex;
     utf8String.m_bufferSize = size;
-    CSSTokenValue newCssValue =
-        resolveVarReferencedValue(node, utf8String, cssCustomValues());
+    CSSTokenValue newCssValue = resolveVarReferencedValue(
+        node, utf8String, cssCustomValues(),
+        CSSStyleValuePair::isLogicalInsetLonghand(cssValuePair.keyKind()));
 
     if (!header.empty()) {
         newCssValue = header + newCssValue + ")";
@@ -3671,9 +3678,19 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
     return newCssValue;
 }
 
+static bool hasEmptyVariableFallback(const char* varFunction, size_t size)
+{
+    size_t end = size - 1;
+    while (end && String::isSpaceOrNewline(varFunction[end - 1])) {
+        --end;
+    }
+    return end && varFunction[end - 1] == ',';
+}
+
 CSSTokenValue StyleResolver::resolveVarReferencedValue(
     Node* node, OptionalUTF8String utf8String,
-    Optional<const MutablePropertyValueList*> cssCustomValues)
+    Optional<const MutablePropertyValueList*> cssCustomValues,
+    bool rejectMissingVariables)
 {
     CSSTokenValue newCssValue;
     TokenVector cssValueTokens;
@@ -3686,8 +3703,14 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
                                      cssValueTokens[i].size());
         if (variablesSyntaxBuilder.isValid()) {
             substituted = true;
-            auto styleValue =
-                variablesSyntaxBuilder.generateStyle(node, cssCustomValues);
+            bool missing = false;
+            auto styleValue = variablesSyntaxBuilder.generateStyle(
+                node, cssCustomValues, &missing);
+            if (rejectMissingVariables && missing &&
+                !hasEmptyVariableFallback(cssValueTokens[i].data(),
+                                          cssValueTokens[i].size())) {
+                return {};
+            }
             TokenVector tempCssValueTokens;
             tokenize(tempCssValueTokens, styleValue.data(),
                      styleValue.length());
@@ -3720,8 +3743,14 @@ CSSTokenValue StyleResolver::resolveVarReferencedValue(
                     variablesSyntaxBuilder.build(nextToken.data(),
                                                  nextToken.size());
                     if (variablesSyntaxBuilder.isValid()) {
+                        bool missing = false;
                         auto styleValue = variablesSyntaxBuilder.generateStyle(
-                            node, cssCustomValues);
+                            node, cssCustomValues, &missing);
+                        if (rejectMissingVariables && missing &&
+                            !hasEmptyVariableFallback(nextToken.data(),
+                                                      nextToken.size())) {
+                            return {};
+                        }
                         TokenVector tempCssValueTokens;
                         tokenize(tempCssValueTokens, styleValue.data(),
                                  styleValue.length());
@@ -3845,28 +3874,29 @@ CSSStyleDeclaration* StyleResolver::resolveVarValue(
     CSSStyleDeclaration* declaration;
     while (true) {
         auto newCssValue = resolveVarReferencedValue(element, varPair);
-        declaration = parseResolvedVarValue(keyKind, isImportant, newCssValue);
+        const auto shorthand = varPair.pendingInsetShorthand();
+        const auto parseKey = shorthand == Key::Unknown ? keyKind : shorthand;
+        declaration = parseResolvedVarValue(parseKey, isImportant, newCssValue);
         const GCAtomicVector<CSSStyleValuePair>& values =
             declaration->cssValues();
-        if (values.empty() &&
-            (CSSStyleValuePair::isLogicalInsetLonghand(keyKind) ||
-             keyKind == Key::InsetBlock || keyKind == Key::InsetInline)) {
+        if (!values.size() &&
+            CSSStyleValuePair::isLogicalInsetLonghand(keyKind)) {
             // Invalid substitution makes the winning declaration act as 'unset'
             // at computed-value time (CSS Variables 1).
-            return parseResolvedVarValue(keyKind, isImportant,
+            return parseResolvedVarValue(parseKey, isImportant,
                                          CSSTokenValue("unset"));
         }
-        if (values.size() != 1 ||
-            values[0].valueKind() !=
-                CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
+        if (!values.size() || !values[0].hasUnresolvedVarReference() ||
+            (values.size() != 1 && shorthand == Key::Unknown)) {
             break;
         }
         if (cycle.isCycle(newCssValue)) {
-            return parseResolvedVarValue(keyKind, isImportant,
+            return parseResolvedVarValue(parseKey, isImportant,
                                          CSSTokenValue("unset"));
         }
         varPair = values[0];
-        if (isSingleCalcFunction(newCssValue)) {
+        if (varPair.pendingInsetShorthand() == Key::Unknown &&
+            isSingleCalcFunction(newCssValue)) {
             varPair.setTemporaryValueKind(
                 CSSStyleValuePair::ValueKind::CalcValueKind);
         }
@@ -3937,7 +3967,11 @@ void StyleResolver::apply(Element* element,
                                 cssValue.flagImportant());
             for (const auto& resolvedCssValues :
                  resolvedDeclaration->cssValues()) {
-                applyOrCollect(resolvedCssValues);
+                if (cssValue.pendingInsetShorthand() ==
+                        CSSStyleValuePair::Unknown ||
+                    resolvedCssValues.keyKind() == cssValue.keyKind()) {
+                    applyOrCollect(resolvedCssValues);
+                }
             }
         } else {
             applyOrCollect(cssValue);
@@ -10412,8 +10446,12 @@ void computeCSSAnimationKeyframes(const StyleResolver& resolver,
                             cssValue.flagImportant());
                     for (const auto& resolvedCssValues :
                          resolvedDeclaration->cssValues()) {
-                        setPropertyIfNeeds(animationKeyframeList,
-                                           resolvedCssValues);
+                        if (cssValue.pendingInsetShorthand() ==
+                                CSSStyleValuePair::Unknown ||
+                            resolvedCssValues.keyKind() == cssValue.keyKind()) {
+                            setPropertyIfNeeds(animationKeyframeList,
+                                               resolvedCssValues);
+                        }
                     }
                 } else if (p == CSSStyleValuePair::KeyKind::
                                     AnimationTimingFunction) {

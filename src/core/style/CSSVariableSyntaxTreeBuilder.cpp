@@ -134,7 +134,7 @@ public:
                 token.m_data = m_data + m_cursorStart;
                 token.m_length = m_cursorEnd - m_cursorStart;
                 m_cursorStart = m_cursorEnd + 1;
-                m_cursorEnd += 2;
+                m_cursorEnd = m_cursorStart;
                 break;
             }
 
@@ -307,7 +307,8 @@ static void appendString(CSSVariableSyntaxTreeBuilder::StyleString& str,
 
 CSSVariableSyntaxTreeBuilder::StyleString
 CSSVariableSyntaxTreeBuilder::generateStyle(
-    Node* node, Optional<const MutablePropertyValueList*> cssCustomValues)
+    Node* node, Optional<const MutablePropertyValueList*> cssCustomValues,
+    bool* missing)
 {
     struct Context {
         Context(Block* b, size_t i)
@@ -321,6 +322,7 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
     };
 
     StyleString ret;
+    bool substituted = false;
     for (size_t i = 0; i < m_variableContainers.size(); i++) {
         VariableContainer* container = &m_variableContainers[i];
         VariableBlock* parent = (VariableBlock*)container->m_root;
@@ -398,6 +400,7 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
             }
         }
 
+        substituted |= found || findValue.length() > 0;
         if (findValue.length() > 0) {
             // FIXME : To support the full style with variableContainers
             // such as 'rgb(100, var(--foo1), var(--foo2))'.
@@ -407,6 +410,9 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
         }
     }
 
+    if (missing) {
+        *missing = !substituted;
+    }
     return ret;
 }
 
