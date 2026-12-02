@@ -34,13 +34,11 @@
 #include "core/modules/canvas/Compositor.h"
 #include "core/modules/mediastream/MediaStream.h"
 #include "core/modules/message_loop/MessageLoop.h"
-#include "core/modules/message_loop/Timer.h"
 #include "core/modules/threading/Thread.h"
 #include "core/modules/threading/Mutex.h"
 #include "core/modules/threading/Locker.h"
 
 #include "core/dom/HTMLMediaElement.h"
-#include "core/dom/HTMLVideoElement.h"
 #include "core/layout/FrameReplacedVideo.h"
 
 namespace Starfish {
@@ -54,12 +52,6 @@ MediaPlayerWebRtcTizen::MediaPlayerWebRtcTizen(HTMLMediaElement* element)
     : MediaPlayerWebRtc(element)
 {
     PLAYER_LOGI("MediaPlayerWebRtcTizen::%s", __func__);
-
-    if (element->isHTMLVideoElement()) {
-        HTMLVideoElement* elem = element->asHTMLVideoElement();
-        m_canvasSurface = CanvasSurface::create(
-            m_container->webView()->renderer(), elem->width(), elem->height());
-    }
 }
 
 MediaPlayerWebRtcTizen::~MediaPlayerWebRtcTizen()
@@ -84,6 +76,7 @@ void MediaPlayerWebRtcTizen::destroy()
         m_mediaProvider->setMediaPlayer(nullptr);
     }
     m_mediaProvider = nullptr;
+    cancelFrame();
 
     if (m_container) {
         m_container->mediaPlayerNotifyUpdateReadyStateItsContainer(
@@ -114,15 +107,20 @@ void MediaPlayerWebRtcTizen::play()
         STARFISH_ASSERT(m_mediaProvider);
         m_mediaProvider->playAudioTrack(audioTracks[0]);
     }
+    setPlaybackState(PLAYBACK_STATE_PLAYING);
 }
 
 void MediaPlayerWebRtcTizen::pause()
 {
+    // A paused stream keeps showing its last frame; stopping the renderers
+    // also frees libwebrtc's frame buffers until play() is called again.
+    // shortcut: a MediaStream has one renderer per kind, so pausing one of
+    // several elements showing the same stream stops the others too; give
+    // each player its own observer to fix that.
     if (m_playbackState == PLAYBACK_STATE_PLAYING) {
-        m_playbackState = PLAYBACK_STATE_PAUSED;
-        m_container->executionContext()->removePointerFromRootSet(this);
-        window()->clearInterval(m_currentTimeUpdateTimer);
-        m_currentTimeUpdateTimer = TimerInvalidID;
+        setPlaybackState(PLAYBACK_STATE_PAUSED);
+        m_mediaProvider->stopVideoTrack();
+        m_mediaProvider->stopAudioTrack();
     }
 }
 
@@ -140,6 +138,10 @@ void MediaPlayerWebRtcTizen::prepare(MediaProvider* mediaProvider)
         m_container->window(),
         [](size_t, void* data) {
             MediaPlayerWebRtcTizen* self = (MediaPlayerWebRtcTizen*)data;
+            // destroy() ran after this task was queued.
+            if (!self->m_alive) {
+                return;
+            }
             self->processNextOperationQueueInContainer();
             self->container()->mediaPlayerNotifyUpdateReadyStateItsContainer(
                 HTMLMediaElement::HAVE_METADATA);
@@ -151,39 +153,12 @@ void MediaPlayerWebRtcTizen::prepare(MediaProvider* mediaProvider)
 
 void MediaPlayerWebRtcTizen::onFrame(MediaStream::VideoFrameObserver* observer)
 {
-    if (!isMainThread()) {
-        struct Params {
-            MediaPlayerWebRtcTizen* self;
-            MediaStream::VideoFrameObserver* observer;
-        };
-
-        Params* p = new Params{ this, observer };
-
-        container()
-            ->webView()
-            ->messageLoop()
-            ->addIdlerWithNoGCRootingInOtherThread(
-                container()->window(),
-                [](size_t, void* data) {
-                    if (data) {
-                        Params* p = (Params*)data;
-                        if (p->self && p->observer) {
-                            p->self->onFrame(p->observer);
-                        }
-                        delete p;
-                    }
-                },
-                p);
-        return;
-    }
-
     if (!container()->isHTMLVideoElement()) {
         return;
     }
 
     int videoFrameWidth;
     int videoFrameHeight;
-    bool resized = false;
     {
         // OnFrame() resizes and refills the image under this lock.
         Locker<Mutex> lock(*observer->imageLock());
@@ -191,40 +166,65 @@ void MediaPlayerWebRtcTizen::onFrame(MediaStream::VideoFrameObserver* observer)
         if (!observer->image()) {
             return;
         }
-
         videoFrameWidth = observer->width();
         videoFrameHeight = observer->height();
+    }
 
-        if (!m_canvasSurface || m_canvasSurface->width() != videoFrameWidth ||
-            m_canvasSurface->height() != videoFrameHeight) {
-            if (m_canvasSurface != nullptr) {
-                m_canvasSurface->detachNativeBuffer();
-                m_canvasSurface = nullptr;
-            }
-            m_canvasSurface =
-                CanvasSurface::create(container()->webView()->renderer(),
-                                      videoFrameWidth, videoFrameHeight);
-            resized = true;
+    // The surface is a GC allocation, which can run a finalizer that waits in
+    // RemoveRenderer() for libwebrtc's sink lock; OnFrame() holds that lock
+    // while it waits for imageLock, so allocate outside imageLock.
+    CanvasSurface* surface = m_canvasSurface;
+    if (!surface || surface->width() != videoFrameWidth ||
+        surface->height() != videoFrameHeight) {
+        surface = CanvasSurface::create(container()->webView()->renderer(),
+                                        videoFrameWidth, videoFrameHeight);
+    }
+
+    bool stale;
+    {
+        Locker<Mutex> lock(*observer->imageLock());
+        // A frame of another size or a stop() came in meanwhile; the task
+        // queued for it draws instead, and the last frame stays up.
+        stale = !observer->image() || observer->width() != videoFrameWidth ||
+                observer->height() != videoFrameHeight;
+        if (!stale) {
+            auto ptr = surface->mapBuffer();
+            memcpy(ptr, observer->image(),
+                   videoFrameWidth * videoFrameHeight *
+                       observer->pixelStride());
+            surface->unmapBufferAndNotifyUpdatedRegion(0, 0, surface->width(),
+                                                       surface->height());
         }
+    }
+    if (stale) {
+        // Freed outside imageLock, like the allocation above.
+        if (surface != m_canvasSurface) {
+            surface->detachNativeBuffer();
+        }
+        return;
+    }
 
-        auto ptr = m_canvasSurface->mapBuffer();
-
-        memcpy(ptr, observer->image(),
-               videoFrameWidth * videoFrameHeight * observer->pixelStride());
-        m_canvasSurface->unmapBufferAndNotifyUpdatedRegion(
-            0, 0, m_canvasSurface->width(), m_canvasSurface->height());
+    if (surface != m_canvasSurface) {
+        if (m_canvasSurface) {
+            m_canvasSurface->detachNativeBuffer();
+        }
+        m_canvasSurface = surface;
     }
 
     container()->window()->browsingContext()->setNeedsComposite();
 
-    // Attribute updates can run script that calls stop(), which waits for
-    // libwebrtc's sink lock; OnFrame() holds that lock while it takes
-    // imageLock, so these must stay outside imageLock.
-    if (resized) {
-        HTMLVideoElement* elem = container()->asHTMLVideoElement();
-        // FIXME!! : mong
-        elem->setWidth(videoFrameWidth);
-        elem->setHeight(videoFrameHeight);
+    // https://html.spec.whatwg.org/multipage/media.html#dom-video-videowidth
+    // The frame size is the intrinsic size; the width and height content
+    // attributes belong to the author.
+    // shortcut: no resize event fires, and HAVE_METADATA is announced before
+    // the first frame, so videoWidth is 0 at loadedmetadata; hook both into
+    // HTMLMediaElement when a player needs them.
+    if (!m_hasVideo || m_videoWidth != (unsigned long)videoFrameWidth ||
+        m_videoHeight != (unsigned long)videoFrameHeight) {
+        m_videoWidth = videoFrameWidth;
+        m_videoHeight = videoFrameHeight;
+        m_hasVideo = true;
+        container()->setNeedsLayout();
     }
 }
 

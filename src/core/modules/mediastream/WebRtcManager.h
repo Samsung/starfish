@@ -28,9 +28,7 @@
 
 namespace Starfish {
 class RTCPeerConnection;
-class MediaStream;
-class AudioStreamTrack;
-class VideoStreamTrack;
+class MediaStreamTrack;
 class PeerConnectionObserver;
 
 class WebRtcManager : public gc {
@@ -51,12 +49,11 @@ public:
     void deletePeerConnection(RTCPeerConnection* peerConnection);
 
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack> createAudioTrack(
-        String* label);
+        const char* label);
 
     void addPeerConnection(RTCPeerConnection* peerConnection);
-    void addMediaStream(MediaStream* mediaStream);
-    void addAudioStreamTrack(AudioStreamTrack* audioStreamTrack);
-    void addVideoStreamTrack(VideoStreamTrack* videoStreamTrack);
+    void addCaptureTrack(MediaStreamTrack* track);
+    void removeCaptureTrack(MediaStreamTrack* track);
 
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioDevice> audioDevice()
     {
@@ -72,9 +69,9 @@ private:
     void deletePeerConnectionFactory();
 
     GCUnorderedSet<RTCPeerConnection*> m_peerConnections;
-    GCVector<MediaStream*> m_mediaStreams;
-    GCVector<AudioStreamTrack*> m_audioStreamTracks;
-    GCVector<VideoStreamTrack*> m_videoStreamTracks;
+    // Tracks capturing from a device, stopped at teardown so the camera and
+    // microphone turn off; other streams and tracks are left to the GC.
+    GCVector<MediaStreamTrack*> m_captureTracks;
     libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory>
         m_peerConnectionFactory;
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioDevice> m_audioDevice;

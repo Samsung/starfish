@@ -72,12 +72,25 @@ public:
     virtual void onFrame(MediaStream::VideoFrameObserver* observer) = 0;
     virtual void onData(MediaStream::AudioTrackObserver* observer) = 0;
 
+    // Called on a libwebrtc thread for each frame the observer receives.
+    void scheduleFrame();
+
 protected:
+    // Called on the main thread once the video observer has stopped.
+    void cancelFrame();
+
     MediaProvider* m_mediaProvider{ nullptr };
 
     MediaPlayerWebRtc(HTMLMediaElement* element);
 
 private:
+    // Malloc'd and owned by the queued frame task; |player| is a weak
+    // reference that cancelFrame() clears.
+    struct FrameTask {
+        MediaPlayerWebRtc* player;
+    };
+    // The queued frame task, if any; guarded by m_playerStateMutex.
+    FrameTask* m_frameTask{ nullptr };
 };
 } // namespace Starfish
 

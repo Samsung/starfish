@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Remote tracks of one stream id share one MediaStream</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC remote stream identity complete";
+    };
+}
+
+// https://w3c.github.io/webrtc-pc/#set-associated-remote-streams
+// One MediaStream per stream id and connection; each track joins it.
+async function run() {
+    const pc1 = new RTCPeerConnection();
+    const local = new MediaStream();
+    pc1.addTransceiver("audio", { streams: [local] });
+    pc1.addTransceiver("video", { streams: [local] });
+    const pc2 = new RTCPeerConnection();
+    const events = [];
+    const both = new Promise(function (resolve) {
+        pc2.ontrack = function (e) {
+            events.push(e);
+            if (events.length === 2) {
+                resolve();
+            }
+        };
+    });
+    await pc2.setRemoteDescription(await pc1.createOffer());
+    await both;
+    const stream = events[0].streams[0];
+    console.assert(events[0].streams.length === 1 &&
+                   events[1].streams.length === 1,
+                   "each track event carries one stream");
+    console.assert(stream === events[1].streams[0],
+                   "both track events carry the same stream");
+    console.assert(stream.id === local.id,
+                   "the remote stream has the sender's id: " + stream.id);
+    const tracks = stream.getTracks();
+    console.assert(tracks.length === 2,
+                   "the stream has two tracks: " + tracks.length);
+    console.assert(tracks.includes(events[0].track) &&
+                   tracks.includes(events[1].track),
+                   "the stream holds the event tracks");
+    console.assert(stream.getAudioTracks().length === 1 &&
+                   stream.getVideoTracks().length === 1,
+                   "one audio and one video track");
+    console.assert(pc2.getReceivers().every(function (r) {
+        return stream.getTracks().includes(r.track);
+    }), "each receiver track is in the stream");
+    pc1.close();
+    pc2.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

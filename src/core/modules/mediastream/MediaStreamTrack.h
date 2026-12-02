@@ -30,6 +30,7 @@
 #include "rtc_video_track.h"
 #include "rtc_video_source.h"
 #include "rtc_audio_track.h"
+#include "rtc_peerconnection_factory.h"
 #endif
 
 namespace Starfish {
@@ -42,7 +43,6 @@ class AudioStreamTrack;
 class VideoStreamTrack;
 class WebCamStreamTrack;
 class MediaPlayerWebRtc;
-class WebRtcManager;
 #endif
 
 String* createMediaCaptureUUID();
@@ -97,6 +97,11 @@ public:
     virtual void dispose()
     {
     }
+    // True when no native track is held.
+    virtual bool isDisposed()
+    {
+        return true;
+    }
 
     virtual bool isAudioStreamTrack()
     {
@@ -137,6 +142,10 @@ protected:
     }
 #if defined(STARFISH_ENABLE_WEBRTC)
     void setIdFromBackend(const libwebrtc::string& id);
+    // Holds the factory and releases the native track with the window.
+    void registerNativeTrack();
+    // Releases a capture track's native side once the track has ended.
+    void stopNativeTrack();
 #endif
 
     ExecutionContext* m_executionContext{ nullptr };
@@ -145,7 +154,10 @@ protected:
     bool m_enabled{ true };
     bool m_ended{ false };
 #if defined(STARFISH_ENABLE_WEBRTC)
-    WebRtcManager* m_webRtcManager{ nullptr };
+    // Keeps libwebrtc's threads alive until the subclass releases its native
+    // track, which can happen in a finalizer after the window has dropped
+    // its factory.
+    libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory> m_factory;
     GCUnorderedSet<MediaStream*> m_attachedMediaStreams;
 #endif
 };
@@ -153,8 +165,6 @@ protected:
 #if defined(STARFISH_ENABLE_WEBRTC)
 class AudioStreamTrack : public MediaStreamTrack {
 public:
-    String* m_audioTrackLabel = String::createASCIIString("AudioTrack");
-
     AudioStreamTrack(ExecutionContext* executionContext);
     AudioStreamTrack(
         ExecutionContext* executionContext,
@@ -172,7 +182,7 @@ public:
         return m_backend;
     }
 
-    bool isDisposed()
+    bool isDisposed() override
     {
         return m_backend == nullptr;
     }
@@ -183,7 +193,7 @@ public:
 protected:
     void stopSource() override
     {
-        dispose();
+        stopNativeTrack();
     }
 
 private:
@@ -192,22 +202,6 @@ private:
 
 class VideoStreamTrack : public MediaStreamTrack {
 public:
-    const std::string m_videoTrackLabel = "VideoTrack";
-
-    class VideoStreamTrackObserver
-        : public gc,
-          public libwebrtc::RTCVideoRenderer<
-              libwebrtc::scoped_refptr<libwebrtc::RTCVideoFrame>> {
-    public:
-        VideoStreamTrackObserver(libwebrtc::RTCVideoTrack* trackToRender);
-        // VideoSinkInterface implementation
-        void OnFrame(
-            libwebrtc::scoped_refptr<libwebrtc::RTCVideoFrame> frame) override;
-
-    private:
-        libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack> m_back;
-    };
-
     VideoStreamTrack(ExecutionContext* executionContext);
     VideoStreamTrack(
         ExecutionContext* executionContext,
@@ -226,9 +220,7 @@ public:
         return m_backend;
     }
 
-    void play();
-
-    bool isDisposed()
+    bool isDisposed() override
     {
         return m_backend == nullptr;
     }
@@ -239,11 +231,10 @@ public:
 protected:
     void stopSource() override
     {
-        dispose();
+        stopNativeTrack();
     }
 
     libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack> m_backend;
-    VideoStreamTrackObserver* m_source{ nullptr };
 };
 
 class WebCamStreamTrack : public VideoStreamTrack {

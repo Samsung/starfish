@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A remote MediaStream outlives its RTCPeerConnection</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC remote stream lifetime complete";
+    };
+}
+
+async function run() {
+    const pc1 = new RTCPeerConnection();
+    pc1.addTransceiver("audio", { streams: [new MediaStream()] });
+    let pc2 = new RTCPeerConnection();
+    const remote = new Promise(function (resolve) {
+        pc2.ontrack = function (e) { resolve(e.streams[0]); };
+    });
+    await pc2.setRemoteDescription(await pc1.createOffer());
+    const stream = await remote;
+    console.assert(stream instanceof MediaStream,
+                   "ontrack carries the remote stream");
+    const id = stream.id;
+    const trackCount = stream.getTracks().length;
+    const video = document.createElement("video");
+    video.srcObject = stream;
+
+    // Dropping the closed connection lets GC finalize it and its receivers;
+    // the stream the page still holds must stay usable.
+    pc2.close();
+    pc2 = null;
+    for (let i = 0; i < 30; i++) {
+        const garbage = [];
+        for (let j = 0; j < 50000; j++) {
+            garbage.push({ index: j });
+        }
+        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    }
+    console.assert(video.srcObject.id === id,
+                   "the stream keeps its id: " + video.srcObject.id);
+    console.assert(trackCount > 0 && stream.getTracks().length === trackCount,
+                   "the stream keeps its tracks: " + stream.getTracks().length);
+    stream.addTrack(pc1.addTransceiver("video").receiver.track);
+    console.assert(stream.getTracks().length === trackCount + 1,
+                   "a track can still be added: " + stream.getTracks().length);
+    pc1.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

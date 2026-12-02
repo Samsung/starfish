@@ -28,6 +28,7 @@
 #include "core/dom/Document.h"
 #include "core/modules/mediastream/MediaStream.h"
 #include "core/modules/mediastream/MediaStreamTrack.h"
+#include "core/modules/mediastream/RTCPeerConnection.h"
 #include "core/modules/mediastream/RTCRtpTransceiver.h"
 #include "core/modules/mediastream/WebRtcManager.h"
 #include "core/page/Navigator.h"
@@ -57,9 +58,9 @@ RTCRtpReceiver::~RTCRtpReceiver()
 
 void RTCRtpReceiver::dispose()
 {
-    for (auto stream : m_streams) {
-        stream->dispose();
-    }
+    // The page may still hold the remote streams (e.g. as srcObject), so the
+    // receiver only lets go of them; each stream releases its native side
+    // when it is finalized.
     m_streams.clear();
     m_backend = nullptr;
 }
@@ -69,19 +70,11 @@ ScriptBindingInstance* RTCRtpReceiver::scriptBindingInstance()
     return m_executionContext->scriptBindingInstance();
 }
 
+// https://w3c.github.io/webrtc-pc/#dom-rtcrtpreceiver-track
 MediaStreamTrack* RTCRtpReceiver::track()
 {
+    // [[ReceiverTrack]] is fixed at creation and outlives the track's end.
     if (m_track) {
-        if (m_track->isAudioStreamTrack()) {
-            STARFISH_RELEASE_ASSERT(
-                m_track->asAudioStreamTrack()->backend()->id().std_string() ==
-                m_backend->track()->id().std_string());
-        } else {
-            STARFISH_RELEASE_ASSERT(
-                m_track->asVideoStreamTrack()->backend()->id().std_string() ==
-                m_backend->track()->id().std_string());
-        }
-
         return m_track;
     }
 
@@ -107,23 +100,10 @@ MediaStreamTrack* RTCRtpReceiver::track()
 
 void RTCRtpReceiver::syncStreams()
 {
-    GCUnorderedMap<libwebrtc::RTCMediaStream*, MediaStream*> curStreams;
-    for (auto stream : m_streams) {
-        curStreams.insert(std::make_pair(stream->backend().get(), stream));
-    }
     m_streams.clear();
-
-    std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream>>
-        backendStreams = m_backend->streams().std_vector();
-    for (auto stream : backendStreams) {
-        auto itr = curStreams.find(stream.get());
-        if (itr != curStreams.end()) {
-            m_streams.push_back(itr->second);
-        } else {
-            MediaStream* newMediaStream =
-                new MediaStream(m_executionContext, stream);
-            m_streams.push_back(newMediaStream);
-        }
+    for (auto stream : m_backend->streams().std_vector()) {
+        m_streams.push_back(
+            m_transceiver->peerConnection()->remoteStream(stream));
     }
 }
 } // namespace Starfish

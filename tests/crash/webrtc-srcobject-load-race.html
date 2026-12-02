@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reloading a video with a MediaStream before its tasks run</title>
+<body>
+<p>This test should not crash.</p>
+<script>
+// Swaps srcObject, plays and reloads at varying delays, so the WebRTC
+// player's queued tasks run after the player they were queued for has
+// been destroyed.
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+async function run() {
+    const pc = new RTCPeerConnection();
+    const video = document.createElement("video");
+    document.body.appendChild(video);
+    const a = new MediaStream();
+    const b = new MediaStream([pc.addTransceiver("video").receiver.track]);
+    for (let i = 0; i < 40; i++) {
+        video.srcObject = i % 2 ? a : b;
+        if (i % 4 === 0) {
+            video.play().catch(function () {});
+        }
+        // One task per step lands the reload between any two of them.
+        for (let step = 0; step < i % 8; step++) {
+            await wait(0);
+        }
+        video.load();
+        if (i % 5 === 0) {
+            video.play().catch(function () {});
+            video.play().catch(function () {});
+        }
+    }
+    await wait(100);
+    pc.close();
+}
+
+function done() {
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+}
+
+if (typeof MediaStream !== "function" ||
+    typeof RTCPeerConnection !== "function") {
+    done();
+} else {
+    run().catch(function () {}).then(done);
+}
+</script>

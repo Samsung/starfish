@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reopening a frame that holds WebRTC objects</title>
+<body>
+<p>This test should not crash.</p>
+<script>
+// Each frame keeps a loopback call, a remote stream playing in a video, a
+// constructed stream, a closed idle connection and a closed data channel
+// alive in globals; removing the frame has to release all of them. The
+// parent keeps some of them and uses them after the frame is gone.
+const frameScript = `
+window.pc1 = new RTCPeerConnection();
+window.pc2 = new RTCPeerConnection();
+window.local = new MediaStream();
+pc1.addTransceiver("audio", { streams: [local] });
+pc1.addTransceiver("video", { streams: [local] });
+window.video = document.createElement("video");
+document.body.appendChild(video);
+pc2.ontrack = function (e) {
+    if (video.srcObject !== e.streams[0]) {
+        video.srcObject = e.streams[0];
+        video.play().catch(function () {});
+    }
+};
+window.idle = new RTCPeerConnection();
+idle.close();
+window.closedChannel = pc1.createDataChannel("closed");
+closedChannel.close();
+(async function () {
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+    parent.postMessage("ready", "*");
+})().catch(function () { parent.postMessage("ready", "*"); });
+`;
+
+function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function done() {
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+}
+
+// The page still holds these objects, so their attributes stay readable and
+// their methods must not reach released native objects.
+function useAfterRemoval(streams, channel) {
+    const pc = new RTCPeerConnection();
+    const track = pc.addTransceiver("audio").receiver.track;
+    for (const stream of streams) {
+        const id = stream.id;
+        stream.addTrack(track);
+        stream.removeTrack(track);
+        stream.getTracks();
+        try {
+            pc.addTrack(track, stream);
+        } catch (e) {}
+        try {
+            pc.addTransceiver("video", { streams: [stream] });
+        } catch (e) {}
+    }
+    const label = channel.label;
+    const channelId = channel.id;
+    try {
+        channel.send("x");
+    } catch (e) {}
+    channel.close();
+    pc.close();
+}
+
+async function openFrame() {
+    const frame = document.createElement("iframe");
+    const ready = new Promise(function (resolve) {
+        window.addEventListener("message", function onMessage(e) {
+            if (e.data === "ready") {
+                window.removeEventListener("message", onMessage);
+                resolve();
+            }
+        });
+    });
+    frame.srcdoc = "<body><script>" + frameScript + "<\/script>";
+    document.body.appendChild(frame);
+    await Promise.race([ready, wait(5000)]);
+    await wait(50);
+    const held = frame.contentWindow;
+    const streams = [held.local, held.video.srcObject].filter(Boolean);
+    const channel = held.closedChannel;
+    frame.remove();
+    useAfterRemoval(streams, channel);
+    const garbage = [];
+    for (let j = 0; j < 50000; j++) {
+        garbage.push({ index: j });
+    }
+    await wait(0);
+}
+
+async function run() {
+    for (let i = 0; i < 10; i++) {
+        await openFrame();
+    }
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    done();
+} else {
+    run().catch(function () {}).then(done);
+}
+</script>

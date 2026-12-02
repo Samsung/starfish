@@ -176,7 +176,11 @@ void MediaStream::VideoFrameObserver::OnFrame(
     }
 
     if (m_mediaStream && m_mediaStream->m_mediaPlayer) {
-        m_mediaStream->m_mediaPlayer->onFrame(this);
+        if (isMainThread()) {
+            m_mediaStream->m_mediaPlayer->onFrame(this);
+        } else {
+            m_mediaStream->m_mediaPlayer->scheduleFrame();
+        }
     }
 }
 
@@ -202,8 +206,7 @@ MediaStream::MediaStream(ExecutionContext* executionContext)
 {
 #if defined(STARFISH_ENABLE_WEBRTC)
     initializeBackend();
-    m_backend = m_webRtcManager->peerConnectionFactory()->CreateStream(
-        m_id->toUTF8String().data());
+    m_backend = m_factory->CreateStream(m_id->toUTF8String().data());
 #endif
 }
 
@@ -290,14 +293,19 @@ void MediaStream::addTrack(MediaStreamTrack* track)
         if (!audioTrack->backend()) {
             return;
         }
-        m_backend->AddTrack(audioTrack->backend());
+        // A stream disposed with its window keeps only its track set.
+        if (m_backend) {
+            m_backend->AddTrack(audioTrack->backend());
+        }
         audioTrack->attachTo(this);
     } else if (track->isVideoStreamTrack()) {
         auto videoTrack = track->asVideoStreamTrack();
         if (!videoTrack->backend()) {
             return;
         }
-        m_backend->AddTrack(videoTrack->backend());
+        if (m_backend) {
+            m_backend->AddTrack(videoTrack->backend());
+        }
         videoTrack->attachTo(this);
     }
 #endif
@@ -334,36 +342,27 @@ MediaStream::MediaStream(
     , m_backend(backend)
 {
     std::string id = m_backend->id().std_string();
-    m_id = String::createASCIIString(id.data(), id.length());
+    m_id = String::fromUTF8(id.data(), id.length());
     initializeBackend();
-
-    std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack>>
-        backendAudioTracks = m_backend->audio_tracks().std_vector();
-    for (auto audioTrack : backendAudioTracks) {
-        AudioStreamTrack* newAudioTrack =
-            new AudioStreamTrack(this->executionContext(), audioTrack);
-        m_tracks.push_back(newAudioTrack);
-        newAudioTrack->attachTo(this);
-    }
-
-    std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack>>
-        backendVideoTracks = m_backend->video_tracks().std_vector();
-    for (auto videoTrack : backendVideoTracks) {
-        VideoStreamTrack* newVideoTrack =
-            new VideoStreamTrack(this->executionContext(), videoTrack);
-        m_tracks.push_back(newVideoTrack);
-        newVideoTrack->attachTo(this);
-    }
 }
 
 void MediaStream::initializeBackend()
 {
-    m_webRtcManager = this->executionContext()
-                          ->document()
-                          ->window()
-                          ->navigator()
-                          ->webRtcManager();
-    m_webRtcManager->addMediaStream(this);
+    m_factory = executionContext()
+                    ->document()
+                    ->window()
+                    ->navigator()
+                    ->webRtcManager()
+                    ->peerConnectionFactory();
+    // Release the native stream with the window instead of at finalization,
+    // so the window's factory and its threads go when the page goes.
+    executionContext()->document()->window()->registerDisposer(
+        this, [](void* holder) {
+            MediaStream* stream = static_cast<MediaStream*>(holder);
+            if (!stream->isDisposed()) {
+                stream->dispose();
+            }
+        });
 
     GC_REGISTER_FINALIZER_NO_ORDER(
         this, [](void* obj, void* cd) { ((MediaStream*)obj)->~MediaStream(); },
@@ -397,20 +396,30 @@ void MediaStream::dispose()
         m_videoFrameObserver = nullptr;
     }
 
-    GCVector<MediaStreamTrack*> tracks = m_tracks;
-    for (MediaStreamTrack* track : tracks) {
-        track->dispose();
-    }
+    // Each track releases its native side itself, with the window or in its
+    // own finalizer. This also runs in the stream's finalizer, where a track
+    // may already have been finalized (no finalization order), so the tracks
+    // must not be touched here.
     m_tracks.clear();
 
     m_mediaPlayer = nullptr;
     m_backend = nullptr;
+    m_factory = nullptr;
 }
 
+// https://w3c.github.io/mediacapture-main/#dom-mediastreamtrack-stop
+// A source no track uses any more stops, so the player's observer must not
+// keep the removed track rendering.
 void MediaStream::removeAudioTrack(AudioStreamTrack* track)
 {
     if (track->backend()) {
-        m_backend->RemoveTrack(track->backend());
+        if (m_audioTrackObserver && m_audioTrackObserver->m_audioTrack.get() ==
+                                        track->backend().get()) {
+            stopAudioTrack();
+        }
+        if (m_backend) {
+            m_backend->RemoveTrack(track->backend());
+        }
     }
     m_tracks.erase(std::remove(m_tracks.begin(), m_tracks.end(), track),
                    m_tracks.end());
@@ -419,7 +428,13 @@ void MediaStream::removeAudioTrack(AudioStreamTrack* track)
 void MediaStream::removeVideoTrack(VideoStreamTrack* track)
 {
     if (track->backend()) {
-        m_backend->RemoveTrack(track->backend());
+        if (m_videoFrameObserver && m_videoFrameObserver->m_videoTrack.get() ==
+                                        track->backend().get()) {
+            stopVideoTrack();
+        }
+        if (m_backend) {
+            m_backend->RemoveTrack(track->backend());
+        }
     }
     m_tracks.erase(std::remove(m_tracks.begin(), m_tracks.end(), track),
                    m_tracks.end());
@@ -432,6 +447,8 @@ void MediaStream::playAudioTrack(MediaStreamTrack* track)
     if (track->isAudioStreamTrack()) {
         AudioStreamTrack* audioTrack = track->asAudioStreamTrack();
         if (audioTrack->backend()) {
+            // play() again must not leave the previous observer attached.
+            stopAudioTrack();
             m_audioTrackObserver =
                 new AudioTrackObserver(this, audioTrack->backend());
         } else {
@@ -447,6 +464,8 @@ void MediaStream::playVideoTrack(MediaStreamTrack* track)
     if (track->isVideoStreamTrack()) {
         VideoStreamTrack* videoTrack = track->asVideoStreamTrack();
         if (videoTrack->backend()) {
+            // play() again must not leave the previous renderer attached.
+            stopVideoTrack();
             m_videoFrameObserver =
                 new VideoFrameObserver(this, videoTrack->backend());
         } else {

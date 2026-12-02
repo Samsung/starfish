@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC srcObject reassignment keeps the assigned stream</title>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC srcObject reassign complete";
+    };
+}
+
+// Resolves when |type| fires at |target|, or after |ms| either way.
+function eventOrTimeout(target, type, ms) {
+    return new Promise(function (resolve) {
+        target.addEventListener(type, resolve, { once: true });
+        setTimeout(resolve, ms);
+    });
+}
+
+function tick() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+}
+
+// HTML "media element load algorithm" leaves the assigned media provider
+// object alone, so the page's stream stays usable after the element reloads.
+function checkUsable(video, stream, source, when) {
+    console.assert(video.srcObject === stream,
+                   "srcObject keeps the assigned stream " + when);
+    console.assert(typeof stream.id === "string" && stream.id.length > 0,
+                   "stream.id is readable " + when);
+    const track = source.addTransceiver("audio").receiver.track;
+    stream.addTrack(track);
+    console.assert(stream.getTracks().indexOf(track) !== -1,
+                   "addTrack works " + when);
+}
+
+async function run() {
+    const source = new RTCPeerConnection();
+    const video = document.createElement("video");
+    document.body.appendChild(video);
+    const a = new MediaStream();
+    const b = new MediaStream();
+
+    video.srcObject = a;
+    await eventOrTimeout(video, "loadedmetadata", 2000);
+    video.srcObject = b;
+    checkUsable(video, b, source, "after reassignment");
+    console.assert(typeof a.id === "string" && a.id.length > 0,
+                   "the previous stream stays usable");
+
+    video.load();
+    await tick();
+    checkUsable(video, b, source, "after load()");
+
+    video.srcObject = null;
+    await tick();
+    console.assert(video.srcObject === null, "srcObject can be cleared");
+    console.assert(typeof b.id === "string" && b.id.length > 0,
+                   "a cleared stream stays usable");
+    source.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

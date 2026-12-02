@@ -14,6 +14,7 @@
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCPeerConnectionIceEvent-constructor.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCPeerConnection-iceGatheringState.html
 # [auto-fail] https://web-platform.test:8443/webrtc/RTCPeerConnection-ontrack.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/webrtc/RTCPeerConnection-setRemoteDescription-tracks.https.html
 http://web-platform.test:8000/webrtc/RTCPeerConnection-plan-b-is-not-supported.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCPeerConnection-setRemoteDescription-nomsid.html
 # [auto-fail] https://web-platform.test:8443/webrtc/RTCPeerConnection-transceivers.https.html

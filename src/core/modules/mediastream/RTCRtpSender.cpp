@@ -302,7 +302,7 @@ void RTCRtpSender::setStreams(GCVector<MediaStream*>& streams)
 {
     std::vector<libwebrtc::string> streamIds;
     for (auto stream : streams) {
-        streamIds.push_back(stream->backend()->id());
+        streamIds.push_back(stream->id()->toUTF8NonGCString());
     }
 
     m_backend->set_stream_ids(streamIds);

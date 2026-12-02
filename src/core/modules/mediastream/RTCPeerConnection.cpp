@@ -94,14 +94,22 @@ void ObserverBase::postCallback(Promise* promise,
         removePromise(promise);
     } else {
         struct Params {
+            // Declared before |callback| so it is released after it: native
+            // objects the callback holds are torn down on the factory's
+            // threads, and a task dropped at teardown is freed after the
+            // window released its factory. Read here on a libwebrtc thread;
+            // the connection resets it only after closing its backend.
+            libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory>
+                factory;
             ObserverBase* self;
             Promise* promise;
             std::function<void()> callback;
         };
         Params* p = new Params();
+        p->factory = m_peerConnection->factory();
         p->self = this;
         p->promise = promise;
-        p->callback = callback;
+        p->callback = std::move(callback);
         m_peerConnection->m_nativeCallbacks++;
         executionContext()
             ->webBase()
@@ -118,7 +126,9 @@ void ObserverBase::postCallback(Promise* promise,
                     peerConnection->m_nativeCallbacks--;
                     peerConnection->releaseIfIdle();
                 },
-                p);
+                // Dropped at teardown, when the connection is disposed
+                // anyway: only free the callback and what it captured.
+                [](void* data) { delete static_cast<Params*>(data); }, p);
     }
 
     return;
@@ -250,6 +260,8 @@ void PeerConnectionObserver::OnTrack(
             STARFISH_LOG_DEBUG("MediaTrack is null");
             return;
         }
+        // The associated remote streams are set before the track event.
+        rtpReceiver->syncStreams();
         GCVector<MediaStream*> rtpStreams;
         for (auto stream : rtpReceiver->streams()) {
             stream->addTrack(track);
@@ -658,7 +670,6 @@ RTCPeerConnection::RTCPeerConnection(ExecutionContext* executionContext,
                                      RTCConfiguration configuration)
     : EventTarget()
     , m_executionContext(executionContext)
-    , m_disposeLock(new Mutex())
 {
     if (!configuration.certificates().empty()) {
         // TODO
@@ -683,6 +694,16 @@ RTCPeerConnection::RTCPeerConnection(ExecutionContext* executionContext,
     }
 
     m_webRtcManager->addPeerConnection(this);
+    // A closed, idle connection has left the manager but still holds the
+    // factory, so release it with the window as well.
+    executionContext->document()->window()->registerDisposer(
+        this, [](void* holder) {
+            RTCPeerConnection* peerConnection =
+                static_cast<RTCPeerConnection*>(holder);
+            if (!peerConnection->isDisposed()) {
+                peerConnection->dispose();
+            }
+        });
 
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
@@ -743,6 +764,16 @@ void RTCPeerConnection::dispose()
         return;
     }
 
+    m_webRtcManager->deletePeerConnection(this);
+
+    m_backend->DeRegisterRTCPeerConnectionObserver();
+    // Close() blocks on the signaling thread, so in-flight callbacks are
+    // posted before the window clears its idlers, and the data channel
+    // wrappers libwebrtc still notifies while closing are alive.
+    if (!m_closed) {
+        m_backend->Close();
+    }
+
     for (auto dataChannel : m_dataChannels) {
         dataChannel->dispose();
     }
@@ -752,10 +783,10 @@ void RTCPeerConnection::dispose()
         transceiver->dispose();
     }
     m_transceivers.clear();
+    // The page may still hold the remote streams; they release their native
+    // side themselves.
+    m_remoteStreams.clear();
 
-    m_webRtcManager->deletePeerConnection(this);
-
-    m_backend->DeRegisterRTCPeerConnectionObserver();
     m_backend = nullptr;
     m_peerConnectionObserver = nullptr;
     m_factory = nullptr;
@@ -1738,6 +1769,14 @@ static libwebrtc::RTCMediaType mediaTypeOf(MediaStreamTrack* track)
                : libwebrtc::RTCMediaType::VIDEO;
 }
 
+// stop() releases the native track of a capture track, so an ended one is
+// sent like a Web Audio or canvas track.
+static bool hasNativeTrack(MediaStreamTrack* track)
+{
+    return !track->isDisposed() &&
+           (track->isAudioStreamTrack() || track->isVideoStreamTrack());
+}
+
 // https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnection-addtrack
 RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
                                           GCVector<MediaStream*>& streams)
@@ -1753,13 +1792,13 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
     // 1-4
     std::vector<std::string> streamIds;
     for (auto stream : streams) {
-        streamIds.push_back(stream->backend()->id().std_string());
+        streamIds.push_back(stream->id()->toUTF8NonGCString());
     }
 
     // libwebrtc's AddTrack() reuses the transceivers a remote offer created;
     // a track it cannot send does not go through it, so step 7 has to see
     // those transceivers to reuse them.
-    if (!track->isAudioStreamTrack() && !track->isVideoStreamTrack()) {
+    if (!hasNativeTrack(track)) {
         for (const auto& backendTransceiver :
              m_backend->transceivers().std_vector()) {
             getOrCreateRTCRtpTransceiver(backendTransceiver);
@@ -1828,13 +1867,7 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
         }
 
         libwebrtc::scoped_refptr<libwebrtc::RTCRtpSender> r;
-        if (track->isAudioStreamTrack()) {
-            r = backend()->AddTrack(track->asAudioStreamTrack()->backend(),
-                                    stream_ids);
-        } else if (track->isVideoStreamTrack()) {
-            r = backend()->AddTrack(track->asVideoStreamTrack()->backend(),
-                                    stream_ids);
-        } else {
+        if (!hasNativeTrack(track)) {
             auto transceiver = backend()->AddTransceiver(
                 mediaTypeOf(track),
                 libwebrtc::RTCRtpTransceiverInit::Create(
@@ -1843,6 +1876,12 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
             if (transceiver.get()) {
                 r = transceiver->sender();
             }
+        } else if (track->isAudioStreamTrack()) {
+            r = backend()->AddTrack(track->asAudioStreamTrack()->backend(),
+                                    stream_ids);
+        } else {
+            r = backend()->AddTrack(track->asVideoStreamTrack()->backend(),
+                                    stream_ids);
         }
 
         if (!r.get()) {
@@ -1950,15 +1989,15 @@ RTCRtpTransceiver* RTCPeerConnection::addTransceiver(
         }
     } else if (trackOrKind.isMediaStreamTrackValue()) {
         track = trackOrKind.getMediaStreamTrackValue();
-        if (track->isAudioStreamTrack()) {
-            backend = m_backend->AddTransceiver(
-                track->asAudioStreamTrack()->backend(), backendTransceiverInit);
-        } else if (track->isVideoStreamTrack()) {
-            backend = m_backend->AddTransceiver(
-                track->asVideoStreamTrack()->backend(), backendTransceiverInit);
-        } else {
+        if (!hasNativeTrack(track)) {
             backend = m_backend->AddTransceiver(mediaTypeOf(track),
                                                 backendTransceiverInit);
+        } else if (track->isAudioStreamTrack()) {
+            backend = m_backend->AddTransceiver(
+                track->asAudioStreamTrack()->backend(), backendTransceiverInit);
+        } else {
+            backend = m_backend->AddTransceiver(
+                track->asVideoStreamTrack()->backend(), backendTransceiverInit);
         }
     }
 
@@ -2134,6 +2173,29 @@ GCVector<MediaStream*> RTCPeerConnection::getRemoteStreams()
     // TODO:FIX ME!!
     STARFISH_UNSUPPORTED("Getting remote streams");
     return streams;
+}
+
+// https://w3c.github.io/webrtc-pc/#set-associated-remote-streams
+// One MediaStream per stream id and connection, created empty; tracks join
+// it from the track event. The wrapper hands out a new native stream object
+// on every call, so match by id.
+// shortcut: receivers are re-associated only when they are created and on
+// their track event, so a renegotiation that drops a stream leaves its
+// tracks in it (no removetrack) and one that moves a receiving track to
+// another stream id is missed; the list also keeps every id until the
+// connection goes. Handle all three when OnRemoveTrack is wired.
+MediaStream* RTCPeerConnection::remoteStream(
+    libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> backend)
+{
+    std::string id = backend->id().std_string();
+    for (auto* stream : m_remoteStreams) {
+        if (stream->id()->equals(id.data(), id.length())) {
+            return stream;
+        }
+    }
+    MediaStream* stream = new MediaStream(m_executionContext, backend);
+    m_remoteStreams.push_back(stream);
+    return stream;
 }
 
 } // namespace Starfish

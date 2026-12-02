@@ -127,7 +127,7 @@ public:
 protected:
     void postCallback(std::function<void()> callback)
     {
-        postCallback(nullptr, callback);
+        postCallback(nullptr, std::move(callback));
     }
 
     // Runs |callback| on the main thread, then unroots |promise|.
@@ -396,6 +396,10 @@ public:
     Promise* getStats(Optional<MediaStreamTrack*> selector = nullptr);
 
     libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnection> backend();
+    libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory> factory()
+    {
+        return m_factory;
+    }
     bool initializePeerConnection();
     bool initializePeerConnection(RTCConfiguration& configuration);
 
@@ -409,6 +413,8 @@ public:
     bool isClosed();
     void addStream(Optional<MediaStream*> stream);
     GCVector<MediaStream*> getRemoteStreams();
+    MediaStream* remoteStream(
+        libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> backend);
 
 private:
     bool isDisposed()
@@ -447,7 +453,7 @@ private:
     String* m_lastCreatedAnswer = String::emptyString;
     GCVector<RTCRtpTransceiver*> m_transceivers;
     GCVector<RTCDataChannel*> m_dataChannels;
-    Mutex* m_disposeLock = nullptr;
+    GCVector<MediaStream*> m_remoteStreams;
     bool m_closed = false;
     bool m_wait = false;
     // Promises handed to libwebrtc plus callbacks posted from its threads;

@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MediaStream constructors take tracks and streams</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "MediaStream constructors complete";
+    };
+}
+
+function run() {
+    const pc = new RTCPeerConnection();
+    const audio = pc.addTransceiver("audio").receiver.track;
+    const video = pc.addTransceiver("video").receiver.track;
+
+    // mediacapture-main MediaStream(tracks) and MediaStream(stream).
+    const fromTracks = new MediaStream([audio, video]);
+    console.assert(fromTracks.getTracks().length === 2,
+                   "new MediaStream(tracks) holds the tracks: " +
+                   fromTracks.getTracks().length);
+    console.assert(fromTracks.getAudioTracks()[0] === audio &&
+                   fromTracks.getVideoTracks()[0] === video,
+                   "the stream holds the same track objects");
+    const fromStream = new MediaStream(fromTracks);
+    console.assert(fromStream.getTracks().length === 2,
+                   "new MediaStream(stream) holds its tracks: " +
+                   fromStream.getTracks().length);
+    console.assert(fromStream.id !== fromTracks.id,
+                   "the copy is a new stream");
+
+    fromStream.removeTrack(video);
+    console.assert(fromStream.getVideoTracks().length === 0 &&
+                   fromStream.getTracks().length === 1,
+                   "removeTrack() removes a video track");
+    console.assert(fromTracks.getTracks().length === 2,
+                   "the original stream keeps its tracks");
+    console.assert(new MediaStream([audio, audio]).getTracks().length === 1,
+                   "a track is added once");
+    pc.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    try {
+        run();
+    } catch (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }
+    testEnd();
+}
+</script>

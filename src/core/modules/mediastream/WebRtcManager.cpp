@@ -24,7 +24,6 @@
 
 #include "core/modules/mediastream/WebRtcManager.h"
 #include "core/modules/mediastream/RTCPeerConnection.h"
-#include "core/modules/mediastream/MediaStream.h"
 #include "core/modules/mediastream/MediaStreamTrack.h"
 
 #include "libwebrtc.h"
@@ -49,20 +48,12 @@ WebRtcManager::~WebRtcManager()
 
 void WebRtcManager::deletePeerConnectionFactory()
 {
-    for (auto audioTrack : m_audioStreamTracks) {
-        audioTrack->dispose();
+    for (auto track : m_captureTracks) {
+        if (!track->isDisposed()) {
+            track->dispose();
+        }
     }
-    m_audioStreamTracks.clear();
-
-    for (auto videoTrack : m_videoStreamTracks) {
-        videoTrack->dispose();
-    }
-    m_videoStreamTracks.clear();
-
-    for (auto mediaStream : m_mediaStreams) {
-        mediaStream->dispose();
-    }
-    m_mediaStreams.clear();
+    m_captureTracks.clear();
 
     GCVector<RTCPeerConnection*> pcs;
     pcs.insert(pcs.end(), m_peerConnections.begin(), m_peerConnections.end());
@@ -70,6 +61,12 @@ void WebRtcManager::deletePeerConnectionFactory()
         pc->dispose();
     }
     m_peerConnections.clear();
+    // Window disposers released the factory references of every stream,
+    // track, channel and connection, including tracks whose capture failed;
+    // the factory and its threads go with this last reference, and the
+    // audio device with it.
+    m_audioDevice = nullptr;
+    m_videoDevice = nullptr;
     m_peerConnectionFactory = nullptr;
 }
 
@@ -91,7 +88,7 @@ void WebRtcManager::deletePeerConnection(RTCPeerConnection* peerConnection)
 }
 
 libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack>
-WebRtcManager::createAudioTrack(String* label)
+WebRtcManager::createAudioTrack(const char* label)
 {
     libwebrtc::scoped_refptr<libwebrtc::RTCMediaConstraints> audioConstraints =
         libwebrtc::RTCMediaConstraints::Create();
@@ -133,9 +130,8 @@ WebRtcManager::createAudioTrack(String* label)
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioSource> audioSource =
         m_peerConnectionFactory->CreateAudioSource("audio_input");
     if (audioSource) {
-        std::string labelStr = label->toUTF8NonGCString().data();
-        audioTrack = m_peerConnectionFactory->CreateAudioTrack(
-            audioSource, labelStr.c_str());
+        audioTrack =
+            m_peerConnectionFactory->CreateAudioTrack(audioSource, label);
     } else {
         STARFISH_LOG_ERROR("AudioStreamTrack: failed");
     }
@@ -147,19 +143,18 @@ void WebRtcManager::addPeerConnection(RTCPeerConnection* peerConnection)
     m_peerConnections.insert(peerConnection);
 }
 
-void WebRtcManager::addMediaStream(MediaStream* mediaStream)
+void WebRtcManager::addCaptureTrack(MediaStreamTrack* track)
 {
-    m_mediaStreams.push_back(mediaStream);
+    m_captureTracks.push_back(track);
 }
 
-void WebRtcManager::addAudioStreamTrack(AudioStreamTrack* audioStreamTrack)
+void WebRtcManager::removeCaptureTrack(MediaStreamTrack* track)
 {
-    m_audioStreamTracks.push_back(audioStreamTrack);
-}
-
-void WebRtcManager::addVideoStreamTrack(VideoStreamTrack* videoStreamTrack)
-{
-    m_videoStreamTracks.push_back(videoStreamTrack);
+    auto iter =
+        std::find(m_captureTracks.begin(), m_captureTracks.end(), track);
+    if (iter != m_captureTracks.end()) {
+        m_captureTracks.erase(iter);
+    }
 }
 
 void WebRtcManager::dispose()

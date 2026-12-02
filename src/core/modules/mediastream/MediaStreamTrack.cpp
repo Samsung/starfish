@@ -130,6 +130,11 @@ void MediaStreamTrack::stop()
 }
 
 #if defined(STARFISH_ENABLE_WEBRTC)
+static WebRtcManager* webRtcManager(ExecutionContext* executionContext)
+{
+    return executionContext->document()->window()->navigator()->webRtcManager();
+}
+
 AudioStreamTrack* MediaStreamTrack::asAudioStreamTrack()
 {
     STARFISH_ASSERT(isAudioStreamTrack());
@@ -154,16 +159,41 @@ void MediaStreamTrack::setIdFromBackend(const libwebrtc::string& id)
     m_id = String::createASCIIString(value.data(), value.length());
 }
 
+void MediaStreamTrack::registerNativeTrack()
+{
+    m_factory = webRtcManager(m_executionContext)->peerConnectionFactory();
+    // Release the native track with the window instead of at finalization,
+    // so the window's factory and its threads go when the page goes.
+    m_executionContext->document()->window()->registerDisposer(
+        this, [](void* holder) {
+            MediaStreamTrack* track = static_cast<MediaStreamTrack*>(holder);
+            if (!track->isDisposed()) {
+                track->dispose();
+            }
+            // A track whose capture failed has no native track to release,
+            // only the factory.
+            track->m_factory = nullptr;
+        });
+}
+
+void MediaStreamTrack::stopNativeTrack()
+{
+    dispose();
+    webRtcManager(m_executionContext)->removeCaptureTrack(this);
+}
+
 AudioStreamTrack::AudioStreamTrack(ExecutionContext* executionContext)
     : AudioStreamTrack(executionContext, nullptr)
 {
     // TODO: find audio devices for each real target device
-    m_backend = m_webRtcManager->createAudioTrack(m_audioTrackLabel);
+    WebRtcManager* manager = webRtcManager(executionContext);
+    m_backend = manager->createAudioTrack("AudioTrack");
     if (!m_backend) {
         STARFISH_LOG_ERROR("AudioStreamTrack: failed");
-    } else {
-        setIdFromBackend(m_backend->id());
+        return;
     }
+    setIdFromBackend(m_backend->id());
+    manager->addCaptureTrack(this);
 }
 
 AudioStreamTrack::AudioStreamTrack(
@@ -175,16 +205,15 @@ AudioStreamTrack::AudioStreamTrack(
     if (m_backend) {
         setIdFromBackend(m_backend->id());
     }
-    m_webRtcManager = this->executionContext()
-                          ->document()
-                          ->window()
-                          ->navigator()
-                          ->webRtcManager();
-    m_webRtcManager->addAudioStreamTrack(this);
+    registerNativeTrack();
 }
 
 AudioStreamTrack::~AudioStreamTrack()
 {
+    // A finalizer: the attached streams may have been finalized first (no
+    // finalization order), and a live stream with this track in its set
+    // would keep it alive, so only the native side is released.
+    m_attachedMediaStreams.clear();
     if (!isDisposed()) {
         dispose();
     }
@@ -204,6 +233,7 @@ void AudioStreamTrack::dispose()
     if (m_backend.get()) {
         m_backend = nullptr;
     }
+    m_factory = nullptr;
 }
 
 void AudioStreamTrack::setEnabled(bool enabled)
@@ -244,16 +274,13 @@ VideoStreamTrack::VideoStreamTrack(
     if (m_backend) {
         setIdFromBackend(m_backend->id());
     }
-    m_webRtcManager = this->executionContext()
-                          ->document()
-                          ->window()
-                          ->navigator()
-                          ->webRtcManager();
-    m_webRtcManager->addVideoStreamTrack(this);
+    registerNativeTrack();
 }
 
 VideoStreamTrack::~VideoStreamTrack()
 {
+    // A finalizer; see ~AudioStreamTrack().
+    m_attachedMediaStreams.clear();
     if (!isDisposed()) {
         dispose();
     }
@@ -274,6 +301,7 @@ void VideoStreamTrack::dispose()
     if (m_backend.get()) {
         m_backend = nullptr;
     }
+    m_factory = nullptr;
 }
 
 void VideoStreamTrack::setEnabled(bool enabled)
@@ -300,27 +328,11 @@ String* VideoStreamTrack::readyState()
     }
 }
 
-void VideoStreamTrack::play()
-{
-    m_source = new VideoStreamTrackObserver(m_backend);
-}
-
-VideoStreamTrack::VideoStreamTrackObserver::VideoStreamTrackObserver(
-    libwebrtc::RTCVideoTrack* trackToRender)
-{
-    trackToRender->AddRenderer(this);
-}
-
-void VideoStreamTrack::VideoStreamTrackObserver::OnFrame(
-    libwebrtc::scoped_refptr<libwebrtc::RTCVideoFrame> frame)
-{
-    STARFISH_UNSUPPORTED("OnFrame event on VideoStream");
-}
-
 WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
                                      size_t width_, size_t height_, size_t fps_)
     : WebCamStreamTrack(executionContext, nullptr)
 {
+    WebRtcManager* manager = webRtcManager(executionContext);
     libwebrtc::scoped_refptr<libwebrtc::RTCVideoCapturer> video_capturer;
     char strNameUTF8[256] = {
         0,
@@ -330,19 +342,18 @@ WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
         0,
     };
 
-    int numberOfVideoDevices =
-        m_webRtcManager->videoDevice()->NumberOfDevices();
+    int numberOfVideoDevices = manager->videoDevice()->NumberOfDevices();
 
     int32_t width = MediaDevices::kWidth;
     int32_t height = MediaDevices::kHeight;
     int32_t fps = MediaDevices::kFps;
 
     for (int i = 0; i < numberOfVideoDevices; i++) {
-        m_webRtcManager->videoDevice()->GetDeviceName(i, strNameUTF8, 256,
-                                                      strGuidUTF8, 256);
+        manager->videoDevice()->GetDeviceName(i, strNameUTF8, 256, strGuidUTF8,
+                                              256);
         // if (sourceId != "" && sourceId == strGuidUTF8) {
-        video_capturer = m_webRtcManager->videoDevice()->Create(
-            strNameUTF8, i, width, height, fps);
+        video_capturer =
+            manager->videoDevice()->Create(strNameUTF8, i, width, height, fps);
         break;
         // }
     }
@@ -352,10 +363,10 @@ WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
     }
 
     if (!video_capturer.get()) {
-        m_webRtcManager->videoDevice()->GetDeviceName(0, strNameUTF8, 128,
-                                                      strGuidUTF8, 128);
-        video_capturer = m_webRtcManager->videoDevice()->Create(
-            strNameUTF8, 0, width, height, fps);
+        manager->videoDevice()->GetDeviceName(0, strNameUTF8, 128, strGuidUTF8,
+                                              128);
+        video_capturer =
+            manager->videoDevice()->Create(strNameUTF8, 0, width, height, fps);
     }
 
     if (!video_capturer.get()) {
@@ -367,17 +378,18 @@ WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
         libwebrtc::RTCMediaConstraints::Create();
 
     libwebrtc::scoped_refptr<libwebrtc::RTCVideoSource> source =
-        m_webRtcManager->peerConnectionFactory()->CreateVideoSource(
+        manager->peerConnectionFactory()->CreateVideoSource(
             video_capturer, videoSourceLabel, constraints);
 
-    m_backend = m_webRtcManager->peerConnectionFactory()->CreateVideoTrack(
-        source, m_videoTrackLabel.c_str());
+    m_backend = manager->peerConnectionFactory()->CreateVideoTrack(
+        source, "VideoTrack");
 
     if (!m_backend.get()) {
         STARFISH_LOG_ERROR("Construction failed");
-    } else {
-        setIdFromBackend(m_backend->id());
+        return;
     }
+    setIdFromBackend(m_backend->id());
+    manager->addCaptureTrack(this);
 }
 
 WebCamStreamTrack::WebCamStreamTrack(
@@ -389,6 +401,8 @@ WebCamStreamTrack::WebCamStreamTrack(
 
 WebCamStreamTrack::~WebCamStreamTrack()
 {
+    // A finalizer; see ~AudioStreamTrack().
+    m_attachedMediaStreams.clear();
     if (!isDisposed()) {
         dispose();
     }
@@ -409,6 +423,7 @@ void WebCamStreamTrack::dispose()
     if (m_backend.get()) {
         m_backend = nullptr;
     }
+    m_factory = nullptr;
 }
 
 #endif

@@ -131,7 +131,7 @@ RTCRtpTransceiverInit::toLibwebrtcStreamIds(ExecutionContext* executionContext)
 {
     std::vector<std::string> streamIds;
     for (auto stream : m_streams) {
-        streamIds.push_back(stream->backend()->id().std_string());
+        streamIds.push_back(stream->id()->toUTF8NonGCString());
     }
     return streamIds;
 }

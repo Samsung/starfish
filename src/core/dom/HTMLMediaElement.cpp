@@ -338,13 +338,6 @@ void HTMLMediaElement::closeMediaPlayer()
             "HTMLMediaElement::closeMediaPlayer() destroying player");
         m_mediaPlayer->destroy();
         m_mediaPlayer = nullptr;
-
-#if defined(STARFISH_ENABLE_WEBRTC)
-        if (m_mediaProvider) {
-            m_mediaProvider->dispose();
-            m_mediaProvider = nullptr;
-        }
-#endif
     }
 }
 

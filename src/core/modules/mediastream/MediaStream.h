@@ -42,7 +42,6 @@ class ExecutionContext;
 #if defined(STARFISH_ENABLE_WEBRTC)
 class MediaPlayerWebRtc;
 class Mutex;
-class WebRtcManager;
 #endif
 
 // https://w3c.github.io/mediacapture-main/#mediastream
@@ -222,6 +221,11 @@ public:
     void stopAudioTrack();
     void stopVideoTrack();
 
+    VideoFrameObserver* videoFrameObserver()
+    {
+        return m_videoFrameObserver;
+    }
+
     libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> backend()
     {
         return m_backend;
@@ -240,7 +244,9 @@ public:
 private:
     void initializeBackend();
 
-    WebRtcManager* m_webRtcManager{ nullptr };
+    // Keeps libwebrtc's threads alive until m_backend is released, which can
+    // happen in a finalizer after the window has dropped its factory.
+    libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory> m_factory;
     libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> m_backend;
 
     AudioTrackObserver* m_audioTrackObserver{ nullptr };

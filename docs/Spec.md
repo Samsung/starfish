@@ -3624,7 +3624,7 @@ The WebRTC support is in an early stage.
 | [CanvasCaptureMediaStreamTrack](https://w3c.github.io/mediacapture-fromelement/#the-canvascapturemediastreamtrack) | interface | CanvasCaptureMediaStreamTrack : MediaStreamTrack | `canvas`, `requestFrame()`. | Needs `STARFISH_ENABLE_WEBAUDIO` and `STARFISH_ENABLE_CANVAS`. Captures no frames: nothing in the engine consumes a canvas video track, so `requestFrame()` does nothing. |
 | | attribute | kind of type DOMString, readonly | The kind attribute MUST return the string "audio" if this object represents an audio track or "video" if this object represents a video track. | |
 | [RTCRtpReceiver](https://w3c.github.io/webrtc-pc/#dom-rtcrtpreceiver) | interface | RTCRtpReceiver | | |
-| | attribute | track (of type MediaStreamTrack, readonly, nullable) | The track that is associated with this RTCRtpReceiver object. | |
+| | attribute | track (of type MediaStreamTrack, readonly) | The track that is associated with this RTCRtpReceiver object. | |
 | [RTCDtlsTransport](https://w3c.github.io/webrtc-pc/#dom-rtcdtlstransport) | interface | RTCDtlsTransport | | |
 | | attribute | RTCSctpTransport? transport (readonly) | The SCTP transport using this DTLS transport, if any. | |
 | [RTCSctpTransport](https://w3c.github.io/webrtc-pc/#dom-rtcsctptransport) | interface | RTCSctpTransport | | |

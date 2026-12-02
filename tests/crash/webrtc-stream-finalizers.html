@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Collecting dropped MediaStreams and tracks</title>
+<body>
+<p>This test should not crash.</p>
+<script>
+// Creates and drops streams, receiver tracks and streams built from them,
+// then makes garbage, so the GC finalizes them while libwebrtc still runs.
+function tick() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+}
+
+async function run() {
+    for (let i = 0; i < 200; i++) {
+        const pc = new RTCPeerConnection();
+        const empty = new MediaStream();
+        const track = pc.addTransceiver(i % 2 ? "audio" : "video")
+                          .receiver.track;
+        const stream = new MediaStream([track]);
+        stream.addTrack(track);
+        if (i % 3 === 0) {
+            stream.removeTrack(track);
+        }
+        if (i % 4 === 0) {
+            track.stop();
+        }
+        empty.id;
+        pc.close();
+        const garbage = [];
+        for (let j = 0; j < 2000; j++) {
+            garbage.push({ index: j, text: "garbage " + j });
+        }
+        if (i % 20 === 0) {
+            await tick();
+        }
+    }
+    await tick();
+}
+
+function done() {
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    done();
+} else {
+    run().catch(function () {}).then(done);
+}
+</script>
