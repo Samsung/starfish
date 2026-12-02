@@ -144,6 +144,9 @@ bool MemoryBackingStore::get(const std::string& storeName, int64_t keyHash,
     data = static_cast<char*>(malloc(dataSize));
     if (in->read(data, sizeof(char), dataSize) != dataSize) {
         free(data);
+        // The caller frees a buffer it is handed, failure or not.
+        data = nullptr;
+        dataSize = 0;
         TRACE(IDB, "read error");
         return false;
     }

@@ -243,23 +243,30 @@ IDBRequest* IDBObjectStore::get(ScriptValue query)
         },
         [](IDBTaskQueueItemData* data) {
             Params* p = static_cast<Params*>(data);
-            if (p->result) {
-                if (p->bufferSize == 0) {
-                    p->idbRequest->success(scriptUndefined());
-                } else {
-                    try {
-                        ScriptValue value = MemorySerializer::deserialize(
-                            p->idbRequest->executionContext(), p->buffer,
-                            p->bufferSize);
-
-                        p->idbRequest->success(value);
-                    } catch (DOMException* e) {
-                        p->idbRequest->fail(e);
-                    }
+            ScriptValue value = scriptUndefined();
+            DOMException* error = nullptr;
+            if (!p->result) {
+                // shortcut: a key range other than a single key fails here;
+                // look ranges up once the backing store can iterate keys.
+                error = IDBRequest::errorCodeToDOMException(
+                    p->idbRequest->executionContext(),
+                    IDBRequestErrorType::Unknown);
+            } else if (p->bufferSize) {
+                try {
+                    value = MemorySerializer::deserialize(
+                        p->idbRequest->executionContext(), p->buffer,
+                        p->bufferSize);
+                } catch (DOMException* e) {
+                    error = e;
                 }
+            }
+            // Outside the try: an exception thrown while the event is
+            // dispatched must not turn the success into a second, error,
+            // event.
+            if (error) {
+                p->idbRequest->fail(error);
             } else {
-                // TODO: handle failure case
-                STARFISH_LOG_ERROR("IDBObjectStore::get failed");
+                p->idbRequest->success(value);
             }
 
             if (p->buffer) {
