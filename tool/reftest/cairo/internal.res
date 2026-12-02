@@ -1186,6 +1186,7 @@ tests/assertion/worker/module-runtime-error-keeps-running.html
 tests/assertion/indexeddb/worker-concurrent.html
 tests/assertion/indexeddb/worker-terminate.html
 tests/assertion/indexeddb/window-requests.html
+tests/assertion/indexeddb/idb-after-frame-dispose.html
 tests/assertion/indexeddb/transaction-complete.html
 tests/assertion/indexeddb/idb-name-path.html
 tests/assertion/indexeddb/idb-typed-array-offset.html

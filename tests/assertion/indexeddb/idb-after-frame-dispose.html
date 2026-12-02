@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB keeps working after a frame's window goes away</title>
+<body>
+<script>
+// A frame's window is discarded when the frame navigates and when it is
+// removed. Other windows must still be able to use IndexedDB afterwards.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function open(name) {
+  return new Promise(function (resolve, reject) {
+    var request = indexedDB.open(name);
+    request.onsuccess = function () { resolve(request.result); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+function frameScript(name, reply) {
+  return '<script>var q = indexedDB.open("' + name + '");' +
+         ' q.onsuccess = function () { parent.postMessage("' + reply + '", "*"); };' +
+         ' q.onerror = function () { parent.postMessage("error", "*"); };<' + '/script>';
+}
+function nextMessage() {
+  return new Promise(function (resolve) {
+    addEventListener('message', function listener(e) {
+      removeEventListener('message', listener);
+      resolve(e.data);
+    });
+  });
+}
+
+var frame;
+var replies = [];
+open('idb-after-frame-dispose-parent').then(function () {
+  frame = document.createElement('iframe');
+  frame.srcdoc = frameScript('idb-after-frame-dispose-a', 'a');
+  var reply = nextMessage();
+  document.body.appendChild(frame);
+  return reply;
+}).then(function (data) {
+  replies.push(data);
+  var reply = nextMessage();
+  frame.srcdoc = frameScript('idb-after-frame-dispose-b', 'b');
+  return reply;
+}).then(function (data) {
+  replies.push(data);
+  frame.remove();
+  return open('idb-after-frame-dispose-parent');
+}).then(function () {
+  finish(replies.join() === 'a,b',
+         'both frame documents and the parent opened a database: ' +
+         replies.join());
+}).catch(function (e) {
+  finish(false, 'unexpected error: ' + e);
+});
+</script>
