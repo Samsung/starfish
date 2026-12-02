@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>setRequestHeader() rejects CR, LF and NUL in a value</title>
+<script>
+// https://xhr.spec.whatwg.org/#dom-xmlhttprequest-setrequestheader: after
+// stripping leading and trailing whitespace, a value with NUL, CR or LF
+// throws SyntaxError, so a script cannot inject or split headers.
+function errorName(value) {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'data:,');
+  try {
+    xhr.setRequestHeader('X-Test', value);
+    return 'none';
+  } catch (e) {
+    return e.name;
+  }
+}
+['1\r\nHost: evil', 'a\nb', 'a\rb', 'a\0b'].forEach(function (value) {
+  console.assert(errorName(value) === 'SyntaxError', JSON.stringify(value) + ': ' + errorName(value));
+});
+console.assert(errorName(' padded\r\n') === 'none', 'trailing CRLF is stripped whitespace');
+if (window.testEnd) testEnd();
+</script>

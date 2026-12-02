@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Out-of-range SVG filter parameters do not crash</title>
+<body>
+<p>This test should not crash.</p>
+<svg width="40" height="40">
+  <filter id="morphology"><feMorphology operator="dilate" radius="1e30"/></filter>
+  <filter id="erode"><feMorphology operator="erode" radius="-1e30 1e30"/></filter>
+  <filter id="turbulence"><feTurbulence baseFrequency="0.1" seed="1e30" numOctaves="1000000000"/></filter>
+  <filter id="displacement">
+    <feTurbulence baseFrequency="0.1" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="1e30" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="blur"><feGaussianBlur stdDeviation="1e30"/></filter>
+  <rect width="8" height="8" fill="green" filter="url(#morphology)"/>
+  <rect x="10" width="8" height="8" fill="green" filter="url(#erode)"/>
+  <rect y="10" width="8" height="8" fill="green" filter="url(#turbulence)"/>
+  <rect x="10" y="10" width="8" height="8" fill="green" filter="url(#displacement)"/>
+  <rect y="20" width="8" height="8" fill="green" filter="url(#blur)"/>
+</svg>
+<div style="width: 8px; height: 8px; box-shadow: 0 0 1e30px red"></div>
+<script>
+requestAnimationFrame(function () {
+  requestAnimationFrame(function () {
+    if (window.testEnd) testEnd();
+  });
+});
+</script>

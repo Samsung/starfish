@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deleting CSS rules keeps one CSSRule object per rule</title>
+<style id="s">a {} b {} i {} @media all { p {} q {} }</style>
+<script>
+// https://drafts.csswg.org/cssom/#dom-cssstylesheet-deleterule; a rule has
+// one CSSRule object for its lifetime.
+var sheet = document.getElementById('s').sheet;
+var media = sheet.cssRules[3];
+console.assert(media.cssRules.length === 2, 'two rules in @media');
+sheet.deleteRule(2);
+console.assert(sheet.cssRules.length === 3, 'three rules left');
+console.assert(sheet.cssRules[2] === media, 'the @media rule keeps its object');
+media.deleteRule(1);
+console.assert(sheet.cssRules[2].cssRules.length === 1, 'one rule left in @media');
+sheet.insertRule('u {}', 0);
+console.assert(sheet.cssRules[3] === media, 'insertion keeps the @media object');
+sheet.deleteRule(sheet.cssRules.length - 1);
+console.assert(sheet.cssRules.length === 3, 'last rule deleted');
+console.assert(media.cssRules.length === 1, 'detached @media still readable');
+if (window.testEnd) testEnd();
+</script>

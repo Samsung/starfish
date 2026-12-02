@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>putImageData() rejects detached pixels and honours a view's offset</title>
+<canvas id="c" width="2" height="1"></canvas>
+<script>
+// https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-putimagedata
+// throws InvalidStateError when imagedata.data's buffer is detached.
+var ctx = document.getElementById('c').getContext('2d');
+var detached = ctx.createImageData(1, 1);
+structuredClone(detached.data.buffer, { transfer: [detached.data.buffer] });
+var name = 'none';
+try {
+  ctx.putImageData(detached, 0, 0);
+} catch (e) {
+  name = e.name;
+}
+console.assert(name === 'InvalidStateError', 'detached pixels: ' + name);
+
+// An ImageData over a view with a byteOffset draws the view's bytes.
+var bytes = new Uint8ClampedArray(12);
+bytes.set([0, 255, 0, 255], 4);
+ctx.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer, 4, 4), 1, 1), 1, 0);
+var pixel = Array.prototype.slice.call(ctx.getImageData(1, 0, 1, 1).data);
+console.assert(pixel.join() === '0,255,0,255', 'pixel from the view offset: ' + pixel.join());
+if (window.testEnd) testEnd();
+</script>

@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Malformed PNGs fail to decode instead of crashing</title>
+<body>
+<p>This test should not crash.</p>
+<script>
+// Oversized dimensions (1000000x1000000), an IDAT whose length points past
+// the end of the input, and a header that parses before corrupt image data.
+var pngs = [
+  'iVBORw0KGgoAAAANSUhEUgAPQkAAD0JACAYAAABcbTh9AAAADElEQVR4nGNgoAwAAABAAAG3NHzvAAAAAElFTkSuQmCC',
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAGGoElEQVR4nGP4z8DwHxkzkC4AADxAH+HggXe0',
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAKklEQVR4nP/////////////////////////////////////////////////////eVtY4AAAAAElFTkSuQmCC'
+];
+var canvas = document.createElement('canvas');
+var ctx = canvas.getContext('2d');
+var pending = pngs.length;
+var oversizedError = false;
+pngs.forEach(function (data, i) {
+  var img = new Image();
+  img.onload = img.onerror = function (e) {
+    if (i === 0) oversizedError = e.type === 'error';
+    try {
+      ctx.drawImage(img, 0, 0);
+    } catch (ignored) {
+    }
+    document.body.appendChild(img);
+    if (--pending === 0) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          console.assert(oversizedError, 'an oversized PNG fires error');
+          if (window.testEnd) testEnd();
+        });
+      });
+    }
+  };
+  img.src = 'data:image/png;base64,' + data;
+});
+</script>

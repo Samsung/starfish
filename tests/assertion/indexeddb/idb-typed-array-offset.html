@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IndexedDB stores a typed array with its whole buffer</title>
+<script>
+// https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal
+// serializes an ArrayBufferView together with its whole buffer, so the
+// view comes back at the same offset inside an equal buffer.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (window.testEnd) testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+var buffer = new ArrayBuffer(64);
+new Uint8Array(buffer)[40] = 7;
+var view = new Uint8Array(buffer, 40, 8);
+var open = indexedDB.open('idb-typed-array-offset');
+open.onupgradeneeded = function () { open.result.createObjectStore('s'); };
+open.onerror = function () { finish(false, 'open failed: ' + open.error); };
+open.onsuccess = function () {
+  var store = open.result.transaction('s', 'readwrite').objectStore('s');
+  store.put(view, 'k');
+  var get = store.get('k');
+  get.onsuccess = function () {
+    var v = get.result;
+    finish(v instanceof Uint8Array && v.byteOffset === 40 && v.length === 8 &&
+           v.buffer.byteLength === 64 && v[0] === 7,
+           'view at offset 40 of a 64-byte buffer, got offset ' +
+           v.byteOffset + ', length ' + v.length + ', buffer ' +
+           v.buffer.byteLength + ', first ' + v[0]);
+  };
+  get.onerror = function () { finish(false, 'get failed: ' + get.error); };
+};
+</script>

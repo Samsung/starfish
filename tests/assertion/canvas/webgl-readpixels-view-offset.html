@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL readPixels() writes at the view's byteOffset</title>
+<canvas id="c" width="1" height="1"></canvas>
+<script>
+// https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.12 readPixels
+// writes into the ArrayBufferView, which starts at its byteOffset.
+var gl = document.getElementById('c').getContext('webgl');
+if (gl) {
+  gl.clearColor(1, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  var buffer = new ArrayBuffer(12);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(buffer, 4, 4));
+  console.assert(gl.getError() === gl.NO_ERROR, 'readPixels');
+  var all = Array.prototype.slice.call(new Uint8Array(buffer));
+  console.assert(all.join() === '0,0,0,0,255,0,0,255,0,0,0,0',
+                 'only the view is written: ' + all.join());
+}
+if (window.testEnd) testEnd();
+</script>

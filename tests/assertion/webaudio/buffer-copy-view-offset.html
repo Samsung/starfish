@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AudioBuffer copies honour a view's byteOffset</title>
+<script>
+// https://webaudio.github.io/web-audio-api/#dom-audiobuffer-copyfromchannel
+// and copyToChannel read and write the Float32Array itself, which starts at
+// its byteOffset inside the ArrayBuffer.
+var context = new OfflineAudioContext(1, 8, 48000);
+var audio = context.createBuffer(1, 8, 48000);
+audio.getChannelData(0).set([1, 2, 3, 4, 5, 6, 7, 8]);
+
+var buffer = new ArrayBuffer(48);
+audio.copyFromChannel(new Float32Array(buffer, 16, 4), 0);
+var all = Array.prototype.slice.call(new Float32Array(buffer));
+console.assert(all.join() === '0,0,0,0,1,2,3,4,0,0,0,0',
+               'copyFromChannel writes only the view: ' + all.join());
+
+var source = new Float32Array(12);
+source.set([9, 10, 11, 12], 4);
+audio.copyToChannel(new Float32Array(source.buffer, 16, 4), 0, 4);
+var channel = Array.prototype.slice.call(audio.getChannelData(0));
+console.assert(channel.join() === '1,2,3,4,9,10,11,12',
+               'copyToChannel reads only the view: ' + channel.join());
+if (window.testEnd) testEnd();
+</script>

@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A data: URL with a six-character media type is not base64</title>
+<script>
+// https://fetch.spec.whatwg.org/#data-url-processor: only a media type that
+// ends in ";base64" is decoded as base64.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (window.testEnd) testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 3000);
+fetch('data:text/x,hello').then(function (r) { return r.text(); })
+  .then(function (text) {
+    finish(text === 'hello', 'body: ' + text);
+  }, function (e) {
+    finish(false, 'rejected: ' + e);
+  });
+</script>

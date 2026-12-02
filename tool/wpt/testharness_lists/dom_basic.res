@@ -135,6 +135,8 @@ http://web-platform.test:8000/dom/nodes/getElementsByClassName-21.htm
 http://web-platform.test:8000/dom/nodes/Element-hasAttributes.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-30.htm
 http://web-platform.test:8000/dom/nodes/CharacterData-substringData.html
+http://web-platform.test:8000/dom/nodes/CharacterData-deleteData.html
+http://web-platform.test:8000/dom/nodes/CharacterData-replaceData.html
 http://web-platform.test:8000/dom/nodes/Element-childElement-null.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-28.htm
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-23.htm

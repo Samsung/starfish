@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A promise passed where a Node is expected throws TypeError</title>
+<script>
+// https://webidl.spec.whatwg.org/#js-interface: a value that does not
+// implement the interface throws TypeError.
+function errorName(f) {
+  try {
+    f();
+    return 'none';
+  } catch (e) {
+    return e.name;
+  }
+}
+var root = document.documentElement;
+console.assert(errorName(function () { root.appendChild(new Blob([]).text()); }) === 'TypeError',
+               'appendChild(Blob.text())');
+console.assert(errorName(function () { root.appendChild(Promise.resolve()); }) === 'TypeError',
+               'appendChild(Promise)');
+console.assert(errorName(function () { root.contains(fetch('data:,')); }) === 'TypeError',
+               'contains(fetch())');
+if (window.testEnd) testEnd();
+</script>

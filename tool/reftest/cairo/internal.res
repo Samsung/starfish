@@ -36,6 +36,7 @@ tests/assertion/web-animations/keyframes-object-binding.html
 tests/assertion/observable-array/identity_sameobject.html
 tests/assertion/webaudio/render-thread.html
 tests/assertion/webaudio/buffer-view-lifetime.html
+tests/assertion/webaudio/buffer-copy-view-offset.html
 tests/assertion/webaudio/control-connection-queue.html
 tests/assertion/webaudio/render-navigation-stress.html
 tests/assertion/webaudio/decode-wave-container.html
@@ -411,6 +412,9 @@ tests/crash/currentcolor-outside-css-properties.html
 tests/crash/filter-function-arguments.html
 tests/crash/filter-long-blur-chain.html
 tests/crash/filter-zero-size-surface.html
+tests/crash/svg-filter-extreme-parameters.html
+tests/crash/png-malformed.html
+tests/crash/canvas-source-non-2d-context.html
 tests/crash/parser-deep-nesting.html
 tests/crash/worker-revoke-unknown-blob-url.html
 tests/crash/deep-dom-serialization.html
@@ -462,11 +466,13 @@ tests/assertion/event/click2.html
 tests/assertion/event/custom-event-detail.html
 tests/assertion/dom/document-all.html
 tests/assertion/dom/hidden-reflection.html
+tests/assertion/dom/non-node-promise-argument.html
 tests/assertion/page-visibility/visibilitychange_test.html
 tests/pixel/css/position2/left-margin-auto-right-margin-auto-width-fixed.html
 tests/pixel/css/position2/left-margin-fixed-right-margin-fixed-width-fixed.html
 tests/pixel/css/position2/left-margin-auto-right-margin-fixed-width-fixed.html
 tests/assertion/xhr/whitespace-in-url.html
+tests/assertion/xhr/setrequestheader-crlf-nul.html
 tests/pixel/css/position2/left-margin-fixed-right-margin-auto-width-fixed.html
 tests/pixel/css/minmaxwidthheight/min_max_width_height_with_replaced.html
 tests/pixel/css/minmaxwidthheight/minwidth_mincontent_sample.html
@@ -1029,6 +1035,8 @@ tests/assertion/canvas/webgl-relink-attrib-locations.html
 tests/assertion/canvas/webgl-draw-all-instanced-attribs.html
 tests/assertion/canvas/toDataURL-nocontext.html
 tests/assertion/canvas/dimension-overflow.html
+tests/assertion/canvas/webgl-readpixels-view-offset.html
+tests/assertion/canvas/putimagedata-detached.html
 tests/assertion/canvas/canvas-bitmap-area-limit.html
 tests/assertion/canvas/hidpi-canvas-bitmap-area-limit.html
 tests/assertion/canvas/create-image-bitmap-limits.html
@@ -1114,6 +1122,7 @@ tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/url/URLsearchParams.html
 tests/assertion/url/root-relative-url-with-query.html
 tests/assertion/url/url-credentials-setters.html
+tests/assertion/url/url-userinfo-host.html
 tests/assertion/url/urlsearchparams-percent-decode.html
 tests/assertion/blob/blob_arraybuffer_text_test.html
 tests/assertion/blob/blob-buffer-source-view.html
@@ -1174,6 +1183,7 @@ tests/assertion/indexeddb/worker-concurrent.html
 tests/assertion/indexeddb/worker-terminate.html
 tests/assertion/indexeddb/window-requests.html
 tests/assertion/indexeddb/idb-name-path.html
+tests/assertion/indexeddb/idb-typed-array-offset.html
 tests/assertion/event/mouse_enter_leave_event_order.html
 tests/assertion/event/scroll-suppresses-click.html
 tests/assertion/event/no-scroll-fires-click.html
@@ -1205,6 +1215,7 @@ tests/assertion/fetch/readablestreamdefaultreader_read.html
 tests/crash/readable-stream-reentrant-close.html
 tests/assertion/fetch/response-json-invalid.html
 tests/assertion/fetch/response-string-body-utf8.html
+tests/assertion/fetch/data-url-six-char-type.html
 tests/assertion/intl/hangle_NFD_to_NFC.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_false.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_true.html
@@ -1300,6 +1311,7 @@ tests/crash/box-shadow-oversized-mask.html
 tests/assertion/media/webm-split-cluster-append.html
 tests/assertion/layout/zero-height-float-fixed-child.html
 tests/assertion/css/cssom/import-rule-without-whitespace.html
+tests/assertion/css/cssom/delete-rule-wrapper-identity.html
 tests/assertion/fetch/readable-stream-read-result-own-properties.html
 tests/assertion/window/navigator-language-bcp47.html
 tests/assertion/event/add-event-listener-options.html

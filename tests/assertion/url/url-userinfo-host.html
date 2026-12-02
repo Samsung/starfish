@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The URL host starts after the last userinfo '@'</title>
+<script>
+// https://url.spec.whatwg.org/#authority-state: every '@' but the last one
+// belongs to the userinfo, and a port ':' can only follow the host, which
+// for an IPv6 address is the whole bracketed literal.
+var u = new URL('http://u@h:p@evil.example/');
+console.assert(u.hostname === 'evil.example', 'host after the last @: ' + u.hostname);
+console.assert(u.port === '', 'no port: ' + u.port);
+console.assert(u.password === 'p', 'password after the last ":" of the userinfo: ' + u.password);
+var v6 = new URL('http://[::1]:8080/');
+console.assert(v6.hostname === '[::1]', 'IPv6 host: ' + v6.hostname);
+console.assert(v6.port === '8080', 'port after the IPv6 literal: ' + v6.port);
+if (window.testEnd) testEnd();
+</script>

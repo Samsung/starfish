@@ -65,6 +65,7 @@ http://web-platform.test:8000/xhr/response-data-gzip.htm
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-headers-origin.htm
 http://web-platform.test:8000/xhr/access-control-basic-get-fail-non-simple.htm
 http://web-platform.test:8000/xhr/open-method-bogus.htm
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/setrequestheader-bogus-value.htm
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-must-not-contain-cookie.htm
 http://web-platform.test:8000/xhr/setrequestheader-after-send.htm
 http://web-platform.test:8000/xhr/access-control-response-with-body-sync.htm

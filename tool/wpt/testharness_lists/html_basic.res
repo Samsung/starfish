@@ -137,6 +137,7 @@ http://web-platform.test:8000/html/semantics/grouping-content/the-div-element/gr
 http://web-platform.test:8000/html/semantics/grouping-content/the-dd-element/grouping-dd.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/textarea-type.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-named-getter.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-remove.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-namedItem.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-add.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-label.html

@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A canvas with a non-2D context as a 2D image source does not crash</title>
+<p>This test should not crash.</p>
+<script>
+var target = document.createElement('canvas').getContext('2d');
+var sources = [];
+var webgl = document.createElement('canvas');
+if (webgl.getContext('webgl')) sources.push(webgl);
+var bitmap = document.createElement('canvas');
+if (bitmap.getContext('bitmaprenderer')) sources.push(bitmap);
+var jobs = [];
+sources.forEach(function (source) {
+  try {
+    target.drawImage(source, 0, 0);
+  } catch (ignored) {
+  }
+  try {
+    target.createPattern(source, 'repeat');
+  } catch (ignored) {
+  }
+  if (window.createImageBitmap) {
+    jobs.push(createImageBitmap(source).then(function () {}, function () {}));
+  }
+});
+Promise.all(jobs).then(function () {
+  if (window.testEnd) testEnd();
+});
+</script>
