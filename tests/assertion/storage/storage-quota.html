@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Web Storage throws QuotaExceededError past the origin's quota</title>
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[storage-quota] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// https://html.spec.whatwg.org/multipage/webstorage.html#dom-storage-setitem
+// setItem() throws a QuotaExceededError when the value cannot be stored,
+// and then changes nothing. The user agent limits each origin's storage
+// (https://html.spec.whatwg.org/multipage/webstorage.html#disk-space); 64
+// values of a million characters each are far past any browser's limit.
+
+var big = 'x'.repeat(1024 * 1024);
+
+function key(i) {
+  return 'k' + (i < 10 ? '0' : '') + i;
+}
+
+function check(storage, name) {
+  storage.clear();
+  var stored = 0;
+  var error = null;
+  for (; stored < 64; ++stored) {
+    try {
+      storage.setItem(key(stored), big);
+    } catch (e) {
+      error = e;
+      break;
+    }
+  }
+  console.assert(error !== null, name + ' stops taking values past its quota');
+  if (!error) {
+    storage.clear();
+    return;
+  }
+  console.assert(error.name === 'QuotaExceededError',
+                 name + ' throws QuotaExceededError, got ' + error.name);
+  console.assert(stored > 0, name + ' stores at least one value');
+  console.assert(storage.getItem(key(stored)) === null,
+                 name + ' does not keep the value it refused');
+  console.assert(storage.length === stored,
+                 name + ' keeps every earlier value, got ' + storage.length +
+                 ' of ' + stored);
+  console.assert(storage.getItem(key(0)) === big,
+                 name + ' keeps an earlier value intact');
+
+  // Room freed by removeItem() can be used again.
+  storage.removeItem(key(0));
+  var retried = true;
+  try {
+    storage.setItem(key(stored), big);
+  } catch (e) {
+    retried = false;
+  }
+  console.assert(retried, name + ' takes a value again once room is freed');
+  storage.clear();
+}
+
+check(localStorage, 'localStorage');
+check(sessionStorage, 'sessionStorage');
+testEnd();
+</script>

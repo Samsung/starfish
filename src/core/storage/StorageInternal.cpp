@@ -47,6 +47,34 @@ Optional<StorageKey*> StorageInternal::getStorageKey(ExecutionContext* context)
     return context->webOrigin();
 }
 
+// shortcut: a supplementary character counts as one code unit when the
+// string is not stored as UTF-16, so the quota is approximate; count UTF-16
+// code units if it must be exact.
+size_t StorageInternal::storedBytes(String* key, String* value)
+{
+    return (key->length() + value->length()) * sizeof(char16_t);
+}
+
+bool StorageInternal::reserve(String* key, Optional<String*> old, String* value)
+{
+    size_t used = m_usedBytes + storedBytes(key, value);
+    if (old) {
+        used -= storedBytes(key, old.value());
+    }
+    // An origin already past the quota (a file from before it) may still
+    // replace a value with one that does not grow its usage.
+    if (used > kQuotaBytes && used > m_usedBytes) {
+        return false;
+    }
+    m_usedBytes = used;
+    return true;
+}
+
+void StorageInternal::release(String* key, String* value)
+{
+    m_usedBytes -= storedBytes(key, value);
+}
+
 StorageMemory::StorageMemory(StorageType storageType, WebOrigin* webOrigin)
     : StorageInternal(storageType, webOrigin)
 {
@@ -92,6 +120,10 @@ GCVector<String*> StorageMemory::getKeyNames()
 bool StorageMemory::setItem(String* key, String* value)
 {
     auto iter = m_map.find(key);
+    if (!reserve(key, iter == m_map.end() ? Optional<String*>() : iter->second,
+                 value)) {
+        return false;
+    }
     if (iter == m_map.end()) {
         m_map.insert(std::make_pair(key, value));
     } else {
@@ -103,7 +135,11 @@ bool StorageMemory::setItem(String* key, String* value)
 
 bool StorageMemory::removeItem(String* key)
 {
-    m_map.erase(key);
+    auto iter = m_map.find(key);
+    if (iter != m_map.end()) {
+        release(key, iter->second);
+        m_map.erase(iter);
+    }
 
     return true;
 }
@@ -111,5 +147,6 @@ bool StorageMemory::removeItem(String* key)
 void StorageMemory::clear()
 {
     m_map.clear();
+    m_usedBytes = 0;
 }
 } // namespace Starfish

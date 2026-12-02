@@ -45,9 +45,20 @@ public:
 
     static Optional<StorageKey*> getStorageKey(ExecutionContext* context);
 
+    // The limit on each origin's map, keys and values counted in UTF-16
+    // bytes; HTML "Disk space" suggests five mebibytes per origin.
+    static constexpr size_t kQuotaBytes = 5 * 1024 * 1024;
+
 protected:
+    // Accounts for storing value under key in place of old (absent for a new
+    // key). Past the quota it returns false and accounts for nothing.
+    bool reserve(String* key, Optional<String*> old, String* value);
+    void release(String* key, String* value);
+    static size_t storedBytes(String* key, String* value);
+
     StorageType m_storageType;
     WebOrigin* m_webOrigin = nullptr;
+    size_t m_usedBytes = 0;
 
 private:
     StorageInternal();

@@ -45,6 +45,11 @@ StoragePersistent::StoragePersistent(StorageType storageType,
     , m_diskWriter(diskWriter)
 {
     m_diskWriter->load(m_cache, m_webOrigin);
+    // Counted even past the quota (a file from before it), which then only
+    // lets the origin shrink.
+    for (const auto& item : m_cache) {
+        m_usedBytes += storedBytes(item.first, item.second);
+    }
 }
 
 unsigned long StoragePersistent::length()
@@ -89,6 +94,11 @@ GCVector<String*> StoragePersistent::getKeyNames()
 bool StoragePersistent::setItem(String* key, String* value)
 {
     auto iter = m_cache.find(key);
+    if (!reserve(key,
+                 iter == m_cache.end() ? Optional<String*>() : iter->second,
+                 value)) {
+        return false;
+    }
     if (iter == m_cache.end()) {
         m_cache.insert(std::make_pair(key, value));
     } else {
@@ -102,7 +112,11 @@ bool StoragePersistent::setItem(String* key, String* value)
 
 bool StoragePersistent::removeItem(String* key)
 {
-    m_cache.erase(key);
+    auto iter = m_cache.find(key);
+    if (iter != m_cache.end()) {
+        release(key, iter->second);
+        m_cache.erase(iter);
+    }
     m_diskWriter->removeItem(m_webOrigin, key);
 
     return true;
@@ -111,6 +125,7 @@ bool StoragePersistent::removeItem(String* key)
 void StoragePersistent::clear()
 {
     m_cache.clear();
+    m_usedBytes = 0;
     m_diskWriter->clear(m_webOrigin);
 }
 

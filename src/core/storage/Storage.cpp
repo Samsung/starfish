@@ -22,6 +22,7 @@
 #include "Storage.h"
 
 #include "core/storage/StorageInternal.h"
+#include "core/dom/QuotaExceededError.h"
 #include "core/page/Window.h"
 
 namespace Starfish {
@@ -55,8 +56,13 @@ bool Storage::setItem(String* key, String* value)
     // that wrote the entry, so storing the view as-is would pin the
     // previous VM instance - and with it the whole previous document.
     // Detach from the view before handing it to storage.
-    return m_storageInternal->setItem(String::fromStringView(key),
-                                      String::fromStringView(value));
+    if (!m_storageInternal->setItem(String::fromStringView(key),
+                                    String::fromStringView(value))) {
+        // HTML setItem() step 4: a value that cannot be stored throws.
+        throw new QuotaExceededError(window()->executionContext(),
+                                     "The origin's storage quota is full.");
+    }
+    return true;
 }
 
 void Storage::defaultNamedEnumerator(GCVector<String*>& enums)

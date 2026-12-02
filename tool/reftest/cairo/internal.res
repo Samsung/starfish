@@ -1148,6 +1148,7 @@ tests/assertion/dom/same_origin_01.html
 tests/assertion/window/window-security.https.html
 tests/assertion/security/opaque-origin-blob-worker.html
 tests/assertion/security/opaque-origin-storage.html
+tests/assertion/storage/storage-quota.html
 tests/assertion/security/history-opaque-document.html
 tests/assertion/event/pointerevent_constructor.html
 tests/assertion/forms/range-keyboard.html
