@@ -1,9 +1,8 @@
-name: Clear PR Cache
+name: Run PR
 
 on:
   pull_request_target:
-    # Cleanup needs BART access. Never run PR code in this workflow.
-    types: [closed]
+    types: [opened, synchronize, reopened, closed]
 
 concurrency:
   group: pr-ci-${{ github.event.pull_request.number }}
@@ -11,8 +10,10 @@ concurrency:
 
 jobs:
   clear_pr_cache:
+    if: github.event.action == 'closed'
     runs-on: [code-linux, code-large]
-    permissions: {}
+    permissions:
+      contents: read
     timeout-minutes: 10
     steps:
       - name: Delete this PR's BART cache
@@ -25,17 +26,302 @@ jobs:
           [[ "$CACHE_PR" =~ ^[1-9][0-9]*$ ]]
           unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
           url="https://bart.sec.samsung.net/artifactory/starfish-git-cache-service-generic-local/starfish-pr-ci/pr-$CACHE_PR/"
-          status=$(curl --disable --silent --show-error --retry 3 --retry-delay 2 \
+          if status=$(curl --disable --silent --show-error --fail --retry 3 --retry-delay 2 \
               --header "X-JFrog-Art-Api: $BART_API_KEY" \
-              --request DELETE --output /dev/null --write-out '%{http_code}' "$url")
-          case "$status" in
-            2[0-9][0-9])
-              printf 'Cleared CI cache for PR %s.\n' "$CACHE_PR"
-              ;;
-            404)
-              ;;
-            *)
-              printf 'BART cache delete for PR %s returned HTTP %s.\n' "$CACHE_PR" "$status" >&2
-              exit 1
-              ;;
-          esac
+              --request DELETE --output /dev/null --write-out '%{http_code}' "$url"); then
+            printf 'Cleared CI cache for PR %s.\n' "$CACHE_PR"
+          elif [[ "$status" != 404 ]]; then
+            exit 1
+          fi
+
+  # check_tidy and the ABI check run before anything below touches
+  # third_party/BART: both are fast, fail-fast gates on a plain checkout,
+  # and a failure at either step ends the job right there -- squash_
+  # thirdparty's heavier steps (cache build, deploy key, source-archive
+  # publish) below them never run for a PR that just has a formatting or
+  # ABI problem. Never add a `paths:` filter to the ABI step -- that would
+  # let a PR that edits only contract_shim.cpp or the ABI checker itself
+  # skip the gate meant to protect exactly those files.
+  #
+  # check_source and check_contract_abi used to be separate jobs, and
+  # squash_thirdparty needed both -- all three folded into this one job
+  # instead (renamed to prepare_source, since it now does far more than a
+  # source check), since squash_thirdparty already only ever started after
+  # both passed anyway (no parallelism lost) and this saves two extra full
+  # checkouts of the same tree. Every downstream workflow's `needs:` /
+  # output reference now points at prepare_source instead of
+  # squash_thirdparty. runs-on code-large (not check_tidy/the ABI check's
+  # own code-default): this job now also does squash_thirdparty's heavier
+  # work.
+  prepare_source:
+    if: github.event.action != 'closed'
+    runs-on: [ code-linux, code-large ]
+    container:
+      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
+      credentials:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+      options: --user root
+    outputs:
+      thirdparty_key: ${{ steps.cache.outputs.branch }}
+
+    # Set reasonable timeout value.
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source..
+        uses: CODE-Actions/checkout@v2
+        with:
+          allow-unsafe-pr-checkout: true
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Check tidy
+        run: ./tool/lint/check_tidy.py
+
+      - name: Add safe directory
+        run: git config --global --add safe.directory /__w/starfish/starfish
+
+      # Gates ABI breaks in the UWE delegate contract
+      # (src/public/contract/*.h): an old, already-installed API .so and a
+      # newly built impl .so are never compiled together, so a reordered
+      # virtual method or a changed wrapper signature compiles clean and
+      # passes every other test here, then crashes in the field the first
+      # time a UWE update pairs the two. See
+      # tool/lint/check_contract_abi.py's module docstring for the full
+      # design.
+      #
+      # No workflow here sets fetch-depth, so this checkout has only the PR
+      # head commit -- comparing against the PR's *merge-base* with its base
+      # branch (not the base branch's current tip) needs that one extra
+      # commit fetched by SHA. Merge-base, not tip: if main gained a
+      # legitimate contract append after this PR branched, tip-comparison
+      # would misreport it as a removal on this PR, and the only documented
+      # remedy for that verdict is adding a waiver -- training people to
+      # waive a false positive is worse than asking for a rebase. The
+      # compare API call can itself fail (rate limit, network); the fallback
+      # is base tip, which is strictly stricter and so can only ever turn a
+      # pass into a false BREAKING, never the reverse -- it must never
+      # silently pass.
+      - name: Resolve contract ABI base commit
+        id: abi_base
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          api="${{ github.api_url }}/repos/${{ github.repository }}/compare/${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+          if sha=$(curl -sfSL -H "Accept: application/vnd.github+json" \
+                        -H "Authorization: Bearer ${GH_TOKEN}" "$api" \
+                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["merge_base_commit"]["sha"])'); then
+            echo "contract-abi: merge-base = $sha"
+          else
+            echo "::warning::contract-abi: compare API failed, falling back to base branch tip (stricter, never a silent pass)"
+            sha="${{ github.event.pull_request.base.sha }}"
+          fi
+          git fetch --depth=1 origin "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check contract ABI
+        run: ./tool/lint/check_contract_abi.py --base ${{ steps.abi_base.outputs.sha }}
+
+      # squash_thirdparty's own steps from here down (see the job-level
+      # comment above for why this used to be, and no longer is, a separate
+      # job). NOTE on the name (kept in the cache-id string / step id below
+      # so BART's existing starfish-ci-cache/ paths and cache_cleanup.yml
+      # don't need touching): this no longer squashes anything into a
+      # separate repo. It used to flatten this PR's whole tree (submodules
+      # materialized + rsync-filtered + version-stamped) and force-push it
+      # to a specific person's external GHE repo
+      # (mh-byun/starfish_window_build) for every downstream job to check
+      # out -- that meant depending on one individual's personal repo
+      # staying around, and a PR-numbered branch getting force-pushed made
+      # concurrent re-runs of the same PR racy.
+      #
+      # Second attempt (CODE-Actions/cache@v2, then GitHub Actions
+      # upload-artifact/download-artifact with cross-run REST-API reuse) --
+      # cache doesn't work at all on this GHES instance (no storage backend
+      # configured, silently no-ops on save/restore), and the artifact-based
+      # replacement turned out slow/unreliable in practice too.
+      #
+      # Third attempt: a branch on this same repo (self-referential git
+      # commits, see git history) -- worked, but every consumer paid for
+      # git's 100MB-per-blob limit (tarball chunked + reassembled with a
+      # `git show` per chunk) and for GHES rebuilding its pack from scratch on
+      # every fetch of an orphan ref (no bitmap reuse against unrelated
+      # history) -- confirmed on a real run taking 8+ minutes for a ~150MB
+      # tarball.
+      #
+      # Now: materialize starfish's own third_party/binding_generator here and
+      # publish it as a tarball on BART (this org's internal Artifactory
+      # instance, already reachable directly from every runner pool here --
+      # same host these workflows pull Docker images from) instead of a git
+      # branch or an artifact -- downstream jobs get it with a plain HTTPS GET,
+      # no chunking, no git pack machinery, no REST API. See
+      # tool/ci/lib_submodule_cache.sh for the mechanism and cache_cleanup.yml
+      # for the weekly prune+rebuild that keeps BART's starfish-ci-cache/
+      # folder from accumulating forever.
+      #
+      # A cache hit (the common case) only talks to BART, same as every
+      # downstream job. A miss falls back to cache_starfish_thirdparty.sh
+      # cloning the actual submodule remotes directly: escargot/googletest/
+      # wpt are plain public github.com, but everything else is
+      # git@github.sec.samsung.net over SSH, which needs the same deploy key
+      # setup as push_ci.yml/wpt_status_nightly.yml use on this same pool --
+      # see the "Setup deploy key" step below.
+
+      # Only exercised on a cache miss (cache_starfish_thirdparty.sh's SSH
+      # clones of the git@github.sec.samsung.net submodule remotes), but
+      # cheap enough to always set up rather than gate on the cache lookup.
+      # ssh resolves ~/.ssh from the passwd home (root -> /root), not $HOME
+      # (the runner sets HOME=/github/home); write the key where ssh looks.
+      # Same key/pattern as push_ci.yml/wpt_status_nightly.yml.
+      - name: Setup deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d /root/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > /root/.ssh/id_rsa
+          chmod 600 /root/.ssh/id_rsa
+
+      # NOTE: was `echo "branch=$(./tool/ci/cache_starfish_thirdparty.sh)" >>
+      # $GITHUB_OUTPUT` -- a real bug: bash's `set -e` (GH Actions' default
+      # for `run:`) does NOT propagate a failing command substitution when
+      # it's embedded inside another command like `echo "...$(cmd)..."` --
+      # only `echo`'s own (always-zero) exit status is checked. That masked
+      # a real submodule-fetch failure as a green/successful step with an
+      # empty `branch` output. Assigning to a bare variable first does
+      # propagate correctly (`var=$(cmd)` on its own line IS a simple
+      # command whose exit status is the substitution's).
+      - name: Build or reuse thirdparty submodule cache
+        id: cache
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: |
+          branch=$(./tool/ci/cache_starfish_thirdparty.sh)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      # Every job downstream of this one that still runs on a reused-
+      # workspace self-hosted pool (android.yml's build_android) used to run
+      # its own CODE-Actions/
+      # checkout -- but checkout's own internal auth-setup step runs `git
+      # submodule foreach --recursive` unconditionally, regardless of
+      # `submodules: false`, and a workspace whose local HEAD is stuck on an
+      # old commit with a broken gitlink/.gitmodules pairing (see the git
+      # history around the third_party/windows removal) makes that internal
+      # step fail before the job's own steps ever run -- confirmed on a real
+      # run: "fatal: No url found for submodule path 'third_party/windows/
+      # cairo' in .gitmodules", on a job that never asked for any submodule
+      # content itself.
+      #
+      # Publishing this checkout's own tracked tree as an archive lets
+      # those jobs skip CODE-Actions/checkout entirely, so that internal bug
+      # has nothing to run against there any more. `git archive` only walks
+      # files tracked by THIS repo's own index -- a submodule (mode 160000)
+      # entry has no blob, so archive silently skips it rather than
+      # recursing in, meaning third_party's own size never reaches it and it
+      # needs no exclude list.
+      - name: Package this checkout for Android
+        run: |
+          git archive --format=tar.gz -o starfish-source.tar.gz HEAD
+
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Save starfish-source
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: save
+          name: starfish-source
+          path: |
+            starfish-source.tar.gz
+
+  x64_test:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/x64_test.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  x64_test_clang:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/x64_test_clang.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  worker:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/worker.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  gl_backend:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/gl_backend.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  automation:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/automation.yml
+    with:
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  dynamic_loader:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/dynamic_loader.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  # Build the flutter port so its release profiles cannot rot.
+  flutter_port:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/release_flutter_port.yaml
+    secrets: inherit
+
+  minor_port:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/minor.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  youtube:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/youtube.yml
+    with:
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      BART_API_KEY: ${{ secrets.BART_API_KEY }}
+
+  windows:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/windows.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
+
+  android:
+    needs: [ prepare_source ]
+    uses: ./.github/workflows/android.yml
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+    secrets: inherit
