@@ -84,7 +84,10 @@ public:
 // Segment), but mkvparser::Segment::CreateInstance only succeeds if the
 // reader starts with a Segment element ID. By prepending the canonical
 // header bytes "18 53 80 67 FF" (Segment ID + 1-byte unknown-size VINT),
-// we let mkvparser walk the buffer's clusters directly.
+// we let mkvparser walk the buffer's clusters directly. The synthetic Segment
+// wraps the source from `base`, the first byte findStreamInfo left
+// unconsumed, so an init segment's EBML header and Segment header are not
+// re-read as its children.
 class WrappedSegmentReader : public mkvparser::IMkvReader {
 public:
     static const long kHeaderLen = 5;
@@ -678,11 +681,10 @@ public:
         // stale when this append opens a new segment instead of continuing
         // the kept Cluster (a player abandoning a segment without abort());
         // parsing on would read the new segment as that Cluster's payload.
-        // mkvparser then starts at the new segment (base), so it is parsed in
-        // this call.
+        // mkvparser then starts at the new segment (entryPos), so it is parsed
+        // in this call.
         long long kept = m_keptPartialClusterBytes;
         m_keptPartialClusterBytes = 0;
-        long long base = 0;
         if (kept > entryPos && kept + 4 <= bufferSize) {
             uint8_t id[4];
             size_t got = 0;
@@ -698,7 +700,6 @@ public:
                     "next append starts a new segment",
                     kept - entryPos);
                 entryPos = kept;
-                base = kept;
             }
             source->onSeek(entryPos, DemuxerSource::SeekWhenceSet);
         }
@@ -748,8 +749,11 @@ public:
         }
 
         // MSE feeds bare Cluster elements. Pretend a Segment-of-unknown-size
-        // wraps the buffer so mkvparser can stream Clusters out of it.
-        WrappedSegmentReader src(source, &m_readCache, base);
+        // wraps the buffer from entryPos so mkvparser can stream Clusters out
+        // of it.
+        WrappedSegmentReader src(source, &m_readCache, entryPos);
+        const long long syntheticToSource =
+            entryPos - (long long)WrappedSegmentReader::kHeaderLen;
         mkvparser::Segment* segment = nullptr;
         long long ignoredPos = 0;
         long long ret =
@@ -768,8 +772,6 @@ public:
         // m_bufferUnprocessed for the next appendBuffer.
         long long lastConsumedSyntheticEnd =
             (long long)WrappedSegmentReader::kHeaderLen;
-        const long long syntheticToSource =
-            base - (long long)WrappedSegmentReader::kHeaderLen;
         bool sawAnyCluster = false;
 
         ret = segment->LoadCluster();

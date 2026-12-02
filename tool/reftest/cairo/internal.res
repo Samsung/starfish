@@ -1313,6 +1313,7 @@ tests/assertion/webrtc/srcobject-play-continuation.html
 tests/assertion/media/play-promise-continuation.html
 tests/assertion/media/mse-append-error-events.html
 tests/assertion/media/mse-error-handler-reload.html
+tests/assertion/media/mse-webm-single-append.html
 tests/assertion/layout/zero-height-float-fixed-child.html
 tests/assertion/css/cssom/import-rule-without-whitespace.html
 tests/assertion/css/cssom/delete-rule-wrapper-identity.html
