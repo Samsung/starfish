@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "PlatformIntegrationData.h"
 #include "core/page/WebBase.h"
+#include "core/dom/WebOrigin.h"
 #include "core/fileapi/Blob.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/modules/message_loop/MessageLoop.h"
@@ -182,12 +183,13 @@ GCUnorderedSet<BlobURLStore>::iterator WebBase::findBlobURLStoreByPointer(
     return iter;
 }
 
-BlobURLStore WebBase::addBlobInBlobURLStore(Blob* ptr, String* origin)
+BlobURLStore WebBase::addBlobInBlobURLStore(Blob* ptr, WebOrigin* origin)
 {
     STARFISH_ASSERT(findBlobURLStoreByPointer(m_urlBlobStore, ptr) ==
                     m_urlBlobStore.end());
     BlobURLStore a = createBlobURLStore(ptr);
-    a.m_origin = origin;
+    a.m_origin = origin->blobURLOrigin();
+    a.m_environmentOrigin = origin;
     m_urlBlobStore.insert(a);
     return a;
 }
@@ -212,6 +214,7 @@ bool WebBase::isValidBlobURL(BlobURLStore& store)
         return false;
     }
     store.m_blob = iter->m_blob;
+    store.m_environmentOrigin = iter->m_environmentOrigin;
     return true;
 }
 

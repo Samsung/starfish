@@ -27,6 +27,8 @@ enum class WebSecurityMode;
 }
 
 namespace Starfish {
+class WebOrigin;
+
 // A blob URL's UUID is 128 random bits (m_a..m_d) and the entry is found by
 // them; the URL must not reveal the address of the object it refers to.
 struct BlobURLStore {
@@ -37,6 +39,9 @@ struct BlobURLStore {
     uint32_t m_d = 0;
     // Serialized origin of the environment that created the entry.
     String* m_origin = nullptr;
+    // That origin itself: distinct opaque origins all serialize to "null".
+    // https://url.spec.whatwg.org/#concept-url-origin (blob: URLs)
+    WebOrigin* m_environmentOrigin = nullptr;
 };
 
 enum StarfishPubicWebViewHandlerKind {
@@ -140,9 +145,10 @@ public:
     static bool stringToBlobURLString(String* url, BlobURLStore& result);
     static String* blobURLStoreToString(BlobURLStore store, String* origin);
 
-    BlobURLStore addBlobInBlobURLStore(Blob* ptr, String* origin);
+    BlobURLStore addBlobInBlobURLStore(Blob* ptr, WebOrigin* origin);
     void removeBlobFromBlobURLStore(Blob* ptr);
-    // On success, fills store.m_blob with the blob the URL refers to.
+    // On success, fills store.m_blob and store.m_environmentOrigin from the
+    // entry the URL refers to.
     bool isValidBlobURL(BlobURLStore& store);
     bool isValidBlobURL(Blob* ptr);
     Optional<BlobURLStore> findBlobURL(Blob* ptr);

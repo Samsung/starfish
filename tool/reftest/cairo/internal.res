@@ -1165,6 +1165,7 @@ tests/pixel/dom/text-element-added.html
 tests/assertion/dom/same_origin_01.html
 tests/assertion/window/window-security.https.html
 tests/assertion/security/opaque-origin-blob-worker.html
+tests/assertion/security/opaque-origin-own-blob-url.html
 tests/assertion/security/opaque-origin-storage.html
 tests/assertion/storage/storage-quota.html
 tests/assertion/security/history-opaque-document.html

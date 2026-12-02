@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An opaque-origin document owns the blob: URLs it creates</title>
+<body>
+<script>
+// https://url.spec.whatwg.org/#concept-url-origin
+// A blob: URL's origin is the origin of the environment that created it. A
+// data: document can start a worker from its own blob:null URL and navigate a
+// child frame to it; another data: document, whose opaque origin differs, can
+// neither use nor revoke it, not even with a no-cors fetch.
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function dataFrame(script) {
+  var frame = document.createElement('iframe');
+  frame.src = 'data:text/html,' + encodeURIComponent('<script>' + script + '<' + '/script>');
+  document.body.appendChild(frame);
+  return frame;
+}
+function nextMessage(key) {
+  return new Promise(function (resolve) {
+    addEventListener('message', function listener(e) {
+      if (!e.data || e.data.key !== key) return;
+      removeEventListener('message', listener);
+      resolve(e.data.value);
+    });
+  });
+}
+function fetchText(url) {
+  return 'fetch(' + url + ').then(function (r) { return r.text(); })' +
+         '.then(function (t) { return t; }, function () { return "failed"; })';
+}
+
+var owner;
+var url = nextMessage('url');
+var ownWorker = nextMessage('own-worker');
+owner = dataFrame(
+  'var u = URL.createObjectURL(new Blob(["postMessage(\'hi\')"], { type: "text/javascript" }));' +
+  'parent.postMessage({ key: "url", value: u }, "*");' +
+  'try { var w = new Worker(u); w.onmessage = function (e) { parent.postMessage({ key: "own-worker", value: e.data }, "*"); };' +
+  ' w.onerror = function () { parent.postMessage({ key: "own-worker", value: "error" }, "*"); }; }' +
+  'catch (x) { parent.postMessage({ key: "own-worker", value: x.name }, "*"); }' +
+  'onmessage = function (e) { ' + fetchText('e.data') +
+  '.then(function (t) { parent.postMessage({ key: "own-fetch", value: t }, "*"); }); };');
+
+// https://fetch.spec.whatwg.org/#main-fetch: a navigation has no origin check.
+var nav = nextMessage('nav');
+dataFrame(
+  'var u = URL.createObjectURL(new Blob(["<script>parent.parent.postMessage({ key: \\"nav\\", value: \\"loaded\\" }, \\"*\\")<\\/script>"], { type: "text/html" }));' +
+  'var f = document.createElement("iframe"); f.src = u; document.documentElement.appendChild(f);');
+
+var other;
+url.then(function (u) {
+  var result = nextMessage('other');
+  other = dataFrame(
+    'onmessage = function (e) { var r = {};' +
+    ' try { new Worker(e.data); r.worker = "created"; } catch (x) { r.worker = x.name; }' +
+    ' URL.revokeObjectURL(e.data);' +
+    ' ' + fetchText('e.data') + '.then(function (t) { r.fetch = t;' +
+    ' return ' + fetchText('e.data, { mode: "no-cors" }') + '; })' +
+    '.then(function (t) { r.noCors = t;' +
+    ' parent.postMessage({ key: "other", value: r }, "*"); }); };');
+  other.onload = function () { other.contentWindow.postMessage(u, '*'); };
+  return result;
+}).then(function (otherResult) {
+  return url.then(function (u) {
+    var ownFetch = nextMessage('own-fetch');
+    owner.contentWindow.postMessage(u, '*');
+    return Promise.all([ownWorker, ownFetch, nav]).then(function (own) {
+      return { ownWorker: own[0], ownFetch: own[1], nav: own[2], other: otherResult };
+    });
+  });
+}).then(function (r) {
+  finish(r.ownWorker === 'hi' && r.ownFetch === "postMessage('hi')" &&
+         r.nav === 'loaded' &&
+         r.other.worker === 'SecurityError' && r.other.fetch === 'failed' &&
+         // A no-cors fetch must not expose the content either (an opaque
+         // response reads as "").
+         (r.other.noCors === 'failed' || r.other.noCors === ''),
+         'own blob worker and child navigation run and the URL survives ' +
+         'another opaque ' +
+         'document, which cannot use or revoke it: ' + JSON.stringify(r));
+});
+</script>

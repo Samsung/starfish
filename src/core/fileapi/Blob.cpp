@@ -179,7 +179,7 @@ void Blob::addBlobToBlobURLStore()
     m_blobData.m_isEntryOfBlobURLStore = true;
     STARFISH_ASSERT(!executionContext()->webBase()->isValidBlobURL(this));
     executionContext()->webBase()->addBlobInBlobURLStore(
-        this, executionContext()->webOrigin()->blobURLOrigin());
+        this, executionContext()->webOrigin());
 }
 
 void Blob::removeBlobFromBlobURLStore()

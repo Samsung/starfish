@@ -24,6 +24,7 @@
 #include "binding/ScriptBindingInstance.h"
 #include "binding/ScriptEngineInstance.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/WebOrigin.h"
 #include "core/fileapi/Blob.h"
 #include "platform/file/PlatformFile.h"
 #include "core/modules/resource_request/ResourceRequest.h"
@@ -497,7 +498,17 @@ void BlobURLResourceRequestJobDelegate::worker(ResourceRequest* request,
         return;
     }
 
-    if (!request->executionContext()->webBase()->isValidBlobURL(store)) {
+    // The URL text cannot tell opaque origins apart; another opaque
+    // document does not get this one's blob. A navigation is exempt: it has
+    // no origin check in https://fetch.spec.whatwg.org/#main-fetch and is
+    // requested by the new document, whose opaque origin is a fresh one.
+    // shortcut: no-cors loads stay checked, as their responses are not made
+    // opaque yet; exempt them once they are.
+    WebOrigin* origin = request->executionContext()->webOrigin();
+    if (!request->executionContext()->webBase()->isValidBlobURL(store) ||
+        (request->requestMode() != RequestMode::Navigate &&
+         store.m_environmentOrigin->isOpaque() &&
+         !store.m_environmentOrigin->isSameOrigin(origin))) {
         request->handleError(ProgressState::InError,
                              RequestErrorType::BadURLError);
         return;

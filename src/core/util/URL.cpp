@@ -63,7 +63,7 @@ String* URL::createObjectURL(Blob* blob)
         }
     } else {
         store = webBase->addBlobInBlobURLStore(
-            blob, blob->executionContext()->webOrigin()->blobURLOrigin());
+            blob, blob->executionContext()->webOrigin());
     }
     return WebBase::blobURLStoreToString(store, store.m_origin);
 }
@@ -79,7 +79,10 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
             executionContext->webOrigin()->blobURLOrigin())) {
         WebBase* webBase = executionContext->webBase();
         if (webBase->isValidBlobURL(store)) {
-            webBase->removeBlobFromBlobURLStore((Blob*)store.m_blob);
+            if (store.m_environmentOrigin->isSameOrigin(
+                    executionContext->webOrigin())) {
+                webBase->removeBlobFromBlobURLStore((Blob*)store.m_blob);
+            }
         }
 #if defined(STARFISH_ENABLE_MULTIMEDIA) && defined(STARFISH_WEBWORKER_NOT_HOST)
         // Only a window keeps MediaSource URLs; a worker ignores URLs it

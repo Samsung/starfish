@@ -65,11 +65,22 @@ ResourceURL* AbstractWorker::resolveURL(String* scriptURL)
     // (an error event); Starfish has no worker load-error event, so reject
     // up front with the older spec's SecurityError, as Chromium does.
     // https://html.spec.whatwg.org/multipage/workers.html#dom-worker
+    // A blob: URL's origin is that of the environment that created it,
+    // which its "null" text cannot name for an opaque origin.
+    // https://url.spec.whatwg.org/#concept-url-origin
+    WebOrigin* scriptOrigin = nullptr;
+    BlobURLStore store;
+    if (url->isBlobURL() &&
+        WebBase::stringToBlobURLString(url->urlString(), store) &&
+        m_executionContext->webBase()->isValidBlobURL(store)) {
+        scriptOrigin = store.m_environmentOrigin;
+    } else {
+        scriptOrigin = WebOrigin::createDocumentOrigin(url);
+    }
     if (!url->isDataURL() &&
         m_executionContext->webBase()->getWebSecurityMode() !=
             LWE::WebSecurityMode::Disable &&
-        !m_executionContext->webOrigin()->isSameOrigin(
-            WebOrigin::createDocumentOrigin(url))) {
+        !m_executionContext->webOrigin()->isSameOrigin(scriptOrigin)) {
         throw new DOMException(m_executionContext,
                                DOMException::Code::SECURITY_ERR,
                                "Script URL is not same origin with the "
