@@ -14,5 +14,9 @@ testAssert(d+"" == "http://ddd.com/asdf?%EB%91%98%EB%8B%A4=%EB%91%98%EB%8B%A4&+=
 d.search = "1=2"
 console.log(ds+"")
 testAssert(ds+"" == "1=2")
+const special = new URLSearchParams()
+special.append("key\0\0", "\\")
+special.append("\\", "\0")
+console.assert(special.toString() === "key%00%00=%5C&%5C=%00")
 testEnd()
 </script>

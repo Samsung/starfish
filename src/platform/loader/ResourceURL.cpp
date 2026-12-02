@@ -106,14 +106,11 @@ String* ResourceURL::createPercentEncodingString(String* src, bool forForm)
         return src;
     }
 
-    // last NULL(U+0000) character should be omitted.
+    // The form percent-encode set includes NUL, even at the end of a value.
+    // https://url.spec.whatwg.org/#concept-urlencoded-serializer
     size_t length = dat.length;
-    for (size_t i = dat.length - 1; i < dat.length; i--) {
-        char32_t ch32 = dat.charAt(i);
-        if (ch32 != 0x0000) {
-            break;
-        }
-        length--;
+    while (!forForm && length && dat.charAt(length - 1) == 0) {
+        --length;
     }
 
     StringBuilder encoded;
@@ -138,7 +135,7 @@ String* ResourceURL::createPercentEncodingString(String* src, bool forForm)
         if (!urlEncoded) {
             // https://tools.ietf.org/html/rfc3629#section-3
             if (ch32 <= 0x007F) {
-                if (ch32 == '\\') {
+                if (!forForm && ch32 == '\\') {
                     encoded.appendChar('/');
                 } else {
                     toHexAndAppend(encoded, ch32);
