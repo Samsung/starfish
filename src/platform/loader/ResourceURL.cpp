@@ -22,7 +22,6 @@
 #include "platform/loader/ResourceURL.h"
 #include "core/xml/FormData.h"
 
-#define MAX_PORT_DIGITS 5
 #define MAX_PORT_NUMBER 65535
 
 namespace Starfish {
@@ -335,11 +334,12 @@ bool ResourceURL::isValidURL(String* url)
     // TODO: checking for the validity of a url requires a regexp check.
     // For the time being, we check for valid characters only. A blob: URL
     // has no "//" (https://w3c.github.io/FileAPI/#url).
-    if (!(url->startsWith("http://") || url->startsWith("https://") ||
-          url->startsWith("file://") || url->startsWith("blob:") ||
-          url->startsWith("data:") || url->startsWith("about:") ||
-          url->startsWith("javascript:") || url->startsWith("ws://") ||
-          url->startsWith("wss://"))) {
+    if (!(url->startsWith("http://", false) ||
+          url->startsWith("https://", false) || url->startsWith("file://") ||
+          url->startsWith("blob:") || url->startsWith("data:") ||
+          url->startsWith("about:") || url->startsWith("javascript:") ||
+          url->startsWith("ws://", false) ||
+          url->startsWith("wss://", false))) {
         return false;
     }
 
@@ -711,9 +711,9 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     // protocol
     if (m_urlString->startsWith("file", false)) {
         m_protocol = FILE_PROTOCOL;
-    } else if (m_urlString->startsWith("https", false)) {
+    } else if (m_urlString->startsWith("https:", false)) {
         m_protocol = HTTPS_PROTOCOL;
-    } else if (m_urlString->startsWith("http", false)) {
+    } else if (m_urlString->startsWith("http:", false)) {
         m_protocol = HTTP_PROTOCOL;
     } else if (m_urlString->startsWith("blob", false)) {
         m_protocol = BLOB_PROTOCOL;
@@ -723,15 +723,42 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
         m_protocol = ABOUT_PROTOCOL;
     } else if (m_urlString->startsWith("javascript", false)) {
         m_protocol = JAVASCRIPT_PROTOCOL;
-    } else if (m_urlString->startsWith("wss", false)) {
+    } else if (m_urlString->startsWith("wss:", false)) {
         m_protocol = WSS_PROTOCOL;
-    } else if (m_urlString->startsWith("ws", false)) {
+    } else if (m_urlString->startsWith("ws:", false)) {
         m_protocol = WS_PROTOCOL;
     } else {
         m_protocol = UNKNOWN;
     }
 
     resolvePositions();
+
+    // The URL Standard stores a lowercase scheme and ASCII domain for
+    // network URLs. Fold only those components so credentials and path data
+    // retain their original spelling. https://url.spec.whatwg.org/#host-parsing
+    if (isHTTPFamilyURL() || isWSURL() || isWSSURL()) {
+        size_t hostStart = m_passwordEnd == m_usernameStart ? m_passwordEnd
+                                                            : m_passwordEnd + 1;
+        const auto chars = m_urlString->bufferAccessData();
+        auto hasUppercase = [&](size_t start, size_t end) {
+            for (size_t i = start; i < end; ++i) {
+                if (isASCIIUpper(chars[i])) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (hasUppercase(0, m_protocolEnd) ||
+            hasUppercase(hostStart, m_hostEnd)) {
+            StringBuilder builder;
+            builder.appendString(protocol());
+            builder.appendSubString(m_urlString, m_protocolEnd, hostStart);
+            builder.appendString(hostname()->toASCIILower());
+            builder.appendSubString(m_urlString, m_hostEnd,
+                                    m_urlString->length());
+            m_urlString = builder.finalize();
+        }
+    }
 
     // shortcut: data: and blob: keep "." and ".." segments, since
     // resolvePositions() gives them no path; upgrade when it does.
@@ -757,30 +784,56 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
         m_isValid = false;
         return;
     }
+    if (m_hostEnd == m_portEnd) {
+        return;
+    }
     m_isValid = isValidPort();
+    if (!m_isValid || isFileURL() ||
+        m_urlString->charAt(m_protocolEnd) != '/') {
+        // A Windows drive letter in a file URL can look like a host with an
+        // empty port. Keep its colon for the platform file loader.
+        return;
+    }
+
+    // The URL parser stores a numeric port. An empty port or the scheme's
+    // default port is absent, including when serializing an origin.
+    // https://url.spec.whatwg.org/#port-state
+    size_t firstDigit = m_hostEnd + 1;
+    while (firstDigit + 1 < m_portEnd &&
+           m_urlString->charAt(firstDigit) == '0') {
+        ++firstDigit;
+    }
+    String* digits = m_urlString->substring(firstDigit, m_portEnd - firstDigit);
+    bool omit =
+        digits->isEmpty() || isDefaultPortForProtocol(digits, protocol());
+    if (!omit && firstDigit == m_hostEnd + 1) {
+        return;
+    }
+
+    StringBuilder builder;
+    builder.appendSubString(m_urlString, 0, m_hostEnd);
+    if (!omit) {
+        builder.appendChar(':');
+        builder.appendString(digits);
+    }
+    builder.appendSubString(m_urlString, m_portEnd, m_urlString->length());
+    m_urlString = builder.finalize();
+    resolvePositions();
 }
 
 bool ResourceURL::isValidPort()
 {
-    String* p = port();
-    size_t len = p->length();
-
-    if (len == 0) {
-        return true;
-    } else if (len > MAX_PORT_DIGITS) {
-        return false;
-    }
-
-    for (size_t i = 0; i < len; ++i) {
-        if (!String::isASCIIDigit(p->charAt(i))) {
+    unsigned portNumber = 0;
+    for (size_t i = m_hostEnd + 1; i < m_portEnd; ++i) {
+        auto digit = m_urlString->charAt(i);
+        if (!String::isASCIIDigit(digit)) {
+            return false;
+        }
+        portNumber = portNumber * 10 + (digit - '0');
+        if (portNumber > MAX_PORT_NUMBER) {
             return false;
         }
     }
-
-    if (String::parseInt(p) > MAX_PORT_NUMBER) {
-        return false;
-    }
-
     return true;
 }
 
@@ -1243,10 +1296,14 @@ bool ResourceURL::isDefaultPortForProtocol(String* port, String* protocol)
         return false;
     }
 
-    if (protocol->equalsIgnoreCase("http:")) {
+    if (protocol->equalsIgnoreCase("http:") ||
+        protocol->equalsIgnoreCase("ws:")) {
         return port->equals("80");
-    } else if (protocol->equalsIgnoreCase("https:")) {
+    } else if (protocol->equalsIgnoreCase("https:") ||
+               protocol->equalsIgnoreCase("wss:")) {
         return port->equals("443");
+    } else if (protocol->equalsIgnoreCase("ftp:")) {
+        return port->equals("21");
     }
 
     return false;

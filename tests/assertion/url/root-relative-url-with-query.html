@@ -28,5 +28,37 @@ for (const suffix of ["?case=overlay", "?value=a/b", "#a/b", "/?case=overlay", "
     const resolved = new URL(modulePath, base).href;
     console.assert(resolved === origin + modulePath, base + " resolved to " + resolved);
 }
+for (const [input, expected] of [
+    ["https://example.test:00443", "https://example.test"],
+    ["http://example.test:80", "http://example.test"],
+    ["wss://example.test:443", "wss://example.test"],
+    ["ws://example.test:80", "ws://example.test"],
+    ["https://example.test:00444", "https://example.test:444"],
+    ["https://[::1]:443", "https://[::1]"],
+    ["http://example.test:00000000080", "http://example.test"],
+    ["http://example.test:00000", "http://example.test:0"],
+    ["http://example.test:065535", "http://example.test:65535"],
+    ["https://example.test:", "https://example.test"],
+]) {
+    const url = new URL(input + modulePath);
+    console.assert(url.origin === expected, input + " origin: " + url.origin);
+    console.assert(url.href === expected + modulePath, input + " href: " + url.href);
+}
+for (const scheme of ["http", "https", "ws", "wss"]) {
+    const url = new URL(scheme.toUpperCase() + "://User:Pass@MiXeD.Example:8443/PaTh?Q=AbC#XYZ");
+    const host = "mixed.example:8443";
+    console.assert(url.origin === scheme + "://" + host, "origin: " + url.origin);
+    console.assert(url.href === scheme + "://User:Pass@" + host + "/PaTh?Q=AbC#XYZ", "href: " + url.href);
+}
+const opaqueHost = new URL("http-extra://MiXeD.Example/Path");
+console.assert(opaqueHost.hostname === "MiXeD.Example", "opaque host: " + opaqueHost.hostname);
+console.assert(new URL("about:label:001").href === "about:label:001", "opaque path keeps its digits");
+for (const input of ["file://C:/ci/screenshot.html", "file:///C:/ci/screenshot.html"]) {
+    const url = new URL(input);
+    // The shell uses the first spelling internally. Browsers can serialize it
+    // with a leading path slash, but the drive colon must survive either way.
+    console.assert(/^file:\/{2,3}C:\/ci\/screenshot\.html$/.test(url.href),
+        input + " must keep the drive colon: " + url.href);
+}
 testEnd();
 </script>
