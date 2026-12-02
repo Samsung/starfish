@@ -168,7 +168,9 @@ def wpt_serve(wpt_root, inject_script=DEFAULT_INJECT, http2=True,
     if _port_open(HTTP_PORT):
         _reclaim_ports(verbose=verbose)
 
-    cmd = [sys.executable, wpt_bin, "serve"]
+    # wpt_serve_main.py is `wpt serve` with its injector fixed for responses
+    # that carry no Content-Type (see that file).
+    cmd = [sys.executable, os.path.join(_HERE, "wpt_serve_main.py"), "serve"]
     if not http2:
         cmd.append("--no-h2")
     alias_dir = None

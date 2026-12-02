@@ -217,24 +217,24 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.zerowidth.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.dataURI.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.canvas.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.canvas.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.canvas.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.image.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.image.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.drawImage.image.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.fillStyle.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.fillStyle.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.fillStyle.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.strokeStyle.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.strokeStyle.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.strokeStyle.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.timing.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.timing.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.timing.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.create.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.create.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.create.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.cross.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.cross.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.cross.redirect.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.fillStyle.sub.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.fillStyle.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.fillStyle.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.fillStyle.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.strokeStyle.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.strokeStyle.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.strokeStyle.redirect.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.cross.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.redirect.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.resize.cross.html
@@ -274,40 +274,40 @@ http://web-platform.test:8000/html/semantics/embedded-content/media-elements/tra
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-inline.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/008.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/003.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/004.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/005.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/006.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/007.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/008.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/009.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/011.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/011.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/017.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/018.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/019.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/013.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/014.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/015.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/016.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/017.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/018.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/019.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/020.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/021.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/021.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/022.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/023.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/024.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/024.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/025.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/026.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/026.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/027.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/028.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/029.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/030.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/031.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/032.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/033.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/032.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/033.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/034.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/035.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/036.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/035.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/036.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/037.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/038.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/cors/039.html

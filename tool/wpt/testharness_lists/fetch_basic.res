@@ -52,13 +52,17 @@ http://web-platform.test:8000/fetch/api/basic/request-referrer.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer-override.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-referrer-override.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-redirect.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-redirect.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-origin.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-origin.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.html
 http://web-platform.test:8000/fetch/api/cors/cors-cookies-redirect.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-preflight.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-preflight.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.worker.html
+http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.html
+http://web-platform.test:8000/fetch/api/cors/cors-no-preflight.any.worker.html
 # http://web-platform.test:8000/fetch/api/credentials/authentication-basic.any.html # Uncomment when https://github.com/web-platform-tests/wpt/pull/63876 is merged.
 # http://web-platform.test:8000/fetch/api/credentials/authentication-basic.any.worker.html # Uncomment when https://github.com/web-platform-tests/wpt/pull/63876 is merged.
 http://web-platform.test:8000/fetch/api/policies/referrer-origin-when-cross-origin.html

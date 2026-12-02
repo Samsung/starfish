@@ -312,9 +312,13 @@ plain `kill`; both tear the whole `wpt serve` group down).
 Responsibilities:
 
 - start `wpt serve --inject-script inject_report.js --alias_file ...`
-  in its own session, the alias file mapping `/resources/testharnessreport.js`
-  to a temp dir holding a copy of `inject_report.js` under that name (a file
-  alias looks the file up by name inside `local-dir`). Reftest runs start it
+  in its own session through `wpt_serve_main.py`, which runs the pinned
+  `wpt serve` with its injector fixed to pass responses without a
+  `Content-Type` (such as `common/redirect.py`'s redirects) through
+  instead of failing them with a 500; the alias file mapping
+  `/resources/testharnessreport.js` to a temp dir holding a copy of
+  `inject_report.js` under that name (a file alias looks the file up by
+  name inside `local-dir`). Reftest runs start it
   without injection (`inject_script_for("reftest")`): the injector inserts
   the tag at a character offset into the raw bytes, so a page that starts
   with a UTF-8 BOM gets a broken doctype and shows the script source as

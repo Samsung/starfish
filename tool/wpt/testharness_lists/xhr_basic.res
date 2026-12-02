@@ -3,7 +3,7 @@ http://web-platform.test:8000/xhr/send-sync-no-response-event-load.htm
 http://web-platform.test:8000/xhr/access-control-basic-allow-access-control-origin-header.any.html
 http://web-platform.test:8000/xhr/access-control-basic-allow-access-control-origin-header.any.worker.html
 http://web-platform.test:8000/xhr/open-url-base.htm
-# [auto-fail] http://web-platform.test:8000/xhr/send-redirect-infinite.htm
+http://web-platform.test:8000/xhr/send-redirect-infinite.htm
 http://web-platform.test:8000/xhr/access-control-basic-cors-safelisted-response-headers.htm
 http://web-platform.test:8000/xhr/open-referer.htm
 http://web-platform.test:8000/xhr/access-control-response-with-exposed-headers.htm
@@ -13,6 +13,7 @@ http://web-platform.test:8000/xhr/send-sync-no-response-event-loadend.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-unsent.htm
 http://web-platform.test:8000/xhr/getresponseheader-error-state.htm
 http://web-platform.test:8000/xhr/open-user-password-non-same-origin.htm
+http://web-platform.test:8000/xhr/send-authentication-competing-names-passwords.htm
 http://web-platform.test:8000/xhr/getresponseheader-case-insensitive.htm
 http://web-platform.test:8000/xhr/abort-event-listeners.any.html
 http://web-platform.test:8000/xhr/abort-event-listeners.any.worker.html
@@ -79,7 +80,7 @@ http://web-platform.test:8000/xhr/send-authentication-basic-cors.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-sync-block-scripts.html
 http://web-platform.test:8000/xhr/getresponseheader-unsent-opened-state.htm
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-credential-sync.htm
-# [auto-fail] http://web-platform.test:8000/xhr/send-redirect-infinite-sync.htm
+http://web-platform.test:8000/xhr/send-redirect-infinite-sync.htm
 # [auto-fail] http://web-platform.test:8000/xhr/xmlhttprequest-timeout-twice.html
 http://web-platform.test:8000/xhr/responsexml-get-twice.htm
 http://web-platform.test:8000/xhr/open-url-base-inserted-after-open.htm
@@ -89,7 +90,7 @@ http://web-platform.test:8000/xhr/event-loadstart.any.html
 http://web-platform.test:8000/xhr/event-loadstart.any.worker.html
 http://web-platform.test:8000/xhr/abort-during-unsent.any.html
 http://web-platform.test:8000/xhr/abort-during-unsent.any.worker.html
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-basic-cors-safelisted-request-headers.htm
+http://web-platform.test:8000/xhr/access-control-basic-cors-safelisted-request-headers.htm
 http://web-platform.test:8000/xhr/progressevent-interface.html
 http://web-platform.test:8000/xhr/send-entity-body-get-head.htm
 http://web-platform.test:8000/xhr/abort-after-receive.any.html
@@ -112,7 +113,7 @@ http://web-platform.test:8000/xhr/overridemimetype-headers-received-state-force-
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-basic-post-success-no-content-type.htm
 http://web-platform.test:8000/xhr/getresponseheader-special-characters.htm
 http://web-platform.test:8000/xhr/timeout-sync.htm
-# [auto-fail] http://web-platform.test:8000/xhr/send-redirect-to-non-cors.htm
+http://web-platform.test:8000/xhr/send-redirect-to-non-cors.htm
 # [auto-fail] http://web-platform.test:8000/xhr/progressevent-constructor.html
 http://web-platform.test:8000/xhr/historical.html
 http://web-platform.test:8000/xhr/getallresponseheaders-cookies.htm

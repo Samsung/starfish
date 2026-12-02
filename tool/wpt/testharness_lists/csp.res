@@ -8,12 +8,12 @@ http://web-platform.test:8000/content-security-policy/child-src/child-src-allowe
 http://web-platform.test:8000/content-security-policy/child-src/child-src-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/child-src/child-src-conflicting-frame-src.sub.html
 http://web-platform.test:8000/content-security-policy/child-src/child-src-cross-origin-load.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/child-src/child-src-redirect-blocked.sub.html
+http://web-platform.test:8000/content-security-policy/child-src/child-src-redirect-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-eventsource-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-eventsource-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-blocked.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-redirect-to-blocked.sub.html
+http://web-platform.test:8000/content-security-policy/connect-src/connect-src-xmlhttprequest-redirect-to-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-self.sub.html
@@ -54,7 +54,7 @@ http://web-platform.test:8000/content-security-policy/script-src/scripthash-igno
 http://web-platform.test:8000/content-security-policy/script-src/scriptnonce-allowed.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/scriptnonce-and-scripthash.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/scriptnonce-basic-blocked.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/scriptnonce-redirect.sub.html
+http://web-platform.test:8000/content-security-policy/script-src/scriptnonce-redirect.sub.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-1_10_1.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-1_10.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-1_1.html
