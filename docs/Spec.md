@@ -2394,7 +2394,7 @@ Extensions to the Navigator Object: The navigator is extended by the following a
 
 | Error Code | Description | Numeric Value |
 |------------|-------------|---------------|
-| PERMISSION_DENIED | The location acquisition process failed because the lightweight web engine does not have permission to use the Geolocation API. | 1 |
+| PERMISSION_DENIED | The location acquisition process failed because the lightweight web engine does not have permission to use the Geolocation API. Also reported when the top-level document's URL is not potentially trustworthy (not a secure context) or the calling document is cross-origin with an ancestor, unless the embedder sets `WebSecurityMode::Disable` (`--disable-web-security` in the shells). | 1 |
 | POSITION_UNAVAILABLE | The position of the device could not be determined. | 2 |
 | TIMEOUT | The length of time specified by the timeout property has elapsed before successfully acquiring a new Position object. | 3 |
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A cross-origin iframe is denied geolocation</title>
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[geolocation-cross-origin-iframe] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// https://w3c.github.io/geolocation/#dfn-request-a-position step 3: a
+// document not allowed to use "geolocation", whose default allowlist is
+// 'self' (https://w3c.github.io/geolocation/#permissions-policy), gets
+// PERMISSION_DENIED. A cross-origin iframe without allow="geolocation" is
+// such a document even in a secure context (http://localhost). Served by
+// the internal test server on localhost:11011.
+
+var timer = setTimeout(function () {
+  console.assert(false, 'the frame reports');
+  testEnd();
+}, 5000);
+
+addEventListener('message', function (event) {
+  clearTimeout(timer);
+  var result = JSON.parse(event.data);
+  console.assert(result.geolocation === 1,
+                 'a cross-origin iframe gets PERMISSION_DENIED (1), got ' +
+                 result.geolocation);
+  testEnd();
+});
+
+var frame = document.createElement('iframe');
+frame.src = 'http://localhost:11011/frame-report.html?geolocation';
+document.body.appendChild(frame);
+</script>

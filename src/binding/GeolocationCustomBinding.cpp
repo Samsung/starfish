@@ -93,6 +93,11 @@ ValueRef* getCurrentPositionGeolocationFunction(ExecutionStateRef* state,
 
     ValueRef* cb0 = argv[0];
     ValueRef* cb1 = argc >= 2 ? argv[1] : scriptUndefined();
+    if (originalObj->denyIfNotAllowed(geopositionErrorCallbackFunction,
+                                      cb1->isCallable() ? cb1->asObject()
+                                                        : nullptr)) {
+        return scriptUndefined();
+    }
     originalObj->getCurrentPosition(
         geopositionCallbackFunction,
         cb0->isCallable() ? cb0->asObject() : nullptr,
@@ -150,6 +155,12 @@ ValueRef* watchPositionGeolocationFunction(ExecutionStateRef* state,
     ValueRef* cb1 = argc >= 2 ? argv[1] : scriptUndefined();
     STARFISH_ASSERT(cb1 != nullptr);
 
+    if (originalObj->denyIfNotAllowed(geopositionErrorCallbackFunction,
+                                      cb1->isCallable() ? cb1->asObject()
+                                                        : nullptr)) {
+        // The default backend's id for a watch it does not keep.
+        return ValueRef::create(0);
+    }
     uint32_t result = originalObj->watchPosition(
         geopositionCallbackFunction,
         cb0->isCallable() ? cb0->asObject() : nullptr,

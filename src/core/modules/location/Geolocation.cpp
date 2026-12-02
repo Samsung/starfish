@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "PlatformIntegrationData.h"
 #include "core/modules/location/Geolocation.h"
 #include "core/modules/location/PositionError.h"
 #include "core/modules/location/Geoposition.h"
@@ -29,6 +30,7 @@
 #include "core/page/WebView.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
+#include "platform/loader/ResourceURL.h"
 
 namespace Starfish {
 
@@ -86,6 +88,63 @@ static void deliverOverridePosition(Document* document, GeoPositionCallback cb,
     if (cb) {
         cb(document, pos, cbData);
     }
+}
+
+// https://w3c.github.io/webappsec-secure-contexts/#is-url-trustworthy
+// shortcut: of 127.0.0.0/8 only 127.0.0.1 counts, and a blob: URL is not
+// trusted through its origin; widen if pages need them.
+static bool isPotentiallyTrustworthy(ResourceURL* url)
+{
+    if (url->isAboutURL() || url->isDataURL() || url->isFileURL() ||
+        url->isWSSURL() ||
+        url->protocolKind() == ResourceURL::Protocol::HTTPS_PROTOCOL) {
+        return true;
+    }
+    if (!url->isHTTPFamilyURL() && !url->isWSURL()) {
+        return false;
+    }
+    String* host = url->hostname();
+    return host->equals("localhost") || host->endsWith(".localhost") ||
+           host->equals("127.0.0.1") || host->equals("[::1]");
+}
+
+// HTML "secure context": the environment of a document is secure when its
+// top-level creation URL, the top-level document's URL, is potentially
+// trustworthy. The embedder's web-security opt-out lifts the requirement;
+// web content cannot turn it off.
+static bool isSecureContext(Document* document)
+{
+    WebView* webView = document->webView();
+    return webView->getWebSecurityMode() == LWE::WebSecurityMode::Disable ||
+           isPotentiallyTrustworthy(
+               webView->mainBrowsingContext()->document()->documentURI());
+}
+
+template <PositionError::Error code>
+static void callBackWithError(size_t, void* data, void* data2, void* data3)
+{
+    Document* document = (Document*)data;
+    GeoPositionErrorCallback cb = (GeoPositionErrorCallback)data2;
+    cb(document, new PositionError(document->executionContext(), code), data3);
+}
+
+bool Geolocation::denyIfNotAllowed(GeoPositionErrorCallback errorCb,
+                                   void* errorCbData)
+{
+    void (*callBack)(size_t, void*, void*, void*) = nullptr;
+    if (!m_document->isFullyActive()) {
+        // getCurrentPosition() and watchPosition() step 1.
+        callBack =
+            callBackWithError<PositionError::Error::POSITION_UNAVAILABLE>;
+    } else if (!m_document->allowedToUseSelfFeature(false) ||
+               !isSecureContext(m_document)) {
+        callBack = callBackWithError<PositionError::Error::PERMISSION_DENIED>;
+    } else {
+        return false;
+    }
+    m_document->webView()->messageLoop()->addIdler(
+        window(), callBack, m_document, (void*)errorCb, errorCbData);
+    return true;
 }
 
 #if !defined(STARFISH_TIZEN_CAPI_LOCATION_MANAGER_ENABLED)

@@ -50,6 +50,12 @@ public:
                                    void* errorCbData, bool enableHighAccuracy,
                                    int32_t timeout, int32_t maximumAge);
     virtual void clearWatch(uint32_t watchId);
+    // getCurrentPosition()/watchPosition() step 1 and request a position
+    // steps 3-4: a document that is not fully active gets
+    // POSITION_UNAVAILABLE, one not allowed to use "geolocation" or outside
+    // a secure context PERMISSION_DENIED, from a task instead of a position.
+    // Returns whether the call was refused.
+    bool denyIfNotAllowed(GeoPositionErrorCallback errorCb, void* errorCbData);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     virtual void dispose()
