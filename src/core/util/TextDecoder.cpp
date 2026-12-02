@@ -76,7 +76,9 @@ ScriptBindingInstance* TextDecoder::scriptBindingInstance()
 String* TextDecoder::decode(Optional<ArrayBufferViewOrArrayBuffer> input,
                             Optional<TextDecodeOptions> options)
 {
-    if (!input) {
+    // An explicit undefined before the options is a missing input too; the
+    // binding passes it as an empty union.
+    if (!input || input.value().isNoneValue()) {
         return String::emptyString;
     }
 
