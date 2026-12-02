@@ -32,9 +32,12 @@ http://web-platform.test:8000/webrtc/RTCConfiguration-iceServers.html
 # [auto-fail] https://web-platform.test:8443/webrtc/RTCPeerConnection-transceivers.https.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpParameters-codecs.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpParameters-headerExtensions.html
-# [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpParameters-rtcp.html
+http://web-platform.test:8000/webrtc/RTCRtpParameters-rtcp.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpParameters-transactionId.html
 # [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpSender-setParameters.html
-# [auto-fail] http://web-platform.test:8000/webrtc/RTCRtpTransceiver-direction.html
+http://web-platform.test:8000/webrtc/RTCRtpTransceiver-direction.html
 # [auto-fail] https://web-platform.test:8443/webrtc/simplecall.https.html
 # [auto-fail] https://web-platform.test:8443/webrtc/simplecall-no-ssrcs.https.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/webrtc/RTCError.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/webrtc/RTCRtpTransceiver-stop.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/webrtc/RTCRtpSender-replaceTrack.https.html

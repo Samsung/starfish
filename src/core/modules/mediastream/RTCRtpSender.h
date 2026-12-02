@@ -67,6 +67,7 @@ private:
     MediaStreamTrack* m_track = nullptr;
     libwebrtc::scoped_refptr<libwebrtc::RTCRtpParameters>
         m_lastReturnedLibwebrtcRTCRtpParameters;
+    bool m_clearParametersQueued = false;
 };
 } // namespace Starfish
 #endif

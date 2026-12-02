@@ -50,7 +50,7 @@ dictionary RTCErrorInit {
 
 // https://w3c.github.io/webrtc-pc/#dom-rtcerror
 [ STARFISH_ENABLE_WEBRTC,
-  constructor(RTCErrorInit init, optional DOMString message = ""),
+  Constructor(RTCErrorInit init, optional DOMString message = ""),
   ConstructorCallWith=ExecutionContext,
   Exposed=Window ]
 interface RTCError : DOMException {

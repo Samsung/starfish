@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RTCRtpTransceiver direction and stop()</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "RTCRtpTransceiver direction complete";
+    };
+}
+
+function errorName(fn) {
+    try {
+        fn();
+        return "no exception";
+    } catch (e) {
+        return e.name;
+    }
+}
+
+function run() {
+    const pc = new RTCPeerConnection();
+    const transceiver = pc.addTransceiver("audio");
+
+    // webrtc-pc direction setter.
+    transceiver.direction = "nonsense";
+    console.assert(transceiver.direction === "sendrecv",
+                   "an unknown value is ignored: " + transceiver.direction);
+    transceiver.direction = "recvonly";
+    console.assert(transceiver.direction === "recvonly",
+                   "direction can be changed: " + transceiver.direction);
+    let name = errorName(function () { transceiver.direction = "stopped"; });
+    console.assert(name === "TypeError",
+                   "direction cannot be set to stopped: " + name);
+
+    // stop().
+    transceiver.stop();
+    console.assert(transceiver.direction === "stopped",
+                   "stop() makes the direction stopped: " +
+                   transceiver.direction);
+    name = errorName(function () { transceiver.direction = "sendrecv"; });
+    console.assert(name === "InvalidStateError",
+                   "a stopping transceiver rejects a direction: " + name);
+    name = errorName(function () { transceiver.stop(); });
+    console.assert(name === "no exception", "stop() twice is allowed: " + name);
+
+    const other = pc.addTransceiver("video");
+    pc.close();
+    name = errorName(function () { other.stop(); });
+    console.assert(name === "InvalidStateError",
+                   "stop() on a closed connection throws: " + name);
+    name = errorName(function () { other.direction = "inactive"; });
+    console.assert(name === "InvalidStateError",
+                   "direction on a closed connection throws: " + name);
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    try {
+        run();
+    } catch (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }
+    testEnd();
+}
+</script>

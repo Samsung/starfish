@@ -1738,7 +1738,7 @@ void RTCPeerConnection::close()
     // is destroyed.
     m_backend->DeRegisterRTCPeerConnectionObserver();
     for (auto* transceiver : m_transceivers) {
-        transceiver->stop();
+        transceiver->stopInternal();
     }
     for (auto* dataChannel : m_dataChannels) {
         dataChannel->closeWithConnection();

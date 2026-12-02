@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RTCError constructor</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "RTCError complete";
+    };
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    try {
+        // webrtc-pc RTCError(init, message).
+        const error = new RTCError({ errorDetail: "data-channel-failure" },
+                                   "boom");
+        console.assert(error instanceof DOMException,
+                       "RTCError is a DOMException");
+        console.assert(error.name === "OperationError",
+                       "name is OperationError: " + error.name);
+        console.assert(error.message === "boom",
+                       "message is kept: " + error.message);
+        console.assert(error.code === 0, "code is 0: " + error.code);
+        console.assert(error.errorDetail === "data-channel-failure",
+                       "errorDetail is kept: " + error.errorDetail);
+        const empty = new RTCError({ errorDetail: "sctp-failure" });
+        console.assert(empty.message === "",
+                       "message defaults to empty: " + empty.message);
+    } catch (e) {
+        console.assert(false, "unexpected exception: " + e);
+    }
+    testEnd();
+}
+</script>

@@ -3648,6 +3648,9 @@ The WebRTC support is in an early stage.
 | | attribute | RTCRtpReceiver receiver (readonly) | The receiver associated with the event. | |
 | | attribute | MediaStreamTrack track (readonly) | The track associated with the event. | |
 | | attribute | RTCRtpTransceiver transceiver (readonly) | The transceiver associated with the event. | |
+| [RTCError](https://w3c.github.io/webrtc-pc/#dom-rtcerror) | interface | RTCError | A DOMException named "OperationError" that carries WebRTC error details. | |
+| | constructor | constructor(RTCErrorInit init, optional DOMString message = "") | Creates an RTCError with init.errorDetail and message. | |
+| | attribute | RTCErrorDetailType errorDetail (readonly) | The WebRTC-specific error code. | |
 
 ## WebAudio
 The following describes WebAudio APIs supported by lightweight web engine. Please, see [WebAudio Spec](https://webaudio.github.io/web-audio-api/) for more information.

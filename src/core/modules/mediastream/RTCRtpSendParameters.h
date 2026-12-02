@@ -46,7 +46,9 @@ struct RTCRtpSendParameters : public RTCRtpParameters {
                                       encodings, Encodings);
 
     // Define memebers
-    DEFINE_MEMBER_WITH_HASFLAG(String*, transactionId, TransactionId);
+    // DEFINE_MEMBER_WITH_HASFLAG leaves the pointer uninitialized.
+    String* m_transactionId{ String::emptyString };
+    bool m_hasTransactionId = false;
     DEFINE_MEMBER_WITH_HASFLAG(GCVector<RTCRtpEncodingParameters>, encodings,
                                Encodings);
 };

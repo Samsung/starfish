@@ -41,7 +41,7 @@ RTCRtpSendParameters RTCRtpSendParameters::toRTCRtpSendParameters(
     }
 
     if (rtcRtpParameters.hasRtcp()) {
-        rtcRtpSendParameters.setCodecs(rtcRtpParameters.codecs());
+        rtcRtpSendParameters.setRtcp(rtcRtpParameters.rtcp());
     }
 
     if (rtcRtpParameters.hasCodecs()) {

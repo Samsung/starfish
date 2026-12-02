@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RTCRtpSender parameters and replaceTrack()</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "RTCRtpSender parameters complete";
+    };
+}
+
+// Resolves with how |promise| settled, or "timeout" so a hang fails fast.
+function outcome(promise) {
+    return Promise.race([
+        promise.then(function () {
+            return "fulfilled";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 5000);
+        })
+    ]);
+}
+
+function nextTask() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+}
+
+async function run() {
+    const pc = new RTCPeerConnection();
+    const sender = pc.addTransceiver("video").sender;
+    // libwebrtc fills in encodings and the RTCP CNAME once negotiation starts.
+    await pc.setLocalDescription(await pc.createOffer());
+
+    // webrtc-pc getParameters(): rtcp carries the sender's parameters.
+    let params = sender.getParameters();
+    console.assert(typeof params.transactionId === "string" &&
+                   params.transactionId.length > 0,
+                   "getParameters() has a transactionId");
+    console.assert(params.rtcp.cname.length > 0,
+                   "getParameters() has the RTCP CNAME: " +
+                   JSON.stringify(params.rtcp));
+    console.assert(Array.isArray(params.codecs),
+                   "getParameters() has codecs");
+
+    // rtcp is read-only.
+    params.rtcp.cname = "changed" + params.rtcp.cname;
+    let result = await outcome(sender.setParameters(params));
+    console.assert(result === "InvalidModificationError",
+                   "changing rtcp.cname rejects: " + result);
+
+    // A video encoding may not scale up.
+    params = sender.getParameters();
+    params.encodings[0].scaleResolutionDownBy = 0.5;
+    result = await outcome(sender.setParameters(params));
+    console.assert(result === "RangeError",
+                   "scaleResolutionDownBy below 1 rejects: " + result);
+
+    // [[LastReturnedParameters]] is cleared by a queued task.
+    params = sender.getParameters();
+    await nextTask();
+    result = await outcome(sender.setParameters(params));
+    console.assert(result === "InvalidStateError",
+                   "parameters from an earlier task are stale: " + result);
+
+    // The same-task round trip still works.
+    params = sender.getParameters();
+    result = await outcome(sender.setParameters(params));
+    console.assert(result === "fulfilled",
+                   "setParameters(getParameters()) resolves: " + result);
+
+    // replaceTrack() does not look at the direction.
+    const other = new RTCPeerConnection();
+    const track = other.addTransceiver("audio").receiver.track;
+    const recvonly = pc.addTransceiver("audio", { direction: "recvonly" });
+    result = await outcome(recvonly.sender.replaceTrack(track));
+    console.assert(result === "fulfilled",
+                   "replaceTrack() on a recvonly transceiver: " + result);
+    console.assert(recvonly.sender.track === track,
+                   "the sender has the new track");
+    result = await outcome(sender.replaceTrack(track));
+    console.assert(result === "TypeError",
+                   "replaceTrack() with the wrong kind: " + result);
+
+    pc.close();
+    other.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

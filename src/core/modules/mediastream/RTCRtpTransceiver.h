@@ -86,9 +86,9 @@ public:
         return m_peerConnection;
     }
 
-    bool canSend();
-
     void stop();
+    // Stops without the checks of stop(), for RTCPeerConnection.close().
+    void stopInternal();
 
     libwebrtc::scoped_refptr<libwebrtc::RTCRtpTransceiver> backend()
     {

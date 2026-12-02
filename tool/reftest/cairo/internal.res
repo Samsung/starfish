@@ -73,6 +73,9 @@ tests/assertion/webaudio/mediastream-source-stall.html
 tests/assertion/webrtc/nullable-arguments.html
 tests/assertion/webrtc/ice-servers-limit.html
 tests/assertion/webrtc/operation-promises.html
+tests/assertion/webrtc/rtp-sender-parameters.html
+tests/assertion/webrtc/transceiver-direction-stop.html
+tests/assertion/webrtc/rtc-error.html
 tests/assertion/webrtc/sld-empty-sdp.html
 tests/assertion/webrtc/ice-server-validation.html
 tests/assertion/webrtc/add-ice-candidate.html

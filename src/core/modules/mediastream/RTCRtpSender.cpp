@@ -146,6 +146,21 @@ Promise* RTCRtpSender::setParameters(RTCRtpSendParameters parameters)
         return promise;
     }
 
+    // https://w3c.github.io/webrtc-pc/#dfn-setparameters-validation-steps
+    // A video encoding may only scale its resolution down.
+    if (m_backend->media_type() == libwebrtc::RTCMediaType::VIDEO) {
+        for (const auto& encoding : parameters.encodings()) {
+            if (encoding.hasScaleResolutionDownBy() &&
+                encoding.scaleResolutionDownBy() < 1) {
+                auto exception = new DOMException(
+                    m_executionContext, DOMException::SCRIPT_RANGE_ERR,
+                    "scaleResolutionDownBy is less than 1.0");
+                promise->reject(exception->scriptValue());
+                return promise;
+            }
+        }
+    }
+
     // Update properties
     const auto& newEncodings = parameters.encodings();
     auto& libwebrtcEncodings =
@@ -198,7 +213,21 @@ RTCRtpSendParameters RTCRtpSender::getParameters()
         return RTCRtpSendParameters();
     }
 
+    // https://w3c.github.io/webrtc-pc/#dom-rtcrtpsender-getparameters
+    // [[LastReturnedParameters]] is only valid until a queued task clears it.
+    // Calls in one task share the clearing task.
     m_lastReturnedLibwebrtcRTCRtpParameters = m_backend->parameters();
+    if (!m_clearParametersQueued) {
+        m_clearParametersQueued = true;
+        m_executionContext->webBase()->messageLoop()->addIdler(
+            m_executionContext->document()->window(),
+            [](size_t, void* data) {
+                RTCRtpSender* self = static_cast<RTCRtpSender*>(data);
+                self->m_lastReturnedLibwebrtcRTCRtpParameters = nullptr;
+                self->m_clearParametersQueued = false;
+            },
+            this);
+    }
     return RTCRtpSendParameters::toRTCRtpSendParameters(
         m_lastReturnedLibwebrtcRTCRtpParameters);
 }
@@ -233,11 +262,11 @@ Promise* RTCRtpSender::replaceTrack(Optional<MediaStreamTrack*> withTrack)
     }
 
     // 6.1
-    if (m_transceiver->stopped()) {
-        STARFISH_LOG_ERROR("%s: transceiver is stopped", __func__);
+    if (m_transceiver->stopping()) {
+        STARFISH_LOG_ERROR("%s: transceiver is stopping", __func__);
         auto exception = new DOMException(m_executionContext,
                                           DOMException::INVALID_STATE_ERR,
-                                          "transceiver is stopped");
+                                          "transceiver is stopping");
         promise->reject(exception->scriptValue());
         return promise;
     }
@@ -269,27 +298,19 @@ Promise* RTCRtpSender::replaceTrack(Optional<MediaStreamTrack*> withTrack)
         m_executionContext->document()->window(),
         [](size_t handle, void* data) {
             Params* p = (Params*)data;
-
-            if (!p->self->m_transceiver->canSend()) {
-                STARFISH_LOG_ERROR("replaceTrack: inactive %d",
-                                   p->self->m_transceiver->direction());
-                auto exception =
-                    new DOMException(p->self->m_executionContext,
-                                     DOMException::INVALID_MODIFICATION_ERR,
-                                     "replaceTrack: inactive");
-                p->promise->reject(exception->scriptValue());
-            }
             if (p->self->m_transceiver->peerConnection()->isClosed()) {
                 return;
             }
 
-            bool r = p->self->setTrack(p->withTrack);
-            if (!r) {
+            // 6.4.2: libwebrtc refuses a track it cannot send.
+            if (!p->self->setTrack(p->withTrack)) {
                 STARFISH_LOG_ERROR("replaceTrack: failed");
-                auto exception = new DOMException(
-                    p->self->m_executionContext,
-                    DOMException::INVALID_STATE_ERR, "replaceTrack: failed");
+                auto exception =
+                    new DOMException(p->self->m_executionContext,
+                                     DOMException::INVALID_MODIFICATION_ERR,
+                                     "replaceTrack: failed");
                 p->promise->reject(exception->scriptValue());
+                return;
             }
             p->promise->fulfill(scriptUndefined());
         },

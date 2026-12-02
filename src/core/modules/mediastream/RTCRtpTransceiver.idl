@@ -26,8 +26,8 @@ interface RTCRtpTransceiver {
   readonly attribute boolean stopped;  // legacy but it is already deprecated.
   [SameObject] readonly attribute RTCRtpSender sender;
   [SameObject] readonly attribute RTCRtpReceiver receiver;
-  [Rename=directionStr] attribute RTCRtpTransceiverDirection direction;
+  [Rename=directionStr, RaisesException=Setter] attribute RTCRtpTransceiverDirection direction;
   readonly attribute RTCRtpTransceiverDirection? currentDirection;
-  void stop();
+  [RaisesException] void stop();
 //  void setCodecPreferences(sequence<RTCRtpCodecCapability> codecs);
 };

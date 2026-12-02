@@ -24,8 +24,10 @@
 
 #include "core/modules/mediastream/RTCRtpTransceiver.h"
 
+#include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/Document.h"
+#include "core/modules/mediastream/RTCPeerConnection.h"
 #include "core/modules/mediastream/RTCRtpSender.h"
 #include "core/modules/mediastream/RTCRtpReceiver.h"
 #include "core/modules/mediastream/WebRtcManager.h"
@@ -170,21 +172,37 @@ String* RTCRtpTransceiver::directionStr()
     }
 }
 
+// https://w3c.github.io/webrtc-pc/#dom-rtcrtptransceiver-direction
 void RTCRtpTransceiver::setDirectionStr(String* direction)
 {
-    if (!m_backend) {
+    // The binding does not check RTCRtpTransceiverDirection values; WebIDL
+    // ignores an assignment of any other string.
+    RTCRtpTransceiverDirection newDirection;
+    if (direction->equals("sendrecv")) {
+        newDirection = RTCRtpTransceiverDirection::Sendrecv;
+    } else if (direction->equals("sendonly")) {
+        newDirection = RTCRtpTransceiverDirection::Sendonly;
+    } else if (direction->equals("recvonly")) {
+        newDirection = RTCRtpTransceiverDirection::Recvonly;
+    } else if (direction->equals("inactive")) {
+        newDirection = RTCRtpTransceiverDirection::Inactive;
+    } else if (!direction->equals("stopped")) {
         return;
     }
 
-    if (direction->equals("sendrecv")) {
-        setDirection(RTCRtpTransceiverDirection::Sendrecv);
-    } else if (direction->equals("sendonly")) {
-        setDirection(RTCRtpTransceiverDirection::Sendonly);
-    } else if (direction->equals("recvonly")) {
-        setDirection(RTCRtpTransceiverDirection::Recvonly);
-    } else if (direction->equals("inactive")) {
-        setDirection(RTCRtpTransceiverDirection::Inactive);
+    // 3-4; a disposed transceiver counts as stopping.
+    if (stopping() || m_peerConnection->isClosed()) {
+        throw new DOMException(m_executionContext,
+                               DOMException::INVALID_STATE_ERR,
+                               "InvalidStateError");
     }
+    // 7
+    if (direction->equals("stopped")) {
+        throw new DOMException(m_executionContext,
+                               DOMException::SCRIPT_TYPE_ERR,
+                               "direction cannot be set to \"stopped\"");
+    }
+    setDirection(newDirection);
 }
 
 Optional<String*> RTCRtpTransceiver::currentDirection()
@@ -244,20 +262,24 @@ bool RTCRtpTransceiver::sentBefore()
     return m_sentBefore;
 }
 
-bool RTCRtpTransceiver::canSend()
+// https://w3c.github.io/webrtc-pc/#dom-rtcrtptransceiver-stop
+void RTCRtpTransceiver::stop()
 {
-    switch (direction()) {
-    case RTCRtpTransceiverDirection::Sendrecv:
-    case RTCRtpTransceiverDirection::Sendonly:
-        return true;
-    default:
-        return false;
+    // A disposed transceiver belongs to a closed connection.
+    if (!m_backend || m_peerConnection->isClosed()) {
+        throw new DOMException(m_executionContext,
+                               DOMException::INVALID_STATE_ERR,
+                               "InvalidStateError");
     }
-
-    return false;
+    if (stopping()) {
+        return;
+    }
+    // libwebrtc stops sending and receiving and updates the
+    // negotiation-needed flag.
+    m_backend->StopStandard();
 }
 
-void RTCRtpTransceiver::stop()
+void RTCRtpTransceiver::stopInternal()
 {
     if (!m_backend) {
         return;
