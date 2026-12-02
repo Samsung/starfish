@@ -780,6 +780,10 @@ class CSSFilterFunction;
     F(MarginBlockEnd, marginBlockEnd, "margin-block-end")                      \
     F(MarginInlineEnd, marginInlineEnd, "margin-inline-end")                   \
     F(MarginInlineStart, marginInlineStart, "margin-inline-start")             \
+    F(InsetBlockStart, insetBlockStart, "inset-block-start")                   \
+    F(InsetBlockEnd, insetBlockEnd, "inset-block-end")                         \
+    F(InsetInlineStart, insetInlineStart, "inset-inline-start")                \
+    F(InsetInlineEnd, insetInlineEnd, "inset-inline-end")                      \
     F(Top, top, "top")                                                         \
     F(Bottom, bottom, "bottom")                                                \
     F(Left, left, "left")                                                      \
@@ -1010,6 +1014,8 @@ class CSSFilterFunction;
     F(BackgroundPosition, backgroundPosition, "background-position") \
     F(Gap, gap, "gap")                                               \
     F(GridTemplate, gridTemplate, "grid-template")                   \
+    F(InsetBlock, insetBlock, "inset-block")                         \
+    F(InsetInline, insetInline, "inset-inline")                      \
     F(Inset, inset, "inset")                                         \
     F(TextDecoration, textDecoration, "text-decoration")             \
     F(TextWrap, textWrap, "text-wrap")                               \
@@ -3000,6 +3006,13 @@ public:
     bool updateValueUnitGradient(const CSSTokenValue& value);
     bool updateValueUnitMargin(const CSSTokenValue& token);
     bool updateValueUnitPadding(const CSSTokenValue& token);
+    // CSS Logical 1 maps offsets by the element's direction in horizontal-tb.
+    static KeyKind physicalInsetKey(KeyKind key, DirectionValue direction);
+    static bool isLogicalInsetLonghand(KeyKind key)
+    {
+        return key >= InsetBlockStart && key <= InsetInlineEnd;
+    }
+
     bool updateValueUnitInset(const CSSTokenValue& token);
     bool updateValueUnitFilterFunction(const CSSTokenValue& token);
     bool updateValueUnitFontSize(const CSSTokenValue& token);
@@ -4047,7 +4060,8 @@ protected:
 
     void applyProperty(Element* element, const CSSStyleValuePair& cssValues,
                        ResourceURL* origin, ComputedStyle* style,
-                       ComputedStyle* parentStyle, bool isImportant = false);
+                       ComputedStyle* parentStyle, bool isImportant = false,
+                       Optional<DirectionValue> insetDirection = {});
 
     void applyAllProperty(Element* element,
                           CSSStyleValuePair::ValueKind valueKind,

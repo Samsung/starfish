@@ -541,6 +541,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'i':
+            if (memcmp(data, "inset-block", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlock;
+            }
             if (memcmp(data, "inline-size", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::InlineSize;
             }
@@ -611,6 +614,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // justify-self
         // aspect-ratio
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "inset-inline", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInline;
+            }
+            break;
         case 'a':
             if (memcmp(data, "aspect-ratio", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::AspectRatio;
@@ -953,6 +961,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'i':
+            if (memcmp(data, "inset-block-end", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlockEnd;
+            }
             if (memcmp(data, "image-rendering", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::ImageRendering;
             }
@@ -992,6 +1003,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // list-style-image
         // transition-delay
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "inset-inline-end", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInlineEnd;
+            }
+            break;
         case 't':
             if (memcmp(data, "transform-origin", 16) == 0) {
                 return CSSStyleValuePair::KeyKind::TransformOrigin;
@@ -1048,6 +1064,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // padding-block-end
         // stroke-miterlimit
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "inset-block-start", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlockStart;
+            }
+            break;
         case 'b':
             if (memcmp(data, "border-left-color", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderLeftColor;
@@ -1134,6 +1155,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // padding-inline-end
         // margin-block-start
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "inset-inline-start", 18) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInlineStart;
+            }
+            break;
         case 'c':
             if (memcmp(data, "content-visibility", 18) == 0) {
                 return CSSStyleValuePair::KeyKind::ContentVisibility;
@@ -1935,6 +1961,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'i':
+            if (memcmp(data, "insetBlock", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlock;
+            }
             if (memcmp(data, "inlineSize", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::InlineSize;
             }
@@ -2030,6 +2059,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         break;
     case 11:
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "insetInline", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInline;
+            }
+            break;
         case 'a':
             if (memcmp(data, "aspectRatio", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::AspectRatio;
@@ -2202,6 +2236,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         break;
     case 13:
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "insetBlockEnd", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlockEnd;
+            }
+            break;
         case 'a':
 #if defined(STARFISH_ENABLE_ANIMATION)
             if (memcmp(data, "animationName", 13) == 0) {
@@ -2340,6 +2379,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'i':
+            if (memcmp(data, "insetInlineEnd", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInlineEnd;
+            }
             if (memcmp(data, "imageRendering", 14) == 0) {
                 return CSSStyleValuePair::KeyKind::ImageRendering;
             }
@@ -2372,6 +2414,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         break;
     case 15:
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "insetBlockStart", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetBlockStart;
+            }
+            break;
         case 't':
             if (memcmp(data, "transformOrigin", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::TransformOrigin;
@@ -2447,6 +2494,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         break;
     case 16:
         switch (data[0]) {
+        case 'i':
+            if (memcmp(data, "insetInlineStart", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::InsetInlineStart;
+            }
+            break;
         case 'b':
             if (memcmp(data, "backgroundRepeat", 16) == 0) {
                 return CSSStyleValuePair::KeyKind::BackgroundRepeat;

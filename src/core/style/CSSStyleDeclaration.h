@@ -176,6 +176,11 @@ public:
         return m_cssValues;
     }
 
+    bool hasLogicalInset() const
+    {
+        return m_hasLogicalInset;
+    }
+
     bool mayRevertInCascade() const
     {
         return m_mayRevertInCascade;
@@ -353,6 +358,12 @@ protected:
     String* Inset(bool* isCombined = nullptr);
     void setInset(const char* value, size_t len, bool isImportant);
     void removeInset();
+    String* InsetBlock();
+    void setInsetBlock(const char* value, size_t len, bool isImportant);
+    void removeInsetBlock();
+    String* InsetInline();
+    void setInsetInline(const char* value, size_t len, bool isImportant);
+    void removeInsetInline();
 
     String* TextDecoration();
     void setTextDecoration(const char* value, size_t len, bool isImportant);
@@ -464,6 +475,12 @@ protected:
     void setAnimationPlayState(const char* value, size_t len, bool isImportant);
     void setAnimationFillMode(const char* value, size_t len, bool isImportant);
 
+    String* twoLonghandShorthand(CSSStyleValuePair::KeyKind first,
+                                 CSSStyleValuePair::KeyKind second);
+    void setLogicalInset(CSSStyleValuePair::KeyKind shorthand,
+                         CSSStyleValuePair::KeyKind start,
+                         CSSStyleValuePair::KeyKind end, const char* value,
+                         size_t length, bool isImportant);
     void setFourSidedShorthandProperty(
         CSSStyleValuePair::KeyKind fourSidedShorthand,
         const CSSStyleValuePair::KeyKind sides[4], const char* value,
@@ -485,6 +502,7 @@ protected:
     void removeUnitRepeatStyle(CSSStyleValuePair::KeyKind keyKind);
 
     bool m_mayRevertInCascade = false;
+    bool m_hasLogicalInset = false;
     GCAtomicVector<CSSStyleValuePair> m_cssValues;
     Optional<MutablePropertyValueList*> m_cssCustomValues;
     GCVector<void*> m_pointerRooter;

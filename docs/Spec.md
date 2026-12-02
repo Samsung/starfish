@@ -2690,7 +2690,8 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 | `position` | `static`, `relative`, `absolute`, `fixed` | **`sticky` is silently treated as `static`** (no console warning). |
 | `top` / `right` / `bottom` / `left` | `<length>`, `<percentage>`, `auto` | — |
 | `inset` (shorthand) | 1–4 values (CSS-standard) | — |
-| `inset-block-start/end`, `inset-inline-start/end` | — | **NOT supported** (`Unsupported css property` warning). |
+| `inset-block-start/end`, `inset-inline-start/end` | `<length>`, `<percentage>`, `auto` | Uses horizontal writing mode and the element’s computed `direction`. |
+| `inset-block` / `inset-inline` (shorthands) | 1–2 logical inset values | Same mapping as the logical longhands. |
 | `float` | `none`, `left`, `right`, `inline-start`, `inline-end` | The flow-relative values resolve against the `direction` of the containing block. |
 | `clear` | `none`, `left`, `right`, `both`, `inline-start`, `inline-end` | The flow-relative values resolve against the `direction` of the containing block. |
 | `z-index` | `auto`, `<integer>` (incl. negative) | — |
@@ -2936,13 +2937,13 @@ Of the function set in CSS Images L4, only `linear-gradient(...)`, `radial-gradi
 | Property | Status |
 |----------|--------|
 | `inline-size`, `block-size`, `min-inline-size`, `min-block-size`, `max-inline-size`, `max-block-size` | **Recognized.** The `writing-mode` property is unsupported. Logical sizing uses fixed `horizontal-tb` axes, mapping inline sizes to `width` and block sizes to `height`, including their min/max forms. |
-| `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | NOT recognized. **Note:** physical `inset` shorthand IS supported (already documented in the add-on table above). |
+| `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | **Recognized.** Block start/end map to top/bottom. Inline start/end map to left/right in LTR and right/left in RTL. Mapping uses fixed `horizontal-tb` axes. |
 | `padding-block-start`/`-end`, `padding-inline-start`/`-end`, `padding-block`, `padding-inline` | **Recognized** (already in main + add-on tables). |
 | `margin-block-start`/`-end`, `margin-inline-start`/`-end`, `margin-block`, `margin-inline` | **Recognized**. |
 | `border-block-start`/`-end`, `border-inline-start`/`-end` (incl. `-color`/`-style`/`-width`) | **Recognized**. |
 | `border-start-start-radius`, `border-start-end-radius`, `border-end-start-radius`, `border-end-end-radius` | NOT recognized. Use the four physical radius properties. |
 
-> **Practical guidance:** physical longhands cover the typical needs. The logical sizing properties map to their physical counterparts while `writing-mode` is unsupported; the remaining logical gaps are the `inset-block`/`inset-inline` group and the four logical border radii.
+> **Practical guidance:** physical longhands cover the typical needs. The logical sizing properties map to their physical counterparts while `writing-mode` is unsupported; the four logical border radii are still unsupported.
 
 ### CSS Text 4 wrapping — partial surface
 

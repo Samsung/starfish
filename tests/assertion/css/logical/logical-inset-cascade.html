@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Logical inset mapping and cascade in horizontal writing mode</title>
+<link rel="help" href="https://www.w3.org/TR/css-logical-1/#inset-properties">
+<link rel="help" href="https://www.w3.org/TR/css-logical-1/#box">
+<style>
+  #container { position: relative; width: 200px; height: 100px; direction: rtl; }
+  #positioned { position: absolute; width: 20px; height: 10px; }
+  #stylesheet { left: 10px !important; inset-inline-end: 20px !important; }
+</style>
+<div id="container"><div id="positioned"></div><div id="target"></div><div id="stylesheet"></div></div>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0;
+  var failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) {
+      passed++;
+    } else {
+      failed++;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[logical-inset-cascade] " + document.title);
+  };
+}
+
+var target = document.getElementById("target");
+
+function check(actual, expected, description) {
+  console.assert(actual === expected,
+    description + ": expected " + expected + ", got " + actual);
+}
+
+target.style.cssText = "inset-inline: 11px 22px; inset-block: 33px 44px";
+check(getComputedStyle(target).right, "11px", "Inherited RTL puts inline start on the right");
+check(getComputedStyle(target).left, "22px", "Inherited RTL puts inline end on the left");
+check(getComputedStyle(target).top, "33px", "Block start maps to top");
+check(getComputedStyle(target).bottom, "44px", "Block end maps to bottom");
+target.style.direction = "ltr";
+check(getComputedStyle(target).left, "11px", "Later LTR direction remaps inline start");
+check(getComputedStyle(target).right, "22px", "Later LTR direction remaps inline end");
+
+target.style.cssText = "inset-inline-start: 10px !important; direction: ltr !important";
+check(getComputedStyle(target).left, "10px", "Important direction determines the mapping");
+target.style.cssText = "left: 10px; inset-inline-end: 20px; left: 30px";
+check(getComputedStyle(target).left, "30px", "Repeated physical declaration wins in source order");
+target.style.cssText = "inset-inline-end: 10px; all: initial; inset-inline-end: 20px";
+check(getComputedStyle(target).left, "20px", "Repeated logical declaration wins after all: initial");
+target.style.cssText = "inset-inline: 10px 20px; inset: 1px 2px 3px 4px";
+check(getComputedStyle(target).insetInline, "2px 4px", "Physical shorthand wins per mapped side");
+target.style.cssText = "inset: 1px 2px 3px 4px; inset-inline-end: revert";
+check(getComputedStyle(target).left, "auto", "Revert rolls back both ways to set the left side");
+check(getComputedStyle(target).right, "2px", "Revert preserves the other side");
+check(getComputedStyle(document.getElementById("stylesheet")).left, "20px",
+  "Important declarations share the stylesheet cascade");
+
+target.style.cssText = "--offsets: 8px 9px; inset-inline: var(--offsets)";
+check(getComputedStyle(target).insetInline, "8px 9px", "Variable substitution expands both sides");
+target.style.removeProperty("inset-inline");
+check(getComputedStyle(target).insetInline, "auto", "Removing the shorthand clears both sides");
+
+target.style.cssText = "--offsets: 8px 9px; inset-inline: var(--offsets)";
+target.style.insetInline = "12px 13px";
+check(target.style.insetInline, "12px 13px", "Replacing a pending shorthand updates CSSOM");
+check(getComputedStyle(target).insetInline, "12px 13px", "Replacing a pending shorthand updates style");
+
+target.style.cssText = "left: 17px; inset-inline-start: var(--missing); direction: ltr";
+check(getComputedStyle(target).left, "auto", "Invalid substitution unsets the winning longhand");
+target.style.cssText = "left: 17px; inset-inline: var(--missing)";
+check(getComputedStyle(target).left, "auto", "Invalid substitution unsets both shorthand sides");
+target.style.cssText = "inset-inline-start: 17px; inset-inline: var(--offsets); --offsets: 10px";
+check(target.style.insetInlineStart, "", "A pending substitution hides the earlier longhand in CSSOM");
+check(target.style.insetInline, "var(--offsets)", "CSSOM can serialize the pending shorthand");
+target.style.insetInlineStart = "18px";
+check(target.style.insetInline, "", "An overridden pending longhand prevents shorthand serialization");
+check(getComputedStyle(target).insetInline, "18px 10px", "A longhand can override half of a pending shorthand");
+
+target.style.cssText = "inset-inline: 1px 2px !important";
+check(target.style.getPropertyPriority("inset-inline"), "important", "The shorthand reports its priority");
+target.style.setProperty("inset-inline-start", "1px");
+check(target.style.getPropertyPriority("inset-inline"), "", "Mixed priorities have no shorthand priority");
+check(target.style.insetInline, "", "Mixed priorities have no shorthand serialization");
+
+var container = document.getElementById("container");
+container.style.left = "14px";
+container.style.right = "15px";
+target.style.cssText = "direction: ltr; inset-inline-start: inherit";
+// CSS Logical 1 inherits through the parent's logical side even across directions.
+check(getComputedStyle(target).left, "15px", "Inherit reads the parent's logical start");
+target.style.cssText = "direction: ltr; all: inherit";
+check(getComputedStyle(target).left, "14px", "All inherits from the parent's physical side");
+container.style.removeProperty("left");
+container.style.removeProperty("right");
+
+check(CSS.supports("inset-inline", "-3px auto"), true, "The valid shorthand is supported");
+check(CSS.supports("inset-inline", "10px auto 20px"), false, "The shorthand rejects three values");
+
+var positioned = document.getElementById("positioned");
+positioned.style.cssText = "inset-inline-start: 12px; inset-block-start: 7px";
+var containerRect = document.getElementById("container").getBoundingClientRect();
+var positionedRect = positioned.getBoundingClientRect();
+check(containerRect.right - positionedRect.right, 12, "RTL inline start positions the box from the right");
+check(positionedRect.top - containerRect.top, 7, "Block start positions the box from the top");
+testEnd();
+</script>

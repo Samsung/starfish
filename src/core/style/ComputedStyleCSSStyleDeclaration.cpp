@@ -195,7 +195,7 @@ ComputedStyleCSSStyleDeclaration::RequiredStyleResolveStage
 ComputedStyleCSSStyleDeclaration::requiredStage(
     CSSStyleValuePair::KeyKind keyKind, ComputedStyle* style)
 {
-    switch (keyKind) {
+    switch (CSSStyleValuePair::physicalInsetKey(keyKind, style->direction())) {
     case CSSStyleValuePair::KeyKind::Top:
         return requiredStageForLength(style->top());
     case CSSStyleValuePair::KeyKind::Right:
@@ -831,7 +831,13 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
     case CSSStyleValuePair::KeyKind::Top:
     case CSSStyleValuePair::KeyKind::Right:
     case CSSStyleValuePair::KeyKind::Bottom:
-    case CSSStyleValuePair::KeyKind::Left: {
+    case CSSStyleValuePair::KeyKind::Left:
+    case CSSStyleValuePair::KeyKind::InsetBlockStart:
+    case CSSStyleValuePair::KeyKind::InsetBlockEnd:
+    case CSSStyleValuePair::KeyKind::InsetInlineStart:
+    case CSSStyleValuePair::KeyKind::InsetInlineEnd: {
+        const auto physicalKey =
+            CSSStyleValuePair::physicalInsetKey(keyKind, style->direction());
         CSSStyleValuePair t, b, l, r;
         if (frame && frame->isFrameBox() && frame->isPositioned()) {
             FrameBox* cb = containingBlock(frame);
@@ -851,8 +857,8 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                         m_node->document()->frame()->asFrameDocument());
                 }
 
-                if (keyKind == CSSStyleValuePair::KeyKind::Top ||
-                    keyKind == CSSStyleValuePair::KeyKind::Bottom) {
+                if (physicalKey == CSSStyleValuePair::KeyKind::Top ||
+                    physicalKey == CSSStyleValuePair::KeyKind::Bottom) {
                     LayoutUnit absY =
                         self->y() + l2.y() - l1.y() - cb->borderTop();
                     LayoutUnit top = absY - self->marginTop();
@@ -873,8 +879,8 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                 STARFISH_ASSERT(style->position() == RelativePositionValue);
                 LengthData offset = style->offset();
 
-                if (keyKind == CSSStyleValuePair::KeyKind::Top ||
-                    keyKind == CSSStyleValuePair::KeyKind::Bottom) {
+                if (physicalKey == CSSStyleValuePair::KeyKind::Top ||
+                    physicalKey == CSSStyleValuePair::KeyKind::Bottom) {
                     Length top = offset.top();
                     Length bottom = offset.bottom();
                     if (!top.isAuto() && !bottom.isAuto()) {
@@ -924,20 +930,12 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             l = lengthToCSSStyleValue(style->left());
             r = lengthToCSSStyleValue(style->right());
         }
-        t.setKeyKind(CSSStyleValuePair::KeyKind::Top);
-        b.setKeyKind(CSSStyleValuePair::KeyKind::Bottom);
-        l.setKeyKind(CSSStyleValuePair::KeyKind::Left);
-        r.setKeyKind(CSSStyleValuePair::KeyKind::Right);
-
-        if (keyKind == CSSStyleValuePair::KeyKind::Top) {
-            addValuePair(t);
-        } else if (keyKind == CSSStyleValuePair::KeyKind::Bottom) {
-            addValuePair(b);
-        } else if (keyKind == CSSStyleValuePair::KeyKind::Left) {
-            addValuePair(l);
-        } else if (keyKind == CSSStyleValuePair::KeyKind::Right) {
-            addValuePair(r);
-        }
+        auto& value = physicalKey == CSSStyleValuePair::Top      ? t
+                      : physicalKey == CSSStyleValuePair::Bottom ? b
+                      : physicalKey == CSSStyleValuePair::Left   ? l
+                                                                 : r;
+        value.setKeyKind(keyKind);
+        addValuePair(value);
     } break;
     case CSSStyleValuePair::KeyKind::InlineSize:
     case CSSStyleValuePair::KeyKind::Width: {

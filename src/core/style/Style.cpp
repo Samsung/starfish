@@ -3045,11 +3045,48 @@ void* StyleResolveContext::allocateComputedStyle()
     }
 }
 
+CSSStyleValuePair::KeyKind CSSStyleValuePair::physicalInsetKey(
+    KeyKind key, DirectionValue direction)
+{
+    const bool rtl = direction == DirectionValue::RtlDirectionValue;
+    switch (key) {
+    case InsetBlockStart:
+        return Top;
+    case InsetBlockEnd:
+        return Bottom;
+    case InsetInlineStart:
+        return rtl ? Right : Left;
+    case InsetInlineEnd:
+        return rtl ? Left : Right;
+    default:
+        return key;
+    }
+}
+
+static Length insetLength(ComputedStyle* style, CSSStyleValuePair::KeyKind key)
+{
+    using Key = CSSStyleValuePair::KeyKind;
+    switch (key) {
+    case Key::Top:
+        return style->top();
+    case Key::Right:
+        return style->right();
+    case Key::Bottom:
+        return style->bottom();
+    case Key::Left:
+        return style->left();
+    default:
+        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+    }
+}
+
 static bool isAffectedByAll(CSSStyleValuePair::KeyKind key)
 {
     using Key = CSSStyleValuePair::KeyKind;
+    // The physical inset longhands are set last by 'all' (CSS Logical 1).
     return key != Key::Unknown && key != Key::All && key != Key::Direction &&
-           key != Key::UnicodeBidi && key != Key::CustomProperty;
+           key != Key::UnicodeBidi && key != Key::CustomProperty &&
+           !CSSStyleValuePair::isLogicalInsetLonghand(key);
 }
 
 void StyleResolver::applyAllProperty(Element* element,
@@ -3802,6 +3839,7 @@ CSSStyleDeclaration* StyleResolver::resolveVarValue(
     // cycle (--a: var(--b); --b: var(--a)), which would pass forever; it is
     // invalid at computed-value time, i.e. unset.
     // https://drafts.csswg.org/css-variables-1/#cycles
+    using Key = CSSStyleValuePair::KeyKind;
     CSSStyleValuePair varPair = cssValuePair;
     VarCycleDetector cycle;
     CSSStyleDeclaration* declaration;
@@ -3810,6 +3848,14 @@ CSSStyleDeclaration* StyleResolver::resolveVarValue(
         declaration = parseResolvedVarValue(keyKind, isImportant, newCssValue);
         const GCAtomicVector<CSSStyleValuePair>& values =
             declaration->cssValues();
+        if (values.empty() &&
+            (CSSStyleValuePair::isLogicalInsetLonghand(keyKind) ||
+             keyKind == Key::InsetBlock || keyKind == Key::InsetInline)) {
+            // Invalid substitution makes the winning declaration act as 'unset'
+            // at computed-value time (CSS Variables 1).
+            return parseResolvedVarValue(keyKind, isImportant,
+                                         CSSTokenValue("unset"));
+        }
         if (values.size() != 1 ||
             values[0].valueKind() !=
                 CSSStyleValuePair::ValueKind::VarFunctionValueKind) {
@@ -3902,7 +3948,8 @@ void StyleResolver::apply(Element* element,
 void StyleResolver::applyProperty(Element* element,
                                   const CSSStyleValuePair& newCssValue,
                                   ResourceURL* origin, ComputedStyle* style,
-                                  ComputedStyle* parentStyle, bool isImportant)
+                                  ComputedStyle* parentStyle, bool isImportant,
+                                  Optional<DirectionValue> insetDirection)
 {
     STARFISH_ASSERT(element);
     STARFISH_ASSERT(origin);
@@ -3914,7 +3961,8 @@ void StyleResolver::applyProperty(Element* element,
     if (newCssValue.valueKind() == CSSStyleValuePair::Revert) {
         auto unset = newCssValue;
         unset.setValueKind(CSSStyleValuePair::Unset);
-        applyProperty(element, unset, origin, style, parentStyle, isImportant);
+        applyProperty(element, unset, origin, style, parentStyle, isImportant,
+                      insetDirection);
         return;
     }
 
@@ -3928,7 +3976,12 @@ void StyleResolver::applyProperty(Element* element,
             newCssValue.keyKind());                                         \
     }
 
-    switch (newCssValue.keyKind()) {
+    auto key = newCssValue.keyKind();
+    if (CSSStyleValuePair::isLogicalInsetLonghand(key)) {
+        key = CSSStyleValuePair::physicalInsetKey(
+            key, insetDirection ? insetDirection.value() : style->direction());
+    }
+    switch (key) {
     case CSSStyleValuePair::KeyKind::Display:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->m_display = parentStyle->m_display;
@@ -6238,13 +6291,20 @@ void StyleResolver::applyProperty(Element* element,
             style->setLineClamp(newCssValue.numberValue());
         }
         break;
+    case CSSStyleValuePair::InsetBlockStart:
+    case CSSStyleValuePair::InsetBlockEnd:
+    case CSSStyleValuePair::InsetInlineStart:
+    case CSSStyleValuePair::InsetInlineEnd:
+        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
 #define ADD_RESOLVE_STYLE_POS(POS, pos)                                  \
     case CSSStyleValuePair::KeyKind::POS:                                \
         if (newCssValue.valueKind() ==                                   \
             CSSStyleValuePair::ValueKind::Inherit) {                     \
-            style->set##POS(parentStyle->pos());                         \
+            auto parentKey = CSSStyleValuePair::physicalInsetKey(        \
+                newCssValue.keyKind(), parentStyle->direction());        \
+            style->set##POS(insetLength(parentStyle, parentKey));        \
             parentStyle->markSomeNonInheritMemberExplicitlyInherited(    \
-                newCssValue.keyKind());                                  \
+                parentKey);                                              \
         } else if (newCssValue.valueKind() ==                            \
                        CSSStyleValuePair::ValueKind::Initial ||          \
                    newCssValue.valueKind() ==                            \
@@ -8849,7 +8909,7 @@ static CSSStyleValuePair::KeyKind physicalCascadeKey(
         MAP_SIDES(Border, Width)
 #undef MAP_SIDES
     default:
-        return key;
+        return CSSStyleValuePair::physicalInsetKey(key, direction);
     }
 }
 
@@ -9111,13 +9171,18 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                            ? element->inlineStyleWithoutCreation()
                            : nullptr;
 
-    bool mayRevert = inlineStyle && inlineStyle->mayRevertInCascade();
-    for (auto iter = authorBegin; !mayRevert && iter != end; ++iter) {
-        mayRevert = iter->first->styleDeclaration()->mayRevertInCascade();
+    auto needsCascadeCollection = [](const CSSStyleDeclaration* declaration) {
+        return declaration->mayRevertInCascade() ||
+               declaration->hasLogicalInset();
+    };
+    bool collectCascade = inlineStyle && needsCascadeCollection(inlineStyle);
+    for (auto iter = authorBegin; !collectCascade && iter != end; ++iter) {
+        collectCascade =
+            needsCascadeCollection(iter->first->styleDeclaration());
     }
 
     CascadeDeclarations declarations;
-    auto* collect = mayRevert ? &declarations : nullptr;
+    auto* collect = collectCascade ? &declarations : nullptr;
     apply(element, presentationValues.mutableData(),
           element->document()->documentURI(), ret, parent, false, collect);
     for (bool important : { false, true }) {
@@ -9133,7 +9198,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
         }
     }
 
-    if (!mayRevert) {
+    if (!collectCascade) {
         return;
     }
 
@@ -9211,7 +9276,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
             }
         } else {
             applyProperty(element, value, entry.second, ret, parent,
-                          value.flagImportant());
+                          value.flagImportant(), direction);
         }
     }
 }
@@ -15158,6 +15223,10 @@ bool CSSStyleValuePair::updateValuePaddingInlineStart(
                                              CSSPropertyParser::AllowAuto);    \
     }
 GEN_FOURSIDE(UPDATE_VALUE_SIDE)
+UPDATE_VALUE_SIDE(InsetBlockStart)
+UPDATE_VALUE_SIDE(InsetBlockEnd)
+UPDATE_VALUE_SIDE(InsetInlineStart)
+UPDATE_VALUE_SIDE(InsetInlineEnd)
 #undef UPDATE_VALUE_SIDE
 
 #define UPDATE_VALUE_MARGIN(POS, ...)                                          \
