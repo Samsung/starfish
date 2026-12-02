@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 1 draws need an array with divisor 0</title>
+<canvas id="a" width="4" height="4"></canvas>
+<canvas id="b" width="4" height="4"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-draw-all-instanced-attribs] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// With ANGLE_instanced_arrays, drawArrays and drawElements apply the
+// divisors too, and keep the OpenGL ES 2.0 rule (the extension's Issue 2)
+// that at least one array the program reads has divisor 0, so
+// INVALID_OPERATION otherwise. OpenGL ES 3.0 dropped the rule, so WebGL 2
+// allows the same draw.
+// https://registry.khronos.org/webgl/extensions/ANGLE_instanced_arrays/
+
+function hex(v) { return '0x' + v.toString(16); }
+
+function expectError(gl, expected, label) {
+  var error = gl.getError();
+  console.assert(error === expected,
+                 label + ' -> ' + hex(expected) + ', got ' + hex(error));
+}
+
+function setup(gl) {
+  var p = gl.createProgram();
+  [[gl.VERTEX_SHADER, 'attribute vec4 a; void main() { gl_Position = a; }'],
+   [gl.FRAGMENT_SHADER,
+    'precision mediump float; void main() { gl_FragColor = vec4(1.0); }']]
+    .forEach(function (s) {
+      var shader = gl.createShader(s[0]);
+      gl.shaderSource(shader, s[1]);
+      gl.compileShader(shader);
+      gl.attachShader(p, shader);
+    });
+  gl.bindAttribLocation(p, 0, 'a');
+  gl.linkProgram(p);
+  gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STATIC_DRAW);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(1), gl.STATIC_DRAW);
+  expectError(gl, gl.NO_ERROR, 'setup');
+}
+
+var gl = document.getElementById('a').getContext('webgl');
+var ext = gl.getExtension('ANGLE_instanced_arrays');
+if (ext) {
+  setup(gl);
+  ext.vertexAttribDivisorANGLE(0, 1);
+  gl.drawArrays(0x7fff, 0, 1);
+  expectError(gl, gl.INVALID_ENUM, 'WebGL 1 drawArrays, bad mode first');
+  gl.drawElements(0x7fff, 1, gl.UNSIGNED_SHORT, 0);
+  expectError(gl, gl.INVALID_ENUM, 'WebGL 1 drawElements, bad mode first');
+  gl.drawArrays(gl.POINTS, 0, 1);
+  expectError(gl, gl.INVALID_OPERATION, 'WebGL 1 drawArrays, divisor 1 only');
+  gl.drawElements(gl.POINTS, 1, gl.UNSIGNED_SHORT, 0);
+  expectError(gl, gl.INVALID_OPERATION, 'WebGL 1 drawElements, divisor 1 only');
+  ext.vertexAttribDivisorANGLE(0, 0);
+  gl.drawArrays(gl.POINTS, 0, 1);
+  expectError(gl, gl.NO_ERROR, 'WebGL 1 drawArrays, divisor 0');
+  gl.drawElements(gl.POINTS, 1, gl.UNSIGNED_SHORT, 0);
+  expectError(gl, gl.NO_ERROR, 'WebGL 1 drawElements, divisor 0');
+}
+
+var gl2 = document.getElementById('b').getContext('webgl2');
+if (gl2) {
+  setup(gl2);
+  gl2.vertexAttribDivisor(0, 1);
+  gl2.drawArrays(gl2.POINTS, 0, 1);
+  expectError(gl2, gl2.NO_ERROR, 'WebGL 2 drawArrays, divisor 1 only');
+  gl2.drawElements(gl2.POINTS, 1, gl2.UNSIGNED_SHORT, 0);
+  expectError(gl2, gl2.NO_ERROR, 'WebGL 2 drawElements, divisor 1 only');
+}
+
+testEnd();
+</script>

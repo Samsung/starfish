@@ -4914,6 +4914,17 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
+    // ANGLE_instanced_arrays makes drawArrays/drawElements draw one instance
+    // with the divisors applied and keeps ES 2.0's rule (its Issue 2) that
+    // some array must advance per vertex; ES 3.0 dropped it, so WebGL 2
+    // allows this draw.
+    if (!isWebGL2RenderingContext() && hasOnlyNonZeroAttribDivisors()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "all enabled vertex attribute arrays have a non-zero "
+                   "divisor");
+        return;
+    }
+
     if (!validateFramebufferComplete(GL_DRAW_FRAMEBUFFER)) {
         return;
     }
@@ -5013,6 +5024,13 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     // WebGL 1.0 §6.37, also for a draw of nothing.
     if (!m_state->webGLProgram()) {
         setGLError(GL_INVALID_OPERATION, "no current program");
+        return;
+    }
+    // ANGLE_instanced_arrays Issue 2, as in drawArrays.
+    if (!isWebGL2RenderingContext() && hasOnlyNonZeroAttribDivisors()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "all enabled vertex attribute arrays have a non-zero "
+                   "divisor");
         return;
     }
     if (!validateFramebufferComplete(GL_DRAW_FRAMEBUFFER)) {
