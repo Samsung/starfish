@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC ICE gathering completion fires a null candidate</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC ICE gathering complete";
+    };
+}
+
+async function run() {
+    const pc = new RTCPeerConnection();
+    pc.addTransceiver("audio");
+    const done = new Promise(function (resolve) {
+        const timer = setTimeout(function () { resolve("timeout"); }, 10000);
+        pc.addEventListener("icecandidate", function (event) {
+            if (event.candidate === null) {
+                clearTimeout(timer);
+                resolve(pc.iceGatheringState);
+            }
+        });
+    });
+    await pc.setLocalDescription(await pc.createOffer());
+    // webrtc-pc "update the ICE gathering state" step 6.
+    const state = await done;
+    console.assert(state === "complete",
+                   "a null candidate arrives once gathering is complete: " +
+                   state);
+    pc.close();
+
+    // close() fires no events, so a handler that closes the connection when
+    // gathering completes sees no null candidate after it.
+    const closing = new RTCPeerConnection();
+    closing.addTransceiver("audio");
+    let candidateAfterClose = false;
+    const closed = new Promise(function (resolve) {
+        const timer = setTimeout(function () { resolve("timeout"); }, 10000);
+        closing.addEventListener("icegatheringstatechange", function () {
+            if (closing.iceGatheringState === "complete") {
+                closing.close();
+                clearTimeout(timer);
+                setTimeout(function () { resolve("closed"); }, 500);
+            }
+        });
+        closing.addEventListener("icecandidate", function (event) {
+            if (closing.signalingState === "closed") {
+                candidateAfterClose = true;
+            }
+        });
+    });
+    await closing.setLocalDescription(await closing.createOffer());
+    const result = await closed;
+    console.assert(result === "closed", "gathering completes: " + result);
+    console.assert(!candidateAfterClose,
+                   "no icecandidate fires after close()");
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

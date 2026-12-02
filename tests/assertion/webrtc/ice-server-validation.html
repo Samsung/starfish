@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC ICE server validation</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC ICE server validation complete";
+    };
+}
+
+// Returns the exception name thrown by |config| through the constructor and
+// through setConfiguration(), or "ok" when neither throws.
+function errorName(server, viaSetConfiguration) {
+    try {
+        if (viaSetConfiguration) {
+            const pc = new RTCPeerConnection();
+            try {
+                pc.setConfiguration({ iceServers: [server] });
+            } finally {
+                pc.close();
+            }
+        } else {
+            new RTCPeerConnection({ iceServers: [server] }).close();
+        }
+        return "ok";
+    } catch (e) {
+        return e.name;
+    }
+}
+
+function check(server, expected) {
+    for (const viaSetConfiguration of [false, true]) {
+        const name = errorName(server, viaSetConfiguration);
+        console.assert(name === expected,
+                       (viaSetConfiguration ? "setConfiguration " :
+                                              "constructor ") +
+                       JSON.stringify(server) + ": expected " + expected +
+                       ", got " + name);
+    }
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    // webrtc-pc "set a configuration" step 11.
+    check({ urls: "turn:turn.example.net" }, "InvalidAccessError");
+    check({ urls: "turn:turn.example.net", username: "user" },
+          "InvalidAccessError");
+    check({ urls: "turns:turn.example.net", credential: "cred" },
+          "InvalidAccessError");
+    check({ urls: "turn:turn.example.net", username: "user", credential: "" },
+          "InvalidAccessError");
+    check({ urls: "turn:turn.example.net", username: "a".repeat(510),
+            credential: "cred" }, "InvalidAccessError");
+    check({ urls: "turn:turn.example.net", username: "a".repeat(509),
+            credential: "cred" }, "ok");
+    check({ urls: "turn:turn.example.net", username: "", credential: "cred" },
+          "ok");
+    check({ urls: ["stun:stun.example.net", "TURNS:turn.example.net"],
+            username: "user", credential: "cred" }, "ok");
+
+    check({ urls: [] }, "SyntaxError");
+    check({ urls: "" }, "SyntaxError");
+    check({ urls: ["stun:stun.example.net", ""] }, "SyntaxError");
+    check({ urls: "relative-url" }, "SyntaxError");
+    check({ urls: "http://example.com" }, "SyntaxError");
+    check({ urls: "stunx:stun.example.net" }, "SyntaxError");
+    // RFC 7064/7065 address syntax.
+    for (const url of ["stun:", "stun::3478", "stun:example.org:131071",
+                       "stun:example.org:", "stun:2001:4860:4860::8888",
+                       "stun:[]", "stun:user@example.org",
+                       "stun:example.org/path", "stun:example.org#frag",
+                       "stun:example.org?transport=udp",
+                       "turn:example.org?transport=datachannel",
+                       "turn:example.org?foo=bar"]) {
+        check({ urls: url, username: "user", credential: "cred" },
+              "SyntaxError");
+    }
+    for (const url of ["stun:example.org:3478", "stun:[2001:db8::1]:3478",
+                       "STUN:example.org", " stun:example.org ",
+                       "turn:example.org?transport=tcp",
+                       "turns:[::1]?transport=udp"]) {
+        check({ urls: url, username: "user", credential: "cred" }, "ok");
+    }
+
+    // The target peer identity is taken from the constructor.
+    let name = "ok";
+    try {
+        new RTCPeerConnection({ peerIdentity: "peer@example.net" }).close();
+    } catch (e) {
+        name = e.name;
+    }
+    console.assert(name === "ok",
+                   "constructor accepts a peerIdentity: " + name);
+    testEnd();
+}
+</script>

@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC offer options and restartIce()</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC offer options complete";
+    };
+}
+
+function ufrag(sdp) {
+    const match = /a=ice-ufrag:(\S+)/.exec(sdp);
+    return match ? match[1] : null;
+}
+
+// Offer/answer between two connections; no ICE connectivity is needed.
+async function negotiate(pc1, pc2) {
+    pc1.addTransceiver("audio");
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+}
+
+async function run() {
+    // webrtc-pc section 11 legacy offerToReceiveAudio.
+    const empty = new RTCPeerConnection();
+    const plain = await empty.createOffer();
+    console.assert(!/\r\nm=audio /.test(plain.sdp),
+                   "without the option there is no audio section");
+    const legacy = await empty.createOffer({ offerToReceiveAudio: true });
+    console.assert(/\r\nm=audio /.test(legacy.sdp),
+                   "offerToReceiveAudio adds an audio section");
+    empty.close();
+
+    // RTCOfferOptions.iceRestart.
+    const pc1 = new RTCPeerConnection();
+    const pc2 = new RTCPeerConnection();
+    await negotiate(pc1, pc2);
+    const current = ufrag(pc1.localDescription.sdp);
+    console.assert(current !== null, "the offer has an ICE ufrag");
+    const same = await pc1.createOffer();
+    console.assert(ufrag(same.sdp) === current,
+                   "a plain offer keeps the ICE credentials");
+    const restarted = await pc1.createOffer({ iceRestart: true });
+    console.assert(ufrag(restarted.sdp) !== current,
+                   "iceRestart changes the ICE credentials");
+    pc1.close();
+    pc2.close();
+
+    // restartIce() updates the negotiation-needed flag and the next offer.
+    const pc3 = new RTCPeerConnection();
+    const pc4 = new RTCPeerConnection();
+    await negotiate(pc3, pc4);
+    const before = ufrag(pc3.localDescription.sdp);
+    const needed = new Promise(function (resolve) {
+        const timer = setTimeout(function () { resolve("timeout"); }, 5000);
+        pc3.onnegotiationneeded = function () {
+            clearTimeout(timer);
+            resolve("negotiationneeded");
+        };
+    });
+    pc3.restartIce();
+    console.assert(await needed === "negotiationneeded",
+                   "restartIce() fires negotiationneeded");
+    const next = await pc3.createOffer();
+    console.assert(ufrag(next.sdp) !== before,
+                   "the offer after restartIce() has new ICE credentials");
+    pc3.close();
+    pc3.restartIce();
+    pc4.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

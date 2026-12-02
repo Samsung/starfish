@@ -65,16 +65,14 @@ dictionary RTCOfferAnswerOptions {
 [STARFISH_ENABLE_WEBRTC]
 dictionary RTCOfferOptions : RTCOfferAnswerOptions {
   boolean iceRestart = false;
+  // webrtc-pc section 11 legacy members, merged here because the binding
+  // generator keeps only one definition per dictionary name.
+  boolean offerToReceiveAudio;
+  boolean offerToReceiveVideo;
 };
 
 [STARFISH_ENABLE_WEBRTC]
 dictionary RTCAnswerOptions : RTCOfferAnswerOptions {
-};
-
-[STARFISH_ENABLE_WEBRTC]
-partial dictionary RTCOfferOptions {
-  boolean offerToReceiveAudio;
-  boolean offerToReceiveVideo;
 };
 
 [ STARFISH_ENABLE_WEBRTC,
@@ -100,6 +98,7 @@ interface RTCPeerConnection : EventTarget {
   readonly attribute RTCPeerConnectionState connectionState;
   // readonly attribute boolean? canTrickleIceCandidates; // Not supported by WebRTC
   static sequence<RTCIceServer> getDefaultIceServers ();
+  void restartIce ();
   RTCConfiguration getConfiguration ();
   [RaisesException] void setConfiguration (RTCConfiguration configuration);
   void close ();

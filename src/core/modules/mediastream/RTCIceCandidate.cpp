@@ -55,6 +55,17 @@ RTCIceCandidate::RTCIceCandidate(ExecutionContext* executionContext,
     }
 }
 
+// https://w3c.github.io/webrtc-pc/#dom-rtcicecandidate-tojson
+RTCIceCandidateInit RTCIceCandidate::toJSON()
+{
+    RTCIceCandidateInit init;
+    init.m_candidate = m_candidate;
+    init.m_sdpMid = m_sdpMid;
+    init.m_sdpMLineIndex = m_sdpMLineIndex;
+    init.m_usernameFragment = m_usernameFragment;
+    return init;
+}
+
 ScriptBindingInstance* RTCIceCandidate::scriptBindingInstance()
 {
     return m_executionContext->scriptBindingInstance();

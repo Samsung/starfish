@@ -120,7 +120,7 @@ RTCSessionDescriptionInit::toSdpType()
 RTCSessionDescription::RTCSessionDescription(
     ExecutionContext* executionContext,
     libwebrtc::RTCSessionDescription* backend)
-    : EventTarget()
+    : ScriptWrappable(this)
     , m_executionContext(executionContext)
 {
     // NOTE: backend is owned by native peerconnection
@@ -138,7 +138,7 @@ RTCSessionDescription::RTCSessionDescription(
 RTCSessionDescription::RTCSessionDescription(
     ExecutionContext* executionContext,
     RTCSessionDescriptionInit& sessionDescriptionInit)
-    : EventTarget()
+    : ScriptWrappable(this)
     , m_executionContext(executionContext)
 {
     m_type = sessionDescriptionInit.m_type;
@@ -163,6 +163,22 @@ String* RTCSessionDescription::type()
 {
     RTCSessionDescriptionInit init(m_type, m_sdp);
     return init.type();
+}
+
+// https://w3c.github.io/webrtc-pc/#dom-rtcsessiondescription-tojson
+ScriptObject RTCSessionDescription::toJSON()
+{
+    ScriptBindingInstance* instance = scriptBindingInstance();
+    ScriptObject result = createEmptyScriptObject(instance);
+    setScriptObjectProperty(
+        instance, result,
+        createScriptValue(String::createASCIIStringWithNoCopy("type")),
+        createScriptValue(type()));
+    setScriptObjectProperty(
+        instance, result,
+        createScriptValue(String::createASCIIStringWithNoCopy("sdp")),
+        createScriptValue(m_sdp));
+    return result;
 }
 } // namespace Starfish
 

@@ -450,6 +450,21 @@ void PeerConnectionObserver::OnIceGatheringState(
                                 ->m_icegatheringstatechange.localName();
         Event* e = new Event(executionContext(), eventType);
         m_peerConnection->dispatchEventByUA(e);
+
+        // https://w3c.github.io/webrtc-pc/#update-ice-gathering-state
+        // step 6: completion is also announced by a null candidate, unless
+        // an icegatheringstatechange handler has closed the connection.
+        if (state ==
+                libwebrtc::RTCIceGatheringState::RTCIceGatheringStateComplete &&
+            !m_peerConnection->isClosed()) {
+            m_peerConnection->dispatchEventByUA(
+                new RTCPeerConnectionIceEvent(executionContext(),
+                                              executionContext()
+                                                  ->starfish()
+                                                  ->staticStrings()
+                                                  ->m_icecandidate.localName(),
+                                              RTCPeerConnectionIceEventInit()));
+        }
     });
 }
 
@@ -836,6 +851,20 @@ ExecutionContext* RTCPeerConnection::executionContext() const
     return m_executionContext;
 }
 
+// webrtc-pc RTCOfferAnswerOptions as libwebrtc offer/answer constraints.
+static libwebrtc::scoped_refptr<libwebrtc::RTCMediaConstraints>
+offerAnswerConstraints(const RTCOfferAnswerOptions& options)
+{
+    libwebrtc::scoped_refptr<libwebrtc::RTCMediaConstraints> constraints =
+        libwebrtc::RTCMediaConstraints::Create();
+    if (!options.m_voiceActivityDetection) {
+        constraints->AddMandatoryConstraint(
+            libwebrtc::RTCMediaConstraints::kVoiceActivityDetection,
+            libwebrtc::RTCMediaConstraints::kValueFalse);
+    }
+    return constraints;
+}
+
 // https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnection-createoffer
 Promise* RTCPeerConnection::createOffer(RTCOfferOptions options)
 {
@@ -862,7 +891,7 @@ Promise* RTCPeerConnection::createOffer(RTCOfferOptions options)
     Promise* promise = new Promise(scriptBindingInstance());
 
     m_chainedPromiseManager->AddChain(
-        { promise, [this, promise]() {
+        { promise, [this, promise, options]() {
              String* state = signalingState();
              if (!state->equals("stable") &&
                  !state->equals("have-local-offer")) {
@@ -877,7 +906,28 @@ Promise* RTCPeerConnection::createOffer(RTCOfferOptions options)
              // Rooted until the libwebrtc callback settles it.
              m_createOfferObserver->addPromise(promise);
              libwebrtc::scoped_refptr<libwebrtc::RTCMediaConstraints>
-                 constraints = libwebrtc::RTCMediaConstraints::Create();
+                 constraints = offerAnswerConstraints(options);
+             if (options.m_iceRestart) {
+                 constraints->AddMandatoryConstraint(
+                     libwebrtc::RTCMediaConstraints::kIceRestart,
+                     libwebrtc::RTCMediaConstraints::kValueTrue);
+             }
+             // An absent member stays absent: false would make libwebrtc
+             // stop receiving on the existing transceivers.
+             if (options.hasOfferToReceiveAudio()) {
+                 constraints->AddMandatoryConstraint(
+                     libwebrtc::RTCMediaConstraints::kOfferToReceiveAudio,
+                     options.m_offerToReceiveAudio
+                         ? libwebrtc::RTCMediaConstraints::kValueTrue
+                         : libwebrtc::RTCMediaConstraints::kValueFalse);
+             }
+             if (options.hasOfferToReceiveVideo()) {
+                 constraints->AddMandatoryConstraint(
+                     libwebrtc::RTCMediaConstraints::kOfferToReceiveVideo,
+                     options.m_offerToReceiveVideo
+                         ? libwebrtc::RTCMediaConstraints::kValueTrue
+                         : libwebrtc::RTCMediaConstraints::kValueFalse);
+             }
              m_backend->CreateOffer(
                  [this, promise](const libwebrtc::string sdp,
                                  const libwebrtc::string type) {
@@ -917,7 +967,7 @@ Promise* RTCPeerConnection::createAnswer(RTCAnswerOptions options)
     Promise* promise = new Promise(scriptBindingInstance());
 
     m_chainedPromiseManager->AddChain(
-        { promise, [this, promise] {
+        { promise, [this, promise, options] {
              String* state = signalingState();
              if (!state->equals("have-remote-offer") &&
                  !state->equals("have-local-pranswer")) {
@@ -932,7 +982,7 @@ Promise* RTCPeerConnection::createAnswer(RTCAnswerOptions options)
              // Rooted until the libwebrtc callback settles it.
              m_createAnswerObserver->addPromise(promise);
              libwebrtc::scoped_refptr<libwebrtc::RTCMediaConstraints>
-                 constraints = libwebrtc::RTCMediaConstraints::Create();
+                 constraints = offerAnswerConstraints(options);
              m_backend->CreateAnswer(
                  [this, promise](const libwebrtc::string sdp,
                                  const libwebrtc::string type) {
@@ -1058,9 +1108,7 @@ Promise* RTCPeerConnection::setLocalDescription(
 
     Promise* promise = new Promise(scriptBindingInstance());
 
-    Optional<libwebrtc::RTCSessionDescription::SdpType> type =
-        toSdpType(description.m_type);
-    if (!type.hasValue()) {
+    if (!toSdpType(description.m_type)) {
         STARFISH_LOG_ERROR("%s: rollback is not supported", __func__);
         auto exception =
             new DOMException(executionContext(), DOMException::DOM_EXCEPTION,
@@ -1069,62 +1117,52 @@ Promise* RTCPeerConnection::setLocalDescription(
         return promise;
     }
 
-    String* sdpString = description.m_sdp;
+    // The remaining steps run on the operations chain, so they see the state
+    // left by the operations queued before this one.
+    RTCSdpType type = description.m_type.value();
+    std::string sdp = description.m_sdp->toUTF8NonGCString();
+    m_chainedPromiseManager->AddChain(
+        { promise, [this, promise, type, sdp] {
+             // 4.2 is not implemented: a modified offer is not detected.
+             // 4.3
+             if ((type == RTCSdpType::Answer || type == RTCSdpType::Pranswer) &&
+                 !sdp.empty() && !m_lastCreatedAnswer->isEmpty() &&
+                 m_lastCreatedAnswer->toUTF8NonGCString() != sdp) {
+                 auto exception = new DOMException(
+                     executionContext(), DOMException::INVALID_MODIFICATION_ERR,
+                     "setLocalDescription");
+                 promise->reject(exception->scriptValue());
+                 return;
+             }
 
-    // 4.2
-    // TODO:FIX ME!!
-    // if ((description.m_type == RTCSdpType::Offer) &&
-    //     !description.m_sdp->isEmpty() &&
-    //     (!m_lastCreatedOffer->equals(sdpString))) {
-    //     auto exception = new DOMException(
-    //         executionContext(), DOMException::INVALID_MODIFICATION_ERR,
-    //         "setLocalDescription");
-    //     promise->reject(exception->scriptValue());
-    //     return promise;
-    // }
+             // 4.4 and 4.5 create an offer or answer when none was created
+             // yet. That is not implemented, so an empty last-created SDP
+             // goes on to the state check and the sdp-syntax-error rejection.
+             std::string sdpString = sdp;
+             if (sdp.empty()) {
+                 sdpString = (type == RTCSdpType::Offer ? m_lastCreatedOffer
+                                                        : m_lastCreatedAnswer)
+                                 ->toUTF8NonGCString();
+             }
 
-    // 4.3
-    if ((description.m_type == RTCSdpType::Answer ||
-         description.m_type == RTCSdpType::Pranswer) &&
-        !description.m_sdp->equals("") && (!m_lastCreatedAnswer->isEmpty()) &&
-        (!m_lastCreatedAnswer->equals(sdpString))) {
-        auto exception = new DOMException(
-            executionContext(), DOMException::INVALID_MODIFICATION_ERR,
-            "setLocalDescription");
-        promise->reject(exception->scriptValue());
-        return promise;
-    }
-
-    // 4.4 and 4.5 create an offer or answer when none was created yet. That
-    // is not implemented, so an empty last-created SDP goes on to the state
-    // check and the sdp-syntax-error rejection in setRtcSessionDescription.
-    // 4.4
-    if ((description.m_type == RTCSdpType::Offer) &&
-        description.m_sdp->equals("")) {
-        sdpString = m_lastCreatedOffer;
-    }
-
-    // 4.5
-    if ((description.m_type == RTCSdpType::Answer ||
-         description.m_type == RTCSdpType::Pranswer) &&
-        description.m_sdp->equals("")) {
-        sdpString = m_lastCreatedAnswer;
-    }
-
-    // 4.6
-    return setRtcSessionDescription({ type, sdpString->toUTF8NonGCString() },
-                                    promise, false);
+             // 4.6
+             setRtcSessionDescription(type, sdpString, promise, false);
+         } });
+    return promise;
 }
 
 // https://w3c.github.io/webrtc-pc/#set-the-rtcsessiondescription
-Promise* RTCPeerConnection::setRtcSessionDescription(
-    RTCSessionDescriptionInit description, Promise* promise, bool isRemote)
+// Runs as a chained operation and settles |promise|.
+void RTCPeerConnection::setRtcSessionDescription(RTCSdpType type,
+                                                 const std::string& sdp,
+                                                 Promise* promise,
+                                                 bool isRemote)
 {
     libwebrtc::RTCSignalingState signalingState = m_backend->signaling_state();
 
     // 3.1.2
     if (isRemote) {
-        if ((description.m_type == RTCSdpType::Answer)) {
+        if ((type == RTCSdpType::Answer)) {
             if (!((signalingState == libwebrtc::RTCSignalingState::
                                          RTCSignalingStateHaveLocalOffer) ||
                   (signalingState ==
@@ -1134,12 +1172,11 @@ Promise* RTCPeerConnection::setRtcSessionDescription(
                     executionContext(), DOMException::INVALID_STATE_ERR,
                     "InvalidStateError");
                 promise->reject(exception->scriptValue());
-                return promise;
+                return;
             }
         }
     } else {
-        if ((description.m_type == RTCSdpType::Answer) ||
-            (description.m_type == RTCSdpType::Pranswer)) {
+        if ((type == RTCSdpType::Answer) || (type == RTCSdpType::Pranswer)) {
             if (!((signalingState == libwebrtc::RTCSignalingState::
                                          RTCSignalingStateHaveRemoteOffer) ||
                   (signalingState == libwebrtc::RTCSignalingState::
@@ -1148,26 +1185,25 @@ Promise* RTCPeerConnection::setRtcSessionDescription(
                     executionContext(), DOMException::INVALID_STATE_ERR,
                     "InvalidStateError");
                 promise->reject(exception->scriptValue());
-                return promise;
+                return;
             }
         }
     }
 
     // 3.2.2 and 3.2.3
-    if (description.m_type == RTCSdpType::Answer) {
+    if (type == RTCSdpType::Answer) {
         m_lastCreatedOffer = String::emptyString;
         m_lastCreatedAnswer = String::emptyString;
     }
 
-    Optional<libwebrtc::RTCSessionDescription::SdpType> type =
-        toSdpType(description.m_type);
-    std::string typeString = description.type()->toUTF8NonGCString();
-    std::string sdpString = std::string(description.m_sdp->toUTF8NonGCString());
+    std::string typeString =
+        RTCSessionDescriptionInit(type, String::emptyString)
+            .type()
+            ->toUTF8NonGCString();
     libwebrtc::SdpParseError error;
-
     libwebrtc::scoped_refptr<libwebrtc::RTCSessionDescription> des =
         libwebrtc::RTCSessionDescription::Create(typeString.c_str(),
-                                                 sdpString.c_str(), &error);
+                                                 sdp.c_str(), &error);
 
     // https://w3c.github.io/webrtc-pc/#set-description
     // A description that fails to parse rejects with an RTCError whose
@@ -1180,45 +1216,31 @@ Promise* RTCPeerConnection::setRtcSessionDescription(
             executionContext(), init,
             String::createASCIIString("Failed to parse SessionDescription."));
         promise->reject(exception->scriptValue());
-        return promise;
+        return;
     }
 
+    // Rooted until the libwebrtc callback settles it.
     if (isRemote) {
-        // SetRemoteDescription takes the ownership of desc
-        m_chainedPromiseManager->AddChain(
-            { promise, [this, des, promise]() {
-                 // Rooted until the libwebrtc callback settles it.
-                 m_setRemoteDescriptionObserver->addPromise(promise);
-                 m_backend->SetRemoteDescription(
-                     des->sdp(), des->type(),
-                     [this, promise]() {
-                         m_setRemoteDescriptionObserver->OnSuccess(promise);
-                     },
-                     [this, promise](const char* error) {
-                         m_setRemoteDescriptionObserver->OnFailure(promise,
-                                                                   error);
-                     });
-             } });
-
+        m_setRemoteDescriptionObserver->addPromise(promise);
+        m_backend->SetRemoteDescription(
+            des->sdp(), des->type(),
+            [this, promise]() {
+                m_setRemoteDescriptionObserver->OnSuccess(promise);
+            },
+            [this, promise](const char* error) {
+                m_setRemoteDescriptionObserver->OnFailure(promise, error);
+            });
     } else {
-        // SetLocalDescription takes the ownership of desc
-        m_chainedPromiseManager->AddChain(
-            { promise, [this, des, promise]() {
-                 // Rooted until the libwebrtc callback settles it.
-                 m_setLocalDescriptionObserver->addPromise(promise);
-                 m_backend->SetLocalDescription(
-                     des->sdp(), des->type(),
-                     [this, promise]() {
-                         m_setLocalDescriptionObserver->OnSuccess(promise);
-                     },
-                     [this, promise](const char* error) {
-                         m_setLocalDescriptionObserver->OnFailure(promise,
-                                                                  error);
-                     });
-             } });
+        m_setLocalDescriptionObserver->addPromise(promise);
+        m_backend->SetLocalDescription(
+            des->sdp(), des->type(),
+            [this, promise]() {
+                m_setLocalDescriptionObserver->OnSuccess(promise);
+            },
+            [this, promise](const char* error) {
+                m_setLocalDescriptionObserver->OnFailure(promise, error);
+            });
     }
-
-    return promise;
 }
 
 RTCSessionDescription* RTCPeerConnection::localDescription()
@@ -1287,9 +1309,7 @@ Promise* RTCPeerConnection::setRemoteDescription(
 
     Promise* promise = new Promise(scriptBindingInstance());
 
-    Optional<libwebrtc::RTCSessionDescription::SdpType> type =
-        toSdpType(description.m_type);
-    if (!type.hasValue()) {
+    if (!toSdpType(description.m_type)) {
         STARFISH_LOG_ERROR("%s: rollback is not supported", __func__);
         auto exception =
             new DOMException(executionContext(), DOMException::DOM_EXCEPTION,
@@ -1298,29 +1318,22 @@ Promise* RTCPeerConnection::setRemoteDescription(
         return promise;
     }
 
-    std::string sdpString = description.m_sdp->toUTF8NonGCString();
-
-    // https://w3c.github.io/webrtc-pc/#dom-peerconnection-setremotedescription
-    // 3
-    if (!description.m_type.hasValue()) {
-        auto exception =
-            new DOMException(executionContext(), DOMException::SCRIPT_TYPE_ERR,
-                             "Invalid description type");
-        promise->reject(exception->scriptValue());
-        return promise;
-    }
-
-    // 4
-    if ((description.m_type == RTCSdpType::Offer) &&
-        !isValidRemoteState(description.m_type.value())) {
-        auto exception = new DOMException(executionContext(),
-                                          DOMException::INVALID_STATE_ERR,
-                                          "setRemoteDescription");
-        promise->reject(exception->scriptValue());
-        return promise;
-    }
-
-    return setRtcSessionDescription({ type, sdpString }, promise, true);
+    // The remaining steps run on the operations chain, so they see the state
+    // left by the operations queued before this one.
+    RTCSdpType type = description.m_type.value();
+    std::string sdp = description.m_sdp->toUTF8NonGCString();
+    m_chainedPromiseManager->AddChain(
+        { promise, [this, promise, type, sdp] {
+             if (type == RTCSdpType::Offer && !isValidRemoteState(type)) {
+                 auto exception = new DOMException(
+                     executionContext(), DOMException::INVALID_STATE_ERR,
+                     "setRemoteDescription");
+                 promise->reject(exception->scriptValue());
+                 return;
+             }
+             setRtcSessionDescription(type, sdp, promise, true);
+         } });
+    return promise;
 }
 
 RTCSessionDescription* RTCPeerConnection::remoteDescription()
@@ -1364,12 +1377,27 @@ RTCSessionDescription* RTCPeerConnection::pendingRemoteDescription()
     return remoteDescription();
 }
 
+// The prebuilt wrapper's RTCIceCandidate::Create() crashes on a candidate
+// libwebrtc cannot parse, so candidates go straight to AddCandidate(), which
+// drops those. This catches what libwebrtc refuses for certain: anything
+// short of the RFC 5245 section 15.1 fields up to "typ" <type>.
+static bool hasIceCandidateFields(const std::string& candidate)
+{
+    std::string line =
+        candidate.compare(0, 2, "a=") ? candidate : candidate.substr(2);
+    if (line.compare(0, 10, "candidate:")) {
+        return false;
+    }
+    std::vector<std::string> fields = StringUtils::split(line.substr(10), ' ');
+    return fields.size() >= 8 && fields[6] == "typ";
+}
+
 // https://w3c.github.io/webrtc-pc/#dom-peerconnection-addicecandidate
 Promise* RTCPeerConnection::addIceCandidate(RTCIceCandidateInit init)
 {
     Promise* promise = new Promise(scriptBindingInstance());
 
-    // 1-3
+    // 3
     if (!init.m_candidate->equals(String::emptyString) &&
         !init.m_sdpMid.hasValue() && !init.m_sdpMLineIndex.hasValue()) {
         auto exception = new DOMException(
@@ -1387,67 +1415,77 @@ Promise* RTCPeerConnection::addIceCandidate(RTCIceCandidateInit init)
         return promise;
     }
 
-    // 4.1
-    backend()->GetRemoteDescription([](const char* sdp, const char* type) {},
-                                    [](const std::string& error) {
-                                        // auto exception = new
-                                        // DOMException(executionContext(),
-                                        //                                   DOMException::INVALID_STATE_ERR,
-                                        //                                   "InvalidStateError");
-                                        // promise->reject(exception->scriptValue());
-                                        // return promise;
-                                    });
-
-    if (init.m_candidate->equals(String::emptyString) &&
-        !init.m_sdpMid.hasValue() && !init.m_sdpMLineIndex.hasValue()) {
-        auto exception = new DOMException(
-            executionContext(), DOMException::SCRIPT_TYPE_ERR, "TypeError");
-        promise->reject(exception->scriptValue());
-        return promise;
+    std::string candidate = init.m_candidate->toUTF8NonGCString();
+    Optional<std::string> sdpMid;
+    if (init.m_sdpMid) {
+        sdpMid = init.m_sdpMid.value()->toUTF8NonGCString();
     }
+    Optional<uint32_t> sdpMLineIndex = init.m_sdpMLineIndex;
 
-    std::string sdpMid;
-    if (init.m_sdpMid.hasValue()) {
-        sdpMid = init.m_sdpMid.getValue()->toUTF8NonGCString();
-    }
+    m_chainedPromiseManager->AddChain(
+        { promise, [this, promise, candidate, sdpMid, sdpMLineIndex] {
+             std::string remote;
+             m_backend->GetRemoteDescription(
+                 [&remote](const char* sdp, const char* type) { remote = sdp; },
+                 [](const char* error) {});
+             // 4.1
+             if (remote.empty()) {
+                 auto exception = new DOMException(
+                     executionContext(), DOMException::INVALID_STATE_ERR,
+                     "InvalidStateError");
+                 promise->reject(exception->scriptValue());
+                 return;
+             }
 
-    uint32_t sdpMLineIndex = 0;
-    if (init.m_sdpMLineIndex.hasValue()) {
-        sdpMLineIndex = init.m_sdpMLineIndex.getValue();
-    }
+             // 4.3-4.4: the candidate must name a media description of the
+             // remote description. libwebrtc serializes SDP with CRLF.
+             size_t mediaCount = 0;
+             for (size_t pos = remote.find("\nm="); pos != std::string::npos;
+                  pos = remote.find("\nm=", pos + 1)) {
+                 mediaCount++;
+             }
+             if (sdpMid
+                     ? remote.find("\na=mid:" + sdpMid.value() + "\r\n") ==
+                           std::string::npos
+                     : sdpMLineIndex && sdpMLineIndex.value() >= mediaCount) {
+                 auto exception = new DOMException(
+                     executionContext(),
+                     String::createASCIIString("OperationError"),
+                     String::createASCIIString("OperationError"));
+                 promise->reject(exception->scriptValue());
+                 return;
+             }
 
-    libwebrtc::SdpParseError error;
-    std::string candidate;
-    if (init.m_candidate) {
-        candidate = init.m_candidate->toUTF8NonGCString();
-    }
+             // shortcut: steps 4.5 (resolve for a stopped transceiver's
+             // media description) and 4.6 (OperationError for an unknown
+             // usernameFragment) are not implemented; the wrapper exposes
+             // neither the transceiver of a media description nor the
+             // remote ufrags. Add them with such an API.
 
-    if (init.m_candidate->equals(String::emptyString)) {
-        // TODO: add a:end-of-candidates to sdp
-        auto exception = new DOMException(executionContext(),
-                                          DOMException::NOT_SUPPORTED_ERR,
-                                          "NotSupportedError");
-        promise->reject(exception->scriptValue());
-        return promise;
-    }
+             // An empty candidate is the end-of-candidates indication.
+             // shortcut: it is not forwarded to libwebrtc, the wrapper has
+             // no API for it; add one if remote ICE should end early.
+             if (candidate.empty()) {
+                 promise->fulfill(scriptUndefined());
+                 return;
+             }
 
-    libwebrtc::scoped_refptr<libwebrtc::RTCIceCandidate> rtc_candidate =
-        libwebrtc::RTCIceCandidate::Create(candidate.c_str(), sdpMid.c_str(),
-                                           sdpMLineIndex, &error);
-
-    if (rtc_candidate.get() == nullptr) {
-        auto exception = new DOMException(
-            executionContext(), String::createASCIIString("OperationError"),
-            String::createASCIIString("OperationError"));
-
-        promise->reject(exception->scriptValue());
-        return promise;
-    }
-
-    backend()->AddCandidate(rtc_candidate->sdp_mid(),
-                            rtc_candidate->sdp_mline_index(),
-                            rtc_candidate->candidate());
-    promise->fulfill(scriptUndefined());
+             if (!hasIceCandidateFields(candidate)) {
+                 auto exception = new DOMException(
+                     executionContext(),
+                     String::createASCIIString("OperationError"),
+                     String::createASCIIString("OperationError"));
+                 promise->reject(exception->scriptValue());
+                 return;
+             }
+             // shortcut: the wrapper's AddCandidate returns void, so a
+             // candidate libwebrtc still refuses resolves; needs a wrapper
+             // API that reports the result.
+             m_backend->AddCandidate(sdpMid ? sdpMid.value() : std::string(),
+                                     sdpMLineIndex ? sdpMLineIndex.value() : 0,
+                                     candidate);
+             promise->fulfill(scriptUndefined());
+         } });
     return promise;
 }
 
@@ -1489,9 +1527,67 @@ GCVector<RTCIceServer> RTCPeerConnection::getDefaultIceServers()
     return std::move(iceServers);
 }
 
+// https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnection-restartice
+// libwebrtc marks the ICE credentials for replacement and updates the
+// negotiation-needed flag.
+void RTCPeerConnection::restartIce()
+{
+    if (isClosed()) {
+        return;
+    }
+    m_backend->RestartIce();
+}
+
 RTCConfiguration RTCPeerConnection::getConfiguration()
 {
     return m_configuration;
+}
+
+// RFC 7064/7065: scheme ":" host [":" port], and only TURN may add
+// "?transport=udp" or "?transport=tcp". libwebrtc refuses the whole
+// configuration on any other form and leaves the connection unusable.
+static bool isValidIceServerAddress(const std::string& url, bool isTurn)
+{
+    std::string hostPort = url.substr(url.find(':') + 1);
+    size_t query = hostPort.find('?');
+    if (query != std::string::npos) {
+        std::string transport = hostPort.substr(query + 1);
+        if (!isTurn ||
+            (transport != "transport=udp" && transport != "transport=tcp")) {
+            return false;
+        }
+        hostPort.resize(query);
+    }
+    // No userinfo, path or fragment.
+    if (hostPort.empty() ||
+        hostPort.find_first_of("/\\@#") != std::string::npos) {
+        return false;
+    }
+    size_t hostEnd = hostPort.find(':');
+    if (hostPort[0] == '[') {
+        hostEnd = hostPort.find(']');
+        if (hostEnd == std::string::npos || hostEnd == 1) {
+            return false;
+        }
+        hostEnd++;
+        if (hostEnd < hostPort.size() && hostPort[hostEnd] != ':') {
+            return false;
+        }
+    }
+    if (hostEnd == 0) {
+        return false;
+    }
+    if (hostEnd >= hostPort.size()) {
+        return true;
+    }
+    // libwebrtc also refuses an empty port and port 0.
+    std::string port = hostPort.substr(hostEnd + 1);
+    if (port.empty() || port.size() > 5 ||
+        port.find_first_not_of("0123456789") != std::string::npos) {
+        return false;
+    }
+    int value = std::stoi(port);
+    return value > 0 && value <= 0xffff;
 }
 
 void RTCPeerConnection::setConfiguration(RTCConfiguration& configuration,
@@ -1513,10 +1609,10 @@ void RTCPeerConnection::setConfiguration(RTCConfiguration& configuration,
                                DOMException::SCRIPT_TYPE_ERR, "TypeError");
     }
 
-    // 1-3
-    if ((configuration.peerIdentity() != nullptr) &&
-        !(m_configuration.peerIdentity()->equals(
-            configuration.peerIdentity()))) {
+    // 1-3: the constructor sets the target peer identity, later calls may
+    // only repeat it.
+    if (checkStatus && configuration.hasPeerIdentity() &&
+        !m_configuration.peerIdentity()->equals(configuration.peerIdentity())) {
         throw new DOMException(executionContext(),
                                DOMException::INVALID_MODIFICATION_ERR,
                                "InvalidModificationError");
@@ -1574,49 +1670,47 @@ void RTCPeerConnection::setConfiguration(RTCConfiguration& configuration,
     // 11
     if (configuration.hasIceServers()) {
         for (RTCIceServer& server : configuration.iceServers()) {
-            GCVector<String*> urls = server.m_urls;
-            for (String* u : urls) {
-                String* url = u->trim()->toLower();
-                if (url->startsWith("turn") || url->startsWith("turns")) {
-                    if (!server.hasUsername()) {
-                        if (!server.m_credential.isNoneValue()) {
-                            throw new DOMException(
-                                executionContext(),
-                                DOMException::INVALID_ACCESS_ERR,
-                                "InvalidAccessError");
-                        }
-                    } else if (!server.m_username->equals(
-                                   String::emptyString)) {
-                        if (server.m_credential.isNoneValue()) {
-                            throw new DOMException(
-                                executionContext(),
-                                DOMException::INVALID_ACCESS_ERR,
-                                "InvalidAccessError");
-                        }
-                    }
-
-                    if ((server.m_credentialType ==
-                         RTCIceCredentialType::Password) &&
-                        !server.m_credential.isDOMStringValue()) {
-                        throw new DOMException(executionContext(),
-                                               DOMException::INVALID_ACCESS_ERR,
-                                               "InvalidAccessError");
-                    }
-                    if ((server.m_credentialType ==
-                         RTCIceCredentialType::OAuth) &&
-                        !server.m_credential.isRTCOAuthCredentialValue()) {
-                        throw new DOMException(executionContext(),
-                                               DOMException::INVALID_ACCESS_ERR,
-                                               "InvalidAccessError");
-                    }
-                } else if (url->startsWith("stun") ||
-                           url->startsWith("stuns")) {
-                } else if (url->startsWith("relative-url") ||
-                           url->startsWith("http:") ||
-                           url->startsWith("https:")) {
+            if (server.m_urls.empty()) {
+                throw new DOMException(executionContext(),
+                                       DOMException::SYNTAX_ERR, "SyntaxError");
+            }
+            for (String* u : server.m_urls) {
+                String* url = u->trim();
+                bool isTurn = url->startsWith("turn:", false) ||
+                              url->startsWith("turns:", false);
+                if ((!isTurn && !url->startsWith("stun:", false) &&
+                     !url->startsWith("stuns:", false)) ||
+                    !isValidIceServerAddress(url->toUTF8NonGCString(),
+                                             isTurn)) {
                     throw new DOMException(executionContext(),
                                            DOMException::SYNTAX_ERR,
                                            "SyntaxError");
+                }
+                if (!isTurn) {
+                    continue;
+                }
+                // RFC 8489 section 14.3 limits a TURN username to 509 bytes.
+                if (!server.hasUsername() ||
+                    server.m_username->toUTF8NonGCString().length() > 509 ||
+                    server.m_credential.isNoneValue() ||
+                    (server.m_credential.isDOMStringValue() &&
+                     server.m_credential.getDOMStringValue()->length() == 0)) {
+                    throw new DOMException(executionContext(),
+                                           DOMException::INVALID_ACCESS_ERR,
+                                           "InvalidAccessError");
+                }
+                if ((server.m_credentialType ==
+                     RTCIceCredentialType::Password) &&
+                    !server.m_credential.isDOMStringValue()) {
+                    throw new DOMException(executionContext(),
+                                           DOMException::INVALID_ACCESS_ERR,
+                                           "InvalidAccessError");
+                }
+                if ((server.m_credentialType == RTCIceCredentialType::OAuth) &&
+                    !server.m_credential.isRTCOAuthCredentialValue()) {
+                    throw new DOMException(executionContext(),
+                                           DOMException::INVALID_ACCESS_ERR,
+                                           "InvalidAccessError");
                 }
             }
             if (!server.hasValidCredentialType()) {

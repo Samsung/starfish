@@ -74,6 +74,12 @@ tests/assertion/webrtc/nullable-arguments.html
 tests/assertion/webrtc/ice-servers-limit.html
 tests/assertion/webrtc/operation-promises.html
 tests/assertion/webrtc/sld-empty-sdp.html
+tests/assertion/webrtc/ice-server-validation.html
+tests/assertion/webrtc/add-ice-candidate.html
+tests/assertion/webrtc/ice-gathering-complete.html
+tests/assertion/webrtc/sld-srd-chained.html
+tests/assertion/webrtc/offer-options-restart-ice.html
+tests/assertion/webrtc/to-json.html
 tests/assertion/webrtc/close.html
 tests/assertion/webrtc/non-capture-tracks.html
 tests/assertion/webrtc/srcobject-reassign.html

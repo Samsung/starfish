@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC description checks run on the operations chain</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC chained descriptions complete";
+    };
+}
+
+// Resolves with how |promise| settled, or "timeout" so a hang fails fast.
+function outcome(promise) {
+    return Promise.race([
+        promise.then(function () {
+            return "fulfilled";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 5000);
+        })
+    ]);
+}
+
+async function run() {
+    const pc1 = new RTCPeerConnection();
+    const pc2 = new RTCPeerConnection();
+    pc1.addTransceiver("audio");
+    const offer = await pc1.createOffer();
+    await pc2.setRemoteDescription(offer);
+    const answer = await pc2.createAnswer();
+
+    // webrtc-pc: the state checks of SLD and SRD are chained, so the answer
+    // is checked after the offer was applied.
+    const sld = outcome(pc1.setLocalDescription(offer));
+    const srd = outcome(pc1.setRemoteDescription(answer));
+    const sldResult = await sld;
+    const srdResult = await srd;
+    console.assert(sldResult === "fulfilled",
+                   "setLocalDescription(offer): " + sldResult);
+    console.assert(srdResult === "fulfilled",
+                   "setRemoteDescription(answer) right after it: " +
+                   srdResult);
+    console.assert(pc1.signalingState === "stable",
+                   "signalingState: " + pc1.signalingState);
+
+    // RTCSessionDescriptionInit.type is required.
+    const missing = await outcome(pc2.setRemoteDescription({ sdp: offer.sdp }));
+    console.assert(missing === "TypeError",
+                   "setRemoteDescription without a type: " + missing);
+
+    pc1.close();
+    pc2.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

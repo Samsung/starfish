@@ -101,12 +101,16 @@ struct RTCOfferAnswerOptions {
 
 struct RTCOfferOptions : public RTCOfferAnswerOptions {
     DEFINE_GETTER_SETTER(bool, iceRestart, IceRestart)
-    DEFINE_GETTER_SETTER(bool, offerToReceiveAudio, OfferToReceiveAudio)
-    DEFINE_GETTER_SETTER(bool, offerToReceiveVideo, OfferToReceiveVideo)
+    DEFINE_GETTER_SETTER_WITH_HASFLAG(bool, offerToReceiveAudio,
+                                      OfferToReceiveAudio)
+    DEFINE_GETTER_SETTER_WITH_HASFLAG(bool, offerToReceiveVideo,
+                                      OfferToReceiveVideo)
 
     bool m_iceRestart = false;
     bool m_offerToReceiveAudio = false;
     bool m_offerToReceiveVideo = false;
+    bool m_hasOfferToReceiveAudio = false;
+    bool m_hasOfferToReceiveVideo = false;
 };
 
 struct RTCAnswerOptions : public RTCOfferAnswerOptions {};
@@ -403,6 +407,7 @@ public:
 
     static GCVector<RTCIceServer> getDefaultIceServers();
 
+    void restartIce();
     RTCConfiguration getConfiguration();
     void setConfiguration(RTCConfiguration& configuration,
                           bool checkStatus = true);
@@ -477,8 +482,8 @@ private:
 
     void releaseIfIdle();
 
-    Promise* setRtcSessionDescription(RTCSessionDescriptionInit description,
-                                      Promise* promise, bool isRemote);
+    void setRtcSessionDescription(RTCSdpType type, const std::string& sdp,
+                                  Promise* promise, bool isRemote);
     RTCRtpTransceiver* getOrCreateRTCRtpTransceiver(
         libwebrtc::scoped_refptr<libwebrtc::RTCRtpTransceiver>
             backendTransceiver);

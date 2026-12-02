@@ -22,7 +22,6 @@
 #ifndef __StarfishRTCSessionDescription__
 #define __StarfishRTCSessionDescription__
 
-#include "core/dom/EventTarget.h"
 #include "binding/ScriptWrappable.h"
 #include "core/util/String.h"
 
@@ -71,7 +70,8 @@ private:
     String* m_sdp{ String::emptyString };
 };
 
-class RTCSessionDescription : public EventTarget {
+// Not an EventTarget: webrtc-pc gives it no events.
+class RTCSessionDescription : public ScriptWrappable {
 public:
     RTCSessionDescription(ExecutionContext* executionContext,
                           libwebrtc::RTCSessionDescription* backend);
@@ -79,10 +79,11 @@ public:
                           RTCSessionDescriptionInit& sessionDescriptionInit);
     virtual ~RTCSessionDescription();
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(RTCSessionDescription)
-    virtual ExecutionContext* executionContext() const override;
+    ExecutionContext* executionContext() const;
 
     String* type();
     DEFINE_GETTER(String*, sdp)
+    ScriptObject toJSON();
 
 private:
     ExecutionContext* m_executionContext;

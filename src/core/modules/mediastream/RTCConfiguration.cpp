@@ -139,34 +139,44 @@ bool RTCConfiguration::isValid()
 libwebrtc::RTCConfiguration RTCConfiguration::genBackend()
 {
     libwebrtc::RTCConfiguration config;
-    libwebrtc::IceServer* iceServers = config.ice_servers;
     int i = 0;
     for (auto& iceServer : m_iceServers) {
-        // https://w3c.github.io/webrtc-pc/#dom-rtcconfiguration-iceservers
-        // ICE servers above the implementation-defined limit are ignored.
-        // The spec requires a limit of at least 32; the libwebrtc wrapper
-        // only has kMaxIceServerSize slots.
-        if (i == libwebrtc::kMaxIceServerSize) {
-            break;
-        }
-        libwebrtc::IceServer& server = iceServers[i];
+        libwebrtc::string username;
+        libwebrtc::string password;
         if (iceServer.hasUsername()) {
-            server.username = libwebrtc::string(
-                iceServer.username()->toUTF8NonGCString().data());
+            username = iceServer.username()->toUTF8NonGCString();
         }
-
         if (iceServer.credential().isDOMStringValue()) {
-            server.password = libwebrtc::string(iceServer.credential()
-                                                    .getDOMStringValue()
-                                                    ->toUTF8NonGCString()
-                                                    .data());
+            password =
+                iceServer.credential().getDOMStringValue()->toUTF8NonGCString();
         }
-
-        for (auto url : iceServer.m_urls) {
-            // server.urls.push_back(url->toUTF8NonGCString().data());
-            server.uri = libwebrtc::string(url->toUTF8NonGCString().data());
+        // The wrapper takes one URL per slot, so every URL of a server gets
+        // its own slot with the server's credentials.
+        for (String* url : iceServer.m_urls) {
+            // https://w3c.github.io/webrtc-pc/#dom-rtcconfiguration-iceservers
+            // URLs above the implementation-defined limit are ignored. The
+            // spec asks for at least 32 servers; the libwebrtc wrapper only
+            // has kMaxIceServerSize URL slots.
+            if (i == libwebrtc::kMaxIceServerSize) {
+                break;
+            }
+            // setConfiguration() validated the scheme; libwebrtc matches it
+            // case-sensitively.
+            std::string uri = url->trim()->toUTF8NonGCString();
+            size_t colon = uri.find(':');
+            uri = StringUtils::toLowerCase(uri.substr(0, colon)) +
+                  uri.substr(colon);
+            // The spec allows an empty TURN username, but libwebrtc refuses
+            // the whole configuration for it; such a server is skipped.
+            if (uri.compare(0, 4, "turn") == 0 &&
+                (username.size() == 0 || password.size() == 0)) {
+                continue;
+            }
+            libwebrtc::IceServer& server = config.ice_servers[i++];
+            server.uri = uri;
+            server.username = username;
+            server.password = password;
         }
-        i++;
     }
 
     if (m_iceTransportPolicy == RTCIceTransportPolicy::Relay) {

@@ -84,6 +84,7 @@ public:
         return usernameFragment();
     }
 
+    RTCIceCandidateInit toJSON();
     libwebrtc::scoped_refptr<libwebrtc::RTCIceCandidate> genBackend();
 
 private:

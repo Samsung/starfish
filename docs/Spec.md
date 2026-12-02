@@ -3517,11 +3517,12 @@ The WebRTC support is in an early stage.
 | | attribute | currentRemoteDescription (of type RTCSessionDescription, readonly, nullable) | This attribute returns CurrentRemoteDescription. | |
 | | attribute | pendingRemoteDescription (of type RTCSessionDescription, readonly, nullable) | This attribute returns PendingRemoteDescription. | |
 | | attribute | signalingState (of type RTCSignalingState, readonly) | This attribute returns the RTCPeerConnection object's signaling state. | |
-| | method |  Promise<RTCSessionDescriptionInit> createOffer(optional RTCOfferOptions options = {}) | The createOffer method generates a blob of SDP that contains an RFC 3264 offer with the supported configurations for the session, including descriptions of the local MediaStreamTracks attached to this RTCPeerConnection, the codec/RTP/RTCP capabilities supported by this implementation, and parameters of the ICE agent and the DTLS connection. The options parameter may be supplied to provide additional control over the offer generated. | |
+| | method |  Promise<RTCSessionDescriptionInit> createOffer(optional RTCOfferOptions options = {}) | The createOffer method generates a blob of SDP that contains an RFC 3264 offer with the supported configurations for the session, including descriptions of the local MediaStreamTracks attached to this RTCPeerConnection, the codec/RTP/RTCP capabilities supported by this implementation, and parameters of the ICE agent and the DTLS connection. The options parameter may be supplied to provide additional control over the offer generated: iceRestart, voiceActivityDetection and the legacy offerToReceiveAudio/offerToReceiveVideo are honored. | |
 | | method |  Promise<RTCSessionDescriptionInit> createAnswer(optional RTCAnswerOptions options = {}) | The createAnswer method generates an [SDP] answer with the supported configuration for the session that is compatible with the parameters in the remote configuration. | |
-| | method | Promise<void> setLocalDescription(optional RTCSessionDescriptionInit description = {})  | The setLocalDescription method instructs the RTCPeerConnection to apply the supplied RTCSessionDescriptionInit as the local description. | |
-| | method | Promise<void> setRemoteDescription(optional RTCSessionDescriptionInit description = {}) | The setRemoteDescription method instructs the RTCPeerConnection to apply the supplied RTCSessionDescriptionInit as the remote offer or answer. This API changes the local media state. | |
+| | method | Promise<void> setLocalDescription(RTCSessionDescriptionInit description) | The setLocalDescription method instructs the RTCPeerConnection to apply the supplied RTCSessionDescriptionInit as the local description. | |
+| | method | Promise<void> setRemoteDescription(RTCSessionDescriptionInit description) | The setRemoteDescription method instructs the RTCPeerConnection to apply the supplied RTCSessionDescriptionInit as the remote offer or answer. This API changes the local media state. | |
 | | method | Promise<void> addIceCandidate(optional RTCIceCandidateInit candidate = {}) | The addIceCandidate method provides a remote candidate to the ICE Agent. | |
+| | method | void restartIce() | Tells the ICE agent to restart ICE with new credentials on the next offer and fires negotiationneeded. | |
 | | method | RTCConfiguration getConfiguration() | Returns an RTCConfiguration object representing the current configuration of this RTCPeerConnection object. | |
 | | method | void setConfiguration(RTCConfiguration configuration) | The setConfiguration method updates the configuration of this RTCPeerConnection object. | |
 | | method | void close() | Closes the connection. | |
@@ -3585,9 +3586,10 @@ The WebRTC support is in an early stage.
 | | value | type (of type RTCSdpType) | The type of this description. If not present, then setLocalDescription will infer the type based on the RTCPeerConnection's signaling state, whereas setRemoteDescription and the RTCSessionDescription constructor will throw a TypeError, because they require the argument. | |
 | | value | sdp (of type DOMString) | The string representation of the SDP; if type is "rollback", this member is unused. | |
 | [RTCSessionDescription](https://w3c.github.io/webrtc-pc/#dom-rtcsessiondescription) | interface | RTCSessionDescription | | |
-| | constructor |  constructor(optional RTCSessionDescriptionInit descriptionInitDict = {}) | The RTCSessionDescription() constructor takes a dictionary argument, description, whose content is used to initialize the new RTCSessionDescription object. | |
+| | constructor | constructor(RTCSessionDescriptionInit descriptionInitDict) | The RTCSessionDescription() constructor takes a dictionary argument, description, whose content is used to initialize the new RTCSessionDescription object. | |
 | | attribute | type (of type RTCSdpType, readonly) | The type of this RTCSessionDescription. | |
 | | attribute | sdp (of type DOMString, readonly) | The string representation of the SDP. | |
+| | method | object toJSON() | Returns an object with the type and sdp of the description. | |
 | [RTCSdpType](https://w3c.github.io/webrtc-pc/#dom-rtcsdptype) | enum | RTCSdpType | | |
 | | value | offer | An RTCSdpType of offer indicates that a description MUST be treated as an SDPoffer. | |
 | | value | pranswer | An RTCSdpType of pranswer indicates that a description MUST be treated as an SDP answer, but not a final answer.  | |
@@ -3602,6 +3604,7 @@ The WebRTC support is in an early stage.
 | | attribute | candidate of type DOMString, readonly | This carries the candidate-attribute as defined in section 15.1 of [ICE]. | |
 | | attribute | sdpMid of type DOMString, readonly, nullable | If not null, this contains the media stream "identification-tag" defined in [RFC5888] for the media component this candidate is associated with. | |
 | | attribute | sdpMLineIndex of type unsigned short, readonly, nullable | If not null, this indicates the index (starting at zero) of the media description in the SDP this candidate is associated with. | |
+| | method | RTCIceCandidateInit toJSON() | Returns the candidate, sdpMid, sdpMLineIndex and usernameFragment of the candidate. | |
 | [RTCSignalingState](https://w3c.github.io/webrtc-pc/#dom-rtcsignalingstate) | enum | RTCSignalingState | | |
 | | value | stable | There is no offer/answer exchange in progress. This is also the initial state, in which case the local and remote descriptions are empty. | |
 | | value | have-local-offer| A local description, of type "offer", has been successfully applied. | |

@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC addIceCandidate runs on the operations chain</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC addIceCandidate complete";
+    };
+}
+
+// Resolves with how |promise| settled, or "timeout" so a hang fails fast.
+function outcome(promise) {
+    return Promise.race([
+        promise.then(function () {
+            return "fulfilled";
+        }, function (error) {
+            return error.name;
+        }),
+        new Promise(function (resolve) {
+            setTimeout(function () { resolve("timeout"); }, 5000);
+        })
+    ]);
+}
+
+function expect(actual, expected, what) {
+    console.assert(actual === expected,
+                   what + ": expected " + expected + ", got " + actual);
+}
+
+const candidate = "candidate:1 1 udp 2122260223 192.0.2.1 50000 typ host";
+
+async function run() {
+    const offerer = new RTCPeerConnection();
+    offerer.addTransceiver("audio");
+    const offer = await offerer.createOffer();
+    const mid = /a=mid:(\S+)/.exec(offer.sdp)[1];
+
+    // webrtc-pc addIceCandidate step 3 runs before chaining.
+    const pc = new RTCPeerConnection();
+    expect(await outcome(pc.addIceCandidate({ candidate: candidate })),
+           "TypeError", "candidate without sdpMid and sdpMLineIndex");
+
+    // 4.1: no remote description yet.
+    expect(await outcome(pc.addIceCandidate()), "InvalidStateError",
+           "addIceCandidate() without a remote description");
+    expect(await outcome(pc.addIceCandidate({ candidate: candidate,
+                                              sdpMid: mid })),
+           "InvalidStateError", "candidate without a remote description");
+
+    // The candidate waits for the preceding setRemoteDescription().
+    const srd = outcome(pc.setRemoteDescription(offer));
+    const added = outcome(pc.addIceCandidate({ candidate: candidate,
+                                               sdpMid: mid }));
+    expect(await srd, "fulfilled", "setRemoteDescription(offer)");
+    expect(await added, "fulfilled", "candidate chained after SRD");
+
+    // An empty candidate is the end-of-candidates indication.
+    expect(await outcome(pc.addIceCandidate()), "fulfilled",
+           "addIceCandidate()");
+    expect(await outcome(pc.addIceCandidate({ candidate: "" })), "fulfilled",
+           "{candidate: ''}");
+    expect(await outcome(pc.addIceCandidate({ candidate: "", sdpMid: mid })),
+           "fulfilled", "{candidate: '', sdpMid}");
+    expect(await outcome(pc.addIceCandidate({ candidate: candidate,
+                                              sdpMLineIndex: 0 })),
+           "fulfilled", "candidate with sdpMLineIndex 0");
+
+    // 4.3-4.4 and parse failures.
+    expect(await outcome(pc.addIceCandidate({ candidate: candidate,
+                                              sdpMid: "nope" })),
+           "OperationError", "unknown sdpMid");
+    expect(await outcome(pc.addIceCandidate({ candidate: candidate,
+                                              sdpMLineIndex: 5 })),
+           "OperationError", "sdpMLineIndex past the media descriptions");
+    expect(await outcome(pc.addIceCandidate({ candidate: "garbage",
+                                              sdpMid: mid })),
+           "OperationError", "unparsable candidate");
+    const badPort = await outcome(pc.addIceCandidate({
+        candidate: candidate.replace("50000", "99999"), sdpMid: mid }));
+    console.assert(badPort === "fulfilled" || badPort === "OperationError",
+                   "a candidate with an invalid port settles: " + badPort);
+
+    pc.close();
+    expect(await outcome(pc.addIceCandidate()), "InvalidStateError",
+           "addIceCandidate() after close()");
+    offerer.close();
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

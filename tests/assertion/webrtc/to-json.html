@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC toJSON() of descriptions and candidates</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC toJSON complete";
+    };
+}
+
+async function run() {
+    const pc = new RTCPeerConnection();
+    pc.addTransceiver("audio");
+    await pc.setLocalDescription(await pc.createOffer());
+    // webrtc-pc: RTCSessionDescription has a default toJSON().
+    // localDescription gains candidates while ICE gathers, so use one copy.
+    const local = pc.localDescription;
+    const description = JSON.parse(JSON.stringify(local));
+    console.assert(description.type === "offer",
+                   "description type survives JSON: " + description.type);
+    console.assert(description.sdp === local.sdp,
+                   "description sdp survives JSON");
+    const copy = new RTCSessionDescription({ type: "answer", sdp: "x" });
+    console.assert(JSON.stringify(copy.toJSON()) ===
+                   '{"type":"answer","sdp":"x"}',
+                   "toJSON() of a constructed description: " +
+                   JSON.stringify(copy.toJSON()));
+    pc.close();
+
+    // RTCIceCandidate.toJSON() returns its RTCIceCandidateInit members.
+    const line = "candidate:1 1 udp 2122260223 192.0.2.1 50000 typ host";
+    const candidate = new RTCIceCandidate({ candidate: line, sdpMid: "0",
+                                            sdpMLineIndex: 0,
+                                            usernameFragment: "abcd" });
+    const json = JSON.parse(JSON.stringify(candidate));
+    console.assert(json.candidate === line && json.sdpMid === "0" &&
+                   json.sdpMLineIndex === 0 && json.usernameFragment === "abcd",
+                   "candidate survives JSON: " + JSON.stringify(json));
+    const partial = new RTCIceCandidate({ candidate: line, sdpMid: "1" })
+        .toJSON();
+    console.assert(partial.sdpMLineIndex === null &&
+                   partial.usernameFragment === null,
+                   "absent members are null: " + JSON.stringify(partial));
+}
+
+if (typeof RTCPeerConnection !== "function") {
+    testEnd();
+} else {
+    run().catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

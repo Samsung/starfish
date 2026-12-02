@@ -73,12 +73,12 @@ public:
 
     void MarkRepresentedInRemoteDescription()
     {
-        m_representedInLocalDescription = true;
+        m_representedInRemoteDescription = true;
     }
 
     void MarkRepresentedInLocalDescription()
     {
-        m_representedInRemoteDescription = true;
+        m_representedInLocalDescription = true;
     }
 
     RTCPeerConnection* peerConnection()

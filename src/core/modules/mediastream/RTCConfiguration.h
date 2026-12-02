@@ -67,7 +67,7 @@ public:
     void setRtcpMuxPolicy(String* rtcpMuxPolicy);
     DEFINE_HASFLAG_GETTER(RtcpMuxPolicy);
 
-    DEFINE_GETTER_SETTER(String*, peerIdentity, PeerIdentity);
+    DEFINE_GETTER_SETTER_WITH_HASFLAG(String*, peerIdentity, PeerIdentity);
     DEFINE_GETTER_SETTER_WITH_HASFLAG(GCVector<RTCCertificate*>, certificates,
                                       Certificates);
     DEFINE_GETTER_SETTER(uint8_t, iceCandidatePoolSize, IceCandidatePoolSize);
@@ -90,6 +90,7 @@ private:
     bool m_hasBundlePolicy{ false };
     bool m_hasRtcpMuxPolicy{ false };
     bool m_hasCertificates{ true };
+    bool m_hasPeerIdentity{ false };
 
     bool m_hasValidIceTransportPolicy{ true };
     bool m_hasValidBundlePolicy{ true };

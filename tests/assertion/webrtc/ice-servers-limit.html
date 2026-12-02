@@ -28,6 +28,27 @@ if (typeof RTCPeerConnection !== "function") {
                    "last server is reported as given: " +
                    reported[count - 1].urls);
     pc.close();
+
+    // Every URL of a server is used, so several multi-URL servers also go
+    // over the limit.
+    const multi = [];
+    for (let i = 1; i <= 3; i++) {
+        multi.push({ urls: ["stun:a" + i + ".example.net",
+                            "stun:b" + i + ".example.net",
+                            "turn:c" + i + ".example.net",
+                            "turns:d" + i + ".example.net"],
+                     username: "user" + i, credential: "cred" + i });
+    }
+    const multiPc = new RTCPeerConnection({ iceServers: multi });
+    const multiReported = multiPc.getConfiguration().iceServers;
+    console.assert(multiReported.length === 3,
+                   "getConfiguration() keeps every multi-URL server: " +
+                   multiReported.length);
+    console.assert(multiReported[2].urls.length === 4 &&
+                   multiReported[2].urls[3] === "turns:d3.example.net",
+                   "the urls list is reported as given: " +
+                   multiReported[2].urls);
+    multiPc.close();
     testEnd();
 }
 </script>
