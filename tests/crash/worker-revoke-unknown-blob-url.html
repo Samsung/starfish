@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Revoking an unknown blob URL in a worker does not crash</title>
+<p>This test should not crash.</p>
+<script>
+// https://w3c.github.io/FileAPI/#dfn-revokeObjectURL: a URL that is not in
+// the blob URL store is ignored.
+var source = 'var url = URL.createObjectURL(new Blob(["x"]));' +
+  'URL.revokeObjectURL(url);' +
+  'URL.revokeObjectURL(url);' +
+  'URL.revokeObjectURL(url.slice(0, url.lastIndexOf("/") + 1) +' +
+  ' "00000000-0000-4000-8000-000000000000");' +
+  'postMessage("done");';
+var worker = new Worker(URL.createObjectURL(new Blob([source])));
+var timer = setTimeout(function () {
+  console.assert(false, 'the worker did not finish');
+  if (window.testEnd) testEnd();
+}, 3000);
+worker.onmessage = function (e) {
+  clearTimeout(timer);
+  console.assert(e.data === 'done', 'worker reply: ' + e.data);
+  if (window.testEnd) testEnd();
+};
+</script>

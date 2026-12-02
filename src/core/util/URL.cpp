@@ -82,7 +82,9 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
             webBase->removeBlobFromBlobURLStore((Blob*)store.m_blob);
         }
 #if defined(STARFISH_ENABLE_MULTIMEDIA) && defined(STARFISH_WEBWORKER_NOT_HOST)
-        else {
+        // Only a window keeps MediaSource URLs; a worker ignores URLs it
+        // does not hold.
+        else if (webBase->isWebView()) {
             WebView* webView = webBase->asWebView();
             if (webView->isValidMediaSourceBlobURL(store)) {
                 webView->removeMediaSourceFromBlobURLStore(

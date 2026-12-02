@@ -411,6 +411,7 @@ tests/crash/filter-function-arguments.html
 tests/crash/filter-long-blur-chain.html
 tests/crash/filter-zero-size-surface.html
 tests/crash/parser-deep-nesting.html
+tests/crash/worker-revoke-unknown-blob-url.html
 tests/crash/deep-dom-serialization.html
 tests/crash/css-block-deep-nesting.html
 tests/crash/css-nesting-selector-blowup.html
