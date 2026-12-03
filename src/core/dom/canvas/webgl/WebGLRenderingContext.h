@@ -55,7 +55,7 @@ class Float32ArrayOrSequenceOfGLfloat;
 class Int32ArrayOrSequenceOfGLint;
 class ArrayBufferOrSharedArrayBufferOrArrayBufferView;
 class
-    ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElement;
+    ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElementOrOffscreenCanvas;
 class GL;
 
 class TexImageHelper final {
@@ -135,7 +135,7 @@ using Float32List = Float32ArrayOrSequenceOfGLfloat;
 using Int32List = Int32ArrayOrSequenceOfGLint;
 using AllowSharedBufferSource = ArrayBufferOrSharedArrayBufferOrArrayBufferView;
 using TexImageSource =
-    ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElement;
+    ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElementOrOffscreenCanvas;
 
 using GLErrorSet = std::unordered_set<GLenum>;
 using GLTextureMap = std::unordered_map<GLenum, GLuint>;

@@ -1,0 +1,268 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL texture uploads from an OffscreenCanvas</title>
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.8">
+<canvas id="canvas1" width="1" height="1"></canvas>
+<canvas id="canvas2" width="1" height="1"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-teximage-offscreen-canvas] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// An OffscreenCanvas is a TexImageSource. With a 2D context it uploads what
+// was drawn, and without a context its transparent black bitmap; either way
+// the upload has the size of the canvas.
+var RED = [255, 0, 0, 255];
+var GREEN = [0, 255, 0, 255];
+var WHITE = [255, 255, 255, 255];
+var CLEAR = [0, 0, 0, 0];
+
+function near(pixels, offset, expected, tolerance) {
+  for (var i = 0; i < 4; i++) {
+    if (Math.abs(pixels[offset + i] - expected[i]) > tolerance) return false;
+  }
+  return true;
+}
+
+// A canvas whose top row is red and whose bottom row is green.
+function redOverGreen(width) {
+  var canvas = new OffscreenCanvas(width, 2);
+  var context = canvas.getContext('2d');
+  context.fillStyle = 'rgb(255, 0, 0)';
+  context.fillRect(0, 0, width, 1);
+  context.fillStyle = 'rgb(0, 255, 0)';
+  context.fillRect(0, 1, width, 1);
+  return canvas;
+}
+
+function run(gl, name) {
+  function expectError(expected, label) {
+    var error = gl.getError();
+    console.assert(error === expected, name + ': ' + label + ' error: 0x' +
+                   error.toString(16) + ', expected 0x' + expected.toString(16));
+  }
+
+  function newTexture(target) {
+    var texture = gl.createTexture();
+    gl.bindTexture(target, texture);
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    return texture;
+  }
+
+  // The pixels of a 2D texture, or of one layer of an array texture, or
+  // null when it cannot be read.
+  function read(texture, width, height, layer) {
+    var framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    if (layer === undefined) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0,
+                              gl.TEXTURE_2D, texture, 0);
+    } else {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0,
+                                 texture, 0, layer);
+    }
+    var pixels = null;
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+      pixels = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(framebuffer);
+    console.assert(pixels !== null, name + ': the texture must be readable');
+    return pixels || new Uint8Array(width * height * 4);
+  }
+
+  function expectPixel(pixels, width, x, y, expected, tolerance, label) {
+    var offset = (y * width + x) * 4;
+    console.assert(near(pixels, offset, expected, tolerance),
+                   name + ': ' + label + ' is ' +
+                   Array.prototype.slice.call(pixels, offset, offset + 4) +
+                   ', expected ' + expected);
+  }
+
+  // The level is exactly that large when a sub-image of that size fits and
+  // one a texel wider or taller does not.
+  function expectSize(width, height, label) {
+    function fill(w, h) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE,
+                       new Uint8Array(w * h * 4));
+      return gl.getError();
+    }
+    console.assert(fill(width, height) === gl.NO_ERROR &&
+                   fill(width + 1, height) === gl.INVALID_VALUE &&
+                   fill(width, height + 1) === gl.INVALID_VALUE,
+                   name + ': ' + label + ' must be ' + width + 'x' + height);
+  }
+
+  gl.getError();
+  var source = redOverGreen(2);
+
+  // texImage2D: the first row uploaded is the top row unless flipped.
+  var texture = newTexture(gl.TEXTURE_2D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'texImage2D');
+  var pixels = read(texture, 2, 2);
+  expectPixel(pixels, 2, 0, 0, RED, 0, 'row 0');
+  expectPixel(pixels, 2, 1, 1, GREEN, 0, 'row 1');
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'flipped texImage2D');
+  pixels = read(texture, 2, 2);
+  expectPixel(pixels, 2, 0, 0, GREEN, 0, 'flipped row 0');
+  expectPixel(pixels, 2, 1, 1, RED, 0, 'flipped row 1');
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  expectSize(2, 2, 'the texture of a 2x2 canvas');
+
+  // texSubImage2D writes the canvas at the offset and nothing else.
+  var white = new Uint8Array(4 * 4 * 4);
+  white.fill(255);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                white);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'texSubImage2D');
+  pixels = read(texture, 4, 4);
+  expectPixel(pixels, 4, 0, 0, WHITE, 0, 'texel outside the sub-image');
+  expectPixel(pixels, 4, 1, 1, RED, 0, 'sub-image row 0');
+  expectPixel(pixels, 4, 2, 2, GREEN, 0, 'sub-image row 1');
+  expectPixel(pixels, 4, 3, 3, WHITE, 0, 'texel past the sub-image');
+
+  // The size follows the canvas, and setting it clears the bitmap.
+  source.width = 3;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'texImage2D after a resize');
+  expectSize(3, 2, 'the texture of a resized canvas');
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  pixels = read(texture, 3, 2);
+  expectPixel(pixels, 3, 2, 1, CLEAR, 0, 'texel of a resized canvas');
+
+  // A 2D bitmap holds premultiplied colors; they are uploaded straight
+  // unless UNPACK_PREMULTIPLY_ALPHA_WEBGL is set.
+  var translucent = new OffscreenCanvas(1, 1);
+  var context = translucent.getContext('2d');
+  context.fillStyle = 'rgba(255, 0, 0, 0.5)';
+  context.fillRect(0, 0, 1, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE,
+                translucent);
+  expectError(gl.NO_ERROR, 'translucent texImage2D');
+  expectPixel(read(texture, 1, 1), 1, 0, 0, [255, 0, 0, 128], 3,
+              'straight translucent texel');
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE,
+                translucent);
+  expectError(gl.NO_ERROR, 'premultiplied texImage2D');
+  expectPixel(read(texture, 1, 1), 1, 0, 0, [128, 0, 0, 128], 3,
+              'premultiplied translucent texel');
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+  // Without a rendering context the bitmap is transparent black.
+  var blank = new OffscreenCanvas(4, 2);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                white.subarray(0, 4 * 2 * 4));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blank);
+  expectError(gl.NO_ERROR, 'texImage2D without a context');
+  pixels = read(texture, 4, 2);
+  expectPixel(pixels, 4, 0, 0, CLEAR, 0, 'first texel without a context');
+  expectPixel(pixels, 4, 3, 1, CLEAR, 0, 'last texel without a context');
+  expectSize(4, 2, 'the texture of a canvas without a context');
+
+  // A canvas too large for a texture is refused, however large it is.
+  var limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  var oversized = [new OffscreenCanvas(limit + 1, 1),
+                   new OffscreenCanvas(1, limit + 1),
+                   new OffscreenCanvas(2147483647, 2147483647)];
+  oversized[0].getContext('2d');
+  // HTML makes the size an unsigned long long; browsers stop below that.
+  [4294967295, Math.pow(2, 40)].forEach(function (size) {
+    try {
+      oversized.push(new OffscreenCanvas(size, size));
+    } catch (error) {
+    }
+  });
+  for (var i = 0; i < oversized.length; i++) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE,
+                  oversized[i]);
+    expectError(gl.INVALID_VALUE, 'oversized texImage2D ' + i);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                     oversized[i]);
+    expectError(gl.INVALID_VALUE, 'oversized texSubImage2D ' + i);
+  }
+  expectSize(4, 2, 'the texture after refused uploads');
+  gl.deleteTexture(texture);
+
+  if (name !== 'webgl2') {
+    return;
+  }
+
+  // The sized overloads take the canvas too, here its top left texel.
+  source = redOverGreen(2);
+  texture = newTexture(gl.TEXTURE_2D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA,
+                gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'sized texImage2D');
+  expectPixel(read(texture, 1, 1), 1, 0, 0, RED, 0, 'sized texImage2D texel');
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 2, 2, 0, gl.RGBA,
+                gl.UNSIGNED_BYTE, white.subarray(0, 2 * 2 * 4));
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE,
+                   source);
+  expectError(gl.NO_ERROR, 'sized texSubImage2D');
+  pixels = read(texture, 2, 2);
+  expectPixel(pixels, 2, 0, 0, WHITE, 0, 'texel outside the sized sub-image');
+  expectPixel(pixels, 2, 1, 1, RED, 0, 'sized texSubImage2D texel');
+  gl.deleteTexture(texture);
+
+  texture = newTexture(gl.TEXTURE_2D_ARRAY);
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 2, 2, 2, 0, gl.RGBA,
+                gl.UNSIGNED_BYTE, null);
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 1, 2, 2, 1, gl.RGBA,
+                   gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'texSubImage3D');
+  expectPixel(read(texture, 2, 2, 0), 2, 0, 0, CLEAR, 0, 'layer 0');
+  pixels = read(texture, 2, 2, 1);
+  expectPixel(pixels, 2, 0, 0, RED, 0, 'layer 1 row 0');
+  expectPixel(pixels, 2, 1, 1, GREEN, 0, 'layer 1 row 1');
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 2, 2, 1, 0, gl.RGBA,
+                gl.UNSIGNED_BYTE, source);
+  expectError(gl.NO_ERROR, 'texImage3D');
+  pixels = read(texture, 2, 2, 0);
+  expectPixel(pixels, 2, 1, 0, RED, 0, 'texImage3D row 0');
+  expectPixel(pixels, 2, 0, 1, GREEN, 0, 'texImage3D row 1');
+  gl.deleteTexture(texture);
+}
+
+console.assert(typeof OffscreenCanvas === 'function',
+               'OffscreenCanvas is required');
+var contexts = [['webgl', document.getElementById('canvas1')],
+                ['webgl2', document.getElementById('canvas2')]];
+if (typeof OffscreenCanvas === 'function') {
+  for (var i = 0; i < contexts.length; i++) {
+    var gl = contexts[i][1].getContext(contexts[i][0]);
+    console.assert(!!gl, contexts[i][0] + ' context is required');
+    if (gl) {
+      try {
+        run(gl, contexts[i][0]);
+      } catch (error) {
+        console.assert(false, contexts[i][0] + ' threw ' + error);
+      }
+    }
+  }
+}
+testEnd();
+</script>

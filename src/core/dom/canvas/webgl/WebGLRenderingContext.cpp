@@ -23,6 +23,8 @@
 #include "core/dom/canvas/webgl/WebGLRenderingContext.h"
 #include "core/dom/canvas/HTMLCanvasElement.h"
 #include "core/dom/canvas/ImageData.h"
+#include "core/dom/canvas/OffscreenCanvas.h"
+#include "core/dom/canvas/OffscreenCanvasRenderingContext2D.h"
 #include "core/dom/canvas/CanvasImageSource.h"
 #include "core/dom/HTMLImageElement.h"
 #include "core/dom/ImageBitmap.h"
@@ -51,7 +53,7 @@
 #include "binding/generated/Float32ArrayOrSequenceOfGLfloatUnion.h"
 #include "binding/generated/Int32ArrayOrSequenceOfGLintUnion.h"
 #include "binding/generated/ArrayBufferOrSharedArrayBufferOrArrayBufferViewUnion.h"
-#include "binding/generated/ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElementUnion.h"
+#include "binding/generated/ImageBitmapOrImageDataOrHTMLImageElementOrHTMLCanvasElementOrHTMLVideoElementOrOffscreenCanvasUnion.h"
 #include <regex>
 #include <array>
 #include <limits>
@@ -9990,6 +9992,35 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
             // uploaded.
             STARFISH_UNIMPLEMENTED("texImage from a bitmaprenderer canvas");
             return;
+        }
+    } else if (source.isOffscreenCanvasValue()) {
+        TRACE(WEBGL, "source.isOffscreenCanvasValue");
+        OffscreenCanvas* canvas = source.getOffscreenCanvasValue();
+        Optional<OffscreenCanvasRenderingContext2D*> context =
+            canvas->context2D();
+        throwIfNotOriginClean(executionContext(),
+                              !context || context.value()->originCleanFlag());
+        // The page sets the size, which has no bound of its own, and the upload
+        // is that large (WebGL 1.0 "Texture Upload Width and Height").
+        // shortcut: MAX_TEXTURE_SIZE stands for the limit of every target.
+        const uint64_t maxSize = textureSizeLimit(GL_MAX_TEXTURE_SIZE);
+        if (canvas->width() > maxSize || canvas->height() > maxSize) {
+            setGLError(GL_INVALID_VALUE,
+                       "OffscreenCanvas size exceeds the texture limit");
+            return;
+        }
+        width = canvas->width();
+        height = canvas->height();
+        if (context) {
+            context.value()->flushForReadback();
+            imageData = NativeImageData::attach(
+                context.value()->CanvasRenderingContext2DMixIn::canvas());
+            isSourcePremultiplied = true;
+        } else {
+            // As a canvas element does, it has a transparent black bitmap
+            // of its size before it has a rendering context.
+            canvasPixels.resize(
+                std::max<size_t>(1, size_t(width) * height * 4));
         }
     }
 #ifdef STARFISH_ENABLE_MULTIMEDIA

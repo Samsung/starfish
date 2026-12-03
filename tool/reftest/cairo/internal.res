@@ -1027,6 +1027,7 @@ tests/assertion/canvas/webgl-antialias-readback.html
 tests/assertion/canvas/webgl-deleted-and-foreign-objects.html
 tests/assertion/canvas/webgl-composite-clear-keeps-state.html
 tests/assertion/canvas/webgl-teximage-contextless-canvas.html
+tests/assertion/canvas/webgl-teximage-offscreen-canvas.html
 tests/assertion/canvas/webgl2-texture-size-limit.html
 tests/assertion/canvas/webgl2-compressed-texture-s3tc.html
 tests/assertion/canvas/webgl-draw-buffers-frag-color.html

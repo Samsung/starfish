@@ -51,7 +51,8 @@ typedef (ImageBitmap or
          ImageData or
          HTMLImageElement or
          HTMLCanvasElement or
-         HTMLVideoElement) TexImageSource;
+         HTMLVideoElement or
+         OffscreenCanvas) TexImageSource;
 // typedef (ImageBitmap or
 //          ImageData or
 //          HTMLImageElement or
