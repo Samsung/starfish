@@ -4713,7 +4713,7 @@ http://localhost:11012/fast/selectors/tree-modifying-selectors.html
 # http://localhost:11012/fast/selectors/webkit-any-link-basics.html
 http://localhost:11012/fast/selectors/where-specificity.html
 http://localhost:11012/fast/sub-pixel/auto-table-layout-should-avoid-text-wrapping.html
-http://localhost:11012/fast/sub-pixel/block-preferred-widths-with-sub-pixel-floats.html
+# http://localhost:11012/fast/sub-pixel/block-preferred-widths-with-sub-pixel-floats.html # its ../../../resources/js-test-post.js climbs above the served root; -expected.txt assumes it is not loaded
 # http://localhost:11012/fast/sub-pixel/block-with-margin-overflow.html
 http://localhost:11012/fast/sub-pixel/boundingclientrect-subpixel-margin.html
 http://localhost:11012/fast/sub-pixel/client-and-offset-width.html
