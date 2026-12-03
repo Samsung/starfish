@@ -31,10 +31,17 @@ namespace Starfish {
 
 class Canvas;
 class CanvasSurface;
+class HTMLCanvasElementOrOffscreenCanvas;
+class OffscreenCanvas;
+class WebView;
+class Window;
 
 class WebGLRenderingContextBaseMixIn : public CanvasRenderingContext {
 public:
     WebGLRenderingContextBaseMixIn(HTMLCanvasElement* ownerHTMLCanvasElement);
+    // An OffscreenCanvas is never composited: its drawing buffer is not
+    // presented, so it is not cleared between frames either.
+    WebGLRenderingContextBaseMixIn(OffscreenCanvas* ownerOffscreenCanvas);
     virtual ~WebGLRenderingContextBaseMixIn()
     {
     }
@@ -80,10 +87,7 @@ public:
     }
     void* operator new[](size_t size) = delete;
 
-    HTMLCanvasElement* canvas()
-    {
-        return m_ownerHTMLCanvasElement;
-    }
+    HTMLCanvasElementOrOffscreenCanvas canvas();
 
 protected:
     static inline void fillGCDescriptor(GC_word* desc)
@@ -92,14 +96,30 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(WebGLRenderingContextBaseMixIn,
                                         m_ownerHTMLCanvasElement));
         GC_set_bit(desc, GC_WORD_OFFSET(WebGLRenderingContextBaseMixIn,
+                                        m_ownerOffscreenCanvas));
+        GC_set_bit(desc, GC_WORD_OFFSET(WebGLRenderingContextBaseMixIn,
                                         m_canvasSurface));
     }
+
+    // The view and the window of the owner.
+    WebView* ownerWebView() const;
+    Window* ownerWindow() const;
+    // Asks for the drawing buffer to be presented (WebGL 1.0 §2.2).
+    void setNeedsComposite();
+
+    // Exactly one of the two owners is set.
     HTMLCanvasElement* m_ownerHTMLCanvasElement;
+    OffscreenCanvas* m_ownerOffscreenCanvas;
     CanvasSurface* m_canvasSurface;
     std::shared_ptr<FramebufferTexture> m_framebufferTexture;
     GLContext m_context;
     bool m_isContextAttributesChecked;
     FrameBufferAttributes m_frameBufferAttributes;
+
+private:
+    WebGLRenderingContextBaseMixIn(ExecutionContext* executionContext,
+                                   HTMLCanvasElement* ownerHTMLCanvasElement,
+                                   OffscreenCanvas* ownerOffscreenCanvas);
 };
 } // namespace Starfish
 #endif

@@ -16,7 +16,13 @@
 
 namespace Starfish {
 
+class CanvasRenderingContext;
 class OffscreenCanvasRenderingContext2D;
+class
+    OffscreenCanvasRenderingContext2DOrWebGLRenderingContextOrWebGL2RenderingContext;
+class WebGLRenderingContext;
+using OffscreenRenderingContext =
+    OffscreenCanvasRenderingContext2DOrWebGLRenderingContextOrWebGL2RenderingContext;
 
 class OffscreenCanvas : public EventTarget {
 public:
@@ -41,19 +47,22 @@ public:
     void setWidth(uint64_t width);
     void setHeight(uint64_t height);
 
-    Optional<OffscreenCanvasRenderingContext2D*> getContext(
-        String* contextId, ScriptValue options);
+    Optional<OffscreenRenderingContext> getContext(String* contextId,
+                                                   ScriptValue options);
 
-    Optional<OffscreenCanvasRenderingContext2D*> context2D()
-    {
-        return m_context;
-    }
+    // The context, if it is a 2D one.
+    Optional<OffscreenCanvasRenderingContext2D*> context2D();
+    // The context, if it is a WebGL or a WebGL 2 one.
+    Optional<WebGLRenderingContext*> contextWebGL();
 
 private:
-    void resetBitmap();
+    enum class ContextMode : uint8_t { None, Canvas2D, WebGL, WebGL2 };
+
+    void resetBitmap(bool isSizeChanged);
 
     ExecutionContext* m_executionContext;
-    Optional<OffscreenCanvasRenderingContext2D*> m_context;
+    CanvasRenderingContext* m_context;
+    ContextMode m_contextMode;
     uint64_t m_width;
     uint64_t m_height;
 };

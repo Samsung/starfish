@@ -10,41 +10,75 @@
 #ifdef STARFISH_ENABLE_CANVAS
 
 #include "StarfishConfig.h"
+#include "Starfish.h"
+#include "binding/generated/OffscreenCanvasRenderingContext2DOrWebGLRenderingContextOrWebGL2RenderingContextUnion.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/ExecutionContext.h"
 #include "core/dom/canvas/OffscreenCanvas.h"
 #include "core/dom/canvas/OffscreenCanvasRenderingContext2D.h"
+#include "core/dom/canvas/webgl/WebGL2RenderingContext.h"
+#include "core/dom/canvas/webgl/WebGLRenderingContext.h"
 
 namespace Starfish {
 
 OffscreenCanvas::OffscreenCanvas(ExecutionContext* executionContext,
                                  uint64_t width, uint64_t height)
     : m_executionContext(executionContext)
+    , m_context(nullptr)
+    , m_contextMode(ContextMode::None)
     , m_width(width)
     , m_height(height)
 {
 }
 
+Optional<OffscreenCanvasRenderingContext2D*> OffscreenCanvas::context2D()
+{
+    if (m_contextMode != ContextMode::Canvas2D) {
+        return NullOption;
+    }
+    return static_cast<OffscreenCanvasRenderingContext2D*>(m_context);
+}
+
+Optional<WebGLRenderingContext*> OffscreenCanvas::contextWebGL()
+{
+#if defined(STARFISH_ENABLE_WEBGL)
+    if (m_contextMode == ContextMode::WebGL ||
+        m_contextMode == ContextMode::WebGL2) {
+        return static_cast<WebGLRenderingContext*>(m_context);
+    }
+#endif
+    return NullOption;
+}
+
 void OffscreenCanvas::setWidth(uint64_t width)
 {
+    const bool isChanged = m_width != width;
     m_width = width;
-    resetBitmap();
+    resetBitmap(isChanged);
 }
 
 void OffscreenCanvas::setHeight(uint64_t height)
 {
+    const bool isChanged = m_height != height;
     m_height = height;
-    resetBitmap();
+    resetBitmap(isChanged);
 }
 
-void OffscreenCanvas::resetBitmap()
+void OffscreenCanvas::resetBitmap(bool isSizeChanged)
 {
-    if (m_context) {
-        m_context.value()->onResize();
-        m_context.value()->setOriginCleanFlag(true);
+    // Setting the size clears a 2D bitmap even when the size stays as it was
+    // (HTML, "The OffscreenCanvas interface"). A WebGL drawing buffer is made
+    // anew only when the size changes (WebGL 1.0 §2.2), and is never tainted.
+    if (!m_context || (!isSizeChanged && contextWebGL())) {
+        return;
     }
+    m_context->onResize();
+    m_context->setOriginCleanFlag(true);
 }
 
-Optional<OffscreenCanvasRenderingContext2D*> OffscreenCanvas::getContext(
+// A context stays the canvas's only one: asking for it again returns it, and
+// asking for another kind returns null (HTML, "getContext()").
+Optional<OffscreenRenderingContext> OffscreenCanvas::getContext(
     String* contextId, ScriptValue options)
 {
     if (contextId->isEmpty()) {
@@ -52,14 +86,51 @@ Optional<OffscreenCanvasRenderingContext2D*> OffscreenCanvas::getContext(
                                DOMException::SCRIPT_TYPE_ERR,
                                "Invalid OffscreenCanvas context type");
     }
-    if (!contextId->equals("2d")) {
-        return NullOption;
+    if (contextId->equals("2d")) {
+        if (m_contextMode == ContextMode::None) {
+            m_context = new OffscreenCanvasRenderingContext2D(this);
+            m_contextMode = ContextMode::Canvas2D;
+        }
+        if (m_contextMode == ContextMode::Canvas2D) {
+            return OffscreenRenderingContext::
+                createOffscreenCanvasRenderingContext2D(context2D().value());
+        }
+#if defined(STARFISH_ENABLE_WEBGL)
+    } else if (executionContext()->starfish()->isHeadless()) {
+        // Headless has no GL context, as for a canvas element.
+    } else if (contextId->equals("webgl") || contextId->equals("webgl2")) {
+        const ContextMode mode = contextId->equals("webgl")
+                                     ? ContextMode::WebGL
+                                     : ContextMode::WebGL2;
+        if (m_contextMode == ContextMode::None) {
+            WebGLRenderingContext* context;
+            if (mode == ContextMode::WebGL) {
+                context = new WebGLRenderingContext(this);
+            } else {
+                context = new WebGL2RenderingContext(this);
+            }
+            // Reading the options runs script, which may give the canvas its
+            // context first; that one stays the only one.
+            context->preInitialize(options);
+            if (m_contextMode == ContextMode::None) {
+                context->initialize();
+                context->setOriginCleanFlag(true);
+                m_context = context;
+                m_contextMode = mode;
+            }
+        }
+        if (m_contextMode != mode) {
+            return NullOption;
+        }
+        if (mode == ContextMode::WebGL) {
+            return OffscreenRenderingContext::createWebGLRenderingContext(
+                contextWebGL().value());
+        }
+        return OffscreenRenderingContext::createWebGL2RenderingContext(
+            static_cast<WebGL2RenderingContext*>(m_context));
+#endif
     }
-
-    if (!m_context) {
-        m_context = new OffscreenCanvasRenderingContext2D(this);
-    }
-    return m_context;
+    return NullOption;
 }
 
 OffscreenCanvasRenderingContext2D::OffscreenCanvasRenderingContext2D(

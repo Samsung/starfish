@@ -21,8 +21,11 @@
 
 #include "StarfishConfig.h"
 #include "WebGLRenderingContextBaseMixIn.h"
+#include "binding/generated/HTMLCanvasElementOrOffscreenCanvasUnion.h"
 #include "core/modules/canvas/Canvas.h"
+#include "core/dom/Document.h"
 #include "core/dom/canvas/HTMLCanvasElement.h"
+#include "core/dom/canvas/OffscreenCanvas.h"
 #include "core/util/debug/Trace.h"
 #include "core/page/WebView.h"
 #include "core/page/Window.h"
@@ -55,8 +58,25 @@ static void clampDrawingBufferArea(uint32_t& width, uint32_t& height)
 
 WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
     HTMLCanvasElement* ownerHTMLCanvasElement)
-    : CanvasRenderingContext(ownerHTMLCanvasElement->executionContext())
+    : WebGLRenderingContextBaseMixIn(ownerHTMLCanvasElement->executionContext(),
+                                     ownerHTMLCanvasElement, nullptr)
+{
+}
+
+WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
+    OffscreenCanvas* ownerOffscreenCanvas)
+    : WebGLRenderingContextBaseMixIn(ownerOffscreenCanvas->executionContext(),
+                                     nullptr, ownerOffscreenCanvas)
+{
+}
+
+WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
+    ExecutionContext* executionContext,
+    HTMLCanvasElement* ownerHTMLCanvasElement,
+    OffscreenCanvas* ownerOffscreenCanvas)
+    : CanvasRenderingContext(executionContext)
     , m_ownerHTMLCanvasElement(ownerHTMLCanvasElement)
+    , m_ownerOffscreenCanvas(ownerOffscreenCanvas)
     , m_canvasSurface(nullptr)
     , m_isContextAttributesChecked(false)
 {
@@ -80,7 +100,7 @@ void WebGLRenderingContextBaseMixIn::initialize()
     STARFISH_ASSERT(!m_context.isValid());
     STARFISH_ASSERT(m_isContextAttributesChecked);
 
-    m_context = GLContext(m_ownerHTMLCanvasElement->webView()->renderer());
+    m_context = GLContext(ownerWebView()->renderer());
 
     // Create a GL context for this rendering context
     if (!m_context.createSharedContext()) {
@@ -95,12 +115,46 @@ void WebGLRenderingContextBaseMixIn::initialize()
     // on the GC finalizer to release GL resources. The finalizer may be invoked
     // after the GL is disconnected (terminated) from the native display, and
     // using any GL APIs inside will result in an error at the time.
-    m_ownerHTMLCanvasElement->window()->registerDisposer(
-        this, [](void* holder) {
-            static_cast<WebGLRenderingContextBaseMixIn*>(holder)->finalize();
-        });
+    ownerWindow()->registerDisposer(this, [](void* holder) {
+        static_cast<WebGLRenderingContextBaseMixIn*>(holder)->finalize();
+    });
 
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
+}
+
+HTMLCanvasElementOrOffscreenCanvas WebGLRenderingContextBaseMixIn::canvas()
+{
+    if (m_ownerHTMLCanvasElement) {
+        return HTMLCanvasElementOrOffscreenCanvas::createHTMLCanvasElement(
+            m_ownerHTMLCanvasElement);
+    }
+    return HTMLCanvasElementOrOffscreenCanvas::createOffscreenCanvas(
+        m_ownerOffscreenCanvas);
+}
+
+WebView* WebGLRenderingContextBaseMixIn::ownerWebView() const
+{
+    if (m_ownerHTMLCanvasElement) {
+        return m_ownerHTMLCanvasElement->webView();
+    }
+    // An OffscreenCanvas draws with the renderer of its window, as its 2D
+    // context does.
+    return m_executionContext->document()->webView();
+}
+
+Window* WebGLRenderingContextBaseMixIn::ownerWindow() const
+{
+    if (m_ownerHTMLCanvasElement) {
+        return m_ownerHTMLCanvasElement->window();
+    }
+    return m_executionContext->document()->window();
+}
+
+void WebGLRenderingContextBaseMixIn::setNeedsComposite()
+{
+    if (m_ownerHTMLCanvasElement) {
+        m_ownerHTMLCanvasElement->setNeedsComposite();
+    }
 }
 
 void WebGLRenderingContextBaseMixIn::resetSurface()
@@ -121,13 +175,22 @@ void WebGLRenderingContextBaseMixIn::resetSurface()
     // calculateDimension also handles that HTMLCanvasElement.width and .height
     // values less than 1 are treated as 1. A 0x0 canvas will yield a 1x1
     // drawingBufferWidth/Height. (Refs: 2.2 The Drawing Buffer)
-    calculateDimension(bufferWidth, bufferHeight,
-                       m_ownerHTMLCanvasElement->width(),
-                       m_ownerHTMLCanvasElement->height());
+    if (m_ownerHTMLCanvasElement) {
+        calculateDimension(bufferWidth, bufferHeight,
+                           m_ownerHTMLCanvasElement->width(),
+                           m_ownerHTMLCanvasElement->height());
+    } else {
+        // The size of an OffscreenCanvas is an unsigned long long.
+        calculateDimension(
+            bufferWidth, bufferHeight,
+            std::min<uint64_t>(m_ownerOffscreenCanvas->width(), UINT32_MAX),
+            std::min<uint64_t>(m_ownerOffscreenCanvas->height(), UINT32_MAX));
+    }
     clampDrawingBufferArea(bufferWidth, bufferHeight);
 
     TRACE_SCOPE(WEBGL, KV(bufferWidth), KV(bufferHeight));
 
+    Renderer* renderer = ownerWebView()->renderer();
     {
         GLContextScope scope(m_context);
 
@@ -140,15 +203,13 @@ void WebGLRenderingContextBaseMixIn::resetSurface()
         // EXT_multisampled_render_to_texture, so it is built before the first
         // drawing buffer.
         if (!WebGLExtensionRegistry::instance().isInitialized()) {
-            WebGLExtensionRegistry::instance().initialize(
-                m_ownerHTMLCanvasElement->webView()->renderer()->gl());
+            WebGLExtensionRegistry::instance().initialize(renderer->gl());
         }
 
         // Ensure that the framebufferTexture is destroyed and a new one
         // created when invoked in the resize event.
         m_framebufferTexture.reset();
-        m_framebufferTexture = std::make_shared<FramebufferTexture>(
-            m_ownerHTMLCanvasElement->webView()->renderer());
+        m_framebufferTexture = std::make_shared<FramebufferTexture>(renderer);
 
         STARFISH_ASSERT(m_isContextAttributesChecked);
         m_framebufferTexture->setAttributes(m_frameBufferAttributes);
@@ -157,9 +218,9 @@ void WebGLRenderingContextBaseMixIn::resetSurface()
         // CanvasSurface::create detects that a SurfaceCreationScope is
         // specified, it sets the required information to framebufferTexture.
         SurfaceCreationScope surfaceScope(m_framebufferTexture);
-        m_canvasSurface = CanvasSurface::create(
-            m_ownerHTMLCanvasElement->webView()->renderer(), bufferWidth,
-            bufferHeight, 1, CanvasSurface::PreferUnitedTexture);
+        m_canvasSurface =
+            CanvasSurface::create(renderer, bufferWidth, bufferHeight, 1,
+                                  CanvasSurface::PreferUnitedTexture);
         // A drawing buffer that could not be multisampled stays
         // single-sampled for the rest of the context's life, and is reported
         // so (getContextAttributes()).
@@ -210,7 +271,7 @@ void WebGLRenderingContextBaseMixIn::onResize()
 
     resetSurface();
 
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 CanvasSurface* WebGLRenderingContextBaseMixIn::surface()

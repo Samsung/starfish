@@ -492,8 +492,7 @@ interface WebGLRenderingContextBase
     const GLenum UNPACK_COLORSPACE_CONVERSION_WEBGL = 0x9243;
     const GLenum BROWSER_DEFAULT_WEBGL          = 0x9244;
 
-    // readonly attribute (HTMLCanvasElement or OffscreenCanvas) canvas;
-    readonly attribute HTMLCanvasElement canvas;
+    readonly attribute (HTMLCanvasElement or OffscreenCanvas) canvas;
 
     readonly attribute GLsizei drawingBufferWidth;
     readonly attribute GLsizei drawingBufferHeight;

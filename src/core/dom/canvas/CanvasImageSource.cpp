@@ -165,6 +165,17 @@ CanvasImageSourceImage CanvasImageSourceUtils::toNativeImageData(
             result.image = NativeImageData::attach(
                 context.value()->CanvasRenderingContext2DMixIn::canvas());
             result.originClean = context.value()->originCleanFlag();
+#if defined(STARFISH_ENABLE_WEBGL)
+        } else if (auto context = canvas->contextWebGL()) {
+            // As a WebGL canvas element does, it draws its drawing buffer.
+            Optional<NativeImageData*> copy =
+                context.value()->copyDrawingBuffer();
+            if (copy) {
+                result.image = copy.value();
+                result.isCopy = true;
+            }
+            result.originClean = context.value()->originCleanFlag();
+#endif
         }
     } else if (image.isImageBitmapValue()) {
         auto imageBitmap = image.getImageBitmapValue();

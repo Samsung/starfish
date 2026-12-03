@@ -108,6 +108,17 @@ inline static std::string hex(GLenum name)
 WebGLRenderingContext::WebGLRenderingContext(HTMLCanvasElement* canvasElement)
     : WebGLRenderingContextBaseMixIn(canvasElement)
 {
+    initializeState();
+}
+
+WebGLRenderingContext::WebGLRenderingContext(OffscreenCanvas* offscreenCanvas)
+    : WebGLRenderingContextBaseMixIn(offscreenCanvas)
+{
+    initializeState();
+}
+
+void WebGLRenderingContext::initializeState()
+{
     m_unpackFlipY = false;
     m_unpackPremultiplyAlpha = false;
     m_unpackColorspaceConversion = kBROWSER_DEFAULT_WEBGL;
@@ -117,7 +128,7 @@ WebGLRenderingContext::WebGLRenderingContext(HTMLCanvasElement* canvasElement)
     m_unpackColorSpace = String::createASCIIString("srgb");
     m_drawingBufferColorSpace = String::createASCIIString("srgb");
     m_state = new WebGLRenderingContextState();
-    m_gl = m_ownerHTMLCanvasElement->webView()->renderer()->gl();
+    m_gl = ownerWebView()->renderer()->gl();
 }
 
 void WebGLRenderingContext::releaseOutOfHeapMembers()
@@ -952,7 +963,7 @@ void WebGLRenderingContext::clear(uint32_t mask)
     completePendingJobs();
 
     m_gl->clear(mask);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::clearColor(float red, float green, float blue,
@@ -4690,7 +4701,7 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
     if (standIns) {
         restoreSampledTextureBindings();
     }
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
@@ -4797,7 +4808,7 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
     if (standIns) {
         restoreSampledTextureBindings();
     }
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::drawBuffers(GCAtomicVector<GLenum> buffers)
@@ -4975,7 +4986,7 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
     if (restoreDrawBuffers) {
         m_gl->drawBuffers(originalCount, originalBuffers);
     }
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
@@ -5109,7 +5120,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     if (restoreDrawBuffers) {
         m_gl->drawBuffers(originalCount, originalBuffers);
     }
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::enable(GLenum cap)
@@ -5147,7 +5158,7 @@ void WebGLRenderingContext::finish()
     completePendingJobs();
 
     m_gl->finish();
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::flush()
@@ -5157,7 +5168,7 @@ void WebGLRenderingContext::flush()
     completePendingJobs();
 
     m_gl->flush();
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGLRenderingContext::framebufferRenderbuffer(
@@ -9782,6 +9793,43 @@ void WebGLRenderingContext::throwConversionError()
                            "The value matches no type of the argument");
 }
 
+// A WebGL canvas uploads its drawing buffer (WebGL 1.0 §5.14.8).
+bool WebGLRenderingContext::readSourceDrawingBuffer(
+    WebGLRenderingContext* source, std::vector<uint8_t>& pixels, GLsizei& width,
+    GLsizei& height, bool& premultiplyAlpha)
+{
+    // A context whose document is gone has no drawing buffer left.
+    if (!source->m_canvasSurface) {
+        return false;
+    }
+    // shortcut: the drawing buffer size stands for the canvas size; they
+    // differ only for a clamped or 0x0 canvas.
+    width = source->drawingBufferWidth();
+    height = source->drawingBufferHeight();
+    pixels.resize(size_t(width) * height * 4);
+    // This context's scope is open, so the source's context is made current
+    // by hand rather than by a nested scope (WEBGL.md §5.1), and this one
+    // again after.
+    if (!source->readClearedDrawingBuffer(pixels.data(), size_t(width) * 4)) {
+        if (source->m_context.setCurrent()) {
+            source->readDrawingBuffer(pixels.data(), size_t(width) * 4);
+        }
+        if (!m_context.setCurrent()) {
+            return false;
+        }
+    }
+    // A premultipliedAlpha drawing buffer holds premultiplied colors; they go
+    // back to straight ones unless the upload premultiplies (WebGL 1.0,
+    // "Pixel Storage Parameters").
+    const bool isPremultiplied = source->hasPremultipliedDrawingBuffer();
+    if (isPremultiplied && !premultiplyAlpha) {
+        convertImageBufferAsUnmultipliedAlphaIfNeeds(pixels.data(), width,
+                                                     size_t(width) * 4, height);
+    }
+    premultiplyAlpha = premultiplyAlpha && !isPremultiplied;
+    return true;
+}
+
 void WebGLRenderingContext::handleTexImageWithImageSource(
     const GLenum target, const GLenum format, const GLenum type,
     const TexImageSource& source,
@@ -9951,42 +9999,11 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
             isSourcePremultiplied = true;
         } else if (context->isWebGLRenderingContext() ||
                    context->isWebGL2RenderingContext()) {
-            // A WebGL canvas uploads its drawing buffer (WebGL 1.0 §5.14.8).
-            WebGLRenderingContext* sourceContext =
-                static_cast<WebGLRenderingContext*>(context);
-            // A context whose document is gone has no drawing buffer left.
-            if (!sourceContext->m_canvasSurface) {
+            if (!readSourceDrawingBuffer(
+                    static_cast<WebGLRenderingContext*>(context), canvasPixels,
+                    width, height, premultiplyAlpha)) {
                 return;
             }
-            // shortcut: the drawing buffer size stands for the canvas size;
-            // they differ only for a clamped or 0x0 canvas.
-            width = sourceContext->drawingBufferWidth();
-            height = sourceContext->drawingBufferHeight();
-            canvasPixels.resize(size_t(width) * height * 4);
-            // This context's scope is open, so the source's context is made
-            // current by hand rather than by a nested scope (WEBGL.md §5.1),
-            // and this one again after.
-            if (!sourceContext->readClearedDrawingBuffer(canvasPixels.data(),
-                                                         size_t(width) * 4)) {
-                if (sourceContext->m_context.setCurrent()) {
-                    sourceContext->readDrawingBuffer(canvasPixels.data(),
-                                                     size_t(width) * 4);
-                }
-                if (!m_context.setCurrent()) {
-                    return;
-                }
-            }
-            // A premultipliedAlpha drawing buffer holds premultiplied colors;
-            // they go back to straight ones unless the upload premultiplies
-            // (WebGL 1.0, "Pixel Storage Parameters").
-            const bool isPremultiplied =
-                sourceContext->m_attributes.alpha() &&
-                sourceContext->m_attributes.premultipliedAlpha();
-            if (isPremultiplied && !premultiplyAlpha) {
-                convertImageBufferAsUnmultipliedAlphaIfNeeds(
-                    canvasPixels.data(), width, size_t(width) * 4, height);
-            }
-            premultiplyAlpha = premultiplyAlpha && !isPremultiplied;
         } else {
             // A bitmaprenderer canvas cannot be read back yet; nothing is
             // uploaded.
@@ -9998,29 +10015,40 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
         OffscreenCanvas* canvas = source.getOffscreenCanvasValue();
         Optional<OffscreenCanvasRenderingContext2D*> context =
             canvas->context2D();
+        Optional<WebGLRenderingContext*> sourceContext = canvas->contextWebGL();
+        // Only a 2D context can taint the canvas: a WebGL one takes no source
+        // that is not origin-clean.
         throwIfNotOriginClean(executionContext(),
                               !context || context.value()->originCleanFlag());
-        // The page sets the size, which has no bound of its own, and the upload
-        // is that large (WebGL 1.0 "Texture Upload Width and Height").
-        // shortcut: MAX_TEXTURE_SIZE stands for the limit of every target.
-        const uint64_t maxSize = textureSizeLimit(GL_MAX_TEXTURE_SIZE);
-        if (canvas->width() > maxSize || canvas->height() > maxSize) {
-            setGLError(GL_INVALID_VALUE,
-                       "OffscreenCanvas size exceeds the texture limit");
-            return;
-        }
-        width = canvas->width();
-        height = canvas->height();
-        if (context) {
-            context.value()->flushForReadback();
-            imageData = NativeImageData::attach(
-                context.value()->CanvasRenderingContext2DMixIn::canvas());
-            isSourcePremultiplied = true;
+        if (sourceContext) {
+            if (!readSourceDrawingBuffer(sourceContext.value(), canvasPixels,
+                                         width, height, premultiplyAlpha)) {
+                return;
+            }
         } else {
-            // As a canvas element does, it has a transparent black bitmap
-            // of its size before it has a rendering context.
-            canvasPixels.resize(
-                std::max<size_t>(1, size_t(width) * height * 4));
+            // The page sets the size, which has no bound of its own, and
+            // the upload is that large (WebGL 1.0 "Texture Upload Width and
+            // Height").
+            // shortcut: MAX_TEXTURE_SIZE stands for the limit of every target.
+            const uint64_t maxSize = textureSizeLimit(GL_MAX_TEXTURE_SIZE);
+            if (canvas->width() > maxSize || canvas->height() > maxSize) {
+                setGLError(GL_INVALID_VALUE,
+                           "OffscreenCanvas size exceeds the texture limit");
+                return;
+            }
+            width = canvas->width();
+            height = canvas->height();
+            if (context) {
+                context.value()->flushForReadback();
+                imageData = NativeImageData::attach(
+                    context.value()->CanvasRenderingContext2DMixIn::canvas());
+                isSourcePremultiplied = true;
+            } else {
+                // As a canvas element does, it has a transparent black bitmap
+                // of its size before it has a rendering context.
+                canvasPixels.resize(
+                    std::max<size_t>(1, size_t(width) * height * 4));
+            }
         }
     }
 #ifdef STARFISH_ENABLE_MULTIMEDIA

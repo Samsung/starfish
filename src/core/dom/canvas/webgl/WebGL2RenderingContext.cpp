@@ -93,6 +93,11 @@ WebGL2RenderingContext::WebGL2RenderingContext(HTMLCanvasElement* canvasElement)
 {
 }
 
+WebGL2RenderingContext::WebGL2RenderingContext(OffscreenCanvas* offscreenCanvas)
+    : WebGLRenderingContext(offscreenCanvas)
+{
+}
+
 WebGL2RenderingContext::~WebGL2RenderingContext()
 {
 }
@@ -2686,9 +2691,8 @@ void WebGL2RenderingContext::endQuery(GLenum target)
     q->setActive(false);
     *activeSlot = nullptr;
 
-    HTMLCanvasElement* canvas = m_ownerHTMLCanvasElement;
-    if (canvas && canvas->window()) {
-        canvas->window()->requestAnimationFrame(
+    if (Window* window = ownerWindow()) {
+        window->requestAnimationFrame(
             [](void* data) {
                 WebGLQuery* query = static_cast<WebGLQuery*>(data);
                 query->setCanBeAvailable(true);
@@ -3598,7 +3602,7 @@ void WebGL2RenderingContext::blitFramebuffer(GLint srcX0, GLint srcY0,
     if (!outside) {
         gl()->blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1,
                               dstY1, mask, filter);
-        m_ownerHTMLCanvasElement->setNeedsComposite();
+        setNeedsComposite();
         return;
     }
 
@@ -3656,7 +3660,7 @@ void WebGL2RenderingContext::blitFramebuffer(GLint srcX0, GLint srcY0,
     if (!scissorTest) {
         gl()->disable(GL_SCISSOR_TEST);
     }
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGL2RenderingContext::framebufferTextureLayer(
@@ -3713,7 +3717,7 @@ void WebGL2RenderingContext::framebufferTextureLayer(
     fb->setAttachmentTextureLayer(
         attachment, maybeTexture.hasValue() ? maybeTexture.value() : nullptr,
         level, layer);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 static bool isValidRenderbufferInternalFormat(GLenum internalformat)
@@ -4141,7 +4145,7 @@ void WebGL2RenderingContext::clearBufferfv(GLenum buffer, GLint drawbuffer,
     }
 
     gl()->clearBufferfv(buffer, drawbuffer, data + srcOffset);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGL2RenderingContext::clearBufferiv(GLenum buffer, GLint drawbuffer,
@@ -4199,7 +4203,7 @@ void WebGL2RenderingContext::clearBufferiv(GLenum buffer, GLint drawbuffer,
     }
 
     gl()->clearBufferiv(buffer, drawbuffer, data + srcOffset);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGL2RenderingContext::clearBufferuiv(GLenum buffer, GLint drawbuffer,
@@ -4257,7 +4261,7 @@ void WebGL2RenderingContext::clearBufferuiv(GLenum buffer, GLint drawbuffer,
     }
 
     gl()->clearBufferuiv(buffer, drawbuffer, data + srcOffset);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 void WebGL2RenderingContext::clearBufferfi(GLenum buffer, GLint drawbuffer,
@@ -4277,7 +4281,7 @@ void WebGL2RenderingContext::clearBufferfi(GLenum buffer, GLint drawbuffer,
         return;
     }
     gl()->clearBufferfi(buffer, drawbuffer, depth, stencil);
-    m_ownerHTMLCanvasElement->setNeedsComposite();
+    setNeedsComposite();
 }
 
 bool WebGL2RenderingContext::canReplaceBufferStorage(GLenum target)

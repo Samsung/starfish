@@ -1,0 +1,378 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL contexts of an OffscreenCanvas</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#dom-offscreencanvas-getcontext">
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/1.0/#2.2">
+<canvas id="canvas1" width="4" height="4"></canvas>
+<canvas id="canvas2" width="4" height="4"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-offscreen-canvas-context] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// An OffscreenCanvas takes a WebGL or a WebGL 2 context. Nothing presents its
+// drawing buffer, so it stays as it was drawn until the canvas is resized,
+// and it is what readPixels, a texture upload, drawImage and
+// createImageBitmap read.
+var RED = [255, 0, 0, 255];
+var GREEN = [0, 255, 0, 255];
+var CLEAR = [0, 0, 0, 0];
+
+function near(pixels, offset, expected, tolerance) {
+  for (var i = 0; i < 4; i++) {
+    if (Math.abs(pixels[offset + i] - expected[i]) > tolerance) return false;
+  }
+  return true;
+}
+
+function expectPixel(pixels, width, x, y, expected, tolerance, label) {
+  var offset = (y * width + x) * 4;
+  console.assert(near(pixels, offset, expected, tolerance),
+                 label + ' is ' +
+                 Array.prototype.slice.call(pixels, offset, offset + 4) +
+                 ', expected ' + expected);
+}
+
+function readPixels(gl, width, height) {
+  var pixels = new Uint8Array(width * height * 4);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  return pixels;
+}
+
+// Fills the canvas of the context, its top row red and the rest green.
+function redOverGreen(gl) {
+  var width = gl.drawingBufferWidth;
+  var height = gl.drawingBufferHeight;
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, 0, width, height - 1);
+  gl.clearColor(0, 1, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.scissor(0, height - 1, width, 1);
+  gl.clearColor(1, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);
+}
+
+// The texels of what `source` uploads to a texture of `target`, the row
+// uploaded first coming first, or null when the upload fails.
+function upload(target, source, width, height, label) {
+  var texture = target.createTexture();
+  target.bindTexture(target.TEXTURE_2D, texture);
+  target.texImage2D(target.TEXTURE_2D, 0, target.RGBA, target.RGBA,
+                    target.UNSIGNED_BYTE, source);
+  var error = target.getError();
+  console.assert(error === target.NO_ERROR,
+                 label + ': texImage2D error 0x' + error.toString(16));
+  // The level has the size of the canvas when a sub-image of that size fits
+  // and one a texel wider or taller does not.
+  function fill(w, h) {
+    target.texSubImage2D(target.TEXTURE_2D, 0, 0, 0, w, h, target.RGBA,
+                         target.UNSIGNED_BYTE, new Uint8Array(w * h * 4));
+    return target.getError();
+  }
+  var framebuffer = target.createFramebuffer();
+  target.bindFramebuffer(target.FRAMEBUFFER, framebuffer);
+  target.framebufferTexture2D(target.FRAMEBUFFER, target.COLOR_ATTACHMENT0,
+                              target.TEXTURE_2D, texture, 0);
+  var pixels = null;
+  if (target.checkFramebufferStatus(target.FRAMEBUFFER) ===
+      target.FRAMEBUFFER_COMPLETE) {
+    pixels = readPixels(target, width, height);
+  }
+  target.bindFramebuffer(target.FRAMEBUFFER, null);
+  target.deleteFramebuffer(framebuffer);
+  console.assert(pixels !== null, label + ': the texture must be readable');
+  console.assert(fill(width + 1, height) === target.INVALID_VALUE &&
+                 fill(width, height + 1) === target.INVALID_VALUE &&
+                 fill(width, height) === target.NO_ERROR,
+                 label + ': the texture must be ' + width + 'x' + height);
+  target.deleteTexture(texture);
+  return pixels || new Uint8Array(width * height * 4);
+}
+
+var pending = 0;
+function begin() {
+  pending++;
+}
+function end() {
+  if (--pending === 0) {
+    testEnd();
+  }
+}
+
+function nextFrames(count, callback) {
+  requestAnimationFrame(function () {
+    if (count > 1) {
+      nextFrames(count - 1, callback);
+    } else {
+      callback();
+    }
+  });
+}
+
+function run(name, target) {
+  var constructor = name === 'webgl' ? WebGLRenderingContext
+                                     : WebGL2RenderingContext;
+  var other = name === 'webgl' ? 'webgl2' : 'webgl';
+  var canvas = new OffscreenCanvas(4, 2);
+  var gl = canvas.getContext(name);
+  console.assert(gl instanceof constructor,
+                 name + ': getContext() must return a ' + constructor.name);
+  if (!gl) {
+    return;
+  }
+
+  // The context is the canvas's only one.
+  console.assert(gl.canvas === canvas, name + ': canvas must be the canvas');
+  console.assert(canvas.getContext(name) === gl,
+                 name + ': a second getContext() must return the context');
+  console.assert(canvas.getContext('2d') === null,
+                 name + ': getContext("2d") must return null');
+  console.assert(canvas.getContext(other) === null,
+                 name + ': getContext("' + other + '") must return null');
+  var canvas2d = new OffscreenCanvas(4, 2);
+  var context2d = canvas2d.getContext('2d');
+  console.assert(canvas2d.getContext(name) === null,
+                 name + ': a 2D canvas must return null');
+  console.assert(canvas2d.getContext('2d') === context2d,
+                 name + ': a 2D canvas must keep its context');
+  console.assert(target.canvas === target.canvas.ownerDocument.getElementById(
+                     target.canvas.id),
+                 name + ': the canvas of an element is the element');
+
+  // Reading the options runs script. When that script gives the canvas its
+  // context, getContext() returns that one.
+  var reentered = new OffscreenCanvas(1, 1);
+  var inner = null;
+  var outer = reentered.getContext(name, {
+    get alpha() {
+      inner = reentered.getContext(name);
+      return true;
+    }
+  });
+  console.assert(inner instanceof constructor && outer === inner &&
+                 reentered.getContext(name) === inner,
+                 name + ': a context made while the options are read must ' +
+                 'be the only one');
+
+  // The drawing buffer has the size of the canvas.
+  console.assert(gl.drawingBufferWidth === 4 && gl.drawingBufferHeight === 2,
+                 name + ': drawing buffer is ' + gl.drawingBufferWidth + 'x' +
+                 gl.drawingBufferHeight + ', expected 4x2');
+  console.assert(!gl.isContextLost(), name + ': the context must not be lost');
+  console.assert(gl.getError() === gl.NO_ERROR,
+                 name + ': a new context must have no error');
+  var pixels = readPixels(gl, 4, 2);
+  expectPixel(pixels, 4, 0, 0, CLEAR, 0, name + ': new drawing buffer');
+
+  // What is drawn is read back, the bottom row first.
+  redOverGreen(gl);
+  pixels = readPixels(gl, 4, 2);
+  expectPixel(pixels, 4, 0, 0, GREEN, 0, name + ': bottom row');
+  expectPixel(pixels, 4, 3, 1, RED, 0, name + ': top row');
+
+  // A texture upload takes the drawing buffer, the top row first unless
+  // flipped.
+  pixels = upload(target, canvas, 4, 2, name + ' upload');
+  expectPixel(pixels, 4, 0, 0, RED, 0, name + ': uploaded row 0');
+  expectPixel(pixels, 4, 3, 1, GREEN, 0, name + ': uploaded row 1');
+  target.pixelStorei(target.UNPACK_FLIP_Y_WEBGL, true);
+  pixels = upload(target, canvas, 4, 2, name + ' flipped upload');
+  expectPixel(pixels, 4, 0, 0, GREEN, 0, name + ': flipped row 0');
+  expectPixel(pixels, 4, 3, 1, RED, 0, name + ': flipped row 1');
+  target.pixelStorei(target.UNPACK_FLIP_Y_WEBGL, false);
+
+  // The context uploads its own canvas too.
+  pixels = upload(gl, canvas, 4, 2, name + ' upload to itself');
+  expectPixel(pixels, 4, 0, 0, RED, 0, name + ': own row 0');
+  expectPixel(pixels, 4, 3, 1, GREEN, 0, name + ': own row 1');
+  expectPixel(readPixels(gl, 4, 2), 4, 0, 0, GREEN, 0,
+              name + ': drawing buffer after uploading it');
+
+  // A 2D canvas draws it.
+  var flat = document.createElement('canvas');
+  flat.width = 4;
+  flat.height = 2;
+  var flatContext = flat.getContext('2d');
+  flatContext.drawImage(canvas, 0, 0);
+  pixels = flatContext.getImageData(0, 0, 4, 2).data;
+  expectPixel(pixels, 4, 0, 0, RED, 0, name + ': drawImage row 0');
+  expectPixel(pixels, 4, 3, 1, GREEN, 0, name + ': drawImage row 1');
+
+  // So does an ImageBitmap made from it, with what it held at the time.
+  begin();
+  createImageBitmap(canvas).then(function (bitmap) {
+    console.assert(bitmap.width === 4 && bitmap.height === 2,
+                   name + ': ImageBitmap is ' + bitmap.width + 'x' +
+                   bitmap.height + ', expected 4x2');
+    flatContext.clearRect(0, 0, 4, 2);
+    flatContext.drawImage(bitmap, 0, 0);
+    var data = flatContext.getImageData(0, 0, 4, 2).data;
+    expectPixel(data, 4, 0, 0, RED, 0, name + ': ImageBitmap row 0');
+    expectPixel(data, 4, 3, 1, GREEN, 0, name + ': ImageBitmap row 1');
+    end();
+  }, function (error) {
+    console.assert(false, name + ': createImageBitmap rejected: ' + error);
+    end();
+  });
+
+  // Nothing composites the canvas, so frames leave the drawing buffer as
+  // it is even without preserveDrawingBuffer.
+  var kept = new OffscreenCanvas(2, 2);
+  var keptContext = kept.getContext(name);
+  console.assert(keptContext.getContextAttributes().preserveDrawingBuffer ===
+                 false, name + ': preserveDrawingBuffer defaults to false');
+  redOverGreen(keptContext);
+  begin();
+  nextFrames(3, function () {
+    var data = readPixels(keptContext, 2, 2);
+    expectPixel(data, 2, 0, 0, GREEN, 0, name + ': bottom row after frames');
+    expectPixel(data, 2, 1, 1, RED, 0, name + ': top row after frames');
+    data = upload(target, kept, 2, 2, name + ' upload after frames');
+    expectPixel(data, 2, 0, 0, RED, 0, name + ': uploaded row 0 after frames');
+    expectPixel(data, 2, 1, 1, GREEN, 0,
+                name + ': uploaded row 1 after frames');
+    end();
+  });
+
+  // A new size makes a new, cleared drawing buffer of that size and leaves
+  // the viewport. Setting the size the canvas has changes nothing.
+  gl.viewport(0, 0, 4, 2);
+  canvas.width = 3;
+  console.assert(gl.drawingBufferWidth === 3 && gl.drawingBufferHeight === 2,
+                 name + ': resized drawing buffer is ' + gl.drawingBufferWidth +
+                 'x' + gl.drawingBufferHeight + ', expected 3x2');
+  expectPixel(readPixels(gl, 3, 2), 3, 2, 1, CLEAR, 0,
+              name + ': resized drawing buffer');
+  var viewport = gl.getParameter(gl.VIEWPORT);
+  console.assert(viewport[2] === 4 && viewport[3] === 2,
+                 name + ': viewport is ' + viewport[2] + 'x' + viewport[3] +
+                 ' after a resize, expected 4x2');
+  redOverGreen(gl);
+  pixels = upload(target, canvas, 3, 2, name + ' upload after a resize');
+  expectPixel(pixels, 3, 2, 0, RED, 0, name + ': resized row 0');
+  expectPixel(pixels, 3, 0, 1, GREEN, 0, name + ': resized row 1');
+  canvas.width = 3;
+  canvas.height = 2;
+  pixels = readPixels(gl, 3, 2);
+  expectPixel(pixels, 3, 0, 0, GREEN, 0,
+              name + ': bottom row after setting the same size');
+  expectPixel(pixels, 3, 2, 1, RED, 0,
+              name + ': top row after setting the same size');
+  canvas.height = 1;
+  console.assert(gl.drawingBufferWidth === 3 && gl.drawingBufferHeight === 1,
+                 name + ': drawing buffer is ' + gl.drawingBufferWidth + 'x' +
+                 gl.drawingBufferHeight + ' after a new height, expected 3x1');
+  expectPixel(readPixels(gl, 3, 1), 3, 0, 0, CLEAR, 0,
+              name + ': drawing buffer after a new height');
+  console.assert(canvas.getContext(name) === gl,
+                 name + ': a resize must keep the context');
+  console.assert(gl.getError() === gl.NO_ERROR,
+                 name + ': a resize must leave no error');
+
+  // The context attributes are those asked for. Without alpha the drawing
+  // buffer is opaque whatever is drawn.
+  var opaque = new OffscreenCanvas(1, 1);
+  var opaqueContext = opaque.getContext(name, {
+    alpha: false, depth: false, stencil: true, preserveDrawingBuffer: true
+  });
+  var attributes = opaqueContext.getContextAttributes();
+  console.assert(attributes.alpha === false && attributes.depth === false &&
+                 attributes.stencil === true &&
+                 attributes.preserveDrawingBuffer === true,
+                 name + ': context attributes must be those asked for');
+  opaqueContext.clearColor(1, 0, 0, 0);
+  opaqueContext.clear(opaqueContext.COLOR_BUFFER_BIT);
+  expectPixel(readPixels(opaqueContext, 1, 1), 1, 0, 0, RED, 0,
+              name + ': opaque drawing buffer');
+  expectPixel(upload(target, opaque, 1, 1, name + ' opaque upload'), 1, 0, 0,
+              RED, 0, name + ': opaque uploaded texel');
+
+  // A premultipliedAlpha drawing buffer uploads straight colors unless
+  // UNPACK_PREMULTIPLY_ALPHA_WEBGL is set.
+  var translucent = new OffscreenCanvas(1, 1);
+  var translucentContext = translucent.getContext(name);
+  translucentContext.clearColor(0.5, 0, 0, 0.5);
+  translucentContext.clear(translucentContext.COLOR_BUFFER_BIT);
+  expectPixel(upload(target, translucent, 1, 1, name + ' straight upload'), 1,
+              0, 0, [255, 0, 0, 128], 3, name + ': straight uploaded texel');
+  target.pixelStorei(target.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  expectPixel(upload(target, translucent, 1, 1,
+                     name + ' premultiplied upload'), 1, 0, 0,
+              [128, 0, 0, 128], 3, name + ': premultiplied uploaded texel');
+  target.pixelStorei(target.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+  // A WebGL 2 query made here has its result in a later task, as one of
+  // a canvas element does.
+  if (name === 'webgl2') {
+    var queried = new OffscreenCanvas(1, 1).getContext(name);
+    var query = queried.createQuery();
+    queried.beginQuery(queried.ANY_SAMPLES_PASSED, query);
+    queried.endQuery(queried.ANY_SAMPLES_PASSED);
+    console.assert(queried.getQueryParameter(
+                       query, queried.QUERY_RESULT_AVAILABLE) === false,
+                   name + ': a query result must not be available at once');
+    begin();
+    var frames = 0;
+    var poll = function () {
+      var available = queried.getQueryParameter(
+          query, queried.QUERY_RESULT_AVAILABLE);
+      if (available || ++frames === 120) {
+        console.assert(available,
+                       name + ': a query result must become available');
+        end();
+      } else {
+        requestAnimationFrame(poll);
+      }
+    };
+    requestAnimationFrame(poll);
+  }
+
+  // A canvas larger than a drawing buffer can be still gets a context.
+  var large = new OffscreenCanvas(100000, 1);
+  var largeContext = large.getContext(name);
+  console.assert(large.width === 100000,
+                 name + ': a large canvas keeps its size');
+  console.assert(!largeContext ||
+                 (largeContext.drawingBufferWidth >= 1 &&
+                  largeContext.drawingBufferWidth <= 100000 &&
+                  largeContext.drawingBufferHeight === 1),
+                 name + ': a large drawing buffer is within the canvas');
+}
+
+console.assert(typeof OffscreenCanvas === 'function',
+               'OffscreenCanvas is required');
+begin();
+if (typeof OffscreenCanvas === 'function') {
+  var contexts = [['webgl', document.getElementById('canvas1')],
+                  ['webgl2', document.getElementById('canvas2')]];
+  for (var i = 0; i < contexts.length; i++) {
+    var target = contexts[i][1].getContext(contexts[i][0]);
+    console.assert(!!target, contexts[i][0] + ' context is required');
+    if (target) {
+      try {
+        run(contexts[i][0], target);
+      } catch (error) {
+        console.assert(false, contexts[i][0] + ' threw ' + error);
+      }
+    }
+  }
+}
+end();
+</script>

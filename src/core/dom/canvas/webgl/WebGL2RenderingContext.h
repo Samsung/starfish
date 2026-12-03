@@ -246,6 +246,7 @@ private:
 class WebGL2RenderingContext : public WebGLRenderingContext {
 public:
     WebGL2RenderingContext(HTMLCanvasElement* canvasElement);
+    WebGL2RenderingContext(OffscreenCanvas* offscreenCanvas);
     ~WebGL2RenderingContext() override;
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(WebGL2RenderingContext);

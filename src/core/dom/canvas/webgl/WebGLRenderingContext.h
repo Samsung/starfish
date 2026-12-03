@@ -50,6 +50,7 @@ class WebGLRenderingContextState;
 class WebGLShaderPrecisionFormat;
 class HTMLVideoElement;
 class ImageData;
+class OffscreenCanvas;
 class String;
 class Float32ArrayOrSequenceOfGLfloat;
 class Int32ArrayOrSequenceOfGLint;
@@ -146,6 +147,7 @@ using GLExtensionMap =
 class WebGLRenderingContext : public WebGLRenderingContextBaseMixIn {
 public:
     WebGLRenderingContext(HTMLCanvasElement* canvasElement);
+    WebGLRenderingContext(OffscreenCanvas* offscreenCanvas);
     virtual ~WebGLRenderingContext();
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(WebGLRenderingContext);
@@ -571,6 +573,8 @@ protected:
     }
 
 private:
+    // The part of construction every kind of owner shares.
+    void initializeState();
     GLuint getCurrentFBO();
     void flushDrawingCommands();
     // Reads the drawing buffer as RGBA, top row first, into pixels whose rows
@@ -592,6 +596,13 @@ private:
     // Fills pixels as readDrawingBuffer() would when the drawing buffer reads
     // cleared, and returns whether it did.
     bool readClearedDrawingBuffer(uint8_t* pixels, size_t stride);
+    // Reads the drawing buffer of `source`, a canvas given as a texture
+    // source, into pixels as an upload takes them: RGBA rows of width texels,
+    // straight colors unless the upload premultiplies. Returns false when
+    // there is nothing to upload.
+    bool readSourceDrawingBuffer(WebGLRenderingContext* source,
+                                 std::vector<uint8_t>& pixels, GLsizei& width,
+                                 GLsizei& height, bool& premultiplyAlpha);
     // Clears every image of a drawing buffer just made, the page's state
     // left as it was. The context must be current.
     void clearNewDrawingBuffer();
