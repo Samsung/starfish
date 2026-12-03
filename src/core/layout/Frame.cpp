@@ -2127,10 +2127,13 @@ void Frame::markGridItem()
 Element* Frame::offsetParent()
 {
     // https://drafts.csswg.org/cssom-view/#dom-htmlelement-offsetparent
-    if (isAnonymous() || isRootElement() || node()->isHTMLBodyElement() ||
-        style()->position() == PositionValue::FixedPositionValue) {
+    if (isAnonymous() || isRootElement() || node()->isHTMLBodyElement()) {
         return nullptr;
     }
+
+    // A fixed box has no offsetParent unless an ancestor, rather than the
+    // viewport, is its containing block.
+    bool isFixed = style()->position() == PositionValue::FixedPositionValue;
 
     Node* node = nullptr;
     for (Frame* parent = layoutParent(); parent;
@@ -2138,6 +2141,17 @@ Element* Frame::offsetParent()
         node = parent->node();
 
         if (!node) {
+            continue;
+        }
+
+        // CSSOM View offsetParent: an ancestor that is a containing block
+        // of absolutely positioned descendants qualifies, positioned or not.
+        if (parent->isContainingBlockOfFixedPositionedBox()) {
+            break;
+        }
+
+        if (isFixed) {
+            node = nullptr;
             continue;
         }
 
@@ -2165,7 +2179,6 @@ LayoutLocation Frame::adjustedPositionRelativeToOffsetParent()
     }
 
     Frame* frameObj = this;
-    LayoutRect result(0, 0, 0, 0);
 
     Node* offsetParentNode = frameObj->offsetParent();
     FrameBox* offsetParent = nullptr;
@@ -2181,17 +2194,17 @@ LayoutLocation Frame::adjustedPositionRelativeToOffsetParent()
     FrameBox* box = frameObj->findNearestAssociateBox();
     // CSSOM View offsetTop/Left: measured from the offsetParent's padding
     // edge, i.e. inside its border; absoluteRect() is border-box relative.
-    LayoutRect rect = box->absoluteRect(offsetParent);
-    rect.setX(rect.x() - offsetParent->borderLeft());
-    rect.setY(rect.y() - offsetParent->borderTop());
-    result.unite(rect);
+    // A box with no width or height still has a position.
+    LayoutLocation result = box->absolutePoint(offsetParent);
+    result.setX(result.x() - offsetParent->borderLeft());
+    result.setY(result.y() - offsetParent->borderTop());
 
     if (offsetParent->node()->isHTMLBodyElement()) {
         result.setX(result.x() + offsetParent->x());
         result.setY(result.y() + offsetParent->y());
     }
 
-    return result.location();
+    return result;
 }
 
 FrameBox* Frame::findNearestAssociateBox()

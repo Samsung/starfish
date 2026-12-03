@@ -2466,9 +2466,22 @@ public:
             return false;
         }
 
-        if ((child->style()->position() != FixedPositionValue &&
-             isPositioned()) ||
-            style()->hasTransforms(this)) {
+        if (child->style()->position() != FixedPositionValue &&
+            isPositioned()) {
+            return true;
+        }
+        return isContainingBlockOfFixedPositionedBox();
+    }
+
+    // Whether this box holds position: fixed descendants, and with them
+    // absolutely positioned ones, without being positioned itself.
+    bool isContainingBlockOfFixedPositionedBox()
+    {
+        if (!style()) {
+            return false;
+        }
+
+        if (style()->hasTransforms(this)) {
             return true;
         }
 

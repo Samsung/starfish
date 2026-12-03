@@ -93,7 +93,7 @@ http://web-platform.test:8000/css/cssom-view/offsetTopLeft-border-box.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/offsetTopLeft-leading-space-inline.html
 http://web-platform.test:8000/css/cssom-view/offsetTopLeft-table-caption.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/offsetTopLeft-trailing-space-inline.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/offsetTopLeftInScrollableParent.html
+http://web-platform.test:8000/css/cssom-view/offsetTopLeftInScrollableParent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/outer-svg.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-invalid.html

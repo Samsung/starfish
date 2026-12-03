@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offsetParent follows the containing block and empty boxes keep their offset</title>
+<style>
+body { margin: 8px; }
+.spacer { height: 10px; }
+.box { width: 30px; height: 20px; }
+</style>
+<div id="transformed" style="transform: translateY(5px)">
+  <div class="spacer"></div>
+  <div id="inTransformed" class="box"></div>
+</div>
+<div id="willChange" style="will-change: transform">
+  <div class="spacer"></div>
+  <div id="inWillChange" class="box"></div>
+</div>
+<div id="transformedForFixed" style="transform: translateY(5px)">
+  <div><div id="fixedInTransformed" class="box" style="position: fixed; top: 4px"></div></div>
+</div>
+<div id="fixedInViewport" class="box" style="position: fixed; top: 0; right: 0"></div>
+<div id="plain">
+  <div class="spacer"></div>
+  <div id="inPlain" class="box"></div>
+</div>
+<div id="positioned" style="position: relative">
+  <div class="spacer"></div>
+  <div id="emptyStatic"></div>
+  <div id="emptyAbsolute" style="position: absolute; top: 7px; left: 3px; height: 20px"></div>
+  <div id="emptyFixedHeight" style="width: 30px"></div>
+</div>
+<script>
+function id(name) { return document.getElementById(name); }
+
+console.assert(id('inTransformed').offsetParent === id('transformed'), 'a transformed ancestor is the offsetParent');
+console.assert(id('inTransformed').offsetTop === 10, 'offsetTop is measured from the transformed ancestor');
+console.assert(id('inWillChange').offsetParent === id('willChange'), 'a will-change: transform ancestor is the offsetParent');
+console.assert(id('inWillChange').offsetTop === 10, 'offsetTop is measured from the will-change ancestor');
+console.assert(id('fixedInTransformed').offsetParent === id('transformedForFixed'), 'a fixed box takes the transformed ancestor that contains it');
+console.assert(id('fixedInTransformed').offsetTop === 4, 'the fixed box is measured from that ancestor');
+console.assert(id('fixedInViewport').offsetParent === null, 'a fixed box contained by the viewport has no offsetParent');
+console.assert(id('inPlain').offsetParent === document.body, 'a static ancestor is skipped');
+
+console.assert(id('emptyStatic').offsetParent === id('positioned'), 'an empty box has an offsetParent');
+console.assert(id('emptyStatic').offsetHeight === 0, 'the box has no height');
+console.assert(id('emptyStatic').offsetTop === 10, 'a box with no height keeps its offsetTop');
+console.assert(id('emptyFixedHeight').offsetTop === 10, 'a box with width but no height keeps its offsetTop');
+console.assert(id('emptyAbsolute').offsetWidth === 0, 'the absolute box has no width');
+console.assert(id('emptyAbsolute').offsetTop === 7, 'a box with no width keeps its offsetTop');
+console.assert(id('emptyAbsolute').offsetLeft === 3, 'a box with no width keeps its offsetLeft');
+
+if (window.testEnd) testEnd();
+</script>
