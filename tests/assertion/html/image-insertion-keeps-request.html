@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Inserting an img preserves its image request</title>
+<body>
+<script>
+let finished = 0;
+let loads = 0;
+let errors = 0;
+const valid = new Image();
+const broken = new Image();
+
+function checkWhenBothImagesFinish() {
+  if (++finished !== 2) return;
+  setTimeout(() => {
+    console.assert(loads === 1, 'inserting a loaded image does not fire load again');
+    console.assert(errors === 1, 'inserting a broken image does not fire error again');
+    if (window.testEnd) testEnd();
+  }, 100);
+}
+
+valid.onload = () => {
+  if (++loads !== 1) return;
+  document.body.appendChild(valid);
+  checkWhenBothImagesFinish();
+};
+broken.onerror = () => {
+  if (++errors !== 1) return;
+  document.body.appendChild(broken);
+  checkWhenBothImagesFinish();
+};
+valid.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+broken.src = 'data:image/png;base64,AAAA';
+</script>

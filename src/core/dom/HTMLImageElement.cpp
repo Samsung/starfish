@@ -366,21 +366,23 @@ void HTMLImageElement::didNodeAdopted(Document* oldDocument)
 void HTMLImageElement::didNodeInsertedToDocumentTree()
 {
     HTMLElement::didNodeInsertedToDocumentTree();
-    // The reload keeps pending decode() promises: insertion is not a relevant
-    // mutation.
+    // Inserting a standalone img is not a relevant mutation in HTML. Start
+    // the initial request here only if the parser deferred it.
     auto value = src();
-    if (value->length() && document()->doesParticipateInRendering()) {
-        loadImage(value);
-    } else {
+    if (!value->length() || !document()->doesParticipateInRendering()) {
         unloadImage();
+    } else if (!m_hasStartedImageRequest) {
+        loadImage(value);
+    } else if (m_imageData && m_imageData->isAnimatedGIFNativeImageData()) {
+        updateFrame(m_imageData->asAnimatedGIFNativeImageData()
+                        ->delayUntilNextFrameInMs());
     }
 }
 
 void HTMLImageElement::didNodeRemovedFromDocumentTree()
 {
     HTMLElement::didNodeRemovedFromDocumentTree();
-    // A detached image is not rendered, so stop animating it. It restarts
-    // from didNodeInsertedToDocumentTree, which reloads the image.
+    // Pause animation while the image is detached.
     stopFrameTimer();
 }
 
@@ -398,6 +400,7 @@ void HTMLImageElement::unloadImage()
     m_isImageCORSSameOrigin = false;
     stopFrameTimer();
     m_requestErrorType = RequestErrorType::NoError;
+    m_hasStartedImageRequest = false;
     if (frame()) {
         setNeedsLayout();
         setNeedsPainting();
@@ -408,6 +411,7 @@ void HTMLImageElement::loadImage(String* src)
 {
     auto resourceURL = new ResourceURL(src, document()->baseURL()->baseURI());
     unloadImage();
+    m_hasStartedImageRequest = true;
     if (!document()->contentSecurityPolicy()->allowSource(CSPDirectives::ImgSrc,
                                                           resourceURL)) {
         String* eventType = starfish()->staticStrings()->m_error.localName();

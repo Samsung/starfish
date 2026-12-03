@@ -141,6 +141,7 @@ private:
     NativeImageData* m_imageData;
     RequestErrorType m_requestErrorType;
     bool m_isImageCORSSameOrigin{ false };
+    bool m_hasStartedImageRequest{ false };
 
     // Drive the animated GIF: the timer wakes us up when the next frame falls
     // due, and it then asks for an animation frame so the frame is swapped by

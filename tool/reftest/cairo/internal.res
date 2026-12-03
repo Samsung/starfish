@@ -414,6 +414,7 @@ tests/crash/filter-long-blur-chain.html
 tests/crash/filter-zero-size-surface.html
 tests/crash/svg-filter-extreme-parameters.html
 tests/crash/png-malformed.html
+tests/assertion/html/image-insertion-keeps-request.html
 tests/crash/canvas-source-non-2d-context.html
 tests/crash/parser-deep-nesting.html
 tests/crash/worker-revoke-unknown-blob-url.html
