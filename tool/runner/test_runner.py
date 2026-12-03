@@ -438,6 +438,10 @@ def wpt_serve_testharness_webrtc():
 # concurrent renderers low so the timeout remains meaningful on CI hosts.
 _WPT_WEBAUDIO_GROUP = (("webaudio_*.res",), (), 2, DEFAULT_TEST_TIMEOUT)
 
+# The localStorage quota tests repeatedly persist a growing store to disk.
+_WPT_WEBSTORAGE_LIST = "webstorage.res"
+_WPT_WEBSTORAGE_GROUP = ((_WPT_WEBSTORAGE_LIST,), (), 8, 180)
+
 
 def wpt_serve_testharness_webaudio():
     _wpt_serve_run_groups([_WPT_WEBAUDIO_GROUP])
@@ -460,11 +464,14 @@ def wpt_serve_testharness_fullscreen():
 
 
 def wpt_serve_testharness_others():
-    _wpt_serve_run("battery_status.res", "cookies.res", "cors.res", "csp.res",
-                   "fileAPI.res", "frame-ancestors.res", "geolocation.res",
-                   "mixed-content.res", "page_visibility_basic.res",
-                   "referrer-policy.res", "webstorage.res",
-                   "x-frame-options.res")
+    _wpt_serve_run_groups([
+        (("battery_status.res", "cookies.res", "cors.res", "csp.res",
+          "fileAPI.res", "frame-ancestors.res", "geolocation.res",
+          "mixed-content.res", "page_visibility_basic.res",
+          "referrer-policy.res", "x-frame-options.res"),
+         (), 8, DEFAULT_TEST_TIMEOUT),
+        _WPT_WEBSTORAGE_GROUP,
+    ])
 
 
 def wpt_serve_testharness():
@@ -475,9 +482,10 @@ def wpt_serve_testharness():
     # Web Audio lists run in the same `wpt serve` session, but with the
     # dedicated wpt_serve_testharness_webaudio concurrency.
     _wpt_serve_run_groups([
-        ((), ("worker.res", "serviceworker.res", "webaudio_*.res"), 8,
-         DEFAULT_TEST_TIMEOUT),
+        ((), ("worker.res", "serviceworker.res", "webaudio_*.res",
+              _WPT_WEBSTORAGE_LIST), 8, DEFAULT_TEST_TIMEOUT),
         _WPT_WEBAUDIO_GROUP,
+        _WPT_WEBSTORAGE_GROUP,
     ])
 
 
