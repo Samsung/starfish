@@ -13,7 +13,7 @@ jobs:
     if: github.event.action == 'closed'
     runs-on: [code-linux, code-large]
     permissions:
-      contents: read
+      contents: write
     timeout-minutes: 10
     steps:
       - name: Delete this PR's BART cache
@@ -33,6 +33,21 @@ jobs:
           elif [[ "$status" != 404 ]]; then
             exit 1
           fi
+      - name: Delete this PR's rendering image branch
+        if: ${{ !cancelled() }}
+        uses: CODE-Actions/github-script@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const ref = 'heads/ci/site-review-images-' + context.issue.number;
+            const params = {...context.repo, ref};
+            try {
+              await github.git.getRef(params);
+            } catch (error) {
+              if (Number(error.status) === 404) return;
+              throw error;
+            }
+            await github.git.deleteRef(params);
 
   # check_tidy and the ABI check run before anything below touches
   # third_party/BART: both are fast, fail-fast gates on a plain checkout,
