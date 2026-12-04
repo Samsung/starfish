@@ -45,6 +45,24 @@ The behavior layer serves `tests/cdp/`, with Chromium's suite as
 `http://127.0.0.1:8000`. Chromium's tests expect this address. Only one behavior run can use the port at
 a time.
 
+### HTTP fixtures
+
+`fixtures.json` maps behavior test paths to response definitions derived from
+pinned Blink fixtures. The runner validates and loads only the definitions for
+selected tests before starting the server. Two selected tests cannot give the
+same method and request target different responses. Because workers share the
+server, selected fixtures are available throughout that run.
+
+A definition has a `GET` method, an exact origin-relative `target` (including
+any query), a final HTTP `status`, `headers`, and a `body` with exactly one of
+`text` (UTF-8), `hex`, or canonical `base64`. Bodies are limited to 64 KiB and
+response framing is handled by the server. An optional `eof_delay_ms` from 0 to
+1000 defaults to 0. A nonzero delay requires a non-empty body. The server sends
+and flushes the body before waiting to close the response, without sending a
+`Content-Length` header. Other requests use the normal static handler. The
+manifest cannot name external files or run PHP, CGI, or other scripts. Check
+the response definitions against the pinned source on updates.
+
 ## Test lists
 
 Each layer keeps one file. It is both the run list and the result of the last

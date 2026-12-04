@@ -8,6 +8,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 import pathlib
 import threading
+import time
+from types import MappingProxyType
 from urllib.parse import quote
 
 from . import launcher
@@ -23,13 +25,7 @@ INSPECTOR_ROOT = (launcher.REPOSITORY_DIR /
                   "/inspector-protocol")
 INSPECTOR_URL_PATH = "/inspector-protocol"
 
-# Fixed output of the pinned Blink PHP fixtures. The runner does not execute PHP.
-_TEXT_RESPONSE_FIXTURES = {
-    "/inspector-protocol/network/resources/get-response-body-binary-text.php":
-        b"\x00\x80\xfe\xff\xc0\x41\xf5\x90",
-    "/inspector-protocol/network/resources/get-response-body-valid-text.php":
-        b"Hello, World!",
-}
+_EMPTY_RESPONSES = MappingProxyType({})
 
 
 def target_base_url(test_path):
@@ -48,16 +44,31 @@ def target_base_url(test_path):
 class _QuietHandler(SimpleHTTPRequestHandler):
     """Serve files without logging each request."""
 
+    def __init__(self, *args, responses, **kwargs):
+        self._responses = responses
+        super().__init__(*args, **kwargs)
+
     def do_GET(self):
-        body = _TEXT_RESPONSE_FIXTURES.get(self.path)
-        if body is None:
+        # BaseHTTPRequestHandler normalizes a leading // in self.path.
+        # Match the original request target, not an alias of a fixture URL.
+        target = self.requestline.split()[1]
+        response = self._responses.get(("GET", target))
+        if response is None:
             super().do_GET()
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
+        self.send_response(response.status)
+        for name, value in response.headers:
+            self.send_header(name, value)
+        # Content-Length would let the client finish before the delayed EOF.
+        if not response.eof_delay_ms and response.status not in (204, 304):
+            self.send_header("Content-Length", str(len(response.body)))
         self.end_headers()
-        self.wfile.write(body)
+        if response.body:
+            self.wfile.write(response.body)
+        if response.eof_delay_ms:
+            self.wfile.flush()
+            time.sleep(response.eof_delay_ms / 1000)
+            self.close_connection = True
 
     def log_message(self, _format, *args):
         pass
@@ -74,9 +85,10 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def running(document_root=DOCUMENT_ROOT):
-    """Serve document_root on HOST:PORT until the block ends."""
-    handler = partial(_QuietHandler, directory=str(document_root))
+def running(document_root=DOCUMENT_ROOT, *, responses=_EMPTY_RESPONSES):
+    """Serve static files and selected responses on HOST:PORT."""
+    handler = partial(_QuietHandler, directory=str(document_root),
+                      responses=responses)
     server = ThreadingHTTPServer((HOST, PORT), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

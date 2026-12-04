@@ -2237,8 +2237,7 @@
       "category": "timeout"
     },
     "network/fetch-completed-body-loading-finished.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/force-third-party-cookie-override.js": {
       "expected": "fail",

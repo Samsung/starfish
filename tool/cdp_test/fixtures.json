@@ -1,0 +1,40 @@
+{
+  "network/fetch-completed-body-loading-finished.js": [
+    {
+      "method": "GET",
+      "target": "/devtools/network/resources/resource.php?tail_wait=100",
+      "status": 200,
+      "headers": {
+        "Expires": "Thu, 01 Dec 2003 16:00:00 GMT",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Pragma": "no-cache",
+        "Content-Type": "text/plain"
+      },
+      "body": {"text": "Hello world"},
+      "eof_delay_ms": 100
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/content-length-0.pl",
+      "status": 200,
+      "headers": {"Content-Type": "text/html", "X-Content-Type-Options": "nosniff"},
+      "body": {"text": ""}
+    }
+  ],
+  "network/get-response-body-binary-text.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/get-response-body-binary-text.php",
+      "status": 200,
+      "headers": {"Content-Type": "text/plain; charset=utf-8"},
+      "body": {"hex": "0080feffc041f590"}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/get-response-body-valid-text.php",
+      "status": 200,
+      "headers": {"Content-Type": "text/plain; charset=utf-8"},
+      "body": {"text": "Hello, World!"}
+    }
+  ]
+}
