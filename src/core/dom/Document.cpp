@@ -79,6 +79,7 @@
 #include "core/dom/Text.h"
 #include "core/dom/Traverse.h"
 #include "core/dom/builder/html/HTMLDocumentBuilder.h"
+#include "core/dom/parser/PreloadScanner.h"
 #include "core/dom/parser/HTMLParser.h"
 #include "core/dom/WebOrigin.h"
 #include "core/dom/Range.h"
@@ -377,12 +378,41 @@ void Document::setCookie(String* cookie)
         executionContext(), documentURI(), cookie);
 }
 
-void Document::init(ReferrerURL* referrerURL)
+void Document::init(ReferrerURL* referrerURL, Optional<String*> srcdocSource)
 {
     m_resourceLoader->markDocumentOpenState();
 
-    m_documentBuilder = new HTMLDocumentBuilder(this);
-    m_documentBuilder->build(documentURI(), referrerURL);
+    auto* builder = new HTMLDocumentBuilder(this);
+    m_documentBuilder = builder;
+    if (srcdocSource) {
+        // The container supplies the HTML and its about base URL at navigation.
+        // A URL navigation to the same spelling has no inline response.
+        // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#process-the-iframe-attributes
+        auto* container = browsingContext()->sourceElement()->document();
+        m_srcdocBaseURL = container->baseURL();
+        updateBaseURL();
+        setCompatibilityMode(CompatibilityMode::NoQuirksModeForce);
+        setReferrer(referrerURL);
+        setContentType(String::createASCIIString("text/html"));
+        setTypeIsXML(false);
+        window()->webView()->messageLoop()->addIdler(
+            window(),
+            [](size_t, void* data, void* source) {
+                auto* builder = static_cast<HTMLDocumentBuilder*>(data);
+                auto* document = builder->document();
+                if (document->documentBuilder() == builder) {
+                    MicroTaskExecutionManager microtasks(
+                        document->scriptBindingInstance()->engineInstance());
+                    auto* html = static_cast<String*>(source);
+                    document->m_preloadScanner =
+                        new PreloadScanner(document, html);
+                    builder->parseSource(html);
+                }
+            },
+            builder, srcdocSource.value());
+        return;
+    }
+    builder->build(documentURI(), referrerURL);
 }
 
 WindowProxy* Document::open(String* url, String* name, String* features)
@@ -1598,16 +1628,14 @@ Document* Document::parentDocument() const
 
 ResourceURL* Document::fallbackBaseURL() const
 {
-    // 1. If document is an iframe srcdoc document,
-    // then return the document base URL of document's
-    // browsing context's browsing context container's node document.
-    // 2. If document's URL is about:blank, and document's browsing context
-    // has a creator browsing context, then return the creator base URL.
-    // 3. Return document's URL.
-
-    // TODO : handle iframe srcdoc.
-
+    // A srcdoc document keeps the about base URL supplied at navigation,
+    // including after its iframe is removed from the document.
+    // https://html.spec.whatwg.org/multipage/urls-and-fetching.html#fallback-base-url
     if (documentURI()->isAboutURL()) {
+        if (m_srcdocBaseURL && (documentURI()->pathname()->equals("srcdoc") ||
+                                documentURI()->pathname()->equals("blank"))) {
+            return m_srcdocBaseURL.value();
+        }
         if (Document* parent = parentDocument()) {
             return parent->baseURL();
         }

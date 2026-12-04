@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 
 #include "core/dom/Document.h"
+#include "core/util/TextConverter.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "HistoryManager.h"
 #include "core/page/WebView.h"
@@ -55,27 +56,20 @@ HistoryManager* HistoryManager::create(HTMLIFrameElement* iframe)
     return new HistoryManager(iframe);
 }
 
-void HistoryManager::push(Document* document, ResourceURL* url)
+void HistoryManager::push(ResourceURL* url)
 {
-    auto serializedState =
-        Serializer::serialize(document->executionContext(), scriptNull());
-    ScriptValue state = scriptNull();
-    if (!m_historyEntries.empty()) {
-        if (m_curEntry + 1 < m_historyEntries.size()) {
-            m_historyEntries.erase(m_curEntry + 1, m_historyEntries.size());
-        }
+    if (m_curEntry + 1 < m_historyEntries.size()) {
+        m_historyEntries.erase(m_curEntry + 1, m_historyEntries.size());
     }
-    addHistoryEntry(
-        new HistoryEntry(serializedState, String::emptyString, url));
+    addHistoryEntry(new HistoryEntry({}, String::emptyString, url));
 }
 
-void HistoryManager::replace(Document* document, ResourceURL* url)
+void HistoryManager::replace(ResourceURL* url)
 {
-    HistoryEntry* entry = currentEntry();
-    if (entry) {
-        auto serializedState =
-            Serializer::serialize(document->executionContext(), scriptNull());
-        entry->init(serializedState, String::emptyString, url);
+    if (m_historyEntries.empty()) {
+        push(url);
+    } else {
+        currentEntry()->init({}, String::emptyString, url);
     }
 }
 
@@ -212,13 +206,13 @@ uint32_t HistoryManager::length()
 
 ScriptValue HistoryManager::state(Document* document)
 {
-    HistoryEntry* entry = currentEntry();
-    if (entry) {
-        return Serializer::deserialize(document->executionContext(),
-                                       currentEntry()->state());
-    } else {
-        return scriptNull();
+    if (auto entry = currentEntry()) {
+        if (auto state = entry->state()) {
+            return Serializer::deserialize(document->executionContext(),
+                                           state.value());
+        }
     }
+    return scriptNull();
 }
 
 void HistoryManager::pushState(Document* document, ScriptValue state,
@@ -279,15 +273,13 @@ void HistoryManager::pushReplaceStateInternal(Document* document,
 
     auto serializedState =
         Serializer::serialize(document->executionContext(), state);
-    if (type == OperationType::kPush) {
+    if (type == OperationType::kPush || m_historyEntries.empty()) {
         if (m_curEntry + 1 < m_historyEntries.size()) {
             m_historyEntries.erase(m_curEntry + 1, m_historyEntries.size());
         }
         addHistoryEntry(new HistoryEntry(serializedState, title, newURL));
     } else {
-        if (currentEntry()) {
-            currentEntry()->init(serializedState, title, newURL);
-        }
+        currentEntry()->init(serializedState, title, newURL);
     }
     // Set exactly the URL that passed the can-have-its-URL-rewritten check.
     if (url) {
@@ -298,36 +290,18 @@ void HistoryManager::pushReplaceStateInternal(Document* document,
 ResourceURL* HistoryManager::resolveURL(Document* document,
                                         Optional<String*> url)
 {
-    ResourceURL* resolvedURL = nullptr;
-    if (url.hasValue()) {
-        String* maybeRelativURL = url.value();
-        // Relative URLs are parsed against the document's base URL.
-        if (maybeRelativURL->startsWith("#")) {
-            // Change only hash.
-            resolvedURL = document->baseURL()->setHash(maybeRelativURL);
-        } else if (maybeRelativURL->startsWith("?")) {
-            // Change only search params.
-            resolvedURL = document->baseURL()->setSearch(maybeRelativURL);
-        } else {
-            resolvedURL = new ResourceURL(maybeRelativURL,
-                                          document->baseURL()->baseURI());
-        }
-    } else {
-        // No URL given → use the document's current URL (per spec). The current
-        // history entry may be absent (e.g. a freshly-loaded iframe that calls
-        // history.replaceState before any entry is recorded), so fall back to
-        // the document URI instead of dereferencing a null entry.
-        HistoryEntry* cur = currentEntry();
-        if (cur && cur->url()) {
-            resolvedURL = new ResourceURL(*(cur->url()));
-        } else {
-            resolvedURL = new ResourceURL(*(document->documentURI()));
-        }
+    if (!url) {
+        return document->documentURI();
     }
-    return resolvedURL;
+    String* input = scalarValueString(url.value());
+    auto* base = document->baseURL();
+    if (input->startsWith("#")) {
+        return base->setHash(input);
+    }
+    return new ResourceURL(input, base->urlString(), document->characterSet());
 }
 
-HistoryManager::HistoryEntry* HistoryManager::currentEntry()
+Optional<HistoryManager::HistoryEntry*> HistoryManager::currentEntry()
 {
     if (m_curEntry == m_historyEntries.size()) {
         return nullptr;
@@ -343,12 +317,7 @@ void HistoryManager::addHistoryEntry(HistoryEntry* entry)
     }
     m_historyEntries.push_back(entry);
 
-    if (m_historyEntries.size() == 1) {
-        m_curEntry = m_historyEntries.size();
-        --m_curEntry;
-    } else {
-        ++m_curEntry;
-    }
+    m_curEntry = m_historyEntries.size() - 1;
 }
 
 } // namespace Starfish

@@ -39,7 +39,7 @@ public:
     const uint32_t MAX_ENTRY_SIZE = 256;
     class HistoryEntry : public gc {
     public:
-        HistoryEntry(SerializedTypedData* state, String* title,
+        HistoryEntry(Optional<SerializedTypedData*> state, String* title,
                      ResourceURL* url)
             : m_state(state)
             , m_title(title)
@@ -47,7 +47,7 @@ public:
         {
         }
 
-        SerializedTypedData* state()
+        Optional<SerializedTypedData*> state()
         {
             return m_state;
         }
@@ -62,7 +62,8 @@ public:
             return m_url;
         }
 
-        void init(SerializedTypedData* state, String* title, ResourceURL* url)
+        void init(Optional<SerializedTypedData*> state, String* title,
+                  ResourceURL* url)
         {
             m_state = state;
             m_title = title;
@@ -70,7 +71,7 @@ public:
         }
 
     private:
-        SerializedTypedData* m_state;
+        Optional<SerializedTypedData*> m_state;
         String* m_title;
         ResourceURL* m_url;
     };
@@ -97,10 +98,10 @@ public:
                       Optional<String*> url);
     ScriptValue state(Document* document);
 
-    void push(Document* document, ResourceURL* url);
-    void replace(Document* document, ResourceURL* url);
+    void push(ResourceURL* url);
+    void replace(ResourceURL* url);
 
-    HistoryEntry* currentEntry();
+    Optional<HistoryEntry*> currentEntry();
 
 private:
     enum class OperationType {

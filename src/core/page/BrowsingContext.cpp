@@ -171,7 +171,8 @@ ScriptBindingInstance* BrowsingContext::scriptBindingInstance()
 }
 
 void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
-                           ReferrerURL* referrerURL)
+                           ReferrerURL* referrerURL,
+                           Optional<String*> srcdocSource)
 {
     initFlags();
 
@@ -198,6 +199,44 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
             m_sourceElement->document()->contentSecurityPolicy());
     }
 
+    if (srcdocSource) {
+        bool inheritOrigin = true;
+        auto sandbox =
+            m_sourceElement->getAttribute(String::createASCIIString("sandbox"));
+        if (sandbox) {
+            GCVector<StringView> flags;
+            StringUtils::tokenize(sandbox.value(), " \t\n\f\r", 5, flags);
+            inheritOrigin = false;
+            bool allowScripts = false;
+            for (const auto& flag : flags) {
+                inheritOrigin |= flag.equalsIgnoreCase("allow-same-origin");
+                allowScripts |= flag.equalsIgnoreCase("allow-scripts");
+            }
+            m_isScriptingEnabled &= allowScripts;
+        }
+        m_isScriptingEnabled &=
+            parentBrowsingContext()->isScriptingEnabledIgnoringCDP();
+        if (inheritOrigin) {
+            m_window->document()->setWebOrigin(
+                m_sourceElement->document()->webOrigin());
+        }
+    }
+
+    // Scripts can run during document initialization (including in srcdoc).
+    // They must see this document's active session history entry.
+    // https://html.spec.whatwg.org/multipage/document-sequences.html#nav-document
+    switch (type) {
+    case HistoryManagerAction::Add:
+        historyManager()->push(url);
+        break;
+    case HistoryManagerAction::Replace:
+        historyManager()->replace(url);
+        break;
+    case HistoryManagerAction::Intact:
+    default:
+        break;
+    }
+
     if (webView()->useSpatialNavigation()) {
         constexpr char spatialNavagationJS[] =
 #include "core/page/spatial-navigation-polyfill.js"
@@ -206,23 +245,11 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
             String::createASCIIStringWithNoCopy(spatialNavagationJS));
     }
 
-    m_window->document()->init(referrerURL);
+    m_window->document()->init(referrerURL, srcdocSource);
     m_window->performance()->timing()->m_requestStart = timestamp();
 
     // STARFISH_LOG_INFO("BrowsingContext::open %s",
     // url->urlString()->toUTF8String().data());
-
-    switch (type) {
-    case HistoryManagerAction::Add:
-        historyManager()->push(document(), url);
-        break;
-    case HistoryManagerAction::Replace:
-        historyManager()->replace(document(), url);
-        break;
-    case HistoryManagerAction::Intact:
-    default:
-        break;
-    }
 }
 
 HistoryManager* BrowsingContext::historyManager()
@@ -230,7 +257,8 @@ HistoryManager* BrowsingContext::historyManager()
     if (isTopLevelBrowsingContext()) {
         return webView()->historyManager();
     } else {
-        return m_sourceElement->m_historyManager;
+        // The iframe creates its manager before opening the child context.
+        return m_sourceElement->m_historyManager.value();
     }
 }
 

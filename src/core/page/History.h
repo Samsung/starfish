@@ -56,6 +56,7 @@ public:
 
 private:
     HistoryManager* historyManager();
+    HistoryManager* activeHistoryManager();
 };
 } // namespace Starfish
 #endif

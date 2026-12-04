@@ -1,7 +1,7 @@
 // https://html.spec.whatwg.org/#the-iframe-element
 
 interface HTMLIFrameElement : HTMLElement {
-    [CEReactions] attribute DOMString src;
+    [CEReactions] attribute USVString src;
     [CEReactions] attribute DOMString srcdoc;
     [CEReactions, Rename=nameAttr] attribute DOMString name;
     [Unimplemented, CEReactions, PutForwards=value] readonly attribute DOMTokenList sandbox;

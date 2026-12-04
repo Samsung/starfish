@@ -426,7 +426,7 @@ public:
     void setCookie(String* cookie);
     bool isCookieAverse() const;
 
-    void init(ReferrerURL* referrerURL);
+    void init(ReferrerURL* referrerURL, Optional<String*> srcdocSource = {});
     void dispose();
     void onIdle();
 
@@ -876,6 +876,7 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_fullscreenElement));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_executionContext));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_baseElementURL));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_srcdocBaseURL));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_baseTarget));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_contentType));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_resourceLoader));
@@ -951,6 +952,7 @@ protected:
     Window* m_window;
     Element* m_fullscreenElement = nullptr;
     ResourceURL* m_baseElementURL;
+    Optional<ResourceURL*> m_srcdocBaseURL;
     String* m_baseTarget;
     String* m_contentType;
     ResourceLoader* m_resourceLoader;

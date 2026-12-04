@@ -24,6 +24,7 @@
 #include "browser/history/HistoryManager.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/dom/Event.h"
+#include "core/util/TextConverter.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/WebView.h"
 #include "core/page/Window.h"
@@ -59,12 +60,19 @@ HTMLIFrameElement::HTMLIFrameElement(Document* document,
 
 void HTMLIFrameElement::setSrc(String* src)
 {
-    setAttribute(starfish()->staticStrings()->m_src, src);
+    setAttribute(starfish()->staticStrings()->m_src, scalarValueString(src));
 }
 
 String* HTMLIFrameElement::src()
 {
-    return getAttributeOrEmpty(starfish()->staticStrings()->m_src);
+    auto value = getAttribute(starfish()->staticStrings()->m_src);
+    if (!value) {
+        return String::emptyString;
+    }
+    String* source = scalarValueString(value.value());
+    ResourceURL url(source, document()->baseURL()->urlString(),
+                    document()->characterSet());
+    return url.isValid() ? url.href() : source;
 }
 
 void HTMLIFrameElement::setSrcdoc(String* srcDoc)
@@ -133,10 +141,15 @@ void HTMLIFrameElement::didAttributeChanged(QualifiedName name,
 {
     HTMLElement::didAttributeChanged(name, old, value, attributeCreated,
                                      attributeRemoved);
-    if (name == starfish()->staticStrings()->m_src) {
-        if (isConnected() && !inHTMLConstructionSite()) {
-            unloadSrc();
-            if (value->length() && document()->doesParticipateInRendering()) {
+    auto* strings = starfish()->staticStrings();
+    if (name == strings->m_srcdoc ||
+        (name == strings->m_src &&
+         hasAttribute(strings->m_srcdoc) == SIZE_MAX)) {
+        if (isConnected() && !inHTMLConstructionSite() &&
+            document()->doesParticipateInRendering()) {
+            if (name == strings->m_srcdoc && !attributeRemoved) {
+                loadSrcDoc();
+            } else {
                 loadSrc();
             }
         }
@@ -165,17 +178,6 @@ void HTMLIFrameElement::didAttributeChanged(QualifiedName name,
             m_browsingContext->document()->body()->setNeedsStyleRecalc(
                 StyleChangeReason::JustNeedsRecalcSelf);
         }
-    } else if (name == starfish()->staticStrings()->m_srcdoc) {
-        if (isConnected() && !inHTMLConstructionSite()) {
-            unloadSrc();
-            if (value->length() && document()->doesParticipateInRendering()) {
-                loadSrcDoc();
-            }
-            if (m_browsingContext && m_browsingContext->document()) {
-                m_browsingContext->document()->setCompatibilityMode(
-                    Document::CompatibilityMode::NoQuirksModeForce);
-            }
-        }
     }
 }
 
@@ -183,7 +185,7 @@ void HTMLIFrameElement::didNodeInsertedToDocumentTree()
 {
     HTMLElement::didNodeInsertedToDocumentTree();
     if (document()->doesParticipateInRendering()) {
-        if (srcdoc()->length() == 0) {
+        if (hasAttribute(starfish()->staticStrings()->m_srcdoc) == SIZE_MAX) {
             loadSrc();
         } else {
             loadSrcDoc();
@@ -202,15 +204,26 @@ void HTMLIFrameElement::didNodeRemovedFromDocumentTree()
     // browsing context and a new WindowProxy). Keeping the proxy would keep
     // the old Window and its document reachable through this element.
     m_contentWindowProxy = nullptr;
+    if (m_historyManager) {
+        m_historyManager->clear();
+    }
 }
 
 void HTMLIFrameElement::loadSrc()
 {
-    String* s = src();
+    // HTML processes an empty src as about:blank, even though the reflected
+    // URL resolves an explicitly empty attribute against the document base.
+    // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#the-iframe-element
+    String* s = getAttributeOrEmpty(starfish()->staticStrings()->m_src);
+    // Attribute navigations currently maintain the frame's active entry.
+    // Accounting for new steps in the parent's joint session history is
+    // separate. A new document must start with null classic history state.
     GET_EFFECTIVE_REFERRERPOLICY();
     if (s->length()) {
-        ResourceURL* url = new ResourceURL(s, document()->baseURL()->baseURI());
-        navigate(url, HistoryManagerAction::Intact,
+        ResourceURL* url = new ResourceURL(scalarValueString(s),
+                                           document()->baseURL()->urlString(),
+                                           document()->characterSet());
+        navigate(url, HistoryManagerAction::Replace,
                  new ReferrerURL(document()->documentURI(), policy));
         // Only the container's document can set src, so it initiated this
         // javascript: navigation and the script runs with its origin.
@@ -221,7 +234,7 @@ void HTMLIFrameElement::loadSrc()
         }
     } else {
         navigate(new ResourceURL(String::createASCIIString("about:blank")),
-                 HistoryManagerAction::Intact,
+                 HistoryManagerAction::Replace,
                  new ReferrerURL(document()->documentURI(), policy));
     }
 }
@@ -242,27 +255,10 @@ void HTMLIFrameElement::unloadSrc()
 
 void HTMLIFrameElement::loadSrcDoc()
 {
-    std::string srcDoc = srcdoc()->toUTF8NonGCString();
-    GET_EFFECTIVE_REFERRERPOLICY();
-    if (srcDoc.length()) {
-        auto dataURI = Base64Utils::encodeBase64HTMLDataURI(srcDoc);
-        navigate(new ResourceURL(String::createASCIIString(dataURI.c_str(),
-                                                           dataURI.length()),
-                                 document()->baseURL()->baseURI()),
-                 HistoryManagerAction::Intact,
-                 new ReferrerURL(document()->documentURI(), policy));
-        // An iframe srcdoc document takes its container's node document's
-        // origin, not the opaque origin of the data: URL that carries it.
-        // https://html.spec.whatwg.org/multipage/document-sequences.html#determining-the-origin
-        if (m_browsingContext) {
-            m_browsingContext->document()->setWebOrigin(
-                document()->webOrigin());
-        }
-    } else {
-        navigate(new ResourceURL(String::createASCIIString("about:blank")),
-                 HistoryManagerAction::Intact,
-                 new ReferrerURL(document()->documentURI(), policy));
-    }
+    navigate(new ResourceURL(String::createASCIIString("about:srcdoc")),
+             HistoryManagerAction::Replace,
+             new ReferrerURL(document()->documentURI(), ReferrerPolicy::Empty),
+             CustomHTMLIFrameElementType::NotCustomHTMLIFrameElement, srcdoc());
 }
 
 int HTMLIFrameElement::tabIndex()
@@ -315,7 +311,8 @@ void HTMLIFrameElement::setReferrerPolicy(String* policy)
 
 void HTMLIFrameElement::navigate(ResourceURL* url, HistoryManagerAction type,
                                  ReferrerURL* referrerURL,
-                                 CustomHTMLIFrameElementType elementType)
+                                 CustomHTMLIFrameElementType elementType,
+                                 Optional<String*> srcdocSource)
 {
     // Check the initiator before creating a document with the target's
     // origin; otherwise a file: target would authorize its own load.
@@ -359,6 +356,7 @@ void HTMLIFrameElement::navigate(ResourceURL* url, HistoryManagerAction type,
             with blankurl.
             */
             url = ResourceURL::aboutBlankURL();
+            srcdocSource = nullptr;
         }
 
         if (!m_historyManager) {
@@ -373,7 +371,7 @@ void HTMLIFrameElement::navigate(ResourceURL* url, HistoryManagerAction type,
         m_browsingContext->m_isSVGImage =
             elementType == CustomHTMLIFrameElementType::SVG;
         m_browsingContext->setName(name);
-        m_browsingContext->open(url, type, referrerURL);
+        m_browsingContext->open(url, type, referrerURL, srcdocSource);
 
         if (!m_contentWindowProxy) {
             m_contentWindowProxy = m_browsingContext->window()->window();

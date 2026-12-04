@@ -98,7 +98,8 @@ public:
     void navigate(ResourceURL* url, HistoryManagerAction type,
                   ReferrerURL* referrerURL,
                   CustomHTMLIFrameElementType elementType =
-                      CustomHTMLIFrameElementType::NotCustomHTMLIFrameElement);
+                      CustomHTMLIFrameElementType::NotCustomHTMLIFrameElement,
+                  Optional<String*> srcdocSource = {});
 
     String* nameAttr();
     void setNameAttr(String* name);
@@ -125,7 +126,7 @@ protected:
 
     BrowsingContext* m_browsingContext;
     WindowProxy* m_contentWindowProxy;
-    HistoryManager* m_historyManager;
+    Optional<HistoryManager*> m_historyManager;
     bool m_isContentDocumentDisabled;
 
     void loadSrc();

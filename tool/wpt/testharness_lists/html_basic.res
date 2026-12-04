@@ -215,6 +215,17 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/no
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/decode/image-decode-picture.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/decode/image-decode-iframe.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/decode/image-decode-image-document.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/iframe-src-encoding.html
+http://web-platform.test:8000/html/infrastructure/urls/resolving-urls/query-encoding/windows-1251.html?include=history
+http://web-platform.test:8000/html/infrastructure/urls/resolving-urls/query-encoding/windows-1252.html?include=history
+http://web-platform.test:8000/html/infrastructure/urls/resolving-urls/query-encoding/utf-8.html?include=history
+http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/srcdoc-attribute-reset.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/srcdoc-anchor.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_srcdoc.html
+https://web-platform.test:8443/html/infrastructure/urls/terminology-0/document-base-url-about-srcdoc.https.window.html
+https://web-platform.test:8443/html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.html
+https://web-platform.test:8443/html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.html
+https://web-platform.test:8443/html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/same_origin_parentage.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_04.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_03.html
@@ -535,6 +546,7 @@ http://web-platform.test:8000/html/browsers/history/the-location-interface/locat
 http://web-platform.test:8000/html/browsers/history/the-location-interface/location_hostname.html
 http://web-platform.test:8000/html/browsers/history/the-location-interface/location_host.html
 http://web-platform.test:8000/html/browsers/history/the-location-interface/location_assign_about_blank.html
+http://web-platform.test:8000/html/browsers/history/joint-session-history/joint-session-history-iframe-state.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_state.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_replacestate_nooptionalparam.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_replacestate_err.html

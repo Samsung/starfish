@@ -63,7 +63,6 @@
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/dom/Scrolling.h"
 #include "core/page/PopStateEvent.h"
-#include "core/serialize/Serializer.h"
 
 #include "platform/event/PlatformKeyEventData.h"
 #include "platform/loader/ResourceLoader.h"
@@ -1202,11 +1201,8 @@ void WebView::navigateSameDocument(ResourceURL* url, HistoryManagerAction type,
 
     // Dispatch popstate event.
     if (historyManager()->currentEntry()) {
-        auto* serializedState = historyManager()->currentEntry()->state();
-        auto* deserializedState = Serializer::deserialize(
-            document->executionContext(), serializedState);
         PopStateEventInit init;
-        init.setState(deserializedState);
+        init.setState(historyManager()->state(document));
         PopStateEvent* event = new PopStateEvent(
             document->executionContext(),
             starfish()->staticStrings()->m_popstate.localName(), init);

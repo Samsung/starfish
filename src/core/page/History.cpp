@@ -23,6 +23,7 @@
 
 #include "browser/history/HistoryManager.h"
 #include "core/dom/Document.h"
+#include "core/dom/DOMException.h"
 #include "core/page/Location.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/WebView.h"
@@ -46,6 +47,18 @@ HistoryManager* History::historyManager()
     return document()->window()->browsingContext()->historyManager();
 }
 
+HistoryManager* History::activeHistoryManager()
+{
+    // A retained History belongs to its original document even after its
+    // iframe has navigated. Only a fully active document can use this API.
+    // https://html.spec.whatwg.org/multipage/nav-history-apis.html#the-history-interface
+    if (!document()->isFullyActive()) {
+        throw new DOMException(document()->executionContext(),
+                               DOMException::SECURITY_ERR);
+    }
+    return historyManager();
+}
+
 void History::back()
 {
     go(-1);
@@ -58,10 +71,11 @@ void History::forward()
 
 void History::go(int delta)
 {
+    auto* manager = activeHistoryManager();
     if (delta == 0) {
         document()->window()->location()->reload();
     } else {
-        historyManager()->go(delta);
+        manager->go(delta);
     }
 }
 
@@ -77,22 +91,22 @@ bool History::canGoForward()
 
 uint32_t History::length()
 {
-    return historyManager()->length();
+    return activeHistoryManager()->length();
 }
 
 ScriptValue History::state()
 {
-    return historyManager()->state(document());
+    return activeHistoryManager()->state(document());
 }
 
 void History::pushState(ScriptValue state, String* title, Optional<String*> url)
 {
-    historyManager()->pushState(document(), state, title, url);
+    activeHistoryManager()->pushState(document(), state, title, url);
 }
 
 void History::replaceState(ScriptValue state, String* title,
                            Optional<String*> url)
 {
-    historyManager()->replaceState(document(), state, title, url);
+    activeHistoryManager()->replaceState(document(), state, title, url);
 }
 } // namespace Starfish

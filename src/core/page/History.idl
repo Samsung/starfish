@@ -4,12 +4,12 @@
 enum ScrollRestoration { "auto", "manual" };
 
 interface History {
-  readonly attribute unsigned long length;
+  [RaisesException] readonly attribute unsigned long length;
   [Unimplemented] attribute ScrollRestoration scrollRestoration;
   [RaisesException, CEReactions] readonly attribute any state;
-  void go(optional long delta = 0);
-  void back();
-  void forward();
+  [RaisesException] void go(optional long delta = 0);
+  [RaisesException] void back();
+  [RaisesException] void forward();
   [RaisesException, CEReactions] void pushState(any data, DOMString title, optional DOMString? url = null);
   [RaisesException, CEReactions] void replaceState(any data, DOMString title, optional DOMString? url = null);
 };

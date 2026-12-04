@@ -376,7 +376,7 @@ private:
     // you can use this function from WebView::navigate or
     // HTMLIFrameElement::navigate
     void open(ResourceURL* url, HistoryManagerAction type,
-              ReferrerURL* referrerURL);
+              ReferrerURL* referrerURL, Optional<String*> srcdocSource = {});
 
     void didFocusEvent();
 #if defined(STARFISH_ANDROID)
