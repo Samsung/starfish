@@ -31,6 +31,7 @@ dictionary AudioContextOptions {
   (double or AudioContextLatencyCategory) latencyHint = "interactive";
   float sampleRate;
   (AudioContextRenderSizeCategory or unsigned long) renderSizeHint = "default";
+  (DOMString or AudioSinkOptions) sinkId;
 };
 
 // https://webaudio.github.io/web-audio-api/#dictdef-audiotimestamp
@@ -50,6 +51,10 @@ interface AudioContext : BaseAudioContext {
   readonly attribute double baseLatency;
   readonly attribute double outputLatency;
   attribute EventHandler onerror;
+  // NOTE transfer: [SecureContext] is not enforced (no generator support).
+  readonly attribute (DOMString or AudioSinkInfo) sinkId;
+  attribute EventHandler onsinkchange;
+  Promise<void> setSinkId ((DOMString or AudioSinkOptions) sinkId);
   [SameObject] readonly attribute AudioPlaybackStats playbackStats;
   AudioTimestamp getOutputTimestamp ();
   Promise<void> resume ();

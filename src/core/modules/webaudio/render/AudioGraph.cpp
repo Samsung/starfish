@@ -32,13 +32,16 @@ class AudioRenderThread {
 public:
     // With |mainThread| no thread is created: the owner renders through
     // renderDueQuantum() on the main thread.
-    AudioRenderThread(AudioGraph* graph, double sampleRate,
+    // Without |output| no device is opened: the graph renders against the
+    // wall clock, as it does when the host has no working device.
+    AudioRenderThread(AudioGraph* graph, double sampleRate, bool output,
                       bool mainThread = false)
         : m_graph(graph)
         , m_sampleRate(sampleRate)
-        , m_device(AudioOutputDevice::create(
-              static_cast<uint32_t>(std::round(sampleRate)),
-              graph->quantumFrames()))
+        , m_device(output ? AudioOutputDevice::create(
+                                static_cast<uint32_t>(std::round(sampleRate)),
+                                graph->quantumFrames())
+                          : nullptr)
     {
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)
         if (mainThread) {
@@ -369,7 +372,7 @@ AudioGraph::~AudioGraph()
     m_handlers.clear();
 }
 
-bool AudioGraph::startRealtime(size_t channels)
+bool AudioGraph::startRealtime(size_t channels, bool output)
 {
     STARFISH_ASSERT(!m_renderThread);
     try {
@@ -380,10 +383,10 @@ bool AudioGraph::startRealtime(size_t channels)
     }
     try {
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)
-        m_renderThread.reset(
-            new AudioRenderThread(this, m_sampleRate, m_mainThreadRendering));
+        m_renderThread.reset(new AudioRenderThread(this, m_sampleRate, output,
+                                                   m_mainThreadRendering));
 #else
-        m_renderThread.reset(new AudioRenderThread(this, m_sampleRate));
+        m_renderThread.reset(new AudioRenderThread(this, m_sampleRate, output));
 #endif
     } catch (const std::system_error& error) {
         // Surface resource exhaustion instead of leaving a running context

@@ -753,6 +753,9 @@ public:
 #if defined(STARFISH_ENABLE_SERVICE_WORKER) || \
     defined(STARFISH_ENABLE_WEBRTC) || defined(STARFISH_ENABLE_WEBAUDIO)
     QualifiedName m_statechange;
+#if defined(STARFISH_ENABLE_WEBAUDIO)
+    QualifiedName m_sinkchange;
+#endif
     QualifiedName m_updatefound;
 #endif
 #if defined(STARFISH_ENABLE_SHARED_WORKER)

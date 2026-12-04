@@ -38,6 +38,7 @@
 #include "core/modules/webaudio/render/AudioGraph.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/message_loop/Timer.h"
+#include "core/modules/mediastream/MediaDevices.h"
 #include "core/modules/webaudio/AudioPlaybackStats.h"
 #include "core/modules/webaudio/MediaElementAudioSourceNode.h"
 #include "core/modules/webaudio/MediaStreamAudioDestinationNode.h"
@@ -70,12 +71,24 @@ static void validateLatencyHint(ExecutionContext* executionContext,
                            "Invalid AudioContext latencyHint");
 }
 
+// AudioSinkType has the single value "none".
+static void throwIfInvalidSinkType(ExecutionContext* executionContext,
+                                   const DOMStringOrAudioSinkOptions& sinkId)
+{
+    if (sinkId.isAudioSinkOptionsValue() &&
+        !sinkId.getAudioSinkOptionsValue().type()->equals("none")) {
+        throw new DOMException(executionContext, DOMException::SCRIPT_TYPE_ERR,
+                               "Invalid AudioSinkOptions type");
+    }
+}
+
 static double audioContextSampleRate(ExecutionContext* executionContext,
                                      const AudioContextOptions& options)
 {
     // WebIDL converts the options, enum values included, before the
     // constructor steps run.
     validateLatencyHint(executionContext, options);
+    throwIfInvalidSinkType(executionContext, options.sinkId());
     throwIfInvalidRenderSizeCategory(executionContext,
                                      options.renderSizeHint());
     // https://webaudio.github.io/web-audio-api/#AudioContext-constructors
@@ -130,6 +143,30 @@ AudioContext::AudioContext(ExecutionContext* executionContext,
                                "AudioContext document is not active");
     }
     executionContext->document()->window()->registerAudioContext(this);
+    // 10. "If contextOptions is given ... sinkId is specified".
+    const DOMStringOrAudioSinkOptions& sinkId = contextOptions.sinkId();
+    if (sinkId.isAudioSinkOptionsValue()) {
+        m_sinkInfo = new AudioSinkInfo(executionContext);
+        m_outputToDevice = false;
+    } else if (sinkId.isDOMStringValue() &&
+               sinkId.getDOMStringValue()->length()) {
+        if (MediaDevices::isAudioOutputDevice(sinkId.getDOMStringValue())) {
+            m_sinkId = sinkId.getDOMStringValue();
+        } else {
+            // Deliberate deviation: the spec throws when validating the
+            // sinkId fails, but Chrome constructs the context and reports
+            // the failure with an error event, as WPT expects. The context
+            // keeps the default device.
+            m_controlQueue->enqueue(
+                [](void* data) {
+                    auto* self = static_cast<AudioContext*>(data);
+                    self->dispatchEventByUA(
+                        new Event(self->executionContext(),
+                                  self->staticStrings()->m_error.localName()));
+                },
+                this);
+        }
+    }
     if (isAllowedToStart()) {
         // Send a control message to start processing.
         m_controlQueue->enqueue(
@@ -164,6 +201,7 @@ ScriptBindingInstance* AudioContext::scriptBindingInstance()
 }
 
 DEFINE_EVENT_LISTENER(AudioContext, error);
+DEFINE_EVENT_LISTENER(AudioContext, sinkchange);
 
 // https://webaudio.github.io/web-audio-api/#dom-audiocontext-baselatency
 double AudioContext::baseLatency() const
@@ -184,7 +222,10 @@ AudioTimestamp AudioContext::getOutputTimestamp() const
     AudioTimestamp result = m_lastOutputTimestamp;
     double contextTime;
     uint64_t wallClockUs;
-    if (graph()->outputTimestamp(contextTime, wallClockUs)) {
+    // A device opened by a sink change reports from its own, later start;
+    // the position script has seen never moves back.
+    if (graph()->outputTimestamp(contextTime, wallClockUs) &&
+        contextTime >= result.contextTime()) {
         result.setContextTime(contextTime);
         const uint64_t originUs = executionContext()->createdTick();
         result.setPerformanceTime(
@@ -200,6 +241,136 @@ AudioPlaybackStats* AudioContext::playbackStats()
         m_playbackStats = new AudioPlaybackStats(this);
     }
     return m_playbackStats.value();
+}
+
+// https://webaudio.github.io/web-audio-api/#dom-audiocontext-sinkid
+DOMStringOrAudioSinkInfo AudioContext::sinkId() const
+{
+    if (m_sinkInfo) {
+        return DOMStringOrAudioSinkInfo::createAudioSinkInfo(
+            m_sinkInfo.value());
+    }
+    return DOMStringOrAudioSinkInfo::createDOMString(m_sinkId);
+}
+
+// Carries a setSinkId() call through its control message and tasks.
+struct AudioContextSinkMessage : public gc {
+    AudioContext* context;
+    Promise* promise;
+    // The requested sink: no device, or the device's identifier.
+    bool none;
+    String* deviceId;
+    bool wasRunning{ false };
+};
+
+// https://webaudio.github.io/web-audio-api/#dom-audiocontext-setsinkid
+Promise* AudioContext::setSinkId(DOMStringOrAudioSinkOptions sinkId)
+{
+    Promise* promise = new Promise(scriptBindingInstance());
+    auto reject = [&](DOMException::Code code, const char* message) {
+        auto* error = new DOMException(executionContext(), code, message);
+        promise->reject(error->scriptValue());
+        return promise;
+    };
+    const bool none = sinkId.isAudioSinkOptionsValue();
+    if (none && !sinkId.getAudioSinkOptionsValue().type()->equals("none")) {
+        return reject(DOMException::SCRIPT_TYPE_ERR,
+                      "Invalid AudioSinkOptions type");
+    }
+    if (!executionContext()->document()->isFullyActive() ||
+        m_controlQueue->state() == AudioContextState::Closed) {
+        return reject(DOMException::INVALID_STATE_ERR,
+                      "AudioContext cannot change its sink");
+    }
+    String* deviceId = none ? String::emptyString : sinkId.getDOMStringValue();
+    // 2-3. The current sink again resolves at once.
+    if (none ? !!m_sinkInfo : !m_sinkInfo && deviceId->equals(m_sinkId)) {
+        promise->fulfill(scriptUndefined());
+        return promise;
+    }
+    // 4-5. Validating sinkId.
+    if (!none && deviceId->length() &&
+        !MediaDevices::isAudioOutputDevice(deviceId)) {
+        return reject(DOMException::NOT_FOUND_ERR,
+                      "No such audio output device");
+    }
+    auto* message = new AudioContextSinkMessage;
+    message->context = this;
+    message->promise = promise;
+    message->none = none;
+    message->deviceId = deviceId;
+    m_pendingPromises.push_back(promise);
+    // 8. The control message: pause the renderer, switch the device and
+    // start the renderer again.
+    m_controlQueue->enqueue(
+        [](void* data) {
+            auto* message = static_cast<AudioContextSinkMessage*>(data);
+            AudioContext* self = message->context;
+            if (self->m_controlQueue->state() == AudioContextState::Closed) {
+                // A close() that followed this call wins: the context has no
+                // sink left to change.
+                if (self->takePendingPromise(message->promise)) {
+                    auto* error =
+                        new DOMException(self->executionContext(),
+                                         DOMException::INVALID_STATE_ERR,
+                                         "AudioContext was closed");
+                    message->promise->reject(error->scriptValue());
+                }
+                return;
+            }
+            message->wasRunning =
+                self->m_renderingQueue->state() == AudioContextState::Running;
+            self->stopRealtime();
+            self->m_outputToDevice = !message->none;
+            // A device that cannot be opened leaves the silent clock
+            // running, so restarting does not fail on its account.
+            if (message->wasRunning) {
+                self->startRealtime();
+            }
+            self->m_controlQueue->enqueue(
+                [](void* data) {
+                    auto* message = static_cast<AudioContextSinkMessage*>(data);
+                    AudioContext* self = message->context;
+                    if (!self->takePendingPromise(message->promise)) {
+                        return;
+                    }
+                    if (message->wasRunning) {
+                        self->setStateAttribute(AudioContextState::Suspended);
+                        self->dispatchStateChange();
+                    }
+                    if (message->none) {
+                        self->m_sinkInfo =
+                            new AudioSinkInfo(self->executionContext());
+                    } else {
+                        self->m_sinkInfo = nullptr;
+                        self->m_sinkId = message->deviceId;
+                    }
+                    message->promise->fulfill(scriptUndefined());
+                    // In a task of its own: the promise's reactions run
+                    // before sinkchange listeners do.
+                    self->m_controlQueue->enqueue(
+                        [](void* data) {
+                            auto* message =
+                                static_cast<AudioContextSinkMessage*>(data);
+                            AudioContext* self = message->context;
+                            self->dispatchEventByUA(
+                                new Event(self->executionContext(),
+                                          self->staticStrings()
+                                              ->m_sinkchange.localName()));
+                            if (message->wasRunning &&
+                                self->m_renderingQueue->state() ==
+                                    AudioContextState::Running) {
+                                self->setStateAttribute(
+                                    AudioContextState::Running);
+                                self->dispatchStateChange();
+                            }
+                        },
+                        message);
+                },
+                message);
+        },
+        message);
+    return promise;
 }
 
 MediaElementAudioSourceNode* AudioContext::createMediaElementSource(
@@ -245,7 +416,8 @@ bool AudioContext::startRealtime()
         shutdownForNavigation();
         return false;
     }
-    if (!graph()->startRealtime(destination()->channelCount())) {
+    if (!graph()->startRealtime(destination()->channelCount(),
+                                m_outputToDevice)) {
         return false;
     }
     m_renderingQueue->setState(AudioContextState::Running);
@@ -281,7 +453,8 @@ void AudioContext::renderOnMainThread()
         graph()->stopRealtime();
     }
     graph()->setMainThreadRendering(true);
-    if (running && !graph()->startRealtime(destination()->channelCount())) {
+    if (running && !graph()->startRealtime(destination()->channelCount(),
+                                           m_outputToDevice)) {
         STARFISH_LOG_ERROR("Cannot restart audio rendering on the main thread");
     }
     // Re-armed below with the main-thread period.

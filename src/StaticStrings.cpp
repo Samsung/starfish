@@ -821,6 +821,10 @@ StaticStrings::StaticStrings(Starfish* starfish)
     defined(STARFISH_ENABLE_WEBRTC) || defined(STARFISH_ENABLE_WEBAUDIO)
     m_statechange = QualifiedName(
         AtomicString::createAtomicString(starfish, "statechange"));
+#if defined(STARFISH_ENABLE_WEBAUDIO)
+    m_sinkchange =
+        QualifiedName(AtomicString::createAtomicString(starfish, "sinkchange"));
+#endif
     m_updatefound = QualifiedName(
         AtomicString::createAtomicString(starfish, "updatefound"));
 #endif

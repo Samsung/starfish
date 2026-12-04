@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AudioContext sinkId and output device enumeration</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "AudioContext sink complete";
+    };
+}
+
+async function rejectionName(promise) {
+    try {
+        await promise;
+        return "";
+    } catch (e) {
+        return e.name;
+    }
+}
+
+async function run() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    console.assert(devices.every(d => d instanceof MediaDeviceInfo &&
+                                      typeof d.deviceId === "string" &&
+                                      d.toJSON().kind === d.kind),
+                   "enumerateDevices() resolves with MediaDeviceInfo objects");
+
+    const context = new AudioContext();
+    console.assert(context.sinkId === "", "The default sink is the empty id");
+    console.assert(await rejectionName(context.setSinkId("no-such-device")) ===
+                   "NotFoundError", "An unknown device id is NotFoundError");
+    console.assert(await rejectionName(context.setSinkId({ type: "other" })) ===
+                   "TypeError", "An unknown sink type is a TypeError");
+
+    await context.resume();
+    const events = [];
+    context.onsinkchange = () => events.push("sinkchange");
+    await context.setSinkId({ type: "none" });
+    events.push("resolved");
+    console.assert(typeof context.sinkId === "object" &&
+                   context.sinkId.type === "none" &&
+                   context.sinkId === context.sinkId,
+                   "A context without a device reports an AudioSinkInfo");
+    // A context without an output device keeps rendering.
+    const before = context.currentTime;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    console.assert(context.state === "running" && context.currentTime > before,
+                   "Rendering continues without an output device");
+    console.assert(events.join() === "resolved,sinkchange",
+                   "The promise settles before sinkchange fires: " + events);
+
+    await context.setSinkId("");
+    console.assert(context.sinkId === "", "The default sink can be restored");
+
+    const silent = new AudioContext({ sinkId: { type: "none" } });
+    console.assert(silent.sinkId.type === "none",
+                   "The constructor takes a sink");
+    let threw = "";
+    try {
+        new AudioContext({ sinkId: { type: "other" } });
+    } catch (e) {
+        threw = e.name;
+    }
+    console.assert(threw === "TypeError",
+                   "The constructor rejects an unknown sink type");
+
+    await silent.close();
+    await context.close();
+    console.assert(await rejectionName(context.setSinkId({ type: "none" })) ===
+                   "InvalidStateError", "A closed context cannot change sink");
+}
+
+if (typeof AudioContext !== "function" || !navigator.mediaDevices ||
+    !("setSinkId" in AudioContext.prototype)) {
+    testEnd();
+} else {
+    run().catch(e => console.assert(false, "Unexpected: " + e)).then(testEnd);
+}
+</script>

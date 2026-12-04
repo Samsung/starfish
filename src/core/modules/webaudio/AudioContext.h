@@ -29,10 +29,14 @@
 #include "core/modules/message_loop/Timer.h"
 #include "binding/generated/doubleOrAudioContextLatencyCategoryUnion.h"
 #include "binding/generated/AudioContextRenderSizeCategoryOrunsignedlongUnion.h"
+#include "core/modules/webaudio/AudioSinkInfo.h"
+#include "binding/generated/DOMStringOrAudioSinkOptionsUnion.h"
+#include "binding/generated/DOMStringOrAudioSinkInfoUnion.h"
 
 namespace Starfish {
 class ExecutionContext;
 class AudioPlaybackStats;
+class AudioSinkInfo;
 class HTMLMediaElement;
 class MediaElementAudioSourceNode;
 class MediaStream;
@@ -47,6 +51,8 @@ struct AudioContextOptions {
                          LatencyHint)
     DEFINE_GETTER_SETTER(AudioContextRenderSizeCategoryOrunsignedlong,
                          renderSizeHint, RenderSizeHint)
+    // None when the member is absent.
+    DEFINE_GETTER_SETTER(DOMStringOrAudioSinkOptions, sinkId, SinkId)
 
     void setSampleRate(float value)
     {
@@ -64,6 +70,7 @@ struct AudioContextOptions {
     doubleOrAudioContextLatencyCategory m_latencyHint =
         doubleOrAudioContextLatencyCategory::createAudioContextLatencyCategory(
             String::createASCIIString("interactive"));
+    DOMStringOrAudioSinkOptions m_sinkId;
     AudioContextRenderSizeCategoryOrunsignedlong m_renderSizeHint =
         AudioContextRenderSizeCategoryOrunsignedlong::
             createAudioContextRenderSizeCategory(
@@ -118,14 +125,17 @@ public:
     double outputLatency() const;
     AudioTimestamp getOutputTimestamp() const;
     AudioPlaybackStats* playbackStats();
+    DOMStringOrAudioSinkInfo sinkId() const;
+    Promise* setSinkId(DOMStringOrAudioSinkOptions sinkId);
 
 #define VIRTUAL
 #define OVERRIDE
     // https://webaudio.github.io/web-audio-api/#dom-audiocontext-onerror
-    // Never fired: a context without a working output device renders on a
-    // silent clock instead of failing to acquire it, and device loss is not
-    // reported, so none of the cases that dispatch error arises.
+    // Fired only for a constructor sinkId that names no output device: a
+    // context without a working output device renders on a silent clock
+    // instead of failing to acquire it, and device loss is not reported.
     DECLARE_EVENT_LISTENER(error);
+    DECLARE_EVENT_LISTENER(sinkchange);
 #undef VIRTUAL
 #undef OVERRIDE
 
@@ -151,6 +161,14 @@ private:
     GCVector<Promise*> m_pendingPromises;
     AudioTimestamp m_lastOutputTimestamp;
     Optional<AudioPlaybackStats*> m_playbackStats;
+    // https://webaudio.github.io/web-audio-api/#dom-audiocontext-sink-id-slot
+    // [[sink ID]]: the AudioSinkInfo of a context without an output device,
+    // else the device identifier ("" for the default device).
+    Optional<AudioSinkInfo*> m_sinkInfo;
+    String* m_sinkId{ String::emptyString };
+    // Whether rendering opens an output device. Follows a sink change at
+    // once, ahead of [[sink ID]], which script sees change in a later task.
+    bool m_outputToDevice{ true };
 };
 } // namespace Starfish
 #endif

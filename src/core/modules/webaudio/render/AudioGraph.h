@@ -74,7 +74,7 @@ public:
     // Creates the render thread and output device. The thread exists only
     // between startRealtime() and stopRealtime(), so a suspended or closed
     // context has no thread to wake.
-    bool startRealtime(size_t channels);
+    bool startRealtime(size_t channels, bool output = true);
     void stopRealtime();
     double outputLatency() const;
     bool outputTimestamp(double& contextTime, uint64_t& wallClockUs) const;
