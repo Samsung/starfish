@@ -36,6 +36,7 @@ DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, load);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, resize);
 // DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, load);
 
+DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, storage);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, message);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, messageerror);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, rejectionhandled);
@@ -76,6 +77,8 @@ void HTMLBodyElement::didAttributeChanged(QualifiedName name,
         window()->setAttributeEventListener(ss->m_load, value, this);
     } else if (name == ss->m_onresize) {
         window()->setAttributeEventListener(ss->m_resize, value, this);
+    } else if (name == ss->m_onstorage) {
+        window()->setAttributeEventListener(ss->m_storage, value, this);
     } else if (name == ss->m_onmessage) {
         window()->setAttributeEventListener(ss->m_message, value, this);
     } else if (name == ss->m_onmessageerror) {

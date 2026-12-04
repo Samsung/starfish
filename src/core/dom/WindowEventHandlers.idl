@@ -16,7 +16,7 @@ interface WindowEventHandlers {
   [Unimplemented] attribute EventHandler onpageshow;
   [Unimplemented] attribute EventHandler onpopstate;
   attribute EventHandler onrejectionhandled;
-  [Unimplemented] attribute EventHandler onstorage;
+  attribute EventHandler onstorage;
   attribute EventHandler onunhandledrejection;
   attribute EventHandler onunload;
 };

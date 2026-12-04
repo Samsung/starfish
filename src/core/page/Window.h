@@ -427,7 +427,7 @@ public:
     // DECLARE_EVENT_LISTENER(pageshow);
     // DECLARE_EVENT_LISTENER(popstate);
     DECLARE_EVENT_LISTENER(rejectionhandled);
-    // DECLARE_EVENT_LISTENER(storage);
+    DECLARE_EVENT_LISTENER(storage);
     DECLARE_EVENT_LISTENER(unhandledrejection);
     DECLARE_EVENT_LISTENER(unload);
     DECLARE_EVENT_LISTENER(scroll);
@@ -462,6 +462,8 @@ private:
     Navigator* m_navigator;
     Location* m_location;
     Optional<Screen*> m_screen;
+    Optional<Storage*> m_localStorage;
+    Optional<Storage*> m_sessionStorage;
     Scrolling* m_scrolling;
     Optional<Performance*> m_performance;
     Optional<CustomElementRegistry*> m_customElementRegistry;

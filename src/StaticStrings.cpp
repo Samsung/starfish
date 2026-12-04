@@ -765,6 +765,10 @@ StaticStrings::StaticStrings(Starfish* starfish)
         AtomicString::createAtomicString(starfish, "webkitfullscreenchange"));
     m_message =
         QualifiedName(AtomicString::createAtomicString(starfish, "message"));
+    m_storage =
+        QualifiedName(AtomicString::createAtomicString(starfish, "storage"));
+    m_onstorage =
+        QualifiedName(AtomicString::createAtomicString(starfish, "onstorage"));
     m_onmessage =
         QualifiedName(AtomicString::createAtomicString(starfish, "onmessage"));
     m_messageerror = QualifiedName(

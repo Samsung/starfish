@@ -146,6 +146,8 @@ Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
     // TODO: use location to open a new document
     m_document = new HTMLDocument(this, m_scriptBindingInstance, url,
                                   String::createASCIIString("UTF-8"), true);
+    webView()->localStorageNamespace()->addWindow(this);
+    webView()->sessionStorageNamespace()->addWindow(this);
     m_history = new History(m_document);
     m_navigator = new Navigator(m_document);
     m_location = new Location(m_document);
@@ -224,6 +226,8 @@ void Window::unregisterAudioContext(AudioContext* context)
 
 void Window::dispose()
 {
+    webView()->localStorageNamespace()->removeWindow(this);
+    webView()->sessionStorageNamespace()->removeWindow(this);
 #if defined(STARFISH_ENABLE_CDP)
     // A CDP command that waits on a Promise of this window can never finish.
     // Fail it now, while the realm is still alive.
@@ -372,20 +376,23 @@ static void checkStorageOrigin(Document* document)
 Storage* Window::localStorage()
 {
     checkStorageOrigin(m_document);
-    auto storageInternal =
-        browsingContext()->webView()->localStorageNamespace()->storageInternal(
+    if (!m_localStorage) {
+        auto* area = webView()->localStorageNamespace()->storageInternal(
             m_document->webOrigin());
-    return new Storage(this, storageInternal);
+        m_localStorage = new Storage(this, area);
+    }
+    return m_localStorage.value();
 }
 
 Storage* Window::sessionStorage()
 {
     checkStorageOrigin(m_document);
-    auto storageInternal = browsingContext()
-                               ->webView()
-                               ->sessionStorageNamespace()
-                               ->storageInternal(m_document->webOrigin());
-    return new Storage(this, storageInternal);
+    if (!m_sessionStorage) {
+        auto* area = webView()->sessionStorageNamespace()->storageInternal(
+            m_document->webOrigin());
+        m_sessionStorage = new Storage(this, area);
+    }
+    return m_sessionStorage.value();
 }
 
 void Window::postMessage(Window* source, ScriptValue message,
@@ -1153,6 +1160,7 @@ DEFINE_EVENT_LISTENER(Window, resize);
 DEFINE_EVENT_LISTENER(Window, submit);
 DEFINE_EVENT_LISTENER(Window, toggle);
 DEFINE_EVENT_LISTENER(Window, securitypolicyviolation);
+DEFINE_EVENT_LISTENER(Window, storage);
 DEFINE_EVENT_LISTENER(Window, message);
 DEFINE_EVENT_LISTENER(Window, messageerror);
 DEFINE_EVENT_LISTENER(Window, rejectionhandled);

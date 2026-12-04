@@ -35,6 +35,25 @@ public:
     {
     }
 
+    void addWindow(Window* window)
+    {
+        m_windows.push_back(window);
+    }
+    void removeWindow(Window* window)
+    {
+        auto it = std::find(m_windows.begin(), m_windows.end(), window);
+        if (it != m_windows.end()) {
+            m_windows.erase(it);
+        }
+    }
+    const GCVector<Window*>& windows() const
+    {
+        return m_windows;
+    }
+
+private:
+    GCVector<Window*> m_windows;
+
 protected:
     StorageNamespace()
     {

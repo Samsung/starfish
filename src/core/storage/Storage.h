@@ -56,7 +56,9 @@ public:
 private:
     Storage();
 
-    StorageInternal* m_storageInternal = nullptr;
+    void broadcast(Optional<String*> key, Optional<String*> oldValue,
+                   Optional<String*> newValue);
+    StorageInternal* m_storageInternal;
 };
 } // namespace Starfish
 

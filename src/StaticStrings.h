@@ -704,6 +704,8 @@ public:
     QualifiedName m_fullscreenchange;
     QualifiedName m_fullscreenerror;
     QualifiedName m_webkitfullscreenchange;
+    QualifiedName m_storage;
+    QualifiedName m_onstorage;
     QualifiedName m_message;
     QualifiedName m_onmessage;
     QualifiedName m_messageerror;

@@ -33,6 +33,7 @@ class StorageInternal : public gc {
 public:
     StorageInternal(StorageType storageType, WebOrigin* webOrigin);
     virtual ~StorageInternal();
+    DEFINE_GETTER(StorageType, storageType);
 
     virtual unsigned long length() = 0;
     virtual Optional<String*> key(unsigned long index) = 0;
@@ -67,7 +68,7 @@ private:
 class StorageMemory : public StorageInternal {
 public:
     StorageMemory(StorageType storageType, WebOrigin* webOrigin);
-    virtual ~StorageMemory(){};
+    ~StorageMemory() override = default;
 
     unsigned long length() override;
     Optional<String*> key(unsigned long index) override;

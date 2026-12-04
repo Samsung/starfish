@@ -1575,6 +1575,10 @@ supported.
 | | attribute | metaKey | true if the Meta key modifier is to be considered active, false otherwise. |
 | [TouchEvent](https://w3c.github.io/touch-events/#touchevent-interface) | interface | TouchEvent | Defines the touchstart, touchend, touchmove, and touchcancel event types. |
 | | attribute | touches | A list of Touch objects for every point of contact currently touching the surface. |
+| [StorageEvent](https://html.spec.whatwg.org/multipage/webstorage.html#the-storageevent-interface) | interface | StorageEvent | Represents changes in a shared storage area. |
+|  | constructor | StorageEvent | Creates a storage event with optional key, values, URL, and storage area. |
+|  | attributes | key, oldValue, newValue, url, storageArea | Describe the mutation and the recipient's storage area. |
+|  | method | initStorageEvent() | Initializes a legacy storage event. |
 | [MessageEvent](https://html.spec.whatwg.org/multipage/comms.html#messageevent) | interface | MessageEvent |Messages in server-sent events, Web sockets, cross-document messaging, channel messaging, and broadcast channels use the MessageEvent interface for their message events. |
 | | attribute | data | Returns the data of the message. |
 | | attribute | origin | Returns the origin of the message, for server-sent events and cross-document messaging. |
