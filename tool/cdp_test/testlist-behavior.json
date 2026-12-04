@@ -2299,8 +2299,7 @@
       "category": "output-differs"
     },
     "network/get-response-body-fetch-blob.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-response-body-font.js": {
       "expected": "fail",
