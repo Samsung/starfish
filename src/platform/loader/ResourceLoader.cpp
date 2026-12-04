@@ -483,11 +483,11 @@ void ResourceLoader::increasePendingResourceCountWhileDocumentOpening()
 {
     m_pendingResourceCountWhileDocumentOpening++;
 
-    if (!window()->browsingContext()->isTopLevelBrowsingContext()) {
-        BrowsingContext* ctx = window()->browsingContext();
-        while (ctx->parentBrowsingContext()) {
-            ctx = ctx->parentBrowsingContext();
-        }
+    // A document's load event waits for its child navigables, so every
+    // ancestor counts this load, not only the top-level document:
+    // https://html.spec.whatwg.org/multipage/document-lifecycle.html#delay-the-load-event
+    BrowsingContext* ctx = window()->browsingContext();
+    while ((ctx = ctx->parentBrowsingContext())) {
         ctx->document()
             ->resourceLoader()
             .m_pendingResourceCountWhileDocumentOpening++;
@@ -501,17 +501,21 @@ void ResourceLoader::decreasePendingResourceCountWhileDocumentOpening()
         fireDocumentOnLoadEventIfNeeded();
     }
 
-    if (!window()->browsingContext()->isTopLevelBrowsingContext()) {
-        BrowsingContext* ctx = window()->browsingContext();
-        while (ctx->parentBrowsingContext()) {
-            ctx = ctx->parentBrowsingContext();
-        }
+    BrowsingContext* ctx = window()->browsingContext();
+    while ((ctx = ctx->parentBrowsingContext())) {
         ctx->document()
             ->resourceLoader()
-            .m_pendingResourceCountWhileDocumentOpening--;
-
-        ctx->document()->resourceLoader().fireDocumentOnLoadEventIfNeeded();
+            .decreasePendingResourceCountFromDescendant();
     }
+}
+
+void ResourceLoader::decreasePendingResourceCountFromDescendant()
+{
+    // A document opened after the descendant's load began has reset its count.
+    if (m_pendingResourceCountWhileDocumentOpening > 0) {
+        m_pendingResourceCountWhileDocumentOpening--;
+    }
+    fireDocumentOnLoadEventIfNeeded();
 }
 
 bool ResourceLoader::requestResourcePreprocess(Resource* res,

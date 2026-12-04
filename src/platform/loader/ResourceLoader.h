@@ -104,6 +104,7 @@ public:
 
     void increasePendingResourceCountWhileDocumentOpening();
     void decreasePendingResourceCountWhileDocumentOpening();
+    void decreasePendingResourceCountFromDescendant();
 
     void resetLoadProgress();
     void startLoadProgressTracking();

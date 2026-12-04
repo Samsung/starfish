@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An iframe's load event waits for the frames nested in it</title>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "iframe load order complete";
+    };
+}
+
+// The frame is added after this document has loaded, so only the frame's own
+// document can be what holds its load event back. srcdoc documents share this
+// document's origin, so they can be inspected under any URL scheme.
+window.onload = function () {
+    const inner = "<iframe src='resources/load-waits-inner.html'></iframe>";
+    const frame = document.createElement("iframe");
+    frame.onload = function () {
+        const outer = frame.contentWindow;
+        console.assert(outer.length === 1, "The outer document has its frame");
+        const middle = outer.frames[0];
+        console.assert(middle.document.readyState === "complete",
+                       "The middle document loaded before the outer one");
+        console.assert(middle.length === 1,
+                       "The middle document has its frame");
+        testEnd();
+    };
+    frame.srcdoc = '<iframe srcdoc="' + inner + '"></iframe>';
+    document.body.appendChild(frame);
+};
+</script>
+</body>
