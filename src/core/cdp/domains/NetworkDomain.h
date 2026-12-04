@@ -37,6 +37,7 @@ class CDPSession;
 class WebView;
 class Resource;
 class ResourceRequest;
+enum class ProgressState;
 class Document;
 class NetworkDomain;
 class IMessageLoop;
@@ -93,7 +94,7 @@ struct DocumentFetchObservation {
 
 // This request owns no session pointer; a later phase must revalidate all
 // three values against the live target and connection before using them.
-struct DocumentFetchToken : public gc {
+struct DocumentRequestToken : public gc {
     uint64_t connectionId;
     uint64_t generation;
     uint32_t requestNumber;
@@ -112,13 +113,20 @@ public:
     ~NetworkDomain() override;
     void processMessage(CDPCommand& cmd, const std::string& method) override;
 
-    Optional<DocumentFetchToken*> onDocumentFetchWillBeSent(
+    Optional<DocumentRequestToken*> onDocumentFetchWillBeSent(
         Document* document, ResourceRequest* request);
-    void onDocumentFetchFinished(Document* document, DocumentFetchToken* token,
+    Optional<DocumentRequestToken*> onDocumentXHRWillBeSent(
+        Document* document, ResourceRequest* request,
+        const std::string& postData);
+    void onDocumentXHRTerminal(Document* document,
+                               const DocumentRequestToken& token,
+                               ProgressState outcome, size_t encodedDataLength);
+    void onDocumentFetchFinished(Document* document,
+                                 DocumentRequestToken* token,
                                  ResourceRequest* request);
     void onDocumentFetchHeaders(DocumentFetchObservation& observation);
     void observeDocumentFetch(ResourceRequest* request,
-                              DocumentFetchToken* token, CDPSession* session,
+                              DocumentRequestToken* token, CDPSession* session,
                               const std::string& frameId);
 
     // --- Real ResourceLoader hook (main thread) -------------------------
@@ -220,6 +228,13 @@ public:
     static void clearCookiesForHost(const std::string& host);
 
 private:
+    // A supplied body selects the XHR path, even when its body is empty.
+    Optional<DocumentRequestToken*> emitDocumentRequestStart(
+        Document* document, ResourceRequest* request,
+        Optional<const std::string*> xhrPostData);
+    Optional<CDPSession*> documentRequestOwner(
+        Document* document, const DocumentRequestToken& token);
+
     void handleEnable(CDPCommand& cmd, const std::string& method);
     void handleDisable(CDPCommand& cmd, const std::string& method);
     void handleSetCookie(CDPCommand& cmd, const std::string& method);

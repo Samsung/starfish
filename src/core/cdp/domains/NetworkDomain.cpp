@@ -559,6 +559,76 @@ namespace {
         return p == pattern.size();
     }
 
+    static bool isUTF8(const std::string& bytes)
+    {
+        rapidjson::MemoryStream stream(bytes.data(), bytes.size());
+        while (stream.Tell() < bytes.size()) {
+            unsigned codePoint;
+            if (!rapidjson::UTF8<>::Decode(stream, &codePoint)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static std::string latin1ToUTF8(const std::string& bytes)
+    {
+        std::string text;
+        text.reserve(2 * bytes.size());
+        for (unsigned char byte : bytes) {
+            if (byte < 0x80) {
+                text.push_back(byte);
+            } else {
+                text.push_back(0xc0 | (byte >> 6));
+                text.push_back(0x80 | (byte & 0x3f));
+            }
+        }
+        return text;
+    }
+
+    static void evictDocumentRequestBody(CDPSession& session,
+                                         CDPSession::DocumentRequestBody& body)
+    {
+        session.documentRequestBodyBytes -=
+            body.bytes.size() + body.responseBytes;
+        std::string().swap(body.bytes);
+        body.responseBytes = 0;
+    }
+
+    static bool makeDocumentRequestRoom(CDPSession& session, size_t bytes)
+    {
+        if (bytes > session.documentRequestTotalLimit) {
+            return false;
+        }
+        for (auto& entry : session.documentRequestBodies) {
+            if (session.documentRequestBodyBytes <=
+                session.documentRequestTotalLimit - bytes) {
+                break;
+            }
+            evictDocumentRequestBody(session, entry.second);
+        }
+        return session.documentRequestBodyBytes <=
+               session.documentRequestTotalLimit - bytes;
+    }
+
+    static size_t documentRequestLimit(CDPCommand& cmd, const char* name,
+                                       size_t hardLimit,
+                                       bool zeroIsUnlimited = false)
+    {
+        auto* params = cmd.params();
+        if (!params || !params->HasMember(name)) {
+            return hardLimit;
+        }
+        const auto& value = (*params)[name];
+        if (!value.IsUint64()) {
+            return 0;
+        }
+        auto size = value.GetUint64();
+        return size == 0 && zeroIsUnlimited
+                   ? hardLimit
+                   : std::min<uint64_t>(size, hardLimit);
+    }
+
 } // namespace
 
 static bool isValidResponseUTF8(const ResponseBody& body)
@@ -591,8 +661,21 @@ CDPSession* NetworkDomain::sessionForWebView(WebView* wv)
     return ctx ? ctx->session : nullptr;
 }
 
-Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
+Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
     Document* document, ResourceRequest* request)
+{
+    return emitDocumentRequestStart(document, request, {});
+}
+
+Optional<DocumentRequestToken*> NetworkDomain::onDocumentXHRWillBeSent(
+    Document* document, ResourceRequest* request, const std::string& postData)
+{
+    return emitDocumentRequestStart(document, request, &postData);
+}
+
+Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
+    Document* document, ResourceRequest* request,
+    Optional<const std::string*> xhrPostData)
 {
     CDPDispatcher* dispatcher = nullptr;
     TargetContext* target = cdpTargetForDocument(document, dispatcher);
@@ -634,11 +717,34 @@ Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
     addStringMember(details, "method", request->method()->toUTF8NonGCString(),
                     alloc);
     rapidjson::Value headers(rapidjson::kObjectType);
-    for (const auto& kv : request->resquestHeaderMap()) {
-        headers.AddMember(
-            rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
-            rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
-            alloc);
+    const size_t postSize = xhrPostData ? xhrPostData.value()->size() : 0;
+    const bool inlinePostData =
+        postSize && postSize <= session->documentRequestInlineLimit;
+    const bool retainPostData =
+        postSize && postSize <= session->documentRequestResourceLimit &&
+        postSize <= session->documentRequestTotalLimit;
+    const bool utf8 =
+        !(inlinePostData || retainPostData) || isUTF8(*xhrPostData.value());
+    if (xhrPostData) {
+        if (postSize) {
+            details.AddMember("hasPostData", true, alloc);
+        }
+        if (inlinePostData) {
+            const auto& bytes = *xhrPostData.value();
+            if (utf8) {
+                addStringMember(details, "postData", bytes, alloc);
+            } else {
+                addStringMember(details, "postData", latin1ToUTF8(bytes),
+                                alloc);
+            }
+        }
+    } else {
+        for (const auto& kv : request->resquestHeaderMap()) {
+            headers.AddMember(
+                rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
+                rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
+                alloc);
+        }
     }
     details.AddMember("headers", headers, alloc);
     details.AddMember("initialPriority", "High", alloc);
@@ -652,7 +758,11 @@ Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
     rapidjson::Value initiator(rapidjson::kObjectType);
     initiator.AddMember("type", "script", alloc);
     params.AddMember("initiator", initiator, alloc);
-    params.AddMember("type", "Fetch", alloc);
+    if (xhrPostData) {
+        params.AddMember("type", "XHR", alloc);
+    } else {
+        params.AddMember("type", "Fetch", alloc);
+    }
     double timestamp = (double)longTickCount();
     params.AddMember("timestamp", timestamp, alloc);
     params.AddMember("wallTime", timestamp, alloc);
@@ -664,18 +774,32 @@ Optional<DocumentFetchToken*> NetworkDomain::onDocumentFetchWillBeSent(
         return nullptr;
     }
     session->networkRequestCounter = number;
-    // Resource's idle accounting cannot include Fetch until its real response
-    // lifecycle is tracked; do not perturb the existing navigation idle state.
-    DocumentFetchToken* token = new DocumentFetchToken;
+    // Do not affect existing Resource navigation idle accounting.
+    auto* token = new DocumentRequestToken;
     token->connectionId = connection.value();
     token->generation = session->documentFetchGeneration;
     token->requestNumber = number;
-    observeDocumentFetch(request, token, session, frameId);
+    if (xhrPostData) {
+        auto& bodies = session->documentRequestBodies;
+        if (bodies.size() == CDPSession::maxDocumentRequestEntries) {
+            auto oldest = bodies.begin();
+            evictDocumentRequestBody(*session, oldest->second);
+            bodies.erase(oldest);
+        }
+        auto& record = bodies[number];
+        if (retainPostData && makeDocumentRequestRoom(*session, postSize)) {
+            record.bytes = *xhrPostData.value();
+            record.isUTF8 = utf8;
+            session->documentRequestBodyBytes += postSize;
+        }
+    } else {
+        observeDocumentFetch(request, token, session, frameId);
+    }
     return token;
 }
 
 void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
-                                         DocumentFetchToken* token,
+                                         DocumentRequestToken* token,
                                          CDPSession* session,
                                          const std::string& frameId)
 {
@@ -856,8 +980,80 @@ void NetworkDomain::onDocumentFetchHeaders(
         connection, "Network.responseReceived", params, doc);
 }
 
+Optional<CDPSession*> NetworkDomain::documentRequestOwner(
+    Document* document, const DocumentRequestToken& token)
+{
+    CDPDispatcher* dispatcher = nullptr;
+    TargetContext* target = cdpTargetForDocument(document, dispatcher);
+    if (!target || dispatcher != m_dispatcher) {
+        return nullptr;
+    }
+    CDPSession* session = target->session;
+    Optional<uint64_t> connection(token.connectionId);
+    if (!session->networkEnabled || !session->documentFetchEnabled ||
+        !session->attached || session->documentFetchAmbiguousAttachment ||
+        session->documentFetchConnection != token.connectionId ||
+        session->documentFetchGeneration != token.generation ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        return nullptr;
+    }
+    return session;
+}
+
+void NetworkDomain::onDocumentXHRTerminal(Document* document,
+                                          const DocumentRequestToken& token,
+                                          ProgressState outcome,
+                                          size_t encodedDataLength)
+{
+    auto owner = documentRequestOwner(document, token);
+    if (!owner) {
+        return;
+    }
+    auto& session = *owner.value();
+    auto& bodies = session.documentRequestBodies;
+    auto entry = bodies.find(token.requestNumber);
+    if (entry != bodies.end() && !entry->second.bytes.empty()) {
+        // Blink shares the resource budget between its entity and response.
+        // Charge the received byte count, without keeping any response bytes.
+        auto& record = entry->second;
+        if (encodedDataLength >
+                session.documentRequestResourceLimit - record.bytes.size() ||
+            !makeDocumentRequestRoom(session, encodedDataLength)) {
+            evictDocumentRequestBody(session, record);
+        } else if (!record.bytes.empty()) {
+            record.responseBytes = encodedDataLength;
+            session.documentRequestBodyBytes += encodedDataLength;
+        }
+    }
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value params(rapidjson::kObjectType);
+    addStringMember(params, "requestId",
+                    "REQ-" + std::to_string(token.requestNumber), alloc);
+    params.AddMember("timestamp", (double)longTickCount(), alloc);
+    const char* method = "Network.loadingFinished";
+    if (outcome == ProgressState::Load) {
+        params.AddMember("encodedDataLength", (double)encodedDataLength, alloc);
+    } else {
+        bool canceled = outcome == ProgressState::Abort;
+        const char* error = "net::ERR_FAILED";
+        if (canceled) {
+            error = "net::ERR_ABORTED";
+        } else if (outcome == ProgressState::TimeOut) {
+            error = "net::ERR_TIMED_OUT";
+        }
+        params.AddMember("type", "XHR", alloc);
+        params.AddMember("canceled", canceled, alloc);
+        params.AddMember("errorText", rapidjson::Value(error, alloc), alloc);
+        method = "Network.loadingFailed";
+    }
+    CDPCommand event(m_dispatcher, nullptr, owner.value()->sessionId, nullptr);
+    event.sendEventIfConnection(Optional<uint64_t>(token.connectionId), method,
+                                params, doc);
+}
+
 void NetworkDomain::onDocumentFetchFinished(Document* document,
-                                            DocumentFetchToken* token,
+                                            DocumentRequestToken* token,
                                             ResourceRequest* request)
 {
     auto observation = std::move(request->m_documentFetchObservation);
@@ -867,20 +1063,12 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
         }
         observation->discardHeaders();
     }
-    CDPDispatcher* dispatcher = nullptr;
-    TargetContext* target = cdpTargetForDocument(document, dispatcher);
-    if (!target || dispatcher != m_dispatcher) {
+    auto owner = documentRequestOwner(document, *token);
+    if (!owner) {
         return;
     }
-    CDPSession* session = target->session;
+    CDPSession* session = owner.value();
     Optional<uint64_t> connection(token->connectionId);
-    if (!session->networkEnabled || !session->documentFetchEnabled ||
-        !session->attached || session->documentFetchAmbiguousAttachment ||
-        session->documentFetchConnection != token->connectionId ||
-        session->documentFetchGeneration != token->generation ||
-        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
-        return;
-    }
 
     rapidjson::Document doc;
     auto& alloc = doc.GetAllocator();
@@ -975,7 +1163,8 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
         if (s->networkRequestCounter == std::numeric_limits<uint32_t>::max()) {
             // The legacy counter can wrap. Do not retain Fetch data under IDs
             // that the ResourceLoader is about to reuse.
-            s->clearDocumentFetchBodies();
+            s->clearDocumentNetworkData();
+            s->networkRequestPostData.clear();
             s->documentFetchEnabled = false;
             s->documentFetchConnection = 0;
         }
@@ -1413,6 +1602,27 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
         ++s->documentFetchGeneration;
         s->documentFetchEnabled = true;
     }
+    if (s->documentFetchEnabled && s->attached &&
+        !s->documentFetchAmbiguousAttachment && connection &&
+        s->documentFetchConnection == connection.value() &&
+        !cmd.sessionId().empty() && cmd.sessionId() == s->sessionId &&
+        m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        s->documentRequestInlineLimit = documentRequestLimit(
+            cmd, "maxPostDataSize", CDPSession::maxDocumentRequestBytes, true);
+        s->documentRequestResourceLimit = documentRequestLimit(
+            cmd, "maxResourceBufferSize", CDPSession::maxDocumentRequestBytes);
+        s->documentRequestTotalLimit =
+            documentRequestLimit(cmd, "maxTotalBufferSize",
+                                 CDPSession::maxDocumentRequestTotalBytes);
+        for (auto& entry : s->documentRequestBodies) {
+            auto& body = entry.second;
+            if (body.bytes.size() + body.responseBytes >
+                s->documentRequestResourceLimit) {
+                evictDocumentRequestBody(*s, body);
+            }
+        }
+        makeDocumentRequestRoom(*s, 0);
+    }
     cmd.sendResultEmpty();
 }
 
@@ -1422,7 +1632,7 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
 
     s->networkEnabled = false;
     s->documentFetchEnabled = false;
-    s->clearDocumentFetchBodies();
+    s->clearDocumentNetworkData();
     cmd.sendResultEmpty();
 }
 
@@ -1762,8 +1972,50 @@ void NetworkDomain::handleGetRequestPostData(CDPCommand& cmd,
     CDPSession* s = m_dispatcher->session();
 
     std::string requestId = paramString(cmd, "requestId");
+    const auto connection = cmd.connectionId();
+    const bool documentOwner =
+        s->networkEnabled && s->documentFetchEnabled && s->attached &&
+        !s->documentFetchAmbiguousAttachment && connection &&
+        s->documentFetchConnection == connection.value() &&
+        !cmd.sessionId().empty() && cmd.sessionId() == s->sessionId &&
+        m_dispatcher->server()->isConnectionReadyForFetch(connection);
+    if (requestId.compare(0, 4, "REQ-") == 0) {
+        auto number = std::strtoul(requestId.c_str() + 4, nullptr, 10);
+        if (number <= std::numeric_limits<uint32_t>::max() &&
+            requestId == "REQ-" + std::to_string(number)) {
+            auto entry = s->documentRequestBodies.find(number);
+            if (entry != s->documentRequestBodies.end()) {
+                const auto& record = entry->second;
+                if (!documentOwner || record.bytes.empty()) {
+                    cmd.sendError(-32000,
+                                  "No post data available for the request");
+                    return;
+                }
+                rapidjson::Document doc;
+                auto& alloc = doc.GetAllocator();
+                rapidjson::Value result(rapidjson::kObjectType);
+                if (record.isUTF8) {
+                    addStringMember(result, "postData", record.bytes, alloc);
+                } else {
+                    addStringMember(
+                        result, "postData",
+                        cdpBase64Encode(reinterpret_cast<const uint8_t*>(
+                                            record.bytes.data()),
+                                        record.bytes.size()),
+                        alloc);
+                }
+                result.AddMember("base64Encoded", !record.isUTF8, alloc);
+                cmd.sendResultIfConnection(result, doc);
+                return;
+            }
+        }
+    }
     auto it = s->networkRequestPostData.find(requestId);
     if (requestId.empty() || it == s->networkRequestPostData.end()) {
+        if (documentOwner && !s->documentRequestBodies.empty()) {
+            cmd.sendError(-32000, "No resource with given id was found");
+            return;
+        }
         // Chrome errors when the request had no body. Mirror that so
         // request.postData()/fetchPostData() behave as expected.
         cmd.sendError(-32000, "No post data available for the request");

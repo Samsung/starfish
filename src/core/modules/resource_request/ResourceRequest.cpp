@@ -41,6 +41,7 @@
 #include "platform/network/http/HTTPResponse.h"
 #include "platform/network/http/HTTPUtil.h"
 #if defined(STARFISH_ENABLE_CDP)
+#include "core/cdp/CDPDispatcher.h"
 #include "core/cdp/domains/NetworkDomain.h"
 #endif
 
@@ -187,6 +188,39 @@ void ResourceRequest::clearIdlers()
     }
 }
 
+#if defined(STARFISH_ENABLE_CDP)
+void ResourceRequest::startDocumentXHRObservation(const std::string& entityBody)
+{
+    if (!m_observeDocumentXHR) {
+        return;
+    }
+    m_observeDocumentXHR = false;
+    auto* document = executionContext()->document();
+    if (auto* dispatcher = cdpDispatcherForDocument(document)) {
+        // The transport has already serialized the entity. GET has no CDP
+        // post data, regardless of the argument passed to XMLHttpRequest.send.
+        static const std::string emptyBody;
+        m_cdpXHRToken = dispatcher->network()->onDocumentXHRWillBeSent(
+            document, this, method()->equals("POST") ? entityBody : emptyBody);
+    }
+}
+
+void ResourceRequest::reportDocumentXHRTerminal(ProgressState outcome)
+{
+    m_observeDocumentXHR = false;
+    if (!m_cdpXHRToken) {
+        return;
+    }
+    auto* token = m_cdpXHRToken.value();
+    m_cdpXHRToken = nullptr;
+    auto* document = executionContext()->document();
+    if (auto* dispatcher = cdpDispatcherForDocument(document)) {
+        dispatcher->network()->onDocumentXHRTerminal(document, *token, outcome,
+                                                     loaded());
+    }
+}
+#endif
+
 // The end of a fetch fires several events, and a handler of any of them may
 // abort() or open() the request again. The rest of the old fetch's events
 // must then not reach the request, which by now belongs to the new fetch.
@@ -198,7 +232,7 @@ void ResourceRequest::handleResponseEOF()
     if (fetch != m_fetchCount) {
         return;
     }
-    changeReadyState(ReadyState::Done, true);
+    changeReadyState(ReadyState::Done, true, true);
     if (fetch != m_fetchCount) {
         return;
     }
@@ -226,6 +260,9 @@ void ResourceRequest::handleResponseEOFwithPreflightRequestRedirected()
 
 void ResourceRequest::finishWithError(ProgressState error)
 {
+#if defined(STARFISH_ENABLE_CDP)
+    reportDocumentXHRTerminal(error);
+#endif
     uint32_t fetch = m_fetchCount;
     changeReadyState(ReadyState::Done, true);
     if (fetch != m_fetchCount) {
@@ -243,9 +280,14 @@ void ResourceRequest::finishWithError(ProgressState error)
 }
 
 void ResourceRequest::changeReadyState(ReadyState readyState,
-                                       bool isExplicitAction)
+                                       bool isExplicitAction,
+                                       bool fromResponseEOF)
 {
     STARFISH_ASSERT(executionContext()->isContextThread());
+#if defined(STARFISH_ENABLE_CDP)
+    auto eofToken =
+        fromResponseEOF ? m_cdpXHRToken : Optional<DocumentRequestToken*>();
+#endif
     if (!isError() && readyState == ReadyState::Loading &&
         m_readyState == ReadyState::Opened) {
         changeReadyState(ReadyState::HeadersReceived, true);
@@ -335,6 +377,15 @@ void ResourceRequest::changeReadyState(ReadyState readyState,
         }
     }
 
+#if defined(STARFISH_ENABLE_CDP)
+    // Synthesized headers can reject a redirect or run script that replaces
+    // the transfer. Settle only the original token before DONE runs script.
+    if (eofToken && m_cdpXHRToken &&
+        eofToken.value() == m_cdpXHRToken.value()) {
+        reportDocumentXHRTerminal(isError() ? ProgressState::InError
+                                            : ProgressState::Load);
+    }
+#endif
     if (readyState != m_readyState || readyState == ReadyState::Loading) {
         m_readyState = readyState;
         for (size_t i = 0; i < m_clients.size(); i++) {
@@ -376,6 +427,9 @@ void ResourceRequest::changeProgress(ProgressState progress,
 
 void ResourceRequest::open(RequestData* reqData, HeadersData* headersData)
 {
+#if defined(STARFISH_ENABLE_CDP)
+    reportDocumentXHRTerminal(ProgressState::Abort);
+#endif
     bool shouldAbort = false;
     m_requestData = reqData;
     m_requestHeaders = headersData;
@@ -403,6 +457,9 @@ void ResourceRequest::open(RequestData* reqData, HeadersData* headersData)
 
 void ResourceRequest::abort(bool isExplicitAction)
 {
+#if defined(STARFISH_ENABLE_CDP)
+    reportDocumentXHRTerminal(ProgressState::Abort);
+#endif
     m_fetchCount++;
     clearIdlers();
 

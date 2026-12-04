@@ -692,6 +692,9 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
         } else {
             entityBody = body->toUTF8NonGCString();
         }
+#if defined(STARFISH_ENABLE_CDP)
+        m_orgProxy->startDocumentXHRObservation(entityBody);
+#endif
         // Fetch sends a URL's username and password only for a request that
         // includes credentials, and curl would send them up front whatever
         // the mode, so they are left out of the URL curl gets otherwise.

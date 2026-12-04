@@ -141,10 +141,30 @@ public:
     };
     std::map<uint32_t, DocumentFetchBody> documentFetchBodies;
     size_t documentFetchBodyBytes = 0;
-    void clearDocumentFetchBodies()
+    // Use the same hard ceilings as the bounded document Fetch response
+    // store, but keep request data and its budget separate from responses.
+    static constexpr size_t maxDocumentRequestBytes = 1024 * 1024;
+    static constexpr size_t maxDocumentRequestTotalBytes = 8 * 1024 * 1024;
+    static constexpr size_t maxDocumentRequestEntries = 128;
+    struct DocumentRequestBody {
+        std::string bytes;
+        size_t responseBytes = 0;
+        bool isUTF8 = true;
+    };
+    // Entries without bytes distinguish an observed request from an unknown
+    // ID. Both retained bytes and this metadata are bounded.
+    std::map<uint32_t, DocumentRequestBody> documentRequestBodies;
+    size_t documentRequestBodyBytes = 0;
+    size_t documentRequestInlineLimit = maxDocumentRequestBytes;
+    size_t documentRequestResourceLimit = maxDocumentRequestBytes;
+    size_t documentRequestTotalLimit = maxDocumentRequestTotalBytes;
+
+    void clearDocumentNetworkData()
     {
         documentFetchBodies.clear();
         documentFetchBodyBytes = 0;
+        documentRequestBodies.clear();
+        documentRequestBodyBytes = 0;
     }
     bool cssEnabled = false;
     bool domSnapshotEnabled = false;

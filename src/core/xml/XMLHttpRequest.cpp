@@ -401,6 +401,15 @@ void XMLHttpRequest::send(String* body)
         return;
     }
 
+#if defined(STARFISH_ENABLE_CDP)
+    ResourceURL* url = m_resourceRequest->url();
+    m_resourceRequest->m_observeDocumentXHR =
+        executionContext()->hasDocument() && !m_resourceRequest->isSync() &&
+        (m_resourceRequest->method()->equals("POST") ||
+         m_resourceRequest->method()->equals("GET")) &&
+        url->isHTTPFamilyURL() && m_resourceRequest->isSameOriginRequest() &&
+        url->username()->isEmpty() && url->password()->isEmpty();
+#endif
     m_resourceRequest->send(body, false);
 }
 

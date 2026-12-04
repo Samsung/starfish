@@ -135,7 +135,7 @@ void Fetch::finishCDPRequest(ResourceRequest* request)
     if (!m_cdpFetchToken) {
         return;
     }
-    DocumentFetchToken* token = m_cdpFetchToken.value();
+    DocumentRequestToken* token = m_cdpFetchToken.value();
     m_cdpFetchToken = nullptr;
     Document* document = executionContext()->document();
     if (CDPDispatcher* dispatcher = cdpDispatcherForDocument(document)) {

@@ -34,6 +34,7 @@ class Document;
 class ResourceRequest;
 #if defined(STARFISH_ENABLE_CDP)
 struct DocumentFetchObservation;
+struct DocumentRequestToken;
 class NetworkDomain;
 #endif
 class FormDataSetItem;
@@ -121,6 +122,10 @@ class ResourceRequest : public gc, public ResourceRequestJobInterface {
 #if defined(STARFISH_ENABLE_CDP)
     friend class NetworkDomain;
     std::shared_ptr<DocumentFetchObservation> m_documentFetchObservation;
+    bool m_observeDocumentXHR = false;
+    Optional<DocumentRequestToken*> m_cdpXHRToken;
+    void startDocumentXHRObservation(const std::string& entityBody);
+    void reportDocumentXHRTerminal(ProgressState outcome);
 #endif
     friend class AsyncNetworkWorkHelper;
     // Grants ResourceRequestJobInterface::dispatchWorker() access to
@@ -475,7 +480,8 @@ protected:
     template <typename StrType>
     static ResponseBody parseBase64String(const StrType& str, size_t startAt,
                                           size_t endAt);
-    void changeReadyState(ReadyState readyState, bool isExplicitAction);
+    void changeReadyState(ReadyState readyState, bool isExplicitAction,
+                          bool fromResponseEOF = false);
     void changeProgress(ProgressState progress, bool isExplicitAction);
     void handleResponseEOF();
     void handleError(ProgressState error, RequestErrorType errorType);

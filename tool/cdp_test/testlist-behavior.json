@@ -2276,8 +2276,7 @@
       "category": "timeout"
     },
     "network/get-request-post-data.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-response-body-binary-text.js": {
       "expected": "pass"

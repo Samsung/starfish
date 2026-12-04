@@ -36,7 +36,7 @@ extern RequestOrUSVString toRequestOrUSVStringFromValueRef(
 
 class Request;
 #if defined(STARFISH_ENABLE_CDP)
-class DocumentFetchToken;
+struct DocumentRequestToken;
 #endif
 
 class Fetch {
@@ -67,7 +67,7 @@ private:
     ResourceRequest* m_resourceRequest;
     Promise* m_promise;
 #if defined(STARFISH_ENABLE_CDP)
-    Optional<DocumentFetchToken*> m_cdpFetchToken;
+    Optional<DocumentRequestToken*> m_cdpFetchToken;
     void startCDPRequest();
 #endif
 
