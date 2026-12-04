@@ -8,9 +8,7 @@ typedef (OffscreenCanvasRenderingContext2D or
          WebGLRenderingContext or
          WebGL2RenderingContext) OffscreenRenderingContext;
 
-// The display-independent 2D surface and the WebGL drawing buffer currently
-// use the window renderer.
-[STARFISH_ENABLE_CANVAS, Exposed=Window,
+[STARFISH_ENABLE_CANVAS, Exposed=(Window,Worker), Transferable,
  CustomConstructor([EnforceRange] unsigned long long width, [EnforceRange] unsigned long long height),
  ConstructorCallWith=ExecutionContext]
 interface OffscreenCanvas : EventTarget {

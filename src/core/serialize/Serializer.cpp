@@ -28,6 +28,107 @@ using namespace Escargot;
 
 namespace Starfish {
 
+namespace {
+    class SerializedRegExpData final : public SerializedData {
+    public:
+        explicit SerializedRegExpData(RegExpObjectRef* regexp)
+            : m_source(regexp->source())
+            , m_options(regexp->option())
+        {
+        }
+
+        RegExpObjectRef* deserialize(ExecutionStateRef* state) const
+        {
+            return RegExpObjectRef::create(state, m_source.toScriptString(),
+                                           m_options);
+        }
+
+    private:
+        SerializedString m_source;
+        RegExpObjectRef::RegExpObjectOption m_options;
+    };
+    Optional<ScriptValue> ownDataValue(ExecutionStateRef* state,
+                                       ScriptObject object, const char* name)
+    {
+        auto* descriptor = object->getOwnPropertyDescriptor(
+            state, StringRef::createFromASCII(name, strlen(name)));
+        auto* key = StringRef::createFromASCII("value");
+        if (descriptor->isObject() &&
+            descriptor->asObject()->hasOwnProperty(state, key)) {
+            return descriptor->asObject()->getOwnProperty(state, key);
+        }
+        return {};
+    }
+
+    ErrorObjectRef::Code serializedErrorCode(ScriptValue name)
+    {
+        if (name->isString()) {
+            static constexpr struct {
+                const char* name;
+                ErrorObjectRef::Code code;
+            } errors[] = { { "EvalError", ErrorObjectRef::EvalError },
+                           { "RangeError", ErrorObjectRef::RangeError },
+                           { "ReferenceError", ErrorObjectRef::ReferenceError },
+                           { "SyntaxError", ErrorObjectRef::SyntaxError },
+                           { "TypeError", ErrorObjectRef::TypeError },
+                           { "URIError", ErrorObjectRef::URIError } };
+            for (const auto& error : errors) {
+                if (name->asString()->equals(StringRef::createFromASCII(
+                        error.name, strlen(error.name)))) {
+                    return error.code;
+                }
+            }
+        }
+        return ErrorObjectRef::None;
+    }
+
+    class SerializedErrorData final : public SerializedData {
+    public:
+        SerializedErrorData(ExecutionStateRef* state, ErrorObjectRef* error)
+            : code(serializedErrorCode(
+                  error->get(state, StringRef::createFromASCII("name"))))
+        {
+            if (auto value = ownDataValue(state, error, "message")) {
+                message =
+                    new SerializedStringData(value.value()->toString(state));
+            }
+            stack = new SerializedStringData(error->stackString(state));
+        }
+
+        Optional<SerializedTypedData*> nestedRecord(
+            size_t index = 0) const override
+        {
+            return cause;
+        }
+
+        ErrorObjectRef* deserialize(ExecutionStateRef* state) const
+        {
+            auto* error =
+                ErrorObjectRef::create(state, code, StringRef::emptyString());
+            if (message) {
+                error->defineDataProperty(
+                    state, StringRef::createFromASCII("message"),
+                    message.value()->toScriptString(), true, false, true);
+            }
+            error->defineDataProperty(
+                state, StringRef::createFromASCII("stack"),
+                stack->toScriptString(), true, false, true);
+            return error;
+        }
+
+        Optional<SerializedTypedData*> cause;
+
+    private:
+        ErrorObjectRef::Code code;
+        Optional<SerializedStringData*> message;
+        SerializedStringData* stack;
+    };
+
+    // A power-of-two radix keeps conversion exact and linear in the digit
+    // count.
+    constexpr int bigIntRadix = 8;
+} // namespace
+
 void* TransferedTypedData::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(TransferedTypedData));
@@ -43,6 +144,32 @@ void* TransferedTypedData::operator new(size_t size)
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
 
+SerializedString::SerializedString(ScriptString string)
+{
+    auto source = string->stringBufferAccessData();
+    m_length = source.length;
+    m_has8BitContent = source.has8BitContent;
+    if (!m_length) {
+        m_has8BitContent = true;
+        m_characters = "";
+        return;
+    }
+    size_t bytes = m_length * (m_has8BitContent ? 1 : sizeof(char16_t));
+    void* characters = GC_MALLOC_ATOMIC(bytes);
+    memcpy(characters, source.buffer, bytes);
+    m_characters = characters;
+}
+
+ScriptString SerializedString::toScriptString() const
+{
+    if (m_has8BitContent) {
+        return StringRef::createFromLatin1(
+            static_cast<const unsigned char*>(m_characters), m_length);
+    }
+    return StringRef::createFromUTF16(
+        static_cast<const char16_t*>(m_characters), m_length);
+}
+
 void* SerializedStringData::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(SerializedStringData));
@@ -50,11 +177,31 @@ void* SerializedStringData::operator new(size_t size)
     GC_descr& descr = GCDescriptorCache<SerializedStringData>::descr;
     if (!typeInited) {
         GC_word obj_bitmap[GC_BITMAP_SIZE(SerializedStringData)] = { 0 };
+        GC_set_bit(obj_bitmap,
+                   GC_WORD_OFFSET(SerializedStringData, m_characters));
         descr =
             GC_make_descriptor(obj_bitmap, GC_WORD_LEN(SerializedStringData));
         typeInited = true;
     }
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
+}
+
+void SerializedArrayData::appendElement(uint32_t index,
+                                        SerializedTypedData* value)
+{
+    // Dense arrays need one pointer per element. Only materialize indexes if
+    // a hole actually occurs before an enumerable index.
+    if (!m_indices && index != m_elements.size()) {
+        m_indices = new GCVector<uint32_t>();
+        m_indices.value()->reserve(m_elements.size() + 1);
+        for (size_t i = 0; i < m_elements.size(); ++i) {
+            m_indices.value()->push_back(i);
+        }
+    }
+    if (m_indices) {
+        m_indices.value()->push_back(index);
+    }
+    m_elements.push_back(value);
 }
 
 void* SerializedArrayData::operator new(size_t size)
@@ -65,6 +212,8 @@ void* SerializedArrayData::operator new(size_t size)
     if (!typeInited) {
         GC_word obj_bitmap[GC_BITMAP_SIZE(SerializedArrayData)] = { 0 };
         GC_set_bit(obj_bitmap, GC_WORD_OFFSET(SerializedArrayData, m_data));
+        GC_set_bit(obj_bitmap, GC_WORD_OFFSET(SerializedArrayData, m_elements));
+        GC_set_bit(obj_bitmap, GC_WORD_OFFSET(SerializedArrayData, m_indices));
         descr =
             GC_make_descriptor(obj_bitmap, GC_WORD_LEN(SerializedArrayData));
         typeInited = true;
@@ -140,8 +289,8 @@ void* SerializedArrayBufferViewData::operator new(size_t size)
         GC_word obj_bitmap[GC_BITMAP_SIZE(SerializedArrayBufferViewData)] = {
             0
         };
-        GC_set_bit(obj_bitmap, GC_WORD_OFFSET(SerializedArrayBufferViewData,
-                                              m_arrayBufferData));
+        GC_set_bit(obj_bitmap,
+                   GC_WORD_OFFSET(SerializedArrayBufferViewData, m_buffer));
         descr = GC_make_descriptor(obj_bitmap,
                                    GC_WORD_LEN(SerializedArrayBufferViewData));
         typeInited = true;
@@ -190,30 +339,37 @@ SerializedArrayBufferData::SerializedArrayBufferData(
                                "ArrayBuffer is already detached.");
     }
 
-    m_byteLength = arrayBuffer->byteLength();
-    uint8_t* buffer = arrayBuffer->rawBuffer();
-    m_data.insert(m_data.end(), buffer, buffer + m_byteLength);
-}
-
-SerializedArrayBufferData::SerializedArrayBufferData(uint8_t* buffer,
-                                                     size_t byteLength)
-    : m_byteLength(byteLength)
-{
-    m_data.insert(m_data.end(), buffer, buffer + m_byteLength);
+    if (arrayBuffer->isResizable()) {
+        m_maxByteLength = arrayBuffer->maxByteLength();
+    }
+    if (size_t length = arrayBuffer->byteLength()) {
+        auto* bytes = arrayBuffer->rawBuffer();
+        m_data.insert(m_data.end(), bytes, bytes + length);
+    }
 }
 
 ScriptArrayBuffer SerializedArrayBufferData::createDeserializedValue(
     ScriptExecutionState state)
 {
     ArrayBufferObjectRef* arrayBuffer = ArrayBufferObjectRef::create(state);
-    arrayBuffer->allocateBuffer(state, m_byteLength);
-    memcpy(arrayBuffer->rawBuffer(), m_data.begin(), m_byteLength);
+    if (m_maxByteLength) {
+        arrayBuffer->allocateResizableBuffer(state, m_data.size(),
+                                             m_maxByteLength.value());
+    } else {
+        arrayBuffer->allocateBuffer(state, m_data.size());
+    }
+    if (!m_data.empty()) {
+        memcpy(arrayBuffer->rawBuffer(), m_data.data(), m_data.size());
+    }
 
     return arrayBuffer;
 }
 
 SerializedArrayBufferViewData::SerializedArrayBufferViewData(
-    ExecutionContext* executionContext, ScriptArrayBufferView arrayBufferView)
+    ExecutionContext* executionContext, ScriptArrayBufferView arrayBufferView,
+    SerializedTypedData* buffer)
+    : m_buffer(buffer)
+    , m_lengthTracking(arrayBufferView->isLengthTracking())
 {
     if (arrayBufferView->isInt8ArrayObject()) {
         m_type = Type::Int8Array;
@@ -250,14 +406,16 @@ SerializedArrayBufferViewData::SerializedArrayBufferViewData(
     m_byteLength = arrayBufferView->byteLength();
     m_byteOffset = arrayBufferView->byteOffset();
     m_arrayLength = arrayBufferView->arrayLength();
-
-    m_arrayBufferData =
-        new SerializedArrayBufferData(arrayBufferView->buffer()->rawBuffer(),
-                                      arrayBufferView->buffer()->byteLength());
 }
 
+static ScriptValue deserializeInternal(ExecutionContext* executionContext,
+                                       Escargot::ExecutionStateRef* state,
+                                       SerializedTypedData* value,
+                                       DeserializingMap& memory);
+
 ScriptArrayBufferView SerializedArrayBufferViewData::createDeserializedValue(
-    ExecutionContext* executionContext, ScriptExecutionState state)
+    ExecutionContext* executionContext, ScriptExecutionState state,
+    DeserializingMap& memory)
 {
     ArrayBufferViewRef* arrayBufferView = nullptr;
     if (m_type == Type::Int8Array) {
@@ -292,11 +450,23 @@ ScriptArrayBufferView SerializedArrayBufferViewData::createDeserializedValue(
                                "Data clone error");
     }
 
-    ArrayBufferObjectRef* arrayBuffer =
-        m_arrayBufferData->createDeserializedValue(state);
+    auto* arrayBuffer =
+        deserializeInternal(executionContext, state, m_buffer, memory)
+            ->asObject()
+            ->asArrayBufferObject();
+    if (m_byteOffset > arrayBuffer->byteLength() ||
+        m_byteLength > arrayBuffer->byteLength() - m_byteOffset) {
+        throw new DOMException(executionContext, DOMException::DATA_CLONE_ERR,
+                               "ArrayBufferView is out of bounds.");
+    }
 
-    arrayBufferView->setBuffer(arrayBuffer, m_byteOffset, m_byteLength,
-                               m_arrayLength);
+    if (m_lengthTracking) {
+        arrayBufferView->setLengthTrackingBuffer(arrayBuffer, m_byteOffset,
+                                                 m_byteLength, m_arrayLength);
+    } else {
+        arrayBufferView->setBuffer(arrayBuffer, m_byteOffset, m_byteLength,
+                                   m_arrayLength);
+    }
 
     return arrayBufferView;
 }
@@ -310,36 +480,27 @@ SerializedRawScriptValueData::SerializedRawScriptValueData(
 static SerializedTypedData* serializeInternal(
     ExecutionContext* executionContext, ExecutionStateRef* state,
     ScriptValue value, SerializingMap& memory);
-static ScriptValue deserializeInternal(ExecutionContext* executionContext,
-                                       Escargot::ExecutionStateRef* state,
-                                       SerializedTypedData* value,
-                                       DeserializingMap& memory);
 
 static bool deserializingDeep(ExecutionContext* executionContext,
                               Escargot::ExecutionStateRef* state,
                               ScriptValue dst, SerializedTypedData* src,
                               DeserializingMap& memory)
 {
-    if (src->isArray()) {
-        ScriptObject arrayobj = dst->asObject();
-        SerializedArrayData* serializedArray =
-            src->data()->asSerializedArrayData();
-        size_t len = serializedArray->length();
-        for (size_t i = 0; i < len; i++) {
-            SerializedTypedData* serialized = (*serializedArray)[i];
-            if (serialized) {
-                ScriptValue deserialized = deserializeInternal(
-                    executionContext, state, serialized, memory);
-                if (!deserialized) {
+    if (src->isArray() || src->isObject()) {
+        ScriptObject obj = dst->asObject();
+        if (src->isArray()) {
+            auto* array = src->data()->asSerializedArrayData();
+            for (size_t i = 0; i < array->elementCount(); ++i) {
+                auto* value = deserializeInternal(executionContext, state,
+                                                  array->element(i), memory);
+                if (!value) {
                     return false;
                 }
-                arrayobj->defineDataProperty(
-                    state, ValueRef::create(i)->toString(state), deserialized,
-                    true, true, true);
+                obj->defineDataProperty(state,
+                                        ValueRef::create(array->index(i)),
+                                        value, true, true, true);
             }
         }
-    } else if (src->isObject()) {
-        ScriptObject obj = dst->asObject();
         SerializedObjectData* serializedObject =
             src->data()->asSerializedObjectData();
         size_t len = serializedObject->length();
@@ -350,9 +511,7 @@ static bool deserializingDeep(ExecutionContext* executionContext,
             if (!deserialized) {
                 return false;
             }
-            const std::string& propertyString = propertyAndValue.first;
-            ScriptString property = createScriptString(propertyString.data(),
-                                                       propertyString.length());
+            ScriptString property = propertyAndValue.first.toScriptString();
             obj->defineDataProperty(state, property, deserialized, true, true,
                                     true);
         }
@@ -389,6 +548,18 @@ static bool deserializingDeep(ExecutionContext* executionContext,
             }
             obj->add(state, deserialized);
         }
+    } else if (src->isError()) {
+        auto cause = src->data()->nestedRecord();
+        if (cause) {
+            auto* value = deserializeInternal(executionContext, state,
+                                              cause.value(), memory);
+            if (!value) {
+                return false;
+            }
+            dst->asObject()->defineDataProperty(
+                state, StringRef::createFromASCII("cause"), value, true, false,
+                true);
+        }
     } else if (src->isPlatformObject()) {
         ScriptWrappable* sw = (ScriptWrappable*)(dst->asObject()->extraData());
         STARFISH_ASSERT(sw->isSerializable());
@@ -404,36 +575,50 @@ static bool serializingDeep(ExecutionContext* executionContext,
                             SerializedTypedData* dst, ScriptValue src,
                             SerializingMap& memory)
 {
-    if (dst->isArray()) {
-        ScriptObject arrayobj = src->asObject();
-        SerializedArrayData* serializedArray =
-            dst->data()->asSerializedArrayData();
-        for (size_t i = 0; i < serializedArray->length(); i++) {
-            ValueRef* key = ValueRef::create(i);
-            if (arrayobj->hasOwnProperty(state, key)) {
-                SerializedTypedData* serialized = serializeInternal(
-                    executionContext, state, arrayobj->get(state, key), memory);
-                if (!serialized) {
-                    return false;
-                }
-                serializedArray->insert(i, serialized);
-            }
-        }
-    } else if (dst->isObject()) {
+    if (dst->isArray() || dst->isObject()) {
         ScriptObject obj = src->asObject();
-        ValueVectorRef* values = obj->ownPropertyKeys(state);
+        // Snapshot EnumerableOwnProperties before any getter can mutate the
+        // object. OrdinaryOwnPropertyKeys orders array indices numerically
+        // before other string keys, which stay in creation order.
+        // https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal
+        GCVector<ScriptValue> keys;
+        GCVector<ScriptValue> indices;
+        obj->enumerateObjectOwnProperties(state, [&](ExecutionStateRef* state,
+                                                     ValueRef* key, bool,
+                                                     bool enumerable, bool) {
+            if (enumerable && !key->isSymbol()) {
+                auto index = key->tryToUseAsIndexProperty(state);
+                if (index == ValueRef::InvalidIndexPropertyValue) {
+                    keys.push_back(key);
+                } else {
+                    indices.push_back(ValueRef::create(index));
+                }
+            }
+            return true;
+        });
+        if (!indices.empty()) {
+            std::sort(indices.begin(), indices.end(),
+                      [](ValueRef* a, ValueRef* b) {
+                          return a->asNumber() < b->asNumber();
+                      });
+            keys.insert(keys.begin(), indices.begin(), indices.end());
+        }
         SerializedObjectData* serializedObject =
             dst->data()->asSerializedObjectData();
-        for (size_t i = 0; i < values->size(); i++) {
-            ValueRef* key = values->at(i);
-            if (key->isString() && obj->hasOwnProperty(state, key)) {
+        for (auto* key : keys) {
+            if (obj->hasOwnProperty(state, key)) {
                 SerializedTypedData* serialized = serializeInternal(
                     executionContext, state, obj->get(state, key), memory);
                 if (!serialized) {
                     return false;
                 }
-                serializedObject->setKeyAndValue(
-                    key->asString()->toStdUTF8String(), serialized);
+                if (dst->isArray() && key->isNumber()) {
+                    dst->data()->asSerializedArrayData()->appendElement(
+                        key->asUInt32(), serialized);
+                } else {
+                    serializedObject->setKeyAndValue(key->toString(state),
+                                                     serialized);
+                }
             }
         }
     } else if (dst->isMap()) {
@@ -483,6 +668,16 @@ static bool serializingDeep(ExecutionContext* executionContext,
                 return false;
             }
             serializedObject->setValue(serialized);
+        }
+    } else if (dst->isError()) {
+        // Serialize cause after recording the Error so causes may be cyclic.
+        if (auto cause = ownDataValue(state, src->asObject(), "cause")) {
+            auto* data = static_cast<SerializedErrorData*>(dst->data());
+            data->cause = serializeInternal(executionContext, state,
+                                            cause.value(), memory);
+            if (!data->cause) {
+                return false;
+            }
         }
     } else if (dst->isPlatformObject()) {
         ScriptWrappable* sw = (ScriptWrappable*)(src->asObject()->extraData());
@@ -548,7 +743,11 @@ static SerializedTypedData* serializeInternal(
         }
     } else if (value->isString()) {
         type = SerializedTypedData::StringPrimitive;
-        data = new SerializedStringData(value->asString()->toStdUTF8String());
+        data = new SerializedStringData(value->asString());
+    } else if (value->isBigInt()) {
+        type = SerializedTypedData::BigIntPrimitive;
+        data =
+            new SerializedStringData(value->asBigInt()->toString(bigIntRadix));
     } else if (value->isSymbol()) {
         // "If value is a Symbol, then throw a DataCloneError."
         return nullptr;
@@ -570,13 +769,24 @@ static SerializedTypedData* serializeInternal(
         } else if (obj->isStringObject()) {
             type = SerializedTypedData::String;
             data = new SerializedStringData(
-                obj->asStringObject()->primitiveValue()->toStdUTF8String());
+                obj->asStringObject()->primitiveValue());
+        } else if (obj->isBigIntObject()) {
+            // StructuredSerializeInternal copies [[BigIntData]] without
+            // invoking valueOf or reading the wrapper's own properties.
+            type = SerializedTypedData::BigInt;
+            data = new SerializedStringData(
+                obj->asBigIntObject()->primitiveValue()->toString(bigIntRadix));
+        } else if (obj->isSymbolObject()) {
+            return nullptr;
         } else if (obj->isDateObject()) {
             type = SerializedTypedData::Date;
             data = new SerializedPrimitiveValueData(
                 obj->asDateObject()->primitiveValue());
         } else if (obj->isRegExpObject()) {
-            STARFISH_UNSUPPORTED("serialize: RegExpObject");
+            // StructuredSerializeInternal copies the RegExp internal slots.
+            // Own properties, including lastIndex, are not part of the record.
+            type = SerializedTypedData::RegExp;
+            data = new SerializedRegExpData(obj->asRegExpObject());
         } else if (obj->isMapObject()) {
             type = SerializedTypedData::Map;
             data = new SerializedMapData();
@@ -604,10 +814,14 @@ static SerializedTypedData* serializeInternal(
             } else {
                 return nullptr;
             }
-        } else if (obj->isFunctionObject() || obj->isErrorObject() ||
-                   obj->isGlobalObject()) {
+        } else if (obj->isErrorObject()) {
+            type = SerializedTypedData::Error;
+            data = new SerializedErrorData(state, obj->asErrorObject());
+            deep = true;
+        } else if (obj->isFunctionObject() || obj->isGlobalObject()) {
             return nullptr;
-        } else if (obj->isPromiseObject()) {
+        } else if (obj->isPromiseObject() || obj->isSharedArrayBufferObject()) {
+            // Starfish does not implement cross-origin-isolated agent clusters.
             return nullptr;
         } else if (obj->isArrayBufferObject()) {
             type = SerializedTypedData::ArrayBuffer;
@@ -615,8 +829,18 @@ static SerializedTypedData* serializeInternal(
                                                  obj->asArrayBufferObject());
         } else if (obj->isArrayBufferView()) {
             type = SerializedTypedData::ArrayBufferView;
-            data = new SerializedArrayBufferViewData(executionContext,
-                                                     obj->asArrayBufferView());
+            auto* view = obj->asArrayBufferView();
+            if (view->isOutOfBounds()) {
+                return nullptr;
+            }
+            auto* buffer = view->buffer();
+            auto* serializedBuffer =
+                serializeInternal(executionContext, state, buffer, memory);
+            if (!serializedBuffer) {
+                return nullptr;
+            }
+            data = new SerializedArrayBufferViewData(executionContext, view,
+                                                     serializedBuffer);
         } else {
             type = SerializedTypedData::Object;
             data = new SerializedObjectData();
@@ -694,9 +918,15 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
         result = ValueRef::create(
             value->data()->asSerializedPrimitiveValueData()->numberData());
     } else if (value->isStringPrimitive()) {
-        const std::string& str =
-            value->data()->asSerializedStringData()->stringData();
-        result = createScriptString(str.data(), str.length());
+        result = value->data()->asSerializedStringData()->toScriptString();
+    } else if (value->isBigIntPrimitive() || value->isBigInt()) {
+        auto* digits =
+            value->data()->asSerializedStringData()->toScriptString();
+        auto* integer = BigIntRef::create(digits, bigIntRadix);
+        result = integer;
+        if (value->isBigInt()) {
+            result = integer->toObject(state);
+        }
     } else if (value->isBoolean()) {
         BooleanObjectRef* booleanObj = BooleanObjectRef::create(state);
         booleanObj->setPrimitiveValue(
@@ -713,10 +943,8 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
         result = numberObj;
     } else if (value->isString()) {
         StringObjectRef* stringObj = StringObjectRef::create(state);
-        const std::string& str =
-            value->data()->asSerializedStringData()->stringData();
         stringObj->setPrimitiveValue(
-            state, createScriptString(str.data(), str.length()));
+            state, value->data()->asSerializedStringData()->toScriptString());
         result = stringObj;
     } else if (value->isDate()) {
         DateObjectRef* dateObj = DateObjectRef::create(state);
@@ -725,9 +953,13 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
             ValueRef::create(
                 value->data()->asSerializedPrimitiveValueData()->numberData()));
         result = dateObj;
+    } else if (value->isError()) {
+        result = static_cast<SerializedErrorData*>(value->data())
+                     ->deserialize(state);
+        deep = true;
     } else if (value->isRegExp()) {
-        STARFISH_UNSUPPORTED("deserialize: RegExpObject");
-        result = ValueRef::createUndefined();
+        result = static_cast<SerializedRegExpData*>(value->data())
+                     ->deserialize(state);
     } else if (value->isMap()) {
         result = MapObjectRef::create(state);
         deep = true;
@@ -736,9 +968,9 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
         deep = true;
     } else if (value->isArray()) {
         ArrayObjectRef* array = ArrayObjectRef::create(state);
-        array->set(
-            state, StringRef::createFromASCII("length"),
-            ValueRef::create(value->data()->asSerializedArrayData()->length()));
+        array->set(state, StringRef::createFromASCII("length"),
+                   ValueRef::create(
+                       value->data()->asSerializedArrayData()->arrayLength()));
         result = array;
         deep = true;
     } else if (value->isObject()) {
@@ -754,7 +986,7 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
 #endif
         result = value->data()
                      ->asSerializedPlatformObjectData()
-                     ->createDeserializingInstance(executionContext)
+                     ->createDeserializingInstance(executionContext, memory)
                      ->scriptValue();
     } else if (value->isArrayBuffer()) {
         result =
@@ -762,7 +994,7 @@ static ScriptValue deserializeInternal(ExecutionContext* executionContext,
     } else if (value->isArrayBufferView()) {
         result =
             value->data()->asArrayBufferViewData()->createDeserializedValue(
-                executionContext, state);
+                executionContext, state, memory);
     } else {
         STARFISH_UNSUPPORTED("deserialize: unsupported value");
     }
@@ -1001,13 +1233,14 @@ static void destroySerializedData(
         return;
     }
 
-    if (data->isSerializedArrayData()) {
-        auto* arrayData = data->asSerializedArrayData();
-        for (size_t i = 0; i < arrayData->length(); i++) {
-            destroySerializedTypedData(arrayData->value(i), visitedTyped,
-                                       visitedData);
+    if (data->isSerializedObjectData()) {
+        if (data->isSerializedArrayData()) {
+            auto* array = data->asSerializedArrayData();
+            for (size_t i = 0; i < array->elementCount(); ++i) {
+                destroySerializedTypedData(array->element(i), visitedTyped,
+                                           visitedData);
+            }
         }
-    } else if (data->isSerializedObjectData()) {
         auto* objData = data->asSerializedObjectData();
         for (size_t i = 0; i < objData->length(); i++) {
             destroySerializedTypedData(objData->keyAndValue(i).second,
@@ -1026,6 +1259,13 @@ static void destroySerializedData(
         for (size_t i = 0; i < setData->length(); i++) {
             destroySerializedTypedData(setData->value(i), visitedTyped,
                                        visitedData);
+        }
+    } else {
+        for (size_t i = 0; i < data->nestedRecordCount(); ++i) {
+            if (auto nested = data->nestedRecord(i)) {
+                destroySerializedTypedData(nested.value(), visitedTyped,
+                                           visitedData);
+            }
         }
     }
 

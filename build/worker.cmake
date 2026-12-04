@@ -192,6 +192,7 @@ FILE (GLOB STARFISH_WORKER_BINDING_SRC
     ${STARFISH_ROOT}/src/binding/ScriptBindingInstance.cpp
     ${STARFISH_ROOT}/src/binding/ScriptBindingWorkerInstance.cpp
     ${STARFISH_ROOT}/src/binding/EventTargetCustomBinding.cpp
+    ${STARFISH_ROOT}/src/binding/PostMessageCustomBinding.cpp
     ${STARFISH_ROOT}/src/binding/ReadableStreamCustomBinding.cpp
     ${STARFISH_ROOT}/src/binding/WorkerGlobalScopeCustomBinding.cpp
     ${STARFISH_ROOT}/src/binding/URLSearchParamsCustomBinding.cpp

@@ -30,6 +30,7 @@ class GlobalScope;
 class MessageLoop;
 class SerializeWithTransferResult;
 class WorkerThread;
+class WorkerMessagePort;
 
 class WorkerProxy : public gc {
 public:
@@ -47,6 +48,10 @@ public:
     void entangleTarget(EventTarget* eventTarget, WorkerProxy* proxy);
 
     void postTask(PostTask task, void* data);
+    void registerPort(uint64_t id, WorkerMessagePort* port);
+    void unregisterPort(uint64_t id);
+    void closePort(uint64_t id);
+    void postPortMessage(uint64_t id, SerializeWithTransferResult* message);
 
     void postMessage(ScriptValue message,
                      const GCVector<ScriptObject>& transfer);
@@ -80,11 +85,14 @@ protected:
         SerializeWithTransferResult* serializedMessage);
 
     void clearPendingPostTask();
+    void sendMessage(SerializeWithTransferResult* message,
+                     uint64_t destination);
 
     ExecutionContext* m_ownerExecutionContext;
     WorkerThread* m_workerThread;
     EventTarget* m_entangledEventTarget;
     WorkerProxy* m_entangledWorkerProxy;
+    Optional<GCUnorderedMap<uint64_t, WorkerMessagePort*>*> m_ports;
     std::atomic_bool m_isClosed;
     GCAtomicVector<SerializeWithTransferResult*> m_serializedMessages;
 };

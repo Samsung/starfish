@@ -2,7 +2,9 @@ http://web-platform.test:8000/html/webappapis/timers/evil-spec-example.any.html
 http://web-platform.test:8000/html/webappapis/timers/evil-spec-example.any.worker.html
 http://web-platform.test:8000/html/webappapis/timers/setinterval-settimeout-clamping.html
 http://web-platform.test:8000/html/webappapis/timers/timer-nesting-not-inherited-in-microtask.html
+# The growable SharedArrayBuffer fixture uses WebAssembly.Memory (CI builds with ENABLE_WASM=0).
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone.any.html
+http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone-cross-realm-method.html
 http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/navigator-indexed.html
 http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-processing-algorithm-error/body-element-synthetic-errorevent.html
 http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-processing-algorithm-error/window-synthetic-errorevent.html
@@ -633,6 +635,8 @@ http://web-platform.test:8000/html/webappapis/timers/negative-settimeout.any.htm
 http://web-platform.test:8000/html/webappapis/timers/negative-settimeout.any.worker.html
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.html
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.worker.html
+http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html
+http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/existing-prop.html
 http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter.html
 http://web-platform.test:8000/html/webappapis/atob/base64.any.html
 http://web-platform.test:8000/html/webappapis/atob/base64.any.worker.html

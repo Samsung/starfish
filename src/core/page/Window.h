@@ -35,6 +35,7 @@ class PromiseObjectRef;
 
 namespace Starfish {
 
+struct WindowPostMessageOptions;
 class BrowsingContext;
 class Document;
 class ErrorEventInit;
@@ -260,14 +261,14 @@ public:
     void focus();
     void blur();
 
-    void postMessage(Window* source, ScriptValue message, String* targetOrigin);
-    void postMessage(Window* source, ScriptValue message, String* targetOrigin,
-                     GCVector<ScriptObject>& transfer);
+    void postMessage(Window* source, ScriptValue message,
+                     const WindowPostMessageOptions& options);
 
     // https://html.spec.whatwg.org/multipage/
     // browsers.html#named-access-on-the-window-object
     ScriptValue namedAccess(String* name);
     Optional<ScriptObject> defaultNamedGetter(String* name);
+    Optional<WindowProxy*> namedChildWindow(String* name);
     Window* defaultIndexedGetter(uint32_t idx);
     uint32_t length();
     void invalidateFramesIfNeeded();

@@ -28,6 +28,8 @@ namespace Starfish {
 
 class EventListener;
 class MessagePort;
+class MessageEvent;
+class WorkerMessagePort;
 
 class PortMessageQueue : public gc {
 public:
@@ -37,33 +39,68 @@ public:
     }
     void moveAllTasks(PortMessageQueue* other)
     {
-        STARFISH_ASSERT(m_innerQueue.size() == 0);
-        m_innerQueue.swap(other->m_innerQueue);
+        STARFISH_ASSERT(other->m_innerQueue.empty());
+        takeTasks(other->m_innerQueue);
     }
-    void clearAllTasks()
+
+    void takeTasks(GCVector<SerializeWithTransferResult*>& tasks)
     {
-        for (auto* msg : m_innerQueue) {
-            delete msg;
+        compact();
+        tasks.swap(m_innerQueue);
+        ++m_generation;
+    }
+
+    size_t appendScheduled(SerializeWithTransferResult* message)
+    {
+        m_innerQueue.push_back(message);
+        return m_generation;
+    }
+
+    Optional<SerializeWithTransferResult*> takeScheduled(size_t generation)
+    {
+        if (generation != m_generation || m_first == m_innerQueue.size()) {
+            return {};
         }
-        m_innerQueue.clear();
-        m_innerQueue.shrink_to_fit();
+        auto* message = m_innerQueue[m_first];
+        m_innerQueue[m_first++] = nullptr;
+        if (m_first >= m_innerQueue.size() - m_first) {
+            compact();
+        }
+        return message;
     }
     void addTask(MessagePort* target,
                  SerializeWithTransferResult* serializedMessage);
     void enableBy(MessagePort* target);
+    bool empty() const
+    {
+        return m_first == m_innerQueue.size();
+    }
+
     bool enabled()
     {
         return m_enabled;
     }
 
 protected:
+    void compact()
+    {
+        if (m_first) {
+            m_innerQueue.erase(m_innerQueue.begin(),
+                               m_innerQueue.begin() + m_first);
+            m_first = 0;
+        }
+    }
+    size_t m_first{ 0 };
+    size_t m_generation{ 0 };
     bool m_enabled;
     GCVector<SerializeWithTransferResult*> m_innerQueue;
 };
 
 class MessagePort : public EventTarget, public Transferable {
 public:
-    MessagePort(ExecutionContext* executionContext);
+    enum class Owner { Realm, Transport };
+    explicit MessagePort(ExecutionContext* executionContext,
+                         Owner owner = Owner::Realm);
 
     // Interface ScriptWrappable
     virtual void init(ScriptBindingInstance* instance,
@@ -85,6 +122,12 @@ public:
     void postMessage(ScriptValue message, GCVector<ScriptObject>& transfer);
     void start();
     void close();
+#if defined(STARFISH_ENABLE_WORKER)
+    virtual void peerClosed()
+    {
+    }
+    virtual bool dispatchReceivedWorkerEvent(MessageEvent* event);
+#endif
 
     EventListener* onmessage();
     void setOnmessage(EventListener* listener);
@@ -125,6 +168,7 @@ public:
     DEFINE_GETTER_SETTER(ScriptValueSerializer, serializer, Serializer);
 
 protected:
+    void disconnectPeer();
     ExecutionContext* m_executionContext;
     MessagePort* m_entangledPort;
     bool m_hasBeenShipped;
@@ -134,11 +178,7 @@ protected:
 
 class TransferedMessagePort : public TransferedPlatformObjectData {
 public:
-    TransferedMessagePort(MessagePort* origin)
-        : m_remotePort(origin->entangledPort())
-        , m_portMessageQueue(origin->portMessageQueue())
-    {
-    }
+    explicit TransferedMessagePort(MessagePort* origin);
 
     ScriptWrappable* createTransferReceivingInstance(
         ExecutionContext* executionContext) const override;
@@ -149,18 +189,24 @@ public:
     }
 #endif
 
-    MessagePort* remotePort()
+#if defined(STARFISH_ENABLE_WORKER)
+    void prepareForWorkerTransfer(WorkerProxy* sender) override;
+    void sendQueuedWorkerMessages() override;
+    Optional<WorkerMessagePort*> workerPort() const
     {
-        return m_remotePort;
+        return m_workerPort;
     }
-    PortMessageQueue* portMessageQueue()
+#endif
+    Optional<MessagePort*> pendingPort() const
     {
-        return m_portMessageQueue;
+        return m_pendingPort;
     }
 
 protected:
-    MessagePort* m_remotePort;
-    PortMessageQueue* m_portMessageQueue;
+#if defined(STARFISH_ENABLE_WORKER)
+    Optional<WorkerMessagePort*> m_workerPort;
+#endif
+    Optional<MessagePort*> m_pendingPort;
 };
 } // namespace Starfish
 

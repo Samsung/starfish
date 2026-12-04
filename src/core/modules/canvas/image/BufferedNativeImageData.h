@@ -20,6 +20,7 @@
 #ifndef __BufferedNativeImageData__
 #define __BufferedNativeImageData__
 
+#include "core/modules/threading/Thread.h"
 #include "core/style/Style.h"
 #include "core/modules/canvas/image/NativeImageData.h"
 
@@ -64,10 +65,12 @@ public:
     virtual void disposeNativeImageData()
     {
 #if !defined(OS_WINDOWS)
-        auto& r = everyNativeImageInstances();
-        auto iter = std::find(r.begin(), r.end(), this);
-        if (iter != r.end()) {
-            r.erase(iter);
+        if (isMainThread()) {
+            auto& images = everyNativeImageInstances();
+            auto iter = std::find(images.begin(), images.end(), this);
+            if (iter != images.end()) {
+                images.erase(iter);
+            }
         }
 #endif
     }
@@ -109,7 +112,11 @@ protected:
         m_isSeenByGC = false;
         m_gcDisclaimAlive = 1;
 #if !defined(OS_WINDOWS)
-        everyNativeImageInstances().push_back(this);
+        // Only window images participate in WebView cache pruning. A worker
+        // owns its native bitmap until its own heap reclaims it.
+        if (isMainThread()) {
+            everyNativeImageInstances().push_back(this);
+        }
 #endif
     }
     bool m_isSeenByGC : 1;

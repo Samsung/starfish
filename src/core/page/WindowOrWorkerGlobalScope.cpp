@@ -37,6 +37,8 @@
 #include "core/modules/canvas/image/CompressedNativeImageData.h"
 #include "core/dom/canvas/ImageSmoothingQuality.h"
 #include "core/dom/canvas/CanvasImageSource.h"
+#include "core/dom/canvas/HTMLCanvasElement.h"
+#include "core/dom/canvas/OffscreenCanvas.h"
 #include "core/modules/canvas/image/ImageDecoder.h"
 #include "core/fetch/ResponseData.h"
 #include "core/dom/ImageBitmap.h"
@@ -109,24 +111,18 @@ namespace WindowOrWorkerGlobalScope {
             param);
     }
 
-    ScriptValue structuredClone(ExecutionContext* executionContext,
-                                ScriptValue value)
-    {
-        return structuredClone(executionContext, value,
-                               StructuredSerializeOptions());
-    }
-
-    ScriptValue structuredClone(ExecutionContext* executionContext,
+    ScriptValue structuredClone(ExecutionContext* source,
+                                ExecutionContext* destination,
                                 ScriptValue value,
-                                StructuredSerializeOptions options)
+                                const StructuredSerializeOptions& options)
     {
         SerializeWithTransferResult serializedRecord;
         DeserializeWithTransferResult deserializedRecord;
-        // Needs to handle exception
-        Serializer::serializeWithTransfer(executionContext, value,
-                                          options.transfer(), serializedRecord);
-        STARFISH_ASSERT(serializedRecord.m_deserializer);
-        serializedRecord.m_deserializer(executionContext, serializedRecord,
+        Serializer::serializeWithTransfer(source, value, options.transfer(),
+                                          serializedRecord);
+        // HTML deserializes into this's relevant realm even when the method
+        // itself belongs to another same-origin global.
+        serializedRecord.m_deserializer(destination, serializedRecord,
                                         deserializedRecord);
         return deserializedRecord.m_deserialized;
     }
@@ -245,8 +241,9 @@ namespace WindowOrWorkerGlobalScope {
         if (!destImage) {
             return nullptr;
         }
-        Canvas* canvas = Canvas::create(
-            executionContext->webBase()->asWebView(), destImage.value());
+        auto* target = destImage.value();
+        Canvas* canvas = Canvas::create(target->data(), target->width(),
+                                        target->height(), target->stride(), 1);
 
         canvas->clearColor(Unit::Color(0, 0, 0, 0));
         canvas->setImageSmoothingEnabled(true);
@@ -350,13 +347,6 @@ namespace WindowOrWorkerGlobalScope {
         Promise* promise =
             new Promise(executionContext->scriptBindingInstance());
 
-        if (!executionContext->webBase()->isWebView()) {
-            STARFISH_UNIMPLEMENTED();
-            return rejectPromiseWithDOMException(
-                executionContext, promise,
-                DOMException::Code::INVALID_STATE_ERR);
-        }
-
         if (context.m_hasSrcRect) {
             if (!context.m_sw || !context.m_sh) {
                 auto error =
@@ -379,14 +369,14 @@ namespace WindowOrWorkerGlobalScope {
         bool needsToSetOriginCleanFlag = false;
         bool setOriginCleanFlagValue = false;
         bool srcIsPremultiplied = true;
-        uint32_t needsDownScaleImageResourceLargerThan =
-            executionContext->webBase()
-                ->asWebView()
-                ->needsDownScaleImageResourceLargerThan();
-        float devicePixelRatio = executionContext->webBase()
-                                     ->asWebView()
-                                     ->screenInfo()
-                                     .devicePixelRatio;
+        uint32_t needsDownScaleImageResourceLargerThan = 0;
+        float devicePixelRatio = 1;
+        if (executionContext->hasDocument()) {
+            auto* view = executionContext->webBase()->asWebView();
+            needsDownScaleImageResourceLargerThan =
+                view->needsDownScaleImageResourceLargerThan();
+            devicePixelRatio = view->screenInfo().devicePixelRatio;
+        }
         if (context.m_image
                 .isHTMLImageElementOrSVGImageElementOrHTMLVideoElementOrHTMLCanvasElementOrImageBitmapOrOffscreenCanvasValue()) {
             auto canvasImageSource =
@@ -415,6 +405,33 @@ namespace WindowOrWorkerGlobalScope {
                 auto source = CanvasImageSourceUtils::toNativeImageData(
                     executionContext, canvasImageSource);
                 srcImage = source.image;
+                if (!srcImage &&
+                    (canvasImageSource.isHTMLCanvasElementValue() ||
+                     canvasImageSource.isOffscreenCanvasValue())) {
+                    uint64_t width, height;
+                    bool blank;
+                    if (canvasImageSource.isHTMLCanvasElementValue()) {
+                        auto* canvas =
+                            canvasImageSource.getHTMLCanvasElementValue();
+                        width = canvas->width();
+                        height = canvas->height();
+                        blank = !canvas->canvasRenderingContext();
+                    } else {
+                        auto* canvas =
+                            canvasImageSource.getOffscreenCanvasValue();
+                        width = canvas->width();
+                        height = canvas->height();
+                        blank = !canvas->context2D();
+                    }
+                    if (blank) {
+                        if (auto pixels = BufferedNativeImageData::tryCreate(
+                                width, height)) {
+                            srcImage = pixels.value();
+                            memset(srcImage->data(), 0, srcImage->bufferSize());
+                            source.isCopy = true;
+                        }
+                    }
+                }
                 setOriginCleanFlagValue = source.originClean;
                 if (source.isCopy) {
                     // Made for this call; the bitmap keeps its own cropped

@@ -28,8 +28,15 @@
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/worker/WorkerThread.h"
 #include "core/modules/worker/WorkerProxy.h"
+#include "core/modules/worker/WorkerMessagePort.h"
 
 namespace Starfish {
+
+namespace {
+    struct WorkerMessage : public SerializeWithTransferResult {
+        uint64_t destination = 0;
+    };
+} // namespace
 
 WorkerProxy::WorkerProxy(ExecutionContext* executionContext,
                          WorkerThread* workerThread)
@@ -80,7 +87,67 @@ void WorkerProxy::postMessage(ScriptValue message,
     Serializer::serializeWithTransfer(m_ownerExecutionContext, message,
                                       transfer, *serializedMessage);
 
-    postSerializedMessage(serializedMessage);
+    sendMessage(serializedMessage, 0);
+}
+
+void WorkerProxy::registerPort(uint64_t id, WorkerMessagePort* port)
+{
+    if (!m_ports) {
+        m_ports = new (GC) GCUnorderedMap<uint64_t, WorkerMessagePort*>();
+    }
+    m_ports.value()->emplace(id, port);
+}
+
+void WorkerProxy::unregisterPort(uint64_t id)
+{
+    if (m_ports) {
+        m_ports.value()->erase(id);
+    }
+}
+
+void WorkerProxy::closePort(uint64_t id)
+{
+    unregisterPort(id);
+    if (!isClosed()) {
+        sendMessage(createSerializedMessage(), id);
+    }
+}
+
+void WorkerProxy::postPortMessage(uint64_t id,
+                                  SerializeWithTransferResult* source)
+{
+    if (isClosed()) {
+        delete source;
+        return;
+    }
+    auto* message = createSerializedMessage();
+    std::swap(message->m_serialized, source->m_serialized);
+    message->m_serializedTransfer.swap(source->m_serializedTransfer);
+    message->m_deserializer = source->m_deserializer;
+    delete source;
+    sendMessage(message, id);
+}
+
+void WorkerProxy::sendMessage(SerializeWithTransferResult* message,
+                              uint64_t destination)
+{
+    static_cast<WorkerMessage*>(message)->destination = destination;
+    for (auto* item : message->m_serializedTransfer) {
+        if (item && item->isPlatformObject()) {
+            item->data()
+                ->asTransferedPlatformObjectData()
+                ->prepareForWorkerTransfer(this);
+        }
+    }
+    postSerializedMessage(message);
+    // A transferred port's queued tasks follow the transfer itself.
+    for (auto* item : message->m_serializedTransfer) {
+        if (item && item->isPlatformObject()) {
+            item->data()
+                ->asTransferedPlatformObjectData()
+                ->sendQueuedWorkerMessages();
+        }
+    }
 }
 
 void WorkerProxy::postMessageToEntangledEventTarget(
@@ -117,9 +184,25 @@ void WorkerProxy::postMessageToEntangledEventTarget(
 
             STARFISH_ASSERT(
                 sender->targetExecutionContext()->isContextThread());
-            MessageEvent* event = new MessageEvent(
-                sender->targetExecutionContext(), serializedMessage);
-            sender->entangledEventTarget()->dispatchEventByUA(event);
+            uint64_t destination =
+                static_cast<WorkerMessage*>(serializedMessage)->destination;
+            if (!destination) {
+                MessageEvent* event = new MessageEvent(
+                    sender->targetExecutionContext(), serializedMessage);
+                sender->entangledEventTarget()->dispatchEventByUA(event);
+            } else if (receiver->m_ports) {
+                auto* ports = receiver->m_ports.value();
+                auto it = ports->find(destination);
+                if (it != ports->end()) {
+                    if (serializedMessage->m_serialized) {
+                        it->second->receive(serializedMessage);
+                    } else {
+                        auto* localPort = it->second;
+                        receiver->unregisterPort(destination);
+                        localPort->close();
+                    }
+                }
+            }
 
             // The handler may have ended either side: a page that calls
             // worker.terminate() from its message handler closes the proxy
@@ -149,8 +232,7 @@ SerializeWithTransferResult* WorkerProxy::createSerializedMessage()
 {
     STARFISH_ASSERT(m_ownerExecutionContext->isContextThread());
 
-    SerializeWithTransferResult* serializedMessage =
-        new (NoGC) SerializeWithTransferResult();
+    SerializeWithTransferResult* serializedMessage = new (NoGC) WorkerMessage();
     m_serializedMessages.push_back(serializedMessage);
 
     return serializedMessage;
@@ -184,6 +266,13 @@ void WorkerProxy::dispose()
         delete serializedMessage;
     }
 
+    if (m_ports) {
+        for (auto& entry : *m_ports.value()) {
+            entry.second->disentangle();
+        }
+        m_ports.value()->clear();
+        m_ports = nullptr;
+    }
     m_serializedMessages.clear();
     m_serializedMessages.shrink_to_fit();
 }

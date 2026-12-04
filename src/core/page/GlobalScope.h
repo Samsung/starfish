@@ -31,6 +31,11 @@ class ExecutionContext;
 // TODO: Move WindowOrWorkerGlobalScope feature included in Window class
 class GlobalScope {
 public:
+    bool crossOriginIsolated() const
+    {
+        return false;
+    }
+
     virtual ~GlobalScope()
     {
     }

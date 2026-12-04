@@ -55,27 +55,30 @@ void WindowProxy::init(ScriptBindingInstance* instance, void* domObjectPointer)
     Evaluator::execute(
         instance->scriptContext(),
         [](ExecutionStateRef* state, WindowProxy* self) -> ValueRef* {
-            self->m_object = GlobalObjectProxyObjectRef::create(
-                state, state->context()->globalObject(),
-                [](ExecutionStateRef* state, GlobalObjectProxyObjectRef* proxy,
-                   GlobalObjectRef* targetGlobalObject,
-                   GlobalObjectProxyObjectRef::AccessOperationType
-                       operationType,
-                   OptionalRef<AtomicStringRef>
-                       nonIndexedStringPropertyNameIfExists) {
-                    Window* window = ((Window*)proxy->extraData());
-                    Document* accessorSourceDocument =
-                        ((Window*)state->context()
-                             ->globalObjectProxy()
-                             ->extraData())
-                            ->document();
-                    Document* proxyDocument = window->document();
+            self->m_object =
+                GlobalObjectProxyObjectRef::createWithSecurityCheckResult(
+                    state, state->context()->globalObject(),
+                    [](ExecutionStateRef* state,
+                       GlobalObjectProxyObjectRef* proxy,
+                       GlobalObjectRef* targetGlobalObject,
+                       GlobalObjectProxyObjectRef::AccessOperationType
+                           operationType,
+                       OptionalRef<AtomicStringRef>
+                           nonIndexedStringPropertyNameIfExists)
+                        -> OptionalRef<GlobalObjectProxyObjectRef> {
+                        Window* window = ((Window*)proxy->extraData());
+                        Document* accessorSourceDocument =
+                            ((Window*)state->context()
+                                 ->globalObjectProxy()
+                                 ->extraData())
+                                ->document();
+                        Document* proxyDocument = window->document();
 
-                    if (accessorSourceDocument != proxyDocument &&
-                        !ScriptBindingSecurity::canAccess(
-                            accessorSourceDocument, proxyDocument)) {
-                        bool allow = false;
-                        if (nonIndexedStringPropertyNameIfExists) {
+                        if (accessorSourceDocument != proxyDocument &&
+                            !ScriptBindingSecurity::canAccess(
+                                accessorSourceDocument, proxyDocument)) {
+                            bool allow = false;
+                            if (nonIndexedStringPropertyNameIfExists) {
 #define ALLOW_READ(keyword)                                               \
     else if (nonIndexedStringPropertyNameIfExists.value()                 \
                  ->string()                                               \
@@ -92,33 +95,52 @@ void WindowProxy::init(ScriptBindingInstance* instance, void* domObjectPointer)
     {                                                                   \
         allow = true;                                                   \
     }
-                            if (false) {
+                                if (false) {
+                                }
+                                ALLOW_READ("window")
+                                ALLOW_READ("closed")
+                                ALLOW_READ("frames")
+                                ALLOW_READ("length")
+                                ALLOW_READ_WRITE("location")
+                                ALLOW_READ("opener")
+                                ALLOW_READ("parent")
+                                ALLOW_READ("self")
+                                ALLOW_READ("top")
+                                ALLOW_READ("postMessage")
+                                ALLOW_READ("blur")
+                                ALLOW_READ("close")
+                                ALLOW_READ("focus")
+                                ALLOW_READ("picker")
+                                ALLOW_READ_WRITE("pagePopupController")
                             }
-                            ALLOW_READ("window")
-                            ALLOW_READ("closed")
-                            ALLOW_READ("frames")
-                            ALLOW_READ("length")
-                            ALLOW_READ_WRITE("location")
-                            ALLOW_READ("opener")
-                            ALLOW_READ("parent")
-                            ALLOW_READ("self")
-                            ALLOW_READ("top")
-                            ALLOW_READ("postMessage")
-                            ALLOW_READ("blur")
-                            ALLOW_READ("close")
-                            ALLOW_READ("focus")
-                            ALLOW_READ("picker")
-                            ALLOW_READ_WRITE("pagePopupController")
-                        }
 
-                        if (!allow) {
-                            DOMException* exception = new DOMException(
-                                accessorSourceDocument->executionContext(),
-                                DOMException::Code::SECURITY_ERR);
-                            state->throwException(exception->scriptValue());
+                            if (!allow &&
+                                operationType ==
+                                    GlobalObjectProxyObjectRef::Read &&
+                                nonIndexedStringPropertyNameIfExists) {
+                                auto* name = toBrowserString(
+                                    state, nonIndexedStringPropertyNameIfExists
+                                               .value()
+                                               ->string());
+                                if (auto child =
+                                        window->namedChildWindow(name)) {
+                                    // Supply the child proxy directly. Looking
+                                    // up this name on the foreign global could
+                                    // invoke a page-defined getter.
+                                    return child.value()
+                                        ->scriptObject()
+                                        ->asGlobalObjectProxyObject();
+                                }
+                            }
+                            if (!allow) {
+                                DOMException* exception = new DOMException(
+                                    accessorSourceDocument->executionContext(),
+                                    DOMException::Code::SECURITY_ERR);
+                                state->throwException(exception->scriptValue());
+                            }
                         }
-                    }
-                });
+                        return {};
+                    });
             return ValueRef::createUndefined();
         },
         this);

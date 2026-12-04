@@ -252,7 +252,7 @@ section are supported.
 > - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*` — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
 > - `WebSocket` — `STARFISH_ENABLE_WEBSOCKET` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64`)
 > - `WebGL*`, `EXT_*`, `OES_*`, `WEBGL_*` — `WEBGL=1`
-> - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window.
+> - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window. `Worker.postMessage()` and `DedicatedWorkerGlobalScope.postMessage()` accept a transfer list or a `StructuredSerializeOptions` dictionary.
 > - `SharedWorker`, `SharedWorkerGlobalScope` — `SHARED_WORKER=1`
 > - `ServiceWorker`, `ServiceWorkerRegistration`, `ServiceWorkerContainer` ([Unimplemented]), `ServiceWorkerGlobalScope`, `Notification`, `PushManager`, `PushSubscription`, `PushSubscriptionOptions`, `Cache`, `caches`, `FetchEvent`, `ExtendableEvent` — `SERVICE_WORKER=1`
 > - `IDBFactory`, `IDBDatabase`, `IDBObjectStore`, `IDBCursor` ([Unimplemented]), `IDBIndex`, `IDBKeyRange` ([Unimplemented]), `IDBOpenDBRequest` ([Unimplemented]), `IDBRequest`, `IDBTransaction` (`oncomplete` fires on auto-commit; `commit()`, `abort()`, `onabort`, `onerror` [Unimplemented]) — `IDB=1`
@@ -1122,7 +1122,7 @@ section are supported.
 |  | attribute | port1 | Returns the first MessagePort object. |
 |  | attribute | port2 | Returns the second MessagePort object. |
 | [MessagePort](https://html.spec.whatwg.org/multipage/web-messaging.html#messageport) | interface | MessagePort | Each channel has two message ports. Data sent through one port is received by the other port, and vice versa. |
-|  | method | postMessage | Posts a message through the channel. |
+|  | method | postMessage(message, transferOrOptions) | Posts a message through the channel. Accepts a transfer list or a `StructuredSerializeOptions` dictionary. |
 |  | method | start | Begins dispatching messages received on the port. |
 |  | method | close | Disconnects the port, so that it is no longer active. |
 |  | attribute | onmessage | Fired at an object when it receives a message. |
@@ -1370,7 +1370,7 @@ section are supported.
 |  | attribute | customElements | Returns the [CustomElementRegistry](https://html.spec.whatwg.org/multipage/custom-elements.html#customelementregistry) for this Window. `define()`, `get()`, `getName()`, `whenDefined()`, and `upgrade()` are implemented, including `[CEReactions]` and the `extends` definition option. |
 |  | method | void alert(optional DOMString message = "") | Displays a modal dialog with the given message. LWE prints the message via TTS instead of opening a real dialog. |
 |  | method | void focus() / void blur() | Callable but a no-op (logs `Unsupported Window function: focus/blur`). |
-|  | method | postMessage(message, targetOrigin, transfer) | Posts a message to the given window. |
+|  | method | postMessage(message, targetOrigin, transfer) / postMessage(message, options) | Delivers a message to a window. `WindowPostMessageOptions` accepts `transfer` and defaults `targetOrigin` to `/` (same origin). |
 |  | misc | **Unsupported in LWE** (`[Unimplemented]` in `Window.idl`) | `close`, `closed`, `stop`, `open(url, target, features)`, `opener`, `confirm`, `prompt`, `print`, `status`, `applicationCache`, `external`, `locationbar`/`menubar`/`personalbar`/`scrollbars`/`statusbar`/`toolbar` (BarProp), `captureEvents`/`releaseEvents`, `moveTo`/`moveBy`/`resizeTo`/`resizeBy`, `outerWidth`/`outerHeight`, `screenX`/`screenY`. `getSelection`, `requestIdleCallback`/`cancelIdleCallback`, `screenLeft`/`screenTop` are not in IDL at all. |
 | [Window](https://www.w3.org/TR/cssom-view-1/#extensions-to-the-window-interface) | enum | ScrollBehavior | "auto", "instant", "smooth" |
 |  | attribute | innerWidth | Return the viewport width including the size of a rendered scroll bar (if any), or zero if there is no viewport.  |
@@ -1396,7 +1396,8 @@ section are supported.
 |  | method | DOMString btoa(DOMString data) | Returns the base64 encoding of `data`. |
 |  | method | DOMString atob(DOMString data) | Decodes a base64 string. Throws `InvalidCharacterError` on invalid input. |
 |  | method | undefined queueMicrotask(VoidFunction callback) | Queues `callback` to run as a microtask. |
-|  | method | any structuredClone(any value, optional StructuredSerializeOptions options) | Deep-clones `value` using the structured-clone algorithm. `DataView` is cloned. `File`, `ImageData`, `DOMMatrix`, `DOMMatrixReadOnly` and `ImageBitmap` cannot be serialized yet and throw `DataCloneError`; an `ImageBitmap` cannot be transferred either. |
+|  | method | any structuredClone(any value, optional StructuredSerializeOptions options) | Deep-clones `value` and transfers eligible resources across realms. Supports `File`, `FileList`, `ImageData`, `DOMMatrix`, `DOMMatrixReadOnly`, and `ImageBitmap`. |
+|  | attribute | boolean crossOriginIsolated | Exposed on Window and worker globals. Returns false. |
 |  | misc | `origin` is in IDL with `[Unimplemented]` and returns `undefined`. Timers (`setTimeout`/`setInterval`/`clearTimeout`/`clearInterval`) are listed under `WindowTimers` and reach through this mixin. |  |
 |  | method | Promise<ImageBitmap> createImageBitmap(ImageBitmapSource image, optional ImageBitmapOptions options) | Creates a bitmap from a given source, optionally cropped to contain only a portion of that source |
 |  | method | Promise<ImageBitmap> createImageBitmap(ImageBitmapSource image, long sx, long sy, long sw, long sh, optional ImageBitmapOptions options) | Creates a bitmap from a given source, optionally cropped to contain only a portion of that source |
@@ -2343,6 +2344,7 @@ Blob object is used by an XMLHTTPRequest object to retrieve binary data. Support
 | |	method	| Promise<ArrayBuffer> arrayBuffer() | Returns a promise resolving with the blob's contents as an `ArrayBuffer`. |
 | |	typedef | (BufferSource or Blob or DOMString) BlobPart | |
 | [File](https://w3c.github.io/FileAPI/#dfn-file)            | interface | File           | `File` extends `Blob` with `name` and `lastModified` attributes. Exposed as a constructable global (`new File(parts, name, options)`). |
+| [FileList](https://w3c.github.io/FileAPI/#filelist-section) | interface | FileList | Exposed in Window and Worker. Provides indexed access, `item(index)`, and `length`. Can be structured-cloned. |
 | [FileReader](https://w3c.github.io/FileAPI/#APIASynch)     | interface | FileReader     | Asynchronous reader over `Blob`/`File`. Standard `readAsText`/`readAsArrayBuffer`/`readAsDataURL` plus `result`/`onload`/`onerror` are exposed. |
 | [FormData](https://xhr.spec.whatwg.org/#interface-formdata) | interface | FormData       | Constructable; supports `append`/`delete`/`get`/`getAll`/`has`/`set`. Accepted as the body of `XMLHttpRequest.send()` and `fetch()`. |
 
@@ -2646,7 +2648,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 | `Path2D` | Constructible: `new Path2D()` and `new Path2D(Path2D)`. Includes the full `CanvasPath` mixin. **`new Path2D(DOMString)` (SVG path-string overload) is not implemented** — engine logs a warning and returns an empty path. **`Path2D.addPath` is `[Unimplemented]`.** |
 | `ImageBitmapRenderingContext` | Obtained via `canvas.getContext("bitmaprenderer")`. The context object exists but `transferFromImageBitmap` is `[Unimplemented]`, so the context cannot display anything. |
 | `HTMLCanvasElement` extras | `toDataURL(type='image/png', quality)` works (PNG verified). **`toBlob(callback)` and `transferControlToOffscreen()` are `[Unimplemented]`.** |
-| `OffscreenCanvas` | Window exposes the constructor, mutable bitmap dimensions, and a stable `OffscreenCanvasRenderingContext2D` from `getContext("2d")`. Reuses the Canvas 2D drawing and pixel APIs, including `drawImage` with an offscreen canvas as source. `createImageBitmap` also accepts it as a source, and WebGL as a `TexImageSource`. Context settings use the default 2D configuration. `getContext("webgl")` and `getContext("webgl2")` return WebGL contexts (see WebGL, "OffscreenCanvas contexts"). Worker exposure, structured transfer, `transferToImageBitmap()`, `convertToBlob()`, and the `bitmaprenderer` and `webgpu` context types are not supported. |
+| `OffscreenCanvas` | Window and Worker expose the constructor, mutable bitmap dimensions, and a stable `OffscreenCanvasRenderingContext2D` from `getContext("2d")`. Reuses the Canvas 2D drawing and pixel APIs, including `drawImage` with an offscreen canvas as source. `createImageBitmap` also accepts it as a source, and WebGL as a `TexImageSource`. Context settings use the default 2D configuration. On Window, `getContext("webgl")` and `getContext("webgl2")` return WebGL contexts (see WebGL, "OffscreenCanvas contexts"). A canvas without a rendering context supports structured transfer. `transferToImageBitmap()`, `convertToBlob()`, and the `bitmaprenderer` and `webgpu` context types are not supported. |
 | `TextMetrics` | Only `width` is functional. **All 11 extended baseline metrics** (`actualBoundingBoxLeft/Right/Ascent/Descent`, `fontBoundingBoxAscent/Descent`, `emHeightAscent/Descent`, `hangingBaseline`, `alphabeticBaseline`, `ideographicBaseline`) are `[Unimplemented]` — read as `undefined`. |
 | `ImageData` | Constructor overloads `new ImageData(sw, sh)` and `new ImageData(Uint8ClampedArray, sw, optional sh)` are exposed. **`colorSpace` is not exposed**; pixel data is always sRGB. |
 | `CanvasImageSource` sources | A WebGL or WebGL 2 `<canvas>` is drawn, patterned and turned into an `ImageBitmap` through a copy of its drawing buffer (premultiplied; with `preserveDrawingBuffer: false` a buffer already presented reads cleared); a `bitmaprenderer` canvas yields nothing. **`drawImage(video)` draws nothing and `createPattern(video)` returns `null`** even when the video has a frame (HTML uses its current frame); only `createImageBitmap()` and WebGL take video frames. |

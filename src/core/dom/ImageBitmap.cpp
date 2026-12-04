@@ -21,6 +21,7 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/canvas/image/NativeImageData.h"
 #include "core/dom/ImageBitmap.h"
+#include "core/dom/DOMException.h"
 #ifdef STARFISH_ENABLE_CANVAS
 #include "core/modules/canvas/Canvas.h"
 #include "core/modules/canvas/image/BufferedNativeImageData.h"
@@ -87,38 +88,102 @@ NativeImageData* ImageBitmap::premultipliedImageData()
 }
 #endif
 
-SerializedData* ImageBitmap::serialize(SerializingMap& memory)
+#ifdef STARFISH_ENABLE_CANVAS
+namespace {
+    // GC heaps are thread-local. Only pixel bytes cross the agent boundary,
+    // never the sender's native image or graphics context.
+    class BitmapPixels {
+    public:
+        explicit BitmapPixels(ImageBitmap* bitmap)
+            : m_width(bitmap->width())
+            , m_height(bitmap->height())
+            , m_premultiplied(bitmap->isPremultiplied())
+        {
+            auto* image = bitmap->nativeImageData();
+            size_t rowBytes = static_cast<size_t>(m_width) * 4;
+            m_bytes =
+                static_cast<uint8_t*>(GC_MALLOC_ATOMIC(rowBytes * m_height));
+            for (size_t row = 0; row < m_height; ++row) {
+                memcpy(m_bytes + row * rowBytes,
+                       image->data() + row * image->stride(), rowBytes);
+            }
+        }
+
+        ImageBitmap* restore(ExecutionContext* context) const
+        {
+            auto image = BufferedNativeImageData::tryCreate(m_width, m_height);
+            if (!image) {
+                throw new DOMException(context, DOMException::DATA_CLONE_ERR);
+            }
+            size_t rowBytes = static_cast<size_t>(m_width) * 4;
+            for (size_t row = 0; row < m_height; ++row) {
+                memcpy(image.value()->data() + row * image.value()->stride(),
+                       m_bytes + row * rowBytes, rowBytes);
+            }
+            auto* bitmap = new ImageBitmap(context, image.value());
+            bitmap->setPremultiplied(m_premultiplied);
+            return bitmap;
+        }
+
+    private:
+        uint8_t* m_bytes;
+        uint32_t m_width, m_height;
+        bool m_premultiplied;
+    };
+
+    class SerializedBitmap final : public SerializedPlatformObjectData,
+                                   public BitmapPixels {
+    public:
+        using BitmapPixels::BitmapPixels;
+        ScriptWrappable* createDeserializingInstance(
+            ExecutionContext* context, DeserializingMap&) const override
+        {
+            return restore(context);
+        }
+    };
+
+    class TransferredBitmap final : public TransferedPlatformObjectData,
+                                    public BitmapPixels {
+    public:
+        using BitmapPixels::BitmapPixels;
+        ScriptWrappable* createTransferReceivingInstance(
+            ExecutionContext* context) const override
+        {
+            return restore(context);
+        }
+    };
+} // namespace
+#endif
+
+SerializedData* ImageBitmap::serialize(SerializingMap&)
 {
-    STARFISH_UNSUPPORTED_METHOD();
-    // 1.Set serialized.[[BitmapData]] to a copy of value's bitmap data.
-    // 2.Set serialized.[[OriginClean]] to true if value's origin-clean flag is
-    // set, and false otherwise.
+#ifdef STARFISH_ENABLE_CANVAS
+    // HTML forbids sending pixels from a non-origin-clean bitmap.
+    if (originCleanFlag() && !isDetached()) {
+        return new SerializedBitmap(this);
+    }
+#endif
     return nullptr;
 }
 
-void ImageBitmap::deserialize(SerializedData* serialized,
-                              DeserializingMap& memory) const
+void ImageBitmap::deserialize(SerializedData*, DeserializingMap&) const
 {
-    STARFISH_UNSUPPORTED_METHOD();
-    // 1.Set value's bitmap data to serialized.[[BitmapData]].
-    // 2.If serialized.[[OriginClean]] is true, set value's origin-clean flag.
 }
 
 TransferedData* ImageBitmap::transfer()
 {
-    STARFISH_UNSUPPORTED_METHOD();
-    // 1.Set dataHolder.[[BitmapData]] to value's bitmap data.
-    // 2.Set dataHolder.[[OriginClean]] to true if value's origin-clean flag is
-    // set, and false otherwise.
-    // 3.Unset value's bitmap data.
+#ifdef STARFISH_ENABLE_CANVAS
+    if (originCleanFlag() && !isDetached()) {
+        auto* record = new TransferredBitmap(this);
+        close();
+        return record;
+    }
+#endif
     return nullptr;
 }
 
-void ImageBitmap::transferReceive(TransferedData* transfered)
+void ImageBitmap::transferReceive(TransferedData*)
 {
-    STARFISH_UNSUPPORTED_METHOD();
-    // 1.Set value's bitmap data to dataHolder.[[BitmapData]].
-    // 2.If dataHolder.[[OriginClean]] is true, set value's origin-clean flag.
 }
 
 } // namespace Starfish

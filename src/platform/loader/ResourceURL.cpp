@@ -416,9 +416,11 @@ bool ResourceURL::isValidURL(String* url)
     // For the time being, we check for valid characters only. A blob: URL
     // has no "//" (https://w3c.github.io/FileAPI/#url).
     if (!(url->startsWith("http://", false) ||
-          url->startsWith("https://", false) || url->startsWith("file://") ||
-          url->startsWith("blob:") || url->startsWith("data:") ||
-          url->startsWith("about:") || url->startsWith("javascript:") ||
+          url->startsWith("https://", false) ||
+          url->startsWith("file://", false) ||
+          url->startsWith("blob:", false) || url->startsWith("data:", false) ||
+          url->startsWith("about:", false) ||
+          url->startsWith("javascript:", false) ||
           url->startsWith("ws://", false) ||
           url->startsWith("wss://", false))) {
         return false;

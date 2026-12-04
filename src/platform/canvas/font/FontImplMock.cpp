@@ -64,7 +64,7 @@ protected:
 
 class FontSelectorImplMock : public FontSelector {
 public:
-    FontSelectorImplMock(Document* document,
+    FontSelectorImplMock(Optional<Document*> document,
                          PlatformFontSelector* platformFontData,
                          PlatformFontCache* platformFontCache)
         : FontSelector(document, platformFontData, platformFontCache)
@@ -81,7 +81,7 @@ public:
 
 class PlatformFontSelectorImplMock : public PlatformFontSelector {
 public:
-    PlatformFontSelectorImplMock(WebView* wv)
+    PlatformFontSelectorImplMock(Optional<WebView*> wv)
         : PlatformFontSelector(wv)
     {
         m_face = new FontFaceImplMock();
@@ -111,7 +111,7 @@ class PlatformFontCacheImplMock : public PlatformFontCache {
 public:
 };
 
-PlatformFontSelector* PlatformFontSelector::create(WebView* wv)
+PlatformFontSelector* PlatformFontSelector::create(Optional<WebView*> wv)
 {
     return new PlatformFontSelectorImplMock(wv);
 }
@@ -120,7 +120,7 @@ void PlatformFontSelector::releaseSharedFontFaces()
 {
 }
 
-PlatformFontCache* PlatformFontCache::create(WebView* wv)
+PlatformFontCache* PlatformFontCache::create()
 {
     return new PlatformFontCacheImplMock();
 }
@@ -130,7 +130,7 @@ Font* Font::createEmptyFont(FontSelector* s)
     return new FontImplMock();
 }
 
-FontSelector* FontSelector::create(Document* document,
+FontSelector* FontSelector::create(Optional<Document*> document,
                                    PlatformFontSelector* platformFontSelector,
                                    PlatformFontCache* platformFontCache)
 {

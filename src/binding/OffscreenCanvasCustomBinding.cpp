@@ -8,6 +8,7 @@
  */
 
 #include "StarfishConfig.h"
+#include "core/dom/DOMException.h"
 
 #ifdef STARFISH_ENABLE_CANVAS
 #include "binding/ScriptBindingInstance.h"
@@ -70,7 +71,14 @@ ValueRef* widthOffscreenCanvasSetterFunction(ExecutionStateRef* state,
                                              bool isNewExpression)
 {
     GENERATE_THIS_AND_CHECK_TYPE(OffscreenCanvas);
-    originalObj->setWidth(toCanvasDimension(state, argv[0]));
+    auto dimension = toCanvasDimension(state, argv[0]);
+    if (originalObj->isDetached()) {
+        state->throwException(
+            (new DOMException(originalObj->executionContext(),
+                              DOMException::INVALID_STATE_ERR))
+                ->scriptValue());
+    }
+    originalObj->setWidth(dimension);
     return ValueRef::createUndefined();
 }
 
@@ -80,7 +88,14 @@ ValueRef* heightOffscreenCanvasSetterFunction(ExecutionStateRef* state,
                                               bool isNewExpression)
 {
     GENERATE_THIS_AND_CHECK_TYPE(OffscreenCanvas);
-    originalObj->setHeight(toCanvasDimension(state, argv[0]));
+    auto dimension = toCanvasDimension(state, argv[0]);
+    if (originalObj->isDetached()) {
+        state->throwException(
+            (new DOMException(originalObj->executionContext(),
+                              DOMException::INVALID_STATE_ERR))
+                ->scriptValue());
+    }
+    originalObj->setHeight(dimension);
     return ValueRef::createUndefined();
 }
 

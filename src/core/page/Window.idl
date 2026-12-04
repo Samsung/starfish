@@ -64,7 +64,8 @@ interface Window : EventTarget {
   [Custom] unsigned long requestAnimationFrame(FrameRequestCallback callback);
   [CrossOrigin] void cancelAnimationFrame(unsigned long handle);
 
-  [Custom, RaisesException] void postMessage(any message, DOMString targetOrigin, optional sequence<object> transfer);
+  [Custom, RaisesException] void postMessage(any message, USVString targetOrigin, optional sequence<object> transfer /* = [] */);
+  [Custom, RaisesException] void postMessage(any message, optional WindowPostMessageOptions options /* = {} */);
 
   // https://html.spec.whatwg.org/#Window-partial
   [Unimplemented] void captureEvents();

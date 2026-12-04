@@ -3132,24 +3132,12 @@ ContentSecurityPolicy* Document::contentSecurityPolicy()
 // https://html.spec.whatwg.org/multipage/browsers.html#fully-active
 bool Document::isFullyActive()
 {
-    BrowsingContext* bContext = browsingContext();
-    if (!bContext || bContext->isDisposed()) {
+    auto* context = browsingContext();
+    if (!context || context->isDisposed() || context->document() != this) {
         return false;
     }
-    if (bContext->isTopLevelBrowsingContext()) {
-        if (bContext->document() == this) {
-            return true;
-        }
-    } else {
-        BrowsingContext* pBContext = bContext->parentBrowsingContext();
-        if (pBContext) {
-            if (pBContext->document()) {
-                return pBContext->document()->isFullyActive();
-            }
-        }
-    }
-
-    return false;
+    return context->isTopLevelBrowsingContext() ||
+           context->sourceElement()->document()->isFullyActive();
 }
 
 void Document::registerSVGPaintClientElements(const AtomicString& id,

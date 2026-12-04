@@ -13,6 +13,8 @@ typedef (CanvasImageSource or
 interface WindowOrWorkerGlobalScope {
   [Unimplemented, Replaceable] readonly attribute USVString origin;
 
+  readonly attribute boolean crossOriginIsolated;
+
   // base64 utility methods
   [CallWith=ExecutionContext,RaisesException] DOMString btoa(DOMString data);
   [CallWith=ExecutionContext,RaisesException] DOMString atob(DOMString data);

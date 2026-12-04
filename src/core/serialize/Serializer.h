@@ -20,6 +20,7 @@
 #ifndef __StarfishSerializer__
 #define __StarfishSerializer__
 
+#include <climits>
 #include <string>
 #include "binding/ScriptWrappable.h"
 
@@ -47,6 +48,7 @@ class SerializeWithTransferResult;
 class DeserializeWithTransferResult;
 class TransferedPlatformObjectData;
 class TransferedTypedData;
+class WorkerProxy;
 
 typedef GCUnorderedMap<void*, SerializedTypedData*> SerializingMap;
 typedef GCUnorderedMap<void*, ScriptValue> DeserializingMap;
@@ -76,6 +78,15 @@ public:
     virtual ~SerializedData()
     {
     }
+    virtual size_t nestedRecordCount() const
+    {
+        return 1;
+    }
+    virtual Optional<SerializedTypedData*> nestedRecord(size_t index = 0) const
+    {
+        return {};
+    }
+
     virtual bool isSerializedValueData() const
     {
         return false;
@@ -276,15 +287,22 @@ private:
     Data m_data;
 };
 
-class SerializedStringData : public SerializedData {
+// An owned copy of ECMAScript string code units, independent of the JS heap.
+class SerializedString {
 public:
-    SerializedStringData(const std::string& data)
-        : m_data(data)
-    {
-    }
+    explicit SerializedString(ScriptString string);
+    ScriptString toScriptString() const;
 
-    SerializedStringData(std::string&& data)
-        : m_data(std::move(data))
+protected:
+    const void* m_characters;
+    size_t m_length : sizeof(size_t) * CHAR_BIT - 1;
+    size_t m_has8BitContent : 1;
+};
+
+class SerializedStringData : public SerializedData, public SerializedString {
+public:
+    explicit SerializedStringData(ScriptString string)
+        : SerializedString(string)
     {
     }
 
@@ -295,58 +313,6 @@ public:
     {
         return true;
     }
-
-    const std::string& stringData() const
-    {
-        return m_data;
-    }
-
-    void setStringData(const std::string& data)
-    {
-        m_data = data;
-    }
-
-private:
-    std::string m_data;
-};
-
-class SerializedArrayData : public SerializedData {
-public:
-    SerializedArrayData(size_t len)
-    {
-        m_data.resize(len);
-    }
-
-    void* operator new(size_t size);
-    void* operator new[](size_t size) = delete;
-
-    bool isSerializedArrayData() const override
-    {
-        return true;
-    }
-
-    void insert(size_t key, SerializedTypedData* value)
-    {
-        m_data[key] = value;
-    }
-
-    SerializedTypedData*& operator[](size_t key)
-    {
-        return m_data[key];
-    }
-
-    SerializedTypedData* value(size_t key) const
-    {
-        return m_data[key];
-    }
-
-    size_t length() const
-    {
-        return m_data.size();
-    }
-
-private:
-    GCVector<SerializedTypedData*> m_data;
 };
 
 class SerializedPlatformObjectData : public SerializedData {
@@ -361,7 +327,7 @@ public:
     }
 
     virtual ScriptWrappable* createDeserializingInstance(
-        ExecutionContext* executionContext) const = 0;
+        ExecutionContext* executionContext, DeserializingMap& memory) const = 0;
 };
 
 class SerializedObjectData : public SerializedData {
@@ -378,12 +344,12 @@ public:
         return true;
     }
 
-    void setKeyAndValue(std::string&& key, SerializedTypedData* value)
+    void setKeyAndValue(ScriptString key, SerializedTypedData* value)
     {
-        m_data.emplace_back(std::move(key), value);
+        m_data.emplace_back(SerializedString(key), value);
     }
 
-    const std::pair<std::string, SerializedTypedData*>& keyAndValue(
+    const std::pair<SerializedString, SerializedTypedData*>& keyAndValue(
         size_t idx) const
     {
         return m_data[idx];
@@ -394,8 +360,45 @@ public:
         return m_data.size();
     }
 
+protected:
+    GCVector<std::pair<SerializedString, SerializedTypedData*>> m_data;
+};
+
+class SerializedArrayData : public SerializedObjectData {
+public:
+    explicit SerializedArrayData(uint32_t length)
+        : m_arrayLength(length)
+    {
+    }
+
+    void* operator new(size_t size);
+
+    uint32_t arrayLength() const
+    {
+        return m_arrayLength;
+    }
+    size_t elementCount() const
+    {
+        return m_elements.size();
+    }
+    SerializedTypedData* element(size_t i) const
+    {
+        return m_elements[i];
+    }
+    uint32_t index(size_t i) const
+    {
+        return m_indices ? (*m_indices.value())[i] : static_cast<uint32_t>(i);
+    }
+    void appendElement(uint32_t index, SerializedTypedData* value);
+    bool isSerializedArrayData() const override
+    {
+        return true;
+    }
+
 private:
-    GCVector<std::pair<std::string, SerializedTypedData*>> m_data;
+    uint32_t m_arrayLength;
+    GCVector<SerializedTypedData*> m_elements;
+    Optional<GCVector<uint32_t>*> m_indices;
 };
 
 class SerializedMapData : public SerializedData {
@@ -469,7 +472,6 @@ class SerializedArrayBufferData : public SerializedData {
 public:
     SerializedArrayBufferData(ExecutionContext* executionContext,
                               ScriptArrayBuffer arrayBuffer);
-    SerializedArrayBufferData(uint8_t* buffer, size_t byteLength);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
@@ -483,7 +485,7 @@ public:
 
 private:
     GCVector<uint8_t> m_data;
-    size_t m_byteLength{ 0 };
+    Optional<size_t> m_maxByteLength;
 };
 
 class SerializedArrayBufferViewData : public SerializedData {
@@ -506,7 +508,8 @@ public:
     };
 
     SerializedArrayBufferViewData(ExecutionContext* executionContext,
-                                  ScriptArrayBufferView arrayBufferView);
+                                  ScriptArrayBufferView arrayBufferView,
+                                  SerializedTypedData* buffer);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
@@ -516,12 +519,19 @@ public:
         return true;
     }
 
+    Optional<SerializedTypedData*> nestedRecord(size_t index = 0) const override
+    {
+        return m_buffer;
+    }
+
     ScriptArrayBufferView createDeserializedValue(
-        ExecutionContext* executionContext, ScriptExecutionState state);
+        ExecutionContext* executionContext, ScriptExecutionState state,
+        DeserializingMap& memory);
 
 protected:
-    SerializedArrayBufferData* m_arrayBufferData{ nullptr };
+    SerializedTypedData* m_buffer;
     Type m_type{ Type::None };
+    bool m_lengthTracking;
     size_t m_byteLength{ 0 };
     size_t m_byteOffset{ 0 };
     size_t m_arrayLength{ 0 };
@@ -612,6 +622,11 @@ public:
         return m_type == NumberPrimitive;
     }
 
+    bool isBigIntPrimitive() const
+    {
+        return m_type == BigIntPrimitive;
+    }
+
     bool isStringPrimitive() const
     {
         return m_type == StringPrimitive;
@@ -630,6 +645,11 @@ public:
     bool isString() const
     {
         return m_type == String;
+    }
+
+    bool isBigInt() const
+    {
+        return m_type == BigInt;
     }
 
     bool isDate() const
@@ -663,6 +683,11 @@ public:
     bool isSet() const
     {
         return m_type == Set;
+    }
+
+    bool isError() const
+    {
+        return m_type == Error;
     }
 
     bool isArray() const
@@ -724,6 +749,9 @@ public:
         PlatformObject,
         Object,
         RawScriptValue,
+        BigIntPrimitive,
+        BigInt,
+        Error,
     };
 
 protected:
@@ -771,6 +799,14 @@ public:
         return true;
     }
 
+#if defined(STARFISH_ENABLE_WORKER)
+    virtual void prepareForWorkerTransfer(WorkerProxy* sender)
+    {
+    }
+    virtual void sendQueuedWorkerMessages()
+    {
+    }
+#endif
     virtual ScriptWrappable* createTransferReceivingInstance(
         ExecutionContext* executionContext) const = 0;
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)

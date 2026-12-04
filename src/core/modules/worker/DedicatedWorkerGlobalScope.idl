@@ -9,8 +9,8 @@
 interface DedicatedWorkerGlobalScope : WorkerGlobalScope {
   [Replaceable] readonly attribute DOMString name;
 
-  [RaisesException] void postMessage(any message, sequence<object> transfer);
-  [RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
+  [Custom, RaisesException] void postMessage(any message, sequence<object> transfer);
+  [Custom, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
 
   void close();
 

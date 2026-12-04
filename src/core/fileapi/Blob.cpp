@@ -244,8 +244,7 @@ Promise* Blob::arrayBuffer()
     return promise;
 }
 
-ScriptWrappable* SerializedBlobData::createDeserializingInstance(
-    ExecutionContext* executionContext) const
+Blob::BlobData SerializedBlobData::restoreBlobData() const
 {
     String* typeStr = String::emptyString;
     if (!m_type.empty()) {
@@ -257,8 +256,13 @@ ScriptWrappable* SerializedBlobData::createDeserializingInstance(
             GC_MALLOC_ATOMIC_IGNORE_OFF_PAGE(m_data.size()));
         memcpy(buffer, m_data.data(), m_data.size());
     }
-    Blob::BlobData blobData(m_data.size(), typeStr, buffer, m_isClosed, false,
-                            false);
-    return new Blob(executionContext, blobData);
+    return Blob::BlobData(m_data.size(), typeStr, buffer, m_isClosed, false,
+                          false);
+}
+
+ScriptWrappable* SerializedBlobData::createDeserializingInstance(
+    ExecutionContext* context, DeserializingMap&) const
+{
+    return new Blob(context, restoreBlobData());
 }
 } // namespace Starfish

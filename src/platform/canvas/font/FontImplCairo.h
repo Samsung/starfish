@@ -39,7 +39,10 @@
 
 namespace Starfish {
 
-extern FT_Library g_freeTypeInstance;
+// FreeType permits separate faces on different threads; creation and
+// destruction of faces sharing a library must be synchronized.
+FT_Error openFontFace(const char* path, FT_Face* face);
+FT_Error openMemoryFontFace(const uint8_t* data, size_t size, FT_Face* face);
 FcConfig* cairoFontConfig();
 #define CHECK_ERROR                                   \
     if (error) {                                      \
@@ -48,7 +51,7 @@ FcConfig* cairoFontConfig();
 
 class FontSelectorImplCairo : public FontSelector {
 public:
-    FontSelectorImplCairo(Document* document,
+    FontSelectorImplCairo(Optional<Document*> document,
                           PlatformFontSelector* platformFontData,
                           PlatformFontCache* platformFontCache)
         : FontSelector(document, platformFontData, platformFontCache)
@@ -247,11 +250,10 @@ private:
         if (m_face == nullptr) {
             FT_Error error;
             if (m_dataBuffer) {
-                error =
-                    FT_New_Memory_Face(g_freeTypeInstance, m_dataBuffer.value(),
-                                       m_dataBufferSize, 0, &m_face);
+                error = openMemoryFontFace(m_dataBuffer.value(),
+                                           m_dataBufferSize, &m_face);
             } else {
-                error = FT_New_Face(g_freeTypeInstance, m_path, 0, &m_face);
+                error = openFontFace(m_path, &m_face);
             }
             CHECK_ERROR;
             FT_Set_Pixel_Sizes(m_face, 0, 16);
@@ -304,7 +306,7 @@ public:
 
 class PlatformFontSelectorImplCairo : public PlatformFontSelector {
 public:
-    PlatformFontSelectorImplCairo(WebView* wv);
+    PlatformFontSelectorImplCairo(Optional<WebView*> wv);
 
     virtual UTF8StringDataNonGCStd findFont(
         const UTF8StringDataNonGCStd& familyName, bool isGenericName,
@@ -414,9 +416,7 @@ public:
             return false;
         };
 
-        if (familyName != m_webView->initialFontFamilyDatas()[1]
-                              .m_familyName.string()
-                              ->toUTF8NonGCString()) {
+        if (familyName != defaultFamilyName()->toUTF8NonGCString()) {
             // CSS font names match case-insensitively as whole names;
             // a substring of an installed name must not prevent fallback.
             // https://drafts.csswg.org/css-fonts-4/#font-matching-algorithm

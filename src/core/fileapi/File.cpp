@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "core/fileapi/File.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/modules/profiling/Profiling.h"
 
 namespace Starfish {
 
@@ -28,16 +29,56 @@ File::File(ExecutionContext* executionContext,
            String* fileName, const FilePropertyBag& options)
     : Blob(executionContext)
     , m_name(fileName)
-    , m_lastModified(options.hasLastModified() ? options.lastModified() : 0)
+    , m_lastModified(options.hasLastModified()
+                         ? options.lastModified()
+                         : static_cast<int64_t>(timestamp()))
 {
     initialize(fileBits, static_cast<const BlobPropertyBag&>(options));
 }
 
-File::File(ExecutionContext* executionContext, BlobData blobData)
+File::File(ExecutionContext* executionContext, BlobData blobData,
+           String* fileName, int64_t lastModified)
     : Blob(executionContext, blobData)
-    , m_name(String::emptyString)
-    , m_lastModified(0)
+    , m_name(fileName)
+    , m_lastModified(lastModified)
 {
+}
+
+File::File(ExecutionContext* context, Blob* source, String* fileName,
+           int64_t lastModified)
+    : Blob(context, *source)
+    , m_name(fileName)
+    , m_lastModified(lastModified)
+{
+}
+
+class SerializedFileData final : public SerializedBlobData {
+public:
+    explicit SerializedFileData(File* file)
+        : SerializedBlobData(file->type()->toUTF8NonGCString(),
+                             static_cast<const uint8_t*>(file->data()),
+                             file->size(), file->isClosed())
+        , m_name(file->name()->toUTF8NonGCString())
+        , m_lastModified(file->lastModified())
+    {
+    }
+
+    ScriptWrappable* createDeserializingInstance(
+        ExecutionContext* context, DeserializingMap&) const override
+    {
+        return new File(context, restoreBlobData(),
+                        String::fromUTF8(m_name.data(), m_name.size()),
+                        m_lastModified);
+    }
+
+private:
+    std::string m_name;
+    int64_t m_lastModified;
+};
+
+SerializedData* File::serialize(SerializingMap&)
+{
+    return new SerializedFileData(this);
 }
 
 ScriptBindingInstance* File::scriptBindingInstance()

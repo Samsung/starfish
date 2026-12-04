@@ -7,6 +7,21 @@
 <body>
   <script src="postmessage-typedarray.js"></script>
   <script>
+    window.onmessage = function (event) {
+      const port = event.ports[0];
+      port.onmessage = function (reply) {
+        const data = reply.data;
+        parent.postMessage(reply instanceof MessageEvent &&
+          Object.getPrototypeOf(data) === Object.prototype &&
+          data.bytes instanceof Uint8Array && data.bytes.buffer instanceof ArrayBuffer &&
+          data.pattern instanceof RegExp && data.pattern.source === 'ab' &&
+          data.pattern.flags === 'gi' && data.pattern.lastIndex === 0 &&
+          data.detached && data.bytes.join(',') === '7,3,1', '*');
+        port.close();
+      };
+      port.postMessage('ready');
+    };
+
     window.onload = function () {
       var message = originalMessage;
       parent.postMessage(message, '*');

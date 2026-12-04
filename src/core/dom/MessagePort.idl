@@ -3,8 +3,8 @@
 
 [Exposed=(Window,Worker,AudioWorklet), Transferable]
 interface MessagePort : EventTarget {
-  [RaisesException] void postMessage(any message, optional sequence<object> transfer);
-  [Unimplemented, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options);
+  [Custom, RaisesException] void postMessage(any message, sequence<object> transfer);
+  [Custom, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
   void start();
   void close();
 

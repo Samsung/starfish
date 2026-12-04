@@ -58,6 +58,39 @@ console.assert(name(e) === "DataCloneError", "a Symbol: " + name(e));
 e = caught(() => structuredClone({s: Symbol()}));
 console.assert(name(e) === "DataCloneError", "a Symbol property: " + name(e));
 
+const boxedSymbol = Object(Symbol());
+let readSymbolProperty = false;
+Object.defineProperty(boxedSymbol, "extra", {
+    enumerable: true,
+    get() { readSymbolProperty = true; }
+});
+e = caught(() => structuredClone(boxedSymbol));
+console.assert(name(e) === "DataCloneError", "a boxed Symbol: " + name(e));
+console.assert(!readSymbolProperty, "a boxed Symbol is rejected before getters");
+
+const integer = -((1n << 263n) - 21n);
+const boxedInteger = Object(integer);
+boxedInteger.valueOf = () => { throw thrown; };
+const key = "A\ud800\0\udfffZ";
+const replacementKey = "A\ufffd\0\ufffdZ";
+const payload = {
+    integer, boxedInteger, alias: boxedInteger,
+    text: key, boxedText: Object(key), [key]: integer, [replacementKey]: 0n
+};
+
+function checkValues(copy) {
+    console.assert(copy.integer === integer, "BigInt retains every digit");
+    console.assert(BigInt.prototype.valueOf.call(copy.boxedInteger) === integer,
+                   "the new BigInt object has the original internal value");
+    console.assert(copy.boxedInteger === copy.alias && copy.alias !== boxedInteger,
+                   "repeated references identify one new BigInt object");
+    console.assert(copy.text === key && String.prototype.valueOf.call(copy.boxedText) === key,
+                   "primitive and boxed strings retain lone surrogates and NUL");
+    console.assert(copy[key] === integer && copy[replacementKey] === 0n,
+                   "distinct UTF-16 property names remain distinct");
+}
+checkValues(structuredClone(payload));
+
 let trapped = false;
 const proxy = new Proxy({}, {
     ownKeys() {
@@ -69,14 +102,57 @@ e = caught(() => structuredClone(proxy));
 console.assert(name(e) === "DataCloneError", "a Proxy: " + name(e));
 console.assert(!trapped, "cloning a Proxy runs no trap");
 
-if (typeof Worker === "function") {
-    const worker = new Worker(URL.createObjectURL(
-        new Blob([""], {type: "text/javascript"})));
-    e = caught(() => worker.postMessage(throwing));
-    console.assert(e === thrown,
-                   "Worker.postMessage() rethrows a getter's exception: " +
-                       name(e));
-    worker.terminate();
+async function testWorker() {
+    if (typeof Worker !== "function") {
+        return;
+    }
+    const url = URL.createObjectURL(new Blob(
+        [`onmessage = async ({data}) => {
+            if (typeof OffscreenCanvas !== "function" || !(data.canvas instanceof OffscreenCanvas)) {
+                postMessage(data);
+                return;
+            }
+            try {
+                const context = data.canvas.getContext("2d");
+                context.fillStyle = "#00ff00";
+                context.fillRect(0, 0, 1, 1);
+                const bitmap = await createImageBitmap(data.canvas);
+                postMessage({bitmap}, [bitmap]);
+            } catch (error) {
+                postMessage({failure: String(error)});
+            }
+        }`], {type: "text/javascript"}));
+    const worker = new Worker(url);
+    try {
+        const error = caught(() => worker.postMessage(throwing));
+        console.assert(error === thrown,
+                       "Worker.postMessage() rethrows a getter's exception: " + name(error));
+        const reply = new Promise((resolve, reject) => {
+            worker.onmessage = event => resolve(event.data);
+            worker.onmessageerror = worker.onerror = reject;
+        });
+        worker.postMessage(payload);
+        checkValues(await reply);
+        if (typeof OffscreenCanvas === "function") {
+            const canvas = new OffscreenCanvas(1, 1);
+            const response = new Promise((resolve, reject) => {
+                worker.onmessage = event => resolve(event.data);
+                worker.onmessageerror = worker.onerror = reject;
+            });
+            worker.postMessage({canvas}, [canvas]);
+            const result = await response;
+            if (result.failure) { throw new Error(result.failure); }
+            const ctx = new OffscreenCanvas(1, 1).getContext("2d");
+            ctx.drawImage(result.bitmap, 0, 0);
+            const pixel = ctx.getImageData(0, 0, 1, 1).data;
+            console.assert(pixel[0] === 0 && pixel[1] === 255 && pixel[2] === 0 && pixel[3] === 255,
+                           "the worker paints the canvas and transfers the bitmap back");
+            result.bitmap.close();
+        }
+    } finally {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+    }
 }
 
 function request(r) {
@@ -106,7 +182,75 @@ async function indexedDBPut() {
     db.close();
 }
 
-indexedDBPut().then(testEnd, (error) => {
+function testArrayAndError() {
+    const sparse = new Array(1 << 18);
+    sparse[6] = 42;
+    sparse.extra = sparse;
+    Object.defineProperty(sparse, "hidden", {value: "ignore"});
+    const copy = structuredClone(sparse);
+    console.assert(copy.length === sparse.length && !("0" in copy) &&
+                   copy[6] === 42 && copy.extra === copy && !("hidden" in copy),
+                   "array holes, named properties and cycles survive cloning");
+
+    const error = new TypeError("");
+    error.cause = error;
+    let reads = 0;
+    Object.defineProperty(error, "name", {get() { ++reads; return "RangeError"; }});
+    const cloned = structuredClone(error);
+    console.assert(cloned instanceof RangeError && cloned.cause === cloned &&
+                   Object.hasOwn(cloned, "message") && cloned.message === "" &&
+                   reads === 1, "Error name, empty message and cyclic cause");
+    Object.defineProperty(error, "message", {get() { throw thrown; }});
+    console.assert(!Object.hasOwn(structuredClone(error), "message"),
+                   "an error message accessor is never invoked");
+}
+
+function testResizableBuffer() {
+    const buffer = new ArrayBuffer(8, {maxByteLength: 32});
+    const fixed = new Uint8Array(buffer, 4, 2);
+    const tracking = new Uint8Array(buffer, 4);
+    buffer.resize(3);
+    console.assert(name(caught(() => structuredClone(fixed, {transfer: [buffer]}))) === "DataCloneError" &&
+                   buffer.byteLength === 3, "a failed transfer leaves the buffer attached");
+    buffer.resize(8);
+    const copies = structuredClone({fixed, tracking}, {transfer: [buffer]});
+    copies.fixed.buffer.resize(16);
+    console.assert(buffer.byteLength === 0 && copies.tracking.buffer === copies.fixed.buffer &&
+                   copies.tracking.length === 12 && copies.fixed.length === 2,
+                   "fixed and tracking views share the transferred resizable buffer");
+}
+
+async function testCanvasTransfer() {
+    if (typeof OffscreenCanvas !== "function") { return; }
+    const original = new OffscreenCanvas(3, 2);
+    const canvas = structuredClone(original, {transfer: [original]});
+    console.assert(canvas.width === 3 && canvas.height === 2 &&
+                   original.width === 0 && original.height === 0,
+                   "only the receiver retains the canvas dimensions");
+    console.assert(name(caught(() => original.getContext("2d"))) === "InvalidStateError",
+                   "a detached canvas cannot create a context");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ff0000";
+    ctx.fillRect(0, 0, 3, 2);
+    console.assert(name(caught(() => structuredClone(canvas, {transfer: [canvas]}))) === "InvalidStateError",
+                   "a bound context prevents canvas transfer");
+    const bitmap = await createImageBitmap(canvas);
+    const clone = structuredClone(bitmap);
+    const transferred = structuredClone(bitmap, {transfer: [bitmap]});
+    ctx.clearRect(0, 0, 3, 2);
+    for (const image of [clone, transferred]) {
+        ctx.drawImage(image, 0, 0);
+        const pixel = ctx.getImageData(0, 0, 1, 1).data;
+        console.assert(pixel[0] === 255 && pixel[1] === 0 && pixel[2] === 0 && pixel[3] === 255,
+                       "bitmap pixels survive canvas mutation and structured cloning");
+        image.close();
+    }
+    console.assert(bitmap.width === 0 && bitmap.height === 0, "bitmap transfer detaches the sender");
+}
+
+testArrayAndError();
+testResizableBuffer();
+Promise.all([testWorker(), indexedDBPut(), testCanvasTransfer()]).then(() => testEnd(), (error) => {
     console.assert(false, "unexpected exception " + error);
     testEnd();
 });

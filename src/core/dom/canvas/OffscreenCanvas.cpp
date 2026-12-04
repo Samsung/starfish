@@ -18,6 +18,7 @@
 #include "core/dom/canvas/OffscreenCanvasRenderingContext2D.h"
 #include "core/dom/canvas/webgl/WebGL2RenderingContext.h"
 #include "core/dom/canvas/webgl/WebGLRenderingContext.h"
+#include "core/page/WebBase.h"
 
 namespace Starfish {
 
@@ -48,6 +49,38 @@ Optional<WebGLRenderingContext*> OffscreenCanvas::contextWebGL()
     }
 #endif
     return NullOption;
+}
+
+class TransferredOffscreenCanvas final : public TransferedPlatformObjectData {
+public:
+    TransferredOffscreenCanvas(uint64_t width, uint64_t height)
+        : m_width(width)
+        , m_height(height)
+    {
+    }
+    ScriptWrappable* createTransferReceivingInstance(
+        ExecutionContext* context) const override
+    {
+        return new OffscreenCanvas(context, m_width, m_height);
+    }
+
+private:
+    uint64_t m_width, m_height;
+};
+
+TransferedData* OffscreenCanvas::transfer()
+{
+    if (m_context) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_STATE_ERR);
+    }
+    auto* record = new TransferredOffscreenCanvas(m_width, m_height);
+    m_width = m_height = 0;
+    return record;
+}
+
+void OffscreenCanvas::transferReceive(TransferedData*)
+{
 }
 
 void OffscreenCanvas::setWidth(uint64_t width)
@@ -81,6 +114,10 @@ void OffscreenCanvas::resetBitmap(bool isSizeChanged)
 Optional<OffscreenRenderingContext> OffscreenCanvas::getContext(
     String* contextId, ScriptValue options)
 {
+    if (isDetached()) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_STATE_ERR);
+    }
     if (contextId->isEmpty()) {
         throw new DOMException(executionContext(),
                                DOMException::SCRIPT_TYPE_ERR,
@@ -96,9 +133,12 @@ Optional<OffscreenRenderingContext> OffscreenCanvas::getContext(
                 createOffscreenCanvasRenderingContext2D(context2D().value());
         }
 #if defined(STARFISH_ENABLE_WEBGL)
-    } else if (executionContext()->starfish()->isHeadless()) {
-        // Headless has no GL context, as for a canvas element.
     } else if (contextId->equals("webgl") || contextId->equals("webgl2")) {
+        // The WebGL drawing buffer uses the window renderer.
+        if (!executionContext()->webBase()->isWebView() ||
+            executionContext()->starfish()->isHeadless()) {
+            return NullOption;
+        }
         const ContextMode mode = contextId->equals("webgl")
                                      ? ContextMode::WebGL
                                      : ContextMode::WebGL2;

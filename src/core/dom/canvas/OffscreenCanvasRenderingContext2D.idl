@@ -1,6 +1,6 @@
 // https://html.spec.whatwg.org/multipage/canvas.html#offscreencanvasrenderingcontext2d
 
-[STARFISH_ENABLE_CANVAS, Exposed=Window]
+[STARFISH_ENABLE_CANVAS, Exposed=(Window,Worker)]
 interface OffscreenCanvasRenderingContext2D {
   readonly attribute OffscreenCanvas canvas;
 };

@@ -323,6 +323,16 @@ void FontSelector::loadPendingRangedFonts(FontFaceList* list, char32_t ch)
     list->rebuildPendingCoverage();
 }
 
+String* PlatformFontSelector::defaultFamilyName() const
+{
+    if (m_webView) {
+        return m_webView.value()
+            ->initialFontFamilyDatas()[1]
+            .m_familyName.string();
+    }
+    return String::fromUTF8("sans-serif");
+}
+
 Font* FontSelector::loadFont(String* familyNameArray[],
                              size_t familyNameArraySize, float size, char style,
                              char weight, float letterSpacing,
@@ -358,8 +368,9 @@ Font* FontSelector::loadFont(String* familyNameArray[],
         int fitScore = 0;
         WebFont* selectedWebFont = nullptr;
 
-        for (size_t k = 0; k < document()->m_webFontList.size(); k++) {
-            auto& webFont = document()->m_webFontList[k];
+        for (size_t k = 0;
+             m_document && k < m_document.value()->m_webFontList.size(); k++) {
+            auto& webFont = m_document.value()->m_webFontList[k];
             if (webFont.familyName()->equalsIgnoreCase(familyNameArray[i])) {
                 int currentScore = webFontMatchScore(webFont, style, weight);
                 if (currentScore > fitScore) {
@@ -371,8 +382,9 @@ Font* FontSelector::loadFont(String* familyNameArray[],
 
         bool hasRangedFace = false;
         for (size_t k = 0;
-             selectedWebFont && k < document()->m_webFontList.size(); k++) {
-            auto& webFont = document()->m_webFontList[k];
+             selectedWebFont && k < m_document.value()->m_webFontList.size();
+             k++) {
+            auto& webFont = m_document.value()->m_webFontList[k];
             hasRangedFace |=
                 webFont.unicodeRanges() &&
                 webFont.familyName()->equalsIgnoreCase(familyNameArray[i]) &&
@@ -384,8 +396,9 @@ Font* FontSelector::loadFont(String* familyNameArray[],
             // composite font, tried in reverse declaration order; a face with
             // a unicode-range only supplies the code points in that range.
             bool usable = false;
-            for (size_t k = document()->m_webFontList.size(); k-- > 0;) {
-                auto& webFont = document()->m_webFontList[k];
+            for (size_t k = m_document.value()->m_webFontList.size();
+                 k-- > 0;) {
+                auto& webFont = m_document.value()->m_webFontList[k];
                 if (!webFont.familyName()->equalsIgnoreCase(
                         familyNameArray[i]) ||
                     webFontMatchScore(webFont, style, weight) != fitScore) {
@@ -488,11 +501,8 @@ Font* FontSelector::loadFont(String* familyNameArray[],
         result->m_fontFaceList->rebuildPendingCoverage();
     }
 
-    UTF8StringDataNonGCStd familyName = document()
-                                            ->webView()
-                                            ->initialFontFamilyDatas()[1]
-                                            .m_familyName.string()
-                                            ->toUTF8NonGCString();
+    UTF8StringDataNonGCStd familyName =
+        m_platformFontSelector->defaultFamilyName()->toUTF8NonGCString();
     UTF8StringDataNonGCStd cacheStr =
         mergeStyleWeightWithString(familyName, style, weight);
 

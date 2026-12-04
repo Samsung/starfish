@@ -21,6 +21,7 @@
 #include "Starfish.h"
 
 #include "core/page/Window.h"
+#include "core/page/WindowPostMessageOptions.h"
 #include "binding/ScriptBindingInstance.h"
 #include "binding/ScriptEngineInstance.h"
 #include "binding/ScriptBindingWindowInstance.h"
@@ -194,16 +195,19 @@ void Window::registerDisposer(void* object, Disposer function)
 
     STARFISH_ASSERT(result == 0);
 
-    // Drop entries whose holder was already collected, so a document that
-    // keeps creating holders does not grow the registry for its lifetime.
-    for (auto iter = m_disposers.begin(); iter != m_disposers.end();) {
-        if (*iter->first) {
-            ++iter;
-        } else {
-            iter = m_disposers.erase(iter);
+    // Sweep weak entries when the table fills. A live channel can create
+    // many ports without a GC, so reserve headroom for the next registrations.
+    if (m_disposers.size() + 1 >
+        m_disposers.bucket_count() * m_disposers.max_load_factor()) {
+        for (auto iter = m_disposers.begin(); iter != m_disposers.end();) {
+            if (*iter->first) {
+                ++iter;
+            } else {
+                iter = m_disposers.erase(iter);
+            }
         }
+        m_disposers.reserve(m_disposers.size() + m_disposers.size() / 2 + 1);
     }
-
     m_disposers[link] = function;
 }
 
@@ -396,15 +400,9 @@ Storage* Window::sessionStorage()
 }
 
 void Window::postMessage(Window* source, ScriptValue message,
-                         String* targetOrigin)
+                         const WindowPostMessageOptions& options)
 {
-    GCVector<ScriptObject> emptyList;
-    postMessage(source, message, targetOrigin, emptyList);
-}
-
-void Window::postMessage(Window* source, ScriptValue message,
-                         String* targetOrigin, GCVector<ScriptObject>& transfer)
-{
+    String* targetOrigin = options.targetOrigin();
     bool isFileTarget = false;
     if (targetOrigin->equals("/") || targetOrigin->equals("*")) {
     } else if (!ResourceURL::isValidURL(targetOrigin)) {
@@ -418,13 +416,14 @@ void Window::postMessage(Window* source, ScriptValue message,
     } else {
         ResourceURL* url = new ResourceURL(targetOrigin);
         isFileTarget = url->isFileURL();
-        targetOrigin = url->origin();
+        targetOrigin = url->origin()->toASCIILower();
     }
     SerializeWithTransferResult* serializedRecord =
         new (GC) SerializeWithTransferResult();
     try {
         Serializer::serializeWithTransfer(document()->executionContext(),
-                                          message, transfer, *serializedRecord);
+                                          message, options.transfer(),
+                                          *serializedRecord);
     } catch (DOMException* e) {
         COMPOSE_MESSAGE(msg, FAILED_TO_EXECUTE, "postMessage", "Window",
                         e->message()->toUTF8NonGCString().data());
@@ -460,7 +459,8 @@ void Window::postMessage(Window* source, ScriptValue message,
         } else if (recipientOrigin->isOpaque()) {
             isSameOrigin = isFileTarget && recipientOrigin->isFileOrigin();
         } else {
-            isSameOrigin = recipientOrigin->serialize()->equals(targetOrigin);
+            isSameOrigin = recipientOrigin->serialize()->toASCIILower()->equals(
+                targetOrigin);
         }
         if (!isSameOrigin) {
             delete serializedRecord;
@@ -957,15 +957,16 @@ void Window::queueMicrotask(ExecutionContext* executionContext,
 ScriptValue Window::structuredClone(ExecutionContext* executionContext,
                                     ScriptValue value)
 {
-    return WindowOrWorkerGlobalScope::structuredClone(executionContext, value);
+    return structuredClone(executionContext, value,
+                           StructuredSerializeOptions());
 }
 
 ScriptValue Window::structuredClone(ExecutionContext* executionContext,
                                     ScriptValue value,
                                     StructuredSerializeOptions options)
 {
-    return WindowOrWorkerGlobalScope::structuredClone(executionContext, value,
-                                                      options);
+    return WindowOrWorkerGlobalScope::structuredClone(
+        executionContext, this->executionContext(), value, options);
 }
 
 #ifdef STARFISH_ENABLE_CANVAS
@@ -1227,11 +1228,43 @@ MediaQueryList* Window::matchMedia(String* query)
 }
 
 // https://html.spec.whatwg.org/multipage/browsers.html#named-access-on-the-window-object
+Optional<WindowProxy*> Window::namedChildWindow(String* name)
+{
+    if (!document() || !name->length()) {
+        return {};
+    }
+    auto* frames = ensureFrames();
+    for (uint32_t i = 0, length = frames->length(); i < length; ++i) {
+        auto* node = frames->item(i);
+        if (!node->isHTMLIFrameElement()) {
+            continue;
+        }
+        auto* frame = node->asHTMLIFrameElement();
+        auto* context = frame->browsingContext();
+        if (!context || !context->name()->equals(name)) {
+            continue;
+        }
+        // HTML selects the first child with this target name in tree order.
+        // Chromium and Firefox also expose a cross-origin child when its
+        // name still matches the embedding element's name attribute. Widget
+        // siblings use this to address postMessage to the intended window.
+        // An independently renamed cross-origin child is never exposed.
+        // https://github.com/whatwg/html/issues/12663
+        if (frame->nameAttr()->equals(name) ||
+            document()->webOrigin()->isSameOrigin(
+                context->document()->webOrigin())) {
+            return frame->contentWindow();
+        }
+        break;
+    }
+    return {};
+}
+
 Optional<ScriptObject> Window::defaultNamedGetter(String* name)
 {
-    // TODO
-    // when child browser context(ex- iframe) implemented, we should
-    // re-implement this block
+    if (auto child = namedChildWindow(name)) {
+        return child.value()->scriptObject();
+    }
     if (document()) {
         HTMLCollection* coll = document()->namedAccess(name);
         if (coll) {

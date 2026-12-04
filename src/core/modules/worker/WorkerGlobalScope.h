@@ -40,6 +40,8 @@ class IDBFactory;
 
 typedef void (*TimerHandler)(void* data);
 
+class FontSelector;
+
 class WorkerGlobalScope : public EventTarget, public GlobalScope {
 public:
     virtual void init(ScriptBindingInstance* instance,
@@ -166,6 +168,14 @@ public:
 
 protected:
     WorkerGlobalScope(WebWorker* webWorker);
+#ifdef STARFISH_ENABLE_CANVAS
+    Optional<FontSelector*> m_canvasFonts;
+
+public:
+    FontSelector* canvasFonts();
+
+protected:
+#endif
 
     WebWorker* m_webWorker;
     ScriptBindingInstance* m_scriptBindingInstance{ nullptr };
@@ -187,6 +197,9 @@ protected:
                                         m_object)); // ScriptWrappable
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope,
                                         m_eventListeners)); // EventTarget
+#ifdef STARFISH_ENABLE_CANVAS
+        GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_canvasFonts));
+#endif
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_webWorker));
         GC_set_bit(desc,
                    GC_WORD_OFFSET(WorkerGlobalScope, m_scriptBindingInstance));

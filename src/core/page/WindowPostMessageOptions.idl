@@ -1,0 +1,4 @@
+// https://html.spec.whatwg.org/#windowpostmessageoptions
+dictionary WindowPostMessageOptions : StructuredSerializeOptions {
+  USVString targetOrigin = "/";
+};

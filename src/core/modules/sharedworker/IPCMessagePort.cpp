@@ -29,7 +29,7 @@ namespace Starfish {
 
 IPCMessagePort::IPCMessagePort(ExecutionContext* executionContext,
                                IPCConnection* connection)
-    : MessagePort(executionContext)
+    : MessagePort(executionContext, Owner::Transport)
     , m_connection(connection)
 {
     m_serializer = MemorySerializer::serializeWithTransfer;

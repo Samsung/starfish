@@ -21,16 +21,21 @@
 #include "Starfish.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+#include "core/dom/Document.h"
+#include "core/page/BrowsingContext.h"
+#include "core/page/Window.h"
+#endif
 #include "core/dom/MessageEvent.h"
 #include "core/dom/MessagePort.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/serialize/Serializer.h"
 #include "core/page/WebBase.h"
-#include "core/dom/ExecutionContext.h"
+#include "core/modules/worker/WorkerMessagePort.h"
 
 namespace Starfish {
 
-MessagePort::MessagePort(ExecutionContext* executionContext)
+MessagePort::MessagePort(ExecutionContext* executionContext, Owner owner)
     : EventTarget()
     , m_executionContext(executionContext)
     , m_entangledPort(nullptr)
@@ -38,6 +43,34 @@ MessagePort::MessagePort(ExecutionContext* executionContext)
     , m_portMessageQueue(new PortMessageQueue())
     , m_serializer(Serializer::serializeWithTransfer)
 {
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (owner == Owner::Transport || !executionContext->hasDocument()) {
+        return;
+    }
+#if defined(STARFISH_ENABLE_AUDIO_WORKLET)
+    if (executionContext->isWorklet()) {
+        return;
+    }
+#endif
+    auto* window = executionContext->document()->window();
+    if (!window->browsingContext() || window->browsingContext()->isDisposed()) {
+        // A constructor retained from a destroyed Window has no live endpoint.
+        setDetached();
+        return;
+    }
+    window->registerDisposer(this, [](void* holder) {
+        auto* port = static_cast<MessagePort*>(holder);
+        port->disconnectPeer();
+        // Destroying a document removes its tasks without running them.
+        // A queue already shipped out belongs to the transfer, not this Window.
+        // https://html.spec.whatwg.org/multipage/document-lifecycle.html#destroy-a-document
+        GCVector<SerializeWithTransferResult*> pending;
+        port->portMessageQueue()->takeTasks(pending);
+        for (auto* record : pending) {
+            delete record;
+        }
+    });
+#endif
 }
 
 TransferedData* MessagePort::transfer()
@@ -49,14 +82,47 @@ TransferedData* MessagePort::transfer()
     return new TransferedMessagePort(this);
 }
 
+TransferedMessagePort::TransferedMessagePort(MessagePort* origin)
+{
+    // Transfer immediately detaches the sending port. Its peer may keep
+    // posting before the destination gets to deserialize the transfer.
+    // Those messages belong to the transferred queue.
+    Optional<MessagePort*> peer = origin->entangledPort();
+    if (!peer && origin->portMessageQueue()->empty()) {
+        return;
+    }
+    // HTML transfers the port message queue independently of [[RemotePort]].
+    // Its queued messages survive an explicit close by the sender.
+    auto* pending = new MessagePort(origin->executionContext(),
+                                    MessagePort::Owner::Transport);
+    origin->portMessageQueue()->moveAllTasks(pending->portMessageQueue());
+    if (peer) {
+        MessagePort::entangle(pending, peer.value());
+    }
+    m_pendingPort = pending;
+}
+
 void MessagePort::transferReceive(TransferedData* transfered)
 {
     STARFISH_ASSERT(transfered->isTransferedPlatformObjectData());
     TransferedMessagePort* holder =
         (TransferedMessagePort*)(transfered->asTransferedPlatformObjectData());
     setHasBeenShipped();
-    holder->portMessageQueue()->moveAllTasks(m_portMessageQueue);
-    entangle(this, holder->remotePort());
+#if defined(STARFISH_ENABLE_WORKER)
+    if (auto channel = holder->workerPort()) {
+        auto* port = channel.value();
+        auto* receiver = port->proxy()->entangledWorkerProxy();
+        entangle(this, new WorkerMessagePort(receiver, port->identifier()));
+        return;
+    }
+#endif
+    if (auto pending = holder->pendingPort()) {
+        auto* port = pending.value();
+        port->portMessageQueue()->moveAllTasks(m_portMessageQueue);
+        if (auto* peer = port->entangledPort()) {
+            entangle(this, peer);
+        }
+    }
 }
 
 ExecutionContext* MessagePort::executionContext() const
@@ -67,6 +133,9 @@ ExecutionContext* MessagePort::executionContext() const
 void MessagePort::entangle(MessagePort* port1, MessagePort* port2)
 {
     STARFISH_ASSERT(port1 != port2);
+    if (port1->isDetached() || port2->isDetached()) {
+        return;
+    }
     if (port1->entangledPort() == port2) {
         STARFISH_ASSERT(port2->entangledPort() == port1);
         return;
@@ -134,29 +203,55 @@ void MessagePort::postMessage(ScriptValue message,
     // If there is no targetPort (i.e. if this MessagePort is not entangled),
     // or if doomed is true, then return.
     if (!targetPort || doomed) {
+        delete serializedRecord;
         return;
     }
 
     targetPort->dispatchMessageEvent(serializedRecord);
 }
 
+static bool isPortQueueRunnable(ExecutionContext* context)
+{
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+#if defined(STARFISH_ENABLE_AUDIO_WORKLET)
+    if (context->isWorklet()) {
+        return true;
+    }
+#endif
+    if (context->hasDocument()) {
+        return context->document()->isFullyActive();
+    }
+#endif
+    return true;
+}
+
 void MessagePort::registerDispatchMessageTask(
     SerializeWithTransferResult* serializedMessage)
 {
+    // A queued task belongs to the port-message queue, even after start().
+    // Shipping the port moves its messages and invalidates the old idlers.
+    size_t generation = m_portMessageQueue->appendScheduled(serializedMessage);
     executionContext()->webBase()->messageLoop()->addIdler(
         executionContext()->globalScope(),
-        [](size_t, void* data, void* data1) {
-            MessagePort* self = static_cast<MessagePort*>(data);
-            SerializeWithTransferResult* serializedMessage =
-                static_cast<SerializeWithTransferResult*>(data1);
-
-            MessageEvent* event =
-                new MessageEvent(self->executionContext(), serializedMessage);
-
-            self->dispatchEventByUA(event);
-            delete serializedMessage;
+        [](size_t, void* data, void* generation) {
+            auto* self = static_cast<MessagePort*>(data);
+            // A window task can run only while its document is fully active.
+            // Until then the queue still owns it, including on port transfer.
+            // https://html.spec.whatwg.org/multipage/webappapis.html#concept-task-runnable
+            if (!isPortQueueRunnable(self->executionContext())) {
+                return;
+            }
+            auto record = self->m_portMessageQueue->takeScheduled(
+                reinterpret_cast<size_t>(generation));
+            if (record) {
+                auto* message = record.value();
+                auto* event =
+                    new MessageEvent(self->executionContext(), message);
+                delete message;
+                self->dispatchEventByUA(event);
+            }
         },
-        this, serializedMessage);
+        this, reinterpret_cast<void*>(generation));
 }
 
 void MessagePort::start()
@@ -166,8 +261,18 @@ void MessagePort::start()
 
 void MessagePort::close()
 {
+    setDetached();
+    disconnectPeer();
+}
+
+void MessagePort::disconnectPeer()
+{
+#if defined(STARFISH_ENABLE_WORKER)
+    if (m_entangledPort) {
+        m_entangledPort->peerClosed();
+    }
+#endif
     disentangle();
-    m_portMessageQueue->clearAllTasks();
 }
 
 EventListener* MessagePort::onmessage()
@@ -226,18 +331,104 @@ void PortMessageQueue::enableBy(MessagePort* target)
 {
     if (!m_enabled) {
         m_enabled = true;
-        for (size_t i = 0; i < m_innerQueue.size(); i++) {
-            target->registerDispatchMessageTask(m_innerQueue[i]);
+        GCVector<SerializeWithTransferResult*> pending;
+        takeTasks(pending);
+        for (auto* message : pending) {
+            target->registerDispatchMessageTask(message);
         }
-        // The dispatch tasks own (and delete) the messages now.
-        m_innerQueue.clear();
-        m_innerQueue.shrink_to_fit();
-#ifndef NDEBUG
-    } else {
-        STARFISH_ASSERT(m_innerQueue.size() == 0);
-#endif
     }
 }
+
+#if defined(STARFISH_ENABLE_WORKER)
+WorkerMessagePort::WorkerMessagePort(WorkerProxy* proxy, uint64_t identifier)
+    : MessagePort(proxy->ownerExecutionContext(), Owner::Transport)
+    , m_proxy(proxy)
+    , m_identifier(identifier)
+{
+    proxy->registerPort(identifier, this);
+    start();
+}
+
+void WorkerMessagePort::registerDispatchMessageTask(
+    SerializeWithTransferResult* message)
+{
+    m_proxy->postPortMessage(m_identifier, message);
+}
+
+void WorkerMessagePort::peerClosed()
+{
+    m_proxy->closePort(m_identifier);
+}
+
+bool MessagePort::dispatchReceivedWorkerEvent(MessageEvent* event)
+{
+    if (!portMessageQueue()->enabled() ||
+        serializer() != Serializer::serializeWithTransfer ||
+        !isPortQueueRunnable(executionContext())) {
+        return false;
+    }
+    dispatchEventByUA(event);
+    return true;
+}
+
+void WorkerMessagePort::receive(SerializeWithTransferResult* message)
+{
+    Optional<MessagePort*> target = entangledPort();
+    if (!target) {
+        return;
+    }
+    // A port can be shipped to another Window after the worker is created.
+    // Deserialize in the receiving port's realm, including any transferred
+    // objects.
+    // https://html.spec.whatwg.org/multipage/web-messaging.html#message-port-post-message-steps
+    auto* event = new MessageEvent(target.value()->executionContext(), message);
+    if (target.value()->dispatchReceivedWorkerEvent(event)) {
+        return;
+    }
+    // Queue a receiver-owned record. The sending heap can release its copy
+    // even when this port hasn't started yet or is shipped to another realm.
+    GCVector<ScriptObject> ports;
+    for (auto* port : event->ports()) {
+        ports.push_back(port->scriptObject());
+    }
+    postMessage(event->data(), ports);
+}
+
+void TransferedMessagePort::sendQueuedWorkerMessages()
+{
+    if (m_workerPort && m_pendingPort) {
+        GCVector<SerializeWithTransferResult*> pending;
+        m_pendingPort.value()->portMessageQueue()->takeTasks(pending);
+        for (auto* message : pending) {
+            m_workerPort.value()->registerDispatchMessageTask(message);
+        }
+        if (!m_workerPort.value()->entangledPort()) {
+            // The worker still needs the route to receive queued records.
+            // Retire it after the last record, in the same delivery order.
+            m_workerPort.value()->peerClosed();
+        }
+    }
+}
+
+void TransferedMessagePort::prepareForWorkerTransfer(WorkerProxy* sender)
+{
+    static std::atomic<uint64_t> nextIdentifier{ 1 };
+    if (m_pendingPort) {
+        auto* pending = m_pendingPort.value();
+        Optional<MessagePort*> peer = pending->entangledPort();
+        if (peer || !pending->portMessageQueue()->empty()) {
+            auto* port =
+                new WorkerMessagePort(sender, nextIdentifier.fetch_add(1));
+            if (peer) {
+                MessagePort::entangle(port, peer.value());
+            }
+            m_workerPort = port;
+        } else {
+            m_pendingPort = nullptr;
+        }
+    }
+}
+#endif
 
 ScriptWrappable* TransferedMessagePort::createTransferReceivingInstance(
     ExecutionContext* executionContext) const

@@ -20,6 +20,9 @@
 #ifdef STARFISH_ENABLE_CANVAS
 
 #include "StarfishConfig.h"
+#ifdef STARFISH_ENABLE_WORKER
+#include "core/modules/worker/WorkerGlobalScope.h"
+#endif
 #include "core/dom/ExecutionContext.h"
 #include "binding/generated/DOMStringOrCanvasGradientOrCanvasPatternUnion.h"
 #include "binding/ScriptBindingInstance.h"
@@ -313,16 +316,26 @@ void CanvasRenderingContext2DMixIn::initializeBitmap(uint32_t bitmapWidth,
     uint32_t width, height;
     calculateDimension(width, height, bitmapWidth, bitmapHeight);
 
-    auto* webView = m_ownerHTMLCanvasElement
-                        ? m_ownerHTMLCanvasElement.value()->webView()
-                        : executionContext()->document()->webView();
-    auto flags = static_cast<CanvasSurface::CanvasSurfaceFlag>(
-        CanvasSurface::PreferRetainCPUBufferWhenUnmap |
-        (m_ownerHTMLCanvasElement ? CanvasSurface::PreferEGLImage : 0));
-    m_canvasSurface =
-        CanvasSurface::create(webView->renderer(), width, height, 1, flags);
-    m_canvas = Canvas::create(webView, m_canvasSurface,
-                              Canvas::CanvasFlag::CanvasElement);
+    if (executionContext()->hasDocument()) {
+        auto* webView = m_ownerHTMLCanvasElement
+                            ? m_ownerHTMLCanvasElement.value()->webView()
+                            : executionContext()->document()->webView();
+        auto flags = static_cast<CanvasSurface::CanvasSurfaceFlag>(
+            CanvasSurface::PreferRetainCPUBufferWhenUnmap |
+            (m_ownerHTMLCanvasElement ? CanvasSurface::PreferEGLImage : 0));
+        m_canvasSurface =
+            CanvasSurface::create(webView->renderer(), width, height, 1, flags);
+        m_canvas = Canvas::create(webView, m_canvasSurface,
+                                  Canvas::CanvasFlag::CanvasElement);
+    } else {
+        // Worker canvases own CPU pixels. A renderer and its EGL resources
+        // belong to the window thread.
+        size_t stride = static_cast<size_t>(width) * 4;
+        auto* pixels = static_cast<uint8_t*>(GC_MALLOC_ATOMIC(stride * height));
+        m_canvasSurface =
+            CanvasSurface::createCanvasTarget(pixels, width, height, stride);
+        m_canvas = Canvas::create(pixels, width, height, stride, 1);
+    }
     m_canvasSurfaceBufferAddressBefore = nullptr;
     m_canvas->unsetDevicePixelRatio();
     m_canvas->clearColor(Unit::Color(0, 0, 0, 0));
@@ -1217,6 +1230,28 @@ bool CanvasRenderingContext2DMixIn::canUseFastPathText(String* text,
     return false;
 }
 
+static float canvasTextTop(CanvasTextBaseline baseline,
+                           const FontMetrics& metrics)
+{
+    switch (baseline) {
+    case CanvasTextBaseline::Top:
+        return 0;
+    case CanvasTextBaseline::Hanging:
+        return -static_cast<float>(metrics.m_ascender) * 0.2f;
+    case CanvasTextBaseline::Middle:
+        return -static_cast<float>(metrics.m_fontHeight) / 2;
+    case CanvasTextBaseline::Ideographic:
+        return -static_cast<float>(metrics.m_ascender) +
+               static_cast<float>(metrics.m_descender);
+    case CanvasTextBaseline::Bottom:
+        return -static_cast<float>(metrics.m_fontHeight);
+    case CanvasTextBaseline::Alphabetic:
+        return -static_cast<float>(metrics.m_ascender);
+    }
+    STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+    return 0;
+}
+
 void CanvasRenderingContext2DMixIn::drawTextNormal(String* text, float x,
                                                    float y, float maxWidth,
                                                    bool shouldApplyMaxWidth,
@@ -1225,6 +1260,36 @@ void CanvasRenderingContext2DMixIn::drawTextNormal(String* text, float x,
     STARFISH_ASSERT(text != nullptr);
 
     Font* font = m_canvas->font();
+
+    const float top =
+        canvasTextTop(m_canvas->canvasTextBaseline(), font->metrics());
+    if (!executionContext()->hasDocument()) {
+        // A worker has no frame tree. Position its shaped run directly in
+        // the canvas using the same baseline as document-backed text.
+        StringView run(text);
+        LayoutUnit width = font->measureText(run);
+        float drawnWidth = shouldApplyMaxWidth ? maxWidth : width.toFloat();
+        auto align = m_canvas->canvasTextAlign();
+        if (align == CanvasTextAlign::Center) {
+            x -= drawnWidth / 2;
+        } else if (align == CanvasTextAlign::Right ||
+                   (align == CanvasTextAlign::End && isLtrDirection()) ||
+                   (align == CanvasTextAlign::Start && !isLtrDirection())) {
+            x -= drawnWidth;
+        }
+        m_canvas->save();
+        m_canvas->translate(x, y + top);
+        if (shouldApplyMaxWidth) {
+            m_canvas->scale(maxWidth / width.toFloat(), 1);
+        }
+        if (isStroke) {
+            m_canvas->drawStrokeText(0, 0, width, run, false);
+        } else {
+            m_canvas->drawText(0, 0, width, run, false);
+        }
+        m_canvas->restore();
+        return;
+    }
 
     ComputedStyle style =
         ComputedStyle(executionContext()->document()->style());
@@ -1273,25 +1338,7 @@ void CanvasRenderingContext2DMixIn::drawTextNormal(String* text, float x,
     paintCtx.m_canvas->save();
 
     // CanvasTextDrawingStyles.textBaseline
-    paintCtx.m_canvas->translate(x, y);
-
-    CanvasTextBaseline canvasTextBaseline = m_canvas->canvasTextBaseline();
-    if (canvasTextBaseline == CanvasTextBaseline::Top) {
-    } else if (canvasTextBaseline == CanvasTextBaseline::Hanging) {
-        // http: // wiki.apache.org/xmlgraphics-fop/LineLayout/AlignmentHandling
-        paintCtx.m_canvas->translate(0,
-                                     -(float)font->metrics().m_ascender * 0.2);
-    } else if (canvasTextBaseline == CanvasTextBaseline::Middle) {
-        paintCtx.m_canvas->translate(0,
-                                     -(float)font->metrics().m_fontHeight / 2);
-    } else if (canvasTextBaseline == CanvasTextBaseline::Ideographic) {
-        paintCtx.m_canvas->translate(0, -(float)font->metrics().m_ascender +
-                                            (float)font->metrics().m_descender);
-    } else if (canvasTextBaseline == CanvasTextBaseline::Bottom) {
-        paintCtx.m_canvas->translate(0, -(float)font->metrics().m_fontHeight);
-    } else {
-        paintCtx.m_canvas->translate(0, -(float)font->metrics().m_ascender);
-    }
+    paintCtx.m_canvas->translate(x, y + top);
 
     float width = 0;
     dummyFrameBlockContainer.iterateChildFrameBox([&width](FrameBox* fb) {
@@ -1363,8 +1410,9 @@ void CanvasRenderingContext2DMixIn::drawTextNormal(String* text, float x,
 
 void CanvasRenderingContext2DMixIn::updateFontIfNeeds()
 {
-    if (executionContext()->document()->canvasWebFontState() !=
-        m_canvas->canvasWebFontState()) {
+    if (executionContext()->hasDocument() &&
+        executionContext()->document()->canvasWebFontState() !=
+            m_canvas->canvasWebFontState()) {
         // font resolve
         setFont(m_canvas->originalFontStr());
         m_canvas->setCanvasWebFontState(
@@ -1401,7 +1449,7 @@ void CanvasRenderingContext2DMixIn::fillText(String* text, float x, float y,
         useMaxWidth = true;
     }
 
-    if (canUseFastPathText(text, useMaxWidth) == true) {
+    if (canUseFastPathText(text, useMaxWidth)) {
         fillTextFastPath(LayoutUnit(x), LayoutUnit(y), textLength,
                          StringView(text));
         return;
@@ -1426,7 +1474,7 @@ void CanvasRenderingContext2DMixIn::strokeText(String* text, float x, float y,
         useMaxWidth = true;
     }
 
-    if (canUseFastPathText(text, useMaxWidth) == true) {
+    if (canUseFastPathText(text, useMaxWidth)) {
         strokeTextFastPath(LayoutUnit(x), LayoutUnit(y), textLength,
                            StringView(text));
         return;
@@ -2025,11 +2073,15 @@ void CanvasRenderingContext2DMixIn::setFont(String* font)
     CSSStyleDeclaration::parseFontShorthand(tokens, &style, &weight, &size,
                                             &lineHeight, &fontFamily);
 
-    auto* document = m_ownerHTMLCanvasElement
-                         ? m_ownerHTMLCanvasElement.value()->document()
-                         : executionContext()->document();
-    FontSelector* fs = document->fontSelector();
-    STARFISH_ASSERT(fs != nullptr);
+    FontSelector* fs;
+#ifdef STARFISH_ENABLE_WORKER
+    if (!executionContext()->hasDocument()) {
+        fs = executionContext()->workerGlobalScope()->canvasFonts();
+    } else
+#endif
+    {
+        fs = executionContext()->document()->fontSelector();
+    }
 
     String** familyNameArray;
     size_t familyNameArraySize;
@@ -2123,9 +2175,8 @@ void CanvasRenderingContext2DMixIn::setFont(String* font)
 
     // font fallback
     if (fontFamilyStr == nullptr) {
-        auto* webView = document->webView();
         String* initialFontFamily =
-            webView->initialFontFamilyDatas()[1].m_familyName.string();
+            fs->platformFontSelector()->defaultFamilyName();
         if (initialFontFamily != nullptr) {
             fontFamilyStr = initialFontFamily;
         } else {

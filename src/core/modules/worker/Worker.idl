@@ -9,8 +9,8 @@
 interface Worker : EventTarget {
   void terminate();
 
-  [RaisesException] void postMessage(any message, sequence<object> transfer);
-  [RaisesException] void postMessage(any message, optional StructuredSerializeOptions options  /* = {} */);
+  [Custom, RaisesException] void postMessage(any message, sequence<object> transfer);
+  [Custom, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
 
   attribute EventHandler onmessage;
   attribute EventHandler onmessageerror;

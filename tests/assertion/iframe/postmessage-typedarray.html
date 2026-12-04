@@ -7,6 +7,9 @@
 <body>
   <script src="resources/postmessage-typedarray.js"></script>
   <script>
+    const check = typeof testAssert === 'function' ? testAssert : value => console.assert(value);
+    const finish = typeof testEnd === 'function' ? testEnd : () => {};
+
     function isArrayEqual(arr1, arr2) {
       if (arr1.length !== arr2.length) {
         return false
@@ -15,18 +18,173 @@
       return arr1.every((value, index) => value === arr2[index])
     }
 
-    window.addEventListener('message', (event) => {
+    async function checkRemovedFramePorts() {
+      const frame = document.createElement('iframe');
+      const loaded = new Promise(resolve => { frame.onload = resolve; });
+      frame.srcdoc = '<p>Port owner</p>';
+      document.body.appendChild(frame);
+      await loaded;
+
+      const move = port => structuredClone(port, {transfer: [port]});
+      const channel = new frame.contentWindow.MessageChannel();
+      const sender = move(channel.port1);
+      sender.postMessage('queued before removal');
+
+      const outbound = new frame.contentWindow.MessageChannel();
+      const liveSender = move(outbound.port1);
+      const transport = new MessageChannel();
+      const inFlight = new Promise(resolve => {
+        transport.port2.onmessage = event => resolve(event.ports[0]);
+      });
+      transport.port1.postMessage(null, [outbound.port2]);
+      liveSender.postMessage('before');
+      frame.remove();
+
+      const obsolete = move(channel.port2);
+      obsolete.onmessage = () => check(false);
+      sender.postMessage('after removal');
+      const live = await inFlight;
+      const received = [];
+      await new Promise(resolve => {
+        live.onmessage = event => {
+          received.push(event.data);
+          if (event.data === 'after') resolve();
+        };
+        liveSender.postMessage('after');
+      });
+      check(received.join(',') === 'before,after');
+      await new Promise(resolve => setTimeout(resolve, 100));
+      for (const port of [obsolete, sender, live, liveSender, transport.port1, transport.port2]) {
+        port.close();
+      }
+    }
+
+    window.addEventListener('message', async function checkTypedArrays(event) {
+      window.removeEventListener('message', checkTypedArrays);
       var message = event.data;
 
-      testAssert(isArrayEqual(message.int8, originalMessage.int8));
-      testAssert(isArrayEqual(message.uint8, originalMessage.uint8));
-      testAssert(isArrayEqual(message.int16, originalMessage.int16));
-      testAssert(isArrayEqual(message.uint16, originalMessage.uint16));
-      testAssert(isArrayEqual(message.int32, originalMessage.int32));
-      testAssert(isArrayEqual(message.uint32, originalMessage.uint32));
-      testAssert(isArrayEqual(message.offset, originalMessage.offset));
+      check(isArrayEqual(message.int8, originalMessage.int8));
+      check(isArrayEqual(message.uint8, originalMessage.uint8));
+      check(isArrayEqual(message.int16, originalMessage.int16));
+      check(isArrayEqual(message.uint16, originalMessage.uint16));
+      check(isArrayEqual(message.int32, originalMessage.int32));
+      check(isArrayEqual(message.uint32, originalMessage.uint32));
+      check(isArrayEqual(message.offset, originalMessage.offset));
 
-      testEnd();
+      const pattern = new RegExp('a/\ud800', 'giy');
+      const source = pattern.source;
+      pattern.lastIndex = 2;
+      Object.defineProperty(pattern, 'flags', {get() { throw new Error('own flags'); }});
+      const input = {pattern, alias: pattern};
+      Object.defineProperty(input, 'hidden', {get() { throw new Error('hidden property'); }});
+      const scan = [];
+      for (const key of ['b', '10', '2']) {
+        Object.defineProperty(input, key, {enumerable: true, get() {
+          scan.push(key);
+          return key;
+        }});
+      }
+      Object.defineProperty(input, 'first', {enumerable: true, get() {
+        Object.defineProperty(input, 'later', {enumerable: false});
+        delete input.removed;
+        input.added = true;
+        return true;
+      }});
+      input.later = 7;
+      input.removed = true;
+      const copy = structuredClone(input);
+      check(copy.pattern instanceof RegExp && copy.pattern === copy.alias);
+      check(copy.pattern.source === source && copy.pattern.flags === 'giy' && copy.pattern.lastIndex === 0);
+      check(!Object.hasOwn(copy, 'hidden') && scan.join() === '2,10,b');
+      check(copy.later === 7 && !Object.hasOwn(copy, 'removed') && !Object.hasOwn(copy, 'added'));
+
+      if (typeof ImageData !== 'undefined') {
+        const buffer = new ArrayBuffer(16);
+        const pixels = new Uint8ClampedArray(buffer, 4, 8);
+        pixels.set([10, 20, 30, 255, 40, 50, 60, 128]);
+        const image = new ImageData(pixels, 2, 1);
+        const packet = {image, alias: image, pixels, buffer, view: new DataView(buffer)};
+        const copy = structuredClone(packet);
+        check(copy.image instanceof ImageData && copy.image !== image && copy.image === copy.alias);
+        check(copy.image.width === 2 && copy.image.height === 1);
+        check(copy.image.data === copy.pixels && copy.pixels.byteOffset === 4);
+        check(copy.pixels.buffer === copy.buffer && copy.view.buffer === copy.buffer);
+        check(copy.buffer !== buffer && isArrayEqual(copy.pixels, pixels));
+        pixels[0] = 99;
+        check(copy.pixels[0] === 10);
+
+        const moved = structuredClone(packet, {transfer: [buffer]});
+        check(buffer.byteLength === 0 && moved.image.data[0] === 99);
+        check(moved.pixels.buffer === moved.buffer && moved.image.data === moved.pixels);
+        let error;
+        try {
+          structuredClone(image);
+        } catch (e) {
+          error = e.name;
+        }
+        check(error === 'DataCloneError');
+      }
+
+      const channelTransfer = new MessageChannel();
+      const buffer = new ArrayBuffer(1);
+      let iteratorReads = 0;
+      const transfers = {
+        get [Symbol.iterator]() {
+          ++iteratorReads;
+          return function* () { yield buffer; };
+        },
+        get transfer() { throw new Error('Iterable must take precedence'); }
+      };
+      channelTransfer.port1.postMessage(buffer, transfers);
+      check(iteratorReads === 1 && buffer.byteLength === 0);
+      const otherBuffer = new ArrayBuffer(1);
+      channelTransfer.port1.postMessage(otherBuffer, {transfer: new Set([otherBuffer])});
+      check(otherBuffer.byteLength === 0);
+      channelTransfer.port1.close();
+      channelTransfer.port2.close();
+
+      await checkRemovedFramePorts();
+
+      if (typeof Worker === 'undefined') {
+        finish();
+        return;
+      }
+
+      const script = `onmessage = event => {
+        const [port, queued] = event.ports;
+        const values = [];
+        const drained = new Promise(resolve => {
+          queued.onmessage = event => {
+            values.push(event.data);
+            if (values.length === 3) resolve();
+          };
+        });
+        port.onmessage = async () => {
+          await drained;
+          queued.close();
+          const buffer = new ArrayBuffer(1);
+          postMessage(buffer, {transfer: [buffer]});
+          const pattern = /ab/gi;
+          pattern.lastIndex = 1;
+          port.postMessage({bytes: new Uint8Array(values), detached: buffer.byteLength === 0, pattern});
+        };
+      };`;
+      const url = URL.createObjectURL(new Blob([script], {type: 'text/javascript'}));
+      const worker = new Worker(url);
+      window.addEventListener('message', function checkWorkerReply(report) {
+        window.removeEventListener('message', checkWorkerReply);
+        check(report.data === true);
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        finish();
+      });
+
+      const channel = new MessageChannel();
+      const pending = new MessageChannel();
+      for (const value of [7, 3, 1]) pending.port1.postMessage(value);
+      pending.port1.close();
+      worker.postMessage(null, {transfer: [channel.port1, pending.port2]});
+      event.source.postMessage(null, '*', [channel.port2]);
     });
   </script>
   <iframe src="resources/postmessage-typedarray_iframe.html"></iframe>

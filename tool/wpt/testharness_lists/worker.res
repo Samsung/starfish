@@ -7,11 +7,16 @@ http://web-platform.test:8000/webmessaging/Channel_postMessage_target_source.any
 http://web-platform.test:8000/webmessaging/MessageEvent.any.worker.html
 http://web-platform.test:8000/webmessaging/MessagePort_initial_disabled.any.worker.html
 http://web-platform.test:8000/webmessaging/MessagePort_onmessage_start.any.worker.html
+http://web-platform.test:8000/webmessaging/message-channels/dictionary-transferrable.any.worker.html
 http://web-platform.test:8000/webmessaging/message-channels/no-start.any.worker.html
 http://web-platform.test:8000/webmessaging/message-channels/worker-post-after-close.any.html
 http://web-platform.test:8000/webmessaging/message-channels/worker-post-after-close.any.worker.html
 http://web-platform.test:8000/webmessaging/message-channels/worker.any.html
 http://web-platform.test:8000/webmessaging/message-channels/worker.any.worker.html
+http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-dictionary.html
+http://web-platform.test:8000/workers/Worker-messageport.html
+http://web-platform.test:8000/workers/Worker-multi-port.html
+http://web-platform.test:8000/workers/Worker-termination-with-port-messages.html
 http://web-platform.test:8000/workers/Worker-base64.any.worker.html
 http://web-platform.test:8000/workers/Worker-call.worker.html
 http://web-platform.test:8000/workers/Worker-constructor-proto.any.worker.html
@@ -68,12 +73,15 @@ http://web-platform.test:8000/workers/examples/general.worker.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/EventTarget.worker.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/onmessage.worker.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/event-ports-dedicated.html
+http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/imagedata-cloned-canvas-in-array.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/message-event.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/return-value.worker.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-null-in-array.html
 # [auto-fail] http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-null.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-undefined.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/setting-postMessage.html
+http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/structured-clone-imagedata.html
+http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/structured-clone-message.html
 http://web-platform.test:8000/workers/interfaces/WorkerGlobalScope/close/incoming-message.html
 http://web-platform.test:8000/workers/interfaces/WorkerGlobalScope/close/sending-messages.html
 http://web-platform.test:8000/workers/interfaces/WorkerGlobalScope/close/setInterval.html
@@ -121,4 +129,7 @@ http://web-platform.test:8000/workers/semantics/xhr/002.html
 # [auto-fail] http://web-platform.test:8000/workers/semantics/xhr/004.html
 http://web-platform.test:8000/workers/semantics/xhr/005.html
 # [auto-fail] http://web-platform.test:8000/workers/semantics/xhr/006.html
+# The growable SharedArrayBuffer fixture uses WebAssembly.Memory (CI builds with ENABLE_WASM=0).
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone.any.worker.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas.transferrable.html
+http://web-platform.test:8000/html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-extra.html

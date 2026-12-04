@@ -31,7 +31,11 @@ public:
     File(ExecutionContext* executionContext,
          const GCVector<BufferSourceOrBlobOrDOMString>& fileBits,
          String* fileName, const FilePropertyBag& options = {});
-    File(ExecutionContext* executionContext, BlobData blobData);
+    File(ExecutionContext* executionContext, BlobData blobData,
+         String* fileName = String::emptyString, int64_t lastModified = 0);
+
+    File(ExecutionContext* executionContext, Blob* source, String* fileName,
+         int64_t lastModified);
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(File)
 
@@ -39,15 +43,7 @@ public:
 
     virtual Serializable* toSerializable() const override;
 
-    virtual SerializedData* serialize(SerializingMap& memory) override
-    {
-        return nullptr;
-    }
-
-    virtual void deserialize(SerializedData* serialized,
-                             DeserializingMap& memory) const override
-    {
-    }
+    SerializedData* serialize(SerializingMap& memory) override;
 
     String* name()
     {

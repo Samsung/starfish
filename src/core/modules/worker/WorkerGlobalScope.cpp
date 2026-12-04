@@ -36,6 +36,7 @@
 
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/ErrorEvent.h"
+#include "core/modules/canvas/font/Font.h"
 #include "core/dom/DOMException.h"
 
 #include "core/modules/indexeddb/IDBStorageManager.h"
@@ -111,6 +112,18 @@ bool WorkerGlobalScope::terminate()
     return true;
 }
 
+#ifdef STARFISH_ENABLE_CANVAS
+FontSelector* WorkerGlobalScope::canvasFonts()
+{
+    if (!m_canvasFonts) {
+        m_canvasFonts = FontSelector::create(
+            NullOption, PlatformFontSelector::create(NullOption),
+            PlatformFontCache::create());
+    }
+    return m_canvasFonts.value();
+}
+#endif
+
 void WorkerGlobalScope::dispose()
 {
 #if !defined(STARFISH_WEBWORKER_HOST)
@@ -129,6 +142,14 @@ void WorkerGlobalScope::dispose()
     m_executionContext->disposeActiveWebSockets();
     m_webWorker->messageLoop()->clearPendingIdlers(nullptr);
     m_executionContext->clearPointerRootMap();
+#endif
+#ifdef STARFISH_ENABLE_CANVAS
+    if (m_canvasFonts) {
+        delete m_canvasFonts.value()->platformFontCache();
+        delete m_canvasFonts.value()->platformFontSelector();
+        PlatformFontSelector::releaseSharedFontFaces();
+        m_canvasFonts = NullOption;
+    }
 #endif
     if (m_scriptBindingInstance != nullptr) {
         m_scriptBindingInstance->destroy();
@@ -279,15 +300,16 @@ void WorkerGlobalScope::queueMicrotask(ExecutionContext* executionContext,
 ScriptValue WorkerGlobalScope::structuredClone(
     ExecutionContext* executionContext, ScriptValue value)
 {
-    return WindowOrWorkerGlobalScope::structuredClone(executionContext, value);
+    return structuredClone(executionContext, value,
+                           StructuredSerializeOptions());
 }
 
 ScriptValue WorkerGlobalScope::structuredClone(
     ExecutionContext* executionContext, ScriptValue value,
     StructuredSerializeOptions options)
 {
-    return WindowOrWorkerGlobalScope::structuredClone(executionContext, value,
-                                                      options);
+    return WindowOrWorkerGlobalScope::structuredClone(
+        executionContext, this->executionContext(), value, options);
 }
 
 #ifdef STARFISH_ENABLE_CANVAS

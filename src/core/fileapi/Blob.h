@@ -141,6 +141,13 @@ public:
     }
 
 protected:
+    Blob(ExecutionContext* context, Blob& source)
+        : Blob(context, source.size(), source.type(), source.data(), false,
+               false)
+    {
+        m_dataOwner = source.m_dataOwner;
+    }
+
     void initialize(const GCVector<BufferSourceOrBlobOrDOMString>& blobParts,
                     const BlobPropertyBag& options = {});
     void addBlobToBlobURLStore();
@@ -170,7 +177,10 @@ public:
     }
 
     ScriptWrappable* createDeserializingInstance(
-        ExecutionContext* executionContext) const override;
+        ExecutionContext* executionContext,
+        DeserializingMap& memory) const override;
+
+    Blob::BlobData restoreBlobData() const;
 
     const std::string& type() const
     {

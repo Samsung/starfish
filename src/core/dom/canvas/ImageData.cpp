@@ -131,10 +131,43 @@ ScriptBindingInstance* ImageData::scriptBindingInstance()
     return executionContext()->scriptBindingInstance();
 }
 
+class SerializedImageData final : public SerializedPlatformObjectData {
+public:
+    SerializedImageData(uint32_t width, uint32_t height,
+                        SerializedTypedData* pixels)
+        : m_width(width)
+        , m_height(height)
+        , m_pixels(pixels)
+    {
+    }
+
+    Optional<SerializedTypedData*> nestedRecord(size_t index = 0) const override
+    {
+        return m_pixels;
+    }
+
+    ScriptWrappable* createDeserializingInstance(
+        ExecutionContext* context, DeserializingMap& memory) const override
+    {
+        auto* pixels = Serializer::deserialize(context, m_pixels, memory)
+                           ->asObject()
+                           ->asUint8ClampedArrayObject();
+        return new ImageData(context, pixels, m_width, m_height);
+    }
+
+private:
+    uint32_t m_width;
+    uint32_t m_height;
+    SerializedTypedData* m_pixels;
+};
+
 SerializedData* ImageData::serialize(SerializingMap& memory)
 {
-    STARFISH_UNSUPPORTED_METHOD();
-    return nullptr;
+    // HTML's ImageData serialization steps sub-serialize the pixel array so
+    // other references to image.data in this message retain their identity.
+    return new SerializedImageData(
+        m_width, m_height,
+        Serializer::serialize(executionContext(), m_data, memory));
 }
 
 void ImageData::deserialize(SerializedData* serialized,
