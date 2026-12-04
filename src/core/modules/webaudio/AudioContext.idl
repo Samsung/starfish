@@ -50,6 +50,7 @@ interface AudioContext : BaseAudioContext {
   readonly attribute double baseLatency;
   readonly attribute double outputLatency;
   attribute EventHandler onerror;
+  [SameObject] readonly attribute AudioPlaybackStats playbackStats;
   AudioTimestamp getOutputTimestamp ();
   Promise<void> resume ();
   Promise<void> suspend ();

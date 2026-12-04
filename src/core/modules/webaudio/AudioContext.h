@@ -32,6 +32,7 @@
 
 namespace Starfish {
 class ExecutionContext;
+class AudioPlaybackStats;
 class HTMLMediaElement;
 class MediaElementAudioSourceNode;
 
@@ -106,6 +107,7 @@ public:
     double baseLatency() const;
     double outputLatency() const;
     AudioTimestamp getOutputTimestamp() const;
+    AudioPlaybackStats* playbackStats();
 
 #define VIRTUAL
 #define OVERRIDE
@@ -138,6 +140,7 @@ private:
     // https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-pending-promises-slot
     GCVector<Promise*> m_pendingPromises;
     AudioTimestamp m_lastOutputTimestamp;
+    Optional<AudioPlaybackStats*> m_playbackStats;
 };
 } // namespace Starfish
 #endif

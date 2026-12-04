@@ -75,6 +75,8 @@ public:
             return false;
         }
         if (now > m_deadline + m_period * 16) {
+            m_graph->recordUnderrun(
+                std::chrono::duration<double>(now - m_deadline).count());
             m_deadline = now;
         }
         {
@@ -88,7 +90,12 @@ public:
 
     void dropRenderBacklog()
     {
-        m_deadline = Clock::now() + m_period;
+        const auto now = Clock::now();
+        if (now > m_deadline) {
+            m_graph->recordUnderrun(
+                std::chrono::duration<double>(now - m_deadline).count());
+        }
+        m_deadline = now + m_period;
     }
 #endif
 
@@ -163,8 +170,11 @@ private:
             deadline += quantum;
             // Bound catch-up work after an overloaded DSP graph or a long
             // control operation; do not accumulate an unbounded output queue.
-            if (Clock::now() > deadline + quantum * 16) {
-                deadline = Clock::now() + quantum;
+            const auto now = Clock::now();
+            if (now > deadline + quantum * 16) {
+                m_graph->recordUnderrun(
+                    std::chrono::duration<double>(now - deadline).count());
+                deadline = now + quantum;
             }
         }
     }
@@ -404,6 +414,13 @@ void AudioGraph::dropRenderBacklog()
     }
 }
 #endif
+
+void AudioGraph::recordUnderrun(double seconds)
+{
+    m_underrunMicroseconds.fetch_add(static_cast<uint64_t>(seconds * 1e6),
+                                     std::memory_order_relaxed);
+    m_underrunEvents.fetch_add(1, std::memory_order_relaxed);
+}
 
 double AudioGraph::outputLatency() const
 {

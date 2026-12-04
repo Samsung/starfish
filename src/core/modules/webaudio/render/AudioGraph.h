@@ -78,6 +78,18 @@ public:
     void stopRealtime();
     double outputLatency() const;
     bool outputTimestamp(double& contextTime, uint64_t& wallClockUs) const;
+    // https://webaudio.github.io/web-audio-api/#underrun-event
+    // Rendering that fell too far behind skips its backlog; the output then
+    // plays frames the context did not provide. Counted since construction.
+    void recordUnderrun(double seconds);
+    double underrunDuration() const
+    {
+        return m_underrunMicroseconds.load(std::memory_order_relaxed) / 1e6;
+    }
+    uint32_t underrunEvents() const
+    {
+        return m_underrunEvents.load(std::memory_order_relaxed);
+    }
     void registerScheduledHandler(AudioHandler* handler);
     void queueConnection(AudioNodeOutput* source, AudioNodeInput* destination,
                          bool connect);
@@ -220,6 +232,8 @@ private:
     size_t m_quantumFrames;
     uint64_t m_quantum{ 0 };
     std::atomic<uint64_t> m_renderedFrames{ 0 };
+    std::atomic<uint64_t> m_underrunMicroseconds{ 0 };
+    std::atomic<uint32_t> m_underrunEvents{ 0 };
     bool m_topologyDirty{ true };
     bool m_releaseDirty{ false };
     bool m_timelineSweepNeeded{ false };

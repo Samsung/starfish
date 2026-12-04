@@ -8,7 +8,7 @@ http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/
 http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-getoutputtimestamp.html
 http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-getoutputtimestamp-cross-realm.html
 # [auto-fail:SUBTESTS_FAILED] playoutStats is not in the ED IDL: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-playoutstats.html
-# [auto-fail:SUBTESTS_FAILED] out of scope: playbackStats: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-playbackstats.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-playbackstats.html
 # [auto-fail:HARNESS_STATUS_1] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-constructor.https.html
 # [auto-fail:HARNESS_STATUS_1] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-setsinkid.https.html
 # [auto-fail:HARNESS_STATUS_1] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-state-change.https.html

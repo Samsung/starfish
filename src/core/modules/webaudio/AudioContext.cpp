@@ -38,6 +38,7 @@
 #include "core/modules/webaudio/render/AudioGraph.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/message_loop/Timer.h"
+#include "core/modules/webaudio/AudioPlaybackStats.h"
 #include "core/modules/webaudio/MediaElementAudioSourceNode.h"
 #include "core/page/WebBase.h"
 #include "core/page/Window.h"
@@ -187,6 +188,15 @@ AudioTimestamp AudioContext::getOutputTimestamp() const
             wallClockUs >= originUs ? (wallClockUs - originUs) / 1000.0 : 0);
     }
     return result;
+}
+
+// https://webaudio.github.io/web-audio-api/#dom-audiocontext-playbackstats
+AudioPlaybackStats* AudioContext::playbackStats()
+{
+    if (!m_playbackStats) {
+        m_playbackStats = new AudioPlaybackStats(this);
+    }
+    return m_playbackStats.value();
 }
 
 MediaElementAudioSourceNode* AudioContext::createMediaElementSource(
