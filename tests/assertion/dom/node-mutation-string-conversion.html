@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+const fragment = document.createDocumentFragment();
+const element = document.createElement("span");
+const label = { toString() { return "object"; } };
+
+fragment.append(element, 1, true);
+element.before(42, false);
+element.after(label);
+console.assert(fragment.textContent === "42falseobject1true");
+console.assert(fragment.childNodes[2] === element);
+
+element.replaceWith(document.createTextNode("node"), 7);
+fragment.prepend(-2);
+console.assert(fragment.textContent === "-242falsenode7object1true");
+fragment.replaceChildren(27, "end");
+console.assert(fragment.textContent === "27end");
+if (window.testEnd) testEnd();
+</script>

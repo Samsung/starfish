@@ -108,6 +108,7 @@ struct BoxShadowImageKey {
 };
 class FrameRateCounter;
 class PaintPassMemos;
+class ScriptEntryScope;
 struct ScreenMatrixCache;
 
 #if defined(STARFISH_TIZEN_TV) && defined(STARFISH_ENABLE_AVPLAY)
@@ -136,6 +137,7 @@ class WebView : public WebBase {
     friend class Renderer;
     friend class Timer;
     friend class ResourceLoader;
+    friend class ScriptEntryScope;
     friend class FileURLResourceRequestJobDelegate; // Custom file IO
 public:
     static WebView* create(
@@ -815,6 +817,7 @@ private:
 
     PaintPassMemos* m_paintPassMemos;
     ScreenMatrixCache* m_screenMatrixCache;
+    Optional<ScriptEntryScope*> m_scriptEntryScope;
 
     GCVector<EventTarget*> m_globalPointingEventListener;
     GCUnorderedSet<Scrolling*> m_activeScrollingSet;

@@ -595,26 +595,38 @@ void FrameBox::paintOutline(Canvas* canvas)
 {
     auto s = style()->outlineStyle();
     if (s != BorderStyleValue::NoneBorderStyleValue) {
-        canvas->save();
-        PixelSnappedPaintScope snappedPaint(canvas, this);
-        canvas->resetClip();
+        LayoutUnit cbContentWidth = containingBlock(this)->contentWidth();
+        LayoutUnit outlineWidth =
+            style()->outlineWidth().specifiedValue(cbContentWidth, this);
+        LayoutUnit outlineOffset =
+            style()->outlineOffset().specifiedValue(cbContentWidth, this);
+        LayoutRect rect = frameRect();
+
         auto u = absolutePointIncludingScroll(
             node()->document()->frame()->asFrameBox(), false);
         u.setX(u.x() -
                node()->document()->frame()->asFrameBlockBox()->scrollLeft());
         u.setY(u.y() -
                node()->document()->frame()->asFrameBlockBox()->scrollTop());
-        canvas->clip(Unit::Rect(-u.x(), -u.y(), node()->window()->innerWidth(),
-                                node()->window()->innerHeight()));
+        LayoutUnit viewportWidth = node()->window()->innerWidth();
+        LayoutUnit viewportHeight = node()->window()->innerHeight();
 
-        LayoutUnit cbContentWidth = containingBlock(this)->contentWidth();
-        LayoutUnit outlineWidth =
-            style()->outlineWidth().specifiedValue(cbContentWidth, this);
-        LayoutUnit outlineOffset =
-            style()->outlineOffset().specifiedValue(cbContentWidth, this);
+        // An outline whose inner edges enclose the viewport has no visible ink.
+        // Check before expanding the rectangle, which can saturate LayoutUnit.
+        double x = u.x().toDouble();
+        double y = u.y().toDouble();
+        double inset = outlineOffset.toDouble();
+        if (inset > 0 && x - inset <= 0 && y - inset <= 0 &&
+            x + rect.width().toDouble() + inset >= viewportWidth.toDouble() &&
+            y + rect.height().toDouble() + inset >= viewportHeight.toDouble()) {
+            return;
+        }
+
+        canvas->save();
+        PixelSnappedPaintScope snappedPaint(canvas, this);
+        canvas->resetClip();
+        canvas->clip(Unit::Rect(-u.x(), -u.y(), viewportWidth, viewportHeight));
         LayoutUnit offset = outlineWidth + outlineOffset;
-
-        LayoutRect rect = frameRect();
 
         rect.setX(-offset);
         rect.setY(-offset);
@@ -3445,11 +3457,15 @@ void FrameBox::paintDashedLine(Canvas* canvas, const LayoutLocation& p1,
 // Draws the border around the area defined by "rect"
 void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
 {
+    BorderData border = style()->border();
+    bool hasBorderImage = border.hasBorderImageData();
+    if (!hasBorderImage && !border.hasBorderStyle()) {
+        return;
+    }
     canvas->save();
 
     // draw border-image
-    BorderData border = style()->border();
-    if (border.hasBorderImageData()) {
+    if (hasBorderImage) {
         // Draw image borders at the four corners as shown below.
         //   ______________
         //  |_|          |_|

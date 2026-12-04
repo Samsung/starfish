@@ -783,10 +783,11 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/sticky-content.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/different-writing-modes.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/frameset-visibility-hidden.html
-http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-cols-abssize.html
-http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-cols-percentage.html
-http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-abssize.html
-http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-percentage.html
+# The implicit body paints the reference. Frameset rendering is unsupported.
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-cols-abssize.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-cols-percentage.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-abssize.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-percentage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/align.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/size-with-color-or-noshade.html

@@ -162,7 +162,7 @@ Frame* FirstLetterPseudoElement::firstLetterFrameText(Node* n)
                 firstLetterFrame->node()->style()->seenPseudoElement(
                     PseudoElementType::PseudoElementFirstLetter)) {
                 firstLetterFrame = firstLetterFrame->firstChild();
-                break;
+                continue;
             }
             firstLetterFrame = firstLetterFrame->next();
         } else if (firstLetterFrame->isAtomicInlineLevel()) {

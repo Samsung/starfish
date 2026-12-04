@@ -18,6 +18,12 @@ http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-onr
 http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-javascript.html
 http://web-platform.test:8000/html/webappapis/scripting/events/body-onload.html
 http://web-platform.test:8000/html/webappapis/scripting/events/event-handler-handleEvent-ignored.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/history-state.window.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument.window.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/type-argument-plaintext.window.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document.window.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-fragment.window.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-basic.html
 http://web-platform.test:8000/html/webappapis/animation-frames/same-dispatch-time.html
@@ -477,6 +483,33 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-t
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/012.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/011.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/002.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/003.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/004.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/005.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/007.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/008.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/009.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/010.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/011.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/012.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/013.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/014.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/015.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/016.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/017.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/018.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/033.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/034.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/035.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/036.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/037.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/038.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/039.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/041.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/045.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/046.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/049.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/050.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/script_008.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/script_007.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/script_003.html
@@ -524,6 +557,8 @@ http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/nameditem-03
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/Element.getElementsByClassName-null-undef.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.title-08.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.title-01.html
+http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.title-03.html
+http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.title-05.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.scripts.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.head-01.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-same.html

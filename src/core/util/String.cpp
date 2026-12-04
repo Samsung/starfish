@@ -2846,9 +2846,9 @@ void SegmentedString::prepend(const SegmentedString& s)
 
 void SegmentedString::advanceSubstring()
 {
+    m_numberOfCharactersConsumedPriorToCurrentString +=
+        m_currentString.numberOfCharactersConsumed();
     if (isComposite()) {
-        m_numberOfCharactersConsumedPriorToCurrentString +=
-            m_currentString.numberOfCharactersConsumed();
         m_currentString = m_substrings.front();
         m_substrings.erase(m_substrings.begin());
         // If we've previously consumed some characters of the non-current

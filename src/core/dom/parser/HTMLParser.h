@@ -62,6 +62,8 @@ public:
             MimeType::isXMLMIMEType(m_document->contentType()));
     }
 
+    static Optional<HTMLInputStream*> inputForBlockingScript(
+        Document* document, bool parserBlocking);
     void startParse();
     void parseStep(bool shouldEndParseWhenThereIsNoToken = true);
     void endParse();

@@ -21,7 +21,6 @@
 #include "Starfish.h"
 #include <set>
 #include <string>
-#include <unicode/utf8.h>
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
@@ -299,13 +298,33 @@ namespace {
     // establish that the remaining bytes form valid UTF-8.
     static bool validUTF8(const char* bytes, size_t length)
     {
-        size_t i = 0;
-        while (i < length) {
-            UChar32 scalar;
-            U8_NEXT(reinterpret_cast<const uint8_t*>(bytes), i, length, scalar);
-            if (scalar < 0) {
+        const auto* data = reinterpret_cast<const uint8_t*>(bytes);
+        for (size_t i = 0; i < length;) {
+            uint8_t lead = data[i++];
+            if (lead < 0x80) {
+                continue;
+            }
+            if (lead < 0xC2 || lead > 0xF4) {
                 return false;
             }
+            size_t count = lead < 0xE0 ? 1 : (lead < 0xF0 ? 2 : 3);
+            if (count > length - i) {
+                return false;
+            }
+
+            // Limit the first continuation byte to exclude overlong
+            // sequences, surrogates, and values above U+10FFFF.
+            uint8_t lower = lead == 0xE0 ? 0xA0 : (lead == 0xF0 ? 0x90 : 0x80);
+            uint8_t upper = lead == 0xED ? 0x9F : (lead == 0xF4 ? 0x8F : 0xBF);
+            if (data[i] < lower || data[i] > upper) {
+                return false;
+            }
+            for (size_t j = 1; j < count; ++j) {
+                if ((data[i + j] & 0xC0) != 0x80) {
+                    return false;
+                }
+            }
+            i += count;
         }
         return true;
     }

@@ -77,6 +77,7 @@
 #include "core/dom/svg/SVGDocument.h"
 #include "core/dom/svg/SVGUseElement.h"
 #include "core/dom/Text.h"
+#include "core/dom/ShadowRoot.h"
 #include "core/dom/Traverse.h"
 #include "core/dom/builder/html/HTMLDocumentBuilder.h"
 #include "core/dom/parser/PreloadScanner.h"
@@ -423,8 +424,7 @@ WindowProxy* Document::open(String* url, String* name, String* features)
     return nullptr;
 }
 
-Document* Document::open(Document* responsibleDoc, String* type,
-                         String* replaceInput)
+Document* Document::open(Document* responsibleDoc, String*, String*)
 {
     // https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#opening-the-input-stream
 
@@ -462,31 +462,8 @@ Document* Document::open(Document* responsibleDoc, String* type,
         return this;
     }
 
-    // Let replace be false.
-    bool replace = false;
-    // If replaceInput is an ASCII case-insensitive match for "replace", then
-    // set replace to true.
-    if (replaceInput->equalsIgnoreCase("replace")) {
-        replace = true;
-    } else {
-        // Otherwise, if document's browsing context's session history contains
-        // only one Document object,
-        // and that was the about:blank Document created when document's
-        // browsing context was created,
-        // and that Document object has never had the unload a document
-        // algorithm invoked on it
-        // (e.g., by a previous call to document.open()), then set replace to
-        // true.
-        if (browsingContext()->historyManager()->length() == 1) {
-            if (browsingContext()
-                    ->historyManager()
-                    ->currentEntry()
-                    ->url()
-                    ->isAboutURL()) {
-                replace = true;
-            }
-        }
-    }
+    // The one- and two-argument open() overload ignores both legacy
+    // arguments and opens an HTML input stream.
     // Set document's salvageable state to false.
     m_salvageable = false;
     // TODO Prompt to unload document. If the user refused to allow the document
@@ -494,8 +471,24 @@ Document* Document::open(Document* responsibleDoc, String* type,
     // Unload document,
     // TODO with the recycle parameter set to true.
     // Abort document.
-    // Unregister all event listeners registered on document and its
+    // Erase all event listeners from the shadow-including inclusive
     // descendants.
+    GCVector<Node*> roots;
+    roots.push_back(this);
+    for (size_t i = 0; i < roots.size(); ++i) {
+        Node* root = roots[i];
+        for (Node* node = root; node; node = Traverse::next(node, root)) {
+            node->clearEventListeners();
+            if (node->isElement()) {
+                if (auto shadowRoot = node->asElement()->internalShadowRoot()) {
+                    roots.push_back(shadowRoot.value());
+                }
+            }
+        }
+    }
+    if (window()->document() == this) {
+        window()->clearEventListeners();
+    }
     // Remove any tasks associated with document in any task source.
     dispose();
 
@@ -530,8 +523,15 @@ Document* Document::open(Document* responsibleDoc, String* type,
     // Set document's salvageable state back to true.
     m_salvageable = true;
 
-    // TODO Change document's URL to the URL of the responsible document
-    // specified by the entry settings object.
+    if (isFullyActive() && responsibleDoc != this) {
+        // Opening another document adopts the entry document's URL without
+        // its fragment, while retaining the current history entry and state.
+        auto* url = responsibleDoc->documentURI()->setHash(String::emptyString);
+        setDocumentURI(url);
+        if (auto entry = browsingContext()->historyManager()->currentEntry()) {
+            entry->init(entry->state(), entry->title(), url);
+        }
+    }
     // TODO If document's iframe load in progress flag is set, then set
     // document's mute iframe load flag.
 
@@ -547,64 +547,10 @@ Document* Document::open(Document* responsibleDoc, String* type,
     m_documentBuilder = new HTMLDocumentBuilder(this);
     m_documentBuilder->asHTMLDocumentBuilder()->openFunctionExplicitCalled();
     m_openFunctionExplicitCalled = true;
+    m_domContentLoadedFired = false;
+    m_onLoadFired = false;
 
     // TODO Set the current document readiness of document to "loading".
-    // If type is an ASCII case-insensitive match for the string "replace",
-    // then, for historical reasons, set it to the string "text/html".
-    if (type->equalsIgnoreCase("replace")) {
-        type = String::createASCIIString("text/html");
-    } else {
-        // Otherwise:
-        // If the type string contains a U+003B SEMICOLON character (;), remove
-        // the first such character and all characters from it up to the end of
-        // the string.
-        if (type->contains(";")) {
-            type = type->substring(0, type->find(';'));
-        }
-        // Strip leading and trailing ASCII whitespace from type.
-        type = type->stripAndCollapseASCIIwhitespace();
-    }
-
-    // If type is not now an ASCII case-insensitive match for the string
-    // "text/html",
-    if (!type->equalsIgnoreCase("text/html")) {
-        // then act as if the tokenizer had emitted a start tag token with the
-        // tag name "pre" followed by a single U+000A LINE FEED (LF) character,
-        // then switch the HTML parser's tokenizer to the PLAINTEXT state.
-        m_documentBuilder->asHTMLDocumentBuilder()
-            ->parser()
-            ->input()
-            ->appendToEnd(
-                SegmentedString(String::createASCIIString("<pre>\n")));
-        m_documentBuilder->asHTMLDocumentBuilder()->parser()->parseStep();
-        m_documentBuilder->asHTMLDocumentBuilder()
-            ->parser()
-            ->tokenizer()
-            ->setState(HTMLTokenizer::PLAINTEXTState);
-    }
-
-    // TODO Remove any tasks queued by the history traversal task source that
-    // are associated with any Document objects in the top-level browsing
-    // context's document family.
-    // TODO Remove all the entries in the browsing context's session history
-    // after the current entry. If the current entry is the last entry in the
-    // session history, then no entries are removed.
-    // TODO This doesn't necessarily have to affect the user agent's user
-    // interface.
-    // TODO Remove any earlier entries whose Document object is document.
-    // TODO If replace is false, then add a new entry, just before the last
-    // entry, and associate with the new entry the text that was parsed by the
-    // previous parser associated with document, as well as the state of
-    // document at the start of these steps. This allows the user to step
-    // backwards in the session history to see the page before it was blown away
-    // by the document.open() call. This new entry does not have a Document
-    // object, so a new one will be created if the session history is traversed
-    // to that entry.
-    // TODO Set document's fired unload flag to false. (It could have been set
-    // to true during the unload step above.)
-    // TODO Finally, set the insertion point to point at just before the end of
-    // the input stream (which at this point will be empty).
-    // TODO Return document.
     return this;
 }
 
@@ -685,11 +631,9 @@ void Document::write(Document* responsibleDoc, const GCVector<String*>& str)
     }
 
     // Insert input into the input stream just before the insertion point.
-    for (size_t i = 0; i < str.size(); i++) {
-        m_documentBuilder->asHTMLDocumentBuilder()
-            ->parser()
-            ->input()
-            ->prependAtCurrentInsertionPoint(SegmentedString(str[i]));
+    auto* parser = m_documentBuilder->asHTMLDocumentBuilder()->parser();
+    for (auto* part : str) {
+        parser->input()->insertAtCurrentInsertionPoint(SegmentedString(part));
     }
 
     // If document's reload override flag is set, then append input to
@@ -701,14 +645,14 @@ void Document::write(Document* responsibleDoc, const GCVector<String*>& str)
     // when the processing of the tokenizer is aborted by the tree construction
     // stage (this can happen if a script end tag token is emitted by the
     // tokenizer).
-    m_documentBuilder->asHTMLDocumentBuilder()->parser()->parseStep(false);
+    parser->parseStep(false);
 }
 
 void Document::writeln(Document* responsibleDoc, const GCVector<String*>& str)
 {
     GCVector<String*> newStr = str;
     newStr.push_back(String::createASCIIString('\n'));
-    write(responsibleDoc, str);
+    write(responsibleDoc, newStr);
 }
 
 void Document::resumeDocumentParsing()

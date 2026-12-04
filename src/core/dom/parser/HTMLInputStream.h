@@ -153,9 +153,12 @@ private:
 
 class InsertionPointRecord : public gc {
 public:
-    explicit InsertionPointRecord(HTMLInputStream& inputStream)
-        : m_inputStream(&inputStream)
+    explicit InsertionPointRecord(Optional<HTMLInputStream*> inputStream)
+        : m_inputStream(inputStream)
     {
+        if (!m_inputStream) {
+            return;
+        }
         m_line = m_inputStream->current().currentLine();
         m_column = m_inputStream->current().currentColumn();
         m_inputStream->splitInto(m_next);
@@ -167,6 +170,9 @@ public:
 
     ~InsertionPointRecord()
     {
+        if (!m_inputStream) {
+            return;
+        }
         // Some inserted text may have remained in input stream. E.g. if script
         // has written "&amp" or "<table",
         // it stays in buffer because it cannot be properly tokenized before we
@@ -180,7 +186,7 @@ public:
     }
 
 private:
-    HTMLInputStream* m_inputStream;
+    Optional<HTMLInputStream*> m_inputStream;
     SegmentedString m_next;
     OrdinalNumber m_line;
     OrdinalNumber m_column;

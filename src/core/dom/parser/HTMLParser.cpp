@@ -47,6 +47,7 @@
 
 #include "core/page/Window.h"
 #include "core/dom/Document.h"
+#include "core/dom/builder/html/HTMLDocumentBuilder.h"
 #include "core/dom/HTMLElement.h"
 #include "core/dom/HTMLScriptElement.h"
 #include "core/dom/svg/SVGScriptElement.h"
@@ -57,6 +58,17 @@
 #include "core/modules/message_loop/MessageLoop.h"
 
 namespace Starfish {
+
+Optional<HTMLInputStream*> HTMLParser::inputForBlockingScript(
+    Document* document, bool parserBlocking)
+{
+    Optional<DocumentBuilder*> builder = document->documentBuilder();
+    if (!parserBlocking || !builder || !builder->isHTMLDocumentBuilder()) {
+        return {};
+    }
+    Optional<HTMLParser*> parser = builder->asHTMLDocumentBuilder()->parser();
+    return parser ? parser->input() : nullptr;
+}
 
 void HTMLParser::startParse()
 {
@@ -80,6 +92,10 @@ void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
 {
     while (true) {
         if (m_treeBuilder.hasParserBlockingScript()) {
+            // Hide the rest of the source until this parser-inserted script
+            // returns. Nested writes share the tokenizer at its insertion
+            // point.
+            InsertionPointRecord insertionPoint(&m_input);
             TextPosition pos;
 
             Element* scriptElement = m_treeBuilder.takeScriptToProcess(pos);
@@ -109,7 +125,17 @@ void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
 
         if (!m_tokenizer.nextToken(m_input.current(), token())) {
             if (shouldEndParseWhenThereIsNoToken) {
+                // A document stream ends only after parser-inserted scripts
+                // have had their chance to write. The tree builder needs the
+                // EOF token even for an empty document.
+                if (!m_treeBuilder.isParsingFragment() &&
+                    !m_input.haveSeenEndOfFile()) {
+                    m_input.markEndOfFile();
+                    continue;
+                }
                 endParse();
+            } else {
+                m_treeBuilder.flush();
             }
             break;
         }

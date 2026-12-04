@@ -1,7 +1,8 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-background-paused.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-background-stopped.tentative.html
-http://web-platform.test:8000/css/css-image-animation/image-animation-body-background-no-propagation-paused.html
-http://web-platform.test:8000/css/css-image-animation/image-animation-body-background-root-propagation-paused.html
+# A painted reference exposes the missing image-animation support.
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-body-background-no-propagation-paused.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-body-background-root-propagation-paused.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-img-paused-normal-mixed.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-img-paused.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-image-animation/image-animation-img-running-to-normal.tentative.html

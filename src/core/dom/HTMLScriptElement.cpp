@@ -445,6 +445,9 @@ public:
                      ->toASCIILower()
                      ->toUTF8NonGCString();
         if (isJavaScriptType(s.data(), s.length())) {
+            InsertionPointRecord insertionPoint(
+                HTMLParser::inputForBlockingScript(m_element->document(),
+                                                   m_shouldResumeParsing));
             Document::CurrentScriptManager currentScriptManager(
                 m_element->document(), m_element);
             ScriptProfileLogger logger;

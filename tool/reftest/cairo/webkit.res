@@ -2074,13 +2074,15 @@ http://localhost:11012/fast/css/variables/variable-reference-override-deferred-c
 # http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-black/container-larger-width.html
 http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-black/mask.html
 # http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-black/offset.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/background-size-centered.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/background-size.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/basic.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/container-larger-height.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/container-larger-width.html
+# Apple Pay named images are unsupported. The implicit body now gives the
+# mismatch reference the same black background as the tests.
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/background-size-centered.html
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/background-size.html
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/basic.html
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/container-larger-height.html
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/container-larger-width.html
 http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/mask.html
-http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/offset.html
+# http://localhost:11012/fast/css/webkit-named-image/apple-pay-logo-white/offset.html
 # http://localhost:11012/fast/css/will-change/will-change-creates-containing-block.html
 http://localhost:11012/fast/css/will-change/will-change-creates-stacking-context-inline.html
 # http://localhost:11012/fast/css/will-change/will-change-creates-stacking-context.html
@@ -2518,7 +2520,7 @@ http://localhost:11012/fast/dom/Document/createElement-valid-names.html
 http://localhost:11012/fast/dom/Document/document-current-script-async.html
 http://localhost:11012/fast/dom/Document/document-current-script.html
 # http://localhost:11012/fast/dom/Document/document-execcommand.html
-# http://localhost:11012/fast/dom/Document/document-open-removes-all-listeners.html
+http://localhost:11012/fast/dom/Document/document-open-removes-all-listeners.html
 http://localhost:11012/fast/dom/Document/document-set-title-no-child.html
 # http://localhost:11012/fast/dom/Document/document-title-get.html
 # http://localhost:11012/fast/dom/Document/document-write-doctype.html
