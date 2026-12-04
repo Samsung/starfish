@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
@@ -25,6 +25,8 @@
 #include "core/modules/mediastream/MediaStream.h"
 
 #include "core/dom/ExecutionContext.h"
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "core/dom/Document.h"
 #include "core/page/Window.h"
 #include "core/page/Navigator.h"
@@ -38,8 +40,13 @@
 #include "platform/multimedia/MediaPlayerWebRtc.h"
 
 #include "core/page/GlobalScope.h"
+#endif
+
+#include <algorithm>
 
 namespace Starfish {
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 
 MediaStream::AudioTrackObserver::AudioTrackObserver(
     MediaStream* mediaStream, libwebrtc::RTCAudioTrack* audioTrack)
@@ -213,19 +220,140 @@ void MediaStream::VideoFrameObserver::writeImageToFile(std::string& filename)
 }
 #endif
 
-MediaStream::MediaStream(ExecutionContext* executionContext)
-    : MediaStream(executionContext, nullptr)
-{
-    libwebrtc::scoped_refptr<libwebrtc::RTCPeerConnectionFactory>
-        peerConnectionFactory = m_webRtcManager->peerConnectionFactory();
-    STARFISH_ASSERT(peerConnectionFactory);
+#endif
 
-    char streamId[100];
-    snprintf(streamId, sizeof(streamId), "%s:%p", m_mediaStreamLabel.c_str(),
-             (void*)this);
-    m_backend = peerConnectionFactory->CreateStream(streamId);
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-constructor
+MediaStream::MediaStream(ExecutionContext* executionContext)
+    : EventTarget()
+    , m_executionContext(executionContext)
+    , m_id(createMediaCaptureUUID())
+{
+#if defined(STARFISH_ENABLE_WEBRTC)
+    initializeBackend();
+    m_backend = m_webRtcManager->peerConnectionFactory()->CreateStream(
+        m_id->toUTF8String().data());
+#endif
 }
 
+MediaStream::MediaStream(ExecutionContext* executionContext,
+                         MediaStream& mediaStream)
+    : MediaStream(executionContext)
+{
+    // 4. If the constructor's argument is a MediaStream, let tracks be its
+    // track set; add each to the new stream.
+    for (MediaStreamTrack* track : mediaStream.m_tracks) {
+        addTrack(track);
+    }
+}
+
+MediaStream::MediaStream(ExecutionContext* executionContext,
+                         GCVector<MediaStreamTrack*>& tracks)
+    : MediaStream(executionContext)
+{
+    // 4. ... a sequence of MediaStreamTrack objects; a track already in the
+    // set is skipped.
+    for (MediaStreamTrack* track : tracks) {
+        addTrack(track);
+    }
+}
+
+ScriptBindingInstance* MediaStream::scriptBindingInstance()
+{
+    return m_executionContext->scriptBindingInstance();
+}
+
+ExecutionContext* MediaStream::executionContext() const
+{
+    return m_executionContext;
+}
+
+GCVector<MediaStreamTrack*> MediaStream::getAudioTracks()
+{
+    GCVector<MediaStreamTrack*> tracks;
+    for (MediaStreamTrack* track : m_tracks) {
+        if (track->kind() == MediaStreamTrack::Kind::Audio) {
+            tracks.push_back(track);
+        }
+    }
+    return tracks;
+}
+
+GCVector<MediaStreamTrack*> MediaStream::getVideoTracks()
+{
+    GCVector<MediaStreamTrack*> tracks;
+    for (MediaStreamTrack* track : m_tracks) {
+        if (track->kind() == MediaStreamTrack::Kind::Video) {
+            tracks.push_back(track);
+        }
+    }
+    return tracks;
+}
+
+GCVector<MediaStreamTrack*> MediaStream::getTracks()
+{
+    return m_tracks;
+}
+
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-gettrackbyid
+Optional<MediaStreamTrack*> MediaStream::getTrackById(String* trackId)
+{
+    for (MediaStreamTrack* track : m_tracks) {
+        if (track->id()->equals(trackId)) {
+            return track;
+        }
+    }
+    return nullptr;
+}
+
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-addtrack
+void MediaStream::addTrack(MediaStreamTrack* track)
+{
+    // 2. If track is already in stream's track set, then abort these steps.
+    if (std::find(m_tracks.begin(), m_tracks.end(), track) != m_tracks.end()) {
+        return;
+    }
+#if defined(STARFISH_ENABLE_WEBRTC)
+    if (track->isAudioStreamTrack()) {
+        auto audioTrack = track->asAudioStreamTrack();
+        if (!audioTrack->backend()) {
+            return;
+        }
+        m_backend->AddTrack(audioTrack->backend());
+        audioTrack->attachTo(this);
+    } else if (track->isVideoStreamTrack()) {
+        auto videoTrack = track->asVideoStreamTrack();
+        if (!videoTrack->backend()) {
+            return;
+        }
+        m_backend->AddTrack(videoTrack->backend());
+        videoTrack->attachTo(this);
+    }
+#endif
+    // 3. Add track to stream's track set.
+    m_tracks.push_back(track);
+}
+
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-removetrack
+void MediaStream::removeTrack(MediaStreamTrack* track)
+{
+#if defined(STARFISH_ENABLE_WEBRTC)
+    if (track->isAudioStreamTrack()) {
+        removeAudioTrack(track->asAudioStreamTrack());
+        track->removeFrom(this);
+        return;
+    }
+    if (track->isVideoStreamTrack()) {
+        removeVideoTrack(track->asVideoStreamTrack());
+        track->removeFrom(this);
+        return;
+    }
+#endif
+    // 2-3. Remove track from the track set, if it is there.
+    m_tracks.erase(std::remove(m_tracks.begin(), m_tracks.end(), track),
+                   m_tracks.end());
+}
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 MediaStream::MediaStream(
     ExecutionContext* executionContext,
     libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> backend)
@@ -233,24 +361,31 @@ MediaStream::MediaStream(
     , m_executionContext(executionContext)
     , m_backend(backend)
 {
-    if (backend.get()) {
-        std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack>>
-            backendAudioTracks = m_backend->audio_tracks().std_vector();
-        for (auto audioTrack : backendAudioTracks) {
-            AudioStreamTrack* newAudioTrack =
-                new AudioStreamTrack(this->executionContext(), audioTrack);
-            addTrack(newAudioTrack);
-        }
+    std::string id = m_backend->id().std_string();
+    m_id = String::createASCIIString(id.data(), id.length());
+    initializeBackend();
 
-        std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack>>
-            backendVideoTracks = m_backend->video_tracks().std_vector();
-        for (auto videoTrack : backendVideoTracks) {
-            VideoStreamTrack* newVideoTrack =
-                new VideoStreamTrack(this->executionContext(), videoTrack);
-            addTrack(newVideoTrack);
-        }
+    std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack>>
+        backendAudioTracks = m_backend->audio_tracks().std_vector();
+    for (auto audioTrack : backendAudioTracks) {
+        AudioStreamTrack* newAudioTrack =
+            new AudioStreamTrack(this->executionContext(), audioTrack);
+        m_tracks.push_back(newAudioTrack);
+        newAudioTrack->attachTo(this);
     }
 
+    std::vector<libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack>>
+        backendVideoTracks = m_backend->video_tracks().std_vector();
+    for (auto videoTrack : backendVideoTracks) {
+        VideoStreamTrack* newVideoTrack =
+            new VideoStreamTrack(this->executionContext(), videoTrack);
+        m_tracks.push_back(newVideoTrack);
+        newVideoTrack->attachTo(this);
+    }
+}
+
+void MediaStream::initializeBackend()
+{
     m_webRtcManager = this->executionContext()
                           ->document()
                           ->window()
@@ -261,19 +396,6 @@ MediaStream::MediaStream(
     GC_REGISTER_FINALIZER_NO_ORDER(
         this, [](void* obj, void* cd) { ((MediaStream*)obj)->~MediaStream(); },
         NULL, NULL, NULL);
-}
-
-MediaStream::MediaStream(ExecutionContext* executionContext,
-                         MediaStream& mediaStream)
-    : MediaStream(executionContext)
-{
-    STARFISH_UNSUPPORTED("creating a MediaStream using another mediaStream");
-}
-
-MediaStream::MediaStream(ExecutionContext* executionContext,
-                         GCVector<MediaStreamTrack*>& tracks)
-    : MediaStream(executionContext)
-{
 }
 
 MediaStream::~MediaStream()
@@ -303,124 +425,32 @@ void MediaStream::dispose()
         m_videoFrameObserver = nullptr;
     }
 
-    GCVector<AudioStreamTrack*> audioTracks;
-    audioTracks.insert(audioTracks.end(), m_audioTracks.begin(),
-                       m_audioTracks.end());
-    for (auto* audioTrack : audioTracks) {
-        audioTrack->dispose();
+    GCVector<MediaStreamTrack*> tracks = m_tracks;
+    for (MediaStreamTrack* track : tracks) {
+        track->dispose();
     }
-    m_audioTracks.clear();
-
-    GCVector<VideoStreamTrack*> videoTracks;
-    videoTracks.insert(videoTracks.end(), m_videoTracks.begin(),
-                       m_videoTracks.end());
-    for (auto videoTrack : videoTracks) {
-        videoTrack->dispose();
-    }
-    m_videoTracks.clear();
+    m_tracks.clear();
 
     m_mediaPlayer = nullptr;
     m_backend = nullptr;
 }
 
-ScriptBindingInstance* MediaStream::scriptBindingInstance()
-{
-    return m_executionContext->scriptBindingInstance();
-}
-
-ExecutionContext* MediaStream::executionContext() const
-{
-    return m_executionContext;
-}
-
-String* MediaStream::id()
-{
-    std::string id = m_backend->id().std_string();
-    return String::createASCIIString(id.data(), id.length());
-}
-
-GCVector<MediaStreamTrack*> MediaStream::getAudioTracks()
-{
-    GCVector<MediaStreamTrack*> tracks;
-    tracks.insert(tracks.end(), m_audioTracks.begin(), m_audioTracks.end());
-    return tracks;
-}
-
-GCVector<MediaStreamTrack*> MediaStream::getVideoTracks()
-{
-    GCVector<MediaStreamTrack*> tracks;
-    tracks.insert(tracks.end(), m_videoTracks.begin(), m_videoTracks.end());
-    return tracks;
-}
-
-GCVector<MediaStreamTrack*> MediaStream::getTracks()
-{
-    GCVector<MediaStreamTrack*> tracks;
-    tracks.insert(tracks.end(), m_audioTracks.begin(), m_audioTracks.end());
-    tracks.insert(tracks.end(), m_videoTracks.begin(), m_videoTracks.end());
-    return tracks;
-}
-
-void MediaStream::addTrack(MediaStreamTrack* track)
-{
-    if (track == nullptr) {
-        return;
-    }
-
-    if (track->kind() == MediaStreamTrack::Kind::Audio) {
-        auto audioTrack = track->asAudioStreamTrack();
-        if (audioTrack->backend()) {
-            // TODO : FIXME
-            m_backend->AddTrack(audioTrack->backend());
-            m_audioTracks.insert(audioTrack);
-            audioTrack->attachTo(this);
-        }
-    } else if (track->kind() == MediaStreamTrack::Kind::Video) {
-        auto videoTrack = track->asVideoStreamTrack();
-        if (videoTrack->backend()) {
-            // TODO : FIXME
-            m_backend->AddTrack(videoTrack->backend());
-            m_videoTracks.insert(videoTrack);
-            videoTrack->attachTo(this);
-        }
-    }
-}
-
-void MediaStream::removeTrack(MediaStreamTrack* track)
-{
-    if (track == nullptr) {
-        return;
-    }
-
-    if (track->kind() == MediaStreamTrack::Kind::Audio) {
-        auto audioTrack = static_cast<AudioStreamTrack*>(track);
-        removeAudioTrack(audioTrack);
-        audioTrack->removeFrom(this);
-    } else if (track->kind() == MediaStreamTrack::Kind::Video) {
-        auto videoTrack = static_cast<WebCamStreamTrack*>(track);
-        removeVideoTrack(videoTrack);
-        videoTrack->removeFrom(this);
-    }
-}
-
 void MediaStream::removeAudioTrack(AudioStreamTrack* track)
 {
-    STARFISH_ASSERT(track);
-
     if (track->backend()) {
         m_backend->RemoveTrack(track->backend());
     }
-    m_audioTracks.erase(track);
+    m_tracks.erase(std::remove(m_tracks.begin(), m_tracks.end(), track),
+                   m_tracks.end());
 }
 
 void MediaStream::removeVideoTrack(VideoStreamTrack* track)
 {
-    STARFISH_ASSERT(track);
-
     if (track->backend()) {
         m_backend->RemoveTrack(track->backend());
     }
-    m_videoTracks.erase(track);
+    m_tracks.erase(std::remove(m_tracks.begin(), m_tracks.end(), track),
+                   m_tracks.end());
 }
 
 void MediaStream::playAudioTrack(MediaStreamTrack* track)
@@ -466,5 +496,6 @@ void MediaStream::stopVideoTrack()
         m_videoFrameObserver->stop();
     }
 }
+#endif
 } // namespace Starfish
 #endif

@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
@@ -25,18 +25,54 @@
 #include "core/modules/mediastream/MediaStreamTrack.h"
 
 #include "core/dom/ExecutionContext.h"
+#include "core/util/RandomEngine.h"
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "core/dom/Document.h"
 #include "core/page/Window.h"
 #include "core/page/Navigator.h"
+#include "core/modules/mediastream/MediaStream.h"
 #include "core/modules/mediastream/WebRtcManager.h"
 #include "core/modules/mediastream/RTCPeerConnection.h"
 
 #include "rtc_peerconnection_factory.h"
+#endif
+
+#include <cstdio>
+#include <random>
 
 namespace Starfish {
 
-MediaStreamTrack::MediaStreamTrack(ExecutionContext* executionContext)
+// https://w3c.github.io/mediacapture-main/#dom-mediastreamtrack-id
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-id
+// Both ids SHOULD be UUIDs (RFC 9562 version 4).
+String* createMediaCaptureUUID()
+{
+    std::uniform_int_distribution<uint32_t> distribution(0, 0xFFFFFFFFu);
+    uint8_t bytes[16];
+    for (size_t i = 0; i < sizeof(bytes); i += 4) {
+        uint32_t bits = distribution(RandomEngine::instance().device());
+        for (size_t j = 0; j < 4; j++) {
+            bytes[i + j] = static_cast<uint8_t>(bits >> (j * 8));
+        }
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    char uuid[37];
+    snprintf(uuid, sizeof(uuid),
+             "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-"
+             "%02x%02x%02x%02x%02x%02x",
+             bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5],
+             bytes[6], bytes[7], bytes[8], bytes[9], bytes[10], bytes[11],
+             bytes[12], bytes[13], bytes[14], bytes[15]);
+    return String::createASCIIString(uuid, 36);
+}
+
+MediaStreamTrack::MediaStreamTrack(ExecutionContext* executionContext,
+                                   Kind kind)
     : m_executionContext(executionContext)
+    , m_id(createMediaCaptureUUID())
+    , m_kind(kind)
 {
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
@@ -62,16 +98,38 @@ ExecutionContext* MediaStreamTrack::executionContext() const
 
 String* MediaStreamTrack::kindString()
 {
-    switch (m_kind) {
-    case Kind::Audio:
+    if (m_kind == Kind::Audio) {
         return String::createASCIIString("audio");
-    case Kind::Video:
-        return String::createASCIIString("video");
-    default:
-        return String::emptyString;
     }
+    return String::createASCIIString("video");
 }
 
+void MediaStreamTrack::setEnabled(bool enabled)
+{
+    m_enabled = enabled;
+}
+
+String* MediaStreamTrack::readyState()
+{
+    if (m_ended) {
+        return String::createASCIIString("ended");
+    }
+    return String::createASCIIString("live");
+}
+
+// https://w3c.github.io/mediacapture-main/#dom-mediastreamtrack-stop
+void MediaStreamTrack::stop()
+{
+    // 2. If track's [[ReadyState]] is "ended", then abort these steps.
+    if (m_ended) {
+        return;
+    }
+    // 3-4. Notify track's source that track is ended; set [[ReadyState]].
+    m_ended = true;
+    stopSource();
+}
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 AudioStreamTrack* MediaStreamTrack::asAudioStreamTrack()
 {
     STARFISH_ASSERT(isAudioStreamTrack());
@@ -90,9 +148,10 @@ WebCamStreamTrack* MediaStreamTrack::asWebCamStreamTrack()
     return static_cast<WebCamStreamTrack*>(this);
 }
 
-void MediaStreamTrack::stop()
+void MediaStreamTrack::setIdFromBackend(const libwebrtc::string& id)
 {
-    dispose();
+    std::string value = id.std_string();
+    m_id = String::createASCIIString(value.data(), value.length());
 }
 
 AudioStreamTrack::AudioStreamTrack(ExecutionContext* executionContext)
@@ -102,16 +161,20 @@ AudioStreamTrack::AudioStreamTrack(ExecutionContext* executionContext)
     m_backend = m_webRtcManager->createAudioTrack(m_audioTrackLabel);
     if (!m_backend) {
         STARFISH_LOG_ERROR("AudioStreamTrack: failed");
+    } else {
+        setIdFromBackend(m_backend->id());
     }
 }
 
 AudioStreamTrack::AudioStreamTrack(
     ExecutionContext* executionContext,
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack> backend)
-    : MediaStreamTrack(executionContext)
+    : MediaStreamTrack(executionContext, Kind::Audio)
 {
-    m_kind = Kind::Audio;
     m_backend = backend;
+    if (m_backend) {
+        setIdFromBackend(m_backend->id());
+    }
     m_webRtcManager = this->executionContext()
                           ->document()
                           ->window()
@@ -143,9 +206,17 @@ void AudioStreamTrack::dispose()
     }
 }
 
+void AudioStreamTrack::setEnabled(bool enabled)
+{
+    MediaStreamTrack::setEnabled(enabled);
+    if (!isDisposed()) {
+        m_backend->set_enabled(enabled);
+    }
+}
+
 String* AudioStreamTrack::readyState()
 {
-    if (isDisposed()) {
+    if (m_ended || isDisposed()) {
         return String::createASCIIString("ended");
     }
 
@@ -167,10 +238,12 @@ VideoStreamTrack::VideoStreamTrack(ExecutionContext* executionContext)
 VideoStreamTrack::VideoStreamTrack(
     ExecutionContext* executionContext,
     libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack> backend)
-    : MediaStreamTrack(executionContext)
+    : MediaStreamTrack(executionContext, Kind::Video)
 {
-    m_kind = Kind::Video;
     m_backend = backend;
+    if (m_backend) {
+        setIdFromBackend(m_backend->id());
+    }
     m_webRtcManager = this->executionContext()
                           ->document()
                           ->window()
@@ -203,9 +276,17 @@ void VideoStreamTrack::dispose()
     }
 }
 
+void VideoStreamTrack::setEnabled(bool enabled)
+{
+    MediaStreamTrack::setEnabled(enabled);
+    if (!isDisposed()) {
+        m_backend->set_enabled(enabled);
+    }
+}
+
 String* VideoStreamTrack::readyState()
 {
-    if (isDisposed()) {
+    if (m_ended || isDisposed()) {
         return String::createASCIIString("ended");
     }
 
@@ -294,6 +375,8 @@ WebCamStreamTrack::WebCamStreamTrack(ExecutionContext* executionContext,
 
     if (!m_backend.get()) {
         STARFISH_LOG_ERROR("Construction failed");
+    } else {
+        setIdFromBackend(m_backend->id());
     }
 }
 
@@ -328,6 +411,7 @@ void WebCamStreamTrack::dispose()
     }
 }
 
+#endif
 } // namespace Starfish
 
 #endif

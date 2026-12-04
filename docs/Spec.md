@@ -47,7 +47,7 @@ The compile-time flags that gate large chunks of this spec. "Default" is for the
 | WebGL (`WebGL*` interfaces) | `WEBGL=1` (Tizen RPM: `--define 'enable_webgl {0\|1}'`) | **off**; on for the Tizen `prod_tv` RPM, and for the other non-headless Tizen RPMs on Tizen 9+ | `getContext('webgl')` returns null. |
 | Workers | `WORKER=1`, `SHARED_WORKER=1`, `SERVICE_WORKER=1` | off, off, off | Worker globals undefined. Setting `SHARED_WORKER` or `SERVICE_WORKER` forces `WORKER=1`. |
 | IndexedDB | `IDB=1` | off | `indexedDB` undefined. |
-| WebRTC, MediaStream | `WEBRTC=1` (→ `STARFISH_ENABLE_WEBRTC`/`MULTIMEDIA`/`WEBSOCKET`/`WEBAUDIO`) | off | All `RTC*`/`MediaStream*` interfaces undefined. |
+| WebRTC | `WEBRTC=1` (→ `STARFISH_ENABLE_WEBRTC`/`MULTIMEDIA`/`WEBSOCKET`/`WEBAUDIO`) | off | All `RTC*` interfaces, `MediaDevices` and `HTMLMediaElement.srcObject` undefined. `MediaStream` and `MediaStreamTrack` come with WebAudio. |
 | WebAudio | `STARFISH_ENABLE_WEBAUDIO` (also from `WEBAUDIO=1`; Tizen RPM: `--define 'enable_webaudio {0\|1}'`) | on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator; on for Windows with the FFmpeg multimedia backend and for the Tizen `prod_tv` RPM on Tizen 8+; **off** elsewhere unless `WEBAUDIO=1`; also implied by `WEBRTC=1` | `AudioContext` etc. undefined. |
 | AudioWorklet | `AUDIO_WORKLET=1` (→ `STARFISH_ENABLE_AUDIO_WORKLET`; needs WebAudio, cmake fails otherwise) | **off** | `Worklet`, `AudioWorklet`, `AudioWorkletNode`, `AudioParamMap` and `BaseAudioContext.audioWorklet` are undefined. |
 | WebSocket | `STARFISH_ENABLE_WEBSOCKET` | on (every `CMAKE_SYSTEM_PROCESSOR`) | `WebSocket` undefined. |
@@ -248,8 +248,8 @@ section are supported.
 > **See also:** core event interfaces (`Event`, `MouseEvent`, `KeyboardEvent`, `CustomEvent`, …) are listed in the [Events](#events) section. `XMLHttpRequest`, `Blob`/`File`/`FileReader`/`FormData`, `EventSource`, `Headers`/`Request`/`Response`/`URL`/`URLSearchParams`/`TextEncoder`/`TextDecoder` live under [Additional Supported APIs](#additional-supported-apis). Don't conclude an interface is missing just because it is absent from this DOM table.
 
 > **Build-conditional interfaces.** The following classes of IDL interfaces are only exposed when their build flag is on; when off, the constructor is `undefined` at runtime:
-> - `RTC*`, `MediaStream`, `MediaStreamTrack`, `MediaDevices` — `WEBRTC=1` (`STARFISH_ENABLE_WEBRTC`)
-> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*` — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
+> - `RTC*`, `MediaDevices` — `WEBRTC=1` (`STARFISH_ENABLE_WEBRTC`)
+> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*`, `MediaStream`, `MediaStreamTrack`, `MediaStreamAudio*Node` — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
 > - `WebSocket` — `STARFISH_ENABLE_WEBSOCKET` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64`)
 > - `WebGL*`, `EXT_*`, `OES_*`, `WEBGL_*` — `WEBGL=1`
 > - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window. `Worker.postMessage()` and `DedicatedWorkerGlobalScope.postMessage()` accept a transfer list or a `StructuredSerializeOptions` dictionary.
@@ -3493,7 +3493,7 @@ The following describes Web Speech APIs supported by lightweight web engine. Ple
 The following describes WebRTC APIs supported by lightweight web engine. Please, see [WebRTC Spec](https://w3c.github.io/webrtc-pc/) for more information.
 The WebRTC support is in an early stage.
 
-> **Build flag:** WebRTC is gated by `-DWEBRTC=1` (which also turns on `STARFISH_ENABLE_WEBRTC`/`STARFISH_ENABLE_WEBAUDIO`/`STARFISH_ENABLE_WEBSOCKET`/`STARFISH_ENABLE_MULTIMEDIA`). The default Linux/EFL release build ships with `-DWEBRTC=0`, so `RTCPeerConnection`, `MediaStream`, `MediaStreamTrack`, `navigator.mediaDevices`, and the rest of the interfaces in this section are absent at runtime. Verified by IDL inspection (`[STARFISH_ENABLE_WEBRTC]` extended attributes) — see [Build-Conditional Surface](#build-conditional-surface).
+> **Build flag:** WebRTC is gated by `-DWEBRTC=1` (which also turns on `STARFISH_ENABLE_WEBRTC`/`STARFISH_ENABLE_WEBAUDIO`/`STARFISH_ENABLE_WEBSOCKET`/`STARFISH_ENABLE_MULTIMEDIA`). The default Linux/EFL release build ships with `-DWEBRTC=0`, so `RTCPeerConnection`, `navigator.mediaDevices`, and the rest of the interfaces in this section are absent at runtime, except `MediaStream` and `MediaStreamTrack`, which `STARFISH_ENABLE_WEBAUDIO` exposes. Verified by IDL inspection (`[STARFISH_ENABLE_WEBRTC]` extended attributes) — see [Build-Conditional Surface](#build-conditional-surface).
 
 | Interface | Type | Name | Description | Note |
 |-----------|------|------|-------------|------|
@@ -3598,11 +3598,18 @@ The WebRTC support is in an early stage.
 | | attribute | track (of type MediaStreamTrack, readonly, nullable) | The track attribute is the track that is associated with this RTCRtpSender object.  | |
 | [RTCRtpTransceiver](https://w3c.github.io/webrtc-pc/#dom-rtcrtptransceiver) | interface | RTCRtpTransceiver | | |
 | | attribute | mid (of type DOMString, readonly, nullable) | The mid attribute is the mid negotatiated and present in the local and remote descriptions as defined in [JSEP] (section 5.2.1. and section 5.3.1.). | |
-| [MediaStream](https://w3c.github.io/mediacapture-main/#mediastream) | interface | MediaStream | | |
+| [MediaStream](https://w3c.github.io/mediacapture-main/#mediastream) | interface | MediaStream | | Gated by `STARFISH_ENABLE_WEBAUDIO`. `clone()`, `active` and the track events are not implemented. |
+| | constructor | constructor (); constructor (MediaStream stream); constructor (sequence<MediaStreamTrack> tracks) | Creates a stream, optionally with the tracks of another stream or of a list. | |
+| | attribute | id (of type DOMString, readonly) | A UUID generated for the stream. | |
+| | method | sequence<MediaStreamTrack> getAudioTracks() | Returns the audio tracks in this stream. | |
 | | method | sequence<MediaStreamTrack> getVideoTracks() | Returns a sequence of MediaStreamTrack objects representing the video tracks in this stream. | |
 | | method | sequence<MediaStreamTrack> getTracks() | Returns a sequence of MediaStreamTrack objects representing all the tracks in this stream. | |
+| | method | MediaStreamTrack? getTrackById(DOMString trackId) | Returns the track with the given id, or null. | |
 | | method | void addTrack(MediaStreamTrack track) | Adds the given MediaStreamTrack to this MediaStream. | |
-| [MediaStreamTrack](https://w3c.github.io/mediacapture-main/#mediastreamtrack) | interface | MediaStreamTrack | | |
+| | method | void removeTrack(MediaStreamTrack track) | Removes the given MediaStreamTrack from this MediaStream. | |
+| [MediaStreamTrack](https://w3c.github.io/mediacapture-main/#mediastreamtrack) | interface | MediaStreamTrack | | Gated by `STARFISH_ENABLE_WEBAUDIO`. Tracks come from `MediaStreamAudioDestinationNode` and, with `WEBRTC=1`, WebRTC. `muted`, `clone()`, constraints and the track events are not implemented. |
+| | attribute | id, label (of type DOMString, readonly); enabled (of type boolean); readyState (of type MediaStreamTrackState, readonly) | `id` is a generated UUID and `label` is empty. A disabled or ended track renders silence. | |
+| | method | void stop() | Ends the track. | |
 | | attribute | kind of type DOMString, readonly | The kind attribute MUST return the string "audio" if this object represents an audio track or "video" if this object represents a video track. | |
 | [RTCRtpReceiver](https://w3c.github.io/webrtc-pc/#dom-rtcrtpreceiver) | interface | RTCRtpReceiver | | |
 | | attribute | track (of type MediaStreamTrack, readonly, nullable) | The track that is associated with this RTCRtpReceiver object. | |
@@ -3744,8 +3751,16 @@ playback-rate changes are not yet applied to this path.
 Attaching during playback can initially produce silence until the existing
 decode-lookahead window passes (400 ms by default); previously delivered
 device samples are not copied back into the graph.
-MediaStream and Tizen media-player PCM routes are not yet connected to this
-node.
+Tizen media-player PCM routes are not yet connected to this node.
+
+`MediaStreamAudioDestinationNode` renders into the audio track of its
+`stream`; `MediaStreamAudioSourceNode` and `MediaStreamTrackAudioSourceNode`
+play such a track back, in the same or another `AudioContext` (resampled
+linearly when the rates differ). The track buffers 4096 frames, so contexts
+whose clocks drift apart, or whose rendering stalls, drop or repeat audio at
+the gap, and a render quantum above 4096 frames (`renderSizeHint`) is not
+carried: the source node renders silence. A WebRTC track (`WEBRTC=1`) has no
+audio for these nodes; a source node made from one renders silence.
 
 > **Build flag:** WebAudio is gated by `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator, and for Windows with the FFmpeg multimedia backend; also implicitly enabled when `WEBRTC=1`). Without it, `AudioContext`/`BaseAudioContext`/`AudioBuffer*`/`AudioNode` globals are not exposed. See [Build-Conditional Surface](#build-conditional-surface).
 
@@ -3790,6 +3805,7 @@ node.
 | | method | Promise<void> close (); | Closes the AudioContext, releasing the system resources being used. | |
 | | method | Promise<void> suspend (); Promise<void> resume (); | Pauses and resumes real-time graph rendering. | PulseAudio on Linux or silent fallback. No autoplay policy: a new context is always allowed to start. |
 | | method | MediaElementAudioSourceNode createMediaElementSource(HTMLMediaElement mediaElement); | Factory method for a MediaElementAudioSourceNode. | |
+| | method | MediaStreamAudioSourceNode createMediaStreamSource(MediaStream mediaStream); MediaStreamTrackAudioSourceNode createMediaStreamTrackSource(MediaStreamTrack mediaStreamTrack); MediaStreamAudioDestinationNode createMediaStreamDestination(); | Factory methods for the MediaStream nodes. | |
 | | attribute | [SameObject] readonly AudioPlaybackStats playbackStats; | Underrun and latency statistics of the context's playback. | Allocated on first access. |
 | [AudioPlaybackStats](https://webaudio.github.io/web-audio-api/#AudioPlaybackStats) | interface | AudioPlaybackStats | `underrunDuration`, `underrunEvents`, `totalDuration`, `averageLatency`, `minimumLatency`, `maximumLatency`, `resetLatency()`, `toJSON()`. | Updated at most once per second, on access, while the context runs and the document is visible; a read keeps the values until the next microtask checkpoint. Underruns are the time rendering fell more than 16 quanta behind and skipped; device-level underruns are not reported. Latency is `baseLatency` + `outputLatency`. `[SecureContext]` is not enforced. |
 | [AudioContextOptions](https://webaudio.github.io/web-audio-api/#dictdef-audiocontextoptions) | dictionary | AudioContextOptions | Constructor options. | |
@@ -3952,6 +3968,9 @@ node.
 | | attribute | required HTMLMediaElement mediaElement; | The media element to route. | |
 | [MediaElementAudioSourceNode](https://webaudio.github.io/web-audio-api/#MediaElementAudioSourceNode) | interface | MediaElementAudioSourceNode | | |
 | | constructor | constructor (AudioContext context, MediaElementAudioSourceOptions options) | Creates a MediaElementAudioSourceNode from an HTMLMediaElement. | |
+| [MediaStreamAudioSourceNode](https://webaudio.github.io/web-audio-api/#MediaStreamAudioSourceNode) | interface | MediaStreamAudioSourceNode | `constructor (AudioContext context, MediaStreamAudioSourceOptions options)`, `mediaStream`. | Plays the stream's audio track that sorts first by id; `InvalidStateError` without an audio track. |
+| [MediaStreamTrackAudioSourceNode](https://webaudio.github.io/web-audio-api/#MediaStreamTrackAudioSourceNode) | interface | MediaStreamTrackAudioSourceNode | `constructor (AudioContext context, MediaStreamTrackAudioSourceOptions options)`. | `InvalidStateError` for a track that is not audio. |
+| [MediaStreamAudioDestinationNode](https://webaudio.github.io/web-audio-api/#MediaStreamAudioDestinationNode) | interface | MediaStreamAudioDestinationNode | `constructor (AudioContext context, optional AudioNodeOptions options)`, `stream`. | The stream has one audio track carrying the node's input. |
 | | attribute | readonly HTMLMediaElement mediaElement | The media element originally passed to the constructor. | |
 | [Worklet](https://html.spec.whatwg.org/multipage/worklets.html#worklets-worklet) | interface | Worklet | | Only with `AUDIO_WORKLET=1`; AudioWorklet is the only worklet type. |
 | | method | Promise<undefined> addModule(USVString moduleURL, optional WorkletOptions options = {}); | Fetches a module script (CORS mode) and runs it in the worklet's global scope. | An invalid URL rejects with SyntaxError; a network error, a non-2xx status, a non-JavaScript MIME type, a URL blocked by the document's CSP (`script-src`, else `default-src`) or a document that is not fully active with AbortError; a parse error with a SyntaxError. A module with `import` declarations is rejected with AbortError, and `import()` in a worklet rejects with TypeError. Adding a URL that already ran resolves without running it again. `credentials` is ignored (same-origin). |

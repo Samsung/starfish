@@ -35,6 +35,11 @@ class ExecutionContext;
 class AudioPlaybackStats;
 class HTMLMediaElement;
 class MediaElementAudioSourceNode;
+class MediaStream;
+class MediaStreamAudioDestinationNode;
+class MediaStreamAudioSourceNode;
+class MediaStreamTrack;
+class MediaStreamTrackAudioSourceNode;
 
 struct AudioContextOptions {
     DEFINE_GETTER(float, sampleRate)
@@ -97,6 +102,11 @@ public:
 
     MediaElementAudioSourceNode* createMediaElementSource(
         HTMLMediaElement* mediaElement);
+    MediaStreamAudioSourceNode* createMediaStreamSource(
+        MediaStream* mediaStream);
+    MediaStreamTrackAudioSourceNode* createMediaStreamTrackSource(
+        MediaStreamTrack* mediaStreamTrack);
+    MediaStreamAudioDestinationNode* createMediaStreamDestination();
 
     Promise* close();
     Promise* suspend();

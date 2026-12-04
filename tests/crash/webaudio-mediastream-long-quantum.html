@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MediaStream nodes with a render quantum longer than their buffer</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "MediaStream long quantum complete";
+    };
+}
+
+if (typeof MediaStreamAudioDestinationNode !== "function") {
+    testEnd();
+} else {
+    // A quantum far longer than the stream's bounded PCM buffer must not
+    // write past it.
+    const context = new AudioContext({ sampleRate: 48000,
+                                       renderSizeHint: 16384 });
+    const destination = context.createMediaStreamDestination();
+    const constant = new ConstantSourceNode(context, { offset: 0.5 });
+    constant.connect(destination);
+    constant.start();
+    context.createMediaStreamSource(destination.stream)
+        .connect(context.destination);
+    const start = context.currentTime;
+    const timer = setInterval(function () {
+        // Two quanta have been written and read.
+        if (context.currentTime - start >= 2 * 16384 / 48000) {
+            clearInterval(timer);
+            context.close().then(testEnd);
+        }
+    }, 50);
+}
+</script>

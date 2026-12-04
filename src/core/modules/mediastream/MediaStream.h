@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #ifndef __StarfishMediaStream__
 #define __StarfishMediaStream__
@@ -25,21 +25,60 @@
 #include "core/dom/EventTarget.h"
 #include "binding/ScriptWrappable.h"
 
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "rtc_media_stream.h"
 #include "rtc_video_track.h"
 #include "rtc_video_frame.h"
 #include "rtc_audio_frame.h"
+#endif
 
 #include "core/modules/mediastream/MediaStreamTrack.h"
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "core/modules/mediastream/RTCPeerConnection.h"
+#endif
 
 namespace Starfish {
 class ExecutionContext;
+#if defined(STARFISH_ENABLE_WEBRTC)
 class MediaPlayerWebRtc;
 class Mutex;
 class WebRtcManager;
+#endif
 
-class MediaStream : public EventTarget, public MediaStreamTrackObserver {
+// https://w3c.github.io/mediacapture-main/#mediastream
+class MediaStream : public EventTarget
+#if defined(STARFISH_ENABLE_WEBRTC)
+    ,
+                    public MediaStreamTrackObserver
+#endif
+{
+public:
+    MediaStream(ExecutionContext* executionContext);
+    MediaStream(ExecutionContext* executionContext, MediaStream& mediaStream);
+    MediaStream(ExecutionContext* executionContext,
+                GCVector<MediaStreamTrack*>& tracks);
+
+    DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(MediaStream)
+    virtual ExecutionContext* executionContext() const override;
+
+    String* id()
+    {
+        return m_id;
+    }
+    GCVector<MediaStreamTrack*> getAudioTracks();
+    GCVector<MediaStreamTrack*> getVideoTracks();
+    GCVector<MediaStreamTrack*> getTracks();
+    Optional<MediaStreamTrack*> getTrackById(String* trackId);
+    void addTrack(MediaStreamTrack* track);
+    void removeTrack(MediaStreamTrack* track);
+
+private:
+    ExecutionContext* m_executionContext{ nullptr };
+    String* m_id{ nullptr };
+    // The track set, in insertion order.
+    GCVector<MediaStreamTrack*> m_tracks;
+
+#if defined(STARFISH_ENABLE_WEBRTC)
 public:
     static const int PIXEL_STRIDE = 4;
 
@@ -172,26 +211,10 @@ public:
         uint32_t m_timestamp{ 0 };
     };
 
-    const std::string m_mediaStreamLabel = "MediaStream";
-
-    MediaStream(ExecutionContext* executionContext);
     MediaStream(ExecutionContext* executionContext,
                 libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> backend);
-    MediaStream(ExecutionContext* executionContext, MediaStream& mediaStream);
-    MediaStream(ExecutionContext* executionContext,
-                GCVector<MediaStreamTrack*>& tracks);
     virtual ~MediaStream();
     void dispose();
-
-    DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(MediaStream)
-    virtual ExecutionContext* executionContext() const override;
-
-    String* id();
-    GCVector<MediaStreamTrack*> getAudioTracks();
-    GCVector<MediaStreamTrack*> getVideoTracks();
-    GCVector<MediaStreamTrack*> getTracks();
-    void addTrack(MediaStreamTrack* track);
-    void removeTrack(MediaStreamTrack* track);
 
     void removeAudioTrack(AudioStreamTrack* track) override;
     void removeVideoTrack(VideoStreamTrack* track) override;
@@ -218,15 +241,15 @@ public:
     }
 
 private:
-    ExecutionContext* m_executionContext{ nullptr };
+    void initializeBackend();
+
     WebRtcManager* m_webRtcManager{ nullptr };
     libwebrtc::scoped_refptr<libwebrtc::RTCMediaStream> m_backend;
-    GCUnorderedSet<AudioStreamTrack*> m_audioTracks;
-    GCUnorderedSet<VideoStreamTrack*> m_videoTracks;
 
     AudioTrackObserver* m_audioTrackObserver{ nullptr };
     VideoFrameObserver* m_videoFrameObserver{ nullptr };
     MediaPlayerWebRtc* m_mediaPlayer{ nullptr };
+#endif
 };
 } // namespace Starfish
 

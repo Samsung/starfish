@@ -56,7 +56,7 @@ interface AudioContext : BaseAudioContext {
   Promise<void> suspend ();
   Promise<void> close ();
   [RaisesException] MediaElementAudioSourceNode createMediaElementSource (HTMLMediaElement mediaElement);
-  //MediaStreamAudioSourceNode createMediaStreamSource (MediaStream mediaStream);
-  //MediaStreamTrackAudioSourceNode createMediaStreamTrackSource (MediaStreamTrack mediaStreamTrack);
-  //MediaStreamAudioDestinationNode createMediaStreamDestination ();
+  [RaisesException] MediaStreamAudioSourceNode createMediaStreamSource (MediaStream mediaStream);
+  [RaisesException] MediaStreamTrackAudioSourceNode createMediaStreamTrackSource (MediaStreamTrack mediaStreamTrack);
+  [RaisesException] MediaStreamAudioDestinationNode createMediaStreamDestination ();
 };

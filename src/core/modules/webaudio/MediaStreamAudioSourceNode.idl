@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 Samsung Electronics Co., Ltd
+ *
+ *  This library is free software; you can redistribute it and/or
+ *  modify it under the terms of the GNU Lesser General Public
+ *  License as published by the Free Software Foundation; either
+ *  version 2.1 of the License, or (at your option) any later version.
+ */
+
+// https://webaudio.github.io/web-audio-api/#dictdef-mediastreamaudiosourceoptions
+[ STARFISH_ENABLE_WEBAUDIO ]
+dictionary MediaStreamAudioSourceOptions {
+  required MediaStream mediaStream;
+};
+
+// https://webaudio.github.io/web-audio-api/#MediaStreamAudioSourceNode
+[ STARFISH_ENABLE_WEBAUDIO,
+  Constructor(AudioContext context, MediaStreamAudioSourceOptions options),
+  ConstructorCallWith=ExecutionContext,
+  RaisesException=Constructor,
+  Exposed=Window ]
+interface MediaStreamAudioSourceNode : AudioNode {
+  [SameObject] readonly attribute MediaStream mediaStream;
+};

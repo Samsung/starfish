@@ -40,6 +40,9 @@
 #include "core/modules/message_loop/Timer.h"
 #include "core/modules/webaudio/AudioPlaybackStats.h"
 #include "core/modules/webaudio/MediaElementAudioSourceNode.h"
+#include "core/modules/webaudio/MediaStreamAudioDestinationNode.h"
+#include "core/modules/webaudio/MediaStreamAudioSourceNode.h"
+#include "core/modules/webaudio/MediaStreamTrackAudioSourceNode.h"
 #include "core/page/WebBase.h"
 #include "core/page/Window.h"
 
@@ -207,6 +210,27 @@ MediaElementAudioSourceNode* AudioContext::createMediaElementSource(
     MediaElementAudioSourceNode* source =
         new MediaElementAudioSourceNode(executionContext(), this, init);
     return source;
+}
+
+MediaStreamAudioSourceNode* AudioContext::createMediaStreamSource(
+    MediaStream* mediaStream)
+{
+    MediaStreamAudioSourceOptions init;
+    init.setMediaStream(mediaStream);
+    return new MediaStreamAudioSourceNode(executionContext(), this, init);
+}
+
+MediaStreamTrackAudioSourceNode* AudioContext::createMediaStreamTrackSource(
+    MediaStreamTrack* mediaStreamTrack)
+{
+    MediaStreamTrackAudioSourceOptions init;
+    init.setMediaStreamTrack(mediaStreamTrack);
+    return new MediaStreamTrackAudioSourceNode(executionContext(), this, init);
+}
+
+MediaStreamAudioDestinationNode* AudioContext::createMediaStreamDestination()
+{
+    return new MediaStreamAudioDestinationNode(executionContext(), this);
 }
 
 bool AudioContext::startRealtime()

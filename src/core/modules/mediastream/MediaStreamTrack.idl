@@ -17,20 +17,21 @@
  *  USA
  */
 
-[ STARFISH_ENABLE_WEBRTC ]
+// https://w3c.github.io/mediacapture-main/#dom-mediastreamtrackstate
+[ STARFISH_ENABLE_WEBAUDIO ]
 enum MediaStreamTrackState {
   "live",
   "ended"
 };
 
-[ STARFISH_ENABLE_WEBRTC,
-  Exposed=Window,
-  ConstructorCallWith=ExecutionContext ]
+// https://w3c.github.io/mediacapture-main/#mediastreamtrack
+[ STARFISH_ENABLE_WEBAUDIO,
+  Exposed=Window ]
 interface MediaStreamTrack : EventTarget {
   [Rename=kindString] readonly attribute DOMString kind;
-  //readonly attribute DOMString id;
-  //readonly attribute DOMString label;
-  //attribute boolean enabled;
+  readonly attribute DOMString id;
+  readonly attribute DOMString label;
+  attribute boolean enabled;
   //readonly attribute boolean muted;
   //attribute EventHandler onmute;
   //attribute EventHandler onunmute;

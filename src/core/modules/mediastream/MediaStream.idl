@@ -18,7 +18,7 @@
  */
 
 // https://w3c.github.io/mediacapture-main/#mediastream
-[ STARFISH_ENABLE_WEBRTC,
+[ STARFISH_ENABLE_WEBAUDIO,
   Exposed=Window,
   // Constructor,
   // Constructor (MediaStream stream),
@@ -30,7 +30,7 @@ interface MediaStream : EventTarget {
   sequence<MediaStreamTrack> getAudioTracks();
   sequence<MediaStreamTrack> getVideoTracks();
   sequence<MediaStreamTrack> getTracks();
-  //MediaStreamTrack? getTrackById(DOMString trackId);
+  MediaStreamTrack? getTrackById(DOMString trackId);
   void addTrack(MediaStreamTrack track);
   void removeTrack(MediaStreamTrack track);
   //MediaStream clone();

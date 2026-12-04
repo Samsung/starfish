@@ -1780,7 +1780,8 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
             senders.push_back(transceiver->sender());
 
             if (transceiver->sender()->track() &&
-                transceiver->sender()->track()->id() == id) {
+                transceiver->sender()->track()->id()->equals(id.data(),
+                                                             id.size())) {
                 throw new DOMException(executionContext(),
                                        DOMException::INVALID_ACCESS_ERR,
                                        "InvalidAccessErr");

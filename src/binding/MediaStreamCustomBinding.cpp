@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #include "StarfishConfig.h"
 #include "binding/ScriptBindingInstance.h"
@@ -27,6 +27,10 @@
 using namespace Escargot;
 
 namespace Starfish {
+// https://w3c.github.io/mediacapture-main/#dom-mediastream-constructor
+// constructor(), constructor(MediaStream stream) and
+// constructor(sequence<MediaStreamTrack> tracks), resolved per Web IDL
+// overload resolution on the first argument.
 ValueRef* mediastreamConstructor(ExecutionStateRef* state, ValueRef* thisValue,
                                  size_t argc, ValueRef** argv,
                                  OptionalRef<ObjectRef> newTarget)
@@ -36,84 +40,52 @@ ValueRef* mediastreamConstructor(ExecutionStateRef* state, ValueRef* thisValue,
         THROW_EXCEPTION(msg);
     }
 
-    if (argc == 0) {
-        // Handle 'Constructor'
-        MediaStream* result = nullptr;
-        ExecutionContext* callWith = fetchExecutionContext(state->context());
+    ExecutionContext* callWith = fetchExecutionContext(state->context());
+    ScriptBindingInstance* instance =
+        fetchScriptBindingInstance(state->context());
+    MediaStream* result = nullptr;
+    if (argc == 0 || argv[0]->isUndefined()) {
         result = new MediaStream(callWith);
-        return result->scriptValue();
     } else {
         ValueRef* arg = argv[0];
-        if (arg->isObject()) {
-            // Handle 'Constructor (MediaStream stream)'
-            if (arg->asObject()->extraData()) {
-                ScriptWrappable* scriptWrappable =
-                    static_cast<ScriptWrappable*>(arg->asObject()->extraData());
-                if (scriptWrappable->isMediaStream()) {
-                    ExecutionContext* callWith =
-                        fetchExecutionContext(state->context());
-                    MediaStream* result = new MediaStream(
-                        callWith, *scriptWrappable->asMediaStream());
-                    return result->scriptValue();
+        if (!arg->isObject()) {
+            THROW_EXCEPTION(ILLEGAL_INVOKE);
+        }
+        ScriptWrappable* wrappable =
+            static_cast<ScriptWrappable*>(arg->asObject()->extraData());
+        if (wrappable && wrappable->isMediaStream()) {
+            result = new MediaStream(callWith, *wrappable->asMediaStream());
+        } else {
+            int length =
+                static_cast<int>(arg->asObject()
+                                     ->get(state, scriptStringLength(instance))
+                                     ->toNumber(state));
+            GCVector<MediaStreamTrack*> mediaStreamTracks;
+            for (int i = 0; i < length; i++) {
+                ValueRef* valueRef =
+                    arg->asObject()->get(state, ValueRef::create(i));
+                if (!_CHECK_TYPEOF(valueRef, MediaStreamTrack)) {
+                    THROW_EXCEPTION(ILLEGAL_INVOKE);
                 }
-            } else {
-                // Handle 'Constructor (sequence<MediaStreamTrack> tracks)'
-                int length = static_cast<int>(
-                    arg->asObject()
-                        ->get(state,
-                              scriptStringLength(
-                                  fetchScriptBindingInstance(state->context())))
-                        ->toNumber(state));
-                GCVector<MediaStreamTrack*> mediaStreamTracks;
-                for (int i = 0; i < length; i++) {
-                    ValueRef* valueRef =
-                        arg->asObject()->get(state, ValueRef::create(i));
-                    bool isValidItem = false;
-                    if (valueRef->isObject() &&
-                        valueRef->asObject()->extraData()) {
-                        ScriptWrappable* scriptWrappable =
-                            static_cast<ScriptWrappable*>(
-                                valueRef->asObject()->extraData());
-                        if (scriptWrappable->isMediaStreamTrack()) {
-                            MediaStreamTrack* mediaStreamTrack =
-                                static_cast<MediaStreamTrack*>(
-                                    valueRef->asObject()->extraData());
-                            mediaStreamTracks.push_back(mediaStreamTrack);
-                            isValidItem = true;
-                        }
-                    }
-
-                    if (!isValidItem) {
-                        THROW_EXCEPTION(ILLEGAL_INVOKE);
-                    }
-                }
-                ExecutionContext* callWith =
-                    fetchExecutionContext(state->context());
-                MediaStream* result =
-                    new MediaStream(callWith, mediaStreamTracks);
-
-                if (newTarget.value() !=
-                    fetchScriptBindingInstance(state->context())
-                        ->fnMediaStream()) {
-                    ValueRef* proto = ValueRef::createUndefined();
-                    if (newTarget->isFunctionObject()) {
-                        proto =
-                            newTarget->asFunctionObject()->getFunctionPrototype(
-                                state);
-                    } else {
-                        proto = newTarget->get(
-                            state,
-                            scriptStringPrototype(
-                                fetchScriptBindingInstance(state->context())));
-                    }
-                    result->scriptObject()->setPrototype(state, proto);
-                }
-
-                return result->scriptValue();
+                mediaStreamTracks.push_back(
+                    static_cast<ScriptWrappable*>(
+                        valueRef->asObject()->extraData())
+                        ->asMediaStreamTrack());
             }
+            result = new MediaStream(callWith, mediaStreamTracks);
         }
     }
-    THROW_EXCEPTION(ILLEGAL_INVOKE);
+
+    if (newTarget.value() != instance->fnMediaStream()) {
+        ValueRef* proto = ValueRef::createUndefined();
+        if (newTarget->isFunctionObject()) {
+            proto = newTarget->asFunctionObject()->getFunctionPrototype(state);
+        } else {
+            proto = newTarget->get(state, scriptStringPrototype(instance));
+        }
+        result->scriptObject()->setPrototype(state, proto);
+    }
+    return result->scriptValue();
 }
 
 } // namespace Starfish

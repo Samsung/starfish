@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #ifndef __StarfishMediaStreamTrack__
 #define __StarfishMediaStreamTrack__
@@ -25,45 +25,78 @@
 #include "core/dom/EventTarget.h"
 #include "binding/ScriptWrappable.h"
 
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "rtc_video_renderer.h"
 #include "rtc_video_track.h"
 #include "rtc_video_source.h"
 #include "rtc_audio_track.h"
+#endif
 
 namespace Starfish {
 
 class ExecutionContext;
+class MediaStream;
+class MediaStreamAudioSource;
+#if defined(STARFISH_ENABLE_WEBRTC)
 class AudioStreamTrack;
 class VideoStreamTrack;
 class WebCamStreamTrack;
 class MediaPlayerWebRtc;
 class WebRtcManager;
+#endif
 
+String* createMediaCaptureUUID();
+
+// https://w3c.github.io/mediacapture-main/#mediastreamtrack
+// The source-independent part of a track. Subclasses provide the source:
+// a Web Audio graph, a canvas, or (with WebRTC) a libwebrtc track.
 class MediaStreamTrack : public EventTarget {
 public:
-    String* m_audioTrackLabel = String::createASCIIString("AudioTrack");
-    const std::string m_videoTrackLabel = "VideoTrack";
+    enum class Kind { Audio, Video };
 
-    enum class Kind { Audio, Video, None };
-
-    MediaStreamTrack(ExecutionContext* executionContext);
-
+    MediaStreamTrack(ExecutionContext* executionContext, Kind kind);
     virtual ~MediaStreamTrack();
-
-    virtual void dispose() = 0;
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(MediaStreamTrack)
 
     virtual ExecutionContext* executionContext() const override;
 
-    virtual std::string id() = 0;
-
-    virtual Kind kind()
+    Kind kind() const
     {
         return m_kind;
     }
+    String* kindString();
+    String* id()
+    {
+        return m_id;
+    }
+    String* label()
+    {
+        return String::emptyString;
+    }
+    bool enabled() const
+    {
+        return m_enabled;
+    }
+    virtual void setEnabled(bool enabled);
+    bool ended() const
+    {
+        return m_ended;
+    }
+    virtual String* readyState();
+    void stop();
 
-    virtual String* kindString();
+    // The PCM a Web Audio source node reads; absent when the track carries
+    // no audio this engine can render.
+    virtual Optional<MediaStreamAudioSource*> audioSource()
+    {
+        return nullptr;
+    }
+
+#if defined(STARFISH_ENABLE_WEBRTC)
+    virtual void dispose()
+    {
+    }
 
     virtual bool isAudioStreamTrack()
     {
@@ -95,20 +128,33 @@ public:
     VideoStreamTrack* asVideoStreamTrack();
 
     WebCamStreamTrack* asWebCamStreamTrack();
-
-    virtual String* readyState() = 0;
-
-    void stop();
+#endif
 
 protected:
+    // Releases the source once the track has ended.
+    virtual void stopSource()
+    {
+    }
+#if defined(STARFISH_ENABLE_WEBRTC)
+    void setIdFromBackend(const libwebrtc::string& id);
+#endif
+
     ExecutionContext* m_executionContext{ nullptr };
+    String* m_id{ nullptr };
+    Kind m_kind;
+    bool m_enabled{ true };
+    bool m_ended{ false };
+#if defined(STARFISH_ENABLE_WEBRTC)
     WebRtcManager* m_webRtcManager{ nullptr };
-    Kind m_kind{ Kind::None };
     GCUnorderedSet<MediaStream*> m_attachedMediaStreams;
+#endif
 };
 
+#if defined(STARFISH_ENABLE_WEBRTC)
 class AudioStreamTrack : public MediaStreamTrack {
 public:
+    String* m_audioTrackLabel = String::createASCIIString("AudioTrack");
+
     AudioStreamTrack(ExecutionContext* executionContext);
     AudioStreamTrack(
         ExecutionContext* executionContext,
@@ -116,13 +162,7 @@ public:
     virtual ~AudioStreamTrack();
     void dispose() override;
 
-    std::string id() override
-    {
-        STARFISH_UNSUPPORTED("Returning id of AudioStreamTrack");
-        return std::string();
-    }
-
-    virtual bool isAudioStreamTrack()
+    virtual bool isAudioStreamTrack() override
     {
         return true;
     }
@@ -138,6 +178,13 @@ public:
     }
 
     String* readyState() override;
+    void setEnabled(bool enabled) override;
+
+protected:
+    void stopSource() override
+    {
+        dispose();
+    }
 
 private:
     libwebrtc::scoped_refptr<libwebrtc::RTCAudioTrack> m_backend;
@@ -145,6 +192,8 @@ private:
 
 class VideoStreamTrack : public MediaStreamTrack {
 public:
+    const std::string m_videoTrackLabel = "VideoTrack";
+
     class VideoStreamTrackObserver
         : public gc,
           public libwebrtc::RTCVideoRenderer<
@@ -167,12 +216,6 @@ public:
     virtual ~VideoStreamTrack();
     void dispose() override;
 
-    std::string id() override
-    {
-        STARFISH_UNSUPPORTED("Returning id of VideoStreamTrack");
-        return std::string();
-    }
-
     virtual bool isVideoStreamTrack() override
     {
         return true;
@@ -191,8 +234,14 @@ public:
     }
 
     String* readyState() override;
+    void setEnabled(bool enabled) override;
 
 protected:
+    void stopSource() override
+    {
+        dispose();
+    }
+
     libwebrtc::scoped_refptr<libwebrtc::RTCVideoTrack> m_backend;
     VideoStreamTrackObserver* m_source{ nullptr };
 };
@@ -219,6 +268,7 @@ public:
     virtual void removeVideoTrack(VideoStreamTrack* track) = 0;
     virtual ~MediaStreamTrackObserver(){};
 };
+#endif
 } // namespace Starfish
 
 #endif
