@@ -122,7 +122,7 @@ jobs:
   test_clang_unit_test:
     needs: build_x64_clang
     timeout-minutes: 60
-    runs-on: [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
@@ -156,6 +156,7 @@ jobs:
           name: starfish-x64_clang_debug
 
       - name: Prepare Test
+        id: prepare_test
         run: |
           chmod a+x $PWD/out/debug/bin/lightweight-web-engine
           ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
@@ -174,6 +175,22 @@ jobs:
           timeout_minutes: 5
           max_attempts: 5
           command: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test || exit 1
+
+      - name: Checkout WebGL conformance submodule
+        id: checkout_webgl
+        if: ${{ !cancelled() && steps.prepare_test.outcome == 'success' }}
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: ./tool/ci/cache_webgl.sh
+
+      - name: Run khronos_smoke_test
+        if: ${{ !cancelled() && steps.checkout_webgl.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          STARFISH_BIN: ./out/debug/bin/lightweight-web-engine
+          LP_NUM_THREADS: "4"
+        run: |
+          xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_smoke_test || exit 1
 
   test_clang_internal_test:
     needs: build_x64_clang
@@ -232,60 +249,6 @@ jobs:
       - name: Run internal_test
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py internal_test || exit 1
-
-  # Reuse the Clang Debug artifact for smoke coverage; GCC runs the full suites.
-  test_clang_khronos_webgl:
-    needs: build_x64_clang
-    timeout-minutes: 30
-    runs-on: [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_clang_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_clang_debug
-
-      - name: Checkout WebGL conformance submodule
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: ./tool/ci/cache_webgl.sh
-
-      - name: Prepare Test
-        run: |
-          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-
-      - name: Run khronos_smoke_test
-        timeout-minutes: 15
-        env:
-          STARFISH_BIN: ./out/debug/bin/lightweight-web-engine
-          LP_NUM_THREADS: "4"
-        run: |
-          xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_smoke_test || exit 1
 
   # test_clang_wpt_serve_all:
   #   needs: build_x64_clang

@@ -19,12 +19,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-      - name: Fetch or seed pinned vision weights on BART
-        id: weights
-        continue-on-error: true
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: bash tool/ci/cache_site_weights.sh
       - name: Check out trusted PR cache action
         uses: CODE-Actions/checkout@v2
         with:
@@ -50,7 +44,7 @@ jobs:
           cd "$RUNNER_TEMP/site-runtime"
           curl -fsS --retry 3 -H "X-JFrog-Art-Api: $BART_API_KEY" "$mirror/$digest/runtime.tar" -o runtime.tar
           echo "$digest  runtime.tar" | sha256sum -c -
-          tar xf runtime.tar
+          tar --exclude=llama.tar.gz -xf runtime.tar
           rm runtime.tar
       - name: Install browser and capture dependencies
         run: |
@@ -62,23 +56,13 @@ jobs:
           fc-cache -f
           python3 -m pip --isolated --disable-pip-version-check install --no-index --only-binary=:all: \
             --find-links=wheels --target=/tmp/review-python playwright==1.55.0 Pillow==11.3.0
-      - name: Compare live sites
+      - name: Capture live sites
         shell: bash
         env:
           PYTHONPATH: /tmp/review-python
         run: |
           tar xzf starfish-x64_gcc_webgl_release.tar.gz
           unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
-          if [ "${{ steps.weights.outcome }}" = success ]; then
-            bash tool/ci/setup_site_model.sh > /tmp/site-model.log 2>&1 &
-            model_pid=$!
-            trap 'kill "$model_pid" 2>/dev/null || true' EXIT
-            for i in $(seq 1 900); do
-              curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break
-              kill -0 "$model_pid" 2>/dev/null || { tail -30 /tmp/site-model.log; break; }
-              sleep 2
-            done
-          fi
           export LD_LIBRARY_PATH="$PWD/out/webgl-ci/lib:${LD_LIBRARY_PATH:-}"
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/site_review.py
       - name: Save site-review

@@ -12,8 +12,7 @@
     "capture_seconds": [
       60,
       70
-    ],
-    "compare": "Compare visible video and fish, and look for movement between frames in each browser. Fish positions may differ. If motion is unclear, say so."
+    ]
   },
   {
     "name": "FireplaceMantle",

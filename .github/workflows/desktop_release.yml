@@ -55,7 +55,6 @@ jobs:
     needs: [ prepare_source ]
     uses: ./.github/workflows/windows.yml
     with:
-      x64_only: ${{ github.event_name == 'push' }}
       pr_number: 'main'
       thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
     secrets: inherit

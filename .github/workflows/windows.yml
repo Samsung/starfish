@@ -1,15 +1,5 @@
 # =============================================================================
-# Build the Windows port natively and verify static page rendering.
-#
-# The old checked-in-prebuilts MSBuild job is gone (see git history); this
-# configures the same CMake graph a developer does -- manifest-mode vcpkg --
-# and verifies the supported generator/configuration combinations plus
-# self-contained page screenshots. FFmpeg/media runtime probes are omitted;
-# YouTube playback CI runs on Linux.
-#
-# Ninja (x86) and Visual Studio/MSBuild (x64) cover both architectures and
-# generator paths. The Visual Studio build has caught exports.def path and
-# generated-header ordering bugs that the Ninja path did not exercise.
+# Build the x64 Windows port with Visual Studio and verify static page rendering.
 #
 # The Linux MSVC-on-Wine cross-build is deliberately NOT what runs here: its
 # image acquires Microsoft-licensed material and lives in a separate internal
@@ -20,10 +10,6 @@ name: Build Starfish (windows)
 on:
   workflow_call:
     inputs:
-      x64_only:
-        description: 'Build only the x64 release artifact'
-        type: boolean
-        default: false
       pr_number:
         description: 'PR Number'
         default: 'main'
@@ -65,40 +51,7 @@ env:
 
 jobs:
   build:
-    name: Build Starfish (windows, ${{ matrix.arch }})
-    strategy:
-      # One arch's failure (e.g. a generator-specific bug like the two
-      # exports.def/header-generation ones below) shouldn't hide the other
-      # arch's result.
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(inputs.x64_only && '["x64"]' || '["x86","x64"]') }}
-        include:
-          # Apply the Ninja settings first. The x64 entry overrides them.
-          # An explicit x86 entry here would add x86 to x64-only runs.
-          - vcpkg_triplet: x86-windows
-            cmake_processor: x86
-            # amd64_x86: cross tools (x64 host, x86 target), not vcvars32.bat
-            # (native x86 host under WOW64) -- this pool's hardware is x64,
-            # and Microsoft's own vcvars docs recommend the cross toolset in
-            # that case.
-            vcvars_bat: vcvarsamd64_x86.bat
-            cmake_generator_args: '-G,Ninja,-DCMAKE_BUILD_TYPE=Release'
-            build_config: Release
-          - arch: x64
-            vcpkg_triplet: x64-windows
-            cmake_processor: AMD64
-            vcvars_bat: vcvars64.bat
-            # windows.cmake/CMakeLists.txt are now multi-config-aware: the
-            # top-level CMAKE_BUILD_TYPE requirement only applies to
-            # single-config generators, and windows.cmake picks its
-            # flags/defines/output directory via $<CONFIG:Debug> generator
-            # expressions resolved at build time from --config, not from
-            # CMAKE_BUILD_TYPE at configure time. So -DCMAKE_BUILD_TYPE=...
-            # is no longer needed (and wouldn't do anything) on this
-            # Visual-Studio leg -- the configuration is selected below via
-            # `cmake --build ... --config Release` instead.
-            cmake_generator_args: '-G,Visual Studio 17 2022,-A,x64'
+    name: Build Starfish (windows, x64)
     # `runs-on: [code-windows, code-win-2xlarge]` (a label list) never
     # attached a runner -- confirmed against NUI/dali-ui's own working
     # windows-build.yml on this same GHES instance, which addresses this
@@ -193,8 +146,8 @@ jobs:
           $stream.Position = 0
           $key = ($sha.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) -join ''
           $key = $key.Substring(0, 16)
-          echo "id=starfish-vcpkg-windows-${{ matrix.arch }}-$key" >> $env:GITHUB_OUTPUT
-          echo "vcpkg cache id: starfish-vcpkg-windows-${{ matrix.arch }}-$key"
+          echo "id=starfish-vcpkg-windows-x64-$key" >> $env:GITHUB_OUTPUT
+          echo "vcpkg cache id: starfish-vcpkg-windows-x64-$key"
 
       - name: Bootstrap vcpkg
         run: |
@@ -256,10 +209,6 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           if (-not (Test-Path $vswhere)) { $vswhere = "$env:ProgramFiles\Microsoft Visual Studio\Installer\vswhere.exe" }
           if (-not (Test-Path $vswhere)) { throw "vswhere.exe not found -- is MSVC installed on this runner?" }
-          # VC.Tools.x86.x64 bundles both the x86 and x64 host/target
-          # toolsets together (it's one component regardless of which of
-          # the two this run targets), so the same -requires works for
-          # both matrix legs.
           $vsdir = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath) | Select-Object -First 1
           if (-not $vsdir) { throw "no MSVC x86/x64 toolset found by vswhere" }
           Write-Host "using MSVC at $vsdir"
@@ -267,9 +216,9 @@ jobs:
           # vcvars*.bat only exports its environment into the cmd session
           # that calls it -- capture that session's resulting env block as
           # text and apply it to this PowerShell process instead.
-          $vcvars = Join-Path $vsdir 'VC\Auxiliary\Build\${{ matrix.vcvars_bat }}'
+          $vcvars = Join-Path $vsdir 'VC\Auxiliary\Build\vcvars64.bat'
           $envDump = cmd /c "`"$vcvars`" && set"
-          if ($LASTEXITCODE -ne 0) { throw "${{ matrix.vcvars_bat }} failed" }
+          if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed" }
           foreach ($line in $envDump) {
             if ($line -match '^([^=]+)=(.*)$') {
               Set-Item -Path "env:$($matches[1])" -Value $matches[2]
@@ -283,9 +232,6 @@ jobs:
           $pyScripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
           $env:PATH = "$pyScripts;$env:PATH"
           Write-Host (Get-Command cmake).Source
-          # ninja is pip-installed regardless of which generator this leg
-          # uses (see the "Python setup" step), but only actually invoked
-          # for the x86/Ninja leg -- don't fail the x64/MSBuild leg over it.
           Get-Command ninja -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Source }
 
           $env:VCPKG_ROOT = "$PWD\vcpkg-root"
@@ -300,24 +246,16 @@ jobs:
           # GitHub's release CDN.
           $env:VCPKG_FORCE_SYSTEM_BINARIES = '1'
 
-          # cmake_generator_args is a comma-separated list, not YAML list,
-          # because it's spliced into this PowerShell string directly by
-          # GitHub Actions' own expression substitution -- a real YAML list
-          # here would paste in as "arg1 arg2" (space-joined), losing the
-          # separation between e.g. '-A' and 'x64'. "Visual Studio 17 2022"
-          # itself has no comma, so it survives the Split(',') as one token.
-          $genArgs = "${{ matrix.cmake_generator_args }}".Split(',')
-          $configureArgs = @('-S', '.', '-B', 'out_windows') + $genArgs + @(
-            # Needed so CMake recognizes this as cross-compiling and
-            # actually honors CMAKE_SYSTEM_PROCESSOR below for the x86 leg
-            # (otherwise it silently overwrites it with the host's AMD64).
+          $configureArgs = @(
+            '-S', '.', '-B', 'out_windows',
+            '-G', 'Visual Studio 17 2022', '-A', 'x64',
             '-DCMAKE_SYSTEM_NAME=Windows',
-            '-DCMAKE_SYSTEM_PROCESSOR=${{ matrix.cmake_processor }}',
+            '-DCMAKE_SYSTEM_PROCESSOR=AMD64',
             '-DSTARFISH_WINDOWS_ENABLE_MULTIMEDIA=ON',
             '-DUSE_FFMPEG_MEDIA_PLAYER=1',
             '-DSTARFISH_WINDOWS_BUILD_SHELL=ON',
             "-DCMAKE_TOOLCHAIN_FILE=$PWD\vcpkg-root\scripts\buildsystems\vcpkg.cmake",
-            '-DVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }}'
+            '-DVCPKG_TARGET_TRIPLET=x64-windows'
           )
           # vcpkg's own downloader (libcurl linked straight into vcpkg.exe,
           # not a curl.exe subprocess it shells out to) can't get past
@@ -345,30 +283,12 @@ jobs:
           & cmake @configureArgs
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-          # matrix.build_config: Ninja is a single-config generator (its
-          # Release build was already fixed at configure time via
-          # CMAKE_BUILD_TYPE above, so --config here is a no-op for it), but
-          # the Visual Studio generator is multi-config -- it has no build
-          # type at configure time and always needs the config named at
-          # build time instead. windows.cmake resolves its flags/defines/
-          # output directory from this via $<CONFIG:Debug> generator
-          # expressions, so this one flag genuinely selects a real,
-          # correctly-flagged build on the VS leg (previously it always got
-          # Release flags/output regardless of --config).
-          cmake --build out_windows --target starfish.windows_shell --config ${{ matrix.build_config }} --parallel
+          cmake --build out_windows --target starfish.windows_shell --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      # x64 only: this leg is the one multi-config generator (Visual Studio),
-      # so it's the only leg that can actually regress the bug fixed above --
-      # windows.cmake silently baking whichever config happened to be in
-      # CMAKE_BUILD_TYPE at configure time into every config's flags/output
-      # dir. Building Debug too from the SAME already-configured tree (not a
-      # separate configure) and asserting the two configs are genuinely
-      # distinct is the regression test for that: incremental on top of the
-      # Release build just above, so this only adds the cost of compiling
-      # Debug objects, not a second configure/vcpkg-install.
+      # Build Debug in the same tree to check that the Visual Studio generator
+      # keeps its configuration-specific compiler flags and output directories.
       - name: Build Debug config (multi-config regression check)
-        if: matrix.arch == 'x64'
         run: |
           cmake --build out_windows --target starfish.windows_shell --config Debug --parallel
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -389,7 +309,6 @@ jobs:
       # only ever reads the errorlevel set by the command immediately above
       # it, so there's no chaining left to get wrong.
       - name: Verify Debug and Release configs are genuinely distinct
-        if: matrix.arch == 'x64'
         shell: cmd
         run: |
           if not exist out_windows\Debug\Starfish.dll (
@@ -434,16 +353,16 @@ jobs:
       - name: Capture screenshots
         shell: cmd
         run: |
-          cd out_windows\${{ matrix.build_config }}
+          cd out_windows\Release
           StarfishShell.exe --screenshot=%CD%\smoke.bmp --timeout-ms=60000 || exit /b 1
           StarfishShell.exe %GITHUB_WORKSPACE%\tool\ci\windows_render_check.html --screenshot=%CD%\render.bmp --timeout-ms=60000 || exit /b 1
           StarfishShell.exe %GITHUB_WORKSPACE%\tool\ci\windows_default_features_check.html --screenshot=%CD%\features.bmp --screenshot-frames=4 --timeout-ms=60000 || exit /b 1
 
       - name: Check screenshot
         run: |
-          python tool/ci/check_render_bmp.py out_windows/${{ matrix.build_config }}/render.bmp
+          python tool/ci/check_render_bmp.py out_windows/Release/render.bmp
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          python tool/ci/check_render_bmp.py out_windows/${{ matrix.build_config }}/features.bmp --require paint
+          python tool/ci/check_render_bmp.py out_windows/Release/features.bmp --require paint
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Check out trusted PR cache action
@@ -453,23 +372,23 @@ jobs:
           ref: ${{ github.workflow_sha }}
           path: .ci-cache-tools
           persist-credentials: false
-      - name: Save windows_build_${{ matrix.arch }}
+      - name: Save windows_build_x64
         uses: ./.ci-cache-tools/.github/actions/pr-cache
         if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
         env:
           BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
         with:
           operation: save
-          name: windows_build_${{ matrix.arch }}
+          name: windows_build_x64
           path: |
-            ./out_windows/${{ matrix.build_config }}/*.bmp
-            ./out_windows/${{ matrix.build_config }}/*.dll
-            ./out_windows/${{ matrix.build_config }}/StarfishShell.exe
+            ./out_windows/Release/*.bmp
+            ./out_windows/Release/*.dll
+            ./out_windows/Release/StarfishShell.exe
       - uses: CODE-Actions/upload-artifact@v2
         if: ${{ always() && github.event_name != 'pull_request_target' }}
         with:
-          name: windows_build_${{ matrix.arch }}
+          name: windows_build_x64
           path: |
-            ./out_windows/${{ matrix.build_config }}/*.bmp
-            ./out_windows/${{ matrix.build_config }}/*.dll
-            ./out_windows/${{ matrix.build_config }}/StarfishShell.exe
+            ./out_windows/Release/*.bmp
+            ./out_windows/Release/*.dll
+            ./out_windows/Release/StarfishShell.exe

@@ -278,24 +278,20 @@ The ZIP includes Starfish's application libraries. The desktop supplies the X11
 display (XWayland on Wayland), EGL/GLES libraries, graphics drivers and
 Fontconfig with system fonts.
 
-## YouTube playback CI
+## YouTube playback checks
 
-The Linux `glib_cairo_gl` / `x11` x64 port runs
-`tool/ci/test_youtube_playback.py` on the internal `runner-type3` pool with
-YouTube egress. Same-repository PRs and the `sh8281-kim/starfish2` development
-fork run against the pinned PR head SHA. Cache authentication uses trusted
-base tooling before test source is checked out. Windows x64/x86 and DALi
-retain build checks and the existing
-self-contained page screenshot tests. Windows YouTube playback CI is deferred
-because that pool cannot reach YouTube.
-The CI runner must reach YouTube, its API and `googlevideo.com` media hosts;
-GitHub download access alone is insufficient.
+The x64 PR workflow publishes Chrome and Starfish screenshots of YouTube,
+including a watch page. For local video and audio verification, run
+`tool/ci/test_youtube_playback.py` on an x64 Linux or Windows host that can
+reach YouTube, its API and the googlevideo.com media hosts.
+
+Windows CI builds x64 with Visual Studio and checks Debug and Release.
 Windows screenshot checks verify painted fills, embedded PNGs and text
 without playing media or accessing external hosts. FFmpeg/MP4 smoke execution
 and progressive/media playback probes are removed from Windows CI; their
 local test tools remain.
 
-Build the CI browser with `-DUSE_FFMPEG_MEDIA_PLAYER=1` and
+Build the browser for the local playback probe with `-DUSE_FFMPEG_MEDIA_PLAYER=1` and
 `-DSTARFISH_MEDIA_PLAYBACK_TEST=ON`. This option defaults **off** and must
 not be enabled in shipped builds. It compiles in sampled video upload
 fingerprints and a paced PCM sink, so a CI VM needs no physical speaker.
@@ -309,9 +305,8 @@ Install Pillow (`python -m pip install Pillow`, or `python3-pil` on Ubuntu).
 The script serves the checked-in local HTML over a temporary loopback HTTP
 port because the YouTube embedded player requires an HTTP Referer. It
 passes `--disable-web-security` explicitly. The configured proxy is used for
-external requests. CI also passes `--ignore-certificate-errors` to skip TLS
-verification in the Python network preflight, matching the CI-only browser.
-No extra CA certificate is installed.
+external requests. The Linux example passes `--ignore-certificate-errors`
+for the Python network preflight, matching the instrumented browser.
 
 ```sh
 xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/test_youtube_playback.py --browser out/youtube/bin/lightweight-web-engine --expected-bits 64 --ignore-certificate-errors --output youtube-linux-x64
@@ -327,7 +322,7 @@ python tool\ci\test_youtube_playback.py --browser build\windows-x64\Release\Star
 Passing requires at least 18 seconds of unmuted playback, 90 uploaded video
 frames with at least 30 distinct pixel fingerprints, non-silent PCM, and
 a nonblank, nonuniform captured video region. Network/player errors, absent
-instrumentation, frozen/blank video and silent audio fail the job. Results
+instrumentation, frozen/blank video and silent audio fail the check. Results
 include `summary.json`, `browser.log` and `screenshot.png` in `--output`.
 
 ## How to Cross-Compile: Linux (aarch64 / armhf / x86)
@@ -442,6 +437,10 @@ Default values are in **bold**.
   Use the esplusplayer MSE backend (`-DENABLE_ESPLUSPLAYER=1`). Defaults to
   **1** for `common` on Tizen 10 or higher and `prod_tv` on Tizen 6.5 or
   higher, **0** otherwise.
+
+The Flutter port PR workflow builds the Tizen 6.0 x86_64 emulator and armv7l
+device profiles. Its manual release workflow also builds the i586 emulator
+and aarch64 device profiles and uploads the libraries for all four targets.
 
 ### How to Compile: Windows x86/x64
 
@@ -834,8 +833,8 @@ The x64 PR workflow reviews the configured live sites using Chrome
 and the PR build of Starfish. Chrome sends the observed Starfish user agent.
 Both browsers connect directly, independently of the runner's proxy settings.
 Edit `tool/ci/site_review_sites.json` to configure site names (letters, digits,
-hyphens or underscores), URLs, elapsed capture times in seconds and optional
-site-specific model instructions. Multiple timestamps allow motion comparison.
+hyphens or underscores), URLs and elapsed capture times in seconds.
+Multiple timestamps show how the page changes over time.
 Both browsers select the corporate notice’s one-time-use control when it
 appears and start the capture timer after navigation completes.
 Sites can optionally specify inputs on the same timeline as their screenshots.
@@ -866,16 +865,10 @@ the step, skips remaining inputs, and still takes the scheduled screenshots.
 
 All Linux capture runners use the SHA-256-pinned Ubuntu 24.04 amd64 runtime
 bundle in BART under `starfish-site-review/`. It contains Chrome
-158.0.8127.88-1, Playwright 1.55.0, Pillow 11.3.0, their Python 3.12 wheels
-and the llama.cpp source archive. pip installs entirely from the local wheels.
-The runner builds llama.cpp and fetches checksum-pinned Qwen3-VL-2B weights
-from the BART repository’s `starfish-models/` folder, outside the weekly
-`starfish-ci-cache/` cleanup. A cache miss fetches the pinned upstream files for
-CPU inference. Browser screenshots are published on a per-PR image branch in this repository.
-The PR comment shows a table for each site with separate Chrome and Starfish
-columns and one row per capture time. It reports both the side-by-side verdict
-and a second assessment that describes the separate browser images before
-comparing them at each timestamp. Both run with the same local CPU model.
+158.0.8127.88-1, Playwright 1.55.0, Pillow 11.3.0 and their Python 3.12 wheels.
+pip installs entirely from the local wheels. Browser screenshots are published
+on a per-PR image branch in this repository. The PR comment shows a table for
+each site with separate Chrome and Starfish columns and one row per capture time.
 The rendering review runs for every PR, including PRs from forks. CI uses
 BART caches or Actions artifacts to transfer build outputs and captures
 between jobs. BART caches are scoped to each run and removed when the PR

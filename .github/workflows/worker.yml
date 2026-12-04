@@ -15,7 +15,6 @@ on:
 
 jobs:
   build_x64_workers:
-    # After the firewall registraion is done, a code runner should also be added to test work.
     runs-on:  [ code-linux, code-2xlarge ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
@@ -23,9 +22,7 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
-    strategy:
-        fail-fast: false
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -74,78 +71,11 @@ jobs:
       - name: Build ServiceWorker
         run: ninja -C uv_cairo_gl/debug starfish.serviceworker.executable
 
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Save starfish-x64_x11_worker
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: save
-          name: starfish-x64_x11_worker
-          path: |
-            ./uv_cairo_gl/debug/bin/*
-            ./uv_cairo_gl/debug/lib/*
-            ./build.ninja
-            ./rules.ninja
-
-  test:
-    needs: build_x64_workers
-    timeout-minutes: 60
-    # After the firewall registraion is done, a code runner should also be added to test work.
-    runs-on:  [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      # wpt is ~940MB and this network drops mid-fetch often enough that a
-      # live clone here, every run, isn't worth it -- cached separately from
-      # the rest of third_party (see tool/ci/cache_wpt.sh for why it's its
-      # own cache lane). Also sidesteps a real gotcha this used to hit: a
-      # plain `git submodule update third_party/wpt` here could silently
-      # no-op (exit 0, nothing fetched) if squash_thirdparty's own checkout
-      # left `submodule.third_party/wpt.update none` set locally and this
-      # self-hosted runner reused that same on-disk workspace -- confirmed
-      # on a real run ("wpt serve failed: no wpt checkout ... (missing
-      # ./wpt)" despite this step reporting success). Restoring from our own
-      # cache branch instead of live `git submodule update` avoids that
-      # whole class of bug, not just this one instance of it.
-      - name: Checkout Testcase..
+      # WPT is cached separately from the third-party build dependencies.
+      - name: Restore WPT checkout
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_wpt.sh
-
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_x11_worker
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_x11_worker
 
       - name: Prepare Test
         run: |

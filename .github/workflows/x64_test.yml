@@ -124,7 +124,7 @@ jobs:
   test_unit_test:
     needs: build_x64
     timeout-minutes: 60
-    runs-on: [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-default ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
@@ -549,7 +549,7 @@ jobs:
   test_gecko_tests:
     needs: build_x64
     timeout-minutes: 60
-    runs-on: [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:

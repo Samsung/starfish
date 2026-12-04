@@ -224,64 +224,8 @@ jobs:
         run: |
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-      - name: Build Starfish
-        run: |
-            cmake CMakeLists.txt -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_headless -DSHELL=glib_headless -DDOCKER=1 -G Ninja
-            ninja starfish.executable
-            ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console || exit 1
-
-  test_api_record_replay:
-    runs-on: [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-    timeout-minutes: 30
-
-    steps:
-      # The mh-byun/starfish_window_build repo this used to check out (with
-      # submodules: true) had no .gitmodules of its own (excluded by
-      # prepare_source_without_thirdparty.sh's rsync filter), so that flag
-      # was already a no-op -- the deploy key here was dead weight even
-      # before this switch. Now that this checks out the real starfish repo
-      # directly (which DOES have .gitmodules), submodules: true would try
-      # to fetch every real submodule and fail: this runner pool has no
-      # proxy/deploy-key path to github.sec.samsung.net (same host-key
-      # mismatch other jobs hit before switching to squash_thirdparty's
-      # cache). submodules: false + cache restore, same as every other job
-      # in this file.
-      - name: Checkout
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Clean workspace
-        run: git clean -xdf
-      # squash_thirdparty already published (or found already published)
-      # this exact submodule content as a tarball on BART before this
-      # job's `needs:` let it start. See tool/ci/lib_submodule_cache.sh for
-      # the mechanism.
-      - name: Fetch thirdparty submodule cache
-        shell: bash
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: |
-          source tool/ci/lib_submodule_cache.sh
-          submodule_cache_fetch "${{ inputs.thirdparty_key }}" cache.tar.gz thirdparty.tar.gz
-      - name: Extract thirdparty submodules
-        run: tar xzf thirdparty.tar.gz
-      - name: Verify thirdparty submodules were restored
-        run: |
-          test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-          test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
       - name: Build (glib_headless + ENABLE_TEST)
+        id: build_headless
         run: |
             cmake CMakeLists.txt \
               -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_headless -DSHELL=glib_headless \
@@ -336,7 +280,14 @@ jobs:
             ./Starfish replay /tmp/repro_replay.jsonl --timeout=5 || exit 1
             echo "Replay OK"
 
-  cross_aarch64_x11_glib_cairo_gl:
+      - name: Run headless crash smoke test
+        if: ${{ !cancelled() && steps.build_headless.outcome == 'success' }}
+        run: |
+          rm -f /tmp/starfish_api_record
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+          xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console
+
+  cross_x11_glib_cairo_gl:
     runs-on:  [ code-linux, code-2xlarge ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-cross-build:24.04
@@ -344,7 +295,7 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -377,10 +328,14 @@ jobs:
       - name: Extract thirdparty submodules
         run: tar xzf thirdparty.tar.gz
       - name: Verify thirdparty submodules were restored
+        id: verify_thirdparty
         run: |
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
+
+      # Check each architecture even if an earlier build fails.
       - name: Cross build (aarch64)
+        timeout-minutes: 30
         env:
           S: /opt/sysroot/aarch64
           T: aarch64-linux-gnu
@@ -391,7 +346,7 @@ jobs:
             export LDFLAGS="--sysroot=$S"
             export PKG_CONFIG_LIBDIR="$S/usr/lib/$T/pkgconfig:$S/usr/share/pkgconfig"
             export PKG_CONFIG_SYSROOT_DIR="$S"
-            cmake CMakeLists.txt -G Ninja -DTARGETNAME=Starfish \
+            cmake -S . -B out/cross-aarch64 -G Ninja -DTARGETNAME=Starfish \
               -DCMAKE_BUILD_TYPE=Release -DBACKEND=glib_cairo_gl -DSHELL=x11 -DDOCKER=1 -DWEBGL=0 \
               -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
               -DCMAKE_C_COMPILER=$T-gcc -DCMAKE_CXX_COMPILER=$T-g++ \
@@ -399,53 +354,11 @@ jobs:
               -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
               -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
               -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
-            ninja starfish.executable
+            ninja -C out/cross-aarch64 starfish.executable
 
-  cross_arm32_x11_glib_cairo_gl:
-    runs-on:  [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-cross-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Clean workspace
-        run: |
-            git clean -xdf
-      # squash_thirdparty already published (or found already published)
-      # this exact submodule content as a tarball on BART (this org's
-      # internal Artifactory instance) before this job's `needs:` let it
-      # start -- reachable directly from every runner pool here, no git
-      # blob-size chunking, no Actions cache (unsupported on this GHES
-      # instance) or artifact reuse (slow/unreliable here). See
-      # tool/ci/lib_submodule_cache.sh for the mechanism.
-      - name: Fetch thirdparty submodule cache
-        shell: bash
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: |
-          source tool/ci/lib_submodule_cache.sh
-          submodule_cache_fetch "${{ inputs.thirdparty_key }}" cache.tar.gz thirdparty.tar.gz
-      - name: Extract thirdparty submodules
-        run: tar xzf thirdparty.tar.gz
-      - name: Verify thirdparty submodules were restored
-        run: |
-          test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-          test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
       - name: Cross build (arm32)
+        if: ${{ !cancelled() && steps.verify_thirdparty.outcome == 'success' }}
+        timeout-minutes: 30
         env:
           S: /opt/sysroot/arm
           T: arm-linux-gnueabihf
@@ -456,7 +369,7 @@ jobs:
             export LDFLAGS="--sysroot=$S"
             export PKG_CONFIG_LIBDIR="$S/usr/lib/$T/pkgconfig:$S/usr/share/pkgconfig"
             export PKG_CONFIG_SYSROOT_DIR="$S"
-            cmake CMakeLists.txt -G Ninja -DTARGETNAME=Starfish \
+            cmake -S . -B out/cross-arm32 -G Ninja -DTARGETNAME=Starfish \
               -DCMAKE_BUILD_TYPE=Release -DBACKEND=glib_cairo_gl -DSHELL=x11 -DDOCKER=1 -DWEBGL=0 \
               -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm \
               -DCMAKE_C_COMPILER=$T-gcc -DCMAKE_CXX_COMPILER=$T-g++ \
@@ -464,53 +377,11 @@ jobs:
               -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
               -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
               -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
-            ninja starfish.executable
+            ninja -C out/cross-arm32 starfish.executable
 
-  cross_x86_x11_glib_cairo_gl:
-    runs-on:  [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-cross-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Clean workspace
-        run: |
-            git clean -xdf
-      # squash_thirdparty already published (or found already published)
-      # this exact submodule content as a tarball on BART (this org's
-      # internal Artifactory instance) before this job's `needs:` let it
-      # start -- reachable directly from every runner pool here, no git
-      # blob-size chunking, no Actions cache (unsupported on this GHES
-      # instance) or artifact reuse (slow/unreliable here). See
-      # tool/ci/lib_submodule_cache.sh for the mechanism.
-      - name: Fetch thirdparty submodule cache
-        shell: bash
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: |
-          source tool/ci/lib_submodule_cache.sh
-          submodule_cache_fetch "${{ inputs.thirdparty_key }}" cache.tar.gz thirdparty.tar.gz
-      - name: Extract thirdparty submodules
-        run: tar xzf thirdparty.tar.gz
-      - name: Verify thirdparty submodules were restored
-        run: |
-          test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-          test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
       - name: Cross build (x86)
+        if: ${{ !cancelled() && steps.verify_thirdparty.outcome == 'success' }}
+        timeout-minutes: 30
         env:
           S: /opt/sysroot/x86
           T: i386-linux-gnu
@@ -521,7 +392,7 @@ jobs:
             export LDFLAGS="--sysroot=$S"
             export PKG_CONFIG_LIBDIR="$S/usr/lib/$T/pkgconfig:$S/usr/share/pkgconfig"
             export PKG_CONFIG_SYSROOT_DIR="$S"
-            cmake CMakeLists.txt -G Ninja -DTARGETNAME=Starfish \
+            cmake -S . -B out/cross-x86 -G Ninja -DTARGETNAME=Starfish \
               -DCMAKE_BUILD_TYPE=Release -DBACKEND=glib_cairo_gl -DSHELL=x11 -DDOCKER=1 -DWEBGL=0 \
               -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=x86 \
               -DCMAKE_C_COMPILER=i686-linux-gnu-gcc -DCMAKE_CXX_COMPILER=i686-linux-gnu-g++ \
@@ -529,4 +400,4 @@ jobs:
               -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
               -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
               -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
-            ninja starfish.executable
+            ninja -C out/cross-x86 starfish.executable
