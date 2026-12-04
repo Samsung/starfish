@@ -24,11 +24,12 @@ if (typeof OfflineAudioContext !== "function") {
             source.buffer = buffer;
             source.start();
         }
-        console.assert(oldView.byteLength === 0,
-                       "Acquiring content detaches old channel views");
+        console.assert(oldView.length === 128 && oldView[0] === 1,
+                       "Old channel views stay readable after acquisition");
+        oldView.fill(0.25);
         const newView = buffer.getChannelData(0);
         console.assert(newView !== oldView && newView[0] === 1,
-                       "New channel view contains the original data");
+                       "New channel view ignores writes to the old view");
         newView.fill(0.5);
         console.assert(buffer.getChannelData(0)[0] === 0.5,
                        "AudioBuffer remains mutable after acquisition");

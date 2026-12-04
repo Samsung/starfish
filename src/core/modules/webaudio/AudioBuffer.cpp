@@ -109,8 +109,8 @@ ScriptBindingInstance* AudioBuffer::scriptBindingInstance()
 
 bool AudioBuffer::isChannelDetached(uint32_t channel) const
 {
-    // acquireContents() drops the views it detaches, so a cached view that
-    // is detached was detached by script (e.g. transferred).
+    // acquireContents() never detaches, so a cached view that is detached
+    // was detached by script (e.g. transferred).
     const ScriptFloat32Array& view = m_channelViews[channel];
     return view && view->buffer()->asArrayBufferObject()->isDetachedBuffer();
 }
@@ -133,11 +133,20 @@ bool AudioBuffer::acquireContents()
     if (hasDetachedChannel()) {
         return false;
     }
-    // The node keeps the old data; defer the spec's copied channel arrays
-    // until script next asks to mutate them.
-    for (auto& view : m_channelViews) {
-        if (view) {
-            view->buffer()->asArrayBufferObject()->detachArrayBuffer();
+    // Deliberate deviation from the spec's "detach all ArrayBuffers": Chrome
+    // and Safari keep arrays returned earlier by getChannelData() readable,
+    // and WPT reads them back after rendering. Leave them attached to the old
+    // data, out of the AudioBuffer, and hand the node a copy, so writes
+    // through them stay inaudible and invisible to later getChannelData().
+    // Without such arrays the node shares the data until script next asks to
+    // mutate it.
+    bool hasView = std::any_of(m_channelViews.begin(), m_channelViews.end(),
+                               [](const ScriptFloat32Array& view) { return !!view; });
+    if (hasView) {
+        AudioBufferData* copy = copyData();
+        m_data->release();
+        m_data = copy;
+        for (auto& view : m_channelViews) {
             view = nullptr;
         }
     }
@@ -145,19 +154,8 @@ bool AudioBuffer::acquireContents()
     return true;
 }
 
-void AudioBuffer::ensureMutableData()
+AudioBufferData* AudioBuffer::copyData() const
 {
-    if (!m_dataAcquired) {
-        return;
-    }
-    // https://webaudio.github.io/web-audio-api/#acquire-the-content
-    // Acquisition detached every channel view, so once each node that
-    // acquired the contents has dropped them, nothing can observe a write in
-    // place and the copy can be skipped.
-    if (m_data->isOnlyReferencedByOwnerAndViews()) {
-        m_dataAcquired = false;
-        return;
-    }
     AudioBufferData* copy =
         AudioBufferData::create(m_numberOfChannels, m_length);
     if (!copy) {
@@ -169,6 +167,23 @@ void AudioBuffer::ensureMutableData()
         memcpy(copy->channel(channel), m_data->channel(channel),
                m_length * sizeof(float));
     }
+    return copy;
+}
+
+void AudioBuffer::ensureMutableData()
+{
+    if (!m_dataAcquired) {
+        return;
+    }
+    // https://webaudio.github.io/web-audio-api/#acquire-the-content
+    // No channel view refers to acquired data, so once each node that
+    // acquired the contents has dropped them, nothing can observe a write in
+    // place and the copy can be skipped.
+    if (m_data->isOnlyReferencedByOwnerAndViews()) {
+        m_dataAcquired = false;
+        return;
+    }
+    AudioBufferData* copy = copyData();
     m_data->release();
     m_data = copy;
     m_dataAcquired = false;

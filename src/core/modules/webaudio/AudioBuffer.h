@@ -97,6 +97,7 @@ public:
 private:
     bool isChannelDetached(uint32_t channel) const;
     void ensureMutableData();
+    AudioBufferData* copyData() const;
 
     ExecutionContext* m_executionContext{ nullptr };
     AudioBufferData* m_data{ nullptr };
