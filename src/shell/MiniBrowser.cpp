@@ -28,6 +28,7 @@
 #endif
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -151,6 +152,10 @@ void MiniBrowser::parseArgs(int argc, char* argv[],
             settings.useSpatialNavigation = true;
         } else if (isFlag(arg, "--use-http2")) {
             settings.useHTTP2 = true;
+        } else if (isFlag(arg, "--proxy-from-env")) {
+            settings.proxyFromEnv = true;
+        } else if (const char* value = valueOf(arg, "--proxy=")) {
+            settings.proxyURL = value;
         } else if (const char* value = valueOf(arg, "--tts-language=")) {
             settings.language = value;
         } else if (const char* value = valueOf(arg, "--gl-compositor-scale=")) {
@@ -280,6 +285,23 @@ void MiniBrowser::setSettings(const Settings& settings)
 void MiniBrowser::applySettings(const Settings& settings,
                                 LWE::Settings& lweSettings)
 {
+    if (!settings.proxyURL.empty()) {
+        lweSettings.SetProxyURL(settings.proxyURL);
+    } else if (settings.proxyFromEnv) {
+        // The shell has one proxy URL for all destinations. Prefer the HTTPS
+        // proxy when the environment defines separate URLs for HTTP and HTTPS.
+        const char* proxyVariables[] = { "https_proxy", "HTTPS_PROXY",
+                                         "http_proxy",  "HTTP_PROXY",
+                                         "all_proxy",   "ALL_PROXY" };
+        for (const char* variable : proxyVariables) {
+            const char* proxy = std::getenv(variable);
+            if (proxy && *proxy) {
+                lweSettings.SetProxyURL(proxy);
+                break;
+            }
+        }
+    }
+
     if (settings.customUserAgentString.length()) {
         lweSettings.SetUserAgentString(settings.customUserAgentString);
     }

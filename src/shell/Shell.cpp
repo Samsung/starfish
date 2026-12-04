@@ -412,6 +412,10 @@ void Shell::printUsage()
         "  --timeout=<value>                      Set execution timeout in "
         "seconds");
     puts("  --storage-dir=<value>                  Set storage directory path");
+    puts("  --proxy=<URL>                          Use an explicit proxy URL");
+    puts(
+        "  --proxy-from-env                       Read a proxy URL from the "
+        "environment");
     puts(
         "  --headless                             Run without a window, "
         "display or GPU; nothing is painted (not on efl or x11_webcontainer "

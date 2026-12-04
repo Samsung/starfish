@@ -85,6 +85,7 @@ public:
         bool useExternalPopup = false;
         bool useSpatialNavigation = false;
         bool useHTTP2 = false;
+        bool proxyFromEnv = false;
         bool showFps = false;
         bool videoOverlayEnabled = false;
         uint32_t needsDownScaleImageResourceLargerThan = 0;
@@ -92,6 +93,7 @@ public:
         uint32_t maxVideoDecodeHeight = 0;
         LWE::TTSMode ttsMode = LWE::TTSMode::Default;
         std::string customUserAgentString;
+        std::string proxyURL;
         std::string language;
     };
 

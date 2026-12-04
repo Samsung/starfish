@@ -208,6 +208,21 @@ out
 ./out/release/lightweight-web-engine 'html/file/path'
 ```
 
+The MiniBrowser and tabbed browser accept two proxy options:
+
+```sh
+./out/release/lightweight-web-engine https://example.com --proxy-from-env
+./out/release/lightweight-web-engine https://example.com --proxy=http://proxy.example.com:8080
+```
+
+`--proxy-from-env` uses the first nonempty value from `https_proxy`,
+`HTTPS_PROXY`, `http_proxy`, `HTTP_PROXY`, `all_proxy`, or `ALL_PROXY`, in
+that order. A nonempty `--proxy=<URL>` takes precedence regardless of
+argument order. With either option, the product HTTP loader applies the
+selected URL to all HTTP and HTTPS destinations, including loopback, and
+ignores `no_proxy` and `NO_PROXY`. Without either option, the shell uses
+the engine's default proxy behavior.
+
 A shell built with `-DSTARFISH_SHELL_BROWSER=ON` also starts as a small
 tabbed browser. It is a test bed for embedding the engine in a browser
 (several views, host-side compositing and input routing), not a product:
@@ -581,13 +596,12 @@ python tool\windows\run_youtube_iframe.py --browser build\windows-x64\Release\St
 Use `--video VIDEO_ID` to select another video. The helper serves the iframe
 over local HTTP and bypasses the corporate proxy only for loopback addresses;
 YouTube requests continue to use the proxy from `HTTP_PROXY`/`HTTPS_PROXY`.
-Only test builds (`STARFISH_MEDIA_PLAYBACK_TEST=ON`, or outside Windows a
-`CMAKE_BUILD_TYPE=Debug` or `ENABLE_TEST=1` build) read those variables,
-for page loads and FFmpeg media alike. A shipped build uses only the proxy
-URL its embedder sets with `SetProxyURL()`, for every host including
-loopback ones (FFmpeg media takes it only as an `http://` URL and still
-honors `no_proxy`), and connects directly without one, so behind a proxy
-configure with `-DSTARFISH_MEDIA_PLAYBACK_TEST=ON` as above. Its status reports
+Test builds (`STARFISH_MEDIA_PLAYBACK_TEST=ON`, or outside Windows a
+`CMAKE_BUILD_TYPE=Debug` or `ENABLE_TEST=1` build) allow the network libraries
+to read proxy environment variables directly. The Release MiniBrowser and
+tabbed browser can set a proxy explicitly using the shell options above.
+For direct media requests, FFmpeg accepts only an `http://` proxy URL and
+still honors `no_proxy`. The helper's status reports
 playing time, mute and volume. Diagnostic logs use the existing compile-time
 logging configuration; no environment switch enables FFmpeg tracing.
 
