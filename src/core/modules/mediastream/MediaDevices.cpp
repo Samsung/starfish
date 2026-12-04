@@ -72,7 +72,9 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
 {
     Promise* promise = new Promise(scriptBindingInstance());
 
-    struct Params {
+    // Collectable, so that the queued steps keep the constraints' "advanced"
+    // list alive: memory from plain new is not scanned.
+    struct Params : public gc {
         MediaDevices* self;
         MediaStreamConstraints constraints;
     };
@@ -87,7 +89,6 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
             Params* p = castTo<Params*>(data2);
             MediaDevices* md = p->self;
             MediaStreamConstraints constraints = p->constraints;
-            delete p;
 
             // 1-3: TODO: Accept constraint sets
             if (!constraints.isEnable()) {
