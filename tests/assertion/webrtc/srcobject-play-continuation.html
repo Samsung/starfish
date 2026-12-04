@@ -47,7 +47,9 @@ async function run() {
                    "a play() followed by a reload settles");
 }
 
-if (typeof MediaStream !== "function") {
+// MediaStream alone does not mean a media element can play one.
+if (typeof MediaStream !== "function" ||
+    !("srcObject" in HTMLMediaElement.prototype)) {
     testEnd();
 } else {
     run().catch(function (error) {
