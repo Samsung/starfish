@@ -20,6 +20,8 @@
 #include "StarfishConfig.h"
 #include "WindowOrWorkerGlobalScope.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/DOMException.h"
+#include "core/util/Base64.h"
 #include "core/page/WebBase.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "EscargotPublic.h"
@@ -29,7 +31,6 @@
 #ifdef STARFISH_ENABLE_CANVAS
 #include "core/style/Style.h"
 #include "core/modules/canvas/Canvas.h"
-#include "core/dom/DOMException.h"
 #include "core/dom/DOMExceptionOr.h"
 #include "core/page/WebView.h"
 #include "core/modules/canvas/image/BufferedNativeImageData.h"
@@ -48,20 +49,40 @@ namespace WindowOrWorkerGlobalScope {
 
     String* btoa(ExecutionContext* executionContext, String* data)
     {
-        // TODO : Throws an "InvalidCharacterError" DOMException exception if
-        // the input string contains any out-of-range characters.
-        UTF8StringDataNonGCStd orginalStr = data->toUTF8NonGCString();
-        std::string result = Base64Utils::encodeBase64(orginalStr);
-        return String::createASCIIString(result.c_str(), result.length());
+        // HTML binary strings represent each byte by its own code point.
+        // https://html.spec.whatwg.org/multipage/webappapis.html#atob
+        std::string bytes(data->length(), '\0');
+        for (size_t i = 0; i < bytes.size(); ++i) {
+            char32_t ch = data->charAt(i);
+            if (ch > 0xff) {
+                throw new DOMException(
+                    executionContext, DOMException::INVALID_CHARACTER_ERR,
+                    "The string contains a character outside the byte range.");
+            }
+            bytes[i] = static_cast<char>(ch);
+        }
+        auto encoded = Base64Utils::encodeBase64(bytes);
+        return String::createASCIIString(encoded.data(), encoded.size());
     }
 
     String* atob(ExecutionContext* executionContext, String* data)
     {
-        // TODO : Throws an "InvalidCharacterError" DOMException if the input
-        // string is not valid base64 data.
-        UTF8StringDataNonGCStd orginalStr = data->toUTF8NonGCString();
-        std::string result = Base64Utils::decodeBase64(orginalStr);
-        return String::createASCIIString(result.c_str(), result.length());
+        auto bytes = data->toUTF8NonGCString();
+        if (!Base64Utils::forgivingBase64Decode(bytes)) {
+            throw new DOMException(executionContext,
+                                   DOMException::INVALID_CHARACTER_ERR,
+                                   "The string is not valid base64.");
+        }
+        if (std::all_of(bytes.begin(), bytes.end(),
+                        [](unsigned char ch) { return ch < 0x80; })) {
+            return String::createASCIIString(bytes.data(), bytes.size());
+        }
+        BMPString chars;
+        chars.resize(bytes.size());
+        for (size_t i = 0; i < bytes.size(); ++i) {
+            chars[i] = static_cast<unsigned char>(bytes[i]);
+        }
+        return new StringDataBMP(std::move(chars));
     }
 
     void queueMicrotask(ExecutionContext* executionContext,

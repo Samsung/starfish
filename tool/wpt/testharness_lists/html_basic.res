@@ -553,3 +553,5 @@ http://web-platform.test:8000/html/webappapis/timers/negative-settimeout.any.wor
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.html
 http://web-platform.test:8000/html/webappapis/timers/negative-setinterval.any.worker.html
 http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter.html
+http://web-platform.test:8000/html/webappapis/atob/base64.any.html
+http://web-platform.test:8000/html/webappapis/atob/base64.any.worker.html

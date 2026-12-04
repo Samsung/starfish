@@ -78,3 +78,5 @@ http://web-platform.test:8000/fetch/nosniff/stylesheet.html
 http://web-platform.test:8000/fetch/nosniff/image.html
 http://web-platform.test:8000/fetch/nosniff/parsing-nosniff.window.html
 http://www.web-platform.test:8000/url/data-uri-fragment.html
+http://web-platform.test:8000/fetch/data-urls/base64.any.html
+http://web-platform.test:8000/fetch/data-urls/base64.any.worker.html

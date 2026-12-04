@@ -28,6 +28,13 @@
   console.assert(document.getElementById("empty").toDataURL() === "data:,",
                  "a canvas with no pixels serializes to data:,");
 
+  var payload = attachedURL.slice(attachedURL.indexOf(",") + 1);
+  var bytes = atob(payload);
+  console.assert(bytes.slice(0, 8) === "\x89PNG\r\n\x1a\n",
+                 "the PNG signature survives decoding to a binary string");
+  console.assert(btoa(bytes) === payload,
+                 "the canvas PNG round-trips through binary strings");
+
   // Decode the PNG back through an image to check its size and that every
   // pixel is transparent black.
   var img = new Image();

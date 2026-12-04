@@ -26,6 +26,7 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/WebOrigin.h"
 #include "core/fileapi/Blob.h"
+#include "core/util/Base64.h"
 #include "platform/file/PlatformFile.h"
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/modules/resource_request/ResourceRequestJob.h"
@@ -355,21 +356,27 @@ void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
                              RequestErrorType::BadURLError);
         return;
     }
-    request->m_responseData->m_status = 200;
-
-    String* sub =
+    String* mimeType =
         url->substring(idxColon + 1, idx - idxColon - 1)->toASCIILower();
-    String* mimeType = sub;
-    size_t base64 = sub->find(";base64");
-    if (base64 != SIZE_MAX && base64 + 7 == sub->length()) {
-        mimeType = sub->substring(0, base64);
-        request->m_containsBase64Content = true;
+    // Fetch permits spaces between the final semicolon and "base64".
+    size_t typeEnd = mimeType->length();
+    while (typeEnd && mimeType->charAt(typeEnd - 1) == ' ') {
+        --typeEnd;
     }
-
-    request->m_responseData->m_mimeType = mimeType;
-    request->changeReadyState(ReadyState::HeadersReceived, true);
-
-    request->changeReadyState(ReadyState::Loading, true);
+    if (typeEnd < mimeType->length()) {
+        mimeType = mimeType->substring(0, typeEnd);
+    }
+    bool base64 = false;
+    if (mimeType->endsWith("base64")) {
+        size_t semicolonEnd = typeEnd - 6;
+        while (semicolonEnd && mimeType->charAt(semicolonEnd - 1) == ' ') {
+            --semicolonEnd;
+        }
+        if (semicolonEnd && mimeType->charAt(semicolonEnd - 1) == ';') {
+            base64 = true;
+            mimeType = mimeType->substring(0, semicolonEnd - 1);
+        }
+    }
 
     // Fetch percent-decodes the UTF-8 bytes. An escape can represent any
     // octet (including an invalid UTF-8 byte), and a stray '%' is literal.
@@ -383,7 +390,17 @@ void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
         }
         bytes[written++] = octet;
     }
-    request->response().assign(bytes.begin(), bytes.begin() + written);
+    bytes.resize(written);
+    if (base64 && !Base64Utils::forgivingBase64Decode(bytes)) {
+        request->handleError(ProgressState::InError,
+                             RequestErrorType::BadURLError);
+        return;
+    }
+    request->m_responseData->m_status = 200;
+    request->m_responseData->m_mimeType = mimeType;
+    request->changeReadyState(ReadyState::HeadersReceived, true);
+    request->changeReadyState(ReadyState::Loading, true);
+    request->response().assign(bytes.begin(), bytes.end());
 
     request->handleResponseEOF();
 }
