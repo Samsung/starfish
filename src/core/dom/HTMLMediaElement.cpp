@@ -1444,9 +1444,10 @@ void HTMLMediaElement::abortEveryPendingOperation(
     // error). https://w3c.github.io/media-source/#sourcebuffer-append-error
     GCVector<MediaOperationQueueData*> kept;
     for (auto* op : m_operationQueue) {
-        if (op->isEventDispatchRequest() &&
-            !((MediaOperationQueueDataRequestDispatchEvent*)op)
-                 ->m_target->isNode()) {
+        if (op->isMediaSourceTask() ||
+            (op->isEventDispatchRequest() &&
+             !((MediaOperationQueueDataRequestDispatchEvent*)op)
+                  ->m_target->isNode())) {
             kept.push_back(op);
         } else {
             op->cancelOperation();

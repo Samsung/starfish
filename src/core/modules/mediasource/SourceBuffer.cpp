@@ -1202,6 +1202,48 @@ void SourceBuffer::postBufferAppend(SourceBufferData* inputBuffer)
     setUpdating(false, UpdateState::Success);
 }
 
+// The main-thread end of the buffer append algorithm.
+void SourceBuffer::finishBufferAppend(SourceBufferData* inputBuffer,
+                                      size_t processedSize)
+{
+    SOURCEBUFFER_LOG(inputBuffer->m_sourceBuffer, "postBufferAppend");
+    // Save unprocessed data
+    updateBufferUnprocessed(inputBuffer, processedSize);
+    // Move results to sourceBuffer from demuxerClient
+    inputBuffer->m_sourceBuffer->postBufferAppend(inputBuffer);
+    // Delete SourceBufferData manually (NOGC)
+    delete inputBuffer;
+}
+
+// The append ends in a task of its own: it is queued behind the updatestart
+// event of appendBuffer(), so a page always sees updating as true there and
+// can abort the append, however early the other thread is done.
+class MediaOperationQueueDataFinishBufferAppend
+    : public MediaOperationQueueData {
+public:
+    MediaOperationQueueDataFinishBufferAppend(HTMLMediaElement* p,
+                                              SourceBufferData* inputBuffer,
+                                              size_t processedSize)
+        : MediaOperationQueueData(p)
+        , m_inputBuffer(inputBuffer)
+        , m_processedSize(processedSize)
+    {
+    }
+    virtual bool isMediaSourceTask() override
+    {
+        return true;
+    }
+    virtual void processOperationQueue() override
+    {
+        m_mediaElement->processNextOperationQueue();
+        SourceBufferData* inputBuffer = m_inputBuffer;
+        m_inputBuffer = nullptr;
+        SourceBuffer::finishBufferAppend(inputBuffer, m_processedSize);
+    }
+    SourceBufferData* m_inputBuffer;
+    size_t m_processedSize;
+};
+
 // https://www.w3.org/TR/media-source/#sourcebuffer-buffer-append
 void SourceBuffer::bufferAppend(SourceBufferData* inputBuffer)
 {
@@ -1225,15 +1267,18 @@ void SourceBuffer::bufferAppend(SourceBufferData* inputBuffer)
                     [](size_t, void* data, void* data1) {
                         SourceBufferData* inputBuffer = (SourceBufferData*)data;
                         size_t processedSize = (size_t)data1;
-                        SOURCEBUFFER_LOG(inputBuffer->m_sourceBuffer,
-                                         "postBufferAppend");
-                        // Save unprocessed data
-                        updateBufferUnprocessed(inputBuffer, processedSize);
-                        // Move results to sourceBuffer from demuxerClient
-                        inputBuffer->m_sourceBuffer->postBufferAppend(
-                            inputBuffer);
-                        // Delete SourceBufferData manually (NOGC)
-                        delete inputBuffer;
+                        MediaSource* parent =
+                            inputBuffer->m_sourceBuffer->parentMediaSource();
+                        HTMLMediaElement* element =
+                            parent ? parent->attachedMediaElement() : nullptr;
+                        if (element == nullptr) {
+                            // No queue is left to order the end with.
+                            finishBufferAppend(inputBuffer, processedSize);
+                            return;
+                        }
+                        element->addMediaSourceTaskToOperationQueue(
+                            new MediaOperationQueueDataFinishBufferAppend(
+                                element, inputBuffer, processedSize));
                     },
                     inputBuffer, (void*)processedSize);
             return nullptr;

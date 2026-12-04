@@ -110,6 +110,12 @@ public:
     {
         return false;
     }
+    // A task that Media Source Extensions queues: unlike the media element's
+    // own tasks it stays queued when the element's load algorithm runs.
+    virtual bool isMediaSourceTask()
+    {
+        return false;
+    }
     MediaPlayer* mediaPlayer();
 
     HTMLMediaElement* m_mediaElement;
@@ -408,6 +414,11 @@ public:
     void mediaPlayerNotifyEndedItsContainer();
     void mediaPlayerRequestRestartItsContainer();
     void addEventToOperationQueue(EventTarget* t, Event* e);
+    void addMediaSourceTaskToOperationQueue(MediaOperationQueueData* task)
+    {
+        STARFISH_ASSERT(task->isMediaSourceTask());
+        appendToOperationQueue(task);
+    }
     void processNextOperationQueue();
 
     DOMTokenList* controlsList();

@@ -132,6 +132,7 @@ public:
     friend class MediaSource;
     friend class SourceBufferList;
     friend class DemuxerClientSourceBuffer;
+    friend class MediaOperationQueueDataFinishBufferAppend;
     enum UpdateState {
         Success,
         Error,
@@ -335,6 +336,8 @@ protected:
     bool codedFrameEviction(size_t newDataSize);
     void bufferAppend(SourceBufferData* data);
     void postBufferAppend(SourceBufferData* data);
+    static void finishBufferAppend(SourceBufferData* data,
+                                   size_t processedSize);
     void setBufferedRangeNeedsUpdate()
     {
         m_buffered = nullptr;
