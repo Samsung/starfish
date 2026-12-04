@@ -24,6 +24,7 @@ http://web-platform.test:8000/dom/events/Event-dispatch-throwing.html
 http://web-platform.test:8000/dom/events/Event-dispatch-omitted-capture.html
 # [auto-fail] http://web-platform.test:8000/dom/events/Event-defaultPrevented.html
 http://web-platform.test:8000/dom/events/Event-returnValue.html
+http://web-platform.test:8000/dom/events/Event-initEvent.html
 # [auto-fail] http://web-platform.test:8000/dom/events/EventListener-handleEvent.html
 http://web-platform.test:8000/dom/events/Event-dispatch-propagation-stopped.html
 http://web-platform.test:8000/dom/events/Event-dispatch-target-removed.html

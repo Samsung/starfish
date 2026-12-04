@@ -283,11 +283,16 @@ public:
 
     void initEvent(String* type, bool bubbles, bool cancelable)
     {
+        // https://dom.spec.whatwg.org/#dom-event-initevent
+        if (isDispatched()) {
+            return;
+        }
         m_type = type;
         m_bubbles = bubbles;
         m_cancelable = cancelable;
         m_isTrusted = false;
-        m_propagationStopped = false;
+        m_target = nullptr;
+        unsetPropagation();
         m_defaultPrevented = false;
     }
 
