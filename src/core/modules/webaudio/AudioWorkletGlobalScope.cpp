@@ -291,14 +291,23 @@ void AudioWorkletGlobalScope::constructProcessor(
         queueProcessorError(record, message, filename, lineno, colno);
         return;
     }
-    record->processor = result.result->asObject();
+    ObjectRef* processor = result.result->asObject();
+    record->processor = processor;
+    for (AudioWorkletProcessorRecord* other : m_records) {
+        if (other != record && other->arguments && other->processor &&
+            other->processor.value() == processor) {
+            record->arguments = other->arguments;
+            return;
+        }
+    }
+    record->arguments = new AudioWorkletProcessArguments;
 }
 
 struct AudioWorkletProcessCall {
     AudioWorkletProcessorRecord* record;
     AudioWorkletHandler* handler;
     size_t quantum;
-    // The shape to build the arguments for; null to reuse them.
+    // The shape to build the inputs and outputs for; null to reuse them.
     const GCAtomicVector<uint32_t>* rebuild;
 };
 
@@ -334,50 +343,46 @@ static bool anyDetached(const GCVector<ScriptValue>& arrays)
     return false;
 }
 
-// Builds the frozen inputs/outputs arrays and parameters object of
-// |call->record| for the shape |call->rebuild|. A Float32Array of the
-// previous call is kept where its channel or parameter keeps its length and
-// it was not transferred; only the others are allocated.
-static void buildProcessArguments(ExecutionStateRef* state,
-                                  AudioWorkletProcessCall* call)
+// Builds the frozen inputs/outputs arrays of |call->record|'s arguments for
+// the shape |call->rebuild|. A Float32Array of the previous call is kept
+// where its channel still exists and it was not transferred; only the others
+// are allocated.
+static void buildPortArguments(ExecutionStateRef* state,
+                               AudioWorkletProcessCall* call)
 {
-    AudioWorkletProcessorRecord* record = call->record;
+    AudioWorkletProcessArguments* arguments = call->record->arguments;
     AudioWorkletHandler& handler = *call->handler;
     const GCAtomicVector<uint32_t>& shape = *call->rebuild;
-    const GCAtomicVector<uint32_t>& previousShape = record->shape;
-    const size_t lists = handler.inputCount() + handler.outputCount();
+    // The arguments of a shared processor may come from another node's
+    // ports; only those of the same port count are reused.
+    const bool reuse = arguments->shape.size() == shape.size();
+    const GCAtomicVector<uint32_t>& previousShape = arguments->shape;
     GCVector<ScriptValue> previous;
-    previous.swap(record->arrays);
-    // |previous| holds previousShape[position] arrays per input or output
-    // and one per parameter; |base| is the first one of |position|.
+    previous.swap(arguments->arrays);
+    // |previous| holds previousShape[position] arrays per input or output;
+    // |base| is the first one of |position|.
     size_t base = 0;
-    auto array = [&](size_t position, size_t index,
-                     size_t length) -> ValueRef* {
-        if (!previousShape.empty() &&
-            (position < lists ? index < previousShape[position]
-                              : previousShape[position] == length)) {
-            ScriptValue kept = previous[base + index];
-            if (kept->asArrayBufferView()->byteLength()) {
-                return kept;
-            }
-        }
-        return createFloat32Array(state, length);
-    };
-    auto next = [&](size_t position) {
-        if (!previousShape.empty()) {
-            base += position < lists ? previousShape[position] : 1;
-        }
-    };
     auto channels = [&](size_t position) {
         ArrayObjectRef* list = ArrayObjectRef::create(state);
         for (size_t channel = 0; channel < shape[position]; channel++) {
-            ValueRef* values = array(position, channel, call->quantum);
-            record->arrays.push_back(values);
+            ValueRef* values = nullptr;
+            if (reuse && channel < previousShape[position]) {
+                ScriptValue kept = previous[base + channel];
+                if (kept->asArrayBufferView()->byteLength()) {
+                    values = kept;
+                }
+            }
+            if (!values) {
+                values = createFloat32Array(state, call->quantum);
+            }
+            arguments->arrays.push_back(values);
             list->defineDataProperty(state, ValueRef::create(channel), values,
                                      true, true, true);
         }
         list->setIntegrityLevel(state, false);
-        next(position);
+        if (reuse) {
+            base += previousShape[position];
+        }
         return list;
     };
     ArrayObjectRef* inputs = ArrayObjectRef::create(state);
@@ -393,23 +398,76 @@ static void buildProcessArguments(ExecutionStateRef* state,
                                     true, true, true);
     }
     outputs->setIntegrityLevel(state, false);
-    ObjectRef* parameters = ObjectRef::create(state);
-    const auto& descriptors = record->definition->descriptors;
-    for (size_t index = 0; index < descriptors.size(); index++) {
-        ValueRef* values = array(lists + index, 0, shape[lists + index]);
-        record->arrays.push_back(values);
-        next(lists + index);
-        // CreateDataProperty: an accessor on Object.prototype must not
-        // intercept the parameter (param-getter-overridden).
-        parameters->defineDataProperty(state,
-                                       toJSString(descriptors[index].name()),
-                                       values, true, true, true);
+    arguments->inputs = inputs;
+    arguments->outputs = outputs;
+    arguments->shape = shape;
+}
+
+// The parameter array of |name| in |parameters| by [[Get]], if it is an
+// attached Float32Array of |length| values. Reading back through [[Get]],
+// as Chrome does, lets an accessor reached through the parameters object
+// (one shared with a node without that parameter) supply the array.
+static Optional<ArrayBufferViewRef*> parameterArray(ExecutionStateRef* state,
+                                                    ObjectRef* parameters,
+                                                    String* name,
+                                                    size_t length)
+{
+    ValueRef* value = parameters->get(state, toJSString(name));
+    if (!value->isFloat32ArrayObject()) {
+        return nullptr;
     }
-    parameters->setIntegrityLevel(state, false);
-    record->inputs = inputs;
-    record->outputs = outputs;
-    record->parameters = parameters;
-    record->shape = shape;
+    ArrayBufferViewRef* array = value->asArrayBufferView();
+    if (array->arrayLength() != length || !array->byteLength()) {
+        return nullptr;
+    }
+    return array;
+}
+
+// Fills the parameters object of |call->record|'s arguments with the
+// quantum's parameter values: one value when constant this quantum, else
+// one per frame. A new frozen object is built when the current one does not
+// hold matching arrays; values that still do not match make process() fail.
+static void fillParameterArguments(ExecutionStateRef* state,
+                                   AudioWorkletProcessCall* call)
+{
+    AudioWorkletProcessArguments* arguments = call->record->arguments;
+    AudioWorkletHandler& handler = *call->handler;
+    const auto& descriptors = call->record->definition->descriptors;
+    auto length = [&](size_t index) -> size_t {
+        bool constant;
+        handler.parameterValues(index, constant);
+        return constant ? 1 : call->quantum;
+    };
+    bool matches = !!arguments->parameters;
+    for (size_t index = 0; matches && index < descriptors.size(); index++) {
+        matches = !!parameterArray(state, arguments->parameters->asObject(),
+                                   descriptors[index].name(), length(index));
+    }
+    if (!matches) {
+        ObjectRef* parameters = ObjectRef::create(state);
+        for (size_t index = 0; index < descriptors.size(); index++) {
+            parameters->defineDataProperty(
+                state, toJSString(descriptors[index].name()),
+                createFloat32Array(state, length(index)), true, true, true);
+        }
+        parameters->setIntegrityLevel(state, false);
+        arguments->parameters = parameters;
+    }
+    for (size_t index = 0; index < descriptors.size(); index++) {
+        bool constant;
+        const float* values = handler.parameterValues(index, constant);
+        const size_t count = constant ? 1 : call->quantum;
+        Optional<ArrayBufferViewRef*> array =
+            parameterArray(state, arguments->parameters->asObject(),
+                           descriptors[index].name(), count);
+        if (!array) {
+            const char* message = "Failed to copy parameter data";
+            state->throwException(TypeErrorObjectRef::create(
+                state, StringRef::createFromASCII(message, strlen(message))));
+        }
+        std::copy_n(values, count,
+                    reinterpret_cast<float*>(array.value()->rawBuffer()));
+    }
 }
 
 // https://webaudio.github.io/web-audio-api/#rendering-a-graph
@@ -424,9 +482,9 @@ void AudioWorkletGlobalScope::process(AudioWorkletProcessorRecord* record,
         return;
     }
     const size_t quantum = m_context->graph()->quantumFrames();
+    AudioWorkletProcessArguments* arguments = record->arguments;
     // The arrays' shape: channels of each input (0 without an actively
-    // processing source) and output, then each parameter array's length
-    // (1 when its values are constant this quantum).
+    // processing source) and output.
     m_shape.clear();
     for (size_t index = 0; index < handler.inputCount(); index++) {
         AudioNodeInput& input = handler.input(index);
@@ -435,15 +493,10 @@ void AudioWorkletGlobalScope::process(AudioWorkletProcessorRecord* record,
     for (size_t index = 0; index < handler.outputCount(); index++) {
         m_shape.push_back(handler.output(index).channels());
     }
-    for (size_t index = 0; index < handler.timelineCount(); index++) {
-        bool constant;
-        handler.parameterValues(index, constant);
-        m_shape.push_back(constant ? 1 : quantum);
-    }
     AudioWorkletProcessCall call = { record, &handler, quantum, nullptr };
-    if (!record->inputs || record->shape.size() != m_shape.size() ||
-        !std::equal(m_shape.begin(), m_shape.end(), record->shape.begin()) ||
-        anyDetached(record->arrays)) {
+    if (!arguments->inputs || arguments->shape.size() != m_shape.size() ||
+        !std::equal(m_shape.begin(), m_shape.end(), arguments->shape.begin()) ||
+        anyDetached(arguments->arrays)) {
         call.rebuild = &m_shape;
     }
 
@@ -452,34 +505,30 @@ void AudioWorkletGlobalScope::process(AudioWorkletProcessorRecord* record,
         [](ExecutionStateRef* state,
            AudioWorkletProcessCall* call) -> ValueRef* {
             AudioWorkletProcessorRecord* record = call->record;
+            AudioWorkletProcessArguments* arguments = record->arguments;
             AudioWorkletHandler& handler = *call->handler;
             if (call->rebuild) {
-                buildProcessArguments(state, call);
+                buildPortArguments(state, call);
             }
             // Inputs are copied in, outputs zero-filled, parameters filled.
             size_t next = 0;
             for (size_t index = 0; index < handler.inputCount(); index++) {
                 const AudioBus& bus = handler.input(index).bus();
-                for (size_t channel = 0; channel < record->shape[index];
+                for (size_t channel = 0; channel < arguments->shape[index];
                      channel++) {
                     std::copy_n(bus.channel(channel), call->quantum,
-                                floatData(record->arrays[next++]));
+                                floatData(arguments->arrays[next++]));
                 }
             }
             for (size_t index = 0; index < handler.outputCount(); index++) {
                 const size_t channels =
-                    record->shape[handler.inputCount() + index];
+                    arguments->shape[handler.inputCount() + index];
                 for (size_t channel = 0; channel < channels; channel++) {
-                    std::fill_n(floatData(record->arrays[next++]),
+                    std::fill_n(floatData(arguments->arrays[next++]),
                                 call->quantum, 0.0f);
                 }
             }
-            for (size_t index = 0; index < handler.timelineCount(); index++) {
-                bool constant;
-                const float* values = handler.parameterValues(index, constant);
-                std::copy_n(values, constant ? 1 : call->quantum,
-                            floatData(record->arrays[next++]));
-            }
+            fillParameterArguments(state, call);
             ObjectRef* processor = record->processor.value();
             ValueRef* process =
                 processor->get(state, StringRef::createFromASCII("process"));
@@ -489,8 +538,8 @@ void AudioWorkletGlobalScope::process(AudioWorkletProcessorRecord* record,
                     state,
                     StringRef::createFromASCII(message, strlen(message))));
             }
-            ValueRef* argv[] = { record->inputs, record->outputs,
-                                 record->parameters };
+            ValueRef* argv[] = { arguments->inputs, arguments->outputs,
+                                 arguments->parameters };
             return ValueRef::create(
                 process->call(state, processor, 3, argv)->toBoolean(state));
         },
@@ -521,13 +570,13 @@ void AudioWorkletGlobalScope::process(AudioWorkletProcessorRecord* record,
     // that process() transferred is silent.
     size_t next = 0;
     for (size_t index = 0; index < handler.inputCount(); index++) {
-        next += record->shape[index];
+        next += arguments->shape[index];
     }
     for (size_t index = 0; index < handler.outputCount(); index++) {
         AudioBus& bus = handler.output(index).bus();
-        const size_t channels = record->shape[handler.inputCount() + index];
+        const size_t channels = arguments->shape[handler.inputCount() + index];
         for (size_t channel = 0; channel < channels; channel++) {
-            ScriptValue array = record->arrays[next++];
+            ScriptValue array = arguments->arrays[next++];
             if (array->asArrayBufferView()->byteLength()) {
                 std::copy_n(floatData(array), quantum, bus.channel(channel));
             }

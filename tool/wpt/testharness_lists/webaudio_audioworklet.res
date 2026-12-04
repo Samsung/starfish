@@ -18,7 +18,7 @@ https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface
 # [auto-fail:SUBTESTS_FAILED] needs crossOriginIsolated (COOP/COEP): https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworklet-postmessage-sharedarraybuffer.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-no-process-function.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-options.https.html
-# [auto-fail:SUBTESTS_FAILED] expects silence from a processor two nodes share; the ED runs its process(), which writes 1s: https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-param-getter-overridden.https.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-param-getter-overridden.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-process-frozen-array.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-process-zero-outputs.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletprocessor-promises.https.html

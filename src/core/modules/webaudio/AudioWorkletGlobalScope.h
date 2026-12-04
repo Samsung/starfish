@@ -44,6 +44,19 @@ struct AudioWorkletProcessorDefinition : public gc {
     GCVector<AudioParamDescriptor> descriptors;
 };
 
+// process() arguments, reused while their shape holds: the frozen inputs and
+// outputs arrays and parameters object, every channel Float32Array in the
+// first two, and the channel counts (inputs, then outputs) they were built
+// for. They belong to the processor object, as in Chrome: nodes whose
+// processor constructors returned the same object share them.
+struct AudioWorkletProcessArguments : public gc {
+    ScriptValue inputs{ nullptr };
+    ScriptValue outputs{ nullptr };
+    ScriptValue parameters{ nullptr };
+    GCVector<ScriptValue> arrays;
+    GCAtomicVector<uint32_t> shape;
+};
+
 // The global scope's side of one AudioWorkletNode. The scope keeps it, and
 // with it the processor, until the graph deletes the node's handler, which
 // can outlive the node's wrapper.
@@ -73,15 +86,8 @@ public:
     Optional<ScriptObject> processor;
     // Construction threw: the processor outputs silence for good.
     bool constructionFailed{ false };
-    // process() arguments, reused while their shape holds: the frozen
-    // inputs and outputs arrays and parameters object, every Float32Array
-    // in them (input channels, output channels, parameters), and the shape
-    // (channel counts, then parameter array lengths) they were built for.
-    ScriptValue inputs{ nullptr };
-    ScriptValue outputs{ nullptr };
-    ScriptValue parameters{ nullptr };
-    GCVector<ScriptValue> arrays;
-    GCAtomicVector<uint32_t> shape;
+    // Set with the processor.
+    AudioWorkletProcessArguments* arguments{ nullptr };
 
 private:
     // GC_MALLOC_ATOMIC cell holding the hidden node pointer; a disappearing
