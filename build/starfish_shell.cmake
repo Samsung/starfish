@@ -23,6 +23,10 @@ SET (STARFISH_SHELL_INCLUDE_DIRS
     ${STARFISH_ROOT}/src/shell/
 )
 
+IF (STARFISH_SHELL_BROWSER)
+    LIST (APPEND STARFISH_SHELL_INCLUDE_DIRS "${STARFISH_ROOT}/src/platform/event")
+ENDIF()
+
 IF(${SHELL} STREQUAL "efl_headless")
     SET(STARFISH_SHELL_LIBRARIES ecore glib-2.0)
 ELSEIF (${SHELL} STREQUAL "efl")
@@ -33,9 +37,6 @@ ELSEIF (${SHELL} STREQUAL "ecore_wl2")
     SET(STARFISH_SHELL_LIBRARIES ecore ecore-wl2 ecore-input ecore-imf glib-2.0 wayland-client)
 ELSEIF (${SHELL} STREQUAL "tcore_wl")
     SET(STARFISH_SHELL_LIBRARIES tizen-core tizen-core-wl tizen-core-imf glib-2.0 wayland-client)
-    IF (STARFISH_SHELL_BROWSER)
-        LIST (APPEND STARFISH_SHELL_INCLUDE_DIRS "${STARFISH_ROOT}/src/platform/event")
-    ENDIF()
 ELSEIF (${SHELL} STREQUAL "tcore_headless")
     SET(STARFISH_SHELL_LIBRARIES tizen-core)
 ELSEIF (${SHELL} STREQUAL "glib_headless")
@@ -94,12 +95,14 @@ SET (STARFISH_BROWSER_DIR "${STARFISH_ROOT}/src/shell/browser")
 FILE (GLOB_RECURSE STARFISH_BROWSER_ALL_SRC "${STARFISH_BROWSER_DIR}/*.cpp")
 LIST (REMOVE_ITEM STARFISH_SHELL_SRC ${STARFISH_BROWSER_ALL_SRC}
       "${STARFISH_ROOT}/src/shell/test/BrowserTest.cpp"
-      "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp")
+      "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp"
+      "${STARFISH_ROOT}/src/shell/test/TcoreWlKeyTest.cpp")
 IF (STARFISH_SHELL_BROWSER)
     FILE (GLOB STARFISH_BROWSER_SRC "${STARFISH_BROWSER_DIR}/*.cpp"
                "${STARFISH_BROWSER_DIR}/${SHELL}/*.cpp")
     LIST (APPEND STARFISH_SHELL_SRC ${STARFISH_BROWSER_SRC}
-          "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp")
+          "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp"
+          "${STARFISH_ROOT}/src/shell/test/TcoreWlKeyTest.cpp")
     IF ("${SHELL}" STREQUAL "x11")
         LIST (APPEND STARFISH_SHELL_SRC "${STARFISH_ROOT}/src/shell/test/BrowserTest.cpp")
     ENDIF()

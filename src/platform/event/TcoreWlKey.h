@@ -45,6 +45,16 @@ inline LWE::KeyValue keyValueFromTcoreKeyname(const char* keyname)
         { "ISO_Left_Tab", LWE::TabKey },
         { "KP_Tab", LWE::TabKey },
         { "KP_Enter", LWE::EnterKey },
+        { "KP_Left", LWE::ArrowLeftKey },
+        { "KP_Up", LWE::ArrowUpKey },
+        { "KP_Right", LWE::ArrowRightKey },
+        { "KP_Down", LWE::ArrowDownKey },
+        { "KP_Home", LWE::HomeKey },
+        { "KP_End", LWE::EndKey },
+        { "KP_Insert", LWE::InsertKey },
+        { "KP_Delete", LWE::DeleteKey },
+        { "KP_Prior", LWE::PageUpKey },
+        { "KP_Next", LWE::PageDownKey },
         { "KP_Page_Up", LWE::PageUpKey },
         { "KP_Page_Down", LWE::PageDownKey },
         { "Shift_L", LWE::ShiftLeftKey },
@@ -58,7 +68,51 @@ inline LWE::KeyValue keyValueFromTcoreKeyname(const char* keyname)
         { "End", LWE::EndKey },
         { "Page_Up", LWE::PageUpKey },
         { "Page_Down", LWE::PageDownKey },
+        { "Prior", LWE::PageUpKey },
+        { "Next", LWE::PageDownKey },
         { "Insert", LWE::InsertKey },
+        // XKB names for the printable ASCII symbols that aren't alphanumeric.
+        { "space", LWE::SpaceKey },
+        { "exclam", LWE::ExclamationMarkKey },
+        { "quotedbl", LWE::DoubleQuoteMarkKey },
+        { "numbersign", LWE::SharpMarkKey },
+        { "dollar", LWE::DollarMarkKey },
+        { "percent", LWE::PercentMarkKey },
+        { "ampersand", LWE::AmpersandMarkKey },
+        { "apostrophe", LWE::SingleQuoteMarkKey },
+        { "parenleft", LWE::LeftParenthesisMarkKey },
+        { "parenright", LWE::RightParenthesisMarkKey },
+        { "asterisk", LWE::AsteriskMarkKey },
+        { "plus", LWE::PlusMarkKey },
+        { "comma", LWE::CommaMarkKey },
+        { "minus", LWE::MinusMarkKey },
+        { "period", LWE::PeriodKey },
+        { "slash", LWE::SlashKey },
+        { "colon", LWE::ColonMarkKey },
+        { "semicolon", LWE::SemiColonMarkKey },
+        { "less", LWE::LessThanMarkKey },
+        { "equal", LWE::EqualitySignKey },
+        { "greater", LWE::GreaterThanSignKey },
+        { "question", LWE::QuestionMarkKey },
+        { "at", LWE::AtMarkKey },
+        { "bracketleft", LWE::LeftSquareBracketKey },
+        { "backslash", LWE::BackslashKey },
+        { "bracketright", LWE::RightSquareBracketKey },
+        { "asciicircum", LWE::CaretMarkKey },
+        { "underscore", LWE::UnderScoreMarkKey },
+        { "grave", LWE::AccentMarkKey },
+        { "braceleft", LWE::LeftCurlyBracketMarkKey },
+        { "bar", LWE::VerticalBarMarkKey },
+        { "braceright", LWE::RightCurlyBracketMarkKey },
+        { "asciitilde", LWE::TildeMarkKey },
+        { "KP_Space", LWE::SpaceKey },
+        { "KP_Multiply", LWE::AsteriskMarkKey },
+        { "KP_Add", LWE::PlusMarkKey },
+        { "KP_Separator", LWE::CommaMarkKey },
+        { "KP_Subtract", LWE::MinusMarkKey },
+        { "KP_Decimal", LWE::PeriodKey },
+        { "KP_Divide", LWE::SlashKey },
+        { "KP_Equal", LWE::EqualitySignKey },
     };
     if (!keyname) {
         return LWE::UnidentifiedKey;
@@ -93,6 +147,10 @@ inline LWE::KeyValue keyValueFromTcoreKeyname(const char* keyname)
             return static_cast<LWE::KeyValue>(static_cast<int>(LWE::F1Key) +
                                               (fnum - 1));
         }
+    }
+    if (std::strncmp(keyname, "KP_", 3) == 0 && std::strlen(keyname) == 4 &&
+        keyname[3] >= '0' && keyname[3] <= '9') {
+        return static_cast<LWE::KeyValue>(LWE::Digit0Key + keyname[3] - '0');
     }
     return LWE::UnidentifiedKey;
 }

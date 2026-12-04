@@ -312,8 +312,13 @@ namespace {
             break;
         }
         case TIZEN_CORE_WL_EVENT_MOUSE_WHEEL: {
+            constexpr int kVerticalWheel = 0;
+            int direction = 0;
             int delta = 0;
-            if (tizen_core_wl_event_mouse_wheel_get_position(input, &x, &y) ==
+            if (tizen_core_wl_event_mouse_wheel_get_direction(
+                    input, &direction) == TIZEN_CORE_WL_ERROR_NONE &&
+                direction == kVerticalWheel &&
+                tizen_core_wl_event_mouse_wheel_get_position(input, &x, &y) ==
                     TIZEN_CORE_WL_ERROR_NONE &&
                 tizen_core_wl_event_mouse_wheel_get_z(input, &delta) ==
                     TIZEN_CORE_WL_ERROR_NONE &&
@@ -447,6 +452,7 @@ namespace {
             m_client.keyChanged(key, isPressed, modifiers);
         } else if (isPressed && text && *text &&
                    !(modifiers & (ControlModifier | AltModifier))) {
+            // Preserve composed text without a corresponding LWE key.
             m_client.textCommitted(text);
         }
     }
