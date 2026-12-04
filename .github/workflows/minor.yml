@@ -15,16 +15,15 @@ on:
 
 
 jobs:
-  build_x64_x11_debug_wasm:
-    runs-on:  [ code-linux, code-2xlarge ]
+  x64_uv_x11:
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
-    # Set reasonable timeout value.
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -57,71 +56,41 @@ jobs:
       - name: Extract thirdparty submodules
         run: tar xzf thirdparty.tar.gz
       - name: Verify thirdparty submodules were restored
+        id: verify_thirdparty
         run: |
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-      - name: Build Starfish
-        run: |
-            cmake CMakeLists.txt -DCMAKE_BUILD_TYPE=Debug -DBACKEND=uv_cairo_gl -DSHELL=x11 -DDOCKER=1 -DENABLE_WASM=1 -G Ninja
-            ninja starfish.executable
 
-  build_x64_x11_release:
-    runs-on:  [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-    # Set reasonable timeout value.
-    timeout-minutes: 30
+      - name: Build x11 Debug with Wasm
+        timeout-minutes: 30
+        run: |
+          cmake -S . -B out/minor-x11-debug-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug -DBACKEND=uv_cairo_gl -DSHELL=x11 \
+            -DDOCKER=1 -DENABLE_WASM=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+          ninja -C out/minor-x11-debug-wasm -j 8 starfish.executable
 
-    steps:
-      - name: Checkout
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Build x11 Release
+        id: build_release
+        if: ${{ !cancelled() && steps.verify_thirdparty.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          cmake -S . -B out/minor-x11-release -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBACKEND=uv_cairo_gl -DSHELL=x11 \
+            -DDOCKER=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+          ninja -C out/minor-x11-release -j 8 starfish.executable
 
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Clean workspace
-        run: |
-            git clean -xdf
-      # squash_thirdparty already published (or found already published)
-      # this exact submodule content as a tarball on BART (this org's
-      # internal Artifactory instance) before this job's `needs:` let it
-      # start -- reachable directly from every runner pool here, no git
-      # blob-size chunking, no Actions cache (unsupported on this GHES
-      # instance) or artifact reuse (slow/unreliable here). See
-      # tool/ci/lib_submodule_cache.sh for the mechanism.
-      - name: Fetch thirdparty submodule cache
-        shell: bash
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: |
-          source tool/ci/lib_submodule_cache.sh
-          submodule_cache_fetch "${{ inputs.thirdparty_key }}" cache.tar.gz thirdparty.tar.gz
-      - name: Extract thirdparty submodules
-        run: tar xzf thirdparty.tar.gz
-      - name: Verify thirdparty submodules were restored
-        run: |
-          test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-          test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-      - name: Build Starfish
-        run: |
-            cmake CMakeLists.txt -DCMAKE_BUILD_TYPE=Release -DBACKEND=uv_cairo_gl -DSHELL=x11 -DDOCKER=1 -G Ninja
-            ninja starfish.executable
       - name: Run crash test
+        if: ${{ !cancelled() && steps.build_release.outcome == 'success' }}
+        env:
+          RELEASE_BIN: ./out/minor-x11-release/bin/lightweight-web-engine
         run: |
-            xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
-            xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
-            xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
+            unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+            xvfb-run -s '-screen 0 1920x1080x24' -a "$RELEASE_BIN" https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
+            xvfb-run -s '-screen 0 1920x1080x24' -a "$RELEASE_BIN" https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
+            xvfb-run -s '-screen 0 1920x1080x24' -a "$RELEASE_BIN" https://github.com/Samsung/escargot --crash-test --disable-console 1>/dev/null || exit 1
 
-  x64_x11_webcontainer:
-    runs-on:  [ code-linux, code-2xlarge ]
+  x64_glib_shells:
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
@@ -129,8 +98,9 @@ jobs:
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
 
-    # Set reasonable timeout value.
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      HEADLESS_BIN: ./out/minor-glib-headless/bin/lightweight-web-engine
 
     steps:
       - name: Checkout
@@ -163,85 +133,29 @@ jobs:
       - name: Extract thirdparty submodules
         run: tar xzf thirdparty.tar.gz
       - name: Verify thirdparty submodules were restored
-        run: |
-          test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-          test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-      - name: Build Starfish
-        run: |
-            cmake CMakeLists.txt -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_cairo_gl -DSHELL=x11_webcontainer -DDOCKER=1 -G Ninja
-            ninja starfish.executable
-            xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console || exit 1
-
-      - name: Run unit tests
-        run: xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish unit-test
-
-      - name: Run shell tests
-        run: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test
-
-  x64_glib_headless:
-    runs-on:  [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    # Set reasonable timeout value.
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Clean workspace
-        run: |
-            git clean -xdf
-      # squash_thirdparty already published (or found already published)
-      # this exact submodule content as a tarball on BART (this org's
-      # internal Artifactory instance) before this job's `needs:` let it
-      # start -- reachable directly from every runner pool here, no git
-      # blob-size chunking, no Actions cache (unsupported on this GHES
-      # instance) or artifact reuse (slow/unreliable here). See
-      # tool/ci/lib_submodule_cache.sh for the mechanism.
-      - name: Fetch thirdparty submodule cache
-        shell: bash
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: |
-          source tool/ci/lib_submodule_cache.sh
-          submodule_cache_fetch "${{ inputs.thirdparty_key }}" cache.tar.gz thirdparty.tar.gz
-      - name: Extract thirdparty submodules
-        run: tar xzf thirdparty.tar.gz
-      - name: Verify thirdparty submodules were restored
+        id: verify_thirdparty
         run: |
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
       - name: Build (glib_headless + ENABLE_TEST)
         id: build_headless
+        timeout-minutes: 30
         run: |
-            cmake CMakeLists.txt \
+            cmake -S . -B out/minor-glib-headless -G Ninja \
               -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_headless -DSHELL=glib_headless \
-              -DDOCKER=1 -DENABLE_TEST=1 -G Ninja
-            ninja starfish.executable
+              -DDOCKER=1 -DENABLE_TEST=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+            ninja -C out/minor-glib-headless -j 8 starfish.executable
 
       - name: Unit tests (Google Test — APIRecorderTest + APIReplayerParserTest)
         run: |
-            ./Starfish unit-test || exit 1
-            ./Starfish shell-test || exit 1
+            "$HEADLESS_BIN" unit-test || exit 1
+            "$HEADLESS_BIN" shell-test || exit 1
 
       - name: Integration — env var recording
         run: |
             rm -f /tmp/repro.jsonl
             STARFISH_API_RECORD=/tmp/repro.jsonl \
-              ./Starfish about:blank --disable-console --timeout=3 || exit 1
+              "$HEADLESS_BIN" about:blank --disable-console --timeout=3 || exit 1
             test -s /tmp/repro.jsonl \
               || (echo "ERROR: recording file not created" && exit 1)
             grep -q '"type":"header"' /tmp/repro.jsonl \
@@ -254,7 +168,7 @@ jobs:
         run: |
             rm -f /tmp/repro_trigger.jsonl /tmp/starfish_api_record
             echo "/tmp/repro_trigger.jsonl" > /tmp/starfish_api_record
-            ./Starfish about:blank --disable-console --timeout=3 || exit 1
+            "$HEADLESS_BIN" about:blank --disable-console --timeout=3 || exit 1
             rm -f /tmp/starfish_api_record
             test -s /tmp/repro_trigger.jsonl \
               || (echo "ERROR: trigger recording file not created" && exit 1)
@@ -264,11 +178,11 @@ jobs:
         run: |
             rm -f /tmp/starfish_api_record
             # Non-existent trigger — must not crash
-            ./Starfish about:blank --disable-console --timeout=2 || exit 1
+            "$HEADLESS_BIN" about:blank --disable-console --timeout=2 || exit 1
             # Unreadable trigger file — must not crash
             echo "/tmp/repro_noperm.jsonl" > /tmp/starfish_api_record
             chmod 000 /tmp/starfish_api_record
-            ./Starfish about:blank --disable-console --timeout=2 || exit 1
+            "$HEADLESS_BIN" about:blank --disable-console --timeout=2 || exit 1
             chmod 644 /tmp/starfish_api_record
             rm -f /tmp/starfish_api_record
             echo "No-permission graceful handling OK"
@@ -276,8 +190,8 @@ jobs:
       - name: Integration — replay subcommand
         run: |
             STARFISH_API_RECORD=/tmp/repro_replay.jsonl \
-              ./Starfish about:blank --disable-console --timeout=3 || exit 1
-            ./Starfish replay /tmp/repro_replay.jsonl --timeout=5 || exit 1
+              "$HEADLESS_BIN" about:blank --disable-console --timeout=3 || exit 1
+            "$HEADLESS_BIN" replay /tmp/repro_replay.jsonl --timeout=5 || exit 1
             echo "Replay OK"
 
       - name: Run headless crash smoke test
@@ -285,7 +199,27 @@ jobs:
         run: |
           rm -f /tmp/starfish_api_record
           unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
-          xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish https://github.com/Samsung/escargot --crash-test --disable-console
+          xvfb-run -s '-screen 0 1920x1080x24' -a "$HEADLESS_BIN" https://github.com/Samsung/escargot --crash-test --disable-console
+
+      - name: Build x11 webcontainer
+        id: build_webcontainer
+        if: ${{ !cancelled() && steps.verify_thirdparty.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          cmake -S . -B out/minor-x11-webcontainer -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_cairo_gl -DSHELL=x11_webcontainer \
+            -DDOCKER=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+          ninja -C out/minor-x11-webcontainer -j 8 starfish.executable
+
+      - name: Run x11 webcontainer tests
+        if: ${{ !cancelled() && steps.build_webcontainer.outcome == 'success' }}
+        env:
+          WEBCONTAINER_BIN: ./out/minor-x11-webcontainer/bin/lightweight-web-engine
+        run: |
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+          xvfb-run -s '-screen 0 1920x1080x24' -a "$WEBCONTAINER_BIN" https://github.com/Samsung/escargot --crash-test --disable-console
+          xvfb-run -s '-screen 0 1920x1080x24' -a "$WEBCONTAINER_BIN" unit-test
+          xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a "$WEBCONTAINER_BIN" shell-test
 
   cross_x11_glib_cairo_gl:
     runs-on:  [ code-linux, code-2xlarge ]

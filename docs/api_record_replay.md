@@ -156,7 +156,7 @@ ninja starfish.executable
 
 ### CI
 
-The `x64_glib_headless` job in `minor.yml` runs these checks with the headless Debug build:
+The `x64_glib_shells` job in `minor.yml` runs these checks with the headless Debug build:
 
 1. `./Starfish unit-test` — full Google Test suite passes
 2. Env-var recording → file exists and contains header/LoadURL events

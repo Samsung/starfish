@@ -16,21 +16,14 @@ on:
 
 jobs:
   build_x64:
-    runs-on:  [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
-    strategy:
-      fail-fast: false
-      matrix:
-        config: [
-            {backend: glib_cairo_gl, shell: x11},
-            {backend: uv_cairo_gl, shell: x11}
-          ]
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: CODE-Actions/checkout@v2
@@ -62,13 +55,24 @@ jobs:
       - name: Extract thirdparty submodules
         run: tar xzf thirdparty.tar.gz
       - name: Verify thirdparty submodules were restored
+        id: verify_thirdparty
         run: |
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
-      - name: Configuration
+
+      - name: Build glib_cairo_gl with WebGL
+        timeout-minutes: 30
         run: |
-          cmake CMakeLists.txt -G Ninja -DTARGETNAME=Starfish \
-            -DDOCKER=1 -DWEBGL=1 \
-            -DCMAKE_BUILD_TYPE=Debug -DBACKEND=${{ matrix.config.backend }} -DSHELL=${{ matrix.config.shell }}
-      - name: Build
-        run: ninja starfish.executable
+          cmake -S . -B out/glib_cairo_gl-webgl -G Ninja -DTARGETNAME=Starfish \
+            -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_cairo_gl -DSHELL=x11 \
+            -DDOCKER=1 -DWEBGL=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+          ninja -C out/glib_cairo_gl-webgl -j 8 starfish.executable
+
+      - name: Build uv_cairo_gl with WebGL
+        if: ${{ !cancelled() && steps.verify_thirdparty.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          cmake -S . -B out/uv_cairo_gl-webgl -G Ninja -DTARGETNAME=Starfish \
+            -DCMAKE_BUILD_TYPE=Debug -DBACKEND=uv_cairo_gl -DSHELL=x11 \
+            -DDOCKER=1 -DWEBGL=1 -DSTARFISH_CREATE_SOURCE_SYMLINK=OFF
+          ninja -C out/uv_cairo_gl-webgl -j 8 starfish.executable
