@@ -1,0 +1,203 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A video that has data gives the frame of its position</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/media.html#dom-media-have_current_data">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/media.html#event-media-loadeddata">
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[video-first-frame] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// HTML: readyState is HAVE_CURRENT_DATA or above when the data of the current
+// playback position is available, and loadeddata tells that the video
+// can be rendered there for the first time. So a video that has never
+// played gives its first frame to texImage2D() and createImageBitmap(), and
+// the frame is there when play() settles, whether or not the page has read
+// the video before. Each of the first three videos below is one color apart
+// from text in its top left corner. The videos play from Blob URLs: a file:
+// document may not read the pixels of a file: video.
+var VIDEOS = [
+  // H.264 and AAC.
+  { src: 'resources/movie_5.mp4', width: 320, height: 240,
+    color: [255, 0, 0] },
+  // H.264 with reordered frames: the decoder gives its first frame only
+  // after it has taken several packets.
+  { src: 'resources/test-v-128k-640x480-30fps-10kfr.mp4', width: 640,
+    height: 480, color: [0, 255, 0] },
+  // VP8.
+  { src: 'resources/test-v-128k-320x240-24fps-8kfr.webm', width: 320,
+    height: 240, color: [255, 0, 0] },
+  // H.264, two frames of half a second each, blue and then yellow: so short
+  // that the decoder gives the first frame only once the input has ended.
+  // (Made with ffmpeg: two color sources at 2 fps, concatenated, libx264.)
+  { src: 'resources/two-frames-64x64.mp4', width: 64, height: 64,
+    color: [0, 0, 255], later: [255, 255, 0] }
+];
+var TOLERANCE = 48;
+var LIMIT = 10000;
+
+var canvas2d = document.createElement('canvas');
+canvas2d.width = canvas2d.height = 16;
+var context2d = canvas2d.getContext('2d');
+var gl = document.createElement('canvas').getContext('webgl');
+var texture = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, texture);
+gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D,
+                        texture, 0);
+
+// Whether |pixel| is one of |colors|, opaque.
+function matches(pixel, colors) {
+  return pixel[3] === 255 && colors.some(function (color) {
+    for (var i = 0; i < 3; i++) {
+      if (Math.abs(pixel[i] - color[i]) > TOLERANCE) return false;
+    }
+    return true;
+  });
+}
+
+// The middle of |bitmap|.
+function drawn(bitmap) {
+  context2d.clearRect(0, 0, 16, 16);
+  context2d.drawImage(bitmap, 0, 0, 16, 16);
+  return Array.from(context2d.getImageData(8, 8, 1, 1).data);
+}
+
+// The middle of |video| as texImage2D() uploads it; null without an upload.
+function uploaded(video, entry) {
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                new Uint8Array(4));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+    return null;
+  }
+  var pixel = new Uint8Array(4);
+  gl.readPixels(entry.width / 2, entry.height / 2, 1, 1, gl.RGBA,
+                gl.UNSIGNED_BYTE, pixel);
+  return gl.getError() === gl.NO_ERROR ? Array.from(pixel) : null;
+}
+
+// Resolves with the name of the first of |types| fired at |target|, or
+// "timeout" so that a hang fails fast.
+function first(target, types) {
+  return new Promise(function (resolve) {
+    types.forEach(function (type) {
+      target.addEventListener(type, function () { resolve(type); },
+                              { once: true });
+    });
+    setTimeout(function () { resolve('timeout'); }, LIMIT);
+  });
+}
+
+function settled(promise) {
+  return Promise.race([
+    promise.then(function () { return 'fulfilled'; },
+                 function (error) { return error.name; }),
+    new Promise(function (resolve) {
+      setTimeout(function () { resolve('timeout'); }, LIMIT);
+    })
+  ]);
+}
+
+// |started| is false while the video has not played: it is at its first
+// frame then, and at any of its frames afterwards.
+async function frameIsThere(video, entry, label, when, started) {
+  var name = label + ' ' + when + ': ';
+  var colors = started && entry.later ? [entry.color, entry.later]
+                                      : [entry.color];
+  var pixel = uploaded(video, entry);
+  console.assert(pixel && matches(pixel, colors),
+                 name + 'texImage2D() uploads the frame, got ' + pixel);
+  var bitmap = null;
+  var result = await settled(createImageBitmap(video).then(function (image) {
+    bitmap = image;
+  }));
+  console.assert(result === 'fulfilled',
+                 name + 'createImageBitmap() resolves: ' + result);
+  if (bitmap) {
+    console.assert(bitmap.width === entry.width &&
+                   bitmap.height === entry.height,
+                   name + 'the bitmap has the size of the video, got ' +
+                   bitmap.width + 'x' + bitmap.height);
+    pixel = drawn(bitmap);
+    console.assert(matches(pixel, colors),
+                   name + 'the bitmap holds the frame, got ' + pixel);
+    bitmap.close();
+  }
+}
+
+// With |readFirst| the page reads the video before it plays it; without,
+// the first thing it does with the video is play().
+async function check(entry, readFirst) {
+  var label = entry.src + (readFirst ? '' : ', played first');
+  var response = await fetch(entry.src);
+  var url = URL.createObjectURL(await response.blob());
+  var video = document.createElement('video');
+  video.muted = true;
+  video.preload = 'auto';
+  document.body.appendChild(video);
+  var loaded = first(video, ['loadeddata', 'error']);
+  video.src = url;
+  var event = await loaded;
+  console.assert(event === 'loadeddata',
+                 label + ': loadeddata fires, got ' + event);
+  console.assert(video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+                 label + ': has current data, readyState ' +
+                 video.readyState);
+  console.assert(video.paused, label + ': has not played');
+  if (readFirst) {
+    await frameIsThere(video, entry, label, 'at loadeddata', false);
+  }
+
+  var result = await settled(video.play());
+  console.assert(result === 'fulfilled',
+                 label + ': play() resolves: ' + result);
+  await frameIsThere(video, entry, label, 'when play() settles', true);
+
+  // Playback starts where the first frame came from and goes on.
+  var start = video.currentTime;
+  var deadline = Date.now() + LIMIT;
+  while (video.currentTime === start && Date.now() < deadline) {
+    await first(video, ['timeupdate']);
+  }
+  console.assert(start < 1 && video.currentTime > start &&
+                 video.currentTime < start + 4,
+                 label + ': plays from the start, currentTime ' + start +
+                 ' to ' + video.currentTime);
+  await frameIsThere(video, entry, label, 'while playing', true);
+
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video.remove();
+  URL.revokeObjectURL(url);
+}
+
+(async function () {
+  for (var i = 0; i < VIDEOS.length; i++) {
+    await check(VIDEOS[i], true);
+    await check(VIDEOS[i], false);
+  }
+})().catch(function (error) {
+  console.assert(false, 'unexpected exception: ' + error);
+}).then(function () {
+  testEnd();
+});
+</script>

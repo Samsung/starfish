@@ -487,6 +487,7 @@ void FfmpegWrapperPlayer::destroy()
         m_decodingThread.join();
     }
 
+    dropPrerollPackets();
     if (m_codecCtx != nullptr) {
         avcodec_free_context(&m_codecCtx);
     }
@@ -875,6 +876,129 @@ void FfmpegWrapperPlayer::noteResponseLocation()
     }
 }
 
+// Hands |video| to the frame callback as RGBA and unreferences it. |scale|
+// is the caller's conversion context, kept from one frame to the next.
+void FfmpegWrapperPlayer::presentVideo(AVFrame* video, SwsContext*& scale)
+{
+    int width = video->width;
+    int height = video->height;
+    // Nobody takes the frame (headless), so skip the RGBA copy.
+    if (!m_framedecodedCallback || width <= 0 || height <= 0) {
+        av_frame_unref(video);
+        return;
+    }
+    // A stream that grows past the limit mid-way is scaled to fit rather
+    // than dropped: dropping would leave a stream the element reports as
+    // playing with nothing on screen.
+    int outWidth = width;
+    int outHeight = height;
+    if (m_maxFrameWidth > 0 && m_maxFrameHeight > 0 &&
+        (width > m_maxFrameWidth || height > m_maxFrameHeight)) {
+        double ratio = std::min((double)m_maxFrameWidth / width,
+                                (double)m_maxFrameHeight / height);
+        outWidth = std::max(1, (int)lround(width * ratio));
+        outHeight = std::max(1, (int)lround(height * ratio));
+    }
+    scale = sws_getCachedContext(scale, width, height,
+                                 static_cast<AVPixelFormat>(video->format),
+                                 outWidth, outHeight, AV_PIX_FMT_RGBA,
+                                 SWS_BILINEAR, nullptr, nullptr, nullptr);
+    uint8_t* buffer = static_cast<uint8_t*>(malloc(outWidth * outHeight * 4));
+    if (scale && buffer) {
+        uint8_t* planes[] = { buffer, nullptr, nullptr, nullptr };
+        int strides[] = { outWidth * 4, 0, 0, 0 };
+        sws_scale(scale, video->data, video->linesize, 0, height, planes,
+                  strides);
+        FFmpegMediaPacket* decoded =
+            new FFmpegMediaPacket(outWidth, outHeight, outWidth * 4);
+        decoded->setBuffer(buffer);
+        if (m_framedecodedCallback) {
+            m_framedecodedCallback(decoded, m_framedecodedCallbackData);
+        }
+    } else {
+        free(buffer);
+    }
+    av_frame_unref(video);
+}
+
+void FfmpegWrapperPlayer::dropPrerollPackets()
+{
+    for (AVPacket*& packet : m_prerollPackets) {
+        av_packet_free(&packet);
+    }
+    // Gives the storage back too: this object's destructor never runs.
+    std::vector<AVPacket*>().swap(m_prerollPackets);
+}
+
+// A video played from a URL is decoded by a thread that starts with play(),
+// while readyState tells pages from loadeddata on that the data of the current
+// position is there, and pages upload a video as a texture as soon
+// as they are told so or as play() settles. So the frame of the start
+// position is decoded here, on the caller's thread, when it is first
+// needed. This only peeks: it decodes with a decoder of its own and keeps
+// the packets it reads, so the thread later decodes the same input from its
+// start, with its decoder as prepare() left it.
+// https://html.spec.whatwg.org/multipage/media.html#dom-media-have_current_data
+// shortcut: the decode blocks the caller, as prepare() does, and the thread
+// decodes that frame once more; start the thread paused to do it there if
+// either matters.
+void FfmpegWrapperPlayer::prerollVideo()
+{
+    // After a seek request the start position is not the current one.
+    if (m_prerolled || m_fmtCtx == nullptr || m_videoStreamIndex < 0 ||
+        !m_framedecodedCallback || m_state != State::PREPARED ||
+        m_decodingThread.joinable() || m_seekRequested) {
+        return;
+    }
+    m_prerolled = true;
+    AVCodecParameters* parameters =
+        m_fmtCtx->streams[m_videoStreamIndex]->codecpar;
+    const AVCodec* codec = avcodec_find_decoder(parameters->codec_id);
+    AVCodecContext* decoder = codec ? avcodec_alloc_context3(codec) : nullptr;
+    AVFrame* frame = av_frame_alloc();
+    if (decoder == nullptr || frame == nullptr ||
+        avcodec_parameters_to_context(decoder, parameters) < 0 ||
+        avcodec_open2(decoder, codec, nullptr) < 0) {
+        avcodec_free_context(&decoder);
+        av_frame_free(&frame);
+        return;
+    }
+    SwsContext* scale = nullptr;
+    bool done = false;
+    // A stream whose first video frame is further away than this (audio
+    // stored far ahead of it) starts without the frame, as before.
+    while (!done && m_prerollPackets.size() < kMaxPrerollPackets) {
+        AVPacket* packet = av_packet_alloc();
+        if (packet == nullptr) {
+            break;
+        }
+        int result = av_read_frame(m_fmtCtx, packet);
+        noteResponseLocation();
+        if (result < 0) {
+            av_packet_free(&packet);
+            if (result != AVERROR_EOF) {
+                break;
+            }
+            // A stream this short may give its frames only when drained.
+            done = true;
+            avcodec_send_packet(decoder, nullptr);
+        } else {
+            m_prerollPackets.push_back(packet);
+            if (packet->stream_index != m_videoStreamIndex ||
+                avcodec_send_packet(decoder, packet) < 0) {
+                continue;
+            }
+        }
+        if (avcodec_receive_frame(decoder, frame) >= 0) {
+            presentVideo(frame, scale);
+            done = true;
+        }
+    }
+    sws_freeContext(scale);
+    av_frame_free(&frame);
+    avcodec_free_context(&decoder);
+}
+
 void FfmpegWrapperPlayer::decodingThread()
 {
     AVPacket* packet = av_packet_alloc();
@@ -946,48 +1070,6 @@ void FfmpegWrapperPlayer::decodingThread()
             offsetMs = pausedAtMs;
         }
     };
-    auto presentVideo = [&](AVFrame* video) {
-        int width = video->width;
-        int height = video->height;
-        // Nobody takes the frame (headless), so skip the RGBA copy.
-        if (!m_framedecodedCallback || width <= 0 || height <= 0) {
-            av_frame_unref(video);
-            return;
-        }
-        // A stream that grows past the limit mid-way is scaled to fit
-        // rather than dropped: dropping would leave a stream the element
-        // reports as playing with nothing on screen.
-        int outWidth = width;
-        int outHeight = height;
-        if (m_maxFrameWidth > 0 && m_maxFrameHeight > 0 &&
-            (width > m_maxFrameWidth || height > m_maxFrameHeight)) {
-            double ratio = std::min((double)m_maxFrameWidth / width,
-                                    (double)m_maxFrameHeight / height);
-            outWidth = std::max(1, (int)lround(width * ratio));
-            outHeight = std::max(1, (int)lround(height * ratio));
-        }
-        scale = sws_getCachedContext(scale, width, height,
-                                     static_cast<AVPixelFormat>(video->format),
-                                     outWidth, outHeight, AV_PIX_FMT_RGBA,
-                                     SWS_BILINEAR, nullptr, nullptr, nullptr);
-        uint8_t* buffer =
-            static_cast<uint8_t*>(malloc(outWidth * outHeight * 4));
-        if (scale && buffer) {
-            uint8_t* planes[] = { buffer, nullptr, nullptr, nullptr };
-            int strides[] = { outWidth * 4, 0, 0, 0 };
-            sws_scale(scale, video->data, video->linesize, 0, height, planes,
-                      strides);
-            FFmpegMediaPacket* decoded =
-                new FFmpegMediaPacket(outWidth, outHeight, outWidth * 4);
-            decoded->setBuffer(buffer);
-            if (m_framedecodedCallback) {
-                m_framedecodedCallback(decoded, m_framedecodedCallbackData);
-            }
-        } else {
-            free(buffer);
-        }
-        av_frame_unref(video);
-    };
     // Shows the held video frame at its time; false on stop or seek.
     auto showHeldVideo = [&]() {
         {
@@ -997,7 +1079,7 @@ void FfmpegWrapperPlayer::decodingThread()
             }
         }
         m_currentPositionMs.store(heldVideoMs);
-        presentVideo(heldVideo);
+        presentVideo(heldVideo, scale);
         return true;
     };
     auto deliver = [&](AVCodecContext* codec, int index) {
@@ -1046,7 +1128,7 @@ void FfmpegWrapperPlayer::decodingThread()
             }
             if (!audio) {
                 m_currentPositionMs.store(position);
-                presentVideo(frame);
+                presentVideo(frame, scale);
                 continue;
             }
             // Early audio reports the clock, not where the frame starts.
@@ -1089,6 +1171,7 @@ void FfmpegWrapperPlayer::decodingThread()
                 m_audioFlushCallback(target / 1000.0);
             }
             av_frame_unref(heldVideo);
+            dropPrerollPackets();
             earlyAudioMs = -1;
             earlyAudioEndMs = -1;
             m_currentPositionMs.store(target);
@@ -1177,8 +1260,15 @@ void FfmpegWrapperPlayer::decodingThread()
         if (eof) {
             break;
         }
-        int result = av_read_frame(m_fmtCtx, packet);
-        noteResponseLocation();
+        int result = 0;
+        if (!m_prerollPackets.empty()) {
+            av_packet_move_ref(packet, m_prerollPackets.front());
+            av_packet_free(&m_prerollPackets.front());
+            m_prerollPackets.erase(m_prerollPackets.begin());
+        } else {
+            result = av_read_frame(m_fmtCtx, packet);
+            noteResponseLocation();
+        }
         if (result < 0) {
             if (result == AVERROR_EOF) {
                 reachEnd();
@@ -1895,6 +1985,9 @@ void MediaPlayerFFmpeg::play()
     // Before the decoder starts, so its first PCM finds the current label.
     syncAudioPlaybackState();
 #endif
+    // Before the decoding thread starts and takes the input: pages upload
+    // the video as a texture as soon as the promise of play() settles.
+    prerollVideo();
     m_nativePlayer->play();
     m_container->executionContext()->addPointerInRootSet(this);
     m_currentTimeUpdateTimer = m_container->window()->setInterval(
@@ -1956,6 +2049,15 @@ void MediaPlayerFFmpeg::setNativePlayerDisplayModeWithGL()
                 if (oldPacket != nullptr) {
                     player->freeFramePacketLocked(oldPacket);
                 }
+            }
+            // prerollVideo() gives the frame of the start position on the main
+            // thread.
+            if (isMainThread()) {
+                if (player->alive() && player->container() != nullptr &&
+                    player->container()->frame() != nullptr) {
+                    player->container()->setNeedsComposite();
+                }
+                return;
             }
             player->postToMainThread([](MediaPlayerFFmpeg* self) {
                 if (self->alive() && self->container() != nullptr &&
@@ -2456,6 +2558,15 @@ bool MediaPlayerFFmpeg::copyCurrentVideoFrame(std::vector<uint8_t>& pixels,
     // The element may not be painted (e.g. covered by the canvas that reads
     // it), so advance to the frame due now as willDrawVideo() does.
     promoteVideoFrameForCurrentTime();
+    // A video that has not played gets the frame of its start position now.
+    // The caller has checked the media's origin already, and the reads for
+    // that frame may leave the response that was vouched for (a re-request
+    // that ends elsewhere): such a frame is not handed out.
+    const bool vouched = responseURLVouched();
+    prerollVideo();
+    if (vouched && !responseURLVouched()) {
+        return false;
+    }
 
     Locker<Mutex> l(*m_decodedVideoFrameMutex);
     FFmpegMediaPacket* packet = m_lastDecodedVideoPacket;
@@ -3173,6 +3284,22 @@ void MediaPlayerFFmpeg::promoteVideoFrameForCurrentTime()
         }
         m_lastDecodedVideoPacket = picked;
     }
+}
+
+// A video played from a URL gets its frames from a thread that starts with
+// play(). Before that, this decodes the frame of the start position: for
+// play(), so that the frame is there when its promise settles, and for a page
+// that reads the video earlier. Nothing is decoded for a video that is
+// only loaded.
+void MediaPlayerFFmpeg::prerollVideo()
+{
+    // During a seek the start position is not the current one.
+    if (isMSE() || !m_alive || !m_hasVideo || m_nativePlayer == nullptr ||
+        m_container == nullptr || !m_container->isHTMLVideoElement() ||
+        m_seekState != SEEKSTATE_NO_SEEK) {
+        return;
+    }
+    m_nativePlayer->prerollVideo();
 }
 
 void MediaPlayerFFmpeg::ensureAudioSink(int channels, int sampleRate)

@@ -119,6 +119,12 @@ public:
     bool unprepare();
     void destroy();
 
+    // Decodes the first video frame, with a decoder of its own, and hands it
+    // to the frame callback, so that a prepared video can give the frame of
+    // its start position before its decoding thread runs. On the caller's
+    // thread, once, and only before the first play().
+    void prerollVideo();
+
     bool setPlayPosition(
         int milliseconds, bool accurate,
         const std::function<void(void* data)>& seekCompleteCallback,
@@ -197,12 +203,16 @@ public:
 private:
     // Internal methods
     void decodingThread();
+    void presentVideo(AVFrame* video, SwsContext*& scale);
+    void dropPrerollPackets();
     void noteResponseLocation();
     bool openMemoryInput();
     static int readMemoryInput(void* opaque, uint8_t* buffer, int size);
     static int64_t seekMemoryInput(void* opaque, int64_t offset, int whence);
 
     static constexpr size_t kMemoryIOBufferSize = 32 * 1024;
+    // The most packets prerollVideo() reads to get to the first video frame.
+    static constexpr size_t kMaxPrerollPackets = 128;
     const uint8_t* m_memoryData{ nullptr };
     uint64_t m_memorySize{ 0 };
     uint64_t m_memoryPos{ 0 };
@@ -248,6 +258,13 @@ private:
     std::atomic<int64_t> m_seekTargetMs;
     std::function<void(void* data)> m_seekCompleteCallback;
     void* m_seekCompleteData;
+
+    // What prerollVideo() read from the input, in order. The decoding thread
+    // takes these before it reads on, and a seek drops them. Released in
+    // destroy(), like m_requestedLocation; a vector, since an empty one
+    // holds no memory.
+    std::vector<AVPacket*> m_prerollPackets;
+    bool m_prerolled{ false };
 };
 
 class MediaPlayerSourceStream : public gc {
@@ -494,6 +511,7 @@ public:
     void publishDecodedFrame(AVFrame* frame);
     void publishDecodedAudioFrame(AVFrame* frame, double position, double lead);
     void promoteVideoFrameForCurrentTime();
+    void prerollVideo();
     void ensureAudioSink(int channels, int sampleRate);
     void teardownAudioSink();
     void flushAudioSink();

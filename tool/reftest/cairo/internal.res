@@ -1357,3 +1357,4 @@ tests/assertion/window/navigator-language-bcp47.html
 tests/assertion/window/navigator-window-surface.html
 tests/assertion/event/add-event-listener-options.html
 tests/crash/scroller-millions-of-pixels-long.html
+tests/assertion/media/video-first-frame.html
