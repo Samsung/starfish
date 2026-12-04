@@ -46,7 +46,8 @@ public:
 
         SVGImageElement* e = node()->asSVGImageElement();
         auto id = e->imageData();
-        if (id) {
+        // A zero-sized source has no viewport for the SVG image element.
+        if (id && id->width() && id->height()) {
             auto vp = viewport();
             auto svgAlign = e->preserveAspectRatioAlign();
             if (svgAlign == NativeImageData::None) {
@@ -59,21 +60,13 @@ public:
                 } else if (styleWidth.isAuto()) {
                     imageSize.setHeight(
                         styleHeight.specifiedValue(vp.height(), this));
-                    if (id->width() && id->height()) {
-                        imageSize.setWidth(imageSize.height() * id->width() /
-                                           id->height());
-                    } else {
-                        imageSize.setWidth(0);
-                    }
+                    imageSize.setWidth(imageSize.height() * id->width() /
+                                       id->height());
                 } else if (styleHeight.isAuto()) {
                     imageSize.setWidth(
                         styleWidth.specifiedValue(vp.width(), this));
-                    if (id->width() && id->height()) {
-                        imageSize.setHeight(imageSize.width() * id->height() /
-                                            id->width());
-                    } else {
-                        imageSize.setHeight(0);
-                    }
+                    imageSize.setHeight(imageSize.width() * id->height() /
+                                        id->width());
                 } else {
                     imageSize.setWidth(
                         styleWidth.specifiedValue(vp.width(), this));

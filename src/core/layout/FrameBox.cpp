@@ -34,6 +34,7 @@
 #include "core/layout/FrameDocument.h"
 #include "core/layout/StackingContext.h"
 #include "core/layout/ComputeOverflow.h"
+#include "core/layout/svg/FrameSVGSVGBox.h"
 #include "core/modules/canvas/Canvas.h"
 #include "core/modules/canvas/CanvasShadowData.h"
 #include "core/modules/canvas/image/NativeImageData.h"
@@ -3186,20 +3187,38 @@ void FrameBox::paintBackgroundLayers(Canvas* canvas, FrameBox* box,
                 imgH = bgSize.height().specifiedValue(positionH, box);
             }
         } else {
-            BackgroundSizeValue bgSize = style->backgroundSizeTypeValue(idx);
-            if (bgSize == BackgroundSizeValue::CoverBackgroundSizeValue) {
-                if (boxR < imgR) {
-                    imgW = positionH * imgR;
-                } else {
-                    imgH = positionW / imgR;
+            bool hasAspectRatio = true;
+            if (id && id->isSVGNativeImageData()) {
+                auto* svg = id->asSVGNativeImageData()->frameSVGSVGBox();
+                auto* svgStyle = svg->style();
+                bool hasFallbackDimension = (svgStyle->width().isFixed() &&
+                                             svgStyle->height().isAuto()) ||
+                                            (svgStyle->height().isFixed() &&
+                                             svgStyle->width().isAuto());
+                if (hasFallbackDimension) {
+                    hasAspectRatio = svg->intrinsicSize().m_hasAspectRatio;
                 }
-            } else {
-                STARFISH_ASSERT(
-                    bgSize == BackgroundSizeValue::ContainBackgroundSizeValue);
-                if (boxR > imgR) {
-                    imgW = positionH * imgR;
+            }
+            // A fallback dimension supplies an SVG viewport. If the SVG
+            // has no natural ratio, cover and contain use the positioning area.
+            if (hasAspectRatio) {
+                BackgroundSizeValue bgSize =
+                    style->backgroundSizeTypeValue(idx);
+                if (bgSize == BackgroundSizeValue::CoverBackgroundSizeValue) {
+                    if (boxR < imgR) {
+                        imgW = positionH * imgR;
+                    } else {
+                        imgH = positionW / imgR;
+                    }
                 } else {
-                    imgH = positionW / imgR;
+                    STARFISH_ASSERT(
+                        bgSize ==
+                        BackgroundSizeValue::ContainBackgroundSizeValue);
+                    if (boxR > imgR) {
+                        imgW = positionH * imgR;
+                    } else {
+                        imgH = positionW / imgR;
+                    }
                 }
             }
         }

@@ -97,7 +97,7 @@ public:
         }
 
         m_element->m_imageData = imageData;
-        if (m_element->frame() && sizeBefore != sizeNow) {
+        if (m_element->frame() && (!imageDataBefore || sizeBefore != sizeNow)) {
             // A flex item's base and minimum sizes follow the natural
             // ratio even when both sides are specified.
             if (!m_element->frame()->style()->width().isDefinite(false) ||

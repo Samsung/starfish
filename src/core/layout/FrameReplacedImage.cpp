@@ -22,6 +22,7 @@
 #include "core/dom/HTMLImageElement.h"
 #include "core/page/WebView.h"
 #include "core/layout/FrameReplacedImage.h"
+#include "core/layout/svg/FrameSVGSVGBox.h"
 #include "core/modules/canvas/Canvas.h"
 #include "core/modules/canvas/image/NativeImageData.h"
 #include "core/modules/canvas/image/CompressedNativeImageData.h"
@@ -174,6 +175,10 @@ IntrinsicSize FrameReplacedImage::intrinsicSize()
     IntrinsicSize result;
     NativeImageData* id = node()->asHTMLImageElement()->imageData();
     if (id) {
+        if (id->isSVGNativeImageData()) {
+            auto* svg = id->asSVGNativeImageData()->frameSVGSVGBox();
+            return svg->intrinsicSize();
+        }
         result.m_hasAspectRatio = true;
         result.m_isContentExists = true;
         result.m_intrinsicContentSize = LayoutSize(id->width(), id->height());

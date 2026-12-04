@@ -869,11 +869,12 @@ GridTrack GridFormattingContext::gridTrackSizeToGridTrack(
 
         } else {
             Length length = gridLength.length();
-            if (length.isFixed()) {
-                return GridTrack(length.numberData());
-            } else if (length.isAuto()) {
-                return GridTrack(GridTrackType::kAuto);
+            auto height = definiteContainerHeight();
+            if (length.isDefinite(height.hasValue())) {
+                return GridTrack(length.specifiedValue(
+                    height ? height.value() : LayoutUnit(), m_container));
             }
+            return GridTrack(GridTrackType::kAuto);
         }
     } break;
     case GridTrackSizeType::kMinMax: {
@@ -1519,7 +1520,8 @@ Optional<LayoutUnit> GridFormattingContext::definiteContainerHeight()
 {
     if (m_container->hasFixedStyleHeight()) {
         return Optional<LayoutUnit>(
-            LayoutUnit(m_container->style()->height().fixed()));
+            m_container->contentHeightAfterApplyingBoxSizing(
+                m_container->style()->height().fixed()));
     }
 
     const Length& height = m_container->style()->height();
@@ -1780,20 +1782,25 @@ void GridFormattingContext::layoutGridItemFrameBox(GridArea& gridArea,
     // css-grid-2 6.2: a grid item with a preferred aspect ratio is not
     // stretched by `normal` alignment; its auto side follows from the other
     // one as for a block-level box. An explicit `stretch` still stretches.
-    // The same holds for a replaced element with a natural size, which
-    // keeps that size in an auto axis.
+    // Loaded images also use the default object size for any axis that has
+    // no natural dimension, even when the image has no natural ratio.
     bool hasRatio = gridItem->preferredAspectRatio() != 0;
-    bool hasNaturalSize =
-        gridItem->isFrameReplaced() &&
-        gridItem->asFrameReplaced()->intrinsicSize().m_hasAspectRatio;
+    bool hasIntrinsicSizing = false;
+    if (gridItem->isFrameReplaced()) {
+        auto* replaced = gridItem->asFrameReplaced();
+        auto intrinsic = replaced->intrinsicSize();
+        hasIntrinsicSizing =
+            intrinsic.m_hasAspectRatio ||
+            (replaced->isFrameReplacedImage() && intrinsic.m_isContentExists);
+    }
     bool keepsAutoHeight =
-        (hasRatio || hasNaturalSize) && style->height().isAuto() &&
+        (hasRatio || hasIntrinsicSizing) && style->height().isAuto() &&
         !(style->alignSelfSpecifiedByUser() &&
           style->alignSelf() == AlignItemValue::StretchAlignItemValue);
     // A height stretched on request is as definite as a specified one.
     bool keepsAutoWidth =
         style->width().isAuto() &&
-        (hasNaturalSize ||
+        (hasIntrinsicSizing ||
          (hasRatio && (style->height().isSpecified() || !keepsAutoHeight))) &&
         !(style->justifySelfSpecifiedByUser() &&
           style->justifySelf() == AlignItemValue::StretchAlignItemValue);

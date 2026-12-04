@@ -22,6 +22,8 @@
 #include "core/style/Style.h"
 #include "core/style/ComputedStyle.h"
 #include "core/dom/Node.h"
+#include "core/dom/Document.h"
+#include "core/page/BrowsingContext.h"
 #include "core/dom/svg/SVGSVGElement.h"
 #include "core/page/WebView.h"
 #include "FrameSVGSVGBox.h"
@@ -36,10 +38,6 @@ static SkMatrix SVGPreserveAspectRatioValueMatrix(
 {
     SkMatrix transform = SkMatrix::I();
     if (!logicalWidth || !logicalHeight || !physicalWidth || !physicalHeight) {
-        return transform;
-    }
-
-    if (m_align == NativeImageData::PreserveAspectRatioAlign::None) {
         return transform;
     }
 
@@ -140,7 +138,8 @@ void* FrameSVGSVGBox::operator new(size_t size)
 }
 
 IntrinsicSize FrameSVGSVGBox::intrinsicSize(SVGElement* element,
-                                            LayoutSize defaultSize)
+                                            LayoutSize defaultSize,
+                                            bool isImage)
 {
     IntrinsicSize result;
     result.m_isContentExists = true;
@@ -150,31 +149,34 @@ IntrinsicSize FrameSVGSVGBox::intrinsicSize(SVGElement* element,
     LayoutUnit width = defaultSize.width();
     LayoutUnit height = defaultSize.height();
     auto style = element->style();
+    bool hasViewBox = element->hasViewBox();
 
     if (style->width().isFixed() && style->height().isFixed()) {
-        width = style->width().fixed();
-        height = style->height().fixed();
-        result.m_hasAspectRatio = true;
+        width = LayoutUnit::fromFloatRound(style->width().fixed());
+        height = LayoutUnit::fromFloatRound(style->height().fixed());
+        result.m_hasAspectRatio = width > 0 && height > 0;
         result.m_hasViewport = true;
     } else if (style->width().isFixed()) {
-        width = style->width().fixed();
-        if (element->hasViewBox()) {
+        width = LayoutUnit::fromFloatRound(style->width().fixed());
+        bool useDefaultHeight = isImage && style->height().isAuto();
+        if (hasViewBox) {
             Unit::Rect viewBox = element->viewBox();
             height = width / viewBox.width() * viewBox.height();
-        } else {
+        } else if (!useDefaultHeight) {
             height = width;
         }
-        result.m_hasAspectRatio = true;
+        result.m_hasAspectRatio = hasViewBox || !useDefaultHeight;
         result.m_hasViewport = true;
     } else if (style->height().isFixed()) {
-        height = style->height().fixed();
-        if (element->hasViewBox()) {
+        height = LayoutUnit::fromFloatRound(style->height().fixed());
+        bool useDefaultWidth = isImage && style->width().isAuto();
+        if (hasViewBox) {
             Unit::Rect viewBox = element->viewBox();
             width = height * viewBox.width() / viewBox.height();
-        } else {
+        } else if (!useDefaultWidth) {
             width = height;
         }
-        result.m_hasAspectRatio = true;
+        result.m_hasAspectRatio = hasViewBox || !useDefaultWidth;
         result.m_hasViewport = true;
     } else {
         String* widthString = element->getAttributeOrEmpty(
@@ -200,8 +202,10 @@ IntrinsicSize FrameSVGSVGBox::intrinsicSize(SVGElement* element,
 
 IntrinsicSize FrameSVGSVGBox::intrinsicSize()
 {
+    // The CSS image defaults supply dimensions omitted from the image viewport.
     return intrinsicSize(node()->asSVGElement(),
-                         LayoutSize(m_defaultWidth, m_defaultHeight));
+                         LayoutSize(m_defaultWidth, m_defaultHeight),
+                         document()->browsingContext()->isInSVGImage());
 }
 
 void FrameSVGSVGBox::layout(LayoutContext& ctx,
@@ -237,6 +241,13 @@ void FrameSVGSVGBox::layout(LayoutContext& ctx,
         if (m_viewBox.hasValue()) {
             m_viewport.setWidth(m_viewBox.value().width());
             m_viewport.setHeight(m_viewBox.value().height());
+        } else if ((!orgWidth || !orgHeight) &&
+                   document()->browsingContext()->isInSVGImage()) {
+            // A zero natural dimension can still be stretched by the
+            // embedding element. Lay out the image contents in the default
+            // viewport so they can be painted into that destination.
+            m_viewport.setWidth(m_defaultWidth);
+            m_viewport.setHeight(m_defaultHeight);
         } else {
             m_viewport.setWidth(contentWidth().toFloat());
             m_viewport.setHeight(contentHeight().toFloat());
@@ -393,22 +404,39 @@ std::pair<int, SkMatrix> FrameSVGSVGBox::computeTranlateScaleOnPaint()
     LayoutUnit svgHeight = contentHeight();
     IntrinsicSize intrinsicSizeInfo = intrinsicSize();
     SkMatrix result = SkMatrix::I();
-    if (svgWidth == 0 || svgHeight == 0) {
-        return std::make_pair(0, result);
-    }
-
     LayoutSize viewport;
     if (m_containerViewport.hasValue() &&
         !m_containerViewport.value().isEmpty()) {
         viewport = LayoutSize(m_containerViewport.value().width(),
                               m_containerViewport.value().height());
-        svgWidth = intrinsicSizeInfo.m_intrinsicContentSize.width();
-        svgHeight = intrinsicSizeInfo.m_intrinsicContentSize.height();
+        auto* svg = node()->asSVGSVGElement();
+        if (svg->hasViewBox()) {
+            // CSS Images 3: the concrete object size sets the viewport
+            // that the SVG viewBox is fitted into.
+            Unit::Rect viewBox = svg->viewBox();
+            auto matrix = SVGPreserveAspectRatioValueMatrix(
+                viewBox.x(), viewBox.y(), viewBox.width(), viewBox.height(),
+                viewport.width().toFloat(), viewport.height().toFloat(),
+                svg->preserveAspectRatioAlign(),
+                svg->preserveAspectRatioMeetOrSlice());
+            return std::make_pair(2, matrix);
+        }
+        if (!svgWidth || !svgHeight) {
+            svgWidth = m_viewport.width();
+            svgHeight = m_viewport.height();
+            intrinsicSizeInfo.m_hasViewport = false;
+        } else {
+            svgWidth = intrinsicSizeInfo.m_intrinsicContentSize.width();
+            svgHeight = intrinsicSizeInfo.m_intrinsicContentSize.height();
+        }
     } else {
         viewport.setWidth(contentWidth());
         viewport.setHeight(contentHeight());
     }
 
+    if (!svgWidth || !svgHeight) {
+        return std::make_pair(0, result);
+    }
     return computeTranlateScaleOnPaint(node()->asSVGElement(),
                                        LayoutSize(svgWidth, svgHeight),
                                        viewport, intrinsicSizeInfo);

@@ -105,14 +105,8 @@ protected:
             }
             FrameSVGSVGBox* svgBox = (FrameSVGSVGBox*)svg->frame();
 
-            size_t w = (int)svgBox->width();
-            size_t h = (int)svgBox->height();
-            if (!w || !h) {
-                // Should not dispatch 'error' event
-                // third_party/blink/third_party/blink/web_tests/svg/as-image/zero-size-svg-image-with-data-uri.html
-                m_resource->Resource::didLoadFinished();
-                return;
-            }
+            size_t w = svgBox->width().ceil();
+            size_t h = svgBox->height().ceil();
             NativeImageData* imageData =
                 SVGNativeImageData::create(w, h, svgBox);
             STARFISH_ASSERT(imageData != nullptr);

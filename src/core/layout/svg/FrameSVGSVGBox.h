@@ -66,7 +66,8 @@ public:
     void layoutSVGContent(LayoutContext& ctx);
     virtual IntrinsicSize intrinsicSize() override;
     static IntrinsicSize intrinsicSize(SVGElement* element,
-                                       LayoutSize defaultSize);
+                                       LayoutSize defaultSize,
+                                       bool isImage = false);
     virtual void paintReplaced(Canvas* canvas) override;
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
