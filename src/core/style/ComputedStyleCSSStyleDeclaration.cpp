@@ -204,18 +204,22 @@ ComputedStyleCSSStyleDeclaration::requiredStage(
         return requiredStageForLength(style->bottom());
     case CSSStyleValuePair::KeyKind::Left:
         return requiredStageForLength(style->left());
+    case CSSStyleValuePair::KeyKind::PaddingBlockStart:
     case CSSStyleValuePair::KeyKind::PaddingTop:
         return requiredStageForLength(style->padding().top());
     case CSSStyleValuePair::KeyKind::PaddingRight:
         return requiredStageForLength(style->padding().right());
+    case CSSStyleValuePair::KeyKind::PaddingBlockEnd:
     case CSSStyleValuePair::KeyKind::PaddingBottom:
         return requiredStageForLength(style->padding().bottom());
     case CSSStyleValuePair::KeyKind::PaddingLeft:
         return requiredStageForLength(style->padding().left());
+    case CSSStyleValuePair::KeyKind::MarginBlockStart:
     case CSSStyleValuePair::KeyKind::MarginTop:
         return requiredStageForLength(style->margin().top());
     case CSSStyleValuePair::KeyKind::MarginRight:
         return requiredStageForLength(style->margin().right());
+    case CSSStyleValuePair::KeyKind::MarginBlockEnd:
     case CSSStyleValuePair::KeyKind::MarginBottom:
         return requiredStageForLength(style->margin().bottom());
     case CSSStyleValuePair::KeyKind::MarginLeft:
@@ -421,21 +425,7 @@ static CSSStyleValuePair resolveFlowRelativeInlineProperties(
 static CSSStyleValuePair resolveFlowRelativeBlockProperties(
     CSSStyleValuePair::KeyKind keykind, FrameBox* frame)
 {
-    // margin.
     CSSStyleValuePair ret;
-    if (keykind == CSSStyleValuePair::KeyKind::MarginBlockStart) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->marginTop()));
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::MarginBlockEnd) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->marginBottom()));
-        return ret;
-    }
-
     // border.
     // border-block-start.
     if (keykind == CSSStyleValuePair::KeyKind::BorderBlockStartColor) {
@@ -472,20 +462,6 @@ static CSSStyleValuePair resolveFlowRelativeBlockProperties(
         ret.setKeyKind(keykind);
         ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
         ret.setValue(CSSLength(frame->borderBottom()));
-        return ret;
-    }
-
-    // padding
-    if (keykind == CSSStyleValuePair::KeyKind::PaddingBlockStart) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->paddingTop()));
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::PaddingBlockEnd) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->paddingBottom()));
         return ret;
     }
 
@@ -607,6 +583,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         IGNORE_SHORTHANDS_AND_ETC(Unknown)
 #undef IGNORE_SHORTHANDS_ETC
 
+    case CSSStyleValuePair::KeyKind::MarginBlockStart:
     case CSSStyleValuePair::KeyKind::MarginTop: {
         updateWithLengthValueForMBP(
             keyKind, frame, style,
@@ -629,6 +606,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                 return ret;
             });
     } break;
+    case CSSStyleValuePair::KeyKind::MarginBlockEnd:
     case CSSStyleValuePair::KeyKind::MarginBottom: {
         updateWithLengthValueForMBP(
             keyKind, frame, style,
@@ -651,6 +629,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                 return ret;
             });
     } break;
+    case CSSStyleValuePair::KeyKind::PaddingBlockStart:
     case CSSStyleValuePair::KeyKind::PaddingTop: {
         updateWithLengthValueForMBP(
             keyKind, frame, style,
@@ -674,6 +653,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             });
         CSSStyleValuePair p;
     } break;
+    case CSSStyleValuePair::KeyKind::PaddingBlockEnd:
     case CSSStyleValuePair::KeyKind::PaddingBottom: {
         updateWithLengthValueForMBP(
             keyKind, frame, style,
@@ -2924,50 +2904,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         }
         addValuePair(p);
     } break;
-    case CSSStyleValuePair::KeyKind::MarginBlockStart: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::MarginBlockStart);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::MarginBlockStart,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::MarginBlockStart, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::MarginBlockEnd: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::MarginBlockEnd);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::MarginBlockEnd,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::MarginBlockEnd, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
     case CSSStyleValuePair::KeyKind::MarginInlineEnd: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::KeyKind::MarginInlineEnd);
@@ -3004,50 +2940,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             if (inb != nullptr) {
                 p = resolveFlowRelativeInlineProperties(
                     CSSStyleValuePair::KeyKind::MarginInlineStart, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::PaddingBlockStart: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::PaddingBlockStart);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::PaddingBlockStart,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::PaddingBlockStart, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::PaddingBlockEnd: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::PaddingBlockEnd);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::PaddingBlockEnd,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::PaddingBlockEnd, inb);
             } else {
                 p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
             }

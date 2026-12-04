@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/css-logical/parsing/inset-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/inset-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/inset-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/inset-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-valid.html
@@ -80,7 +80,7 @@ http://web-platform.test:8000/css/css-logical/parsing/min-block-size-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-valid.html
