@@ -300,9 +300,9 @@ bool TextAlternativeHelper::appendFromEmbeddedControlIfNeeds(Node* node)
         // TODO input | textarea -> HTMLTextEditable
         value = node->asHTMLTextEditable()->visibleValue();
     } else if (node->isHTMLSelectElement()) {
-        HTMLOptionElement* oe = node->asElement()
-                                    ->asHTMLSelectElement()
-                                    ->firstSelectedOptionElement();
+        auto oe = node->asElement()
+                      ->asHTMLSelectElement()
+                      ->firstSelectedOptionElement();
         if (oe) {
             value = oe->getAttributeOrEmpty(
                 webView()->starfish()->staticStrings()->m_value);

@@ -43,11 +43,16 @@ public:
 
     virtual void didNodeInserted(Node* parent, Node* newChild) override;
 
+    void didNodeRemoved(Node* parent, Node* oldChild) override;
+    void didAttributeChanged(QualifiedName name, Optional<String*> old,
+                             String* value, bool created,
+                             bool removed) override;
+
     virtual String* value() override;
     virtual void setValue(String* value) override;
 
     int32_t selectedIndex();
-    void setSelectedIndex(size_t index);
+    void setSelectedIndex(int32_t index);
 
     String* type() override;
     int size();
@@ -71,15 +76,15 @@ public:
     HTMLCollection* selectedOptions();
 
     // Other methods
-    HTMLOptionElement* firstSelectedOptionElement();
+    Optional<HTMLOptionElement*> firstSelectedOptionElement();
+    static Optional<HTMLSelectElement*> ownerOfOption(Optional<Node*> parent);
     void computeListOfOptionElements(Node* c,
                                      GCVector<HTMLOptionElement*>& list);
-    void computeSelectedOptions(GCVector<HTMLOptionElement*>& list);
 
     void fireSelectUpdateNotification();
     bool handleDefaultEvent(Event* event) override;
 
-    void resetFromOption(HTMLOptionElement* resetFrom);
+    void resetSelectedness(Optional<HTMLOptionElement*> preferred = {});
 
     int displaySize();
 
@@ -96,8 +101,7 @@ public:
     }
 
 private:
-    void resetFromOption(GCVector<HTMLOptionElement*>& list,
-                         HTMLOptionElement* resetFrom);
+    void optionSubtreeChanged(Node* parent, Node* child, bool inserted);
     void addSelectedIndex(StringBuilder& data);
     void addBaseStyle(StringBuilder& data);
     void addChildren(StringBuilder& data);

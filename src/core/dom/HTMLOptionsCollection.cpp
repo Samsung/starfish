@@ -79,29 +79,11 @@ void HTMLOptionsCollection::remove(int index)
 
 int HTMLOptionsCollection::selectedIndex()
 {
-    for (size_t i = 0; i < m_nodeListImpl.length(); i++) {
-        Element* elem = m_nodeListImpl.item(i)->asElement();
-        if (elem->asHTMLOptionElement()->selectedness()) {
-            return i;
-        }
-    }
-
-    return -1;
+    return m_nodeListImpl.root()->asHTMLSelectElement()->selectedIndex();
 }
 
 void HTMLOptionsCollection::setSelectedIndex(int index)
 {
-    if (index < 0) {
-        return;
-    }
-
-    for (size_t i = 0; i < m_nodeListImpl.length(); i++) {
-        if (i == (size_t)index) {
-            HTMLOptionElement* opt =
-                m_nodeListImpl.item(i)->asHTMLOptionElement();
-            opt->setSelectedness(true);
-            break;
-        }
-    }
+    m_nodeListImpl.root()->asHTMLSelectElement()->setSelectedIndex(index);
 }
 } // namespace Starfish

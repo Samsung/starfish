@@ -24,7 +24,6 @@
 
 namespace Starfish {
 
-class FrameSelectBox;
 class FrameTreeBuilderContext;
 class ComputedStyle;
 
@@ -42,7 +41,6 @@ public:
         return true;
     }
 
-    FrameSelectBox* selectBox();
     static FrameOptionBox* buildFrameTree(Node* current,
                                           FrameTreeBuilderContext& ctx,
                                           bool force);

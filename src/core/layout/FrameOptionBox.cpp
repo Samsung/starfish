@@ -61,22 +61,6 @@ FrameOptionBox::FrameOptionBox(Node* node, ComputedStyle* style)
 {
 }
 
-FrameSelectBox* FrameOptionBox::selectBox()
-{
-    for (Frame* p = parent(); p; p = p->parent()) {
-        if (p->node() && (p->node()->isHTMLIFrameElement() ||
-                          p->node()->isHTMLFormElement())) {
-            return nullptr;
-        }
-
-        if (p->isFrameSelectBox()) {
-            return p->asFrameSelectBox();
-        }
-    }
-
-    return nullptr;
-}
-
 FrameOptionBox* FrameOptionBox::buildFrameTree(Node* currentNode,
                                                FrameTreeBuilderContext& ctx,
                                                bool force)
@@ -92,7 +76,8 @@ FrameOptionBox* FrameOptionBox::buildFrameTree(Node* currentNode,
 
     if (currentNode->childNeedsFrameTreeBuild() || force) {
         ctx.setCurrentBlockContainer(currentFrame);
-        if (currentNode->asHTMLOptionElement()->hasLabelOrText()) {
+        String* textValue = currentNode->asHTMLOptionElement()->displayLabel();
+        if (!textValue->isEmpty()) {
             // Generate pseudo element
             PseudoElement* textElement =
                 new PseudoElement(currentNode->document(), nullptr,
@@ -104,9 +89,6 @@ FrameOptionBox* FrameOptionBox::buildFrameTree(Node* currentNode,
             pseudoStyle->setWhiteSpace(WhiteSpaceValue::PreWhiteSpaceValue);
             textElement->setStyle(pseudoStyle);
 
-            HTMLOptionElement* option = currentNode->asHTMLOptionElement();
-            // Edit text value to show
-            String* textValue = option->label();
             // Generate text node
             Text* textNode = new Text(currentNode->document(), textValue);
             textNode->setParentNode(textElement);
@@ -135,24 +117,22 @@ void FrameOptionBox::layout(LayoutContext& ctx,
 #endif
 
     auto* option = node()->asHTMLOptionElement();
-    if (option->isDisabled()) {
-        return;
-    }
-
-    if (auto* select = option->selectElement()) {
+    auto select = option->selectElement();
+    if (select && select->frame() && select->frame()->isFrameSelectBox()) {
+        auto* box = select->frame()->asFrameSelectBox();
         const auto displaySize = select->displaySize();
         const bool drawsOption =
             (displaySize == 1 && option->selectedness() &&
-             selectBox()->m_drawOptionsCount == 0) ||
-            (displaySize > 1 && selectBox()->m_drawOptionsCount < displaySize);
+             box->m_drawOptionsCount == 0) ||
+            (displaySize > 1 && box->m_drawOptionsCount < displaySize);
         if (!drawsOption) {
             // Rebuilt descendants can invalidate line boxes from when the
-            // option was drawn, for example its marker after deselection.
+            // option was drawn.
             clearLineBoxes(ctx);
             return;
         }
         if (resolveWhat & ResolveHeight) {
-            selectBox()->m_drawOptionsCount++;
+            box->m_drawOptionsCount++;
         }
     }
 

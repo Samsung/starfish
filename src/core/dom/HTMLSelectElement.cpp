@@ -34,6 +34,7 @@
 #include "core/dom/HTMLOptionsCollection.h"
 #include "core/dom/HTMLOptGroupElement.h"
 #include "core/dom/Node.h"
+#include "core/dom/MutationObservationScope.h"
 #include "core/dom/Traverse.h"
 #include "core/layout/Frame.h"
 #include "core/layout/FrameBox.h"
@@ -70,62 +71,104 @@ void* HTMLSelectElement::operator new(size_t size)
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
 
-String* HTMLSelectElement::value()
-{
-    HTMLOptionElement* firstOptionNode = nullptr;
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-    for (Node* c : list) {
-        HTMLOptionElement* opt = c->asHTMLOptionElement();
-        if (opt->selected()) {
-            firstOptionNode = opt;
-            break;
-        }
+namespace {
+    bool excludesOptionDescendants(Node* node)
+    {
+        return node->isHTMLSelectElement() || node->isHTMLOptionElement() ||
+               node->isHTMLHRElement() ||
+               (node->isHTMLElement() &&
+                (node->localName()->equals("datalist") ||
+                 node->localName()->equals("selectedcontent")));
     }
 
-    if (firstOptionNode) {
-        HTMLOptionElement* opt = firstOptionNode->asHTMLOptionElement();
-        return opt->value();
-    } else {
-        return String::emptyString;
+    Optional<HTMLSelectElement*> optionOwner(Optional<Node*> parent,
+                                             bool& inGroup)
+    {
+        for (; parent; parent = parent->parentNode()) {
+            if (parent->isHTMLSelectElement()) {
+                return parent->asHTMLSelectElement();
+            }
+            if (excludesOptionDescendants(parent.value()) ||
+                (inGroup && parent->isHTMLOptGroupElement())) {
+                break;
+            }
+            inGroup |= parent->isHTMLOptGroupElement();
+        }
+        return {};
     }
+
+    // The option list includes ordinary wrappers but at most one optgroup.
+    // Traverse wrappers iteratively; recursion here is limited to one group.
+    // https://html.spec.whatwg.org/multipage/form-elements.html#concept-select-option-list
+    template <typename F>
+    Optional<HTMLOptionElement*> findOption(Optional<Node*> first, Node* root,
+                                            bool inGroup, const F& matches)
+    {
+        for (auto node = first; node;) {
+            if (node->isHTMLOptionElement()) {
+                auto* option = node->asHTMLOptionElement();
+                if (matches(option)) {
+                    return option;
+                }
+            } else if (node->isHTMLOptGroupElement()) {
+                if (!inGroup) {
+                    auto match = findOption(node->firstChild(), node.value(),
+                                            true, matches);
+                    if (match) {
+                        return match;
+                    }
+                }
+            } else if (!excludesOptionDescendants(node.value())) {
+                node = Traverse::next(node.value(), root);
+                continue;
+            }
+            node = Traverse::nextSkippingChildren(node.value(), root);
+        }
+        return {};
+    }
+
+    template <typename F>
+    void visitOptions(Optional<Node*> first, Node* root, bool inGroup,
+                      const F& visit)
+    {
+        findOption(first, root, inGroup, [&](HTMLOptionElement* option) {
+            visit(option);
+            return false;
+        });
+    }
+} // namespace
+
+Optional<HTMLSelectElement*> HTMLSelectElement::ownerOfOption(
+    Optional<Node*> parent)
+{
+    bool inGroup = false;
+    return optionOwner(parent, inGroup);
+}
+
+String* HTMLSelectElement::value()
+{
+    Optional<HTMLOptionElement*> first = firstSelectedOptionElement();
+    return first ? first->value() : String::emptyString;
 }
 
 void HTMLSelectElement::setValue(String* value)
 {
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-    for (Node* c : list) {
-        HTMLOptionElement* opt = c->asHTMLOptionElement();
-        opt->setSelected(false);
-    }
-
-    for (Node* c : list) {
-        HTMLOptionElement* opt = c->asHTMLOptionElement();
-        if (opt->value()->equals(value)) {
-            opt->setSelected(true);
-            opt->updateExtenedMarker();
-            break;
+    bool matched = false;
+    visitOptions(firstChild(), this, false, [&](HTMLOptionElement* option) {
+        bool select = !matched && option->value()->equals(value);
+        option->setSelectedness(select);
+        if (select) {
+            matched = true;
+            option->setDirtiness(true);
         }
-    }
-
-    // https://html.spec.whatwg.org/multipage/form-elements.html#dom-select-value
-    // The setter only updates selectedness; unlike a user selection it
-    // fires no input or change event.
-    setNeedsFrameTreeBuild();
+    });
 }
 
-// use this function internally to retrive a list of option elements efficiently
 void HTMLSelectElement::computeListOfOptionElements(
     Node* parent, GCVector<HTMLOptionElement*>& list)
 {
-    for (Node* c = parent->firstChild(); c; c = c->nextSibling()) {
-        if (c->isHTMLOptionElement()) {
-            list.push_back(c->asHTMLOptionElement());
-        } else if (c->isHTMLOptGroupElement()) {
-            computeListOfOptionElements(c, list);
-        }
-    }
+    visitOptions(parent->firstChild(), parent, parent->isHTMLOptGroupElement(),
+                 [&](HTMLOptionElement* option) { list.push_back(option); });
 }
 
 // IDL method
@@ -133,23 +176,9 @@ HTMLCollection* HTMLSelectElement::selectedOptions()
 {
     if (!m_selectedOptions) {
         m_selectedOptions = new HTMLCollection(
-            this, NodeListImpl::SelectedOptionsFilter, nullptr, false);
+            this, NodeListImpl::SelectedOptionsFilter, this, false);
     }
     return m_selectedOptions;
-}
-
-// internal use for faster computation
-void HTMLSelectElement::computeSelectedOptions(
-    GCVector<HTMLOptionElement*>& list)
-{
-    GCVector<HTMLOptionElement*> listAll;
-    computeListOfOptionElements(this, listAll);
-
-    for (auto item : listAll) {
-        if (item->selectedness()) {
-            list.push_back(item);
-        }
-    }
 }
 
 String* HTMLSelectElement::type()
@@ -192,22 +221,11 @@ int HTMLSelectElement::displaySize()
 
 void HTMLSelectElement::reset()
 {
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-
-    for (auto item : list) {
-        if (item->isHTMLOptionElement()) {
-            auto o = item->asHTMLOptionElement();
-            o->setSelectedness(o->defaultSelected());
-            o->setDirtiness(false);
-        }
-    }
-    for (auto item : list) {
-        if (item->isHTMLOptionElement()) {
-            auto o = item->asHTMLOptionElement();
-            resetFromOption(list, o);
-        }
-    }
+    visitOptions(firstChild(), this, false, [](HTMLOptionElement* option) {
+        option->setSelectedness(option->defaultSelected());
+        option->setDirtiness(false);
+    });
+    resetSelectedness();
 }
 
 // IDL method
@@ -215,7 +233,7 @@ HTMLOptionsCollection* HTMLSelectElement::options()
 {
     if (!m_options) {
         m_options = new HTMLOptionsCollection(
-            this, NodeListImpl::OptionElementFilter, nullptr, false);
+            this, NodeListImpl::OptionElementFilter, this, false);
     }
 
     return m_options;
@@ -333,120 +351,127 @@ bool HTMLSelectElement::defaultIndexedSetter(
 
 int32_t HTMLSelectElement::selectedIndex()
 {
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-
-    for (size_t i = 0; i < list.size(); i++) {
-        HTMLOptionElement* opt = list[i];
-
-        if (opt->selected()) {
-            return i;
-        }
-    }
-
-    return -1;
+    int32_t index = -1;
+    auto selected =
+        findOption(firstChild(), this, false, [&](HTMLOptionElement* option) {
+            ++index;
+            return option->selectedness();
+        });
+    return selected ? index : -1;
 }
 
-void HTMLSelectElement::setSelectedIndex(size_t index)
+void HTMLSelectElement::setSelectedIndex(int32_t index)
 {
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-
-    for (HTMLOptionElement* opt : list) {
-        opt->setSelectedness(false);
-    }
-
-    for (size_t i = 0; i < list.size(); i++) {
-        HTMLOptionElement* opt = list[i];
-        if (i == index) {
-            opt->setSelectedness(true);
-            opt->setDirtiness(true);
+    size_t position = 0;
+    visitOptions(firstChild(), this, false, [&](HTMLOptionElement* option) {
+        bool select = index >= 0 && position == static_cast<size_t>(index);
+        ++position;
+        option->setSelectedness(select);
+        if (select) {
+            option->setDirtiness(true);
         }
-    }
+    });
 }
 
-void HTMLSelectElement::resetFromOption(GCVector<HTMLOptionElement*>& list,
-                                        HTMLOptionElement* resetFrom)
+// A newly selected option wins in a single select. During form reset the
+// last selected default wins, or a collapsed select picks its first enabled
+// option if none is selected.
+// https://html.spec.whatwg.org/multipage/form-elements.html#selectedness-setting-algorithm
+void HTMLSelectElement::resetSelectedness(
+    Optional<HTMLOptionElement*> preferred)
 {
-    Optional<String*> val =
-        getAttribute(starfish()->staticStrings()->m_multiple);
-    if (!val.hasValue()) {
-        // single selection
-        int selectedOptions = 0;
-        for (HTMLOptionElement* opt : list) {
-            if (opt->selected()) {
-                selectedOptions++;
-            }
-        }
-
-        if (displaySize() == 1 && selectedOptions == 0) {
-            for (HTMLOptionElement* opt : list) {
-                if (opt->defaultSelected() && !opt->disabled()) {
-                    opt->setSelectedness(true);
-                    break;
+    if (multiple()) {
+        return;
+    }
+    Optional<HTMLOptionElement*> firstEnabled;
+    Optional<HTMLOptionElement*> selected;
+    visitOptions(firstChild(), this, false, [&](HTMLOptionElement* option) {
+        if (option->selectedness()) {
+            if (preferred && preferred.value() != option) {
+                option->setSelectedness(false);
+            } else {
+                if (selected) {
+                    selected->setSelectedness(false);
                 }
-            }
-        } else if (selectedOptions >= 2) {
-            for (HTMLOptionElement* opt : list) {
-                if (opt != resetFrom) {
-                    opt->setSelectedness(false);
-                }
+                selected = option;
             }
         }
-    } else {
-        // Todo
+        if (!firstEnabled && !option->isDisabled()) {
+            firstEnabled = option;
+        }
+    });
+    if (selected) {
+        selected->updateSelectMarker(displaySize() == 1);
+    } else if (firstEnabled && displaySize() == 1) {
+        firstEnabled->setSelectedness(true);
     }
 }
 
-void HTMLSelectElement::resetFromOption(HTMLOptionElement* resetFrom)
+void HTMLSelectElement::didAttributeChanged(QualifiedName name,
+                                            Optional<String*> old,
+                                            String* value, bool created,
+                                            bool removed)
 {
-    GCVector<HTMLOptionElement*> list;
-    computeListOfOptionElements(this, list);
-    resetFromOption(list, resetFrom);
+    HTMLFormControl::didAttributeChanged(name, old, value, created, removed);
+    if (name == starfish()->staticStrings()->m_size) {
+        resetSelectedness();
+        setNeedsFrameTreeBuild();
+    } else if (name == starfish()->staticStrings()->m_multiple) {
+        if (removed) {
+            resetSelectedness(firstSelectedOptionElement());
+        } else if (auto selected = firstSelectedOptionElement()) {
+            selected->updateSelectMarker(false);
+        }
+        setNeedsFrameTreeBuild();
+    }
+}
+
+void HTMLSelectElement::optionSubtreeChanged(Node* parent, Node* child,
+                                             bool inserted)
+{
+    if (multiple() || !child->isElement()) {
+        return;
+    }
+    bool inGroup = false;
+    auto owner = optionOwner(parent, inGroup);
+    if (!owner || owner.value() != this) {
+        return;
+    }
+    bool hasOption = false;
+    Optional<HTMLOptionElement*> preferred;
+    visitOptions(child, child, inGroup, [&](HTMLOptionElement* option) {
+        hasOption = true;
+        if (inserted && option->selectedness()) {
+            preferred = option;
+        } else if (!inserted) {
+            option->updateSelectMarker(false);
+        }
+    });
+    if (hasOption &&
+        (inserted ||
+         !ChildListMutationObservationScope::deferSelectResetForRemoval(
+             parent))) {
+        resetSelectedness(preferred);
+    }
 }
 
 void HTMLSelectElement::didNodeInserted(Node* parent, Node* newChild)
 {
     HTMLElement::didNodeInserted(parent, newChild);
-    if (!newChild->isHTMLOptionElement()) {
-        return;
-    }
-
-    HTMLOptionElement* newElement = newChild->asHTMLOptionElement();
-    GCVector<HTMLOptionElement*> selectedOptions;
-    computeSelectedOptions(selectedOptions);
-
-    if (!multiple()) {
-        if (displaySize() == 1 && selectedOptions.size() == 0) {
-            GCVector<HTMLOptionElement*> list;
-            computeListOfOptionElements(this, list);
-            for (auto option : list) {
-                if (!option->isDisabled()) {
-                    option->setSelectedness(true);
-                    break;
-                }
-            }
-        } else if (selectedOptions.size() >= 2) {
-            GCVector<HTMLOptionElement*> list;
-            computeListOfOptionElements(this, list);
-            if (list.size() > 0) {
-                for (size_t i = 0; i < list.size() - 1; i++) {
-                    list[i]->setSelectedness(false);
-                }
-            }
-        }
-    }
+    optionSubtreeChanged(parent, newChild, true);
 }
 
-HTMLOptionElement* HTMLSelectElement::firstSelectedOptionElement()
+void HTMLSelectElement::didNodeRemoved(Node* parent, Node* oldChild)
 {
-    GCVector<HTMLOptionElement*> selectedOptions;
-    computeSelectedOptions(selectedOptions);
-    if (selectedOptions.size() > 0) {
-        return selectedOptions[0];
-    }
+    HTMLElement::didNodeRemoved(parent, oldChild);
+    optionSubtreeChanged(parent, oldChild, false);
+}
 
-    return nullptr;
+Optional<HTMLOptionElement*> HTMLSelectElement::firstSelectedOptionElement()
+{
+    return findOption(firstChild(), this, false, [](HTMLOptionElement* option) {
+        return option->selectedness();
+    });
 }
 
 // https://html.spec.whatwg.org/multipage/form-elements.html#send-select-update-notifications
@@ -473,7 +498,8 @@ bool HTMLSelectElement::handleDefaultEvent(Event* event)
             if (event->target()->isHTMLOptionElement()) {
                 HTMLOptionElement* option =
                     event->target()->asHTMLOptionElement();
-                if (option->selectElement() == this) {
+                auto owner = option->selectElement();
+                if (owner && owner.value() == this) {
                     if (displaySize() == 1) {
                         showDropdownMenu();
                     } else {
@@ -709,7 +735,7 @@ void HTMLSelectElement::addOption(HTMLOptionElement* element, int position,
 {
     STARFISH_ASSERT(element);
     data.appendString("{");
-    addProperty("label", element->label(), data);
+    addProperty("label", element->displayLabel(), data);
     // Options can share a value, so the popup identifies them by position.
     addProperty("value", position, data);
     if (!element->title()->isEmpty()) {

@@ -382,10 +382,9 @@ void AXSerializer::addRole(rapidjson::Value& out, AXNode* node,
     Element* element = node->element();
     if (element && role == "option" && element->isHTMLOptionElement() &&
         !axHasAttribute(element, "role")) {
-        HTMLSelectElement* select =
-            element->asHTMLOptionElement()->selectElement();
-        if (select && !axHasAttribute(select, "multiple") &&
-            parseLooseInteger(axAttribute(select, "size")) <= 1) {
+        auto select = element->asHTMLOptionElement()->selectElement();
+        if (select && !axHasAttribute(select.value(), "multiple") &&
+            parseLooseInteger(axAttribute(select.value(), "size")) <= 1) {
             chromeRole = kChromeRoleMenuListOption;
         }
     }
@@ -1130,7 +1129,7 @@ static std::string formControlValue(Element* element, const std::string& tag)
     }
     if (tag == "select") {
         // Chrome exposes the text of the selected option.
-        HTMLOptionElement* option =
+        auto option =
             element->asHTMLSelectElement()->firstSelectedOptionElement();
         String* text = option ? option->text() : nullptr;
         return text ? axCollapseWhitespace(text->toUTF8NonGCString())

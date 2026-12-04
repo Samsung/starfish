@@ -569,48 +569,37 @@ bool String::containsOnlyDigits() const
 
 String* String::stripAndCollapseASCIIwhitespace()
 {
-    StringBuilder sb;
-
-    size_t len = length();
-    if (!len) {
-        return String::emptyString;
-    }
-
-    size_t pt = 0;
-    for (; pt < len; pt++) {
-        if (!isASCIISpace(pt)) {
-            break;
+    // The Infra definition excludes vertical tab and non-breaking space.
+    const auto data = bufferAccessData();
+    auto isWhitespace = [](char32_t c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
+    };
+    StringBuilder result;
+    size_t start = 0;
+    for (size_t i = 0; i < data.length;) {
+        if (!isWhitespace(data.charAt(i))) {
+            ++i;
+            continue;
         }
-    }
-
-    bool inSpaceMode = false;
-    for (; pt < (len - 1); pt++) {
-        char32_t ch = charAt(pt);
-        if (inSpaceMode) {
-            if (isASCIISpace(ch)) {
-            } else {
-                sb.appendChar(ch);
-                inSpaceMode = false;
-            }
-        } else {
-            if (isASCIISpace(ch)) {
-                inSpaceMode = true;
-                sb.appendChar(' ');
-            } else {
-                sb.appendChar(ch);
-            }
+        size_t space = i++;
+        while (i < data.length && isWhitespace(data.charAt(i))) {
+            ++i;
         }
+        bool internal = space != 0 && i != data.length;
+        if (internal && i == space + 1 && data.charAt(space) == ' ') {
+            continue;
+        }
+        result.appendSubString(this, start, space);
+        if (internal) {
+            result.appendChar(' ');
+        }
+        start = i;
     }
-
-    char32_t ch = charAt(pt);
-    if (!isASCIISpace(ch)) {
-        sb.appendChar(ch);
-    }
-
-    if (len == sb.contentLength()) {
+    if (start == 0) {
         return this;
     }
-    return sb.finalize();
+    result.appendSubString(this, start, data.length);
+    return result.finalize();
 }
 
 size_t String::hashValueSlowCase() const

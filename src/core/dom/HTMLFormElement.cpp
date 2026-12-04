@@ -29,6 +29,8 @@
 #include "core/dom/HTMLInputElement.h"
 #include "core/dom/HTMLButtonElement.h"
 #include "core/dom/HTMLSelectElement.h"
+#include "core/dom/HTMLCustomElement.h"
+#include "core/dom/CustomElementRegistry.h"
 #include "core/dom/HTMLOptionElement.h"
 #include "core/dom/builder/html/HTMLDocumentBuilder.h"
 #include "core/dom/HTMLFormControlsCollection.h"
@@ -179,13 +181,7 @@ void HTMLFormControl::setMultiple(bool multiple)
 
 bool HTMLFormControl::disabled()
 {
-    Optional<String*> val =
-        getAttribute(starfish()->staticStrings()->m_disabled);
-    if (val.hasValue()) {
-        return val.getValue();
-    }
-
-    return false;
+    return hasAttribute(starfish()->staticStrings()->m_disabled) != SIZE_MAX;
 }
 
 void HTMLFormControl::setDisabled(bool disabled)
@@ -199,38 +195,76 @@ void HTMLFormControl::setDisabled(bool disabled)
 }
 
 // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-disabled
-bool HTMLFormControl::isDisabled()
+static bool disabledByFieldset(Element* element)
 {
-    if (disabled() && (isHTMLButtonElement() || isHTMLInputElement() ||
-                       isHTMLSelectElement() || isHTMLTextAreaElement())) {
-        return true;
-    }
-
-    HTMLFieldSetElement* fieldSet = nullptr;
-    for (Node* p = parentNode(); p; p = p->parentNode()) {
-        if (p->isHTMLIFrameElement() || p->isHTMLFormElement()) {
-            break;
-        } else if (p->isHTMLFieldSetElement()) {
-            if (p->asHTMLFieldSetElement()->disabled()) {
-                HTMLLabelElement* firstLabel = nullptr;
-                for (Node* c = p->firstChild(); c; c = c->nextSibling()) {
-                    if (c->isHTMLLabelElement()) {
-                        firstLabel = c->asHTMLLabelElement();
-                        break;
-                    }
-                }
-
-                if (!firstLabel) {
-                    return true;
-                }
-                if (!findAncestor(firstLabel, this)) {
+    // A disabled fieldset exempts descendants of its first legend child.
+    // An outer disabled fieldset can still disable the same control.
+    Node* child = element;
+    while (Optional<Node*> parent = child->parentNode()) {
+        if (parent->isHTMLFieldSetElement() &&
+            parent->asHTMLFieldSetElement()->disabled()) {
+            if (!child->isHTMLLegendElement()) {
+                return true;
+            }
+            for (Optional<Element*> sibling = child->previousElementSibling();
+                 sibling; sibling = sibling->previousElementSibling()) {
+                if (sibling->isHTMLLegendElement()) {
                     return true;
                 }
             }
         }
+        child = parent.value();
     }
 
     return false;
+}
+
+static bool isButtonInputSelectOrTextArea(Element* element)
+{
+    return element->isHTMLButtonElement() || element->isHTMLInputElement() ||
+           element->isHTMLSelectElement() || element->isHTMLTextAreaElement();
+}
+
+bool HTMLFormControl::isDisabled()
+{
+    return (isButtonInputSelectOrTextArea(this) && disabled()) ||
+           disabledByFieldset(this);
+}
+
+// The select's disabled state affects selector matching on its options,
+// independently of option selection and the reflected disabled property.
+// https://html.spec.whatwg.org/multipage/semantics-other.html#actually-disabled
+Optional<bool> HTMLFormControl::disabledStateForSelector(Element* element)
+{
+    if (element->isHTMLOptionElement() || element->isHTMLOptGroupElement()) {
+        const bool group = element->isHTMLOptGroupElement();
+        if (group ? element->asHTMLFormControl()->disabled()
+                  : element->asHTMLOptionElement()->isDisabled()) {
+            return true;
+        }
+        // WPT's option-disabled-optgroup.html counts the group itself toward
+        // the one-optgroup limit, so an inner group and its options agree.
+        // The spec's nearest-select steps describe counting ancestors only.
+        auto select = HTMLSelectElement::ownerOfOption(
+            group ? element : element->parentNode());
+        return select && select->isDisabledFormControl();
+    }
+    if (element->isHTMLFieldSetElement()) {
+        return element->asHTMLFieldSetElement()->disabled() ||
+               disabledByFieldset(element);
+    }
+    if (isButtonInputSelectOrTextArea(element)) {
+        return element->isDisabledFormControl();
+    }
+    if (element->isHTMLCustomElement() && element->asHTMLCustomElement()
+                                              ->customElementRegistryData()
+                                              ->formAssociated) {
+        return element->hasAttribute(
+                   element->starfish()->staticStrings()->m_disabled) !=
+                   SIZE_MAX ||
+               disabledByFieldset(element);
+    }
+    return {};
 }
 
 bool HTMLFormControl::isDisabledFormControl()
@@ -273,6 +307,11 @@ void HTMLFormControl::didAttributeChanged(QualifiedName name,
 
     if (name == starfish()->staticStrings()->m_disabled) {
         document()->invalidFocusRingCacheIfNeeded();
+        if (isHTMLOptGroupElement() && (attributeCreated || attributeRemoved)) {
+            if (auto select = HTMLSelectElement::ownerOfOption(this)) {
+                select->resetSelectedness();
+            }
+        }
     } else if (m_supportTabIndex &&
                name == starfish()->staticStrings()->m_tabindex) {
         m_tabIndexWasSetExplicitly = true;
@@ -901,9 +940,9 @@ GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
             field->asHTMLSelectElement()->computeListOfOptionElements(
                 field, optionElements);
             for (HTMLOptionElement* opt : optionElements) {
-                if (!opt->disabled() && opt->selected()) {
+                if (!opt->isDisabled() && opt->selectedness()) {
                     formDataSet->push_back(new FormDataSetItem(
-                        opt->domName(), opt->value(), opt->type()));
+                        field->domName(), opt->value(), opt->type()));
                 }
             }
         } else if (field->isHTMLInputElement() &&

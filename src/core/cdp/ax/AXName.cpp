@@ -408,7 +408,12 @@ namespace {
         static std::vector<Node*> childrenOf(Node* parent)
         {
             std::vector<Node*> children;
-            RenderingSiblingIterator iterator(parent->firstRenderingChild());
+            // A native option renders its text separately from its
+            // user-agent drop-down indicator.
+            Node* firstChild = parent->isHTMLOptionElement()
+                                   ? parent->firstChild()
+                                   : parent->firstRenderingChild();
+            RenderingSiblingIterator iterator(firstChild);
             while (Optional<Node*> next = iterator.next()) {
                 if (!next.value()) {
                     break;
@@ -791,8 +796,8 @@ namespace {
                 return false;
             }
             if (tag == "select") {
-                HTMLOptionElement* option = element->asHTMLSelectElement()
-                                                ->firstSelectedOptionElement();
+                auto option = element->asHTMLSelectElement()
+                                  ->firstSelectedOptionElement();
                 String* text = option ? option->text() : nullptr;
                 out = text ? axCollapseWhitespace(toUTF8(text)) : std::string();
                 return true;

@@ -61,6 +61,8 @@ struct MutatedNodes : public RefCounted<MutatedNodes>, public gc {
 public:
     GCVector<Node*> addedChilds;
     GCVector<Node*> removedChilds;
+    bool removingAllChildren = false;
+    bool needsSelectReset = false;
     Node* previousSibling = nullptr;
     Node* nextSibling = nullptr;
 };
@@ -73,6 +75,8 @@ public:
     ~ChildListMutationObservationScope();
 
     void startChildListMutationScope(Node* target);
+    void removeAllChildren();
+    static bool deferSelectResetForRemoval(Node* parent);
     void childAdded(Node* child);
     void childRemoved(Node* child, bool forceUpdateSibling = false);
     void updateSiblingIfNeeds(Node* child, bool forceUpdateSibling);

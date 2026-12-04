@@ -138,11 +138,33 @@ http://web-platform.test:8000/html/semantics/grouping-content/the-dl-element/gro
 http://web-platform.test:8000/html/semantics/grouping-content/the-div-element/grouping-div.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-dd-element/grouping-dd.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/textarea-type.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-disabled-invalid-nesting.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup-wrapper.html
+http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/enabled.html
+http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/disabled.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/selected-index.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-ask-for-reset.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/option-selectedness-script-mutation.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-selectedOptions.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-multiple.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-remove.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/inserted-or-removed.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-value.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-selectedOptions-nesting.window.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-clear-reappend.tentative.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-setter.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-index.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-named-getter.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-remove.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-namedItem.html
 # [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-add.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-label.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-label.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-recurse.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-spaces.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/option-value.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-backslash.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-selected.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-form.html

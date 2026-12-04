@@ -319,6 +319,17 @@ void HTMLImageElement::didAttributeChanged(QualifiedName name,
         } else {
             unloadImage();
         }
+    } else if (name == starfish()->staticStrings()->m_alt && isConnected() &&
+               (!old || !old->equals(value))) {
+        // Native options draw a synthesized label, so rebuilding the image's
+        // own frame would leave the old alternative text on screen.
+        for (Optional<Node*> ancestor = parentNode(); ancestor;
+             ancestor = ancestor->parentNode()) {
+            if (ancestor->isHTMLOptionElement() && ancestor->frame()) {
+                ancestor->setNeedsFrameTreeBuild();
+                break;
+            }
+        }
     } else if (name == starfish()->staticStrings()->m_width ||
                name == starfish()->staticStrings()->m_height) {
         setNeedsStyleRecalc();

@@ -467,6 +467,7 @@ void CustomElementRegistry::define(String* name,
     data->attributeChangedCallback = attributeChangedCallback;
     data->disableInternals = disableInternals;
     data->disableShadow = disableShadow;
+    data->formAssociated = formAssociated;
     data->formAssociatedCallback = formAssociatedCallback;
     data->formResetCallback = formResetCallback;
     data->formDisabledCallback = formDisabledCallback;

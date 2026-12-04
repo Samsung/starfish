@@ -766,7 +766,13 @@ void Element::didAttributeChanged(QualifiedName name, Optional<String*> old,
         }
     }
 
-    if (styleResolver().mayHaveAttrSelectorWithName(name.localNameAtomic())) {
+    // A disabled fieldset, select or optgroup also changes which descendants
+    // match :enabled and :disabled, even without a [disabled] selector.
+    const bool disabledStateChanged =
+        name == ss->m_disabled && (attributeCreated || attributeRemoved) &&
+        (isHTMLFormControl() || isHTMLCustomElement());
+    if (disabledStateChanged ||
+        styleResolver().mayHaveAttrSelectorWithName(name.localNameAtomic())) {
         setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
     }
     if (UNLIKELY(isShadowRootHost())) {
@@ -2063,9 +2069,7 @@ void Element::setInnerHTML(String* html)
 {
     ChildListMutationObservationScope scope;
     scope.startChildListMutationScope(this);
-    while (firstChild()) {
-        removeChild(firstChild());
-    }
+    scope.removeAllChildren();
 
     DocumentFragment* df = fragmentParsingAlgorithm(document(), html, this);
     appendChild(df);

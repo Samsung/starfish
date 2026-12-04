@@ -30,7 +30,6 @@
 #include "TargetContext.h"
 #include "core/dom/Document.h"
 #include "core/dom/Element.h"
-#include "core/dom/HTMLOptionElement.h"
 #include "core/dom/Node.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/WebView.h"
@@ -159,16 +158,6 @@ namespace {
             return nullptr;
         }
 
-        static bool isInside(Node* node, Node* ancestor)
-        {
-            for (; ancestor && node; node = node->parentNode()) {
-                if (node == ancestor) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         // One issue for each <input> the parser moved out of this select.
         void reportClosedBy(Element* select)
         {
@@ -237,12 +226,9 @@ namespace {
 
         void checkOption(Element* option)
         {
-            Node* marker = option->isHTMLOptionElement()
-                               ? option->asHTMLOptionElement()->marker()
-                               : nullptr;
             for (Node* n = nextInTree(option, option); n;
                  n = nextInTree(n, option)) {
-                if (!n->isElement() || isInside(n, marker)) {
+                if (!n->isElement()) {
                     continue;
                 }
                 Element* e = n->asElement();

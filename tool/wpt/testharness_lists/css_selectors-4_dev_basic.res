@@ -90,7 +90,7 @@ http://web-platform.test:8000/css/selectors/hash-collision.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/defined-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has-display-none.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/enabled-disabled.html
+http://web-platform.test:8000/css/selectors/invalidation/enabled-disabled.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/first-child-last-child.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-complexity.html
@@ -207,7 +207,7 @@ http://web-platform.test:8000/css/selectors/parsing/invalid-pseudos.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-universal.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-where.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/placeholder-shown.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/pseudo-enabled-disabled.html
+http://web-platform.test:8000/css/selectors/pseudo-enabled-disabled.html
 http://web-platform.test:8000/css/selectors/query/query-is.html
 http://web-platform.test:8000/css/selectors/query/query-where.html
 http://web-platform.test:8000/css/selectors/quirks-mode-import.html

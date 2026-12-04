@@ -280,7 +280,10 @@ private:
         }
 
         int slideIndex = 0;
-        Node* child = parentDOMNode->firstRenderingChild();
+        // Keep the option's author children in the accessibility tree.
+        Node* child = parentDOMNode->isHTMLOptionElement()
+                          ? parentDOMNode->firstChild()
+                          : parentDOMNode->firstRenderingChild();
         RenderingSiblingIterator iterator(child);
         while (Optional<Node*> next = iterator.next()) {
             if (!next.value()) {
@@ -451,9 +454,8 @@ private:
 
     static bool isInsideDropDown(Element* option)
     {
-        HTMLSelectElement* select =
-            option->asHTMLOptionElement()->selectElement();
-        return select && isDropDown(select);
+        auto select = option->asHTMLOptionElement()->selectElement();
+        return select && isDropDown(select.value());
     }
 
     // A select with no multiple attribute and a size of at most one.

@@ -28,6 +28,36 @@ function step() {
       return;
     }
     console.assert(s.selectedIndex === 0, "selection cycled back to the first option");
+    var form = document.createElement("form");
+    document.body.appendChild(form);
+    form.appendChild(s);
+    s.name = "choice";
+    var selected = s.selectedOptions;
+    s.options.selectedIndex = 1;
+    console.assert(selected.length === 1 && selected[0] === s.options[1],
+                   "changing the collection index updates the live selection");
+    console.assert(s.options[1].children.length === 0,
+                   "selecting an option preserves its authored children");
+    var entries = new FormData(form).getAll("choice");
+    console.assert(entries.length === 1 && entries[0] === "B",
+                   "only the selected value is submitted");
+    s.options.selectedIndex = -1;
+    console.assert(selected.length === 0 && !new FormData(form).has("choice"),
+                   "clearing the collection index clears the form entry");
+    s.options[2].disabled = true;
+    s.value = "C";
+    console.assert(s.selectedIndex === 2 && !new FormData(form).has("choice"),
+                   "a disabled option can be selected but is omitted from submission");
+    var group = document.createElement("optgroup");
+    group.disabled = true;
+    var grouped = document.createElement("option");
+    group.appendChild(grouped);
+    s.replaceChildren(group);
+    console.assert(s.selectedIndex === -1 && !grouped.disabled && grouped.matches(":disabled"),
+                   "a disabled group excludes its option from automatic selection");
+    group.disabled = false;
+    console.assert(s.selectedIndex === 0 && grouped.matches(":enabled"),
+                   "enabling the group selects the first available option");
     testEnd();
   });
 }

@@ -1011,5 +1011,9 @@ StaticStrings::StaticStrings(Starfish* starfish)
 
     m_pointerTypeMouse = String::createASCIIString("mouse");
     m_pointerTypeTouch = String::createASCIIString("touch");
+    m_optionDropdownMarkerMarkup = String::createASCIIString(
+        "<svg style=\"float:right;\" height=\"1em\" width=\"1em\" "
+        "viewBox=\"0 0 10 10\"><polygon points=\"2,3 8,3 5,8\" "
+        "style=\"stroke:black;stroke-width:1;\"/></svg>");
 }
 } // namespace Starfish

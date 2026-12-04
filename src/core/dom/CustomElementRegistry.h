@@ -70,6 +70,7 @@ struct CustomElementRegistryData : public gc {
 
     bool disableInternals;
     bool disableShadow;
+    bool formAssociated;
     ScriptValue formAssociatedCallback;
     ScriptValue formResetCallback;
     ScriptValue formDisabledCallback;
@@ -90,6 +91,7 @@ struct CustomElementRegistryData : public gc {
         , attributeChangedCallback(scriptUndefined())
         , disableInternals(false)
         , disableShadow(false)
+        , formAssociated(false)
         , formAssociatedCallback(scriptUndefined())
         , formResetCallback(scriptUndefined())
         , formDisabledCallback(scriptUndefined())

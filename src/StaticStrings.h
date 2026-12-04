@@ -851,6 +851,7 @@ public:
     // https://w3c.github.io/pointerevents/#dom-pointerevent-pointertype
     String* m_pointerTypeMouse;
     String* m_pointerTypeTouch;
+    String* m_optionDropdownMarkerMarkup;
 
 protected:
 };

@@ -23,6 +23,7 @@
 #include "core/dom/Document.h"
 #include "core/dom/Node.h"
 #include "core/dom/Element.h"
+#include "core/dom/HTMLSelectElement.h"
 #include "core/dom/MutationObserver.h"
 #include "core/dom/MutationRecord.h"
 #include "core/dom/NodeList.h"
@@ -167,6 +168,38 @@ void ChildListMutationObservationScope::startChildListMutationScope(
             std::make_pair(m_target, adoptRef(new (NoGC) MutatedNodes())));
     }
     m_mutatedChildren = s_onScopeMap->at(m_target);
+}
+
+// Replacing all children must not select options that are about to be
+// detached. Pages can retain those options and reinsert them later.
+// https://github.com/whatwg/html/issues/11825
+void ChildListMutationObservationScope::removeAllChildren()
+{
+    const bool alreadyRemoving = m_mutatedChildren->removingAllChildren;
+    m_mutatedChildren->removingAllChildren = true;
+    while (Node* child = m_target->firstChild()) {
+        m_target->removeChild(child);
+    }
+    m_mutatedChildren->removingAllChildren = alreadyRemoving;
+    if (!alreadyRemoving && m_mutatedChildren->needsSelectReset) {
+        m_mutatedChildren->needsSelectReset = false;
+        if (auto select = HTMLSelectElement::ownerOfOption(m_target)) {
+            select->resetSelectedness();
+        }
+    }
+}
+
+bool ChildListMutationObservationScope::deferSelectResetForRemoval(Node* parent)
+{
+    if (s_onScopeMap) {
+        auto state = s_onScopeMap->find(parent);
+        if (state != s_onScopeMap->end() &&
+            state->second->removingAllChildren) {
+            state->second->needsSelectReset = true;
+            return true;
+        }
+    }
+    return false;
 }
 
 void ChildListMutationObservationScope::childAdded(Node* child)

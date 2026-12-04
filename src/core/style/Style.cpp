@@ -10007,32 +10007,13 @@ bool StyleResolver::checkPseudoClass(Element* element,
         }
         return false;
     }
-    case CSSSelector::PseudoType::PseudoEnabled: {
-        result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
-                                                     StyleDamageFromAttribute);
-        if (element->isHTMLAnchorElement()) {
-            if (element->getAttribute(starfish()->staticStrings()->m_href)
-                    .hasValue()) {
-                return true;
-            }
-        } else if (element->isHTMLElement()) {
-            if (!element->asHTMLElement()->disabled()) {
-                return true;
-            }
-        }
-        return false;
-    }
+    case CSSSelector::PseudoType::PseudoEnabled:
     case CSSSelector::PseudoType::PseudoDisabled: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromAttribute);
-        if (element->isHTMLElement()) {
-            if (element->asHTMLElement()->disabled()) {
-                return true;
-            } else {
-                return false;
-            }
-        }
-        return false;
+        return HTMLFormControl::disabledStateForSelector(element) ==
+               (selector->pseudoType() ==
+                CSSSelector::PseudoType::PseudoDisabled);
     }
     case CSSSelector::PseudoType::PseudoChecked: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |

@@ -51,6 +51,30 @@ input.multiple = true;
 console.assert(input.value === "a@b,c@d", "enabling multiple trims each address");
 input.multiple = false;
 console.assert(input.value === "a@b,c@d", "disabling multiple keeps the current value");
+// A present, empty option value is a successful empty form entry.
+var cities = document.createElement("select");
+cities.name = "city";
+cities.size = 2;
+form.appendChild(cities);
+var city = document.createElement("option");
+city.selected = true;
+city.text = "  City  Hall ";
+cities.appendChild(city);
+city.value = "";
+console.assert(new FormData(form).get("city") === "", "an empty option value is submitted");
+city.removeAttribute("value");
+console.assert(new FormData(form).get("city") === "City Hall", "missing value uses normalized option text");
+
+document.body.appendChild(form);
+var image = document.createElement("img");
+image.setAttribute("alt", "B");
+city.appendChild(image);
+var shortWidth = cities.offsetWidth;
+image.setAttribute("alt", "a much longer alternative for the city option");
+console.assert(cities.offsetWidth > shortWidth, "changing image alt updates the native option label");
+image.removeAttribute("alt");
+console.assert(cities.offsetWidth < shortWidth, "removing image alt updates the native option label");
+console.assert(city.value === "City Hall", "image alternatives only contribute to the displayed label");
 setTimeout(function () {
   console.assert(events.length === 0, "no events, got: " + events.join(","));
   testEnd();

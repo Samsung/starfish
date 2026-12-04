@@ -326,20 +326,17 @@ bool isFormElements(Node* node, void* data, GCVector<Node*>* collection)
 
 bool isSelectedOption(Node* node, void* data, GCVector<Node*>* collection)
 {
-    if (node->isHTMLOptionElement()) {
-        if (node->asHTMLOptionElement()->selectedness()) {
-            return true;
-        }
-    }
-    return false;
+    return isOptionElement(node, data, collection) &&
+           node->asHTMLOptionElement()->selectedness();
 }
 
 bool isOptionElement(Node* node, void* data, GCVector<Node*>* collection)
 {
-    if (node->isHTMLOptionElement()) {
-        return true;
+    if (!node->isHTMLOptionElement()) {
+        return false;
     }
-    return false;
+    auto owner = node->asHTMLOptionElement()->selectElement();
+    return owner && owner.value() == static_cast<HTMLSelectElement*>(data);
 }
 
 bool isMapAreasElement(Node* node, void* data, GCVector<Node*>* collection)

@@ -25,22 +25,11 @@
 #include "core/dom/HTMLOptionElement.h"
 #include "core/dom/HTMLOptGroupElement.h"
 #include "core/dom/HTMLSelectElement.h"
+#include "core/dom/ShadowRoot.h"
+#include "core/dom/Text.h"
+#include "core/dom/Traverse.h"
 
 namespace Starfish {
-
-static String* g_markerStr = nullptr;
-
-static String* getMarkerStr()
-{
-    if (!g_markerStr) {
-        g_markerStr = String::createASCIIStringWithNoGC(
-            "<svg style=\"float:right;\" height=\"1em\" width=\"1em\" "
-            "viewBox=\"0 "
-            "0 10 10\"><polygon points=\"2,3 8,3 5,8\" "
-            "style=\"stroke:black;stroke-width:1;\"/></svg>");
-    }
-    return g_markerStr;
-}
 
 HTMLOptionElement::HTMLOptionElement(Document* document)
     : HTMLOptionElement(document,
@@ -74,8 +63,6 @@ HTMLOptionElement::HTMLOptionElement(Document* document,
     : HTMLFormControl(document, qname)
     , m_dirtiness(false)
     , m_selectedness(false)
-    , m_showMarker(false)
-    , m_marker(nullptr)
 {
     if (!text->equals(String::emptyString)) {
         setTextContent(text);
@@ -88,29 +75,8 @@ HTMLOptionElement::HTMLOptionElement(Document* document,
         setAttribute(starfish()->staticStrings()->m_selected,
                      String::emptyString);
     }
-    if (selected) {
-        m_selectedness = true;
-    }
-}
-
-void HTMLOptionElement::updateExtenedMarker()
-{
-    if (m_selectedness) {
-        m_showMarker = true;
-        if (getMarkerStr() && !m_marker) {
-            Node* nd = createNodeWithHTML(getMarkerStr());
-
-            // If the content of g_markerStr is changed, this part must also be
-            // changed.
-            m_marker = nd->firstChild();
-        }
-        appendChild(m_marker);
-    } else {
-        if (m_marker && m_showMarker) {
-            removeChild(m_marker);
-        }
-        m_showMarker = false;
-    }
+    // The factory's fourth argument overrides the selected content attribute.
+    m_selectedness = selected;
 }
 
 void* HTMLOptionElement::operator new(size_t size)
@@ -120,7 +86,6 @@ void* HTMLOptionElement::operator new(size_t size)
     GC_descr& descr = GCDescriptorCache<HTMLOptionElement>::descr;
     if (!typeInited) {
         GC_word desc[GC_BITMAP_SIZE(HTMLOptionElement)] = { 0 };
-        GC_set_bit(desc, GC_WORD_OFFSET(HTMLOptionElement, m_marker));
         HTMLFormControl::fillGCDescriptor(desc);
         descr = GC_make_descriptor(desc, GC_WORD_LEN(HTMLOptionElement));
         typeInited = true;
@@ -136,16 +101,10 @@ bool HTMLOptionElement::selected()
 
 void HTMLOptionElement::setSelected(bool selected)
 {
-    if (disabled()) {
-        return;
-    }
-
-    m_selectedness = selected;
+    setSelectedness(selected);
     m_dirtiness = true;
-
-    HTMLSelectElement* select = selectElement();
-    if (select) {
-        select->resetFromOption(this);
+    if (auto select = selectElement()) {
+        select->resetSelectedness(selected ? this : nullptr);
     }
 }
 
@@ -167,8 +126,32 @@ bool HTMLOptionElement::selectedness()
 
 void HTMLOptionElement::setSelectedness(bool selectedness)
 {
+    if (m_selectedness == selectedness) {
+        return;
+    }
     m_selectedness = selectedness;
-    updateExtenedMarker();
+    auto select = selectElement();
+    updateSelectMarker(selectedness && select && !select->multiple() &&
+                       select->displaySize() == 1);
+    setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
+    if (isConnected()) {
+        setNeedsFrameTreeBuild();
+    }
+}
+
+void HTMLOptionElement::updateSelectMarker(bool visible)
+{
+    auto root = internalShadowRoot();
+    if (visible) {
+        if (!root || !root->firstChild()) {
+            auto* markup =
+                starfish()->staticStrings()->m_optionDropdownMarkerMarkup;
+            Node* marker = createNodeWithHTML(markup)->firstChild();
+            internalEnsureShadowRoot()->appendChild(marker);
+        }
+    } else if (root && root->firstChild()) {
+        root->removeChild(root->firstChild());
+    }
 }
 
 // The value IDL attribute, on getting, must return the element's value.
@@ -177,16 +160,14 @@ void HTMLOptionElement::setSelectedness(bool selectedness)
 // https://html.spec.whatwg.org/multipage/form-elements.html#dom-option-value
 String* HTMLOptionElement::value()
 {
-    String* val = getAttributeOrEmpty(starfish()->staticStrings()->m_value);
-    if (val->equals(String::emptyString)) {
-        return text();
-    }
-    return val;
+    auto value =
+        getAttribute(AttributeName(starfish()->staticStrings()->m_value));
+    return value ? value.value() : text();
 }
 
 void HTMLOptionElement::setValue(String* value)
 {
-    setAttribute(starfish()->staticStrings()->m_value, value);
+    setAttribute(AttributeName(starfish()->staticStrings()->m_value), value);
 }
 
 bool HTMLOptionElement::isDisabled()
@@ -195,40 +176,58 @@ bool HTMLOptionElement::isDisabled()
         return true;
     }
 
-    for (Node* p = parentNode(); p; p = p->parentNode()) {
-        if (p->isHTMLFormElement() || p->isHTMLIFrameElement()) {
+    for (Optional<Node*> p = parentNode(); p; p = p->parentNode()) {
+        if (p->isHTMLOptGroupElement()) {
+            return p->asHTMLOptGroupElement()->disabled();
+        }
+        if (p->isHTMLOptionElement() || p->isHTMLSelectElement() ||
+            p->isHTMLHRElement() ||
+            (p->isHTMLElement() && p->localName()->equals("datalist"))) {
             break;
-        } else if (p->isHTMLOptGroupElement()) {
-            if (p->asHTMLOptGroupElement()->disabled()) {
-                return true;
-            }
         }
     }
 
     return false;
 }
 
-HTMLSelectElement* HTMLOptionElement::selectElement()
+Optional<HTMLSelectElement*> HTMLOptionElement::selectElement()
 {
-    for (Node* p = parentNode(); p; p = p->parentNode()) {
-        if (p->isHTMLIFrameElement() || p->isHTMLFormElement()) {
-            break;
-        }
-        if (p->isHTMLSelectElement()) {
-            return p->asHTMLSelectElement();
-        }
-    }
-
-    return nullptr;
+    return HTMLSelectElement::ownerOfOption(parentNode());
 }
 
 String* HTMLOptionElement::text()
 {
-    Optional<String*> value = textContent();
-    if (value.hasValue()) {
-        return value.getValue();
+    return collectText(false);
+}
+
+// The HTML-aware text algorithm gathers text before collapsing whitespace, so
+// adjacent text nodes can contribute to the same word or whitespace run.
+// https://html.spec.whatwg.org/multipage/form-elements.html#get-html-aware-text-content
+String* HTMLOptionElement::collectText(bool includeAltText)
+{
+    StringBuilder text;
+    for (Optional<Node*> node = firstChild(); node;) {
+        if (node->isHTMLScriptElement() || node->isSVGScriptElement() ||
+            node->isHTMLImageElement()) {
+            if (includeAltText && node->isHTMLImageElement()) {
+                auto alt = node->asElement()->getAttributeNS(
+                    {}, starfish()->staticStrings()->m_alt.localName());
+                if (alt) {
+                    text.appendString(alt.value());
+                }
+            }
+            node = Traverse::nextSkippingChildren(node.value(), this);
+        } else {
+            if (node->isText()) {
+                text.appendString(node->asText()->data());
+            }
+            node = Traverse::next(node.value(), this);
+        }
     }
-    return String::emptyString;
+    // Every piece is a whole string, so a single text node can be reused.
+    return text.finalizeToStringView()
+        .string()
+        ->stripAndCollapseASCIIwhitespace();
 }
 
 void HTMLOptionElement::setText(String* value)
@@ -238,32 +237,28 @@ void HTMLOptionElement::setText(String* value)
 
 String* HTMLOptionElement::label()
 {
-    String* val = getAttributeOrEmpty(starfish()->staticStrings()->m_label);
-    if (val->isEmpty()) {
-        return text();
-    }
-    return val;
+    auto label =
+        getAttribute(AttributeName(starfish()->staticStrings()->m_label));
+    return label ? label.value() : text();
 }
 
 void HTMLOptionElement::setLabel(String* value)
 {
-    String* old = getAttributeOrEmpty(starfish()->staticStrings()->m_label);
-    if (!old->equals(value)) {
-        setAttribute(starfish()->staticStrings()->m_label, value);
-    }
+    setAttribute(AttributeName(starfish()->staticStrings()->m_label), value);
 }
 
-bool HTMLOptionElement::hasLabelOrText()
+String* HTMLOptionElement::displayLabel()
 {
-    if (label()->isEmpty()) {
-        return false;
-    }
-    return true;
+    // Native select controls fall back to the option's text for an empty
+    // label and include image alternatives in that text.
+    auto label =
+        getAttribute(AttributeName(starfish()->staticStrings()->m_label));
+    return label && !label->isEmpty() ? label.value() : collectText(true);
 }
 
 int HTMLOptionElement::index()
 {
-    HTMLSelectElement* select = selectElement();
+    auto select = selectElement();
     if (!select) {
         return 0;
     }
@@ -295,7 +290,7 @@ bool HTMLOptionElement::handleDefaultEvent(Event* event)
 
     if (event->isMouseEvent() || event->isTouchEvent()) {
         if (event->type()->equalsIgnoreCase("click")) {
-            HTMLSelectElement* select = selectElement();
+            auto select = selectElement();
 
             if (select) {
                 if (select->multiple()) {
@@ -316,12 +311,6 @@ bool HTMLOptionElement::handleDefaultEvent(Event* event)
     return false;
 }
 
-// 1:
-// https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-selectedness
-// 2: The selected IDL attribute, on getting, must return true if the element's
-// selectedness is true, and false otherwise. On setting, it must set the
-// element's selectedness to the new value, set its dirtiness to true, and then
-// cause the element to ask for a reset.
 void HTMLOptionElement::didAttributeChanged(QualifiedName name,
                                             Optional<String*> old, String* val,
                                             bool attributeCreated,
@@ -330,35 +319,20 @@ void HTMLOptionElement::didAttributeChanged(QualifiedName name,
     HTMLFormControl::didAttributeChanged(name, old, val, attributeCreated,
                                          attributeRemoved);
 
-    if (name == starfish()->staticStrings()->m_selected) {
-        if (!m_dirtiness) {
-            // Adding `selected` attribute affects selectness only when its
-            // dirtiness flag is false.
-            if (attributeCreated) {
-                setSelectedness(true);
-            } else if (attributeRemoved) {
-                setSelectedness(false);
-            }
-
-            HTMLSelectElement* select = selectElement();
-            if (select) {
-                select->resetFromOption(this);
-            }
+    if ((name == starfish()->staticStrings()->m_selected ||
+         name == starfish()->staticStrings()->m_disabled) &&
+        (attributeCreated || attributeRemoved)) {
+        bool selectThis = false;
+        if (name == starfish()->staticStrings()->m_selected && !m_dirtiness) {
+            selectThis = attributeCreated && !selectedness();
+            setSelectedness(attributeCreated);
+        }
+        if (auto select = selectElement()) {
+            select->resetSelectedness(selectThis ? this : nullptr);
         }
     } else if (name == starfish()->staticStrings()->m_label) {
         if (attributeCreated || !old->equals(val)) {
             setNeedsFrameTreeBuild();
-        }
-    }
-}
-
-void HTMLOptionElement::didNodeInserted(Node* parent, Node* newChild)
-{
-    HTMLElement::didNodeInserted(parent, newChild);
-    if (newChild && newChild->isText()) {
-        if (m_showMarker) {
-            removeChild(m_marker);
-            appendChild(m_marker);
         }
     }
 }

@@ -48,7 +48,6 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual bool isHTMLOptionElement() const override;
-    virtual void didNodeInserted(Node* parent, Node* newChild) override;
 
     // Interface Option
     virtual String* value() override;
@@ -64,7 +63,7 @@ public:
     void didAttributeChanged(QualifiedName name, Optional<String*> old,
                              String* val, bool attributeCreated,
                              bool attributeRemoved) override;
-    HTMLSelectElement* selectElement();
+    Optional<HTMLSelectElement*> selectElement();
 
     bool selected();
     void setSelected(bool selected);
@@ -74,6 +73,7 @@ public:
 
     bool selectedness();
     void setSelectedness(bool selectedness);
+    void updateSelectMarker(bool visible);
 
     bool isDisabled() override;
 
@@ -88,20 +88,13 @@ public:
         return false;
     }
 
-    bool hasLabelOrText();
-    void updateExtenedMarker();
-
-    // The arrow the engine adds inside the option. It is not author content.
-    Node* marker() const
-    {
-        return m_marker;
-    }
+    String* displayLabel();
 
 private:
+    String* collectText(bool includeAltText);
+
     bool m_dirtiness;
     bool m_selectedness;
-    bool m_showMarker;
-    Node* m_marker;
 };
 } // namespace Starfish
 #endif

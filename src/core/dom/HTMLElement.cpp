@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 
 #include "core/dom/HTMLElement.h"
+#include "core/dom/MutationObservationScope.h"
 #include "core/dom/HTMLDetailsElement.h"
 #include "core/dom/KeyboardEvent.h"
 
@@ -385,9 +386,9 @@ String* HTMLElement::innerText()
 void HTMLElement::setInnerText(String* text)
 {
     DocumentFragment* fragment = renderedTextFragment(document(), text);
-    while (firstChild()) {
-        removeChild(firstChild());
-    }
+    ChildListMutationObservationScope scope;
+    scope.startChildListMutationScope(this);
+    scope.removeAllChildren();
     appendChild(fragment);
 }
 

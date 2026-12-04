@@ -36,7 +36,26 @@ customElements.define("nav-menu", class Test extends HTMLElement{})
 console.assert(!window.getComputedStyle(aaaadiv).background.includes("rgb(0, 0, 255)"))
 console.assert(window.getComputedStyle(bbbbdiv).background.includes("rgb(0, 0, 255)"))
 
-testEnd();
+// Form association comes from the definition, even without lifecycle callbacks.
+customElements.define("selector-control", class extends HTMLElement {
+  static get formAssociated() { return true; }
+});
+var fieldset = document.createElement("fieldset");
+var legend = document.createElement("legend");
+var control = document.createElement("selector-control");
+fieldset.appendChild(legend);
+fieldset.appendChild(control);
+document.body.appendChild(fieldset);
+console.assert(control.matches(":enabled") && !control.matches(":disabled"));
+fieldset.disabled = true;
+console.assert(control.matches(":disabled") && !control.matches(":enabled"));
+legend.appendChild(control);
+console.assert(control.matches(":enabled"));
+control.setAttribute("disabled", "");
+console.assert(control.matches(":disabled"));
+console.assert(!document.getElementById("aaaa").matches(":enabled, :disabled"));
+
+if (typeof testEnd === "function") testEnd();
 
 </script>
 

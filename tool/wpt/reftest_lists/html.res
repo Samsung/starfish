@@ -667,7 +667,7 @@ http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the
 http://web-platform.test:8000/html/rendering/bidi-rendering/slot-no-isolate-001.html
 http://web-platform.test:8000/html/rendering/bindings/the-button-element/button-type-menu-historical.html
 http://web-platform.test:8000/html/rendering/bindings/the-input-element-as-a-text-entry-widget/unrecognized-type-should-fallback-as-text-type.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/bindings/the-select-element-0/option-label.html
+http://web-platform.test:8000/html/rendering/bindings/the-select-element-0/option-label.html
 http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/cols-default.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/cols-zero.html
 http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/rows-default.html
@@ -949,7 +949,7 @@ http://web-platform.test:8000/html/rendering/widgets/input-time-content-size.htm
 http://web-platform.test:8000/html/rendering/widgets/text-control-flow-root.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-add-label-quirks.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-add-label.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-checked-styling.html
+http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-checked-styling.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-empty-label-to-empty-string.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-empty-label.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-label-and-text.html
@@ -1136,7 +1136,7 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-multiple-popup/select-multiple-popup-appearance.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/filterable-select/filterable-select-appearance.tentative.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/list-box-important-colors.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/reset-algorithm-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/reset-algorithm-rendering.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-dropdown-vs-listbox.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-hr-listbox.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-innerHTML-selected.html

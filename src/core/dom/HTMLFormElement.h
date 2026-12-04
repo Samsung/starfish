@@ -64,6 +64,7 @@ public:
     virtual bool disabled() override;
     virtual void setDisabled(bool disabled);
     virtual bool isDisabledFormControl() override;
+    static Optional<bool> disabledStateForSelector(Element* element);
 
     virtual HTMLFormElement* form();
 
