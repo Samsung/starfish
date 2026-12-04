@@ -249,7 +249,7 @@ section are supported.
 
 > **Build-conditional interfaces.** The following classes of IDL interfaces are only exposed when their build flag is on; when off, the constructor is `undefined` at runtime:
 > - `RTC*`, `MediaDevices` — `WEBRTC=1` (`STARFISH_ENABLE_WEBRTC`)
-> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*`, `MediaStream`, `MediaStreamTrack`, `MediaStreamAudio*Node` — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
+> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*`, `MediaStream`, `MediaStreamTrack`, `MediaStreamAudio*Node`, `CanvasCaptureMediaStreamTrack` (also needs `STARFISH_ENABLE_CANVAS`) — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
 > - `WebSocket` — `STARFISH_ENABLE_WEBSOCKET` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64`)
 > - `WebGL*`, `EXT_*`, `OES_*`, `WEBGL_*` — `WEBGL=1`
 > - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window. `Worker.postMessage()` and `DedicatedWorkerGlobalScope.postMessage()` accept a transfer list or a `StructuredSerializeOptions` dictionary.
@@ -2660,7 +2660,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 | `CanvasTransform` | Adds `getTransform()` (returns a fresh `DOMMatrix`) and the `setTransform(DOMMatrix2DInit)` overload. |
 | `Path2D` | Constructible: `new Path2D()` and `new Path2D(Path2D)`. Includes the full `CanvasPath` mixin. **`new Path2D(DOMString)` (SVG path-string overload) is not implemented** — engine logs a warning and returns an empty path. **`Path2D.addPath` is `[Unimplemented]`.** |
 | `ImageBitmapRenderingContext` | Obtained via `canvas.getContext("bitmaprenderer")`. The context object exists but `transferFromImageBitmap` is `[Unimplemented]`, so the context cannot display anything. |
-| `HTMLCanvasElement` extras | `toDataURL(type='image/png', quality)` works (PNG verified). **`toBlob(callback)` and `transferControlToOffscreen()` are `[Unimplemented]`.** |
+| `HTMLCanvasElement` extras | `toDataURL(type='image/png', quality)` works (PNG verified). **`toBlob(callback)` and `transferControlToOffscreen()` are `[Unimplemented]`.** `captureStream(frameRequestRate)` (`STARFISH_ENABLE_WEBAUDIO`) returns a `MediaStream` with one `CanvasCaptureMediaStreamTrack` that captures no frames. |
 | `OffscreenCanvas` | Window and Worker expose the constructor, mutable bitmap dimensions, and a stable `OffscreenCanvasRenderingContext2D` from `getContext("2d")`. Reuses the Canvas 2D drawing and pixel APIs, including `drawImage` with an offscreen canvas as source. `createImageBitmap` also accepts it as a source, and WebGL as a `TexImageSource`. Context settings use the default 2D configuration. On Window, `getContext("webgl")` and `getContext("webgl2")` return WebGL contexts (see WebGL, "OffscreenCanvas contexts"). A canvas without a rendering context supports structured transfer. `transferToImageBitmap()`, `convertToBlob()`, and the `bitmaprenderer` and `webgpu` context types are not supported. |
 | `TextMetrics` | Only `width` is functional. **All 11 extended baseline metrics** (`actualBoundingBoxLeft/Right/Ascent/Descent`, `fontBoundingBoxAscent/Descent`, `emHeightAscent/Descent`, `hangingBaseline`, `alphabeticBaseline`, `ideographicBaseline`) are `[Unimplemented]` — read as `undefined`. |
 | `ImageData` | Constructor overloads `new ImageData(sw, sh)` and `new ImageData(Uint8ClampedArray, sw, optional sh)` are exposed. **`colorSpace` is not exposed**; pixel data is always sRGB. |
@@ -3607,9 +3607,10 @@ The WebRTC support is in an early stage.
 | | method | MediaStreamTrack? getTrackById(DOMString trackId) | Returns the track with the given id, or null. | |
 | | method | void addTrack(MediaStreamTrack track) | Adds the given MediaStreamTrack to this MediaStream. | |
 | | method | void removeTrack(MediaStreamTrack track) | Removes the given MediaStreamTrack from this MediaStream. | |
-| [MediaStreamTrack](https://w3c.github.io/mediacapture-main/#mediastreamtrack) | interface | MediaStreamTrack | | Gated by `STARFISH_ENABLE_WEBAUDIO`. Tracks come from `MediaStreamAudioDestinationNode` and, with `WEBRTC=1`, WebRTC. `muted`, `clone()`, constraints and the track events are not implemented. |
+| [MediaStreamTrack](https://w3c.github.io/mediacapture-main/#mediastreamtrack) | interface | MediaStreamTrack | | Gated by `STARFISH_ENABLE_WEBAUDIO`. Tracks come from `MediaStreamAudioDestinationNode`, `HTMLCanvasElement.captureStream()` and, with `WEBRTC=1`, WebRTC. `muted`, `clone()`, constraints and the track events are not implemented. |
 | | attribute | id, label (of type DOMString, readonly); enabled (of type boolean); readyState (of type MediaStreamTrackState, readonly) | `id` is a generated UUID and `label` is empty. A disabled or ended track renders silence. | |
 | | method | void stop() | Ends the track. | |
+| [CanvasCaptureMediaStreamTrack](https://w3c.github.io/mediacapture-fromelement/#the-canvascapturemediastreamtrack) | interface | CanvasCaptureMediaStreamTrack : MediaStreamTrack | `canvas`, `requestFrame()`. | Needs `STARFISH_ENABLE_WEBAUDIO` and `STARFISH_ENABLE_CANVAS`. Captures no frames: nothing in the engine consumes a canvas video track, so `requestFrame()` does nothing. |
 | | attribute | kind of type DOMString, readonly | The kind attribute MUST return the string "audio" if this object represents an audio track or "video" if this object represents a video track. | |
 | [RTCRtpReceiver](https://w3c.github.io/webrtc-pc/#dom-rtcrtpreceiver) | interface | RTCRtpReceiver | | |
 | | attribute | track (of type MediaStreamTrack, readonly, nullable) | The track that is associated with this RTCRtpReceiver object. | |
@@ -3759,8 +3760,9 @@ play such a track back, in the same or another `AudioContext` (resampled
 linearly when the rates differ). The track buffers 4096 frames, so contexts
 whose clocks drift apart, or whose rendering stalls, drop or repeat audio at
 the gap, and a render quantum above 4096 frames (`renderSizeHint`) is not
-carried: the source node renders silence. A WebRTC track (`WEBRTC=1`) has no
-audio for these nodes; a source node made from one renders silence.
+carried: the source node renders silence. A WebRTC track (`WEBRTC=1`) or a
+canvas track has no audio for these nodes; a source node made from one
+renders silence.
 
 > **Build flag:** WebAudio is gated by `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator, and for Windows with the FFmpeg multimedia backend; also implicitly enabled when `WEBRTC=1`). Without it, `AudioContext`/`BaseAudioContext`/`AudioBuffer*`/`AudioNode` globals are not exposed. See [Build-Conditional Surface](#build-conditional-surface).
 

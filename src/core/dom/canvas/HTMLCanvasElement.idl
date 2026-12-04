@@ -19,5 +19,8 @@ interface HTMLCanvasElement : HTMLElement
     [RaisesException] RenderingContext? getContext(DOMString contextId, any... arguments);
     [Unimplemented, RaisesException] OffscreenCanvas transferControlToOffscreen();
 
+    // https://w3c.github.io/mediacapture-fromelement/#html-canvas-element-media-capture-extensions
+    [STARFISH_ENABLE_WEBAUDIO, RaisesException] MediaStream captureStream(optional double frameRequestRate);
+
     [STARFISH_ENABLE_TEST] void dump(DOMString path);
 };

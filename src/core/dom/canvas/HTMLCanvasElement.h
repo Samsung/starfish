@@ -30,6 +30,7 @@ namespace Starfish {
 #define STARFISH_CANVAS_DEFAULT_HEIGHT 150
 
 class CanvasSurface;
+class MediaStream;
 class CanvasRenderingContext;
 class
     CanvasRenderingContext2DOrWebGLRenderingContextOrWebGL2RenderingContextOrImageBitmapRenderingContext;
@@ -82,6 +83,9 @@ public:
 
     String* toDataURL(String* type);
     String* toDataURL(String* type, ScriptValue quality);
+#if defined(STARFISH_ENABLE_WEBAUDIO)
+    MediaStream* captureStream(double frameRequestRate = 0);
+#endif
 
     void* operator new(size_t size)
     {

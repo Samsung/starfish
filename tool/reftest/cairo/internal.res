@@ -67,6 +67,7 @@ tests/assertion/webaudio/media-element-source-video-interleave.html
 tests/assertion/webaudio/media-element-source-long-frames.html
 tests/assertion/webaudio/media-audio-source-replace.html
 tests/assertion/webaudio/media-element-source-mse-seek.html
+tests/assertion/webaudio/canvas-capture-stream.html
 tests/assertion/webrtc/nullable-arguments.html
 tests/assertion/webrtc/ice-servers-limit.html
 tests/assertion/webrtc/operation-promises.html

@@ -35,6 +35,10 @@
 #include "StaticStrings.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
+#if defined(STARFISH_ENABLE_WEBAUDIO)
+#include "core/modules/mediastream/CanvasCaptureMediaStreamTrack.h"
+#include "core/modules/mediastream/MediaStream.h"
+#endif
 
 namespace Starfish {
 
@@ -177,6 +181,29 @@ Optional<RenderingContextBindindingUnion> HTMLCanvasElement::getContext(
     }
     return nullptr;
 }
+
+#if defined(STARFISH_ENABLE_WEBAUDIO)
+// https://w3c.github.io/mediacapture-fromelement/#dom-htmlcanvaselement-capturestream
+MediaStream* HTMLCanvasElement::captureStream(double frameRequestRate)
+{
+    // "If the value is negative, the User Agent MUST throw a
+    // NotSupportedError."
+    if (frameRequestRate < 0) {
+        throw new DOMException(executionContext(),
+                               DOMException::NOT_SUPPORTED_ERR,
+                               "Negative frame request rate");
+    }
+    // "If the canvas's origin-clean flag is false, throw a SecurityError."
+    if (m_canvasRenderingContext &&
+        !m_canvasRenderingContext->originCleanFlag()) {
+        throw new DOMException(executionContext(), DOMException::SECURITY_ERR);
+    }
+    MediaStream* stream = new MediaStream(executionContext());
+    stream->addTrack(
+        new CanvasCaptureMediaStreamTrack(executionContext(), this));
+    return stream;
+}
+#endif
 
 String* HTMLCanvasElement::toDataURL(String* type)
 {

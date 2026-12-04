@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canvas captureStream and MediaStream track set</title>
+<canvas width="16" height="16"></canvas>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "Canvas captureStream complete";
+    };
+}
+
+const canvas = document.querySelector("canvas");
+if (typeof canvas.captureStream !== "function") {
+    testEnd();
+} else {
+    const stream = canvas.captureStream();
+    const track = stream.getVideoTracks()[0];
+    console.assert(stream instanceof MediaStream &&
+                   stream.getTracks().length === 1 &&
+                   stream.getAudioTracks().length === 0,
+                   "captureStream() returns a stream with one video track");
+    console.assert(track instanceof CanvasCaptureMediaStreamTrack &&
+                   track.kind === "video" && track.canvas === canvas &&
+                   track.readyState === "live",
+                   "The track is a live CanvasCaptureMediaStreamTrack");
+    track.requestFrame();
+    console.assert(canvas.captureStream(0).getTracks()[0] !== track,
+                   "Each call captures into a new track");
+
+    let name = "";
+    try {
+        canvas.captureStream(-1);
+    } catch (e) {
+        name = e.name;
+    }
+    console.assert(name === "NotSupportedError",
+                   "A negative frame rate throws NotSupportedError");
+
+    // The track set ignores duplicates and looks tracks up by id.
+    const copy = new MediaStream([track, track]);
+    copy.addTrack(track);
+    console.assert(copy.getTracks().length === 1 && copy.id !== stream.id &&
+                   copy.getTrackById(track.id) === track &&
+                   copy.getTrackById("none") === null,
+                   "MediaStream keeps each track once");
+    copy.removeTrack(track);
+    console.assert(copy.getTracks().length === 0 &&
+                   stream.getTracks().length === 1,
+                   "removeTrack() affects only its own stream");
+
+    track.stop();
+    console.assert(track.readyState === "ended", "stop() ends the track");
+    testEnd();
+}
+</script>
