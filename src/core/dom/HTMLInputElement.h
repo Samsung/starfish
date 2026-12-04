@@ -24,7 +24,9 @@
 
 namespace Starfish {
 class Event;
-class File;
+class FileList;
+class ImageButtonResourceClient;
+class ImageResource;
 class HTMLInputElement : public HTMLTextEditable {
     const int DEFAULT_SIZE = 20;
     const int CARET_THICKNESS = 2;
@@ -60,6 +62,11 @@ public:
 
     // Other methods
     bool handleDefaultEvent(Event* event) override;
+    int imageX() const;
+    int imageY() const;
+    Optional<ImageResource*> imageButtonResource() const;
+    void didNodeInsertedToDocumentTree() override;
+    void didNodeAdopted(Document* oldDocument) override;
     virtual bool shouldCreateFrameText() override;
     bool supportsFocus() override;
 
@@ -105,6 +112,7 @@ public:
     void legacyPreActivationBehavior() override;
     void legacyCanceledActivationBehavior() override;
 
+    Node* clone() override;
     virtual void reset() override;
 
     virtual bool isListedElement() override;
@@ -115,16 +123,8 @@ public:
     }
     virtual bool shouldUsePlaceholder() override;
 
-    // Selected files for type=file inputs. Returns nullptr when none have been
-    // set. Used by CDP DOM.setFileInputFiles and the `files` binding getter.
-    GCVector<File*>* selectedFiles()
-    {
-        return m_selectedFiles;
-    }
-    void setSelectedFiles(GCVector<File*>* files)
-    {
-        m_selectedFiles = files;
-    }
+    Optional<FileList*> files();
+    void setFiles(Optional<FileList*> files);
 
 protected:
 private:
@@ -157,8 +157,6 @@ private:
     void setRangeValueByUser(double value);
     void commitRangeValue(double valueBefore);
 
-    bool m_dirtiness;
-
     bool m_checkness;
     bool m_dirtyCheckness;
     bool m_previousCheckness;
@@ -170,7 +168,9 @@ private:
     // browsing context, so nothing here can outlive it.
     double m_rangeValueAtDragStart;
 
-    GCVector<File*>* m_selectedFiles = nullptr;
+    void updateImageButtonResource();
+    Optional<ImageButtonResourceClient*> m_imageButtonClient;
+    Optional<FileList*> m_selectedFiles;
 };
 } // namespace Starfish
 

@@ -165,6 +165,7 @@ FILE (GLOB STARFISH_WORKER_CORE_SRC
     ${STARFISH_ROOT}/src/core/dom/AbortSignal.cpp
     ${STARFISH_ROOT}/src/core/dom/DOMException.cpp
     ${STARFISH_ROOT}/src/core/csp/*.cpp
+    ${STARFISH_ROOT}/src/core/xml/FormSubmitData.cpp
     ${STARFISH_ROOT}/src/core/fetch/*.cpp
     ${STARFISH_ROOT}/src/core/fetch/stream/*.cpp
     ${STARFISH_ROOT}/src/core/storage/StorageInternal*.cpp
@@ -199,6 +200,7 @@ FILE (GLOB STARFISH_WORKER_BINDING_SRC
     ${STARFISH_ROOT}/src/binding/XMLHttpRequestCustomBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/RequestInitBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/QueuingStrategyInitBinding.cpp
+    ${STARFISH_BINDING_GENERATED_DIR}/BlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVStringBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/BlobOrBufferSourceOrUSVStringOrReadableStreamBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/ArrayBufferViewOrArrayBufferBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/SecurityPolicyViolationEventInitBinding.cpp

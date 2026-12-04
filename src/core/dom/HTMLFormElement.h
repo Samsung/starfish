@@ -129,7 +129,6 @@ protected:
     String* m_value;
 
 private:
-    Node* findAncestor(Node* ancestorToFind, Node* fromThisNode);
     bool m_supportTabIndex;
     NodeList* m_labels;
 };
@@ -145,7 +144,6 @@ public:
                       void* domObjectPointer) override;
     virtual bool isHTMLFormElement() const override;
 
-    int tabIndex() final;
     // 4.10 Interface Form
     String* action();
     void setAction(String* name);
@@ -172,7 +170,7 @@ public:
     Element* defaultNamedGetter(String* name);
 
     // Other methods
-    bool handleDefaultEvent(Event* event) override;
+    void submitFrom(HTMLFormControl* submitter);
 
     virtual bool isListedElement() override
     {
@@ -184,7 +182,8 @@ public:
         return false;
     }
 
-    GCVector<FormDataSetItem*>* createFormDataSet(HTMLElement* submitter);
+    GCVector<FormDataSetItem*>* createFormDataSet(
+        Optional<HTMLElement*> submitter);
 
 private:
     void submit(HTMLElement* submitter);
@@ -200,14 +199,13 @@ private:
 
     void clearPlannedNavigationTask();
     bool isFormAssociatedElement(Node* node);
-    void computeFormSubmittableElements(Node* parent,
-                                        GCVector<HTMLFormControl*>& list);
     bool isSubmittableElement(Node* node);
 
     HTMLFormControlsCollection* m_elements;
 
     size_t m_plannedNavigationTaskId;
     bool m_isLockedForReset;
+    bool m_firingSubmissionEvents{ false };
 };
 } // namespace Starfish
 

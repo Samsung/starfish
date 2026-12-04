@@ -2518,18 +2518,19 @@ void Element::dumpStyle()
 
 String* Element::getDir()
 {
-    Node* n = this;
-    String* value = String::emptyString;
-
-    do {
-        if (n->isElement()) {
-            value = n->asElement()->getAttributeOrEmpty(
-                n->starfish()->staticStrings()->m_dir);
+    for (Optional<Node*> node = this; node; node = node->parentNode()) {
+        if (!node->isElement()) {
+            continue;
         }
-        n = n->parentNode();
-    } while (n && value->equals(String::emptyString));
-
-    return value;
+        auto* value =
+            node->asElement()
+                ->getAttributeOrEmpty(node->starfish()->staticStrings()->m_dir)
+                ->toASCIILower();
+        if (value->equals("ltr") || value->equals("rtl")) {
+            return value;
+        }
+    }
+    return String::emptyString;
 }
 
 String* Element::getLaunguage()

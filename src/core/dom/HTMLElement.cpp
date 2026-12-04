@@ -153,22 +153,9 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
     } else if (name == ss->m_onerror) {
         setAttributeEventListener(ss->m_error, value, this);
     } else if (name == ss->m_dir) {
-        if (attributeCreated) {
-            m_hasDirAttribute = true;
-        } else if (attributeRemoved) {
-            m_hasDirAttribute = false;
-        }
-        String* orgValue = value;
-        value = value->toASCIILower();
-        if (value->equals("")) {
-            return;
-        } else if (value->equals("ltr") || value->equals("rtl")) {
-            if (!orgValue->equals(value)) {
-                setAttribute(ss->m_dir, value);
-            }
-        } else {
-            setAttribute(ss->m_dir, String::emptyString);
-        }
+        // dir is enumerated. Its IDL getter normalizes keywords while the
+        // content attribute keeps the original spelling, including "auto".
+        m_hasDirAttribute = !attributeRemoved;
         setNeedsStyleRecalc();
     } else if (name == ss->m_onfocus) {
         setAttributeEventListener(ss->m_focus, value, this);

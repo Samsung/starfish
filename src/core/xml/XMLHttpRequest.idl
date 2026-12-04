@@ -26,6 +26,8 @@ enum XMLHttpRequestResponseType {
   "text"
 };
 
+typedef (Blob or BufferSource or FormData or URLSearchParams or USVString) XMLHttpRequestBodyInit;
+
 [Constructor,
  ConstructorCallWith=ExecutionContext,
  Exposed=(Window,DedicatedWorker,SharedWorker)]
@@ -48,10 +50,8 @@ interface XMLHttpRequest : XMLHttpRequestEventTarget {
   [RaisesException=Setter] attribute unsigned long timeout;
   [RaisesException=Setter] attribute boolean withCredentials;
   [SameObject] readonly attribute XMLHttpRequestUpload upload;
-  // NOTE Partial support
-  //      Handle only DOMString
-  // void send(optional (Document or BodyInit)? body = null);
-  [RaisesException, Custom] void send(optional DOMString? body = null);
+  // Document serialization is not supported yet.
+  [RaisesException, Custom] void send(optional XMLHttpRequestBodyInit? body = null);
   void abort();
 
   // response

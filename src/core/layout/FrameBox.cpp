@@ -25,6 +25,7 @@
 #include "core/dom/HTMLHtmlElement.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/dom/HTMLImageElement.h"
+#include "core/layout/FrameReplacedImage.h"
 #include "core/style/FilterFunctions.h"
 #include "core/layout/FrameBox.h"
 #include <algorithm>
@@ -5345,7 +5346,7 @@ bool FrameBox::tryUniteVisibleRect(Frame::ComputeVisibleRectContext& ctx)
         }
     } else if (isFrameReplaced()) {
         if (asFrameReplaced()->isFrameReplacedImage()) {
-            NativeImageData* id = node()->asHTMLImageElement()->imageData();
+            auto id = asFrameReplaced()->asFrameReplacedImage()->imageData();
             if (id) {
                 if (id->width() < ExtraSmallNativeImageSize &&
                     id->height() < ExtraSmallNativeImageSize &&

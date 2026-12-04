@@ -43,16 +43,17 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/Event.h"
 #include "core/dom/EventTarget.h"
-#include "core/fileapi/File.h"
-#include "core/fileapi/FilePropertyBag.h"
+#include "core/fileapi/FileList.h"
 #include "StaticStrings.h"
-#include "binding/generated/BufferSourceOrBlobOrDOMStringUnion.h"
 #include "binding/ScriptWrappable.h"
 #include "binding/ScriptBindingInstance.h"
 #include "EscargotPublic.h"
 
 #include "rapidjson/document.h"
 #include <cstring>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <limits>
 #include <set>
 
@@ -601,7 +602,7 @@ void DOMDomain::handleSetFileInputFiles(CDPCommand& cmd, const std::string&)
     }
 
     ExecutionContext* ec = input->executionContext();
-    GCVector<File*>* files = new GCVector<File*>();
+    auto* files = new FileList(ec);
     const rapidjson::Value& arr = (*cmd.params())["files"];
     for (rapidjson::SizeType i = 0; i < arr.Size(); i++) {
         if (!arr[i].IsString()) {
@@ -614,28 +615,40 @@ void DOMDomain::handleSetFileInputFiles(CDPCommand& cmd, const std::string&)
         std::string base =
             (slash == std::string::npos) ? path : path.substr(slash + 1);
 
-        // Read file content (best effort). Size/type derive from content.
-        std::string content;
-        FILE* fp = fopen(path.c_str(), "rb");
-        if (fp) {
-            char buf[8192];
-            size_t n;
-            while ((n = fread(buf, 1, sizeof(buf), fp)) > 0) {
-                content.append(buf, n);
-            }
-            fclose(fp);
+        int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK);
+        if (fd < 0) {
+            cmd.sendError(-32000, "Could not open selected file");
+            return;
         }
-
-        GCVector<BufferSourceOrBlobOrDOMString> fileBits;
-        fileBits.push_back(BufferSourceOrBlobOrDOMString::createDOMString(
-            String::fromUTF8(content.data(), content.size())));
-        File* f =
-            new File(ec, fileBits, String::fromUTF8(base.data(), base.size()),
-                     FilePropertyBag());
-        files->push_back(f);
+        auto closeFile = [](FILE* file) { fclose(file); };
+        std::unique_ptr<FILE, decltype(closeFile)> stream(fdopen(fd, "rb"),
+                                                          closeFile);
+        if (!stream) {
+            close(fd);
+            cmd.sendError(-32000, "Could not open selected file");
+            return;
+        }
+        struct stat info;
+        if (fstat(fd, &info) || !S_ISREG(info.st_mode) || info.st_size < 0 ||
+            static_cast<uint64_t>(info.st_size) > SIZE_MAX) {
+            cmd.sendError(-32000, "Expected a regular file");
+            return;
+        }
+        Blob::BlobData data;
+        data.m_size = static_cast<size_t>(info.st_size);
+        if (data.m_size) {
+            data.m_data = GC_MALLOC_ATOMIC_IGNORE_OFF_PAGE(data.m_size);
+            if (!data.m_data || fread(data.m_data, 1, data.m_size,
+                                      stream.get()) != data.m_size) {
+                cmd.sendError(-32000, "Could not read selected file");
+                return;
+            }
+        }
+        files->append(
+            new File(ec, data, String::fromUTF8(base.data(), base.size())));
     }
 
-    input->setSelectedFiles(files);
+    input->setFiles(files);
 
     // Fire input then change, matching the user-driven file selection flow.
     // HTMLFormControl::fireEvent is protected, so dispatch directly the

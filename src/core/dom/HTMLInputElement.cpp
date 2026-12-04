@@ -28,8 +28,12 @@
 #include "core/dom/Document.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Text.h"
+#include "core/fileapi/FileList.h"
 #include "core/dom/KeyboardEvent.h"
 #include "core/dom/MouseEvent.h"
+#include "core/dom/DOMRect.h"
+#include "platform/loader/ElementResourceClient.h"
+#include "platform/loader/ImageResource.h"
 #include "core/dom/Touch.h"
 #include "core/dom/TouchEvent.h"
 #include "core/dom/TouchList.h"
@@ -160,7 +164,6 @@ static String* serializeFloatingPointNumber(double value)
 HTMLInputElement::HTMLInputElement(Document* document,
                                    const QualifiedName& qname)
     : HTMLTextEditable(document, qname)
-    , m_dirtiness(false)
     , m_checkness(false)
     , m_dirtyCheckness(false)
     , m_previousCheckness(false)
@@ -181,6 +184,7 @@ void* HTMLInputElement::operator new(size_t size)
         GC_set_bit(desc, GC_WORD_OFFSET(HTMLInputElement,
                                         m_previousCheckedRadioButton));
         GC_set_bit(desc, GC_WORD_OFFSET(HTMLInputElement, m_selectedFiles));
+        GC_set_bit(desc, GC_WORD_OFFSET(HTMLInputElement, m_imageButtonClient));
         HTMLTextEditable::fillGCDescriptor(desc);
         descr = GC_make_descriptor(desc, GC_WORD_LEN(HTMLInputElement));
         typeInited = true;
@@ -255,47 +259,71 @@ void HTMLInputElement::setDefaultValue(String* defaultValue)
     setAttribute(starfish()->staticStrings()->m_value, defaultValue);
 }
 
-static bool hasTextValue(String* state)
+enum class InputValueMode { Value, Default, DefaultOn, Filename };
+
+static InputValueMode inputValueMode(String* type)
 {
-    return state->equals("text") || state->equals("search") ||
-           state->equals("tel") || state->equals("password") ||
-           state->equals("url") || state->equals("email");
+    if (type->equals("checkbox") || type->equals("radio")) {
+        return InputValueMode::DefaultOn;
+    }
+    if (type->equals("hidden") || type->equals("submit") ||
+        type->equals("reset") || type->equals("button") ||
+        type->equals("image")) {
+        return InputValueMode::Default;
+    }
+    if (type->equals("file")) {
+        return InputValueMode::Filename;
+    }
+    return InputValueMode::Value;
 }
 
 String* HTMLInputElement::value()
 {
-    if (!m_dirtiness) {
-        auto* state = type();
-        if (hasTextValue(state)) {
-            return m_value;
-        }
-        if (state->equals("range")) {
-            // The value content attribute has not been through the range
-            // state's sanitization when it is absent, or when it was set
-            // before `type` became range, so run it here.
-            return sanitizedRangeValue(defaultValue());
-        }
-
+    switch (inputValueMode(type())) {
+    case InputValueMode::Default:
         return defaultValue();
+    case InputValueMode::DefaultOn: {
+        auto value = getAttribute(starfish()->staticStrings()->m_value);
+        return value ? value.value() : String::createASCIIString("on");
     }
-
-    return HTMLFormControl::value();
+    case InputValueMode::Filename:
+        if (m_selectedFiles && m_selectedFiles->length()) {
+            return String::fromUTF8("C:\\fakepath\\")
+                ->concat(m_selectedFiles->files().front()->name());
+        }
+        return String::emptyString;
+    case InputValueMode::Value:
+        return m_value;
+    }
+    STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
 }
 
-// TODO:
-// https://html.spec.whatwg.org/multipage/input.html#value-sanitization-algorithm
 void HTMLInputElement::setValue(String* val)
 {
-    String* oldValue = value();
+    auto* state = type();
+    switch (inputValueMode(state)) {
+    case InputValueMode::Default:
+    case InputValueMode::DefaultOn:
+        setDefaultValue(val);
+        return;
+    case InputValueMode::Filename:
+        if (!val->isEmpty()) {
+            throw new DOMException(executionContext(),
+                                   DOMException::INVALID_STATE_ERR,
+                                   "A file input's value can only be cleared.");
+        }
+        m_selectedFiles = NullOption;
+        return;
+    case InputValueMode::Value:
+        break;
+    }
+    String* oldValue = m_value;
     m_value = val;
-    m_dirtiness = true;
-
+    m_dirtyValueFlag = true;
     sanitizeValue();
 
-    if (!oldValue->equals(val) || m_shouldDrawCaret) {
-        if (type()->equals("range")) {
-            // A range control has no child frames; only where its thumb lands
-            // changes, so the frame tree can stay as it is.
+    if (!oldValue->equals(m_value) || m_shouldDrawCaret) {
+        if (state->equals("range")) {
             setNeedsPainting();
         } else {
             setNeedsFrameTreeBuildWithoutSelf();
@@ -375,9 +403,9 @@ void HTMLInputElement::sanitizeValue()
     } else if (state->equals("text") || state->equals("search") ||
                state->equals("tel") || state->equals("password")) {
         m_value = stripInputNewlines(m_value);
-    } else if (type()->equals("range")) {
+    } else if (state->equals("range")) {
         m_value = sanitizedRangeValue(m_value);
-    } else if (type()->equals("number")) {
+    } else if (state->equals("number")) {
         double number;
         if (!parseFloatingPointNumber(m_value, &number)) {
             m_value = String::emptyString;
@@ -494,9 +522,6 @@ void HTMLInputElement::setDefaultChecked(bool checked)
 // IDL attribute
 bool HTMLInputElement::checked()
 {
-    if (!m_dirtyCheckness) {
-        return defaultChecked();
-    }
     return m_checkness;
 }
 
@@ -652,9 +677,38 @@ void HTMLInputElement::activationBehavior()
     setNeedsFrameTreeBuildWithoutSelf();
 }
 
+Optional<FileList*> HTMLInputElement::files()
+{
+    if (!type()->equals("file")) {
+        return {};
+    }
+    if (!m_selectedFiles) {
+        m_selectedFiles = new FileList(executionContext());
+    }
+    return m_selectedFiles;
+}
+
+void HTMLInputElement::setFiles(Optional<FileList*> files)
+{
+    if (files && type()->equals("file")) {
+        m_selectedFiles = files;
+    }
+}
+
+Node* HTMLInputElement::clone()
+{
+    auto* copy = HTMLTextEditable::clone()->asHTMLInputElement();
+    copy->m_value = m_value;
+    copy->m_dirtyValueFlag = m_dirtyValueFlag;
+    copy->m_checkness = m_checkness;
+    copy->m_dirtyCheckness = m_dirtyCheckness;
+    return copy;
+}
+
 void HTMLInputElement::reset()
 {
-    m_dirtiness = m_dirtyValueFlag = m_dirtyCheckness = false;
+    m_selectedFiles = NullOption;
+    m_dirtyValueFlag = m_dirtyCheckness = false;
 
     m_value = defaultValue();
     m_checkness = defaultChecked();
@@ -731,6 +785,85 @@ String* HTMLInputElement::obscurePhrase(String* phrase)
     return sb.finalize();
 }
 
+class ImageButtonResourceClient final : public ElementResourceClient {
+public:
+    ImageButtonResourceClient(HTMLInputElement* input, ImageResource* resource)
+        : ElementResourceClient(input, resource)
+    {
+    }
+
+    void didLoadFinished() override
+    {
+        // Once the image is available the input uses its natural dimensions.
+        m_element->setNeedsFrameTreeBuild();
+        ElementResourceClient::didLoadFinished();
+    }
+
+    int x{ 0 };
+    int y{ 0 };
+};
+
+int HTMLInputElement::imageX() const
+{
+    return m_imageButtonClient ? m_imageButtonClient.value()->x : 0;
+}
+
+int HTMLInputElement::imageY() const
+{
+    return m_imageButtonClient ? m_imageButtonClient.value()->y : 0;
+}
+
+Optional<ImageResource*> HTMLInputElement::imageButtonResource() const
+{
+    if (m_imageButtonClient) {
+        return m_imageButtonClient.value()->resource()->asImageResource();
+    }
+    return {};
+}
+
+void HTMLInputElement::updateImageButtonResource()
+{
+    auto old = imageButtonResource();
+    if (old) {
+        if (old.value()->state() <= Resource::Receiving) {
+            old.value()->cancel();
+        }
+        m_imageButtonClient.value()->cancelDispatchedEventIfExists();
+        m_imageButtonClient = NullOption;
+        setNeedsFrameTreeBuild();
+    }
+    if (!type()->equals("image") || !document()->doesParticipateInRendering()) {
+        return;
+    }
+    auto src = getAttribute(starfish()->staticStrings()->m_src);
+    if (!src || src.value()->isEmpty()) {
+        return;
+    }
+    auto resource = ImageResource::prepareForElement(this, src.value());
+    if (resource) {
+        m_imageButtonClient =
+            new ImageButtonResourceClient(this, resource.value());
+        resource.value()->addResourceClient(m_imageButtonClient.value());
+        resource.value()->requestForElement(this);
+    }
+}
+
+void HTMLInputElement::didNodeInsertedToDocumentTree()
+{
+    HTMLTextEditable::didNodeInsertedToDocumentTree();
+    if (type()->equals("image") && !m_imageButtonClient) {
+        updateImageButtonResource();
+    }
+}
+
+void HTMLInputElement::didNodeAdopted(Document* oldDocument)
+{
+    HTMLTextEditable::didNodeAdopted(oldDocument);
+    if (type()->equals("image")) {
+        updateImageButtonResource();
+    }
+}
+
 void HTMLInputElement::didAttributeChanged(QualifiedName name,
                                            Optional<String*> old, String* val,
                                            bool attributeCreated,
@@ -740,21 +873,46 @@ void HTMLInputElement::didAttributeChanged(QualifiedName name,
                                          attributeRemoved);
 
     if (name == starfish()->staticStrings()->m_type) {
-        auto* strings = starfish()->staticStrings();
-        auto* previous = old ? normalizedInputType(old.value(), strings)
-                             : strings->m_text.localName();
-        auto* state = type();
-        if (hasTextValue(state) && !previous->equals(state)) {
-            if (!hasTextValue(previous) && !m_dirtiness) {
-                m_value = defaultValue();
-            }
-            sanitizeValue();
+        auto* newType = type();
+        auto* oldType = normalizedInputType(old.valueOr(String::emptyString),
+                                            starfish()->staticStrings());
+        if (oldType->equals(newType)) {
+            return;
+        }
+        auto oldMode = inputValueMode(oldType);
+        auto newMode = inputValueMode(newType);
+        // HTML's type change steps transfer the current value between value
+        // modes before applying the new state's sanitization algorithm.
+        if (oldMode == InputValueMode::Value &&
+            (newMode == InputValueMode::Default ||
+             newMode == InputValueMode::DefaultOn) &&
+            !m_value->isEmpty()) {
+            setDefaultValue(m_value);
+        } else if (oldMode != InputValueMode::Value &&
+                   newMode == InputValueMode::Value) {
+            m_value = defaultValue();
+            m_dirtyValueFlag = false;
+        } else if (oldMode != InputValueMode::Filename &&
+                   newMode == InputValueMode::Filename) {
+            m_value = String::emptyString;
+        }
+        sanitizeValue();
+        bool image = newType->equals("image");
+        bool wasImage = oldType->equals("image");
+        if (image != wasImage && !inHTMLConstructionSite()) {
+            updateImageButtonResource();
+        }
+        if (!type()->equals("file")) {
+            m_selectedFiles = NullOption;
         }
         setNeedsFrameTreeBuild();
+    } else if (name == starfish()->staticStrings()->m_src &&
+               type()->equals("image") && !inHTMLConstructionSite()) {
+        updateImageButtonResource();
     } else if (name == starfish()->staticStrings()->m_multiple &&
+               (attributeCreated || attributeRemoved) &&
                type()->equals("email")) {
         sanitizeValue();
-        setNeedsFrameTreeBuildWithoutSelf();
     } else if (name == starfish()->staticStrings()->m_min ||
                name == starfish()->staticStrings()->m_max ||
                name == starfish()->staticStrings()->m_step) {
@@ -762,14 +920,15 @@ void HTMLInputElement::didAttributeChanged(QualifiedName name,
         // so a change to any of the three re-runs sanitization even for a
         // value the author already set.
         if (type()->equals("range")) {
-            if (m_dirtiness) {
-                sanitizeValue();
+            if (!m_dirtyValueFlag) {
+                m_value = defaultValue();
             }
+            sanitizeValue();
             setNeedsFrameTreeBuild();
         }
     } else if (name == starfish()->staticStrings()->m_value) {
         // https://html.spec.whatwg.org/multipage/input.html#attr-input-value
-        if (!m_dirtiness) {
+        if (!m_dirtyValueFlag) {
             if (attributeRemoved) {
                 m_value = String::emptyString;
             } else { // created or updated
@@ -840,7 +999,34 @@ bool HTMLInputElement::handleDefaultEvent(Event* event)
 
     if (event->isMouseEvent() || event->isTouchEvent()) {
         if (event->type()->equalsIgnoreCase("click")) {
-            if (type()->equals("submit")) {
+            if (type()->equals("image") && form()) {
+                auto resource = imageButtonResource();
+                if (event->isMouseEvent() && resource &&
+                    resource.value()->imageData() &&
+                    !document()->isElementInClickProgress(this)) {
+                    auto* rect = getBoundingClientRect();
+                    if (frame() && frame()->isFrameBox()) {
+                        auto* box = frame()->asFrameBox();
+                        auto* mouse = event->asMouseEvent();
+                        // HTML measures from the image edge in CSS pixels.
+                        auto coordinate = [](double client, double start,
+                                             double end, LayoutUnit inset) {
+                            return clampTo<int>(
+                                std::round(clampTo<double>(client, start, end) -
+                                           start - inset.toFloat()));
+                        };
+                        auto* image = m_imageButtonClient.value();
+                        image->x = coordinate(
+                            mouse->clientX(), rect->left(), rect->right(),
+                            box->borderLeft() + box->paddingLeft());
+                        image->y = coordinate(
+                            mouse->clientY(), rect->top(), rect->bottom(),
+                            box->borderTop() + box->paddingTop());
+                    }
+                }
+                fireSubmitEvent();
+                return true;
+            } else if (type()->equals("submit")) {
                 fireSubmitEvent();
                 return true;
             } else if (shouldUsePlaceholder()) {

@@ -26,6 +26,7 @@
 #include "core/dom/Document.h"
 #include "core/dom/Event.h"
 #include "core/dom/HTMLImageElement.h"
+#include "core/dom/HTMLInputElement.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/layout/FrameReplacedImage.h"
 #include "core/layout/StackingContext.h"
@@ -339,11 +340,17 @@ static void registerImageURLs(
     Frame* c, std::unordered_set<std::string>& currentUsingResourcePaths)
 {
     if (c->isFrameReplaced() && c->asFrameReplaced()->isFrameReplacedImage()) {
-        String* u = ResourceURL::mergeDocumentURIWithURIString(
-            c->node()->executionContext(),
-            c->node()->asHTMLImageElement()->src());
-        auto utf8Data = u->toUTF8NonGCString();
-        currentUsingResourcePaths.insert(utf8Data.data());
+        if (c->node()->isHTMLImageElement()) {
+            auto* url = c->node()->asHTMLImageElement()->src();
+            currentUsingResourcePaths.insert(url->toUTF8NonGCString());
+        } else {
+            auto resource =
+                c->node()->asHTMLInputElement()->imageButtonResource();
+            if (resource) {
+                currentUsingResourcePaths.insert(
+                    resource.value()->url()->urlString()->toUTF8NonGCString());
+            }
+        }
     }
 
     ComputedStyle* cs = c->style();

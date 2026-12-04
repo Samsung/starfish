@@ -20,6 +20,8 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/Document.h"
+#include "core/dom/Event.h"
+#include "core/dom/HTMLBaseElement.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/canvas/image/ImageDecoder.h"
 #include "core/modules/threading/ThreadPool.h"
@@ -42,6 +44,63 @@
 #include "platform/file/PlatformFile.h"
 
 namespace Starfish {
+
+Optional<ImageResource*> ImageResource::prepareForElement(Element* element,
+                                                          String* src)
+{
+    auto* document = element->document();
+    auto* url = new ResourceURL(src, document->baseURL()->baseURI());
+    if (!document->contentSecurityPolicy()->allowSource(CSPDirectives::ImgSrc,
+                                                        url)) {
+        auto* event = new Event(element->executionContext(),
+                                document->staticStrings()->m_error.localName(),
+                                EventInit(false, false));
+        element->dispatchEventIdleTimeByUA(event);
+        return {};
+    }
+    return document->resourceLoader().fetchImage(url);
+}
+
+void ImageResource::requestForElement(Element* element)
+{
+    auto* document = element->document();
+    ReferrerPolicy policy = document->referrerPolicy();
+    Optional<String*> crossOrigin;
+    if (element->isHTMLImageElement()) {
+        auto* strings = document->staticStrings();
+        auto referrer = element->getAttribute(strings->m_referrerpolicy);
+        if (referrer) {
+            policy = ReferrerURL::policyFromString(referrer.value());
+        }
+        crossOrigin = element->getAttribute(strings->m_crossorigin);
+    }
+    RequestData* reqData = new RequestData();
+    reqData->m_url = url();
+    reqData->m_referrer = new ReferrerURL(document->documentURI(), policy);
+    reqData->m_destination = RequestDestination::Image;
+
+    if (reqData->m_url->isFileURL()) {
+        reqData->m_syncLevel = RequestSyncLevel::AlwaysSync;
+    } else {
+        reqData->m_syncLevel = RequestSyncLevel::NeverSync;
+// for pass test cases
+#ifdef STARFISH_ENABLE_TEST
+        reqData->m_syncLevel = RequestSyncLevel::SyncIfAlreadyLoaded;
+#endif
+    }
+
+    if (crossOrigin.hasValue()) {
+        reqData->m_mode = RequestMode::CORS;
+        reqData->m_credentials =
+            crossOrigin.getValue()->equalsIgnoreCase("use-credentials")
+                ? RequestCredentials::Include
+                : RequestCredentials::SameOrigin;
+    } else {
+        reqData->m_mode = RequestMode::NoCORS;
+    }
+
+    request(reqData, true);
+}
 
 class MockHTMLIFrameElement : public HTMLIFrameElement {
 public:

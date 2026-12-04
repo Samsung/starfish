@@ -22,3 +22,4 @@ performSearch results: true
 getSearchResults: true
 getFlattenedDocument: true
 undo/redo answer: true
+Selected PNG signature: 137,80,78,71,13,10,26,10

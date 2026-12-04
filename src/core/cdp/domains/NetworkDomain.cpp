@@ -738,13 +738,16 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
                                 alloc);
             }
         }
-    } else {
-        for (const auto& kv : request->resquestHeaderMap()) {
-            headers.AddMember(
-                rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
-                rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
-                alloc);
+    }
+    for (const auto& kv : request->resquestHeaderMap()) {
+        if (xhrPostData && !StringUtils::equalsIgnoreCase(
+                               kv.first, HTTPHeaderMap::kContentType)) {
+            continue;
         }
+        headers.AddMember(
+            rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
+            rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
+            alloc);
     }
     details.AddMember("headers", headers, alloc);
     details.AddMember("initialPriority", "High", alloc);

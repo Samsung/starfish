@@ -8,10 +8,10 @@ interface HTMLInputElement : HTMLElement {
     [CEReactions] attribute boolean autofocus;
     [CEReactions] attribute boolean defaultChecked;
     attribute boolean checked;
-    [Unimplemented, CEReactions] attribute DOMString dirName;
+    [CEReactions, Reflect] attribute DOMString dirName;
     [CEReactions] attribute boolean disabled;
     readonly attribute HTMLFormElement? form;
-    [Custom=Getter] readonly attribute object? files;
+    attribute FileList? files;
     [CEReactions] attribute USVString formAction;
     [CEReactions] attribute DOMString formEnctype;
     [CEReactions] attribute DOMString formMethod;
@@ -37,7 +37,7 @@ interface HTMLInputElement : HTMLElement {
     [CEReactions] attribute DOMString step;
     [CEReactions] attribute DOMString type;
     [CEReactions] attribute DOMString defaultValue;
-    [TreatNullAs=EmptyString, CEReactions] attribute DOMString value;
+    [TreatNullAs=EmptyString, CEReactions, RaisesException=Setter] attribute DOMString value;
     [Unimplemented] attribute object? valueAsDate;
     [RaisesException=Setter] attribute unrestricted double valueAsNumber;
     [Unimplemented, CEReactions] attribute unsigned long width;

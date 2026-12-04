@@ -24,6 +24,10 @@
 
 namespace Starfish {
 
+class BlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVString;
+using XMLHttpRequestBodyInit =
+    BlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVString;
+
 enum class BodyType;
 enum class MethodType;
 class ResourceRequest;
@@ -105,8 +109,7 @@ public:
     void open(String* method, String* url);
     void open(String* method, String* url, bool async,
               Optional<String*> userName, Optional<String*> password);
-    void send(Optional<String*> body);
-    void send(String* body);
+    void send(const XMLHttpRequestBodyInit& body);
     void abort();
 
     uint32_t timeout() const;

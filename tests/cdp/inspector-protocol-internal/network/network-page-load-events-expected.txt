@@ -10,3 +10,7 @@ request network-page.html X-Test=yes
 response network-page.html 200 Document
 request network-script.js X-Test=yes
 failed net::ERR_BLOCKED_BY_CLIENT
+XHR: POST text/plain;charset=UTF-8 local +&=%
+XHR completion matches request: true
+Form POSTs: 1
+Form body: lines=a%0D%0Ab&send=go

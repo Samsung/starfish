@@ -168,7 +168,7 @@ public:
 
     void setBinaryRequestBody(const char* data, size_t size)
     {
-        m_binaryBody.assign(data, size);
+        m_binaryBody.assign(size ? data : "", size);
         m_hasBinaryBody = true;
     }
     bool hasBinaryRequestBody() const
@@ -433,10 +433,7 @@ public:
     static EncodeType toEncodeType(String* input);
     static String* encodeType(EncodeType input);
 
-    String* encodeFormDataSet(GCVector<FormDataSetItem*>* formDataSet,
-                              EncodeType formEnctype);
-    ResourceURL* mutateActionURL(ResourceURL* url,
-                                 FormSubmitData* formSubmitData);
+    void setMultipartFormBody(FormSubmitData* form);
 
     void requestAbortOnRequestClient(
         AbortRequestType type = AbortRequestType::AbortWithError)

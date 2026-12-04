@@ -420,19 +420,13 @@ void HTMLImageElement::unloadImage()
 
 void HTMLImageElement::loadImage(String* src)
 {
-    auto resourceURL = new ResourceURL(src, document()->baseURL()->baseURI());
     unloadImage();
     m_hasStartedImageRequest = true;
-    if (!document()->contentSecurityPolicy()->allowSource(CSPDirectives::ImgSrc,
-                                                          resourceURL)) {
-        String* eventType = starfish()->staticStrings()->m_error.localName();
-        Event* e =
-            new Event(executionContext(), eventType, EventInit(false, false));
-        dispatchEventIdleTimeByUA(e);
+    auto resource = ImageResource::prepareForElement(this, src);
+    if (!resource) {
         return;
     }
-
-    m_imageResource = document()->resourceLoader().fetchImage(resourceURL);
+    m_imageResource = resource.value();
     m_elementResourceClient = new ElementResourceClient(this, m_imageResource);
     m_imageResource->addResourceClient(m_elementResourceClient);
     // Notified after the load or error event is queued, so the decode()
@@ -440,34 +434,7 @@ void HTMLImageElement::loadImage(String* src)
     m_imageResource->addResourceClient(
         new ImageDownloadClient(this, m_imageResource));
 
-    GET_EFFECTIVE_REFERRERPOLICY();
-    RequestData* reqData = new RequestData();
-    reqData->m_url = m_imageResource->url();
-    reqData->m_referrer = new ReferrerURL(document()->documentURI(), policy);
-    reqData->m_destination = RequestDestination::Image;
-
-    if (reqData->m_url->isFileURL()) {
-        reqData->m_syncLevel = RequestSyncLevel::AlwaysSync;
-    } else {
-        reqData->m_syncLevel = RequestSyncLevel::NeverSync;
-// for pass test cases
-#ifdef STARFISH_ENABLE_TEST
-        reqData->m_syncLevel = RequestSyncLevel::SyncIfAlreadyLoaded;
-#endif
-    }
-
-    auto crossOrigin = getAttribute(starfish()->staticStrings()->m_crossorigin);
-    if (crossOrigin.hasValue()) {
-        reqData->m_mode = RequestMode::CORS;
-        reqData->m_credentials =
-            crossOrigin.getValue()->equalsIgnoreCase("use-credentials")
-                ? RequestCredentials::Include
-                : RequestCredentials::SameOrigin;
-    } else {
-        reqData->m_mode = RequestMode::NoCORS;
-    }
-
-    m_imageResource->request(reqData, true);
+    m_imageResource->requestForElement(this);
 }
 
 String* HTMLImageElement::referrerPolicy()

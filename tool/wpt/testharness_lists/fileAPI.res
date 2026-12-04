@@ -7,3 +7,4 @@ http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAs
 http://www.web-platform.test:8000/FileAPI/url/unicode-origin.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://www.web-platform.test:8000/FileAPI/url/url-format.any.html
 # [auto-fail:SUBTESTS_FAILED] http://www.web-platform.test:8000/FileAPI/url/url-format.any.worker.html
+http://web-platform.test:8000/FileAPI/filelist-section/filelist.html

@@ -2290,7 +2290,7 @@ XMLHttpRequest is a constructor object. It is created by a `new` command, e.g., 
 | | method    | void open(ByteString method, DOMString url, boolean async = true, optional DOMString? username = null, optional DOMString? password = null)    | Sets the request method, request URL, and synchronous flag. Supported request method : GET, POST |
 | | method    | void setRequestHeader(ByteString name, ByteString value)    | Combines a header in author request headers. |
 | | attribute | upload | Returns an XMLHttpRequestUpload object that can be observed to monitor the progress of an upload. |
-| | method    | void send(optional DOMString? body = null)    | Initiates the request. The optional 'data' argument allows only UTF-8 encoded string type. The argument is ignored if request method is GET. |
+| | method    | void send(optional XMLHttpRequestBodyInit? body = null) | Sends strings, buffers, Blob, FormData, or URLSearchParams. GET and HEAD ignore the body. |
 | | method    | void abort()    | Cancels any network activity. |
 | | method    | ByteString getAllResponseHeaders()    | Returns a string that contains all response headers. |
 | | method    | ByteString? getResponseHeader(ByteString name)    | Return the combined value given name and response’s header list. |
@@ -2599,8 +2599,8 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 | `HTMLFieldSetElement.elements` | `[Unimplemented]` — `undefined`. |
 | `HTMLOutputElement.type` | Returns `""` (spec says `"output"`). |
 | **Interfaces not exposed at all** | `HTMLDataListElement`, `HTMLProgressElement`, `HTMLMeterElement` — the corresponding `<datalist>`/`<progress>`/`<meter>` tags fall through to `HTMLUnknownElement`. `<input list>` autocomplete UI does not work. `RadioNodeList` is not exposed — `form.elements.namedItem('radio')` returns only the first matching radio. |
-| `FormData` iteration | **`fd.entries`, `keys`, `values`, `forEach`, `[Symbol.iterator]` are all `undefined`** (IDL `iterable<>` is commented out). `for..of fd`, `Array.from(fd)`, `[...fd]` will throw or yield nothing. |
-| `FormData` Blob/File overloads | `append(name, Blob, filename)` / `set(name, Blob, filename)` are not exposed; `FormDataEntryValue` is `USVString` only. |
+| `FormData` iteration | Exposes `entries`, `keys`, `values`, `forEach`, and `[Symbol.iterator]`. |
+| `FormData` Blob/File overloads | `append(name, Blob, filename)` and `set(name, Blob, filename)` accept Blob values. Entries are `File` or `USVString`. |
 
 ### Selection API and editing — not available
 

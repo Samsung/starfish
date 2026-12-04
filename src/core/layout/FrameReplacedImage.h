@@ -24,6 +24,8 @@
 
 namespace Starfish {
 
+class NativeImageData;
+
 class FrameReplacedImage final : public FrameReplaced {
 public:
     FrameReplacedImage(Node* node)
@@ -41,6 +43,7 @@ public:
         return "FrameReplacedImage";
     }
 
+    Optional<NativeImageData*> imageData();
     virtual void paintReplaced(Canvas* canvas) override;
     virtual IntrinsicSize intrinsicSize() override;
 

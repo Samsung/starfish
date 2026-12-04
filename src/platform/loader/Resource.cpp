@@ -96,8 +96,9 @@ void Resource::request(RequestData* requestData, bool allowCache)
 
         ResourceURL* url = requestData->m_url;
 
-        // FIXME : move to the suitable place according to the fetch spec.
-        if (url->isDocumentURL()) {
+        // Location's header probe precedes the document request. Only the
+        // document request may turn the form data into a submission.
+        if (url->isDocumentURL() && !requestData->m_method->equals("HEAD")) {
             if (url->asDocumentURL()->formSubmitData()) {
                 FormSubmitData* formSubmitData =
                     url->asDocumentURL()->formSubmitData();
@@ -111,11 +112,18 @@ void Resource::request(RequestData* requestData, bool allowCache)
                             "xml;q=0.9,image/webp,image/apng,*/*;q=0.8"));
                     m_resourceRequest->m_requestData->m_method =
                         formSubmitData->m_method;
-                    m_resourceRequest->setRequestHeader(
-                        String::createASCIIString(
-                            HTTPHeaderMap::kContentType,
-                            strlen(HTTPHeaderMap::kContentType)),
-                        ResourceRequest::encodeType(formSubmitData->m_enctype));
+                    const bool multipartPost =
+                        formSubmitData->m_method->equals("POST") &&
+                        formSubmitData->m_enctype ==
+                            EncodeType::MultiPartFormData;
+                    if (!multipartPost) {
+                        m_resourceRequest->setRequestHeader(
+                            String::createASCIIString(
+                                HTTPHeaderMap::kContentType,
+                                strlen(HTTPHeaderMap::kContentType)),
+                            ResourceRequest::encodeType(
+                                formSubmitData->m_enctype));
+                    }
                     m_resourceRequest->setRequestHeader(
                         String::createASCIIString(
                             HTTPHeaderMap::kAcceptCharset,
@@ -141,12 +149,17 @@ void Resource::request(RequestData* requestData, bool allowCache)
                         nocache);
 
                     if (formSubmitData->m_method->equals("GET")) {
-                        url = m_resourceRequest->mutateActionURL(
-                            url, formSubmitData);
-                    } else if (formSubmitData->m_method->equals("POST")) {
-                        entityBody = m_resourceRequest->encodeFormDataSet(
-                            formSubmitData->m_formDataSet,
-                            formSubmitData->m_enctype);
+                        auto* query = FormSubmitData::encodeURLEncoded(
+                            *formSubmitData->m_formDataSet);
+                        url = url->setSearch(
+                            query->isEmpty() ? String::fromUTF8("?") : query);
+                    } else if (multipartPost) {
+                        m_resourceRequest->setMultipartFormBody(formSubmitData);
+                    } else if (formSubmitData->m_method->equals("POST") &&
+                               formSubmitData->m_enctype ==
+                                   EncodeType::ApplicationXWWWFormURLEncoded) {
+                        entityBody = FormSubmitData::encodeURLEncoded(
+                            *formSubmitData->m_formDataSet);
                     }
                 } else {
                     STARFISH_UNSUPPORTED("Resource: unsupported url type");

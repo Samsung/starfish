@@ -44,6 +44,10 @@ class ImageResource : public Resource {
     }
 
 public:
+    static Optional<ImageResource*> prepareForElement(Element* element,
+                                                      String* src);
+    void requestForElement(Element* element);
+
     // devicePixelRatio captured when this resource was fetched: decode size
     // (see ImageResource::didLoadFinished) is pinned to that value, so
     // ComputedStyle's same-URL resource-reuse checks must also compare this

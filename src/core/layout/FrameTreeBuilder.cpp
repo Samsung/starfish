@@ -25,6 +25,7 @@
 #include "core/dom/HTMLElement.h"
 #include "core/dom/HTMLHtmlElement.h"
 #include "core/dom/HTMLInputElement.h"
+#include "platform/loader/ImageResource.h"
 #include "core/dom/HTMLListContainer.h"
 #include "core/dom/HTMLLIElement.h"
 #include "core/dom/HTMLSelectElement.h"
@@ -861,6 +862,12 @@ Frame* FrameTreeBuilder::createFrame(Node* current,
         return new FrameReplacedCanvas(current);
     }
 #endif
+    if (current->isHTMLInputElement()) {
+        auto resource = current->asHTMLInputElement()->imageButtonResource();
+        if (resource && resource.value()->imageData()) {
+            return new FrameReplacedImage(current);
+        }
+    }
     if (current->isHTMLImageElement()) {
         return new FrameReplacedImage(current);
     } else if (current->isHTMLIFrameElement()) {

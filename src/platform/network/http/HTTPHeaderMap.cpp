@@ -76,6 +76,16 @@ HeaderMap::const_iterator HTTPHeaderMap::find(const std::string& name) const
     return it;
 }
 
+bool HTTPHeaderMap::containsIgnoringCase(const std::string& name) const
+{
+    for (const auto& header : m_headerMap) {
+        if (StringUtils::equalsIgnoreCase(header.first, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool HTTPHeaderMap::extractHeaderListValues(std::vector<std::string>& out,
                                             const std::string& name) const
 {
@@ -128,7 +138,8 @@ struct curl_slist* HTTPHeaderMap::generateCurlList()
     curl_slist* list = nullptr;
     std::string header;
     for (auto it = m_headerMap.begin(); it != m_headerMap.end(); ++it) {
-        header = std::string(it->first) + ": " + it->second;
+        header = it->second.empty() ? it->first + ";"
+                                    : it->first + ": " + it->second;
         list = curl_slist_append(list, header.data());
         if (list == nullptr) {
             STARFISH_ASSERT_NOT_REACHED();

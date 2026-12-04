@@ -23,6 +23,8 @@
 #include "core/dom/HTMLFormElement.h"
 
 #include "core/dom/Document.h"
+#include "core/dom/CharacterData.h"
+#include "core/dom/HTMLTextAreaElement.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Event.h"
 #include "core/fetch/FetchUtils.h"
@@ -52,6 +54,8 @@
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/xml/FormData.h"
+#include "core/fileapi/FileList.h"
+#include "core/modules/profiling/Profiling.h"
 
 namespace Starfish {
 
@@ -215,7 +219,6 @@ static bool disabledByFieldset(Element* element)
         }
         child = parent.value();
     }
-
     return false;
 }
 
@@ -272,29 +275,12 @@ bool HTMLFormControl::isDisabledFormControl()
     return isDisabled();
 }
 
-Node* HTMLFormControl::findAncestor(Node* ancestorToFind, Node* fromThisNode)
-{
-    for (Node* p = fromThisNode->parentNode(); p; p = p->parentNode()) {
-        if (p->isHTMLIFrameElement() || p->isHTMLFormElement()) {
-            return nullptr;
-        } else if (p == ancestorToFind) {
-            return p;
-        }
-    }
-    return nullptr;
-}
-
 void HTMLFormControl::fireSubmitEvent()
 {
-    auto fn = [](size_t handle, void* data) {
-        Node* node = (Node*)data;
-        String* eventType =
-            node->starfish()->staticStrings()->m_submit.localName();
-        Event* e = new Event(node->executionContext(), eventType,
-                             EventInit(true, true));
-        node->EventTarget::dispatchEventByUA(node, e);
-    };
-    webView()->messageLoop()->addIdler(window(), fn, this);
+    Optional<HTMLFormElement*> owner = formOwner();
+    if (owner && isConnected()) {
+        owner.value()->submitFrom(this);
+    }
 }
 
 void HTMLFormControl::didAttributeChanged(QualifiedName name,
@@ -396,6 +382,20 @@ HTMLFormElement* HTMLFormControl::form()
 
 HTMLFormElement* HTMLFormControl::formOwner()
 {
+    auto id = getAttribute(QualifiedName(
+        starfish()->staticStrings()->m_formTagName.localNameAtomic()));
+    if (id && isConnected() && (isHTMLInputElement() || isListedElement())) {
+        // HTML resolves an explicit owner against the first matching ID in
+        // the control's tree, even when a nearer ancestor is a form.
+        Node* root = getRootNode();
+        Optional<Element*> match =
+            root->isDocument()
+                ? root->asDocument()->getElementById(id.value())
+                : root->asDocumentFragment()->getElementById(id.value());
+        return match && match.value()->isHTMLFormElement()
+                   ? match.value()->asHTMLFormElement()
+                   : nullptr;
+    }
     for (Node* p = parentNode(); p; p = p->parentNode()) {
         if (p->isHTMLIFrameElement()) {
             return nullptr;
@@ -601,19 +601,20 @@ void HTMLFormControl::fireEvent(QualifiedName& eventType, bool bubbles,
     EventTarget::dispatchEventByUA(this, e);
 }
 
-bool HTMLFormElement::handleDefaultEvent(Event* event)
+void HTMLFormElement::submitFrom(HTMLFormControl* submitter)
 {
-    if (HTMLElement::handleDefaultEvent(event)) {
-        return true;
+    if (m_firingSubmissionEvents) {
+        return;
     }
-
-    if (event->type() == starfish()->staticStrings()->m_submit.localName()) {
-        STARFISH_ASSERT(event->target()->isHTMLElement());
-        submit(event->target()->asHTMLElement());
-        return true;
+    m_firingSubmissionEvents = true;
+    auto* event = new Event(executionContext(),
+                            starfish()->staticStrings()->m_submit.localName(),
+                            EventInit(true, true));
+    bool shouldSubmit = dispatchEventByUA(event);
+    m_firingSubmissionEvents = false;
+    if (shouldSubmit && isConnected()) {
+        submit(submitter);
     }
-
-    return false;
 }
 
 void HTMLFormElement::submit()
@@ -779,12 +780,9 @@ void HTMLFormElement::mutateActionUrl(ResourceURL* url,
         webView()->messageLoop()->removeIdler(m_plannedNavigationTaskId);
     }
 
-    FormSubmitData* dataToSubmit =
-        new FormSubmitData(formDataSet, enctype, method);
-    String* urlStr =
-        url->urlString()->concat("?")->concat(dataToSubmit->toString());
-
-    DocumentURL* urlToOpen = new DocumentURL(urlStr, dataToSubmit);
+    String* query = FormSubmitData::encodeURLEncoded(*formDataSet);
+    DocumentURL* urlToOpen = new DocumentURL(
+        url->setSearch(query->isEmpty() ? String::fromUTF8("?") : query));
     auto fn = [](size_t handle, void* data1, void* data2, void* data3) {
         HTMLFormElement* formElement = (HTMLFormElement*)data1;
         DocumentURL* urlToOpen = (DocumentURL*)data2;
@@ -812,7 +810,8 @@ void HTMLFormElement::submitAsEntityBody(
     ResourceURL* url, GCVector<FormDataSetItem*>* formDataSet,
     EncodeType enctype, String* method, String* target)
 {
-    if (enctype == EncodeType::ApplicationXWWWFormURLEncoded) {
+    if (enctype == EncodeType::ApplicationXWWWFormURLEncoded ||
+        enctype == EncodeType::MultiPartFormData) {
         if (m_plannedNavigationTaskId != (size_t)-1) {
             webView()->messageLoop()->removeIdler(m_plannedNavigationTaskId);
         }
@@ -846,9 +845,6 @@ void HTMLFormElement::submitAsEntityBody(
 
         m_plannedNavigationTaskId = webView()->messageLoop()->addIdler(
             window(), fn, this, urlToOpen, targetElement);
-    } else if (enctype == EncodeType::MultiPartFormData) {
-        STARFISH_UNSUPPORTED("MultiPartFormData is not supported (%s)",
-                             __PRETTY_FUNCTION__);
     } else if (enctype == EncodeType::TextPlain) {
         STARFISH_UNSUPPORTED("TextPlain is not supported (%s)",
                              __PRETTY_FUNCTION__);
@@ -896,23 +892,149 @@ Element* HTMLFormElement::defaultNamedGetter(String* name)
     return m_elements->namedItem(name);
 }
 
+// HTML determines a control's submitted direction from the DOM even when
+// the control is detached or its CSS direction differs from its dir state.
+static bool elementIsRTL(Element* element);
+
+static Optional<bool> firstStrongIsRTL(String* text)
+{
+    auto chars = text->bufferAccessData();
+    for (size_t i = 0; i < chars.length; ++i) {
+        switch (u_charDirection(chars.charAt(i))) {
+        case U_LEFT_TO_RIGHT:
+            return false;
+        case U_RIGHT_TO_LEFT:
+        case U_RIGHT_TO_LEFT_ARABIC:
+            return true;
+        default:
+            break;
+        }
+    }
+    return {};
+}
+
+static Optional<bool> containedTextIsRTL(Node* root, bool includeRoot)
+{
+    Optional<Node*> next = includeRoot ? root : root->firstChild();
+    while (next) {
+        auto* node = next.value();
+        if (node->isHTMLElement()) {
+            auto* html = node->asHTMLElement();
+            if (html->name() == html->staticStrings()->m_bdiTagName ||
+                html->isHTMLStyleElement() || html->isHTMLScriptElement() ||
+                html->isHTMLTextAreaElement() || !html->dir()->isEmpty()) {
+                next = Traverse::nextSkippingChildren(node, root);
+                continue;
+            }
+            if (html->isHTMLSlotElement() &&
+                html->getRootNode()->isShadowRoot()) {
+                return elementIsRTL(
+                    html->getRootNode()->asShadowRoot()->host());
+            }
+        } else if (node->isCharacterData() &&
+                   node->asCharacterData()->isText()) {
+            auto direction = firstStrongIsRTL(node->asCharacterData()->data());
+            if (direction) {
+                return direction;
+            }
+        }
+        next = Traverse::next(node, root);
+    }
+    return {};
+}
+
+static bool inputSupportsDirname(String* type)
+{
+    return type->equals("text") || type->equals("search") ||
+           type->equals("url") || type->equals("tel") ||
+           type->equals("email") || type->equals("password") ||
+           type->equals("hidden") || type->equals("submit");
+}
+
+static bool autoDirectionIsRTL(HTMLElement* element)
+{
+    if (element->isHTMLInputElement()) {
+        auto* input = element->asHTMLInputElement();
+        auto* type = input->type();
+        if (inputSupportsDirname(type) || type->equals("reset") ||
+            type->equals("button")) {
+            return firstStrongIsRTL(input->value()).valueOr(false);
+        }
+    } else if (element->isHTMLTextAreaElement()) {
+        return firstStrongIsRTL(element->asHTMLTextAreaElement()->value())
+            .valueOr(false);
+    } else if (element->isHTMLSlotElement() &&
+               element->getRootNode()->isShadowRoot()) {
+        const auto& assigned =
+            element->asHTMLSlotElement()->immutableAssignedNodes();
+        if (!assigned.empty()) {
+            for (auto* node : assigned) {
+                auto direction = containedTextIsRTL(node, true);
+                if (direction) {
+                    return direction.value();
+                }
+            }
+            return false;
+        }
+    }
+    return containedTextIsRTL(element, false).valueOr(false);
+}
+
+static bool elementIsRTL(Element* element)
+{
+    for (Optional<Node*> node = element; node;) {
+        if (node->isHTMLElement()) {
+            auto* html = node->asHTMLElement();
+            auto* dir = html->dir();
+            if (dir->equals("ltr") || dir->equals("rtl")) {
+                return dir->equals("rtl");
+            }
+            if (dir->equals("auto") ||
+                html->name() == html->staticStrings()->m_bdiTagName) {
+                return autoDirectionIsRTL(html);
+            }
+            if (html->isHTMLInputElement() &&
+                html->asHTMLInputElement()->type()->equals("tel")) {
+                return false;
+            }
+        }
+        node = node->isShadowRoot() ? node->asShadowRoot()->host()
+                                    : node->parentNode();
+    }
+    return false;
+}
+
 // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-form-data-set
 GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
-    HTMLElement* submitter)
+    Optional<HTMLElement*> submitter)
 {
     GCVector<FormDataSetItem*>* formDataSet =
         new (GC) GCVector<FormDataSetItem*>();
 
-    // 1-3
-    GCVector<HTMLFormControl*> list;
-    computeFormSubmittableElements(this, list);
-    for (HTMLFormControl* field : list) {
-        // TODO: HTML object is not supported
-        // 3.1
-        // datalist is not supported
-        if (field->disabled()) {
+    // HTML collects associated controls in tree order, including controls
+    // outside this form that refer to it through the form attribute.
+    Node* root = getRootNode();
+    for (Optional<Node*> next = root; next;) {
+        Node* node = next.value();
+        if (node->isHTMLElement() &&
+            node->localName()->equals(
+                starfish()->staticStrings()->m_datalistTagName.localName())) {
+            next = Traverse::nextSkippingChildren(node, root);
             continue;
-        } else if ((field != submitter) && isButton(field)) {
+        }
+        next = Traverse::next(node, root);
+        if (!isSubmittableElement(node)) {
+            continue;
+        }
+        auto* field = node->asHTMLFormControl();
+        if (field->form() != this) {
+            continue;
+        }
+        // TODO: HTML object is not supported
+        if (field->isDisabledFormControl()) {
+            continue;
+        } else if (isButton(field) &&
+                   (!submitter || field != submitter.value())) {
             continue;
         } else if (field->isHTMLInputElement()) {
             if (field->type()->equals("checkbox") &&
@@ -922,15 +1044,23 @@ GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
                        (!field->asHTMLInputElement()->checked())) {
                 continue;
             }
-        } else if (!field->isHTMLInputElement() &&
-                   field->type()->equals("image") &&
-                   (field->domName()->isEmpty())) {
+        }
+
+        if (field->isHTMLInputElement() && field->type()->equals("image")) {
+            auto* input = field->asHTMLInputElement();
+            auto* name = field->domName();
+            auto* prefix =
+                name->isEmpty() ? name : name->concat(String::fromUTF8("."));
+            formDataSet->push_back(new FormDataSetItem(
+                prefix->concat(String::fromUTF8("x")),
+                String::fromInt(input->imageX()), field->type()));
+            formDataSet->push_back(new FormDataSetItem(
+                prefix->concat(String::fromUTF8("y")),
+                String::fromInt(input->imageY()), field->type()));
             continue;
         }
 
-        // 3.2, 3.3
-        if (field->isHTMLInputElement() && field->type()->equals("image")) {
-            // TODO
+        if (field->domName()->isEmpty()) {
             continue;
         }
 
@@ -946,44 +1076,46 @@ GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
                 }
             }
         } else if (field->isHTMLInputElement() &&
-                   (field->type()->equals("checkbox") ||
-                    field->type()->equals("radio"))) {
-            HTMLInputElement* inputNode = field->asHTMLInputElement();
-            String* val = inputNode->value()->trim();
-            if (val->equals(String::emptyString)) {
-                val = String::createASCIIString("on");
-            }
-            formDataSet->push_back(new FormDataSetItem(inputNode->domName(),
-                                                       val, inputNode->type()));
-        } else if (field->isHTMLInputElement() &&
                    field->type()->equals("file")) {
-            // TODO: file upload, object
-            STARFISH_UNSUPPORTED("field type file is not supported (%s)",
-                                 __PRETTY_FUNCTION__);
+            auto* input = field->asHTMLInputElement();
+            auto files = input->files();
+            if (!files || !files.value()->length()) {
+                auto* entry = new FormDataSetItem(
+                    field->domName(), String::emptyString, field->type());
+                entry->m_file = new File(
+                    executionContext(),
+                    Blob::BlobData(0,
+                                   String::fromUTF8("application/octet-stream"),
+                                   nullptr, false, false),
+                    String::emptyString, timestamp());
+                formDataSet->push_back(entry);
+            } else {
+                for (auto* file : files.value()->files()) {
+                    auto* entry = new FormDataSetItem(
+                        field->domName(), file->name(), field->type());
+                    entry->m_file = file;
+                    formDataSet->push_back(entry);
+                }
+            }
         } else {
             formDataSet->push_back(new FormDataSetItem(
                 field->domName(), field->value(), field->type()));
+            auto dirname =
+                field->getAttribute(starfish()->staticStrings()->m_dirname);
+            if (dirname && !dirname->isEmpty() &&
+                (field->isHTMLTextAreaElement() ||
+                 (field->isHTMLInputElement() &&
+                  inputSupportsDirname(field->type())))) {
+                formDataSet->push_back(new FormDataSetItem(
+                    dirname.value(),
+                    String::createASCIIString(
+                        elementIsRTL(field) ? "rtl" : "ltr", 3),
+                    String::emptyString));
+            }
         }
     }
 
     return formDataSet;
-}
-
-void HTMLFormElement::computeFormSubmittableElements(
-    Node* parent, GCVector<HTMLFormControl*>& list)
-{
-    for (Node* c = parent->firstChild(); c; c = c->nextSibling()) {
-        if (c->isHTMLIFrameElement() || c->isHTMLFormElement()) {
-            continue;
-        }
-
-        if (isSubmittableElement(c) &&
-            (c->asHTMLFormControl()->form() == this)) {
-            list.push_back(c->asHTMLFormControl());
-        } else {
-            computeFormSubmittableElements(c, list);
-        }
-    }
 }
 
 bool HTMLFormElement::isFormAssociatedElement(Node* node)
@@ -1005,16 +1137,6 @@ bool HTMLFormElement::isSubmittableElement(Node* node)
         return true;
     }
     return false;
-}
-
-int HTMLFormElement::tabIndex()
-{
-    Optional<String*> result =
-        getAttribute(starfish()->staticStrings()->m_tabindex);
-    if (result.hasValue()) {
-        return String::parseInt(result.getValue());
-    }
-    return 0;
 }
 
 } // namespace Starfish

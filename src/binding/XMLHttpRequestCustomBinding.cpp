@@ -19,7 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "core/dom/DOMException.h"
-#include "core/modules/resource_request/ResourceRequest.h"
+#include "binding/generated/BlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVStringUnion.h"
 #include "core/xml/XMLHttpRequest.h"
 
 #include <EscargotPublic.h>
@@ -27,48 +27,40 @@ using namespace Escargot;
 
 namespace Starfish {
 
+extern XMLHttpRequestBodyInit
+toBlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVStringFromValueRef(
+    ExecutionStateRef* state, ValueRef* from);
+
 ValueRef* sendXMLHttpRequestFunction(ExecutionStateRef* state,
                                      ValueRef* thisValue, size_t argc,
                                      ValueRef** argv, bool isNewExpression)
 {
     GENERATE_THIS_AND_CHECK_TYPE(XMLHttpRequest);
 
-    ValueRef* arg0 = (argc > 0) ? argv[0] : ValueRef::createUndefined();
-
-    if (!arg0->isUndefinedOrNull() && arg0->isObject()) {
-        ObjectRef* obj = arg0->asObject();
-        if (obj->isArrayBufferObject()) {
-            ArrayBufferObjectRef* ab = obj->asArrayBufferObject();
-            originalObj->resourceRequest()->setBinaryRequestBody(
-                (const char*)ab->rawBuffer(), ab->byteLength());
-            try {
-                originalObj->send(String::emptyString);
-            } catch (DOMException* e) {
-                state->throwException(e->scriptValue());
-                STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+    XMLHttpRequestBodyInit body;
+    if (argc && !argv[0]->isUndefinedOrNull()) {
+        ValueRef* value = argv[0];
+        if (value->isObject()) {
+            auto* object = value->asObject();
+            if (object->isSharedArrayBufferObject() ||
+                (object->isArrayBufferView() &&
+                 object->asArrayBufferView()
+                     ->buffer()
+                     ->isSharedArrayBufferObject())) {
+                THROW_EXCEPTION(
+                    "Shared buffers cannot be sent by XMLHttpRequest");
             }
-            return ValueRef::createUndefined();
         }
-        if (obj->isArrayBufferView()) {
-            ArrayBufferViewRef* view = obj->asArrayBufferView();
-            originalObj->resourceRequest()->setBinaryRequestBody(
-                (const char*)view->rawBuffer(), view->byteLength());
-            try {
-                originalObj->send(String::emptyString);
-            } catch (DOMException* e) {
-                state->throwException(e->scriptValue());
-                STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-            }
-            return ValueRef::createUndefined();
+        body =
+            toBlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVStringFromValueRef(
+                state, value);
+        if (body.isNoneValue()) {
+            body = XMLHttpRequestBodyInit::createUSVString(
+                toBrowserString(state, value));
         }
-    }
-
-    Optional<String*> value0;
-    if (!arg0->isUndefinedOrNull()) {
-        value0 = toBrowserString(state, arg0);
     }
     try {
-        originalObj->send(value0);
+        originalObj->send(body);
     } catch (DOMException* e) {
         state->throwException(e->scriptValue());
         STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();

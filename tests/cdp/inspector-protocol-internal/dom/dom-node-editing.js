@@ -95,5 +95,20 @@
   const redo = await dp.DOM.redo();
   testRunner.log(`undo/redo answer: ${!undo.error && !redo.error}`);
   await dp.DOM.disable();
+  await session.evaluate(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    document.body.appendChild(input);
+  });
+  const png = new URL('../../../fixtures/served-resources/css/url/figure.png',
+                      testRunner._testBaseURL);
+  const fileInput = await query('input[type=file]');
+  await dp.DOM.setFileInputFiles({nodeId: fileInput, files: [decodeURIComponent(png.pathname)]});
+  const signature = await session.evaluateAsync(async () => {
+    const file = document.querySelector('input[type=file]').files[0];
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return Array.from(bytes.subarray(0, 8)).join(',');
+  });
+  testRunner.log(`Selected PNG signature: ${signature}`);
   testRunner.completeTest();
 });

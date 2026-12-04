@@ -279,6 +279,14 @@ void HTTPTransaction::start()
             m_headerList = curl_slist_append(m_headerList, "Expect:");
         }
     }
+    // POSTFIELDS otherwise invents a form content type, including for an
+    // empty POST or a BufferSource. Fetch's body extraction selects the type.
+    if ((m_httpRequest->method() == "POST" ||
+         m_httpRequest->method() == "PATCH") &&
+        !m_httpRequest->headers().containsIgnoringCase(
+            HTTPHeaderMap::kContentType)) {
+        m_headerList = curl_slist_append(m_headerList, "Content-Type:");
+    }
     curl_easy_setopt(m_curl, CURLOPT_HTTPHEADER, m_headerList);
 
     if (m_httpRequest->method().compare("POST") == 0) {

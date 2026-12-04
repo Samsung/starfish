@@ -433,6 +433,8 @@ void ResourceRequest::open(RequestData* reqData, HeadersData* headersData)
     bool shouldAbort = false;
     m_requestData = reqData;
     m_requestHeaders = headersData;
+    m_binaryBody.clear();
+    m_hasBinaryBody = false;
 
     m_preflightRequestData = new RequestData();
     m_preflightRequestData->m_method = String::createASCIIString("OPTIONS");
@@ -588,53 +590,13 @@ String* ResourceRequest::encodeType(EncodeType input)
 }
 
 // https://www.w3.org/TR/html5/forms.html#application/
-// x-www-form-urlencoded-encoding-algorithm
-String* ResourceRequest::encodeFormDataSet(
-    GCVector<FormDataSetItem*>* formDataSet, EncodeType formEnctype)
+void ResourceRequest::setMultipartFormBody(FormSubmitData* form)
 {
-    String* result = String::createASCIIString("");
-    if (formEnctype == EncodeType::ApplicationXWWWFormURLEncoded) {
-        for (size_t i = 0; i < formDataSet->size(); i++) {
-            FormDataSetItem* item = (*formDataSet)[i];
-            String* name =
-                ResourceURL::createPercentEncodingString(item->m_name, true);
-            String* value =
-                ResourceURL::createPercentEncodingString(item->m_value, true);
-            String* type = item->m_type;
-
-            if (i == 0 && name->equalsIgnoreCase("isindex") &&
-                type->equalsIgnoreCase("text")) {
-                result = result->concat(value);
-                continue;
-            }
-
-            if (name->equalsIgnoreCase("_charset_") &&
-                type->equalsIgnoreCase("hidden")) {
-                value = String::createASCIIString("UTF-8");
-            }
-
-            if (i > 0) {
-                result = result->concat(String::createASCIIString("&"));
-            }
-            result = result->concat(name);
-            result = result->concat(String::createASCIIString("="));
-            result = result->concat(value);
-        }
-    } else if (formEnctype == EncodeType::MultiPartFormData) {
-        STARFISH_UNSUPPORTED("Handling multi part formdata encoding type");
-    } else if (formEnctype == EncodeType::TextPlain) {
-        STARFISH_UNSUPPORTED("Handling plain text encoding type");
-    }
-
-    return result;
-}
-
-ResourceURL* ResourceRequest::mutateActionURL(ResourceURL* url,
-                                              FormSubmitData* formSubmitData)
-{
-    String* encodedFormData = encodeFormDataSet(formSubmitData->m_formDataSet,
-                                                formSubmitData->m_enctype);
-    return url->setSearch(encodedFormData);
+    m_binaryBody.clear();
+    auto* contentType =
+        FormSubmitData::encodeMultipart(*form->m_formDataSet, m_binaryBody);
+    m_hasBinaryBody = true;
+    setRequestHeader(String::fromUTF8("Content-Type"), contentType);
 }
 
 template <typename StrType>

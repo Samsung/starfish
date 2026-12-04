@@ -26,6 +26,11 @@
 #include "core/fileapi/Blob.h"
 #include "core/extra/MimeType.h"
 #include "core/xml/XMLHttpRequest.h"
+#include "binding/generated/BlobOrBufferSourceOrFormDataOrURLSearchParamsOrUSVStringUnion.h"
+#include "core/util/TextConverter.h"
+#include "core/util/URLSearchParams.h"
+#include "core/xml/FormData.h"
+#include <EscargotPublic.h>
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/dom/WebOrigin.h"
 #include "core/modules/worker/WorkerGlobalScope.h"
@@ -360,19 +365,8 @@ void XMLHttpRequest::updateResponseText(bool isDone)
     m_responseTextStale = !isDone;
 }
 
-void XMLHttpRequest::send(Optional<String*> body)
+void XMLHttpRequest::send(const XMLHttpRequestBodyInit& body)
 {
-    if (body.hasValue()) {
-        send(body.getValue());
-    } else {
-        send(String::emptyString);
-    }
-}
-
-void XMLHttpRequest::send(String* body)
-{
-    // FIXME : apply https://xhr.spec.whatwg.org/#the-send()-method
-
     // If state is not opened, then throw an "InvalidStateError" DOMException.
     // If the send() flag is set, then throw an "InvalidStateError"
     // DOMException.
@@ -381,13 +375,6 @@ void XMLHttpRequest::send(String* body)
         throw new DOMException(executionContext(),
                                DOMException::INVALID_STATE_ERR,
                                "InvalidStateError");
-    }
-
-    // If the request method is GET or HEAD, set body to null.
-    if (m_resourceRequest->method()->equals("GET") ||
-        m_resourceRequest->method()->equals("HEAD")) {
-        // TODO: The body argument should be Document or BodyInit.
-        body = String::emptyString;
     }
 
     if (!executionContext()->contentSecurityPolicy()->allowSource(
@@ -401,6 +388,50 @@ void XMLHttpRequest::send(String* body)
         return;
     }
 
+    String* text = String::emptyString;
+    String* contentType = String::emptyString;
+    if (!m_resourceRequest->method()->equals("GET") &&
+        !m_resourceRequest->method()->equals("HEAD")) {
+        // XHR uses Fetch's BodyInit extraction to select both the bytes and
+        // their default media type. BufferSource has no inferred media type.
+        if (body.isUSVStringValue()) {
+            text = scalarValueString(body.getUSVStringValue());
+            contentType = String::fromUTF8("text/plain;charset=UTF-8");
+        } else if (body.isURLSearchParamsValue()) {
+            text = body.getURLSearchParamsValue()->toString();
+            contentType = String::fromUTF8(
+                "application/x-www-form-urlencoded;charset=UTF-8");
+        } else if (body.isFormDataValue()) {
+            contentType = FormSubmitData::encodeMultipart(
+                body.getFormDataValue()->entries(),
+                m_resourceRequest->m_binaryBody);
+            m_resourceRequest->m_hasBinaryBody = true;
+        } else if (body.isBlobValue()) {
+            auto* blob = body.getBlobValue();
+            m_resourceRequest->setBinaryRequestBody(
+                static_cast<const char*>(blob->data()), blob->size());
+            contentType = blob->type();
+        } else if (body.isArrayBufferViewOrArrayBufferValue()) {
+            auto source = body.getArrayBufferViewOrArrayBufferValue();
+            if (source.isArrayBufferValue()) {
+                auto* buffer = source.getArrayBufferValue();
+                m_resourceRequest->setBinaryRequestBody(
+                    reinterpret_cast<const char*>(buffer->rawBuffer()),
+                    buffer->byteLength());
+            } else {
+                auto* view = source.getArrayBufferViewValue();
+                m_resourceRequest->setBinaryRequestBody(
+                    reinterpret_cast<const char*>(view->rawBuffer()),
+                    view->byteLength());
+            }
+        }
+    }
+    if (!contentType->isEmpty() &&
+        !m_resourceRequest->m_requestHeaders->httpHeaderMap()
+             ->containsIgnoringCase(HTTPHeaderMap::kContentType)) {
+        m_resourceRequest->setRequestHeader(String::fromUTF8("Content-Type"),
+                                            contentType);
+    }
 #if defined(STARFISH_ENABLE_CDP)
     ResourceURL* url = m_resourceRequest->url();
     m_resourceRequest->m_observeDocumentXHR =
@@ -410,7 +441,7 @@ void XMLHttpRequest::send(String* body)
         url->isHTTPFamilyURL() && m_resourceRequest->isSameOriginRequest() &&
         url->username()->isEmpty() && url->password()->isEmpty();
 #endif
-    m_resourceRequest->send(body, false);
+    m_resourceRequest->send(text, false);
 }
 
 DEFINE_EVENT_LISTENER(XMLHttpRequest, readystatechange);

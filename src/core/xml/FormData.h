@@ -21,14 +21,16 @@
 #define __StarfishFormData__
 
 #include "binding/ScriptWrappable.h"
-#include "binding/IterationSource.h"
+#include "binding/Iterable.h"
+#include "binding/generated/FileOrUSVStringUnion.h"
 
 namespace Starfish {
 
+class Blob;
+class File;
+class HTMLElement;
 class HTMLFormElement;
 enum class EncodeType;
-
-typedef String FormDataEntryValue;
 
 class FormDataSetItem : public gc {
 public:
@@ -37,8 +39,9 @@ public:
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 
-    String* toString();
+    FileOrUSVString entryValue() const;
 
+    Optional<File*> m_file;
     String* m_name;
     String* m_value;
     String* m_type;
@@ -52,29 +55,44 @@ public:
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 
-    String* toString();
+    static String* encodeURLEncoded(const GCVector<FormDataSetItem*>& entries);
+    static String* encodeMultipart(const GCVector<FormDataSetItem*>& entries,
+                                   std::string& body);
 
     GCVector<FormDataSetItem*>* m_formDataSet;
     EncodeType m_enctype;
     String* m_method;
 };
 
-class FormData : public ScriptWrappable {
+class FormData : public ScriptWrappable,
+                 public Iterable<String*, FileOrUSVString> {
 public:
-    FormData(ExecutionContext* executionContext);
-
-    FormData(ExecutionContext* executionContext, HTMLFormElement* form);
+    FormData(ExecutionContext* executionContext,
+             Optional<HTMLFormElement*> form = {},
+             Optional<HTMLElement*> submitter = {});
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(FormData)
 
+    const GCVector<FormDataSetItem*>& entries() const
+    {
+        return *m_list;
+    }
+
     void set(String* name, String* value);
     void append(String* name, String* value);
+    void append(String* name, Blob* blob, Optional<String*> filename = {});
+    void set(String* name, Blob* blob, Optional<String*> filename = {});
     bool has(String* name);
     void remove(String* name);
-    Optional<FormDataEntryValue*> get(String* name);
-    GCVector<String*> getAll(String* name) const;
+    Optional<FileOrUSVString> get(String* name);
+    GCVector<FileOrUSVString> getAll(String* name) const;
+    IterationSource<Optional<String*>, Optional<FileOrUSVString>>*
+    startIteration(ScriptExecutionState state) override;
 
 private:
+    FormDataSetItem* createFileEntry(String* name, Blob* blob,
+                                     Optional<String*> filename);
+    void setEntry(FormDataSetItem* entry);
     ExecutionContext* m_executionContext;
     GCVector<FormDataSetItem*>* m_list;
     GCVector<FormDataSetItem*>::iterator findByName(String* name);

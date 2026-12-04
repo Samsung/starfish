@@ -47,6 +47,17 @@ http://web-platform.test:8000/xhr/xmlhttprequest-eventtarget.htm
 http://web-platform.test:8000/xhr/responseText-status.html
 http://web-platform.test:8000/xhr/send-data-es-object.any.html
 http://web-platform.test:8000/xhr/send-data-es-object.any.worker.html
+http://web-platform.test:8000/xhr/send-data-arraybuffer.any.html
+http://web-platform.test:8000/xhr/send-data-arraybufferview.any.html
+http://web-platform.test:8000/xhr/send-data-blob.htm
+http://web-platform.test:8000/xhr/send-blob-with-no-mime-type.html
+http://web-platform.test:8000/xhr/send-data-string-invalid-unicode.any.html
+http://web-platform.test:8000/xhr/send-data-string-invalid-unicode.any.worker.html
+http://web-platform.test:8000/xhr/send-usp.any.html
+http://web-platform.test:8000/xhr/send-usp.any.worker.html
+# wpt serve --inject-script returns HTTP 500 when form.py omits Content-Type.
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-data-formdata.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-data-formdata.any.worker.html
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-301.htm
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-credential-async.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-timeout-abortedonmain.html
@@ -124,3 +135,30 @@ http://web-platform.test:8000/xhr/open-url-multi-window.htm
 http://web-platform.test:8000/xhr/send-sync-blocks-async.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-no-response-event-order.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-response-event-order.htm
+http://web-platform.test:8000/xhr/formdata/append-formelement.html
+http://web-platform.test:8000/xhr/formdata/constructor-formelement.html
+http://web-platform.test:8000/xhr/formdata/constructor-submitter-coordinate.html
+http://web-platform.test:8000/xhr/formdata/constructor-submitter.html
+http://web-platform.test:8000/xhr/formdata/delete-formelement.html
+http://web-platform.test:8000/xhr/formdata/get-formelement.html
+http://web-platform.test:8000/xhr/formdata/has-formelement.html
+http://web-platform.test:8000/xhr/formdata/set-formelement.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/formdata/submitter-coordinate-value.html
+http://web-platform.test:8000/xhr/formdata/append.any.html
+http://web-platform.test:8000/xhr/formdata/append.any.worker.html
+http://web-platform.test:8000/xhr/formdata/constructor.any.html
+http://web-platform.test:8000/xhr/formdata/constructor.any.worker.html
+http://web-platform.test:8000/xhr/formdata/delete.any.html
+http://web-platform.test:8000/xhr/formdata/delete.any.worker.html
+http://web-platform.test:8000/xhr/formdata/foreach.any.html
+http://web-platform.test:8000/xhr/formdata/foreach.any.worker.html
+http://web-platform.test:8000/xhr/formdata/get.any.html
+http://web-platform.test:8000/xhr/formdata/get.any.worker.html
+http://web-platform.test:8000/xhr/formdata/has.any.html
+http://web-platform.test:8000/xhr/formdata/has.any.worker.html
+http://web-platform.test:8000/xhr/formdata/iteration.any.html
+http://web-platform.test:8000/xhr/formdata/iteration.any.worker.html
+http://web-platform.test:8000/xhr/formdata/set-blob.any.html
+http://web-platform.test:8000/xhr/formdata/set-blob.any.worker.html
+http://web-platform.test:8000/xhr/formdata/set.any.html
+http://web-platform.test:8000/xhr/formdata/set.any.worker.html

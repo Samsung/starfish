@@ -22,6 +22,7 @@
 #include "core/dom/Node.h"
 #include "core/dom/HTMLHtmlElement.h"
 #include "core/dom/HTMLImageElement.h"
+#include "core/layout/FrameReplacedImage.h"
 #include "core/dom/HTMLDocument.h"
 #include "core/layout/FrameFlexibleBox.h"
 #include "core/layout/FrameReplaced.h"
@@ -173,7 +174,7 @@ bool FrameReplaced::isSVGImage()
     if (!isFrameReplacedImage()) {
         return false;
     }
-    NativeImageData* imageData = node()->asHTMLImageElement()->imageData();
+    auto imageData = asFrameReplacedImage()->imageData();
     return imageData && imageData->isSVGNativeImageData();
 }
 
@@ -610,8 +611,7 @@ LayoutSize FrameReplaced::contentSizeConsiderContainingBlockWidth(
     if (isFrameSVGSVGBox()) {
         svg = asFrameSVGSVGBox();
     } else if (isFrameReplacedImage()) {
-        NativeImageData* imageData = nullptr;
-        imageData = node()->asHTMLImageElement()->imageData();
+        auto imageData = asFrameReplacedImage()->imageData();
         // The width and height attributes map to the 'width' and 'height'
         // properties, so an image sized by them keeps that size instead of
         // stretching a viewBox-only SVG to the containing block.
@@ -782,9 +782,9 @@ void FrameReplaced::computeIntrinsicSize(
 
     if (a.first.isAuto() || widthIsUnresolvable) {
         if (a.second.isAuto()) {
-            NativeImageData* imageData = nullptr;
+            Optional<NativeImageData*> imageData;
             if (isFrameReplacedImage()) {
-                imageData = node()->asHTMLImageElement()->imageData();
+                imageData = asFrameReplacedImage()->imageData();
             }
 
             if (imageData && imageData->isSVGNativeImageData()) {

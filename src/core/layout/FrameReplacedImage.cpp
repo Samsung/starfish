@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "core/dom/Node.h"
 #include "core/dom/HTMLImageElement.h"
+#include "core/dom/HTMLInputElement.h"
 #include "core/page/WebView.h"
 #include "core/layout/FrameReplacedImage.h"
 #include "core/layout/svg/FrameSVGSVGBox.h"
@@ -32,6 +33,15 @@
 #include "platform/loader/ResourceLoader.h"
 
 namespace Starfish {
+Optional<NativeImageData*> FrameReplacedImage::imageData()
+{
+    if (node()->isHTMLImageElement()) {
+        return node()->asHTMLImageElement()->imageData();
+    }
+    auto resource = node()->asHTMLInputElement()->imageButtonResource();
+    return resource ? resource.value()->imageData() : nullptr;
+}
+
 void FrameReplacedImage::paintReplaced(Canvas* canvas)
 {
     STARFISH_ASSERT(canvas != nullptr);
@@ -42,7 +52,7 @@ void FrameReplacedImage::paintReplaced(Canvas* canvas)
         return;
     }
 
-    NativeImageData* id = node()->asHTMLImageElement()->imageData();
+    auto id = imageData();
 
     if (id) {
         if (id->isCompressedNativeImageData() &&
@@ -50,7 +60,8 @@ void FrameReplacedImage::paintReplaced(Canvas* canvas)
             node()->webView()->putURLIntoActiveImageURLsInRenderingSet(
                 id->asCompressedNativeImageData()->compressedImageURL());
         }
-    } else if (node()->asHTMLImageElement()->imageResource()) {
+    } else if (node()->isHTMLImageElement() &&
+               node()->asHTMLImageElement()->imageResource()) {
         node()->webView()->putURLIntoActiveImageURLsInRenderingSet(
             node()
                 ->asHTMLImageElement()
@@ -79,14 +90,15 @@ void FrameReplacedImage::paintReplaced(Canvas* canvas)
                 canvas->clip(frameRect);
                 LayoutRect imgRect =
                     computeObjectFit(id->width(), id->height());
-                canvas->drawImage(id,
+                canvas->drawImage(id.value(),
                                   canvas->snapRectToDevicePixels(Unit::Rect(
                                       imgRect.x(), imgRect.y(), imgRect.width(),
                                       imgRect.height())),
                                   style()->imageRendering());
                 canvas->restore();
             } else {
-                canvas->drawImage(id, frameRect, style()->imageRendering());
+                canvas->drawImage(id.value(), frameRect,
+                                  style()->imageRendering());
             }
         } else {
             canvas->translate(borderLeft() + paddingLeft(),
@@ -157,14 +169,15 @@ void FrameReplacedImage::paintReplaced(Canvas* canvas)
                 canvas->clip(frameRect);
                 LayoutRect imgRect =
                     computeObjectFit(id->width(), id->height());
-                canvas->drawImage(id,
+                canvas->drawImage(id.value(),
                                   canvas->snapRectToDevicePixels(Unit::Rect(
                                       imgRect.x(), imgRect.y(), imgRect.width(),
                                       imgRect.height())),
                                   style()->imageRendering());
                 canvas->restore();
             } else {
-                canvas->drawImage(id, frameRect, style()->imageRendering());
+                canvas->drawImage(id.value(), frameRect,
+                                  style()->imageRendering());
             }
         }
     }
@@ -173,7 +186,7 @@ void FrameReplacedImage::paintReplaced(Canvas* canvas)
 IntrinsicSize FrameReplacedImage::intrinsicSize()
 {
     IntrinsicSize result;
-    NativeImageData* id = node()->asHTMLImageElement()->imageData();
+    auto id = imageData();
     if (id) {
         if (id->isSVGNativeImageData()) {
             auto* svg = id->asSVGNativeImageData()->frameSVGSVGBox();
