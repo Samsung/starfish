@@ -36,8 +36,9 @@ public:
     void releaseForView();
     // True when no reference other than the caller's and those of channel
     // views exists. Call only from the main thread, which alone adds
-    // references, and only while every view is detached. It may report false
-    // spuriously while another thread is releasing, never true spuriously.
+    // references, and only while no live view exposes the data. It may report
+    // false spuriously while another thread is releasing, never true
+    // spuriously.
     bool isOnlyReferencedByOwnerAndViews() const;
 
     float* channel(size_t index);

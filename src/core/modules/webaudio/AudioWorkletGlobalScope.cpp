@@ -409,8 +409,7 @@ static void buildPortArguments(ExecutionStateRef* state,
 // (one shared with a node without that parameter) supply the array.
 static Optional<ArrayBufferViewRef*> parameterArray(ExecutionStateRef* state,
                                                     ObjectRef* parameters,
-                                                    String* name,
-                                                    size_t length)
+                                                    String* name, size_t length)
 {
     ValueRef* value = parameters->get(state, toJSString(name));
     if (!value->isFloat32ArrayObject()) {

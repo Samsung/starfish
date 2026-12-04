@@ -140,8 +140,9 @@ bool AudioBuffer::acquireContents()
     // through them stay inaudible and invisible to later getChannelData().
     // Without such arrays the node shares the data until script next asks to
     // mutate it.
-    bool hasView = std::any_of(m_channelViews.begin(), m_channelViews.end(),
-                               [](const ScriptFloat32Array& view) { return !!view; });
+    bool hasView =
+        std::any_of(m_channelViews.begin(), m_channelViews.end(),
+                    [](const ScriptFloat32Array& view) { return !!view; });
     if (hasView) {
         AudioBufferData* copy = copyData();
         m_data->release();
