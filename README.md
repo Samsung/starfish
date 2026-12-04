@@ -834,8 +834,10 @@ python3 tool/cli_test/run_cli_test.py
 The x64 PR workflow reviews the configured live sites using Chrome
 and the PR build of Starfish. Chrome sends the observed Starfish user agent.
 Both browsers connect directly, independently of the runner's proxy settings.
-Edit `tool/ci/site_review_sites.json` to configure site names (letters, digits,
-hyphens or underscores), URLs and elapsed capture times in seconds.
+Edit `tool/ci/site_review_sites.json` to configure unique site names (letters,
+digits, hyphens or underscores), URLs and elapsed capture times in seconds.
+One runner captures up to three sites at once. Each site uses its own Xvfb
+display and Starfish storage directory.
 Multiple timestamps show how the page changes over time.
 Both browsers select the corporate notice’s one-time-use control when it
 appears and start the capture timer after navigation completes.

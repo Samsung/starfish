@@ -64,7 +64,7 @@ jobs:
           tar xzf starfish-x64_gcc_webgl_release.tar.gz
           unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
           export LD_LIBRARY_PATH="$PWD/out/webgl-ci/lib:${LD_LIBRARY_PATH:-}"
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/ci/site_review.py
+          python3 tool/ci/site_review.py
       - name: Save site-review
         uses: ./.ci-cache-tools/.github/actions/pr-cache
         if: ${{ !cancelled() }}

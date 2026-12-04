@@ -1,14 +1,18 @@
 """Capture live-site screenshots from Chrome and Starfish."""
+import argparse
 import html
 import json
 import os
 import queue
 import secrets
 import subprocess
+import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import ImageGrab
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
@@ -16,6 +20,7 @@ from playwright.sync_api import Error as PlaywrightError, sync_playwright
 OUTPUT = Path("site-review")
 SITES = Path(__file__).with_name("site_review_sites.json")
 WIDTH, HEIGHT = 1280, 720
+PARALLEL_SITES = 3
 
 
 # The gateway serves its notice at a path on the requested site's origin.
@@ -87,28 +92,19 @@ def wait_for_sites(page, console):
         raise RuntimeError("Navigation did not finish in " + ", ".join(sorted(pending)))
 
 
-def starfish_user_agent():
-    command = ["stdbuf", "-oL", "out/webgl-ci/bin/lightweight-web-engine",
-               "data:text/html,", f"--width={WIDTH}", f"--height={HEIGHT}",
-               "--posX=0", "--posY=0"]
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               text=True, errors="replace")
-    console = ShellConsole(process)
-    try:
+def starfish_user_agent(storage_dir):
+    with starfish("data:text/html,", storage_dir) as (_, console):
         ua = console.evaluate("() => navigator.userAgent", None)
         if not ua:
             raise RuntimeError("Empty User-Agent from Starfish")
         return ua
-    finally:
-        process.kill()
-        process.wait()
 
 
 @contextmanager
-def starfish(url):
+def starfish(url, storage_dir):
     command = ["stdbuf", "-oL", "out/webgl-ci/bin/lightweight-web-engine",
                url, f"--width={WIDTH}", f"--height={HEIGHT}",
-               "--posX=0", "--posY=0"]
+               "--posX=0", "--posY=0", f"--storage-dir={storage_dir}"]
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                text=True, errors="replace")
     console = ShellConsole(process)
@@ -190,13 +186,13 @@ def perform_action(page, console, kind, value):
     page.mouse.click(*chrome)
 
 
-def capture(browser, user_agent, name, url, delays, actions=()):
+def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
     events = [(delay, 1, "capture", None) for delay in delays]
     for action in actions:
         kind = action_kind(action, max(delays))
         events.append((action["at"], 0, kind, action[kind]))
     events.sort(key=lambda event: event[:2])
-    with starfish(url) as (process, console), browser.new_context(
+    with starfish(url, storage_dir) as (process, console), browser.new_context(
         user_agent=user_agent, viewport={"width": WIDTH, "height": HEIGHT},
         device_scale_factor=1,
     ) as context:
@@ -237,36 +233,79 @@ def capture(browser, user_agent, name, url, delays, actions=()):
                 f"Navigation incomplete: {reason.splitlines()[0]}") from navigation_error
 
 
-def main():
-    OUTPUT.mkdir(exist_ok=True)
-    results = []
-    failed = False
-    ua = starfish_user_agent()
-    with sync_playwright() as playwright:
+def capture_site(site):
+    with TemporaryDirectory(prefix="starfish-site-") as storage_dir, sync_playwright() as playwright:
+        ua = starfish_user_agent(storage_dir)
         with playwright.chromium.launch(channel="chrome", args=[
             "--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader",
         ]) as browser:
-            for site in json.loads(SITES.read_text()):
-                name, url, delays = site["name"], site["url"], site["capture_seconds"]
-                results.append(f"### {name}")
-                try:
-                    capture(browser, ua, name, url, delays, site.get("actions", []))
-                except Exception as error:
-                    print(f"{name}: {error}", flush=True)
-                    results.append(f"Capture incomplete: <code>{html.escape(str(error)[:400])}</code>")
-                    failed = True
+            capture(browser, ua, storage_dir, site["name"], site["url"], site["capture_seconds"],
+                    site.get("actions", []))
 
-                rows = ["| Capture | Chrome | Starfish |", "|---|---|---|"]
-                for delay in delays:
-                    cells = []
-                    for engine in ("Chrome", "Starfish"):
-                        file = f"{name}-{delay}-{engine}.jpg"
-                        cells.append(f"![{engine} at {delay}s](@IMAGES@/{file})"
-                                     if (OUTPUT / file).is_file() else "Unavailable")
-                    rows.append(f"| {delay}s | {' | '.join(cells)} |")
-                results.append("\n".join(rows))
+
+def capture_in_display(index):
+    # xdotool and the framebuffer grab must see only this site's Starfish window.
+    command = ["xvfb-run", "-s", "-screen 0 1920x1080x24", "-a", sys.executable,
+               str(Path(__file__).resolve()), "--site-index", str(index)]
+    try:
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace")
+    except OSError as error:
+        return str(error)
+    if result.stdout:
+        print(result.stdout, end="", flush=True)
+    if result.returncode:
+        errors = result.stdout.strip().splitlines()
+        return errors[-1] if errors else f"Capture process exited with status {result.returncode}"
+    return None
+
+
+def write_report(sites, errors):
+    results = []
+    failed = False
+    for site, error in zip(sites, errors):
+        name = site["name"]
+        results.append(f"### {name}")
+        if error is not None:
+            print(f"{name}: {error}", flush=True)
+            results.append(f"Capture incomplete: <code>{html.escape(error[:400])}</code>")
+            failed = True
+
+        rows = ["| Capture | Chrome | Starfish |", "|---|---|---|"]
+        for delay in site["capture_seconds"]:
+            cells = []
+            for engine in ("Chrome", "Starfish"):
+                file = f"{name}-{delay}-{engine}.jpg"
+                cells.append(f"![{engine} at {delay}s](@IMAGES@/{file})"
+                             if (OUTPUT / file).is_file() else "Unavailable")
+            rows.append(f"| {delay}s | {' | '.join(cells)} |")
+        results.append("\n".join(rows))
     (OUTPUT / "report.md").write_text("\n\n".join(results) + "\n")
     return int(failed)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site-index", type=int, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    sites = json.loads(SITES.read_text())
+    if args.site_index is not None:
+        try:
+            capture_site(sites[args.site_index])
+        except Exception as error:
+            reason = str(error).strip() or type(error).__name__
+            print(reason.splitlines()[0], file=sys.stderr)
+            return 1
+        return 0
+
+    if len({site["name"] for site in sites}) != len(sites):
+        raise ValueError("Site names must be unique")
+    OUTPUT.mkdir(exist_ok=True)
+    order = sorted(range(len(sites)), key=lambda index: max(sites[index]["capture_seconds"]),
+                   reverse=True)
+    with ThreadPoolExecutor(max_workers=PARALLEL_SITES) as executor:
+        captures = {index: executor.submit(capture_in_display, index) for index in order}
+        return write_report(sites, (captures[index].result() for index in range(len(sites))))
 
 
 if __name__ == "__main__":
