@@ -254,6 +254,23 @@ TEST_F(ShellBrowserTest, KeysReachFocusedPage)
     EXPECT_EQ("ab", evaluate("field.value"));
 }
 
+TEST_F(ShellBrowserTest, CommaKeyReachesFocusedPage)
+{
+    open(
+        "<body><input id='field'><script>"
+        "var keys = [];"
+        "onkeydown = onkeyup = function(e) {"
+        "    keys.push(e.type + ':' + e.key);"
+        "};"
+        "field.focus();"
+        "</script></body>");
+
+    sendKey(KeyPress, XK_comma);
+    sendKey(KeyRelease, XK_comma);
+    ASSERT_TRUE(runUntil([this] { return evaluate("keys.length") == "2"; }));
+    EXPECT_EQ("keydown:,|keyup:,", evaluate("keys.join('|')"));
+}
+
 TEST_F(ShellBrowserTest, KeypadKeysAreKeys)
 {
     open(

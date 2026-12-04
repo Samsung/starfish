@@ -44,6 +44,8 @@ String* keyValueToKey(KeyValue v)
         return String::createASCIIString("@");
     } else if (v == PeriodKey) {
         return String::createASCIIString(".");
+    } else if (v == CommaMarkKey) {
+        return String::createASCIIString(",");
     } else if (v == ArrowUpKey) {
         return String::createASCIIString("ArrowUp");
     } else if (v == ArrowDownKey) {
