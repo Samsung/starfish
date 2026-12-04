@@ -50,25 +50,38 @@ class Compositor::ScopedOwnContext {
 public:
     explicit ScopedOwnContext(Compositor& compositor)
         : m_compositor(compositor)
+        , m_previousDisplay(eglGetCurrentDisplay())
         , m_previousContext(eglGetCurrentContext())
         , m_previousDraw(eglGetCurrentSurface(EGL_DRAW))
         , m_previousRead(eglGetCurrentSurface(EGL_READ))
     {
-        eglMakeCurrent(m_compositor.m_display, m_compositor.m_surface,
-                       m_compositor.m_surface, m_compositor.m_context);
+        m_isCurrent =
+            eglMakeCurrent(m_compositor.m_display, m_compositor.m_surface,
+                           m_compositor.m_surface, m_compositor.m_context);
+    }
+
+    bool isCurrent() const
+    {
+        return m_isCurrent;
     }
 
     ~ScopedOwnContext()
     {
-        eglMakeCurrent(m_compositor.m_display, m_previousDraw, m_previousRead,
-                       m_previousContext);
+        if (m_isCurrent) {
+            eglMakeCurrent(m_previousDisplay == EGL_NO_DISPLAY
+                               ? m_compositor.m_display
+                               : m_previousDisplay,
+                           m_previousDraw, m_previousRead, m_previousContext);
+        }
     }
 
 private:
     Compositor& m_compositor;
+    EGLDisplay m_previousDisplay;
     EGLContext m_previousContext;
     EGLSurface m_previousDraw;
     EGLSurface m_previousRead;
+    bool m_isCurrent;
 };
 
 Compositor::~Compositor()
@@ -79,7 +92,7 @@ Compositor::~Compositor()
     if (m_context) {
         {
             ScopedOwnContext scope(*this);
-            if (m_readFramebuffer) {
+            if (scope.isCurrent() && m_readFramebuffer) {
                 glDeleteFramebuffers(1, &m_readFramebuffer);
             }
         }
@@ -92,12 +105,16 @@ Compositor::~Compositor()
     if (m_surface) {
         eglDestroySurface(m_display, m_surface);
     }
-    // No eglTerminate: EGL_DEFAULT_DISPLAY is shared by the whole process.
+    // The default display is shared by the whole process. The Wayland
+    // display belongs to this window and is disconnected after this.
+    if (m_ownsDisplay) {
+        eglTerminate(m_display);
+    }
 }
 
-bool Compositor::init(unsigned long nativeWindow)
+bool Compositor::init(uintptr_t nativeDisplay, uintptr_t nativeWindow)
 {
-    EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    EGLDisplay display = eglGetDisplay(EGLNativeDisplayType(nativeDisplay));
     if (display == EGL_NO_DISPLAY ||
         !eglInitialize(display, nullptr, nullptr)) {
         fprintf(stderr, "Browser: cannot initialize EGL (0x%x)\n",
@@ -105,6 +122,7 @@ bool Compositor::init(unsigned long nativeWindow)
         return false;
     }
     m_display = display;
+    m_ownsDisplay = nativeDisplay != 0;
     eglBindAPI(EGL_OPENGL_ES_API);
 
     const EGLint configAttributes[] = {
@@ -139,8 +157,8 @@ bool Compositor::init(unsigned long nativeWindow)
     m_config = config;
 
     // The surface follows the size of its window by itself.
-    EGLSurface surface =
-        eglCreateWindowSurface(display, config, nativeWindow, nullptr);
+    EGLSurface surface = eglCreateWindowSurface(
+        display, config, EGLNativeWindowType(nativeWindow), nullptr);
     if (surface == EGL_NO_SURFACE) {
         fprintf(stderr, "Browser: cannot create EGL surface (0x%x)\n",
                 eglGetError());
@@ -154,6 +172,11 @@ bool Compositor::init(unsigned long nativeWindow)
     }
 
     ScopedOwnContext scope(*this);
+    if (!scope.isCurrent()) {
+        fprintf(stderr, "Browser: cannot bind EGL context (0x%x)\n",
+                eglGetError());
+        return false;
+    }
     glGenFramebuffers(1, &m_readFramebuffer);
     return true;
 }
@@ -199,6 +222,9 @@ bool Compositor::clearCurrent()
 unsigned Compositor::createTexture(unsigned width, unsigned height)
 {
     ScopedOwnContext scope(*this);
+    if (!scope.isCurrent()) {
+        return 0;
+    }
     GLuint texture = 0;
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -215,6 +241,9 @@ unsigned Compositor::createTexture(unsigned width, unsigned height)
 void Compositor::deleteTexture(unsigned texture)
 {
     ScopedOwnContext scope(*this);
+    if (!scope.isCurrent()) {
+        return;
+    }
     glDeleteTextures(1, &texture);
 }
 
@@ -233,6 +262,9 @@ void Compositor::composite(const std::vector<View*>& views,
                            unsigned windowHeight)
 {
     ScopedOwnContext scope(*this);
+    if (!scope.isCurrent()) {
+        return;
+    }
 
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glDisable(GL_SCISSOR_TEST);

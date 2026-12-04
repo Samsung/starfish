@@ -7,10 +7,12 @@ INCLUDE(${STARFISH_ROOT}/build/starfish_shell_defines.cmake)
 SET_STARFISH_SHELL_DEFINES()
 
 IF (STARFISH_SHELL_BROWSER)
-    # The browser mode drives its own X window, GLib sources and GL
-    # compositing.
-    IF (NOT "${SHELL}" STREQUAL "x11" OR NOT "${BACKEND}" STREQUAL "glib_cairo_gl")
-        MESSAGE (FATAL_ERROR "STARFISH_SHELL_BROWSER needs -DSHELL=x11 -DBACKEND=glib_cairo_gl")
+    IF (NOT "${BACKEND}" STREQUAL "glib_cairo_gl" OR
+        (NOT "${SHELL}" STREQUAL "x11" AND NOT "${SHELL}" STREQUAL "tcore_wl"))
+        MESSAGE (FATAL_ERROR "STARFISH_SHELL_BROWSER needs -DBACKEND=glib_cairo_gl and -DSHELL=x11 or -DSHELL=tcore_wl")
+    ENDIF()
+    IF ("${SHELL}" STREQUAL "tcore_wl" AND TIZEN_MAJOR_VERSION LESS 11)
+        MESSAGE (FATAL_ERROR "The tcore_wl browser mode requires Tizen 11 or later")
     ENDIF()
     SET (STARFISH_SHELL_DEFINES ${STARFISH_SHELL_DEFINES} -DSTARFISH_SHELL_BROWSER)
 ENDIF()
@@ -31,6 +33,9 @@ ELSEIF (${SHELL} STREQUAL "ecore_wl2")
     SET(STARFISH_SHELL_LIBRARIES ecore ecore-wl2 ecore-input ecore-imf glib-2.0 wayland-client)
 ELSEIF (${SHELL} STREQUAL "tcore_wl")
     SET(STARFISH_SHELL_LIBRARIES tizen-core tizen-core-wl tizen-core-imf glib-2.0 wayland-client)
+    IF (STARFISH_SHELL_BROWSER)
+        LIST (APPEND STARFISH_SHELL_INCLUDE_DIRS "${STARFISH_ROOT}/src/platform/event")
+    ENDIF()
 ELSEIF (${SHELL} STREQUAL "tcore_headless")
     SET(STARFISH_SHELL_LIBRARIES tizen-core)
 ELSEIF (${SHELL} STREQUAL "glib_headless")
@@ -82,6 +87,23 @@ IF (CMAKE_SYSTEM_NAME STREQUAL "Tizen")
 ENDIF()
 
 FILE (GLOB_RECURSE STARFISH_SHELL_SRC ${STARFISH_ROOT}/src/shell/*.cpp)
+
+# Only compile the common browser sources and the selected window adapter.
+# Keep FILTER out of this path for older Tizen CMake versions.
+SET (STARFISH_BROWSER_DIR "${STARFISH_ROOT}/src/shell/browser")
+FILE (GLOB_RECURSE STARFISH_BROWSER_ALL_SRC "${STARFISH_BROWSER_DIR}/*.cpp")
+LIST (REMOVE_ITEM STARFISH_SHELL_SRC ${STARFISH_BROWSER_ALL_SRC}
+      "${STARFISH_ROOT}/src/shell/test/BrowserTest.cpp"
+      "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp")
+IF (STARFISH_SHELL_BROWSER)
+    FILE (GLOB STARFISH_BROWSER_SRC "${STARFISH_BROWSER_DIR}/*.cpp"
+               "${STARFISH_BROWSER_DIR}/${SHELL}/*.cpp")
+    LIST (APPEND STARFISH_SHELL_SRC ${STARFISH_BROWSER_SRC}
+          "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp")
+    IF ("${SHELL}" STREQUAL "x11")
+        LIST (APPEND STARFISH_SHELL_SRC "${STARFISH_ROOT}/src/shell/test/BrowserTest.cpp")
+    ENDIF()
+ENDIF()
 
 # backtrace
 IF(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -162,6 +184,14 @@ ELSE ()
 ENDIF ()
 
 ADD_EXECUTABLE (starfish.executable ${STARFISH_SHELL_SRC})
+
+IF (STARFISH_SHELL_BROWSER AND CMAKE_SYSTEM_NAME STREQUAL "Tizen" AND TIZEN_DATA_DIR)
+    SET (STARFISH_BROWSER_UI_DIR "${TIZEN_DATA_DIR}/lwe/browser-ui")
+    TARGET_COMPILE_DEFINITIONS (starfish.executable PRIVATE
+        STARFISH_BROWSER_UI_DIR="${STARFISH_BROWSER_UI_DIR}")
+    INSTALL (DIRECTORY "${STARFISH_BROWSER_DIR}/ui/"
+        DESTINATION "${STARFISH_BROWSER_UI_DIR}" COMPONENT browser-ui)
+ENDIF()
 ADD_DEPENDENCIES (starfish.executable starfish_api.shared_library ${STARFISH_SHELL_DEPENDENCIES})
 
 STRING (REPLACE ";" " " STARFISH_SHELL_CXXFLAGS_PRINT "${LWE_CXXFLAGS}")

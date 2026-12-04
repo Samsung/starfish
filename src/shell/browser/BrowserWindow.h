@@ -22,20 +22,13 @@
 
 #include "PlatformIntegrationData.h"
 
+#include <cstdint>
+#include <memory>
 #include <string>
-
-// Xlib and GLib types are only named here; their headers define macros
-// (None, Bool, Status, ...) that must not leak into every includer.
-struct _XDisplay;
-struct _XIM;
-struct _XIC;
-struct _GSource;
-union _XEvent;
 
 namespace StarfishShell {
 
-// The X window of the browser. Turns X events into the calls of Client
-// and knows nothing about what is drawn inside.
+// Owns the native window and translates platform events into Client calls.
 class BrowserWindow {
 public:
     enum Modifier : unsigned {
@@ -68,55 +61,40 @@ public:
     };
 
     // The client must outlive the window.
-    explicit BrowserWindow(Client& client);
-    ~BrowserWindow();
+    static std::unique_ptr<BrowserWindow> create(Client& client);
+    virtual ~BrowserWindow() = default;
 
-    // Creates and maps the window, and starts delivering its events
-    // from the default GLib main context. A window that is not visible
-    // is placed off screen, where it still renders and takes events.
-    bool init(const char* title, unsigned width, unsigned height,
-              bool isVisible = true);
+    virtual bool init(const char* title, unsigned width, unsigned height,
+                      bool isVisible) = 0;
 
-    // The X window id.
-    unsigned long nativeHandle() const
-    {
-        return m_window;
-    }
+    virtual uintptr_t nativeDisplay() const = 0;
+    virtual uintptr_t nativeHandle() const = 0;
 
     unsigned width() const
     {
         return m_width;
     }
-
     unsigned height() const
     {
         return m_height;
     }
 
-    // Whether key presses go through the input method.
-    void setInputMethodActive(bool isActive);
-
+    virtual void setInputMethodActive(bool isActive) = 0;
     bool isInputMethodActive() const
     {
         return m_isInputMethodActive;
     }
 
     // No event reaches the client after this.
-    void stopEvents();
+    virtual void stopEvents() = 0;
 
-private:
-    struct EventSource;
-
-    void dispatchPendingEvents();
-    void handleKeyEvent(_XEvent& event);
+protected:
+    explicit BrowserWindow(Client& client)
+        : m_client(client)
+    {
+    }
 
     Client& m_client;
-    _XDisplay* m_display = nullptr;
-    unsigned long m_window = 0;
-    unsigned long m_wmDeleteWindow = 0;
-    _XIM* m_inputMethod = nullptr;
-    _XIC* m_inputContext = nullptr;
-    _GSource* m_eventSource = nullptr;
     unsigned m_width = 0;
     unsigned m_height = 0;
     bool m_isInputMethodActive = true;

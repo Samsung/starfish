@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026-present Samsung Electronics Co., Ltd
+ *
+ *  This library is free software; you can redistribute it and/or
+ *  modify it under the terms of the GNU Lesser General Public
+ *  License as published by the Free Software Foundation; either
+ *  version 2.1 of the License, or (at your option) any later version.
+ *
+ *  This library is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ *  Lesser General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Lesser General Public
+ *  License along with this library; if not, write to the Free Software
+ *  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
+ *  USA
+ */
+
+#ifndef __StarfishTcoreWlKey__
+#define __StarfishTcoreWlKey__
+
+#include "PlatformIntegrationData.h"
+
+#include <cstdlib>
+#include <cstring>
+
+namespace Starfish {
+
+// The LWE key for a tizen-core key name.
+inline LWE::KeyValue keyValueFromTcoreKeyname(const char* keyname)
+{
+    static const struct {
+        const char* name;
+        LWE::KeyValue key;
+    } namedKeys[] = {
+        { "Left", LWE::ArrowLeftKey },
+        { "Up", LWE::ArrowUpKey },
+        { "Right", LWE::ArrowRightKey },
+        { "Down", LWE::ArrowDownKey },
+        { "Return", LWE::EnterKey },
+        { "Escape", LWE::EscapeKey },
+        { "BackSpace", LWE::BackspaceKey },
+        { "Tab", LWE::TabKey },
+        { "ISO_Left_Tab", LWE::TabKey },
+        { "KP_Tab", LWE::TabKey },
+        { "KP_Enter", LWE::EnterKey },
+        { "KP_Page_Up", LWE::PageUpKey },
+        { "KP_Page_Down", LWE::PageDownKey },
+        { "Shift_L", LWE::ShiftLeftKey },
+        { "Shift_R", LWE::ShiftRightKey },
+        { "Control_L", LWE::ControlLeftKey },
+        { "Control_R", LWE::ControlLeftKey },
+        { "Alt_L", LWE::AltLeftKey },
+        { "Alt_R", LWE::AltLeftKey },
+        { "Delete", LWE::DeleteKey },
+        { "Home", LWE::HomeKey },
+        { "End", LWE::EndKey },
+        { "Page_Up", LWE::PageUpKey },
+        { "Page_Down", LWE::PageDownKey },
+        { "Insert", LWE::InsertKey },
+    };
+    if (!keyname) {
+        return LWE::UnidentifiedKey;
+    }
+    for (const auto& entry : namedKeys) {
+        if (std::strcmp(keyname, entry.name) == 0) {
+            return entry.key;
+        }
+    }
+    if (std::strlen(keyname) == 1) {
+        unsigned char c = keyname[0];
+        if (c >= 'A' && c <= 'Z') {
+            return static_cast<LWE::KeyValue>(static_cast<int>(LWE::AKey) +
+                                              (c - 'A'));
+        }
+        if (c >= 'a' && c <= 'z') {
+            return static_cast<LWE::KeyValue>(static_cast<int>(LWE::LowerAKey) +
+                                              (c - 'a'));
+        }
+        if (c >= '0' && c <= '9') {
+            return static_cast<LWE::KeyValue>(static_cast<int>(LWE::Digit0Key) +
+                                              (c - '0'));
+        }
+        if (c == ' ') {
+            return LWE::SpaceKey;
+        }
+        return static_cast<LWE::KeyValue>(c);
+    }
+    if (std::strncmp(keyname, "F", 1) == 0 && std::strlen(keyname) <= 3) {
+        int fnum = std::atoi(keyname + 1);
+        if (fnum >= 1 && fnum <= 12) {
+            return static_cast<LWE::KeyValue>(static_cast<int>(LWE::F1Key) +
+                                              (fnum - 1));
+        }
+    }
+    return LWE::UnidentifiedKey;
+}
+
+} // namespace Starfish
+
+#endif

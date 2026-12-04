@@ -624,7 +624,7 @@ cmake CMakeLists.txt -B%{out_tizen} -DLIBDIR=%{_libdir} -DINCLUDEDIR=%{_included
   -DUSE_EMBEDDED_IMAGE_DECODER='%{use_embedded_image_decoder}' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_SYSTEM_NAME=Tizen \
   -DCMAKE_SYSTEM_PROCESSOR='%{tizen_arch}' -DFP_MODE='%{fp_mode}' -DCUSTOM=unified_tv -DBACKEND='%{lwe_backend}' \
   -DLTO='%{using_lto}' -DENABLE_DEBUGGER='%{enable_debugger}' -DTARGETNAME=lightweight-web-engine.tv \
-  -DSHELL='%{lwe_shell_type}' -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}' \
+  -DSHELL='%{lwe_shell_type}' -DSTARFISH_SHELL_BROWSER=OFF -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}' \
   -DTIZEN_RW_APP_DIR='%{TZ_SYS_RW_APP}' -DTIZEN_DATA_DIR='%{_datadir}' \
   -DASAN='%{asan}' %{features_config} %{?extra_cmake_options} \
   -G "%{cmake_generator}"
@@ -660,7 +660,7 @@ cmake CMakeLists.txt -B%{out_tizen} -DLIBDIR=%{_libdir} -DINCLUDEDIR=%{_included
   -DENABLE_CODECACHE='%{enable_codecache}' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_SYSTEM_NAME=Tizen -DCMAKE_SYSTEM_PROCESSOR='%{tizen_arch}' \
   -DFP_MODE='%{fp_mode}' -DCUSTOM=prod_tv -DBACKEND='%{lwe_backend}' -DLTO='%{using_lto}' \
   -DENABLE_DEBUGGER='%{enable_debugger}' -DENABLE_TEST='%{enable_test}' -DTARGETNAME=lightweight-web-engine.prod.tv \
-  -DSHELL='%{lwe_shell_type}' -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}'\
+  -DSHELL='%{lwe_shell_type}' -DSTARFISH_SHELL_BROWSER=OFF -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}'\
   -DTIZEN_RW_APP_DIR='%{TZ_SYS_RW_APP}' -DTIZEN_DATA_DIR='%{_datadir}' \
   -DASAN='%{asan}' %{features_config} %{?extra_cmake_options} \
   -G "%{cmake_generator}"
@@ -671,7 +671,7 @@ cmake CMakeLists.txt -B%{out_tizen} -DLIBDIR=%{_libdir} -DINCLUDEDIR=%{_included
   -DENABLE_CODECACHE='%{enable_codecache}' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_SYSTEM_NAME=Tizen -DCMAKE_SYSTEM_PROCESSOR='%{tizen_arch}' \
   -DFP_MODE='%{fp_mode}' -DCUSTOM=prod_tv -DBACKEND='%{lwe_backend}' -DLTO='%{using_lto}' \
   -DENABLE_DEBUGGER='%{enable_debugger}' -DENABLE_TEST='%{enable_test}' -DTARGETNAME=lightweight-web-engine.prod.tv \
-  -DSHELL='%{lwe_shell_type}' -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}' \
+  -DSHELL='%{lwe_shell_type}' -DSTARFISH_SHELL_BROWSER=OFF -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}' \
   -DTIZEN_RW_APP_DIR='%{TZ_SYS_RW_APP}' -DTIZEN_DATA_DIR='%{_datadir}' \
   -DASAN='%{asan}' %{features_config} %{?extra_cmake_options} \
   -G "%{cmake_generator}"
@@ -751,7 +751,7 @@ cmake CMakeLists.txt -B%{out_tizen} -DLIBDIR=%{_libdir} -DINCLUDEDIR=%{_included
   -DTIZEN_MAJOR_VERSION='%{tizen_version_major}' -DTIZEN_MINOR_VERSION='%{tizen_version_minor}' \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_SYSTEM_NAME=Tizen -DCMAKE_SYSTEM_PROCESSOR='%{tizen_arch}' -DFP_MODE='%{fp_mode}' -DCUSTOM=unified_common \
   -DBACKEND='%{lwe_backend}' -DLTO='%{using_lto}' -DENABLE_DEBUGGER='%{enable_debugger}' \
-  -DSHELL='%{lwe_shell_type}' -DTARGETNAME=lightweight-web-engine.common \
+  -DSHELL='%{lwe_shell_type}' -DSTARFISH_SHELL_BROWSER=OFF -DTARGETNAME=lightweight-web-engine.common \
   -DTIZEN_RW_APP_DIR='%{TZ_SYS_RW_APP}' -DTIZEN_DATA_DIR='%{_datadir}' \
   -DENABLE_DYNAMIC_LOADER='%{enable_dynamic_loader}' -DENABLE_A11Y_TOUCH=1 \
   -DASAN='%{asan}' %{features_config} %{?extra_cmake_options} \
@@ -853,6 +853,19 @@ cp -fr %{out_folder}/unified_common/release/lib/VERSION %{buildroot}%{_libdir}/l
 %endif
 %if "%{rpm}" == "common" && "%{?disable_shell}" == "0"
 cp -fr %{out_folder}/unified_common/release/lightweight-web-engine.common %{buildroot}%{_bindir}
+%endif
+
+# The browser-ui component has files only when browser mode is enabled.
+%if "%{?disable_shell}" == "0" && ("%{rpm}" == "tv" || "%{rpm}" == "prod_tv" || "%{rpm}" == "common")
+DESTDIR=%{buildroot} cmake -DCMAKE_INSTALL_COMPONENT=browser-ui -P %{out_tizen}/cmake_install.cmake
+%if "%{rpm}" == "prod_tv"
+printf '%s\n' '%{_bindir}/*' > %{out_tizen}/shell.files
+%else
+printf '%s\n' '%{_bindir}/lightweight-web-engine.%{rpm}' > %{out_tizen}/shell.files
+%endif
+if [ -d %{buildroot}%{_datadir}/lwe/browser-ui ]; then
+  printf '%s\n' '%{_datadir}/lwe/browser-ui' >> %{out_tizen}/shell.files
+fi
 %endif
 
 %if "%{rpm}" == "flutter"
@@ -1093,15 +1106,13 @@ exit 0
 
 %if "%{?disable_shell}" == "0"
 %if "%{rpm}" == "tv"
-%files shell-profile_tv
+%files shell-profile_tv -f %{out_tizen}/shell.files
 %manifest %{name}.manifest
-%{_bindir}/lightweight-web-engine.tv
 %endif
 
 %if "%{rpm}" == "prod_tv"
-%files shell-profile_tv
+%files shell-profile_tv -f %{out_tizen}/shell.files
 %manifest %{name}.manifest
-%{_bindir}/*
 %endif
 
 %if "%{rpm}" == "headless"
@@ -1111,9 +1122,8 @@ exit 0
 %endif
 
 %if "%{rpm}" == "common"
-%files shell-profile_common
+%files shell-profile_common -f %{out_tizen}/shell.files
 %manifest %{name}.manifest
-%{_bindir}/lightweight-web-engine.common
 %endif
 
 %if "%{rpm}" == "flutter"

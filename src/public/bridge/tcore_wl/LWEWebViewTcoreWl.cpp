@@ -23,6 +23,7 @@
 
 #include "StarfishConfig.h"
 #include "PlatformIntegrationData.h"
+#include "platform/event/TcoreWlKey.h"
 #include "public/delegate/LWEWebViewDelegateImpl.h"
 #include "public/contract/LWEWebContainerDelegate.h"
 #include "LWEWebView.h"
@@ -43,65 +44,6 @@
 #include <unordered_set>
 
 namespace {
-
-// The LWE key for a tizen-core key name.
-::LWE::KeyValue keyValueFromKeyname(const char* keyname)
-{
-    static const struct {
-        const char* name;
-        ::LWE::KeyValue key;
-    } namedKeys[] = {
-        { "Left", ::LWE::ArrowLeftKey },
-        { "Up", ::LWE::ArrowUpKey },
-        { "Right", ::LWE::ArrowRightKey },
-        { "Down", ::LWE::ArrowDownKey },
-        { "Return", ::LWE::EnterKey },
-        { "Escape", ::LWE::EscapeKey },
-        { "BackSpace", ::LWE::BackspaceKey },
-        { "Tab", ::LWE::TabKey },
-        { "Delete", ::LWE::DeleteKey },
-        { "Home", ::LWE::HomeKey },
-        { "End", ::LWE::EndKey },
-        { "Page_Up", ::LWE::PageUpKey },
-        { "Page_Down", ::LWE::PageDownKey },
-        { "Insert", ::LWE::InsertKey },
-    };
-    if (!keyname) {
-        return ::LWE::UnidentifiedKey;
-    }
-    for (const auto& entry : namedKeys) {
-        if (strcmp(keyname, entry.name) == 0) {
-            return entry.key;
-        }
-    }
-    if (strlen(keyname) == 1) {
-        unsigned char c = keyname[0];
-        if (c >= 'A' && c <= 'Z') {
-            return static_cast<::LWE::KeyValue>(static_cast<int>(::LWE::AKey) +
-                                                (c - 'A'));
-        }
-        if (c >= 'a' && c <= 'z') {
-            return static_cast<::LWE::KeyValue>(
-                static_cast<int>(::LWE::LowerAKey) + (c - 'a'));
-        }
-        if (c >= '0' && c <= '9') {
-            return static_cast<::LWE::KeyValue>(
-                static_cast<int>(::LWE::Digit0Key) + (c - '0'));
-        }
-        if (c == ' ') {
-            return ::LWE::SpaceKey;
-        }
-        return static_cast<::LWE::KeyValue>(c);
-    }
-    if (strncmp(keyname, "F", 1) == 0 && strlen(keyname) <= 3) {
-        int fnum = atoi(keyname + 1);
-        if (fnum >= 1 && fnum <= 12) {
-            return static_cast<::LWE::KeyValue>(static_cast<int>(::LWE::F1Key) +
-                                                (fnum - 1));
-        }
-    }
-    return ::LWE::UnidentifiedKey;
-}
 
 bool createEGLDisplay(EGLDisplay& display, EGLConfig& config,
                       tizen_core_wl_native_display_h wlDisplay)
@@ -677,7 +619,8 @@ public:
                 tizen_core_wl_event_key_get_keycode(inputEvent, &keycode);
                 tizen_core_wl_event_key_get_modifiers(inputEvent, &modifiers);
 
-                ::LWE::KeyValue keyValue = keyValueFromKeyname(keyname);
+                ::LWE::KeyValue keyValue =
+                    Starfish::keyValueFromTcoreKeyname(keyname);
                 free(keyname);
 
                 win->m_keyCallback(static_cast<int>(keyValue), 1);
@@ -693,7 +636,8 @@ public:
                 tizen_core_wl_event_key_get_keyname(inputEvent, &keyname);
                 tizen_core_wl_event_key_get_keycode(inputEvent, &keycode);
 
-                ::LWE::KeyValue keyValue = keyValueFromKeyname(keyname);
+                ::LWE::KeyValue keyValue =
+                    Starfish::keyValueFromTcoreKeyname(keyname);
                 free(keyname);
 
                 win->m_keyCallback(static_cast<int>(keyValue), 0);

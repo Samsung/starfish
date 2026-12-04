@@ -105,13 +105,14 @@ bool Browser::init(const Options& options)
     m_appLoop = AppLoop::create();
     m_appLoop->init();
 
-    m_window.reset(new BrowserWindow(*this));
+    m_window = BrowserWindow::create(*this);
     if (!m_window->init("Starfish", options.width, options.height,
                         options.isWindowVisible)) {
         return false;
     }
     m_compositor.reset(new Compositor());
-    if (!m_compositor->init(m_window->nativeHandle())) {
+    if (!m_compositor->init(m_window->nativeDisplay(),
+                            m_window->nativeHandle())) {
         return false;
     }
 
@@ -171,6 +172,11 @@ std::string Browser::findUIDirectory()
             return candidate;
         }
     }
+#ifdef STARFISH_BROWSER_UI_DIR
+    if (access(STARFISH_BROWSER_UI_DIR "/ui.html", R_OK) == 0) {
+        return STARFISH_BROWSER_UI_DIR;
+    }
+#endif
     return std::string();
 }
 

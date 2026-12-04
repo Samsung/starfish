@@ -1,7 +1,7 @@
 # Browser mode
 
-`Starfish browser` runs the x11 shell as a small tabbed browser. It is a
-development-time test bed, not a browser product.
+`Starfish browser` runs the x11 or tcore_wl shell as a small tabbed browser.
+It is a development-time test bed.
 
 ## Purpose and scope
 
@@ -15,7 +15,7 @@ depends on them.
 
 So it is deliberately the smallest host that exercises them:
 
-- The shell owns one X window and its input. Every page, and the tab strip
+- The shell owns one native window and its input. Every page, and the tab strip
   itself, is an `LWE::WebContainer` that renders into a texture, and the
   shell draws those textures into the window.
 - It uses the public embedding API only (`inc/`), the way an embedder
@@ -24,7 +24,7 @@ So it is deliberately the smallest host that exercises them:
 
 What it is not, and should not grow into here:
 
-- A product. There is no packaging or installation, no settings, history,
+- A product. There are no settings, history,
   bookmarks, downloads, permission prompts, certificate UI, private mode
   or session restore, and the tab strip is as plain as it can be.
 - A security boundary. Everything runs in one process on one thread; all
@@ -32,19 +32,23 @@ What it is not, and should not grow into here:
   The tab strip is kept apart from pages only as far as the embedding API
   allows (see Tab strip).
 - A reference design for a product browser's shell. Its structure is
-  chosen to keep the engine-facing parts clear and testable, on one
-  platform (X11, GLib main loop, OpenGL ES 3).
+  chosen to keep the engine-facing parts clear and testable. The window adapters live in
+  `x11/` and `tcore_wl/` and share the OpenGL ES 3 compositor.
 
 The plain shell (`Starfish <URL>`) is a different path: one `LWE::WebView`
-that the x11 bridge puts in a window of its own. Nothing in this directory
+that the platform bridge puts in a window of its own. Nothing in this directory
 is used by it.
 
 ## Build and run
 
 The mode is compiled in with `-DSTARFISH_SHELL_BROWSER=ON` (off by default)
-and needs `-DSHELL=x11 -DBACKEND=glib_cairo_gl`: it creates its own X
-window, attaches GLib sources to the main loop and composites with
-OpenGL ES 3.
+and needs `-DBACKEND=glib_cairo_gl` with either `-DSHELL=x11` or
+`-DSHELL=tcore_wl`. Both variants require OpenGL ES 3. The `tcore_wl`
+variant needs Tizen 11 or later and the Tizen Core Wayland and IMF development
+packages. For a GBS build with a `tcore_wl` shell, pass
+`--define "extra_cmake_options -DSTARFISH_SHELL_BROWSER=ON"`. The shell RPM
+includes the UI files under `%{_datadir}/lwe/browser-ui` when browser mode is
+enabled. Use `--ui-dir=<path>` to override the UI location.
 
 ```sh
 ./Starfish browser [URL...] [options]
@@ -52,7 +56,7 @@ OpenGL ES 3.
 
 Each URL opens in its own tab; without one a blank tab opens. The options
 of the plain shell apply (`--width`, `--height`, `--timeout`,
-`--storage-dir`, `--hide-window`, `--device-pixel-ratio`, `--screen-shot`,
+`--storage-dir`, `--device-pixel-ratio`, `--screen-shot`,
 `--regression-test`, ...). Its settings options (`--useragent=`,
 `--disable-web-security`, `--use-http2`, ...) apply to every tab's page
 and not to the tab strip. `--prefer-isolated-thread`, `--crash-test` and
@@ -60,8 +64,11 @@ and not to the tab strip. `--prefer-isolated-thread`, `--crash-test` and
 nothing. `--screen-shot` and `--ref-test` run without the tab strip and
 take a single URL: the engine keeps a requested capture in one place for
 the process and takes it from the view that renders next, whichever that
-is. Two options
-are its own:
+is. On X11, `--hide-window` uses an off-screen window. On tcore_wl the window
+must be visible, including during captures. Tizen touch presses use the
+primary pointer path, and the input method delivers committed text.
+
+Browser mode adds two options:
 
 | Option | Effect |
 |---|---|
@@ -78,11 +85,11 @@ are its own:
 
 ## How tabs are shown
 
-One X window, split by the shell into rectangles. Each rectangle shows the
+One native window, split by the shell into rectangles. Each rectangle shows the
 texture of one view; a view is one `WebContainer`.
 
 ```
- X window (BrowserWindow)
+ Native window (BrowserWindow)
 +----------------------------------------------------------+
 | [ Tab A ][ Tab B* ][ Tab C ] [+]                          |  tab strip view
 | [<] [>] [R] [ address bar                               ] |  ui/ui.html, 76 CSS px
@@ -114,7 +121,7 @@ screen. The others stay alive, paused, with their last frame:
                                                   view first, and presents
                                                              |
                                                              v
-                                                  EGL surface of the X window
+                                                  EGL surface of the window
 ```
 
 Switching to tab C changes which page view is listed as visible: B is
@@ -125,7 +132,7 @@ rectangle. No window, surface or context is created or destroyed.
 Input takes the reverse route:
 
 ```
- X event --> BrowserWindow --> Browser --+-- Ctrl+T/W/Tab/L --> tab command
+ Native event --> BrowserWindow --> Browser --+-- Ctrl+T/W/Tab/L --> tab command
                                          |
                                          +--> InputRouter
                                                 |-- pointer, wheel --> view under the pointer
@@ -158,7 +165,7 @@ measured on the build described at the end; nothing here is inferred.
  |                                opened once, whichever view asks first
  |     storage                    cookies and localStorage of one
  |                                --storage-dir, visible to every tab
- |     shell                      X window, EGL surface, compositor context
+ |     shell                      native window, EGL surface, compositor context
  |
  +-- per view (each tab, and the tab strip)
        shell     View             texture of the view's size (width x height
@@ -266,7 +273,7 @@ will differ.
 | File | Responsibility | Knows about |
 |---|---|---|
 | `TabModel` | Tab order, the active tab, each tab's URL, title, loading and history state. The only place tab state lives | nothing |
-| `BrowserWindow` | The X window; turns X events (pointer, wheel, keys, XIM text, resize, close) into `Client` calls | Xlib, GLib |
+| `BrowserWindow` | Owns the native window and reports input and lifecycle events through `Client` | Xlib/XIM or Tizen Core Wayland/IMF |
 | `Compositor` | The window's EGL surface, the GL contexts and textures of the views, and drawing the view textures into the window | EGL, GLES |
 | `View` | One `WebContainer`, the texture it renders into and its rectangle in the window | `Compositor`, LWE |
 | `InputRouter` | Which view an input event belongs to: pointer by position, keys by focus | `View` |
@@ -394,8 +401,8 @@ exec /path/to/Starfish browser "$@" --no-ui
 Left out on purpose, as outside the scope above:
 
 - Product features and hardening; see Purpose and scope.
-- Platforms other than X11 with the GLib main loop; the `uv_cairo_gl`
-  backend is not supported.
+- Window backends other than X11 and tcore_wl, and rendering backends
+  other than `glib_cairo_gl`.
 - Running the engine on its own thread: `--prefer-isolated-thread` is
   rejected.
 

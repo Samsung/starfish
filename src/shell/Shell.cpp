@@ -272,8 +272,12 @@ int Shell::runBrowser(int argc, char* argv[])
     options.width = init.geometry.width;
     options.height = init.geometry.height;
     options.devicePixelRatio = init.scaleFactor;
-    // A screenshot run shows no window either, as in the mini browser.
+#if defined(STARFISH_SHELL_TCORE_WL)
+    // Capture from a mapped Wayland surface.
+    options.isWindowVisible = !env.hideWindow;
+#else
     options.isWindowVisible = !env.hideWindow && env.screenShot.empty();
+#endif
     options.useIncrementalGC = others.preferIncrementalGC;
     options.configurePageSettings = [settings](LWE::Settings& lweSettings) {
         MiniBrowser::applySettings(settings, lweSettings);

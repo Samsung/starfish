@@ -168,7 +168,9 @@ Default values are in **bold**.
 * -DSTARFISH_SHELL_BROWSER=[ **OFF** | ON ]<br>
   Build the tabbed browser mode (`Starfish browser`), a development test
   bed for multi-view embedding, into the shell. Needs
-  -DSHELL=x11 and -DBACKEND=glib_cairo_gl. CI builds with it.
+  -DBACKEND=glib_cairo_gl and either -DSHELL=x11 or -DSHELL=tcore_wl.
+  The `tcore_wl` variant requires Tizen 11 or later. The x64 CI builds
+  the X11 variant.
 * -DCLI=[ **0** | 1 ]<br>
   Build the CLI on Linux. Requires a shell executable and
   -DSTARFISH_ENABLE_CDP=1.

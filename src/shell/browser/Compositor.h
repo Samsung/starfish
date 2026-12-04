@@ -42,8 +42,7 @@ public:
     Compositor() = default;
     ~Compositor();
 
-    // `nativeWindow` is the X window to draw into.
-    bool init(unsigned long nativeWindow);
+    bool init(uintptr_t nativeDisplay, uintptr_t nativeWindow);
 
     // Returns kNoContext on failure.
     uintptr_t createContext();
@@ -69,6 +68,7 @@ private:
     class ScopedOwnContext;
 
     void* m_display = nullptr;
+    bool m_ownsDisplay = false;
     void* m_config = nullptr;
     void* m_surface = nullptr;
     void* m_context = nullptr;
