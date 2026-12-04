@@ -106,8 +106,10 @@ ValueRef* addEventListenerEventTargetFunction(ExecutionStateRef* state,
             optionsMember(state, options, "capture")->toBoolean(state));
         flattened.setOnce(
             optionsMember(state, options, "once")->toBoolean(state));
-        flattened.setPassive(
-            optionsMember(state, options, "passive")->toBoolean(state));
+        ValueRef* passive = optionsMember(state, options, "passive");
+        if (!passive->isUndefined()) {
+            flattened.setPassive(passive->toBoolean(state));
+        }
         ValueRef* signal = optionsMember(state, options, "signal");
         if (!signal->isUndefined()) {
             CHECK_TYPEOF(signal, AbortSignal);

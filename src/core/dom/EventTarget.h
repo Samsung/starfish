@@ -118,6 +118,16 @@ public:
         m_removed = true;
     }
 
+    void replaceAttributeCallback(const EventListener& replacement)
+    {
+        m_isNeedToParse = replacement.m_isNeedToParse;
+        if (m_isNeedToParse) {
+            m_scriptStringNeedToParse = replacement.m_scriptStringNeedToParse;
+        } else {
+            m_listener = replacement.m_listener;
+        }
+    }
+
     ScriptValue scriptValue() const;
     ScriptValue call(Event* event);
 

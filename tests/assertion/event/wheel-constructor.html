@@ -13,13 +13,25 @@ function testStart() {
         deltaZ: 4, deltaMode: WheelEvent.DOM_DELTA_LINE
     });
     let received;
-    document.body.onwheel = event => {
+    // Wheel listeners on the document body are passive by default.
+    const target = document.createElement("div");
+    target.onwheel = event => {
         received = event;
         event.preventDefault();
     };
-    console.assert(!document.body.dispatchEvent(wheel));
+    console.assert(!target.dispatchEvent(wheel));
     console.assert(received === wheel && wheel.deltaX === 2.5 && wheel.deltaY === -3);
     console.assert(wheel.deltaZ === 4 && wheel.deltaMode === 1);
+
+    const prevent = event => event.preventDefault();
+    document.body.addEventListener("wheel", prevent);
+    const passiveWheel = new WheelEvent("wheel", { cancelable: true });
+    console.assert(document.body.dispatchEvent(passiveWheel), "body wheel listener defaults to passive");
+    document.body.removeEventListener("wheel", prevent);
+    document.body.addEventListener("wheel", prevent, { passive: false });
+    const cancelableWheel = new WheelEvent("wheel", { cancelable: true });
+    console.assert(!document.body.dispatchEvent(cancelableWheel), "explicit passive: false allows cancellation");
+    document.body.removeEventListener("wheel", prevent);
     testEnd();
 }
 </script>

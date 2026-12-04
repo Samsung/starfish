@@ -760,7 +760,8 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
                 Document::CurrentScriptManager currentScriptManager(document(),
                                                                     this);
                 ScriptProfileLogger logger;
-                evaluateString(window()->scriptBindingInstance(), script);
+                evaluateString(window()->scriptBindingInstance(), script,
+                               document()->urlString());
                 {
                     MicroTaskExecutionManager m(
                         scriptBindingInstance()->engineInstance());

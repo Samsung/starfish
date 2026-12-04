@@ -1089,6 +1089,9 @@ void Window::releaseCSSTarget()
 
 void Window::dispatchErrorEvent(ErrorEventInit& errorInfo)
 {
+    // HTML reports an uncaught exception with a cancelable error event.
+    // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
+    errorInfo.setCancelable(true);
     Event* errorEvent =
         new ErrorEvent(document()->executionContext(),
                        staticStrings()->m_error.localName(), errorInfo);

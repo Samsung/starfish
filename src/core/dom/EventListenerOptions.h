@@ -48,10 +48,7 @@ class AddEventListenerOptions : public EventListenerOptions {
 public:
     STARFISH_MAKE_STACK_ALLOCATED()
 
-    // shortcut: an omitted passive is false; the default passive value for
-    // touch and wheel listeners on Window, Document, html and body
-    // (https://dom.spec.whatwg.org/#default-passive-value) is not applied.
-    bool passive() const
+    Optional<bool> passive() const
     {
         return m_passive;
     }
@@ -84,7 +81,7 @@ public:
     }
 
 private:
-    bool m_passive = false;
+    Optional<bool> m_passive;
     bool m_once = false;
     AbortSignal* m_signal = nullptr;
 };

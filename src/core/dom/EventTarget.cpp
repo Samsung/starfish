@@ -34,6 +34,7 @@
 #include "core/dom/Element.h"
 #include "core/dom/ShadowRoot.h"
 #include "core/dom/HTMLSlotElement.h"
+#include "core/dom/HTMLElement.h"
 
 namespace Starfish {
 
@@ -156,6 +157,32 @@ Optional<GCVector<EventListener*>*> EventTarget::getEventListeners(
     return nullptr;
 }
 
+// https://dom.spec.whatwg.org/#default-passive-value
+static bool defaultPassiveValue(EventTarget* target, const String* type)
+{
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (!type->equals("touchstart") && !type->equals("touchmove") &&
+        !type->equals("wheel") && !type->equals("mousewheel")) {
+        return false;
+    }
+    if (target->isWindow()) {
+        return true;
+    }
+    if (target->isNode()) {
+        auto* node = target->asNode();
+        if (node->isDocument()) {
+            return true;
+        }
+        if (node->isElement()) {
+            auto* document = node->ownerDocument();
+            return node == document->documentElement() ||
+                   node == document->body();
+        }
+    }
+#endif
+    return false;
+}
+
 bool EventTarget::addEventListener(const String* eventType,
                                    EventListener* listener, bool useCapture)
 {
@@ -207,7 +234,8 @@ void EventTarget::addEventListener(const String* eventType,
         return;
     }
     listener->setOnce(options.once());
-    listener->setPassive(options.passive());
+    listener->setPassive(
+        options.passive().valueOr(defaultPassiveValue(this, eventType)));
     // A duplicate is not added, and its abort step removes a listener that
     // is not in the list, i.e. does nothing; so record only an added one.
     if (addEventListener(eventType, listener, options.capture()) && signal) {
@@ -906,7 +934,11 @@ bool EventTarget::setAttributeEventListener(const String* eventType,
                                             EventListener* listener)
 {
     STARFISH_ASSERT(listener->isAttribute());
-    clearAttributeEventListener(eventType);
+    if (auto* existing = getAttributeEventListener(eventType)) {
+        // HTML keeps the same listener when an active handler changes value.
+        existing->replaceAttributeCallback(*listener);
+        return true;
+    }
     return addEventListener(eventType, listener, false);
 }
 

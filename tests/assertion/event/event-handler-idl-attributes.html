@@ -54,6 +54,24 @@ check("div", document.createElement("div"));
 // A non-callable object is not a handler and reads back as null.
 document.body.onclick = "not a function";
 console.assert(document.body.onclick === null, "a string is not stored as a handler");
+// Replacing an active handler also updates the listener in a dispatch snapshot.
+var button = document.createElement("button");
+var calls = [];
+button.addEventListener("click", function () {
+  button.onclick = function () { calls.push("replacement"); };
+});
+button.onclick = function () { calls.push("original"); };
+button.addEventListener("click", function () { calls.push("last"); });
+button.dispatchEvent(new Event("click"));
+console.assert(calls.join(",") === "replacement,last", "handler replacement preserves registration order during dispatch");
+
+var reportedURL;
+window.onerror = function (message, filename) { reportedURL = filename; return true; };
+var inlineScript = document.createElement("script");
+inlineScript.textContent = 'throw new Error("inline script location")';
+document.body.appendChild(inlineScript);
+window.onerror = null;
+console.assert(reportedURL === document.URL, "an inline script reports its document URL");
 testEnd();
 </script>
 </body>
