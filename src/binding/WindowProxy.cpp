@@ -77,7 +77,13 @@ void WindowProxy::init(ScriptBindingInstance* instance, void* domObjectPointer)
                         if (accessorSourceDocument != proxyDocument &&
                             !ScriptBindingSecurity::canAccess(
                                 accessorSourceDocument, proxyDocument)) {
-                            bool allow = false;
+                            // A child navigable's WindowProxy is a cross-origin
+                            // property of its parent's:
+                            // https://html.spec.whatwg.org/multipage/nav-history-apis.html#windowproxy-getownproperty
+                            // An index past the last child reads as undefined
+                            // here where the spec throws.
+                            bool allow = operationType ==
+                                         GlobalObjectProxyObjectRef::ReadIndex;
                             if (nonIndexedStringPropertyNameIfExists) {
 #define ALLOW_READ(keyword)                                               \
     else if (nonIndexedStringPropertyNameIfExists.value()                 \
