@@ -24,6 +24,7 @@ interface Event {
   readonly attribute boolean cancelable;
   void preventDefault();
   readonly attribute boolean defaultPrevented;
+  attribute boolean returnValue;
   readonly attribute boolean composed;
 
   [Unforgeable] readonly attribute boolean isTrusted;

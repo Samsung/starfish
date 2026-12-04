@@ -1444,7 +1444,7 @@ supported.
 
 | Interface | Type | Name | Description |
 |-----------|------|------|-------------|
-| [Event](https://dom.spec.whatwg.org/#interface-event) | interface | Event | |
+| [Event](https://dom.spec.whatwg.org/#interface-event) | interface | Event | Includes the legacy `returnValue` attribute for cancellation. |
 | | constructor | Event(DOMString type, optional EventInit eventInitDict) | Creates a new Event object. |
 | | constant | NONE = 0 | Events not currently dispatched are in this phase. |
 | | constant | CAPTURING_PHASE = 1 | When an event is dispatched to an object that participates in a tree it will be in this phase before it reaches its target attribute value. |

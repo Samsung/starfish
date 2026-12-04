@@ -224,6 +224,18 @@ public:
         m_composed = composed;
     }
 
+    bool returnValue() const
+    {
+        return !m_defaultPrevented;
+    }
+
+    void setReturnValue(bool value)
+    {
+        if (!value) {
+            preventDefault();
+        }
+    }
+
     // https://dom.spec.whatwg.org/#set-the-canceled-flag
     void preventDefault()
     {
