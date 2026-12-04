@@ -1022,12 +1022,22 @@ public:
             y < m_frameRect.height()) {
             if (style()->pointerEvents() >=
                 PointerEventsValue::PointerEventsAutoValue) {
+                if (UNLIKELY(s_hitTestSkipped != nullptr) &&
+                    std::find(s_hitTestSkipped->begin(),
+                              s_hitTestSkipped->end(),
+                              this) != s_hitTestSkipped->end()) {
+                    return nullptr;
+                }
                 return this;
             }
             return nullptr;
         }
         return nullptr;
     }
+
+    // Boxes a hit test must look through, so that repeated tests report every
+    // box under a point from the topmost down (Document.elementsFromPoint).
+    static thread_local const GCVector<Frame*>* s_hitTestSkipped;
 
     virtual Frame* hitTestChildrenWith(LayoutUnit x, LayoutUnit y,
                                        HitTestStage stage)

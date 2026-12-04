@@ -40,16 +40,16 @@ http://web-platform.test:8000/css/cssom-view/elementFromPoint-subpixel.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementFromPoint.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementFromPosition.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-iframes.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-ltr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-rtl.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-ltr.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-rtl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-nested.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-ltr.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-ltr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-rtl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-ltr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-rtl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-invalid-cases.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-invalid-cases.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-shadowroot.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-simple.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-simple.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-svg-text.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-svg.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-table.html

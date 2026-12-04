@@ -168,6 +168,8 @@ void* FrameBoxRareData::operator new(size_t size)
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
 
+thread_local const GCVector<Frame*>* FrameBox::s_hitTestSkipped = nullptr;
+
 void* FrameBox::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(FrameBox));

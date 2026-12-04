@@ -1985,6 +1985,53 @@ Element* Document::elementFromPoint(float x, float y)
     return rootElement();
 }
 
+GCVector<Element*> Document::elementsFromPoint(float x, float y)
+{
+    GCVector<Element*> result;
+    // https://drafts.csswg.org/cssom-view/#dom-document-elementsfrompoint
+    if (!browsingContext() || browsingContext()->document() != this || x < 0 ||
+        y < 0 || x > window()->innerWidth() || y > window()->innerHeight()) {
+        return result;
+    }
+    browsingContext()->webView()->layoutIfNeeded();
+    if (!frame()) {
+        return result;
+    }
+
+    // Each test reports the topmost box not yet reported; a box's descendants
+    // paint above it, so they have all been reported by the time it is skipped.
+    GCVector<Frame*> skipped;
+    FrameBox::s_hitTestSkipped = &skipped;
+    while (true) {
+        Frame* hit = frame()->hitTest(x, y, HitTestStageEnd);
+        if (!hit || hit == frame() ||
+            std::find(skipped.begin(), skipped.end(), hit) != skipped.end()) {
+            break;
+        }
+        skipped.push_back(hit);
+
+        while (hit->isAnonymous()) {
+            hit = hit->parent();
+        }
+        Node* node = hit->node();
+        // A generated box belongs to the element it was generated for.
+        while (node && (!node->isElement() || node->isPseudoElement())) {
+            node = node->renderingParentNode();
+        }
+        // An element is listed once for a run of its boxes (line fragments).
+        if (node && (result.empty() || result.back() != node->asElement())) {
+            result.push_back(node->asElement());
+        }
+    }
+    FrameBox::s_hitTestSkipped = nullptr;
+
+    Element* root = rootElement();
+    if (root && (result.empty() || result.back() != root)) {
+        result.push_back(root);
+    }
+    return result;
+}
+
 StyleSheetList* Document::styleSheets()
 {
     if (!m_styleSheetList) {

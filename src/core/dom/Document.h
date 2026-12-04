@@ -467,6 +467,7 @@ public:
     void clearDialogsInShowModalCache();
 
     Element* elementFromPoint(float x, float y);
+    GCVector<Element*> elementsFromPoint(float x, float y);
 
     StyleSheetList* styleSheets();
 
