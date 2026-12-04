@@ -68,6 +68,7 @@ public:
     void wheelScrolled(int x, int y, int delta);
     void keyChanged(LWE::KeyValue key, bool isPressed);
     void textCommitted(const std::string& text);
+    void textComposing(const std::string& text);
 
 private:
     // Moves the focus without telling either page.
@@ -86,6 +87,8 @@ private:
     // a command such as Ctrl+T took the keys away.
     std::vector<LWE::KeyValue> m_heldModifiers;
     std::function<void()> m_focusObserver;
+    // The composition text the focused view was last sent.
+    std::string m_composition;
 };
 
 } // namespace StarfishShell

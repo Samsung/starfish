@@ -58,6 +58,8 @@ public:
                                 unsigned modifiers) = 0;
         // Text from the input method that no single key stands for.
         virtual void textCommitted(const std::string& text) = 0;
+        // The text of the composition in progress; empty when it is gone.
+        virtual void textComposing(const std::string& text) = 0;
     };
 
     // The client must outlive the window.

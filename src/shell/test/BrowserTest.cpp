@@ -25,6 +25,7 @@
 
 #include "LWEWebView.h"
 #include "browser/Browser.h"
+#include "browser/x11/XimPreedit.h"
 
 #include <chrono>
 #include <glib.h>
@@ -41,6 +42,87 @@ namespace StarfishShell {
 
 // Drives the browser the way a user does: through a second X connection
 // that sends input to the browser window and reads its pixels back.
+// What an input method asks to be drawn through the XIM preedit draw
+// callback, applied to the text the window keeps for it.
+class ShellXimPreeditTest : public ::testing::Test {
+protected:
+    bool draw(int first, int length, XIMText* text)
+    {
+        XIMPreeditDrawCallbackStruct call = {};
+        call.chg_first = first;
+        call.chg_length = length;
+        call.text = text;
+        return applyPreeditDraw(m_preedit, call);
+    }
+
+    static XIMText wideText(const wchar_t* string, unsigned short length)
+    {
+        XIMText text = {};
+        text.length = length;
+        text.encoding_is_wchar = True;
+        text.string.wide_char = const_cast<wchar_t*>(string);
+        return text;
+    }
+
+    static XIMText multiByteText(const char* string, unsigned short length)
+    {
+        XIMText text = {};
+        text.length = length;
+        text.encoding_is_wchar = False;
+        text.string.multi_byte = const_cast<char*>(string);
+        return text;
+    }
+
+    std::wstring m_preedit;
+};
+
+TEST_F(ShellXimPreeditTest, InsertsAndReplacesText)
+{
+    XIMText first = wideText(L"\uD55C", 1);
+    EXPECT_TRUE(draw(0, 0, &first));
+    EXPECT_EQ(L"\uD55C", m_preedit);
+
+    XIMText second = wideText(L"\uAE00", 1);
+    EXPECT_TRUE(draw(0, 1, &second));
+    EXPECT_EQ(L"\uAE00", m_preedit);
+
+    XIMText more = multiByteText("ab", 2);
+    EXPECT_TRUE(draw(1, 0, &more));
+    EXPECT_EQ(L"\uAE00" L"ab", m_preedit);
+}
+
+TEST_F(ShellXimPreeditTest, DeletesTextWithoutAText)
+{
+    m_preedit = L"abc";
+    EXPECT_TRUE(draw(1, 2, nullptr));
+    EXPECT_EQ(L"a", m_preedit);
+    EXPECT_FALSE(draw(1, 0, nullptr));
+    EXPECT_EQ(L"a", m_preedit);
+}
+
+// A text with no string changes the highlight of the characters only.
+TEST_F(ShellXimPreeditTest, KeepsTextWhenOnlyTheFeedbackChanges)
+{
+    m_preedit = L"abc";
+    XIMText wide = wideText(nullptr, 3);
+    EXPECT_FALSE(draw(0, 3, &wide));
+    EXPECT_EQ(L"abc", m_preedit);
+
+    XIMText multiByte = multiByteText(nullptr, 3);
+    EXPECT_FALSE(draw(0, 3, &multiByte));
+    EXPECT_EQ(L"abc", m_preedit);
+}
+
+TEST_F(ShellXimPreeditTest, KeepsARangeInsideTheText)
+{
+    m_preedit = L"ab";
+    XIMText text = wideText(L"c", 1);
+    EXPECT_TRUE(draw(5, 9, &text));
+    EXPECT_EQ(L"abc", m_preedit);
+    EXPECT_TRUE(draw(-1, 9, nullptr));
+    EXPECT_EQ(L"", m_preedit);
+}
+
 class ShellBrowserTest : public ::testing::Test {
 protected:
     void SetUp() override
@@ -252,6 +334,30 @@ TEST_F(ShellBrowserTest, KeysReachFocusedPage)
         return evaluate("keys") == "a b ArrowLeft ";
     })) << evaluate("keys");
     EXPECT_EQ("ab", evaluate("field.value"));
+}
+
+TEST_F(ShellBrowserTest, CompositionTextReachesFocusedPage)
+{
+    open(
+        "<body><input id='field'><script>"
+        "var seen = '';"
+        "['compositionstart', 'compositionupdate', 'compositionend']"
+        "    .forEach(function(type) {"
+        "  field.addEventListener(type, function(e) {"
+        "    seen += type.slice(11) + ':' + e.data + ' ';"
+        "  });"
+        "});"
+        "field.focus();"
+        "</script></body>");
+
+    m_browser.inputRouter().textComposing("그");
+    EXPECT_TRUE(runUntil([this] { return evaluate("field.value") == "그"; }))
+        << evaluate("field.value");
+    m_browser.inputRouter().textCommitted("그");
+    EXPECT_TRUE(runUntil([this] {
+        return evaluate("seen") == "start: update:그 end:그 ";
+    })) << evaluate("seen");
+    EXPECT_EQ("그", evaluate("field.value"));
 }
 
 TEST_F(ShellBrowserTest, CommaKeyReachesFocusedPage)

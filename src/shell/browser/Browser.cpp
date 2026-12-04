@@ -603,6 +603,11 @@ void Browser::textCommitted(const std::string& text)
     m_inputRouter.textCommitted(text);
 }
 
+void Browser::textComposing(const std::string& text)
+{
+    m_inputRouter.textComposing(text);
+}
+
 } // namespace StarfishShell
 
 #endif

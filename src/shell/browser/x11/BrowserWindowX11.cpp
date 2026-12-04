@@ -22,6 +22,7 @@
 #if defined(SHELL_ENABLE_BROWSER)
 
 #include "browser/BrowserWindow.h"
+#include "browser/x11/XimPreedit.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xlocale.h>
@@ -32,6 +33,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 namespace StarfishShell {
 
@@ -185,6 +187,14 @@ namespace {
         Atom m_wmDeleteWindow = 0;
         XIM m_inputMethod = nullptr;
         XIC m_inputContext = nullptr;
+        // The composition text the input method asked to be drawn.
+        std::wstring m_preedit;
+
+        static int preeditStarted(XIC, XPointer, XPointer);
+        static void preeditDone(XIC, XPointer, XPointer);
+        static void preeditDrawn(XIC, XPointer, XIMPreeditDrawCallbackStruct*);
+        static void preeditCaretMoved(XIC, XPointer, XPointer);
+        void reportPreedit();
         GSource* m_eventSource = nullptr;
     };
 
@@ -293,10 +303,34 @@ namespace {
 
         m_inputMethod = XOpenIM(m_display, nullptr, nullptr, nullptr);
         if (m_inputMethod) {
+            // The composition text is asked for, so that the page shows
+            // it and the engine knows a composition is in progress.
+            XIMCallback started = { reinterpret_cast<XPointer>(this),
+                                    reinterpret_cast<XIMProc>(preeditStarted) };
+            XIMCallback done = { reinterpret_cast<XPointer>(this),
+                                 reinterpret_cast<XIMProc>(preeditDone) };
+            XIMCallback drawn = { reinterpret_cast<XPointer>(this),
+                                  reinterpret_cast<XIMProc>(preeditDrawn) };
+            XIMCallback caretMoved = { reinterpret_cast<XPointer>(this),
+                                       reinterpret_cast<XIMProc>(
+                                           preeditCaretMoved) };
+            XVaNestedList preedit = XVaCreateNestedList(
+                0, XNPreeditStartCallback, &started, XNPreeditDoneCallback,
+                &done, XNPreeditDrawCallback, &drawn, XNPreeditCaretCallback,
+                &caretMoved, nullptr);
             m_inputContext =
                 XCreateIC(m_inputMethod, XNInputStyle,
-                          XIMPreeditNothing | XIMStatusNothing, XNClientWindow,
-                          m_window, XNFocusWindow, m_window, nullptr);
+                          XIMPreeditCallbacks | XIMStatusNothing,
+                          XNClientWindow, m_window, XNFocusWindow, m_window,
+                          XNPreeditAttributes, preedit, nullptr);
+            XFree(preedit);
+            if (!m_inputContext) {
+                // An input method that only draws the composition itself.
+                m_inputContext = XCreateIC(m_inputMethod, XNInputStyle,
+                                           XIMPreeditNothing | XIMStatusNothing,
+                                           XNClientWindow, m_window,
+                                           XNFocusWindow, m_window, nullptr);
+            }
         }
         if (m_inputContext) {
             XSetICFocus(m_inputContext);
@@ -336,6 +370,43 @@ namespace {
         } else {
             XUnsetICFocus(m_inputContext);
         }
+    }
+
+    int BrowserWindowX11::preeditStarted(XIC, XPointer, XPointer)
+    {
+        // No limit on the length of the composition text.
+        return -1;
+    }
+
+    void BrowserWindowX11::preeditDone(XIC, XPointer data, XPointer)
+    {
+        auto& self = *reinterpret_cast<BrowserWindowX11*>(data);
+        self.m_preedit.clear();
+        self.reportPreedit();
+    }
+
+    void BrowserWindowX11::preeditDrawn(XIC, XPointer data,
+                                        XIMPreeditDrawCallbackStruct* draw)
+    {
+        auto& self = *reinterpret_cast<BrowserWindowX11*>(data);
+        if (applyPreeditDraw(self.m_preedit, *draw)) {
+            self.reportPreedit();
+        }
+    }
+
+    void BrowserWindowX11::preeditCaretMoved(XIC, XPointer, XPointer)
+    {
+    }
+
+    void BrowserWindowX11::reportPreedit()
+    {
+        std::string text;
+        size_t length = wcstombs(nullptr, m_preedit.c_str(), 0);
+        if (length != static_cast<size_t>(-1)) {
+            text.resize(length);
+            wcstombs(&text[0], m_preedit.c_str(), length);
+        }
+        m_client.textComposing(text);
     }
 
     void BrowserWindowX11::dispatchPendingEvents()

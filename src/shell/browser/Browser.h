@@ -116,6 +116,13 @@ public:
         return *m_window;
     }
 
+    // Where the input of the window goes. Tests give it the text an input
+    // method would report.
+    InputRouter& inputRouter()
+    {
+        return m_inputRouter;
+    }
+
 private:
     struct TabView {
         TabModel::TabId tab;
@@ -173,6 +180,7 @@ private:
     void keyChanged(LWE::KeyValue key, bool isPressed,
                     unsigned modifiers) override;
     void textCommitted(const std::string& text) override;
+    void textComposing(const std::string& text) override;
 
     std::unique_ptr<AppLoop> m_appLoop;
     std::unique_ptr<BrowserWindow> m_window;
