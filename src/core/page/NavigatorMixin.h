@@ -66,6 +66,8 @@ public:
 
     // NavigatorLanguage
     String* language();
+    GCVector<String*> languages();
+    uint64_t hardwareConcurrency();
 
     // NavigatorOnLine
     bool onLine()

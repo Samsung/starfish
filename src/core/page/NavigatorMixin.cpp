@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "core/page/NavigatorMixin.h"
+#include <thread>
 #include "core/dom/ExecutionContext.h"
 #include "core/page/WebBase.h"
 
@@ -70,5 +71,21 @@ String* NavigatorMixin::language()
 {
     return String::fromUTF8(executionContext()->webBase()->locale().data(),
                             executionContext()->webBase()->locale().size());
+}
+
+// https://html.spec.whatwg.org/multipage/workers.html#dom-navigator-hardwareconcurrency
+uint64_t NavigatorMixin::hardwareConcurrency()
+{
+    unsigned count = std::thread::hardware_concurrency();
+    return count ? count : 1;
+}
+
+// The embedder supplies one locale, so it is the whole preference list.
+// https://html.spec.whatwg.org/multipage/system-state.html#dom-navigator-languages
+GCVector<String*> NavigatorMixin::languages()
+{
+    GCVector<String*> result;
+    result.push_back(language());
+    return result;
 }
 } // namespace Starfish

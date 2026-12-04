@@ -19,6 +19,8 @@
 
 #include "StarfishConfig.h"
 #include "Navigator.h"
+#include "core/page/Permissions.h"
+#include "core/page/PluginArray.h"
 #include "Starfish.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
@@ -70,6 +72,30 @@ int32_t Navigator::maxTouchPoints()
                                         ->deviceKind();
     return (deviceKind & deviceKindUseTouchScreen) ? typicalPanelContactCount
                                                    : 0;
+}
+
+Permissions* Navigator::permissions()
+{
+    if (!m_permissions) {
+        m_permissions = new Permissions(executionContext()->document());
+    }
+    return m_permissions.value();
+}
+
+PluginArray* Navigator::plugins()
+{
+    if (!m_plugins) {
+        m_plugins = new PluginArray(executionContext()->document());
+    }
+    return m_plugins.value();
+}
+
+MimeTypeArray* Navigator::mimeTypes()
+{
+    if (!m_mimeTypes) {
+        m_mimeTypes = new MimeTypeArray(executionContext()->document());
+    }
+    return m_mimeTypes.value();
 }
 
 #ifdef STARFISH_ENABLE_MULTIMEDIA

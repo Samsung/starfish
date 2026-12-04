@@ -53,6 +53,7 @@
 #include "core/page/Navigator.h"
 #include "core/page/Location.h"
 #include "core/page/Screen.h"
+#include "core/page/BarProp.h"
 #include "core/page/WebView.h"
 #include "core/page/GlobalScope.h"
 #include <algorithm>
@@ -499,6 +500,23 @@ Screen* Window::screen()
         m_screen = new Screen(m_document);
     }
     return m_screen.value();
+}
+
+// Each bar is its own BarProp object.
+// https://html.spec.whatwg.org/multipage/nav-history-apis.html#browser-interface-elements
+BarProp* Window::barProp(size_t index)
+{
+    if (m_barProps.empty()) {
+        for (size_t i = 0; i < 6; i++) {
+            m_barProps.push_back(new BarProp(m_document));
+        }
+    }
+    return m_barProps[index];
+}
+
+bool Window::isSecureContext()
+{
+    return m_document->isSecureContext();
 }
 
 int32_t Window::innerWidth()

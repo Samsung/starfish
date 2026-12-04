@@ -640,3 +640,7 @@ http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-th
 http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/tabindex-getter.html
 http://web-platform.test:8000/html/webappapis/atob/base64.any.html
 http://web-platform.test:8000/html/webappapis/atob/base64.any.worker.html
+http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/navigatorlanguage.html
+http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a-stringifier.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-area-element/area-stringifier.html

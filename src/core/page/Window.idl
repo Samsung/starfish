@@ -23,12 +23,12 @@ interface Window : EventTarget {
   [PutForwards=href, Unforgeable] readonly attribute Location location;
   [CrossOrigin] readonly attribute History history;
   readonly attribute CustomElementRegistry customElements;
-  [Unimplemented, Replaceable] readonly attribute BarProp locationbar;
-  [Unimplemented, Replaceable] readonly attribute BarProp menubar;
-  [Unimplemented, Replaceable] readonly attribute BarProp personalbar;
-  [Unimplemented, Replaceable] readonly attribute BarProp scrollbars;
-  [Unimplemented, Replaceable] readonly attribute BarProp statusbar;
-  [Unimplemented, Replaceable] readonly attribute BarProp toolbar;
+  [Replaceable] readonly attribute BarProp locationbar;
+  [Replaceable] readonly attribute BarProp menubar;
+  [Replaceable] readonly attribute BarProp personalbar;
+  [Replaceable] readonly attribute BarProp scrollbars;
+  [Replaceable] readonly attribute BarProp statusbar;
+  [Replaceable] readonly attribute BarProp toolbar;
   [Unimplemented] attribute DOMString status;
   [Unimplemented] void close();
   [Unimplemented] readonly attribute boolean closed;
@@ -105,8 +105,9 @@ interface Window : EventTarget {
   // client
   [Unimplemented, Replaceable] readonly attribute long screenX;
   [Unimplemented, Replaceable] readonly attribute long screenY;
-  [Unimplemented, Replaceable] readonly attribute long outerWidth;
-  [Unimplemented, Replaceable] readonly attribute long outerHeight;
+  readonly attribute boolean isSecureContext;
+  [Replaceable] readonly attribute long outerWidth;
+  [Replaceable] readonly attribute long outerHeight;
   [Replaceable, CrossOrigin] readonly attribute double devicePixelRatio;
 };
 

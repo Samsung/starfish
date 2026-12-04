@@ -13,7 +13,7 @@
   Exposed=(Window,Worker),
 ] interface NavigatorLanguage {
   readonly attribute DOMString language;
-  [Unimplemented] readonly attribute DOMString[] languages;
+  readonly attribute FrozenArray<DOMString> languages;
 };
 
 [
@@ -25,15 +25,35 @@
 [
   PartialInterface
 ] interface NavigatorPlugins {
-  [SameObject, Unimplemented] readonly attribute PluginArray plugins;
-  [SameObject, Unimplemented] readonly attribute MimeTypeArray mimeTypes;
+  [SameObject] readonly attribute PluginArray plugins;
+  [SameObject] readonly attribute MimeTypeArray mimeTypes;
   boolean javaEnabled();
+  readonly attribute boolean pdfViewerEnabled;
+};
+
+// https://html.spec.whatwg.org/multipage/workers.html#navigatorconcurrenthardware
+[
+  PartialInterface,
+  NoInterfaceObject
+] interface NavigatorConcurrentHardware {
+  readonly attribute unsigned long long hardwareConcurrency;
+};
+
+// https://w3c.github.io/webdriver/#interface
+[
+  PartialInterface,
+  NoInterfaceObject
+] interface NavigatorAutomationInformation {
+  readonly attribute boolean webdriver;
 };
 
 interface Navigator {
   // Partial
   // https://dev.w3.org/geo/api/spec-source.html#navi-geo
   readonly attribute Geolocation geolocation;
+
+  // https://w3c.github.io/permissions/#navigator-and-workernavigator-extension
+  [SameObject] readonly attribute Permissions permissions;
 
   // https://w3c.github.io/pointerevents/#extensions-to-the-navigator-interface
   readonly attribute long maxTouchPoints;
@@ -46,3 +66,4 @@ Navigator implements NavigatorContentUtils;
 Navigator implements NavigatorCookies;
 Navigator implements NavigatorPlugins;
 Navigator implements NavigatorConcurrentHardware;
+Navigator implements NavigatorAutomationInformation;

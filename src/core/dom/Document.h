@@ -750,6 +750,7 @@ public:
     void finalizeObservation(Node* node);
 
     bool isFullyActive();
+    bool isSecureContext();
 
     void registerSVGPaintClientElements(const AtomicString& id,
                                         SVGElement* client);

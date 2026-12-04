@@ -65,7 +65,20 @@ public:
         return false;
     }
 
+    Permissions* permissions();
+    PluginArray* plugins();
+    MimeTypeArray* mimeTypes();
+    bool pdfViewerEnabled()
+    {
+        return false;
+    }
+
     int32_t maxTouchPoints();
+
+    bool webdriver()
+    {
+        return false;
+    }
 
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     MediaCapabilities* mediaCapabilities();
@@ -73,6 +86,9 @@ public:
 
 protected:
     Geolocation* m_geolocation;
+    Optional<Permissions*> m_permissions;
+    Optional<PluginArray*> m_plugins;
+    Optional<MimeTypeArray*> m_mimeTypes;
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     Optional<MediaCapabilities*> m_mediaCapabilities;
 #endif

@@ -3,7 +3,7 @@
 [PartialInterface,
  NoInterfaceObject]
 interface HTMLHyperlinkElementUtils {
-  [CEReactions] attribute USVString href;
+  [CEReactions] stringifier attribute USVString href;
   readonly attribute USVString origin;
   [CEReactions] attribute USVString protocol;
   [CEReactions] attribute USVString username;

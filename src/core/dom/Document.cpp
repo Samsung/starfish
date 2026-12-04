@@ -3130,6 +3130,36 @@ ContentSecurityPolicy* Document::contentSecurityPolicy()
 }
 
 // https://html.spec.whatwg.org/multipage/browsers.html#fully-active
+// https://w3c.github.io/webappsec-secure-contexts/#is-url-trustworthy
+// shortcut: of 127.0.0.0/8 only 127.0.0.1 counts, and a blob: URL is not
+// trusted through its origin; widen if pages need them.
+static bool isPotentiallyTrustworthy(ResourceURL* url)
+{
+    if (url->isAboutURL() || url->isDataURL() || url->isFileURL() ||
+        url->isWSSURL() ||
+        url->protocolKind() == ResourceURL::Protocol::HTTPS_PROTOCOL) {
+        return true;
+    }
+    if (!url->isHTTPFamilyURL() && !url->isWSURL()) {
+        return false;
+    }
+    String* host = url->hostname();
+    return host->equals("localhost") || host->endsWith(".localhost") ||
+           host->equals("127.0.0.1") || host->equals("[::1]");
+}
+
+// HTML "secure context": the environment of a document is secure when its
+// top-level creation URL, the top-level document's URL, is potentially
+// trustworthy. The embedder's web-security opt-out lifts the requirement;
+// web content cannot turn it off.
+bool Document::isSecureContext()
+{
+    WebView* webView = this->webView();
+    return webView->getWebSecurityMode() == LWE::WebSecurityMode::Disable ||
+           isPotentiallyTrustworthy(
+               webView->mainBrowsingContext()->document()->documentURI());
+}
+
 bool Document::isFullyActive()
 {
     auto* context = browsingContext();

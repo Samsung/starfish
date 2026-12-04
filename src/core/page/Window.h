@@ -48,6 +48,7 @@ class NodeList;
 class Renderer;
 class ResourceURL;
 class Screen;
+class BarProp;
 class ScriptBindingInstance;
 class StorageNamespace;
 class WebView;
@@ -202,7 +203,41 @@ public:
 
     MediaQueryList* matchMedia(String* query);
 
+    BarProp* locationbar()
+    {
+        return barProp(0);
+    }
+    BarProp* menubar()
+    {
+        return barProp(1);
+    }
+    BarProp* personalbar()
+    {
+        return barProp(2);
+    }
+    BarProp* scrollbars()
+    {
+        return barProp(3);
+    }
+    BarProp* statusbar()
+    {
+        return barProp(4);
+    }
+    BarProp* toolbar()
+    {
+        return barProp(5);
+    }
+    bool isSecureContext();
+
     int32_t innerWidth();
+    int32_t outerWidth()
+    {
+        return innerWidth();
+    }
+    int32_t outerHeight()
+    {
+        return innerHeight();
+    }
     int32_t innerHeight();
     bool isInnerSizeEmpty();
 
@@ -465,6 +500,9 @@ private:
     Optional<Screen*> m_screen;
     Optional<Storage*> m_localStorage;
     Optional<Storage*> m_sessionStorage;
+    BarProp* barProp(size_t index);
+    // The six bars, created together on first access (empty until then).
+    GCVector<BarProp*> m_barProps;
     Scrolling* m_scrolling;
     Optional<Performance*> m_performance;
     Optional<CustomElementRegistry*> m_customElementRegistry;

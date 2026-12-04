@@ -2,7 +2,7 @@
 
 [STARFISH_ENABLE_WORKER, Exposed=Worker, NoInterfaceObject]
 interface WorkerNavigator {
-  [Unimplemented] readonly attribute unsigned long long hardwareConcurrency; // NavigatorConcurrentHardware
+  readonly attribute unsigned long long hardwareConcurrency; // NavigatorConcurrentHardware
 };
 
 WorkerNavigator implements NavigatorID;

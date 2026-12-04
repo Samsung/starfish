@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Navigator and Window members without WPT coverage here</title>
+<script>
+var pending = 2;
+function done() {
+    if (--pending === 0 && window.testEnd)
+        testEnd();
+}
+
+// https://w3c.github.io/webdriver/#dom-navigatorautomationinformation-webdriver
+console.assert(navigator.webdriver === false, "webdriver: " + navigator.webdriver);
+var threw = false;
+try {
+    Object.getOwnPropertyDescriptor(Navigator.prototype, "webdriver").get.call({});
+} catch (e) {
+    threw = e instanceof TypeError;
+}
+console.assert(threw, "webdriver getter checks its receiver");
+
+// https://html.spec.whatwg.org/multipage/workers.html#dom-navigator-hardwareconcurrency
+var cores = navigator.hardwareConcurrency;
+console.assert(Number.isInteger(cores) && cores >= 1, "hardwareConcurrency: " + cores);
+
+// https://html.spec.whatwg.org/multipage/nav-history-apis.html#browser-interface-elements
+var bars = ["locationbar", "menubar", "personalbar", "scrollbars", "statusbar", "toolbar"];
+bars.forEach(function (name, i) {
+    var bar = window[name];
+    console.assert(bar instanceof BarProp && bar.visible === true, name + " visible");
+    console.assert(window[name] === bar, name + " is the same object on every read");
+    if (i)
+        console.assert(bar !== window[bars[i - 1]], name + " is its own object");
+});
+
+// https://drafts.csswg.org/cssom-view/#dom-window-outerwidth
+console.assert(outerWidth >= innerWidth && outerHeight >= innerHeight, "outer size covers the viewport");
+
+// https://html.spec.whatwg.org/multipage/webappapis.html#dom-issecurecontext
+console.assert(typeof isSecureContext === "boolean", "isSecureContext: " + isSecureContext);
+
+// https://w3c.github.io/permissions/#dom-permissions-query
+console.assert(navigator.permissions === navigator.permissions, "permissions is the same object");
+navigator.permissions.query({ name: "geolocation" }).then(function (status) {
+    console.assert(status instanceof PermissionStatus, "query resolves to a PermissionStatus");
+    console.assert(status.name === "geolocation", "status name: " + status.name);
+    console.assert(["granted", "denied", "prompt"].indexOf(status.state) !== -1, "status state: " + status.state);
+    return navigator.permissions.query({ name: "no-such-permission" });
+}).then(function () {
+    console.assert(false, "an unknown name must reject");
+}, function (e) {
+    console.assert(e instanceof TypeError, "an unknown name rejects with TypeError: " + e);
+}).then(done);
+
+var worker = new Worker(URL.createObjectURL(new Blob(["postMessage(navigator.hardwareConcurrency)"])));
+worker.onmessage = function (e) {
+    console.assert(e.data === cores, "worker hardwareConcurrency matches window: " + e.data);
+    done();
+};
+</script>

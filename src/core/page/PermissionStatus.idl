@@ -1,0 +1,10 @@
+// https://w3c.github.io/permissions/#status-of-a-permission
+
+enum PermissionState { "granted", "denied", "prompt" };
+
+[Exposed=Window]
+interface PermissionStatus : EventTarget {
+  readonly attribute PermissionState state;
+  readonly attribute DOMString name;
+  attribute EventHandler onchange;
+};

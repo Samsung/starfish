@@ -1,0 +1,12 @@
+// https://html.spec.whatwg.org/multipage/system-state.html#plugin
+// NOTE Using NotEnumerable at getter instead of LegacyUnenumerableNamedProperties at interface
+
+[Exposed=Window]
+interface Plugin {
+  readonly attribute DOMString name;
+  readonly attribute DOMString description;
+  readonly attribute DOMString filename;
+  readonly attribute unsigned long length;
+  getter MimeType? item(unsigned long index);
+  [NotEnumerable] getter MimeType? namedItem(DOMString name);
+};

@@ -1,0 +1,10 @@
+// https://html.spec.whatwg.org/multipage/system-state.html#pluginarray
+// NOTE Using NotEnumerable at getter instead of LegacyUnenumerableNamedProperties at interface
+
+[Exposed=Window]
+interface PluginArray {
+  undefined refresh();
+  readonly attribute unsigned long length;
+  getter Plugin? item(unsigned long index);
+  [NotEnumerable] getter Plugin? namedItem(DOMString name);
+};

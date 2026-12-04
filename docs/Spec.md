@@ -724,7 +724,7 @@ section are supported.
 |  | attribute | relList | Returns a DOMTokenList that reflects the rel HTML attribute, indicating relationships of the current document to the linked resource, as a list of tokens. |
 |  | attribute | referrerPolicy | Reflects the referrerpolicy HTML attribute indicating which referrer to use when fetching the linked resource. |
 | [HTMLHyperlinkElementUtils](https://html.spec.whatwg.org/multipage/links.html#api-for-a-and-area-elements) | interface | HTMLHyperlinkElementUtils | The HTMLHyperlinkElementUtils mixin defines utility methods and properties to work with HTMLAnchorElement and HTMLAreaElement. These utilities allow to deal with common features like URLs. |
-|  | attribute | href | Return the whole URL. |
+|  | attribute | href | Return the whole URL. Also the stringifier: `toString()` returns it. |
 |  | attribute | origin | Return the origin. |
 |  | attribute | protocol | Return the whole protocol. |
 |  | attribute | host | Return the whole host. |
@@ -1371,10 +1371,13 @@ section are supported.
 |  | method | void alert(optional DOMString message = "") | Displays a modal dialog with the given message. LWE prints the message via TTS instead of opening a real dialog. |
 |  | method | void focus() / void blur() | Callable but a no-op (logs `Unsupported Window function: focus/blur`). |
 |  | method | postMessage(message, targetOrigin, transfer) / postMessage(message, options) | Delivers a message to a window. `WindowPostMessageOptions` accepts `transfer` and defaults `targetOrigin` to `/` (same origin). |
-|  | misc | **Unsupported in LWE** (`[Unimplemented]` in `Window.idl`) | `close`, `closed`, `stop`, `open(url, target, features)`, `opener`, `confirm`, `prompt`, `print`, `status`, `applicationCache`, `external`, `locationbar`/`menubar`/`personalbar`/`scrollbars`/`statusbar`/`toolbar` (BarProp), `captureEvents`/`releaseEvents`, `moveTo`/`moveBy`/`resizeTo`/`resizeBy`, `outerWidth`/`outerHeight`, `screenX`/`screenY`. `getSelection`, `requestIdleCallback`/`cancelIdleCallback`, `screenLeft`/`screenTop` are not in IDL at all. |
+|  | attribute | locationbar / menubar / personalbar / scrollbars / statusbar / toolbar | Return six distinct [BarProp](https://html.spec.whatwg.org/multipage/nav-history-apis.html#barprop) objects. `visible` is always `true` because the engine never opens popup windows. |
+|  | attribute | isSecureContext | Returns whether the top-level document's URL is potentially trustworthy (always `true` when the embedder disables web security). Exposed on `Window` only; workers do not have it. |
+|  | misc | **Unsupported in LWE** (`[Unimplemented]` in `Window.idl`) | `close`, `closed`, `stop`, `open(url, target, features)`, `opener`, `confirm`, `prompt`, `print`, `status`, `applicationCache`, `external`, `captureEvents`/`releaseEvents`, `moveTo`/`moveBy`/`resizeTo`/`resizeBy`, `screenX`/`screenY`. `getSelection`, `requestIdleCallback`/`cancelIdleCallback`, `screenLeft`/`screenTop` are not in IDL at all. |
 | [Window](https://www.w3.org/TR/cssom-view-1/#extensions-to-the-window-interface) | enum | ScrollBehavior | "auto", "instant", "smooth" |
 |  | attribute | innerWidth | Return the viewport width including the size of a rendered scroll bar (if any), or zero if there is no viewport.  |
 |  | attribute | innerHeight | Return the viewport height including the size of a rendered scroll bar (if any), or zero if there is no viewport. |
+|  | attribute | outerWidth / outerHeight | The engine draws no window frame, so these equal `innerWidth` / `innerHeight`. |
 |  | attribute | scrollX | property of the Window interface returns the number of pixels that the document is currently scrolled horizontally |
 |  | attribute | scrollY | property of the Window interface returns the number of pixels that the document is currently scrolled vertically |
 |  | attribute | pageXOffset | property of the Window interface returns the number of pixels that the document is currently scrolled horizontally |
@@ -2358,10 +2361,15 @@ Extensions to the Navigator Object: The navigator is extended by the following a
 | |	attribute	| maxTouchPoints	| Maximum number of simultaneous touch contacts. Reports a non-zero count on touchscreen device kinds and `0` otherwise, so it doubles as the touch-input feature test. |
 | |	attribute	| cookieEnabled	| Return true if the user agent attempts to handle cookies according to the cookie specification. |
 | |	attribute	| language	| Return a string representing the language version as defined in BCP 47 (e.g. `ko_KR`). |
+| |	attribute	| languages	| A frozen array holding `language` alone, since the embedder supplies one locale. Each read returns a new array. Also on `WorkerNavigator`. |
+| |	attribute	| hardwareConcurrency	| Number of logical processors reported by the host, at least 1. Also on `WorkerNavigator`. |
+| |	attribute	| webdriver	| Always `false`; the engine has no WebDriver automation mode. |
+| |	attribute	| plugins / mimeTypes / pdfViewerEnabled	| No built-in PDF viewer, so `plugins` (`PluginArray`) and `mimeTypes` (`MimeTypeArray`) are empty and `pdfViewerEnabled` is `false`. `Plugin` and `MimeType` exist as interfaces but have no instances. |
+| |	attribute	| permissions	| Returns a `Permissions` object. `query()` supports `geolocation` only, resolving to a `PermissionStatus` whose `state` is `"prompt"` (the embedder is asked each time) and rejecting with `TypeError` for other names. Not exposed on `WorkerNavigator`. |
 | |	attribute	| onLine	| Returns whether the user agent considers itself to be online. LWE always returns `true`. |
 | |	method	| boolean javaEnabled() | Always returns `false` (Java applets are not supported). |
-| |	misc	| **Unsupported in LWE** (`[Unimplemented]`) | `productSub`, `languages`, `plugins`, `mimeTypes`. |
-| |	misc	| **Not exposed at all** | `clipboard`, `share`, `permissions`, `bluetooth`, `usb`, `xr`, `hardwareConcurrency`, `deviceMemory`, `connection`, `userAgentData`, `serviceWorker` (build-conditional under `STARFISH_ENABLE_SERVICE_WORKER`), `getBattery`/`battery`. |
+| |	misc	| **Unsupported in LWE** (`[Unimplemented]`) | `productSub`. |
+| |	misc	| **Not exposed at all** | `clipboard`, `share`, `bluetooth`, `usb`, `xr`, `deviceMemory`, `connection`, `userAgentData`, `serviceWorker` (build-conditional under `STARFISH_ENABLE_SERVICE_WORKER`), `getBattery`/`battery`. |
 | |	attribute	| mediaCapabilities | Returns a `MediaCapabilities` object (gated by `STARFISH_ENABLE_MULTIMEDIA`). `decodingInfo()` is implemented; `encodingInfo()` is `[Unimplemented]`. |
 | |	attribute	| mediaDevices | Returns a `MediaDevices` object (gated by `STARFISH_ENABLE_WEBRTC`). `getUserMedia()` / `enumerateDevices()` are `[Unimplemented]`. |
 | [NavigatorID](https://html.spec.whatwg.org/multipage/#navigatorid) | interface | | NavigatorID is used for identifying Navigator. |
