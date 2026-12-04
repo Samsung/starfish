@@ -248,9 +248,13 @@ def _vendor_test(kind, root, port, inject_script, inject_into, alias=(), reftest
 # into the lists (tool/<vendor>/update_lists.py).
 def webkit_test():
     # Keep in sync with HARNESSES in tool/webkit/update_lists.py.
+    hidpi_test = "filters-and-image-buffer-resolution.html"
+    # The upstream fixture calls testRunner when the harness is absent.
+    hidpi_fixture = join(working_directory, "tool", "webkit", "fixtures", hidpi_test)
     _vendor_test("webkit", "third_party/webkit/LayoutTests", 11012,
                  "tool/webkit/inject_report.js",
                  ("/js-test-pre.js", "/js-test.js", "/selfhtml.js"),
+                 alias=(f"/fast/hidpi/{hidpi_test}={hidpi_fixture}",),
                  reftests=True)
 
 

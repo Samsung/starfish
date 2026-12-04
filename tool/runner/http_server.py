@@ -80,8 +80,11 @@ class RequestHandler(SimpleHTTPRequestHandler):
     # --alias /prefix/=dir: a URL path under /prefix/ is served out of dir,
     # relative to --directory. Gecko's mochitests load their harness from
     # /tests/SimpleTest/, which its source tree keeps elsewhere.
+    # An exact URL can also alias an absolute local fixture path.
     def translate_path(self, path):
         for prefix, target in options.alias:
+            if urlparse(path).path == prefix and os.path.isabs(target):
+                return target
             if path.startswith(prefix):
                 path = "/" + target.strip("/") + "/" + path[len(prefix) :]
                 break
