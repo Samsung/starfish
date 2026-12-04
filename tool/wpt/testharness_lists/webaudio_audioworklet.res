@@ -6,7 +6,7 @@ https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworklet-denormals.https.window.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletglobalscope-creation-time.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletglobalscope-sample-rate.https.html
-# [auto-fail:HARNESS_STATUS_1] calls suspend(0) at time 0, which the ED rejects ("less than or equal to the current time"): https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletglobalscope-timing-info.https.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletglobalscope-timing-info.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworklet-messageport.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletnode-automatic-pull.https.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audioworklet-interface/audioworkletnode-channel-count.https.html

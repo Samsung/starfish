@@ -168,9 +168,13 @@ Promise* OfflineAudioContext::suspend(double suspendTime)
 {
     Promise* promise = new Promise(scriptBindingInstance());
     const double maxTime = static_cast<double>(m_length) / sampleRate();
+    // Deliberate deviation: the spec rejects a time "less than or equal to
+    // the current time", but Chrome and Safari accept the current frame, so
+    // suspend(0) before startRendering() pauses before the first quantum,
+    // as WPT expects.
     if (!executionContext()->document()->isFullyActive() ||
         m_controlQueue->state() == AudioContextState::Closed ||
-        !std::isfinite(suspendTime) || suspendTime <= currentTime() ||
+        !std::isfinite(suspendTime) || suspendTime < currentTime() ||
         suspendTime >= maxTime) {
         auto* error = new DOMException(executionContext(),
                                        DOMException::INVALID_STATE_ERR,
