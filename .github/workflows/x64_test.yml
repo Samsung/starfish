@@ -76,19 +76,6 @@ jobs:
             -DCMAKE_BUILD_TYPE=Debug -DBACKEND=glib_cairo_gl -DSHELL=x11 -DENABLE_DYNAMIC_LOADER=1 \
             ${{ matrix.options }}
           ninja starfish.executable
-      - name: Test impl unload and fresh restart
-        run: |
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --incremental
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --host-thread
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --host-thread --incremental
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --incremental
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread --incremental
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --legacy
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --wait-for-worker --cycles 1
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread --wait-for-worker --cycles 1
       - name: Check out trusted PR cache action
         uses: CODE-Actions/checkout@v2
         with:
@@ -206,6 +193,7 @@ jobs:
           path: .ci-cache-tools
           persist-credentials: false
       - name: Restore starfish-x64_gcc_debug
+        id: restore_gcc_debug
         uses: ./.ci-cache-tools/.github/actions/pr-cache
         env:
           BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
@@ -250,7 +238,22 @@ jobs:
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/webaudio/test_api_probes.py -v || exit 1
 
-  # Build once for both WebGL test jobs; other suites keep Debug artifacts.
+      - name: Test impl unload and fresh restart
+        if: ${{ !cancelled() && steps.restore_gcc_debug.outcome == 'success' }}
+        run: |
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --incremental
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --host-thread
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --host-thread --incremental
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --incremental
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread --incremental
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --legacy
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --wait-for-worker --cycles 1
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --host-thread --wait-for-worker --cycles 1
+
+  # Share this Release build across WebGL, live captures, and the x11 automation tests.
   # See docs/khronos_webgl.md for the conformance lists and result bridge.
   build_khronos_webgl:
     timeout-minutes: 30
@@ -290,13 +293,15 @@ jobs:
           cmake -S . -B out/webgl-ci -G Ninja -DDOCKER=1 \
             -DCMAKE_BUILD_TYPE=Release -DENABLE_TEST=1 -DBACKEND=glib_cairo_gl -DSHELL=x11 \
             -DENABLE_DYNAMIC_LOADER=1 -DWEBGL=1 -DENABLE_WASM=1 -DWALRUS_JIT=ON \
-            -DWORKER=1 -DIDB=1 -DUSE_FFMPEG_MEDIA_PLAYER=1 -DAUDIO_WORKLET=1 -DWEBCRYPTO=1
-          cmake --build out/webgl-ci --target starfish.executable --parallel
+            -DWORKER=1 -DIDB=1 -DUSE_FFMPEG_MEDIA_PLAYER=1 -DAUDIO_WORKLET=1 -DWEBCRYPTO=1 \
+            -DCLI=1
+          cmake --build out/webgl-ci --target starfish.executable starfish.cli.executable --parallel
 
       - name: Package WebGL Release artifact
         run: |
           tar czf starfish-x64_gcc_webgl_release.tar.gz \
-            out/webgl-ci/bin/lightweight-web-engine out/webgl-ci/lib/*.so*
+            out/webgl-ci/bin/lightweight-web-engine \
+            out/webgl-ci/bin/lightweight-web-engine-cli out/webgl-ci/lib/*.so*
 
       - name: Check out trusted PR cache action
         uses: CODE-Actions/checkout@v2
@@ -350,20 +355,46 @@ jobs:
           name: starfish-x64_gcc_webgl_release
 
       - name: Extract WebGL Release artifact
+        id: extract_webgl_release
         run: tar xzf starfish-x64_gcc_webgl_release.tar.gz
 
       - name: Checkout WebGL conformance submodule
+        id: checkout_webgl
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_webgl.sh
 
+      - name: Checkout Blink CDP tests
+        id: checkout_cdp_tests
+        if: ${{ !cancelled() && steps.extract_webgl_release.outcome == 'success' }}
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: ./tool/ci/cache_vendor_tests.sh blink
+
       - name: Run khronos_conformance_test
+        if: ${{ !cancelled() && steps.checkout_webgl.outcome == 'success' }}
         timeout-minutes: 60
         env:
           STARFISH_BIN: ./out/webgl-ci/bin/lightweight-web-engine
           LP_NUM_THREADS: "4"
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_conformance_test --khronos-jobs 8 || exit 1
+
+      - name: Run CDP tests on run-time headless
+        if: ${{ !cancelled() && steps.checkout_cdp_tests.outcome == 'success' }}
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
+        run: |
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/cdp_test/run.py all \
+            --starfish "$PWD/out/webgl-ci/bin/lightweight-web-engine" --worker
+
+      - name: Run CLI integration tests on run-time headless
+        if: ${{ !cancelled() && steps.extract_webgl_release.outcome == 'success' }}
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
+        run: |
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/cli_test/run_cli_test.py \
+            --binary "$PWD/out/webgl-ci/bin/lightweight-web-engine-cli"
 
   test_khronos_deqp:
     needs: build_khronos_webgl
@@ -433,7 +464,7 @@ jobs:
   test_webkit_layouttests:
     needs: build_x64
     timeout-minutes: 60
-    runs-on: [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:
@@ -491,7 +522,7 @@ jobs:
   test_blink_web_tests:
     needs: build_x64
     timeout-minutes: 90
-    runs-on: [ code-linux, code-2xlarge ]
+    runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
       credentials:

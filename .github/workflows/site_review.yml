@@ -78,7 +78,7 @@ jobs:
   publish:
     needs: capture
     if: always() && !cancelled() && needs.capture.result != 'skipped'
-    runs-on: [code-linux, code-large]
+    runs-on: [code-linux, code-default]
     permissions:
       contents: write
       pull-requests: write

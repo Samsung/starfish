@@ -52,9 +52,11 @@ jobs. Each test job restores the WebGL submodule through
 `code-2xlarge`) and builds GCC (`glib_cairo_gl`) with
 `-DCMAKE_BUILD_TYPE=Release -DENABLE_WASM=1 -DWALRUS_JIT=ON` in `out/webgl-ci`.
 It sets `-DENABLE_TEST=1` to retain the harness's `testEnd()` hook and has a
-30-minute budget. It publishes `starfish-x64_gcc_webgl_release`, a tarball
-of the executable and shared libraries, preserving permissions and library
-symlinks. Both test jobs depend on this build and use
+30-minute budget. It enables the CLI and its CDP dependency with `-DCLI=1`.
+The `starfish-x64_gcc_webgl_release` tarball contains the shell, CLI and
+shared libraries with their permissions and symlinks. The conformance job
+also uses this artifact for CDP and CLI tests on x11 with run-time headless
+mode. Both WebGL test jobs depend on this build and use
 `STARFISH_BIN=./out/webgl-ci/bin/lightweight-web-engine`:
 
 | Job | Runner | Suite | Parallel tests | llvmpipe threads per process |

@@ -916,7 +916,7 @@ The [Khronos WebGL conformance suites](https://github.com/KhronosGroup/WebGL)
 khronos_test` runs the curated lists in `tool/reftest/cairo/khronos_webgl*.res`
 against a `-DWEBGL=1` build. GCC CI builds once with
 `-DCMAKE_BUILD_TYPE=Release -DENABLE_WASM=1 -DWALRUS_JIT=ON` on the company
-runner and publishes the executable and libraries. Two test jobs reuse
+runner and publishes the shell, CLI and libraries. Two WebGL jobs reuse
 `out/webgl-ci/bin/lightweight-web-engine`: `khronos_deqp_test` runs on a
 self-hosted Linux runner with `nproc` parallel tests and `LP_NUM_THREADS=1`,
 forcing software Mesa llvmpipe; `khronos_conformance_test` runs the remaining
