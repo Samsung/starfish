@@ -23,6 +23,14 @@ INSPECTOR_ROOT = (launcher.REPOSITORY_DIR /
                   "/inspector-protocol")
 INSPECTOR_URL_PATH = "/inspector-protocol"
 
+# Fixed output of the pinned Blink PHP fixtures. The runner does not execute PHP.
+_TEXT_RESPONSE_FIXTURES = {
+    "/inspector-protocol/network/resources/get-response-body-binary-text.php":
+        b"\x00\x80\xfe\xff\xc0\x41\xf5\x90",
+    "/inspector-protocol/network/resources/get-response-body-valid-text.php":
+        b"Hello, World!",
+}
+
 
 def target_base_url(test_path):
     """Return the HTTP directory that TestRunner.url() should resolve from."""
@@ -39,6 +47,17 @@ def target_base_url(test_path):
 
 class _QuietHandler(SimpleHTTPRequestHandler):
     """Serve files without logging each request."""
+
+    def do_GET(self):
+        body = _TEXT_RESPONSE_FIXTURES.get(self.path)
+        if body is None:
+            super().do_GET()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, _format, *args):
         pass

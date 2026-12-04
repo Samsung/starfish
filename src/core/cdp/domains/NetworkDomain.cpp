@@ -48,6 +48,7 @@
 #include "../Base64.h"
 
 #include "rapidjson/document.h"
+#include "rapidjson/memorystream.h"
 
 #include <curl/curl.h>
 #include <ctime>
@@ -560,6 +561,21 @@ namespace {
 
 } // namespace
 
+static bool isValidResponseUTF8(const ResponseBody& body)
+{
+    if (body.empty()) {
+        return true;
+    }
+    rapidjson::MemoryStream stream(body.data(), body.size());
+    while (stream.Tell() < body.size()) {
+        unsigned codePoint;
+        if (!rapidjson::UTF8<>::Decode(stream, &codePoint)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 NetworkDomain::~NetworkDomain()
 {
     if (m_documentFetchReceiver) {
@@ -897,10 +913,13 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                     bytes -= saved.begin()->second.bytes.size();
                     saved.erase(saved.begin());
                 }
-                saved.emplace(token->requestNumber,
-                              CDPSession::DocumentFetchBody{
-                                  std::string(body.begin(), body.end()),
-                                  observation->base64 });
+                // A text MIME type does not guarantee that the raw bytes
+                // can be represented losslessly as a CDP JSON string.
+                bool base64 = observation->base64 || !isValidResponseUTF8(body);
+                saved.emplace(
+                    token->requestNumber,
+                    CDPSession::DocumentFetchBody{
+                        std::string(body.begin(), body.end()), base64 });
                 bytes += body.size();
             }
         }

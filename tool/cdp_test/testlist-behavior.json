@@ -2281,8 +2281,7 @@
       "category": "timeout"
     },
     "network/get-response-body-binary-text.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-response-body-eviction.js": {
       "expected": "fail",
