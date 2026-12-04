@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/util/TextConverter.h"
 #include "platform/loader/ResourceURL.h"
 #include "core/xml/FormData.h"
 
@@ -256,7 +257,87 @@ ResourceURL::ResourceURL(String* url)
     STARFISH_ASSERT(url != nullptr);
 }
 
+static bool usesLegacyQueryEncoding(String* input, String* baseURL)
+{
+    // A relative reference inherits its base scheme. Only special schemes
+    // other than ws and wss use the document encoding for their query.
+    // https://url.spec.whatwg.org/#query-state
+    String* schemeSource = baseURL;
+    if (input->length() && isASCIIAlpha(input->charAt(0))) {
+        for (size_t i = 1; i < input->length(); ++i) {
+            char32_t c = input->charAt(i);
+            if (c == ':') {
+                schemeSource = input;
+                break;
+            }
+            if (!isASCIIAlpha(c) && !isASCIIDigit(c) && c != '+' && c != '-' &&
+                c != '.') {
+                break;
+            }
+        }
+    }
+    return schemeSource->startsWith("http:", false) ||
+           schemeSource->startsWith("https:", false) ||
+           schemeSource->startsWith("file:", false) ||
+           schemeSource->startsWith("ftp:", false);
+}
+
+static String* encodeURLString(String* url, String* baseURL,
+                               Optional<String*> documentEncoding)
+{
+    // Other legacy document encodings currently use the UTF-8 URL path.
+    if (!documentEncoding) {
+        return ResourceURL::createPercentEncodingString(url, false);
+    }
+    size_t query = url->find("?");
+    size_t fragment = std::min(url->find("#"), url->length());
+    if (query >= fragment) {
+        return ResourceURL::createPercentEncodingString(url, false);
+    }
+    auto page = windowsCodePageForLabel(documentEncoding.value());
+    if (!page || !usesLegacyQueryEncoding(url, baseURL)) {
+        return ResourceURL::createPercentEncodingString(url, false);
+    }
+
+    StringBuilder result;
+    result.appendString(ResourceURL::createPercentEncodingString(
+        url->substring(0, query + 1), false));
+    for (size_t i = query + 1; i < fragment; ++i) {
+        char32_t scalar = url->charAt(i);
+        if (scalar == '\t' || scalar == '\r' || scalar == '\n') {
+            continue;
+        }
+        auto byte = encodeWindowsCodePoint(page.value(), scalar);
+        if (!byte) {
+            // The URL encoder emits a percent-encoded decimal character
+            // reference for an unrepresentable scalar.
+            // https://url.spec.whatwg.org/#string-percent-encode-after-encoding
+            result.appendString("%26%23");
+            result.appendString(String::fromInt(scalar));
+            result.appendString("%3B");
+        } else if (byte.value() <= 0x20 || byte.value() >= 0x7F ||
+                   byte.value() == '"' || byte.value() == '#' ||
+                   byte.value() == '<' || byte.value() == '>' ||
+                   byte.value() == '\'') {
+            toHexAndAppend(result, byte.value());
+        } else {
+            result.appendChar(static_cast<char>(byte.value()));
+        }
+    }
+    if (fragment < url->length()) {
+        result.appendString(ResourceURL::createPercentEncodingString(
+            url->substring(fragment, url->length() - fragment), false));
+    }
+    return result.finalize();
+}
+
 ResourceURL::ResourceURL(String* url, String* baseURL)
+    : ResourceURL(url, baseURL, {})
+{
+}
+
+ResourceURL::ResourceURL(String* url, String* baseURL,
+                         Optional<String*> documentEncoding)
     : m_baseURL(baseURL)
 {
     STARFISH_ASSERT(url != nullptr);
@@ -290,7 +371,7 @@ ResourceURL::ResourceURL(String* url, String* baseURL)
         }
     }
 
-    url = ResourceURL::createPercentEncodingString(url, false);
+    url = encodeURLString(url, baseURL, documentEncoding);
     m_string = url;
 
     if (m_string->isStringView()) {
@@ -601,7 +682,6 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     STARFISH_ASSERT(baseURL != nullptr);
     STARFISH_ASSERT(url != nullptr);
 
-    size_t urlLength = url->length();
     m_isValid = true;
 
     bool isAbsolute = false;
@@ -626,7 +706,6 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     if (baseURL->equals(String::emptyString)) {
         if (!isAbsolute) {
             url = String::createASCIIString("about:blank");
-            urlLength = url->length();
             isAbsolute = true;
         }
         STARFISH_ASSERT(isAbsolute);
@@ -681,7 +760,7 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
                 queryPos == SIZE_MAX
                     ? baseWithoutFragment
                     : baseWithoutFragment->substring(0, queryPos);
-            if (urlLength == 0) {
+            if (url->isEmpty()) {
                 url = baseWithoutFragment;
             } else if (url->startsWith("?")) {
                 url = basePath->concat(url);

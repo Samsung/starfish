@@ -101,12 +101,7 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
                     }
                     src.assign(attr.value()->value.begin(),
                                attr.value()->value.end());
-                    Optional<const HTMLToken::Attribute*> charset =
-                        token.getAttributeItem(names->m_charset);
-                    if (charset) {
-                        encoding.assign(charset.value()->value.begin(),
-                                        charset.value()->value.end());
-                    }
+
                 } else {
                     enum Mode {
                         ModeAttr,
@@ -169,10 +164,8 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
                         String::createASCIIStringFromUTF32SourceIfPossible(src),
                         m_document->baseURL()->baseURI());
                     m_preloadedJS.push_back(
-                        m_document->resourceLoader().fetchRawText(
-                            url,
-                            String::createASCIIStringFromUTF32SourceIfPossible(
-                                encoding)));
+                        m_document->resourceLoader().fetchClassicScript(
+                            url, String::emptyString));
 
                     RequestData* reqData = new RequestData();
                     reqData->m_url = url;
@@ -202,4 +195,20 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
         }
     }
 }
+// Each classic script consumes its own bytes and captures its fallback
+// encoding when the element is prepared, even if its fetch was speculative.
+Optional<RawTextResource*> PreloadScanner::takePreloadedScript(ResourceURL* url,
+                                                               String* charset)
+{
+    for (auto it = m_preloadedJS.begin(); it != m_preloadedJS.end(); ++it) {
+        auto* script = *it;
+        if (*script->url() == *url) {
+            m_preloadedJS.erase(it);
+            script->setClassicScriptCharset(charset);
+            return script;
+        }
+    }
+    return {};
+}
+
 } // namespace Starfish

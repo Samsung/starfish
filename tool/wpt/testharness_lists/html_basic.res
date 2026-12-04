@@ -25,6 +25,13 @@ http://web-platform.test:8000/html/webappapis/animation-frames/cancel-invoked.ht
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-multicalls.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-invoked.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-exception.html
+http://web-platform.test:8000/html/syntax/charset/inheritance-bogus-meta.html
+http://web-platform.test:8000/html/syntax/charset/inheritance-bogus-meta-utf-8.html
+http://web-platform.test:8000/html/syntax/xmldecl/xmldecl-1.html
+http://web-platform.test:8000/html/syntax/xmldecl/xmldecl-2.html
+http://web-platform.test:8000/html/syntax/xmldecl/xmldecl-3.html
+http://web-platform.test:8000/encoding/bom-handling.html
+http://web-platform.test:8000/encoding/remove-only-one-bom.html
 http://web-platform.test:8000/html/syntax/serializing-html-fragments/initial-linefeed-pre.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-setter-01.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-getter-01.html
@@ -43,7 +50,12 @@ http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/focus-auto
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/dir01.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/script-onload-string.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/script-crossorigin.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/script-charset-01.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/script-charset-02.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/script-charset-03.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/charset-01.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/charset-02.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/charset-03.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/fetch-src/alpha/base.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/137.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/129.html

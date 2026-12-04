@@ -137,11 +137,17 @@ TextResource* ResourceLoader::fetchText(ResourceURL* url,
     return res;
 }
 
-RawTextResource* ResourceLoader::fetchRawText(ResourceURL* url,
-                                              String* preferredEncoding)
+RawTextResource* ResourceLoader::fetchClassicScript(ResourceURL* url,
+                                                    String* charset)
 {
-    RawTextResource* res = new RawTextResource(url, this, preferredEncoding);
-    return res;
+    auto* resource = new RawTextResource(url, this, false);
+    resource->setClassicScriptCharset(charset);
+    return resource;
+}
+
+RawTextResource* ResourceLoader::fetchModuleScript(ResourceURL* url)
+{
+    return new RawTextResource(url, this, true);
 }
 
 ImageResource* ResourceLoader::fetchImage(ResourceURL* url)

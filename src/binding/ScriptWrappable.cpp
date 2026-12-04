@@ -1692,21 +1692,6 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
     auto encStr = encoding->toUTF8NonGCString();
     const char* enc = encStr.c_str();
 
-    if (ucnv_compareNames(enc, "us-ascii") == 0 ||
-        ucnv_compareNames(enc, "ascii") == 0) {
-        return Escargot::ScriptSourceRef::createFromASCII(data, length);
-    }
-
-    if (ucnv_compareNames(enc, "iso-8859-1") == 0 ||
-        ucnv_compareNames(enc, "latin1") == 0 ||
-        ucnv_compareNames(enc, "windows-1252") == 0 ||
-        ucnv_compareNames(enc, "cp1252") == 0 ||
-        ucnv_compareNames(enc, "iso8859-1") == 0) {
-        Escargot::StringRef* str = Escargot::StringRef::createFromLatin1(
-            reinterpret_cast<const unsigned char*>(data), length);
-        return Escargot::ScriptSourceRef::createFromString(str);
-    }
-
     if (ucnv_compareNames(enc, "utf-8") == 0 ||
         ucnv_compareNames(enc, "utf8") == 0 ||
         ucnv_compareNames(enc, "unicode-1-1-utf-8") == 0) {
@@ -1718,27 +1703,19 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
         return Escargot::ScriptSourceRef::createFromUTF8(data, length);
     }
 
-    if (ucnv_compareNames(enc, "utf-16") == 0 ||
-        ucnv_compareNames(enc, "utf-16le") == 0 ||
-        ucnv_compareNames(enc, "utf-16be") == 0 ||
-        ucnv_compareNames(enc, "utf16") == 0 ||
-        ucnv_compareNames(enc, "ucs-2") == 0) {
-        const char16_t* u16data = reinterpret_cast<const char16_t*>(data);
-        size_t u16len = length / 2;
-        if (length >= 2 && (uint8_t)data[0] == 0xFF &&
-            (uint8_t)data[1] == 0xFE) {
-            u16data++;
-            u16len--;
-        } else if (length >= 2 && (uint8_t)data[0] == 0xFE &&
-                   (uint8_t)data[1] == 0xFF) {
-            goto CONVERT;
-        }
-        return Escargot::ScriptSourceRef::createFromUTF16(u16data, u16len);
+    // Windows-1252 is byte-identical to Latin-1 outside the C1 range.
+    // TextConverter decodes that range (e.g. 0x80 is the euro sign).
+    auto page = windowsCodePageForLabel(encoding);
+    if (page && page.value() == WindowsCodePage::Windows1252 &&
+        std::none_of(data, data + length, [](unsigned char byte) {
+            return byte >= 0x80 && byte <= 0x9F;
+        })) {
+        auto* str = Escargot::StringRef::createFromLatin1(
+            reinterpret_cast<const unsigned char*>(data), length);
+        return Escargot::ScriptSourceRef::createFromString(str);
     }
 
-CONVERT:
-    TextConverter converter(encoding);
-    String* converted = converter.convert(data, length, true);
+    String* converted = TextConverter::decode(encoding, data, length);
     return createScriptSource(instance, converted);
 }
 
@@ -1749,13 +1726,12 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
         return Escargot::ScriptSourceRef::createFromASCII("", 0);
     }
     const std::string& raw = resource->rawData();
-    String* enc = resource->characterEncoding();
-    if (!raw.empty()) {
-        auto* src = createScriptSource(instance, raw.data(), raw.size(), enc);
-        resource->clearRawData();
-        return src;
-    }
-    return createScriptSource(instance, resource->text());
+    size_t bomLength;
+    String* encoding = resource->sourceEncoding(bomLength);
+    auto* source = createScriptSource(instance, raw.data() + bomLength,
+                                      raw.size() - bomLength, encoding);
+    resource->clearRawData();
+    return source;
 }
 
 Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,

@@ -87,12 +87,6 @@ public:
         return m_responseIsCrossOrigin;
     }
 
-    String* characterEncoding()
-    {
-        return m_converter ? m_converter->encoding()
-                           : String::createASCIIString("UTF-8");
-    }
-
 protected:
     TextConverter* m_converter;
     String* m_preferredEncoding;

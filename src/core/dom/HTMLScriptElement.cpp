@@ -144,7 +144,7 @@ public:
 
         Document* document = executionContext->document();
         RawTextResource* res =
-            document->resourceLoader().fetchRawText(targetURL);
+            document->resourceLoader().fetchModuleScript(targetURL);
         res->addResourceClient(new DeferredScriptDownloadClient(res, document));
 
         RequestData* reqData = new RequestData();
@@ -510,12 +510,10 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
             nullptr, targetURL, element, fromParser));
     }
 
-    String* charset = element
-                          ->getAttributeOrEmpty(
-                              element->starfish()->staticStrings()->m_charset)
-                          ->trim();
+    auto& loader = element->document()->resourceLoader();
     RawTextResource* res =
-        element->document()->resourceLoader().fetchRawText(targetURL, charset);
+        module ? loader.fetchModuleScript(targetURL)
+               : loader.fetchClassicScript(targetURL, element->charset());
     if (module || (!async && defer)) {
         res->addResourceClient(
             new DeferredScriptDownloadClient(element, res, fromParser, module));
@@ -790,36 +788,35 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
 
             if (document()->preloadScanner() && !async() && !defer() &&
                 !isModule() && inParser) {
-                auto ps = document()->preloadScanner();
-                for (size_t i = 0; i < ps->preloadedJS().size(); i++) {
-                    Resource* res = ps->preloadedJS()[i];
-                    if (*res->url() == *rurl) {
-                        setShouldResumeParsing(!forceSync);
-                        if (res->isReceiving()) {
-                            res->addResourceClient(new ScriptDownloadClient(
-                                this, res, shouldResumeParsing()));
-                            res->addResourceClient(
-                                new ElementResourceClient(this, res, true));
-                            return true;
-                        } else if (res->isFinished()) {
-                            webView()->messageLoop()->addIdler(
-                                window(),
-                                [](size_t id, void* res, void* self) {
-                                    HTMLScriptElement* scriptElement =
-                                        (HTMLScriptElement*)self;
-                                    ScriptDownloadClient download(
-                                        scriptElement, (Resource*)res,
-                                        scriptElement->shouldResumeParsing());
-                                    download.didLoadFinished();
-                                    ElementResourceClient onload(
-                                        (HTMLScriptElement*)self,
-                                        (Resource*)res, true);
-                                    onload.didLoadFinished();
-                                },
-                                res, this);
-                            return true;
-                        }
-                        break;
+                auto preloaded =
+                    document()->preloadScanner()->takePreloadedScript(
+                        rurl, charset());
+                if (preloaded) {
+                    auto* res = preloaded.value();
+                    setShouldResumeParsing(!forceSync);
+                    if (res->isReceiving()) {
+                        res->addResourceClient(new ScriptDownloadClient(
+                            this, res, shouldResumeParsing()));
+                        res->addResourceClient(
+                            new ElementResourceClient(this, res, true));
+                        return true;
+                    } else if (res->isFinished()) {
+                        webView()->messageLoop()->addIdler(
+                            window(),
+                            [](size_t id, void* res, void* self) {
+                                HTMLScriptElement* scriptElement =
+                                    (HTMLScriptElement*)self;
+                                ScriptDownloadClient download(
+                                    scriptElement, (Resource*)res,
+                                    scriptElement->shouldResumeParsing());
+                                download.didLoadFinished();
+                                ElementResourceClient onload(
+                                    (HTMLScriptElement*)self, (Resource*)res,
+                                    true);
+                                onload.didLoadFinished();
+                            },
+                            res, this);
+                        return true;
                     }
                 }
             }

@@ -40,6 +40,65 @@ bool MimeType::hasParameter()
     return (parameter()->length() > 0);
 }
 
+// https://mimesniff.spec.whatwg.org/#parse-a-mime-type
+Optional<String*> MimeType::charset()
+{
+    if (!hasParameter()) {
+        return {};
+    }
+    const auto params = m_parameter->toUTF8NonGCString();
+    size_t pos = 0;
+    while (pos < params.size()) {
+        pos = params.find_first_not_of("; \t\r\n", pos);
+        if (pos == std::string::npos) {
+            break;
+        }
+        const size_t name = pos;
+        pos = params.find_first_of("=;", pos);
+        if (pos == std::string::npos) {
+            break;
+        }
+        if (params[pos] == ';') {
+            continue;
+        }
+        // parseFromString has already ASCII-lowercased the parameter names.
+        bool isCharset =
+            pos - name == 7 && params.compare(name, 7, "charset") == 0;
+        ++pos;
+        if (pos < params.size() && params[pos] == '"') {
+            ++pos;
+            std::string value;
+            while (pos < params.size()) {
+                char ch = params[pos++];
+                if (ch == '"') {
+                    break;
+                }
+                if (ch == '\\' && pos < params.size()) {
+                    ch = params[pos++];
+                }
+                if (isCharset) {
+                    value.push_back(ch);
+                }
+            }
+            if (isCharset) {
+                return String::fromUTF8(value.data(), value.size());
+            }
+            pos = params.find(';', pos);
+        } else {
+            const size_t start = pos;
+            pos = params.find(';', pos);
+            size_t end = pos == std::string::npos ? params.size() : pos;
+            if (end > start) {
+                end = params.find_last_not_of(" \r\n\t", end - 1) + 1;
+            }
+            if (isCharset && end > start) {
+                return String::fromUTF8(params.data() + start, end - start);
+            }
+        }
+    }
+    return {};
+}
+
 void MimeType::clear()
 {
     m_type = String::emptyString;

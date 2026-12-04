@@ -1361,12 +1361,12 @@ http://web-platform.test:8000/html/syntax/charset/after-head-in-1kb-crlf.html
 http://web-platform.test:8000/html/syntax/charset/after-head-in-1kb.html
 http://web-platform.test:8000/html/syntax/charset/baseline.html
 http://web-platform.test:8000/html/syntax/charset/document-write.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-comment.html
+http://web-platform.test:8000/html/syntax/charset/in-comment.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-noscript-after-template-after-1kb.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/syntax/charset/in-object.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-script.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-style.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-svg-in-cdata.html
+http://web-platform.test:8000/html/syntax/charset/in-svg-in-cdata.html
 http://web-platform.test:8000/html/syntax/charset/in-svg.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-template-after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/in-template.html

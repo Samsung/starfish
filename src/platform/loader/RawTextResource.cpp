@@ -20,9 +20,9 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/Document.h"
-#include "core/dom/ExecutionContext.h"
+#include "core/extra/MimeType.h"
 #include "platform/loader/RawTextResource.h"
-#include "core/page/Window.h"
+#include "platform/loader/ResourceLoader.h"
 
 namespace Starfish {
 
@@ -49,34 +49,50 @@ void RawTextResource::didDataReceived(const char* buffer, size_t length)
     if (length != 0) {
         m_rawData.append(buffer, length);
     }
-    if (!m_converter) {
-        if (m_preferredEncoding->equals(String::emptyString)) {
-            m_converter = new TextConverter(
-                m_resourceRequest ? m_resourceRequest->responseMimeType()
-                                  : String::emptyString,
-                m_resourceRequest && m_resourceRequest->executionContext()
-                    ? m_resourceRequest->executionContext()->characterSet()
-                    : nullptr,
-                buffer, length);
-        } else {
-            m_converter = new TextConverter(m_preferredEncoding);
-        }
-    }
-
     Resource::didDataReceived(buffer, length);
 }
 
-String* RawTextResource::text()
+void RawTextResource::setClassicScriptCharset(String* charset)
 {
-    if (m_text->isEmpty() && !m_rawData.empty()) {
-        if (m_converter) {
-            m_text =
-                m_converter->convert(m_rawData.data(), m_rawData.size(), true);
-        } else {
-            m_text = String::fromUTF8(m_rawData.data(), m_rawData.size());
+    auto name = webEncodingName(charset);
+    if (!name) {
+        name = webEncodingName(loader()->document()->characterSet());
+    }
+    m_preferredEncoding =
+        name ? String::fromUTF8(name.value(), strlen(name.value()))
+             : String::createASCIIString("UTF-8");
+}
+
+// https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-classic-script
+// The BOM can span network chunks. Choose the encoding once the body is
+// complete.
+String* RawTextResource::sourceEncoding(size_t& bomLength)
+{
+    bomLength = 0;
+    if (m_rawData.compare(0, 3, "\xEF\xBB\xBF") == 0) {
+        // The UTF-8 script source reader consumes this BOM.
+        return String::createASCIIString("UTF-8");
+    }
+    // Module scripts always use UTF-8, including imports.
+    if (m_isModule) {
+        return String::createASCIIString("UTF-8");
+    }
+    if (m_rawData.compare(0, 2, "\xFF\xFE") == 0) {
+        bomLength = 2;
+        return String::createASCIIString("UTF-16LE");
+    }
+    if (m_rawData.compare(0, 2, "\xFE\xFF") == 0) {
+        bomLength = 2;
+        return String::createASCIIString("UTF-16BE");
+    }
+    auto charset = MimeType::parseFromString(responseMimeType()).charset();
+    if (charset) {
+        auto name = webEncodingName(charset.value());
+        if (name) {
+            return String::fromUTF8(name.value(), strlen(name.value()));
         }
     }
-    return m_text;
+    return m_preferredEncoding;
 }
 
 } // namespace Starfish

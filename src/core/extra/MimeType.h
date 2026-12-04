@@ -36,6 +36,7 @@ public:
 
     bool isValid();
     bool hasParameter();
+    Optional<String*> charset();
 
     String* type()
     {

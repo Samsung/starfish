@@ -24,15 +24,22 @@
 
 namespace Starfish {
 
+enum class WindowsCodePage { Windows1251, Windows1252 };
+Optional<const char*> webEncodingName(String* label);
+Optional<WindowsCodePage> windowsCodePageForLabel(String* label);
+Optional<uint8_t> encodeWindowsCodePoint(WindowsCodePage page, char32_t scalar);
+String* scalarValueString(String* input);
+
 class TextConverter : public gc {
 public:
     TextConverter(String* charsetName);
-    TextConverter(String* mimetype, String* preferredEncoding,
+    TextConverter(String* mimetype, Optional<String*> preferredEncoding,
                   const char* bytes, size_t len);
     ~TextConverter()
     {
         clearNativeResources();
     }
+    static String* decode(String* encoding, const char* bytes, size_t length);
     String* convert(const char* bytes, size_t len, bool isEndOfStream);
     String* encoding()
     {
@@ -47,6 +54,9 @@ public:
     {
     }
     void operator delete[](void*) = delete;
+
+private:
+    void openConverter(String* label, bool useCanonicalName = false);
 
 protected:
     UConverter* m_converter;

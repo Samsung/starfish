@@ -23,15 +23,15 @@
 namespace Starfish {
 
 class TextResource;
+class RawTextResource;
+class ResourceURL;
 
 class PreloadScanner : public gc {
 public:
     PreloadScanner(Document* document, String* source);
 
-    const GCVector<TextResource*>& preloadedJS()
-    {
-        return m_preloadedJS;
-    }
+    Optional<RawTextResource*> takePreloadedScript(ResourceURL* url,
+                                                   String* charset);
 
     const GCVector<TextResource*>& preloadedCSS()
     {
@@ -40,7 +40,7 @@ public:
 
 protected:
     Document* m_document;
-    GCVector<TextResource*> m_preloadedJS;
+    GCVector<RawTextResource*> m_preloadedJS;
     GCVector<TextResource*> m_preloadedCSS;
 };
 } // namespace Starfish

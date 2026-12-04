@@ -21,6 +21,7 @@
 #include "Starfish.h"
 #include <set>
 #include <string>
+#include <unicode/utf8.h>
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
@@ -50,93 +51,289 @@ namespace Starfish {
 uint64_t g_profilingBaseTime;
 #endif
 
-static int strcicmp(char const* a, size_t len1, char const* b, size_t len2)
-{
-    char const* aEnd = a + len1;
-    char const* bEnd = b + len2;
-    for (; a < aEnd && b < bEnd; a++, b++) {
-        int d = tolower(*a) - tolower(*b);
-        if (d != 0 || !*a) {
-            return d;
-        }
-    }
-    return 0;
-}
+// HTML encoding sniffing works on bytes before a tokenizer or decoder exists.
+// https://html.spec.whatwg.org/multipage/parsing.html#determining-the-character-encoding
+namespace {
+    struct ByteRange {
+        const char* begin;
+        const char* end;
 
-static const char* sstrstr(const char* haystack, size_t length,
-                           const char* needle, size_t needleLength)
-{
-    for (size_t i = 0; i < length; i++) {
-        if (i + needleLength > length) {
-            return NULL;
+        template <size_t N>
+        bool equalsIgnoringCase(const char (&literal)[N]) const
+        {
+            return end - begin == N - 1 &&
+                   std::equal(begin, end, literal, [](unsigned char a, char b) {
+                       return ::Starfish::tolower(a) == b;
+                   });
         }
-        if (strcicmp(&haystack[i], length - i, needle, needleLength) == 0) {
-            return &haystack[i];
+
+        Optional<const char*> encoding() const
+        {
+            if (begin == end || !isAllASCII(begin, end - begin)) {
+                return {};
+            }
+            return webEncodingName(
+                String::createASCIIString(begin, end - begin));
         }
-    }
-    return NULL;
-}
+    };
 
-struct EncodingResult {
-    char m_encoding[10];
-    size_t m_skip;
-
-    EncodingResult()
-        : m_skip(0)
+    static bool htmlSpace(char c)
     {
-        memset(m_encoding, 0, sizeof(char) * 10);
-    }
-};
-
-static EncodingResult detectAndRemoveBOM(GCAtomicVector<char>& buffer)
-{
-    EncodingResult er;
-    size_t len = buffer.size();
-    uint8_t c, c2, c3, c4;
-
-    if (len > 1) {
-        c = buffer[0] & 0xff;
-        c2 = buffer[1] & 0xff;
-        if (c == 0xff && c2 == 0xfe) {
-            strncpy(er.m_encoding, "utf-16le", 8);
-            er.m_skip = 2;
-            return er;
-        } else if (c == 0xfe && c2 == 0xff) {
-            strncpy(er.m_encoding, "utf-16be", 8);
-            er.m_skip = 2;
-            return er;
-        }
-    }
-    if (len > 2) {
-        c3 = buffer[2] & 0xff;
-        if (c == 0xef && c2 == 0xbb && c3 == 0xbf) {
-            strncpy(er.m_encoding, "utf-8", 5);
-            er.m_skip = 3;
-            return er;
-        }
-    }
-    if (len > 3) {
-        c4 = buffer[3] & 0xff;
-        if (c == 0x00 && c2 == 0x00 && c3 == 0xfe && c4 == 0xff) {
-            strncpy(er.m_encoding, "utf-32be", 8);
-            er.m_skip = 4;
-            return er;
-        } else if (c == 0xff && c2 == 0xfe && c3 == 0x00 && c4 == 0x00) {
-            strncpy(er.m_encoding, "utf-32le", 8);
-            er.m_skip = 4;
-            return er;
-        }
+        return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
     }
 
-    return er;
-}
+    static bool utf16Encoding(const char* name)
+    {
+        return !strcmp(name, "UTF-16LE") || !strcmp(name, "UTF-16BE");
+    }
+
+    static Optional<const char*> encodingFromMetaContent(ByteRange content)
+    {
+        constexpr char charset[] = "charset";
+        const char* pos = content.begin;
+        while (pos != content.end) {
+            pos = std::search(pos, content.end, charset, charset + 7,
+                              [](unsigned char a, char b) {
+                                  return ::Starfish::tolower(a) == b;
+                              });
+            if (pos == content.end) {
+                return {};
+            }
+            pos += 7;
+            while (pos != content.end && htmlSpace(*pos)) {
+                ++pos;
+            }
+            if (pos == content.end || *pos != '=') {
+                continue;
+            }
+            ++pos;
+            while (pos != content.end && htmlSpace(*pos)) {
+                ++pos;
+            }
+            if (pos == content.end) {
+                return {};
+            }
+            if (*pos == '"' || *pos == '\'') {
+                char quote = *pos++;
+                auto end = std::find(pos, content.end, quote);
+                return end == content.end ? Optional<const char*>()
+                                          : ByteRange{ pos, end }.encoding();
+            }
+            auto end = std::find_if(pos, content.end, [](char c) {
+                return htmlSpace(c) || c == ';';
+            });
+            return ByteRange{ pos, end }.encoding();
+        }
+        return {};
+    }
+
+    static bool nextEncodingAttribute(const char*& pos, const char* end,
+                                      ByteRange& name, ByteRange& value)
+    {
+        while (pos != end && (htmlSpace(*pos) || *pos == '/')) {
+            ++pos;
+        }
+        if (pos == end || *pos == '>') {
+            return false;
+        }
+        name.begin = pos++;
+        while (pos != end && !htmlSpace(*pos) && *pos != '/' && *pos != '=' &&
+               *pos != '>') {
+            ++pos;
+        }
+        name.end = pos;
+        while (pos != end && htmlSpace(*pos)) {
+            ++pos;
+        }
+        value = { pos, pos };
+        if (pos == end || *pos != '=') {
+            return true;
+        }
+        ++pos;
+        while (pos != end && htmlSpace(*pos)) {
+            ++pos;
+        }
+        if (pos != end && (*pos == '"' || *pos == '\'')) {
+            char quote = *pos++;
+            value.begin = pos;
+            pos = std::find(pos, end, quote);
+            value.end = pos;
+            if (pos != end) {
+                ++pos;
+            }
+        } else {
+            value.begin = pos;
+            while (pos != end && !htmlSpace(*pos) && *pos != '>') {
+                ++pos;
+            }
+            value.end = pos;
+        }
+        return true;
+    }
+
+    static Optional<const char*> metaEncoding(ByteRange bytes)
+    {
+        const char* pos = bytes.begin;
+        while ((pos = std::find(pos, bytes.end, '<')) != bytes.end) {
+            ++pos;
+            if (bytes.end - pos >= 3 && !memcmp(pos, "!--", 3)) {
+                // The opening dashes can also terminate the comment.
+                constexpr char close[] = "-->";
+                pos = std::search(pos + 1, bytes.end, close, close + 3);
+                if (pos != bytes.end) {
+                    pos += 3;
+                }
+                continue;
+            }
+            if (pos != bytes.end && *pos == '/' && bytes.end - pos >= 2 &&
+                ::Starfish::isalpha(static_cast<unsigned char>(pos[1]))) {
+                ++pos;
+            } else if (pos != bytes.end &&
+                       (*pos == '!' || *pos == '?' || *pos == '/')) {
+                pos = std::find(pos, bytes.end, '>');
+                continue;
+            }
+            if (pos == bytes.end ||
+                !::Starfish::isalpha(static_cast<unsigned char>(*pos))) {
+                continue;
+            }
+            const char* start = pos;
+            while (pos != bytes.end && !htmlSpace(*pos) && *pos != '/' &&
+                   *pos != '>') {
+                ++pos;
+            }
+            bool isMeta = start > bytes.begin && start[-1] == '<' &&
+                          ByteRange{ start, pos }.equalsIgnoringCase("meta");
+            bool sawCharset = false, sawContent = false, sawPragma = false,
+                 gotPragma = false;
+            Optional<const char*> encoding;
+            ByteRange name, value;
+            while (nextEncodingAttribute(pos, bytes.end, name, value)) {
+                if (!isMeta) {
+                    continue;
+                }
+                if (!sawCharset && name.equalsIgnoringCase("charset")) {
+                    sawCharset = true;
+                    encoding = value.encoding();
+                } else if (!sawContent && name.equalsIgnoringCase("content")) {
+                    sawContent = true;
+                    if (!sawCharset) {
+                        encoding = encodingFromMetaContent(value);
+                    }
+                } else if (!sawPragma &&
+                           name.equalsIgnoringCase("http-equiv")) {
+                    sawPragma = true;
+                    gotPragma = value.equalsIgnoringCase("content-type");
+                }
+            }
+            if (pos != bytes.end && encoding && (sawCharset || gotPragma)) {
+                if (utf16Encoding(encoding.value())) {
+                    return "UTF-8";
+                }
+                if (!strcmp(encoding.value(), "x-user-defined")) {
+                    return "windows-1252";
+                }
+                return encoding;
+            }
+        }
+        return {};
+    }
+
+    static Optional<const char*> declaredHTMLEncoding(ByteRange bytes)
+    {
+        size_t length = bytes.end - bytes.begin;
+        if (length >= 6 && !memcmp(bytes.begin, "<\0?\0x\0", 6)) {
+            return "UTF-16LE";
+        }
+        if (length >= 6 && !memcmp(bytes.begin, "\0<\0?\0x", 6)) {
+            return "UTF-16BE";
+        }
+        auto meta = metaEncoding(bytes);
+        if (meta || length < 5 || memcmp(bytes.begin, "<?xml", 5)) {
+            return meta;
+        }
+
+        // The HTML prescan also recognizes a leading XML encoding declaration.
+        // It examines only the first 'encoding' before the first '>'.
+        const char* start = bytes.begin + 5;
+        const char* end = std::find(start, bytes.end, '>');
+        if (end == bytes.end) {
+            return {};
+        }
+        constexpr char token[] = "encoding";
+        const char* pos =
+            std::search(start, end, token, token + sizeof(token) - 1);
+        if (pos == end) {
+            return {};
+        }
+        pos += sizeof(token) - 1;
+        auto skipControls = [&]() {
+            while (pos != end && static_cast<unsigned char>(*pos) <= 0x20) {
+                ++pos;
+            }
+        };
+        skipControls();
+        if (pos == end || *pos++ != '=') {
+            return {};
+        }
+        skipControls();
+        if (pos == end || (*pos != '"' && *pos != '\'')) {
+            return {};
+        }
+        char quote = *pos++;
+        start = pos;
+        while (pos != end && *pos != quote &&
+               static_cast<unsigned char>(*pos) > 0x20) {
+            ++pos;
+        }
+        if (pos == end || *pos != quote) {
+            return {};
+        }
+        auto name = ByteRange{ start, pos }.encoding();
+        return name && utf16Encoding(name.value())
+                   ? Optional<const char*>("UTF-8")
+                   : name;
+    }
+
+    // The detector examines a short prefix. A long ASCII preamble cannot
+    // establish that the remaining bytes form valid UTF-8.
+    static bool validUTF8(const char* bytes, size_t length)
+    {
+        size_t i = 0;
+        while (i < length) {
+            UChar32 scalar;
+            U8_NEXT(reinterpret_cast<const uint8_t*>(bytes), i, length, scalar);
+            if (scalar < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static Optional<const char*> sniffBOM(const char* bytes, size_t length,
+                                          size_t& skip)
+    {
+        if (length >= 3 && !memcmp(bytes, "\xEF\xBB\xBF", 3)) {
+            skip = 3;
+            return "UTF-8";
+        }
+        if (length >= 2 && !memcmp(bytes, "\xFF\xFE", 2)) {
+            skip = 2;
+            return "UTF-16LE";
+        }
+        if (length >= 2 && !memcmp(bytes, "\xFE\xFF", 2)) {
+            skip = 2;
+            return "UTF-16BE";
+        }
+        return {};
+    }
+} // namespace
 
 class HTMLResourceClient : public ResourceClient {
 public:
     HTMLResourceClient(Resource* res, HTMLDocumentBuilder& builder)
         : ResourceClient(res)
         , m_builder(builder)
-        , m_parser(nullptr)
         , m_htmlSource(String::emptyString)
         , m_isAllowedResponse(true)
         , m_mediaElementName(nullptr)
@@ -359,13 +556,6 @@ public:
             return;
         }
 
-        String* m = String::emptyString;
-        if (mimetype.hasParameter() &&
-            mimetype.parameter()->contains("charset", false)) {
-            m = mimetype.parameter();
-        }
-
-        String* r = String::emptyString;
         auto& headers = m_resource->resourceRequest()->responseHeaderMap();
         auto it = headers.find(HTTPHeaderMap::kReferrerPolicy);
 
@@ -373,120 +563,6 @@ public:
             m_builder.document()->m_referrerPolicy =
                 ReferrerURL::policyFromString(
                     String::fromUTF8(it->second.data(), it->second.size()));
-        }
-
-        if (!mimetype.stringWithoutParameter()->startsWith("image/", false)) {
-            EncodingResult er = detectAndRemoveBOM(m_buffer);
-            if (m == String::emptyString) {
-                if (er.m_skip == 0) {
-                    size_t bufferLen = m_buffer.size();
-                    std::string charSetInMeta;
-                    for (size_t i = 0;
-                         i < bufferLen && charSetInMeta.length() == 0; i++) {
-                        if (m_buffer[i] == '<') {
-                            char tagName[12];
-                            size_t tagNameLength = 0;
-                            bool gotChar = false;
-                            for (size_t j = i + 1; j < bufferLen; j++) {
-                                if (!gotChar) {
-                                    if (!String::isSpaceOrNewline(
-                                            m_buffer[j])) {
-                                        if (!::Starfish::isalpha(m_buffer[j])) {
-                                            break;
-                                        }
-                                        gotChar = true;
-                                        tagName[tagNameLength++] =
-                                            tolower(m_buffer[j]);
-                                    }
-                                } else {
-                                    if (!::Starfish::isalpha(m_buffer[j])) {
-                                        tagName[tagNameLength] = 0;
-                                        if (memcmp("meta", tagName, 4) == 0) {
-                                            i = j;
-                                            bool closeFinded = false;
-                                            size_t attributeStart = j + 1;
-                                            for (size_t k = j + 1;
-                                                 k < bufferLen; k++) {
-                                                if (m_buffer[k] == '>') {
-                                                    i = k;
-                                                    closeFinded = true;
-                                                    break;
-                                                }
-                                            }
-
-                                            std::string attr;
-                                            for (size_t k = attributeStart;
-                                                 k < i; k++) {
-                                                char c = m_buffer[k];
-                                                if (String::isSpaceOrNewline(
-                                                        c)) {
-                                                    continue;
-                                                }
-                                                if (c == '\'') {
-                                                    continue;
-                                                }
-                                                if (c == '\"') {
-                                                    continue;
-                                                }
-                                                if (c == '/') {
-                                                    continue;
-                                                }
-                                                attr += c;
-                                            }
-
-                                            if (closeFinded) {
-                                                const char* result = sstrstr(
-                                                    attr.c_str(), attr.length(),
-                                                    "charset=", 8);
-                                                if (result) {
-                                                    charSetInMeta = result;
-                                                    break;
-                                                }
-                                            }
-                                        } else {
-                                            i = j;
-                                            break;
-                                        }
-
-                                    } else {
-                                        if (tagNameLength >= 4) {
-                                            i = j;
-                                            break;
-                                        }
-                                        tagName[tagNameLength++] =
-                                            tolower(m_buffer[j]);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (charSetInMeta.length()) {
-                        m = String::fromUTF8(charSetInMeta.data(),
-                                             charSetInMeta.size());
-                    }
-                } else {
-                    m = String::fromUTF8(
-                        er.m_encoding,
-                        strnlen(er.m_encoding, sizeof(er.m_encoding)));
-                }
-            }
-
-            if (m == String::emptyString) {
-                m = m_resource->resourceRequest()->responseMimeType();
-            }
-
-            if (m_buffer.size() != 0) {
-                TextConverter* converter = new TextConverter(
-                    m, String::createASCIIString("UTF-8"),
-                    m_buffer.data() + er.m_skip, m_buffer.size() - er.m_skip);
-                m_htmlSource =
-                    converter->convert(m_buffer.data() + er.m_skip,
-                                       m_buffer.size() - er.m_skip, true);
-                m_builder.document()->setCharacterSet(converter->encoding());
-            }
-        } else if (m == String::emptyString) {
-            m = m_resource->resourceRequest()->responseMimeType();
         }
 
         String* contentLanguage =
@@ -519,7 +595,11 @@ public:
                 ->window()
                 ->history()
                 ->historyManager()
-                ->replace(m_builder.document(), newURL);
+                ->replace(newURL);
+        }
+        String* mimeEssence = mimetype.stringWithoutParameter();
+        if (!mimeEssence->startsWith("image/", false)) {
+            decodeDocument(mimetype, mimeEssence);
         }
         if (m_resource->resourceRequest()->referrer()) {
             m_builder.document()->setReferrer(
@@ -527,11 +607,9 @@ public:
         }
         // The document's content type is the response MIME type's essence
         // (https://dom.spec.whatwg.org/#concept-document-content-type);
-        // `m` above is the charset, not the type, so don't derive it from
-        // there. An XML MIME type response is loaded as a document whose type
+        // An XML MIME type response is loaded as a document whose type
         // is "xml", even though the HTML parser still parses it here
         // (https://html.spec.whatwg.org/multipage/document-lifecycle.html#read-xml).
-        String* mimeEssence = mimetype.stringWithoutParameter();
         if (!mimeEssence->isEmpty()) {
             m_builder.document()->setContentType(mimeEssence);
             m_builder.document()->setTypeIsXML(
@@ -539,6 +617,55 @@ public:
         }
         m_builder.document()->resourceLoader().updateDocumentOpenTime();
         load(mimetype);
+    }
+
+    void decodeDocument(MimeType& mime, String* essence)
+    {
+        Document* document = m_builder.document();
+        size_t length = m_buffer.size();
+        const char* bytes = length ? m_buffer.data() : "";
+        size_t skip = 0;
+        auto encoding = sniffBOM(bytes, length, skip);
+        if (!encoding) {
+            auto charset = mime.charset();
+            if (charset) {
+                encoding = webEncodingName(charset.value());
+            }
+        }
+        if (!encoding && (essence->isEmpty() || essence->equals("text/html"))) {
+            encoding = declaredHTMLEncoding({ bytes, bytes + length });
+            Optional<Document*> parent = document->parentDocument();
+            if (!encoding && parent &&
+                document->webOrigin()->isSameOrigin(parent->webOrigin())) {
+                auto inherited = webEncodingName(parent->characterSet());
+                if (inherited && !utf16Encoding(inherited.value())) {
+                    encoding = inherited;
+                }
+            }
+        }
+        if (encoding) {
+            auto* name =
+                String::fromUTF8(encoding.value(), strlen(encoding.value()));
+            document->setCharacterSet(name);
+            m_htmlSource =
+                TextConverter::decode(name, bytes + skip, length - skip);
+        } else if (length) {
+            // Keep detection for unlabelled content with no eligible container.
+            TextConverter converter(String::emptyString,
+                                    String::createASCIIString("UTF-8"), bytes,
+                                    length);
+            String* detected = converter.encoding();
+            if ((essence->isEmpty() || essence->equals("text/html")) &&
+                detected->equalsIgnoreCase("utf-8") &&
+                !validUTF8(bytes, length)) {
+                String* fallback = String::createASCIIString("windows-1252");
+                document->setCharacterSet(fallback);
+                m_htmlSource = TextConverter::decode(fallback, bytes, length);
+            } else {
+                m_htmlSource = converter.convert(bytes, length, true);
+                document->setCharacterSet(detected);
+            }
+        }
     }
 
     void load(MimeType mimetype)
@@ -580,8 +707,6 @@ public:
                 sb.appendString(ret);
                 sb.appendString("</text></body></html>");
                 m_htmlSource = sb.finalize();
-            } else {
-                m_htmlSource = createBlankHTMLSource();
             }
         } else if (mimetype.type()->equals("text") &&
                    mimetype.subtype()->equals("plain")) {
@@ -596,16 +721,12 @@ public:
 
         document->m_preloadScanner = new PreloadScanner(document, m_htmlSource);
 
-        m_builder.m_parser = m_parser =
-            new HTMLParser(document->starfish(), document, m_htmlSource);
-        m_parser->startParse();
-        m_parser->parseStep();
+        m_builder.parseSource(m_htmlSource);
     }
 
 protected:
     GCAtomicVector<char> m_buffer;
     HTMLDocumentBuilder& m_builder;
-    HTMLParser* m_parser;
     String* m_htmlSource;
     bool m_isAllowedResponse;
     // Tag of the element hosting a navigated video/audio response, or nullptr
@@ -613,12 +734,6 @@ protected:
     const char* m_mediaElementName;
 
 private:
-    String* createBlankHTMLSource()
-    {
-        return String::createASCIIString(
-            "<html><head></head><body></body></html>");
-    }
-
     // HTML "Page load processing model for media": the body holds only the
     // media element, whose src is the response URL. A user agent may style
     // the document, so the element is centered and fit to the viewport.
@@ -692,6 +807,13 @@ void HTMLDocumentBuilder::build(ResourceURL* url, ReferrerURL* referrerURL)
         reqData->m_syncLevel = RequestSyncLevel::NeverSync;
     }
     m_resource->request(reqData, true);
+}
+
+void HTMLDocumentBuilder::parseSource(String* source)
+{
+    m_parser = new HTMLParser(starfish(), m_document, source);
+    m_parser->startParse();
+    m_parser->parseStep();
 }
 
 void HTMLDocumentBuilder::build(String* str)

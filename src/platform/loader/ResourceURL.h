@@ -58,6 +58,8 @@ public:
     }
     ResourceURL(String* url);
     ResourceURL(String* url, String* baseURL);
+    ResourceURL(String* url, String* baseURL,
+                Optional<String*> documentEncoding);
 
     ResourceURL(const ResourceURL& src)
     {

@@ -28,10 +28,9 @@ class RawTextResource : public TextResource {
     friend class ResourceLoader;
 
 protected:
-    RawTextResource(ResourceURL* url, ResourceLoader* loader,
-                    String* preferredEncoding)
-        : TextResource(url, loader, preferredEncoding)
-        , m_rawData()
+    RawTextResource(ResourceURL* url, ResourceLoader* loader, bool isModule)
+        : TextResource(url, loader, String::emptyString)
+        , m_isModule(isModule)
     {
     }
 
@@ -63,7 +62,8 @@ public:
         return m_text->contentLength();
     }
 
-    String* text();
+    void setClassicScriptCharset(String* charset);
+    String* sourceEncoding(size_t& bomLength);
 
     const std::string& rawData() const
     {
@@ -77,6 +77,7 @@ public:
 
 protected:
     std::string m_rawData;
+    bool m_isModule;
 };
 
 } // namespace Starfish

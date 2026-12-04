@@ -52,8 +52,8 @@ public:
     Resource* fetch(ResourceURL* url);
     TextResource* fetchText(ResourceURL* url,
                             String* preferredEncoding = String::emptyString);
-    RawTextResource* fetchRawText(
-        ResourceURL* url, String* preferredEncoding = String::emptyString);
+    RawTextResource* fetchClassicScript(ResourceURL* url, String* charset);
+    RawTextResource* fetchModuleScript(ResourceURL* url);
     ImageResource* fetchImage(ResourceURL* url);
     FontResource* fetchFont(ResourceURL* url);
     HeaderResource* fetchHeader(ResourceURL* url);

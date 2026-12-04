@@ -44,6 +44,7 @@ public:
     virtual void build(String* str);
     virtual void resume();
     void openFunctionExplicitCalled();
+    void parseSource(String* source);
 
     virtual bool isHTMLDocumentBuilder()
     {
