@@ -185,8 +185,14 @@ def wpt_serve(wpt_root, inject_script=DEFAULT_INJECT, http2=True,
         alias_dir = tempfile.mkdtemp(prefix="wpt_alias_")
         shutil.copyfile(inject_script,
                         os.path.join(alias_dir, "testharnessreport.js"))
+        # The checkout's testdriver-vendor.js is an empty placeholder each
+        # vendor replaces; serve Starfish's adapter in its place.
+        shutil.copyfile(os.path.join(_REPO_ROOT, "tool", "wpt",
+                                     "testdriver-vendor.js"),
+                        os.path.join(alias_dir, "testdriver-vendor.js"))
         with open(os.path.join(alias_dir, "aliases.txt"), "w") as f:
             f.write("/resources/testharnessreport.js, %s\n" % alias_dir)
+            f.write("/resources/testdriver-vendor.js, %s\n" % alias_dir)
         cmd += ["--alias_file", os.path.join(alias_dir, "aliases.txt")]
 
     # Ensure wpt serve connects directly to loopback, bypassing any proxy.

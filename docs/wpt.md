@@ -30,7 +30,7 @@ Runner coverage is defined by `wpt_status.py`, `wpt_runner.py`,
 | Area | Current behavior |
 |---|---|
 | Test types | The runners accept testharness, reftest, and crashtest. They do not execute wdspec, print-reftest, manual, or visual tests. |
-| Browser automation | There is no Starfish testdriver vendor adapter in this path. Tests requiring automated input, permission changes, or other testdriver commands cannot be assumed to run correctly. Merely loading `testdriver.js` is not an exclusion criterion. |
+| Browser automation | `wpt_server.py` serves `tool/wpt/testdriver-vendor.js` as `/resources/testdriver-vendor.js`. It implements only `test_driver.click()` (and so `bless()`), as a script click without user activation; there is no WebDriver endpoint. Tests requiring other automated input, permission changes, or other testdriver commands cannot be assumed to run correctly. Merely loading `testdriver.js` is not an exclusion criterion. |
 | Dedicated Worker | Nightly builds with `WORKER=1`. Worker support must not be classified as generally absent. |
 | SharedWorker / ServiceWorker | `worker.yml` builds the daemon executables and runs the dedicated suites through `test_runner.py`. Nightly does not build/start those peers or use that suite's shared storage setup. This is an execution-setup gap in nightly. |
 | URL selection | `wpt_manifest_inventory.py` uses `wpt_urls.test_url()` to select HTTP (8000), HTTPS (8443), or HTTP/2 over TLS (9000) from the pinned WPT filename flags and `wpt_flags` query values; HTTP/2 takes priority. URL selection does not verify browser protocol support. |
@@ -256,6 +256,7 @@ Default WPT checkout is `third_party/wpt` (override with `--wpt-root` or
     tool/wpt/
     ├── scripts/            wpt_runner.py, wpt_reftest.py, wpt_audit.py, ...
     ├── inject_report.js    HTML injection / testharnessreport.js alias
+    ├── testdriver-vendor.js  testdriver vendor adapter (click only)
     ├── testharness_lists/  curated .res lists (the CI gate)
     ├── reftest_lists/      generated from MANIFEST.json
     ├── crashtest_lists/    generated from MANIFEST.json

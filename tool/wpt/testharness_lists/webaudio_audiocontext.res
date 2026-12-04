@@ -13,7 +13,7 @@ http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/
 # [auto-fail:HARNESS_STATUS_1] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-setsinkid.https.html
 # [auto-fail:HARNESS_STATUS_1] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-state-change.https.html
 # [auto-fail:SUBTESTS_FAILED] out of scope: output-device selection: https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/context-time-monotonic-on-setsinkid.https.html
-# [auto-fail:SUBTESTS_FAILED] no testdriver vendor adapter / mediaDevices: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html
 # [auto-fail:SUBTESTS_FAILED] window.open unsupported: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/suspend-with-navigation.html
 http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-rendersizehint.html
 https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/processing-after-resume.https.html
