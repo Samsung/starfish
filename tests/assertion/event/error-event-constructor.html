@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ErrorEvent constructor</title>
+<script>
+function testStart() {
+    const defaults = new ErrorEvent("error");
+    console.assert(defaults.filename === "");
+    console.assert(defaults.error === undefined);
+
+    const error = new Error("example");
+    const explicit = new ErrorEvent("error", { filename: "test\ud800.js", error });
+    console.assert(explicit.filename === "test\ufffd.js");
+    console.assert(explicit.error === error);
+    console.assert(new ErrorEvent("error", { error: null }).error === null);
+
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+}
+
+if (typeof testEnd !== "function") {
+    testStart();
+}
+</script>

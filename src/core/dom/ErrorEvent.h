@@ -51,6 +51,11 @@ public:
     }
     void setFilename(String* filename)
     {
+        // Web IDL exposes filename as a scalar-value string.
+        if (!filename->bufferAccessData().hasASCIIData()) {
+            auto utf8 = filename->toOptionalUTF8String();
+            filename = String::fromUTF8(utf8.m_buffer, utf8.m_bufferSize);
+        }
         m_filename = filename;
     }
     uint32_t lineno() const
