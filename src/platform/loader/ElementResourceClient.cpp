@@ -43,7 +43,7 @@ void ElementResourceClient::didLoadFinished()
             element->starfish()->staticStrings()->m_load.localName();
         Event* e = new Event(element->executionContext(), eventType,
                              EventInit(false, false));
-        element->EventTarget::dispatchEventByUA(element, e, true);
+        element->dispatchEventByUA(e);
     };
     if (m_needsSyncEventDispatch) {
         fn(this);
@@ -68,7 +68,7 @@ void ElementResourceClient::didLoadFailed()
             element->starfish()->staticStrings()->m_error.localName();
         Event* e = new Event(element->executionContext(), eventType,
                              EventInit(false, false));
-        element->EventTarget::dispatchEventByUA(element, e, true);
+        element->dispatchEventByUA(e);
     };
     if (m_needsSyncEventDispatch) {
         fn(this);
