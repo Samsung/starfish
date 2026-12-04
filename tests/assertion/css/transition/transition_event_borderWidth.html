@@ -14,6 +14,20 @@
       background-color: yellow;
     }
 
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(180deg); }
+    }
+    #durationOnly {
+      opacity: 0;
+      transition-duration: 0.1s;
+      animation: spin 0.4s linear infinite paused;
+    }
+    #durationOnly.running {
+      opacity: 1;
+      animation-play-state: running;
+    }
+
     .background {
       border: 10px solid black;
       transition: border 1s linear;
@@ -24,7 +38,19 @@
 <body>
   <div id="test1" class="background"></div>
   <div id="test2" class="background"></div>
+  <div id="durationOnly"></div>
   <script>
+    const durationOnly = document.getElementById("durationOnly");
+    let transformStarts = 0;
+    let opacityEnds = 0;
+    durationOnly.addEventListener("transitionstart", event => {
+      if (event.propertyName === "transform") transformStarts++;
+    });
+    durationOnly.addEventListener("transitionend", event => {
+      if (event.propertyName === "opacity") opacityEnds++;
+    });
+    console.assert(getComputedStyle(durationOnly).opacity === "0");
+
     let test1StartCount = 0;
     test1.addEventListener('transitionstart', (e) => {
       test1StartCount++;
@@ -52,6 +78,7 @@
       test1.style.borderBottomWidth = '100px';
 
       test2.style.borderWidth = '100px';
+      durationOnly.className = 'running';
     }
 
     setTimeout(() => {
@@ -60,6 +87,8 @@
       console.log('test2StartCount expected[4] actual[' + test2StartCount + ']');
       console.log('test2EndCount expected[4] actual[' + test2EndCount + ']');
 
+      console.assert(opacityEnds === 1, "duration alone transitions opacity using the initial property all");
+      console.assert(transformStarts === 0, "sampling a CSS animation must not start transform transitions");
       testAssert(test1StartCount == 4);
       testAssert(test1EndCount == 4);
       testAssert(test2StartCount == 4);

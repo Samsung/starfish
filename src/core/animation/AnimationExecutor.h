@@ -118,6 +118,11 @@ public:
         return m_playState;
     }
 
+    void setPlayState(AnimationPlayStateValue state)
+    {
+        m_playState = state;
+    }
+
     size_t hashValue() const;
 
     bool equals(const ActiveElementAnimation* src) const;

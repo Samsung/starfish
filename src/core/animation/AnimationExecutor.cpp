@@ -729,6 +729,14 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                             continue;
                         }
 
+                        // CSS keeps the matched animation and updates its
+                        // playback state, resuming from the held animation
+                        // time.
+                        // https://drafts.csswg.org/css-animations-1/#animation-play-state
+                        if (!activeElementAnimation->webAnimation()) {
+                            activeElementAnimation->setPlayState(
+                                styleAnimationData->playState(n));
+                        }
                         bool found = false;
                         AnimationKeyframes& animationKeyframes =
                             styleAnimationData->animationKeyframes(n);

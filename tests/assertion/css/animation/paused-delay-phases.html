@@ -6,6 +6,7 @@
 <style>
   @keyframes fade { from { opacity: 0.2; } to { opacity: 0.6; } }
   div { opacity: 1; animation: fade 4s linear paused; }
+  #resume { animation-duration: 0.15s; }
   #before { animation-delay: 1s; }
   #after { animation-delay: -5s; }
   #afterFill { animation-delay: -5s; animation-fill-mode: forwards; }
@@ -21,6 +22,7 @@
 <div id="second"></div><div id="reverse"></div>
 <div id="alternate"></div><div id="alternateReverse"></div>
 <div id="tiny"></div>
+<div id="resume"></div>
 <script>
 // css-animations-1 #animation-delay: a negative delay starts the animation
 // that far into its run, also while paused; a positive one leaves it in the
@@ -47,6 +49,20 @@ requestAnimationFrame(function () { requestAnimationFrame(function () {
   var tiny = opacity("tiny");
   console.assert(Math.abs(tiny - 0.2) < 0.01 || Math.abs(tiny - 0.6) < 0.01,
                  "tiny: " + tiny);
-  if (typeof testEnd === "function") testEnd();
+  var resume = document.getElementById("resume");
+  var complete = false;
+  resume.addEventListener("animationend", function (event) {
+    complete = true;
+    console.assert(event.animationName === "fade", "resumed animation ends");
+    console.assert(Math.abs(event.elapsedTime - 0.15) < 0.001, "active duration excludes the pause");
+    if (typeof testEnd === "function") testEnd();
+  });
+  resume.style.animationPlayState = "running";
+  setTimeout(function () {
+    if (!complete) {
+      console.assert(false, "a paused CSS animation resumes after its play state changes");
+      if (typeof testEnd === "function") testEnd();
+    }
+  }, 2000);
 }); });
 </script>

@@ -99,7 +99,10 @@ public:
 
     size_t size() const
     {
-        return m_propertySize;
+        // The initial transition-property list has one entry, all, even
+        // when only another longhand (such as duration) was specified.
+        // https://drafts.csswg.org/css-transitions-1/#transition-property-property
+        return m_propertySize ? m_propertySize : 1;
     }
 
     size_t durationSize() const
@@ -154,8 +157,9 @@ public:
     CSSStyleValuePair::KeyKind property(size_t layer) const
     {
         STARFISH_ASSERT(m_propertySize <= m_layers.size());
-        STARFISH_ASSERT(layer < m_propertySize);
-        return m_layers[layer].property();
+        STARFISH_ASSERT(layer < size());
+        return m_propertySize ? m_layers[layer].property()
+                              : CSSStyleValuePair::All;
     }
 
     CSSTime duration(size_t layer) const

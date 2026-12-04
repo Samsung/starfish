@@ -10613,8 +10613,13 @@ void computeTransition(Element* element, Optional<ComputedStyle*> fromStyle,
     // Check transition have to remove and fire events.
     executor->checkActiveTransitionsState(context);
 
-    // Check new transition task.
-    executor->addNewActiveTransitionIfNeeds(context);
+    // Sampling a running animation changes its presented value. A tick alone
+    // is not a new style change that starts a transition back to the base
+    // value. Existing transitions still advance on this tick.
+    // https://drafts.csswg.org/css-transitions-1/#starting
+    if (!element->needsStyleRecalcForAnimation()) {
+        executor->addNewActiveTransitionIfNeeds(context);
+    }
 
     // Execute transition step.
     executor->executeActiveTransitionsStep(context);
@@ -10831,20 +10836,18 @@ static bool markVisibleRectDirtyForInkOverflow(Element* element,
 // changed, folded with ComputedStyle::explicitlyInheritedKeyBit().
 static ComputedStyleDamage applyStyleToElement(
     Element* element, ComputedStyle* style, StyleResolveContext& ctx,
-    uint64_t* damagedKeyMask = nullptr)
+    bool inheritedStyleChanged = true, uint64_t* damagedKeyMask = nullptr)
 {
     ComputedStyleDamage damage = ComputedStyleDamage::ComputedStyleDamageNone;
-    // TODO use needsStyleRecalcOnlyForAnimation
-    // bool needsStyleRecalcOnlyForAnimation =
-    // element->needsStyleRecalcForAnimation();
-    // bool canCareOnlyAnimation = needsStyleRecalcOnlyForAnimation &&
-    // !inheritedStyleChanged;
-    element->clearNeedsStyleRecalcForAnimation();
+    if (inheritedStyleChanged) {
+        element->clearNeedsStyleRecalcForAnimation();
+    }
 
     if (style->display() == DisplayValue::NoneDisplayValue &&
         (!element->style() ||
          element->style()->display() == DisplayValue::NoneDisplayValue)) {
         element->setStyle(style, &ctx);
+        element->clearNeedsStyleRecalcForAnimation();
         element->clearNeedsStyleRecalc();
         return damage;
     }
@@ -10896,6 +10899,7 @@ static ComputedStyleDamage applyStyleToElement(
     Frame* oldFrame = element->frame();
 
     computeTransition(element, oldStyle, oldFrame, style, damage, damagedKeys);
+    element->clearNeedsStyleRecalcForAnimation();
 #if defined(STARFISH_ENABLE_ANIMATION)
     computeAnimation(*ctx.m_styleResolver, element, oldStyle, style, damage,
                      damagedKeys);
@@ -11161,7 +11165,8 @@ static ComputedStyleDamage resolveElementStyle(StyleResolveContext& ctx,
     if (element->needsStyleRecalc() || inheritedStyleChanged) {
         ComputedStyle* style =
             resolver->resolveStyle(ctx, element, parentStyle);
-        damage = applyStyleToElement(element, style, ctx, &damagedKeyMask);
+        damage = applyStyleToElement(element, style, ctx, inheritedStyleChanged,
+                                     &damagedKeyMask);
     }
 
     return damage;
