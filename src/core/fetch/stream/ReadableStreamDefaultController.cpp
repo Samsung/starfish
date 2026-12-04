@@ -25,8 +25,6 @@
 #include "core/fetch/stream/ReadableStreamDefaultReader.h"
 #include "core/fetch/stream/ReadableStreamBuffer.h"
 #include "core/dom/ExecutionContext.h"
-#include <EscargotPublic.h>
-using namespace Escargot;
 
 namespace Starfish {
 
@@ -56,25 +54,17 @@ ScriptBindingInstance* ReadableStreamDefaultController::scriptBindingInstance()
     return m_scriptBindingInstance;
 }
 
+Optional<double> ReadableStreamDefaultController::desiredSize()
+{
+    return m_stream->desiredSize();
+}
+
 void ReadableStreamDefaultController::enqueue(ScriptValue chunk)
 {
-    if (chunk->isObject()) {
-        auto obj = chunk->asObject();
-        if (obj->isArrayBufferView()) {
-            auto view = obj->asArrayBufferView();
-            m_stream->streamBuffer()->push((const char*)view->rawBuffer(),
-                                           view->byteLength());
-        } else if (obj->isArrayBufferObject()) {
-            auto ab = obj->asArrayBufferObject();
-            m_stream->streamBuffer()->push((const char*)ab->rawBuffer(),
-                                           ab->byteLength());
-        }
-    } else if (chunk->isString()) {
-        String* browserString = toBrowserString(m_scriptBindingInstance, chunk);
-        auto str = browserString->toUTF8NonGCString();
-        m_stream->streamBuffer()->push(str.data(), str.length());
+    if (m_stream->enqueueScriptChunk(chunk)) {
+        return;
     }
-
+    m_stream->appendBodyChunk(chunk);
     if (m_stream->reader()) {
         m_stream->reader()->fulfillReadRequest(chunk, false);
     }
@@ -85,7 +75,7 @@ void ReadableStreamDefaultController::close()
     m_stream->close();
 }
 
-void ReadableStreamDefaultController::error()
+void ReadableStreamDefaultController::error(ScriptValue reason)
 {
     if (m_stream->state() != ReadableStream::State::Readable) {
         return;
@@ -93,32 +83,33 @@ void ReadableStreamDefaultController::error()
 
     m_stream->streamBuffer()->clear();
 
-    m_stream->setState(ReadableStream::State::Errored);
+    m_stream->error(reason);
 }
 
-void ReadableStreamDefaultController::pull(DefaultReadRequest* request)
+void ReadableStreamDefaultController::pull(ReadRequest* request)
 {
     // https://streams.spec.whatwg.org/#rs-default-controller-private-pull
+
+    if (m_stream->hasScriptSource()) {
+        m_stream->requestChunk(request);
+        return;
+    }
 
     ReadableStreamBuffer* streamBuffer = m_stream->streamBuffer();
 
     if (!streamBuffer->empty()) {
         ScriptValue chunk = streamBuffer->dequeueValue(scriptBindingInstance());
 
-        // TODO: 2-2. If this.[[closeRequested]] is true
+        // Fetch supplies the complete native buffer before exposing the body.
+        // Pull algorithms and deferred closure are handled by requestChunk()
+        // for streams backed by a JavaScript source.
         if (streamBuffer->empty()) {
-            m_stream->streamBuffer()->clear();
+            streamBuffer->clear();
             m_stream->close();
         }
-        // TODO: 2-3. Otherwise, perform !
-        // ReadableStreamDefaultControllerCallPullIfNeeded(this).
-
         request->chunkSteps(scriptBindingInstance(), chunk);
-
     } else {
         m_stream->reader()->addDefaultReadRequest(request);
-        // TODO: 3-2.Perform !
-        // ReadableStreamDefaultControllerCallPullIfNeeded(this).
     }
 }
 

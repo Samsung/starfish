@@ -79,6 +79,10 @@ public:
 
     void initBinding(bool exposeDeviceAPI);
 
+    // Streams gives each realm its own strategy size functions.
+    Optional<Escargot::ObjectRef*> byteLengthQueuingStrategySize;
+    Optional<Escargot::ObjectRef*> countQueuingStrategySize;
+
     void defineGlobalBindingNameAccessor(
         Escargot::ExecutionStateRef* state, Escargot::ObjectRef* object,
         Escargot::StringRef* name, GlobalBindingNameAccessorGetter getter,

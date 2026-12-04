@@ -132,6 +132,7 @@ bool isConstructibleScriptValue(ScriptValue v);
 bool isObjectScriptValue(ScriptValue v);
 bool isNumberScriptValue(ScriptValue v);
 bool isBooleanScriptValue(ScriptValue v);
+bool isUndefinedScriptValue(ScriptValue v);
 bool isNullOrUndefinedScriptValue(ScriptValue v);
 bool isStringScriptValue(ScriptValue v);
 
@@ -139,6 +140,12 @@ bool scriptValueAsBoolean(ScriptValue v);
 unsigned scriptValueAsNumber(ScriptValue v);
 Optional<int32_t> scriptValueAsInt32(ScriptValue v);
 ScriptObject scriptValueAsObject(ScriptValue v);
+double scriptValueAsDouble(ScriptValue v);
+double scriptValueToNumber(ScriptExecutionState state, ScriptValue v);
+ScriptValue getScriptValueProperty(ScriptExecutionState state, ScriptValue v,
+                                   ScriptString key);
+Optional<std::pair<const uint8_t*, size_t>> scriptBufferSourceBytes(
+    ScriptValue value);
 
 Optional<bool> scriptValueToBoolean(ScriptBindingInstance* instance,
                                     ScriptValue v,
@@ -150,6 +157,8 @@ ScriptObject scriptRangeError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptReferenceError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptTypeError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptURIError(ScriptBindingInstance*, String* msg);
+void throwScriptTypeError(ScriptExecutionState state, ScriptString message);
+void throwScriptRangeError(ScriptExecutionState state, ScriptString message);
 
 ScriptString scriptStringPrototype(ScriptBindingInstance*);
 ScriptString scriptStringConstructor(ScriptBindingInstance*);
@@ -236,6 +245,18 @@ ScriptValue createAttributeStringEventFunction(EventTarget* instance,
 ScriptValue callScriptFunction(ScriptBindingInstance* instance, ScriptValue fn,
                                ScriptValue* argv, size_t argc,
                                ScriptValue thisValue);
+// These helpers operate within a script evaluation and preserve the thrown
+// value. They leave microtask processing to the caller.
+ScriptValue evaluateScript(ScriptBindingInstance* instance,
+                           ScriptValue (*callback)(ScriptExecutionState, void*),
+                           void* data, Optional<ScriptValue>& error);
+ScriptValue callScriptFunction(ScriptExecutionState state, ScriptValue fn,
+                               ScriptValue* argv, size_t argc,
+                               ScriptValue thisValue);
+void observeScriptPromiseResolution(ScriptBindingInstance* instance,
+                                    ScriptValue value, ScriptValue fulfilled,
+                                    ScriptValue rejected,
+                                    Optional<ScriptValue>& error);
 ScriptValue callScriptFunctionWithError(ScriptBindingInstance* instance,
                                         ScriptValue fn, ScriptValue* argv,
                                         size_t argc, ScriptValue thisValue,
@@ -599,6 +620,7 @@ protected:
     Escargot::ObjectRef* m_object;
 };
 
+ScriptWrappable* scriptCalleeWrappable(ScriptExecutionState state);
 ScriptWrappable* toScriptWrappable(ScriptValue v);
 ScriptWrappable* toScriptWrappable(ScriptObject v);
 

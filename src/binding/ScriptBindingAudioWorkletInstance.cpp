@@ -27,6 +27,8 @@ using namespace Escargot;
 // the generator puts them in the COMMON group, which also holds interfaces
 // that are not exposed to worklets.
 #define FOR_EACH_AUDIO_WORKLET_COMMON_INTERFACE(F) \
+    F(ByteLengthQueuingStrategy)                   \
+    F(CountQueuingStrategy)                        \
     F(DOMException)                                \
     F(Event)                                       \
     F(EventTarget)                                 \

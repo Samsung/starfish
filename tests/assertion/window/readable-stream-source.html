@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ReadableStream source demand and strategies</title>
+<script>
+async function testStreamDemand() {
+    let constructorError;
+    try { new ReadableStream(0); } catch (error) { constructorError = error.name; }
+    console.assert(new ReadableStream(undefined, {highWaterMark: 0}) instanceof ReadableStream &&
+                   constructorError === "TypeError",
+                   "the optional source accepts undefined and requires an object when supplied");
+    const strategy = new ByteLengthQueuingStrategy({highWaterMark: 4});
+    Object.defineProperty(Number.prototype, "byteLength", {
+        configurable: true,
+        get() { "use strict"; return this; }
+    });
+    try {
+        console.assert(strategy.size(3) === 3, "byteLength getters receive the primitive chunk");
+    } finally {
+        delete Number.prototype.byteLength;
+    }
+    let finishStart, finishPull, controller;
+    let calls = 0, active = 0, maxActive = 0;
+    const stream = new ReadableStream({
+        start(c) {
+            controller = c;
+            return {then(resolve) { finishStart = resolve; }};
+        },
+        pull(c) {
+            ++calls;
+            maxActive = Math.max(maxActive, ++active);
+            c.enqueue({byteLength: 6});
+            return new Promise(resolve => {
+                finishPull = () => { --active; resolve(); };
+            });
+        }
+    }, strategy);
+    const turn = () => new Promise(resolve => setTimeout(resolve, 0));
+    const reader = stream.getReader();
+    const read = reader.read();
+    await turn();
+    console.assert(calls === 0, "pull waits for a thenable returned by start");
+    finishStart();
+    await read;
+    console.assert(calls === 1, "a pending read gets its chunk from the first pull");
+    finishPull();
+    await turn();
+    console.assert(calls === 2 && maxActive === 1 && controller.desiredSize === -2,
+                   "pulls are serialized and the queue counts bytes");
+    finishPull();
+    controller.close();
+    await reader.read();
+    console.assert(controller.desiredSize === 0 && (await reader.read()).done,
+                   "the last queued chunk drains before the stream closes");
+
+    const reason = new Error("source failed");
+    const failed = new ReadableStream({pull() { return Promise.reject(reason); }});
+    const failure = await failed.getReader().read().catch(error => error);
+    console.assert(failure === reason, "a rejected pull reaches the pending read");
+}
+
+testStreamDemand().then(testEnd, error => {
+    console.assert(false, "unexpected exception " + error);
+    testEnd();
+});
+</script>

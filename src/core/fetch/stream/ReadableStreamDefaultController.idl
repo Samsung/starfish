@@ -5,8 +5,8 @@
   NoInterfaceObject,
   RaisesException=Constructor
 ] interface ReadableStreamDefaultController {
-  void enqueue(any chunk);
+  void enqueue(optional any chunk);
   void close();
-  [RaisesException] void error();
-  [Unimplemented] readonly attribute double desiredSize;
+  [RaisesException] void error(optional any reason);
+  readonly attribute unrestricted double? desiredSize;
 };

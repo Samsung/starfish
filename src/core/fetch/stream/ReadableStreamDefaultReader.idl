@@ -4,7 +4,7 @@
   ConstructorCallWith=ExecutionContext
 ] interface ReadableStreamDefaultReader {
   Promise<any> read();
-  Promise<any> cancel();
+  Promise<any> cancel(optional any reason);
   void releaseLock();
   readonly attribute Promise<boolean> closed;
 };

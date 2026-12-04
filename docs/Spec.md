@@ -2470,10 +2470,12 @@ files an installed app can read.
 
 | Interface | Status |
 |-----------|--------|
-| `ReadableStream` | Constructor with `{start({enqueue, close})}` works. `cancel`, `getReader`, `locked` work. |
+| `ReadableStream` | Accepts an underlying source with `start`, `pull`, and `cancel` callbacks plus a queuing strategy. Exposes `cancel`, `getReader`, and `locked`. |
 |  | **`ReadableStream.tee`, `pipeTo`, `pipeThrough`, `ReadableStream.from` are `[Unimplemented]` / not exposed.** |
-| `ReadableStreamDefaultReader` | `read()`, `cancel()`, `releaseLock()`, `closed` exposed. The pull/enqueue path observed at runtime is **unreliable**: enqueued chunks do not always drain via `read()` in this build. **Prefer one-shot decoders (`response.text()`, `.arrayBuffer()`, `.blob()`) over streaming consumption.** |
-| **Not exposed** | `WritableStream`, `TransformStream`, `ByteLengthQueuingStrategy`, `CountQueuingStrategy`, `ReadableStreamBYOBReader`. Globals are `undefined`. |
+| `ReadableStreamDefaultReader` | `read()`, `cancel()`, `releaseLock()`, `closed` exposed. Reads queued chunks and propagates source errors. |
+| `ReadableStreamDefaultController` | Exposes `enqueue`, `close`, `error`, and `desiredSize` on controller objects passed to an underlying source. |
+| `ByteLengthQueuingStrategy`, `CountQueuingStrategy` | Accept a `highWaterMark` and provide a size function that measures bytes or counts chunks. |
+| **Not exposed** | `WritableStream`, `TransformStream`, `ReadableStreamBYOBReader`. Globals are `undefined`. |
 | **Blob** | `Blob.stream()` is NOT exposed. Use `await blob.text()` / `.arrayBuffer()`. |
 
 ### CSP (Content Security Policy)

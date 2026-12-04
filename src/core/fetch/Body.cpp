@@ -136,7 +136,7 @@ Promise* Body::arrayBuffer()
         BodyInit body = m_bodyInit.getValue();
         if (body.isReadableStreamValue()) {
             ReadableStream* stream = body.getReadableStreamValue();
-            if (stream->state() == ReadableStream::State::Closed) {
+            if (stream->bodyComplete()) {
                 stream->resolveData(m_promise, executionContext(),
                                     BodyType::ArrayBuffer);
             } else {
@@ -214,7 +214,7 @@ Promise* Body::blob()
         BodyInit body = m_bodyInit.getValue();
         if (body.isReadableStreamValue()) {
             ReadableStream* stream = body.getReadableStreamValue();
-            if (stream->state() == ReadableStream::State::Closed) {
+            if (stream->bodyComplete()) {
                 stream->resolveData(m_promise, executionContext(),
                                     BodyType::Blob);
             } else {
@@ -294,7 +294,7 @@ Promise* Body::json()
         BodyInit body = m_bodyInit.getValue();
         if (body.isReadableStreamValue()) {
             ReadableStream* stream = body.getReadableStreamValue();
-            if (stream->state() == ReadableStream::State::Closed) {
+            if (stream->bodyComplete()) {
                 stream->resolveData(m_promise, executionContext(),
                                     BodyType::Json);
             } else {
@@ -370,7 +370,7 @@ Promise* Body::text()
         BodyInit body = m_bodyInit.getValue();
         if (body.isReadableStreamValue()) {
             ReadableStream* stream = body.getReadableStreamValue();
-            if (stream->state() == ReadableStream::State::Closed) {
+            if (stream->bodyComplete()) {
                 stream->resolveData(m_promise, executionContext(),
                                     BodyType::Text);
             } else {

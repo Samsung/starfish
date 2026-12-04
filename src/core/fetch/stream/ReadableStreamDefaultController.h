@@ -26,7 +26,7 @@ namespace Starfish {
 
 class ExecutionContext;
 class ReadableStream;
-class DefaultReadRequest;
+class ReadRequest;
 
 class ReadableStreamDefaultController : public ScriptWrappable {
 public:
@@ -36,11 +36,12 @@ public:
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(ReadableStreamDefaultController)
 
-    void enqueue(ScriptValue chunk);
+    Optional<double> desiredSize();
+    void enqueue(ScriptValue chunk = scriptUndefined());
     void close();
-    void error();
+    void error(ScriptValue reason = scriptUndefined());
 
-    void pull(DefaultReadRequest* request);
+    void pull(ReadRequest* request);
 
 private:
     ScriptBindingInstance* m_scriptBindingInstance;

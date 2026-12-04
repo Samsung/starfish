@@ -1,0 +1,7 @@
+// https://streams.spec.whatwg.org/#blqs-class
+[Constructor(QueuingStrategyInit init), ConstructorCallWith=ExecutionContext,
+ Exposed=(Window,Worker,AudioWorklet)]
+interface ByteLengthQueuingStrategy {
+    readonly attribute unrestricted double highWaterMark;
+    readonly attribute Function size;
+};

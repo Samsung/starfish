@@ -1,9 +1,9 @@
 [
-  Constructor(optional object underlyingSource, optional any options),
+  CustomConstructor(optional object underlyingSource, optional any options),
   Exposed=(Window,Worker),
   ConstructorCallWith=ExecutionContext
 ] interface ReadableStream {
-  Promise<any> cancel();
+  Promise<any> cancel(optional any reason);
   [RaisesException] ReadableStreamDefaultReader getReader();
   [Unimplemented] Promise<any> pipeTo(any streams, optional any options);
   [Unimplemented] object pipeThrough(any dest, any options);

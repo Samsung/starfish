@@ -1115,6 +1115,119 @@ ScriptValue createScriptFunction(
     return result.result;
 }
 
+bool isUndefinedScriptValue(ScriptValue v)
+{
+    return v->isUndefined();
+}
+
+double scriptValueAsDouble(ScriptValue v)
+{
+    return v->asNumber();
+}
+
+double scriptValueToNumber(ScriptExecutionState state, ScriptValue v)
+{
+    return v->toNumber(state);
+}
+
+ScriptValue getScriptValueProperty(ScriptExecutionState state, ScriptValue v,
+                                   ScriptString key)
+{
+    return v->getV(state, key);
+}
+
+Optional<std::pair<const uint8_t*, size_t>> scriptBufferSourceBytes(
+    ScriptValue value)
+{
+    if (value->isObject()) {
+        auto* object = value->asObject();
+        if (object->isArrayBufferView()) {
+            auto* view = object->asArrayBufferView();
+            return std::pair<const uint8_t*, size_t>{ view->rawBuffer(),
+                                                      view->byteLength() };
+        }
+        if (object->isArrayBufferObject()) {
+            auto* buffer = object->asArrayBufferObject();
+            return std::pair<const uint8_t*, size_t>{ buffer->rawBuffer(),
+                                                      buffer->byteLength() };
+        }
+    }
+    return {};
+}
+
+void throwScriptTypeError(ScriptExecutionState state, ScriptString message)
+{
+    state->throwException(TypeErrorObjectRef::create(state, message));
+}
+
+void throwScriptRangeError(ScriptExecutionState state, ScriptString message)
+{
+    state->throwException(RangeErrorObjectRef::create(state, message));
+}
+
+ScriptValue evaluateScript(ScriptBindingInstance* instance,
+                           ScriptValue (*callback)(ScriptExecutionState, void*),
+                           void* data, Optional<ScriptValue>& error)
+{
+    auto result = Evaluator::execute(instance->scriptContext(), callback, data);
+    if (result.error) {
+        error = result.error.value();
+        return scriptUndefined();
+    }
+    error = nullptr;
+    return result.result;
+}
+
+ScriptValue callScriptFunction(ScriptExecutionState state, ScriptValue fn,
+                               ScriptValue* argv, size_t argc,
+                               ScriptValue thisValue)
+{
+    return fn->call(state, thisValue, argc, argv);
+}
+
+void observeScriptPromiseResolution(ScriptBindingInstance* instance,
+                                    ScriptValue value, ScriptValue fulfilled,
+                                    ScriptValue rejected,
+                                    Optional<ScriptValue>& error)
+{
+    auto result = Evaluator::execute(
+        instance->scriptContext(),
+        [](ScriptExecutionState state, ScriptValue value, ScriptValue fulfilled,
+           ScriptValue rejected) -> ScriptValue {
+            auto* executor = FunctionObjectRef::create(
+                state, FunctionObjectRef::NativeFunctionInfo(
+                           AtomicStringRef::emptyAtomicString(),
+                           [](ScriptExecutionState state, ScriptValue, size_t,
+                              ScriptValue* argv, bool) -> ScriptValue {
+                               auto value = static_cast<ScriptValue>(
+                                   state->resolveCallee().value()->extraData());
+                               return callScriptFunction(state, argv[0], &value,
+                                                         1, scriptUndefined());
+                           },
+                           2, true, false));
+            executor->setExtraData(value);
+            ScriptValue argument = executor;
+            auto* promise = state->context()
+                                ->globalObject()
+                                ->promise()
+                                ->construct(state, 1, &argument)
+                                ->asPromiseObject();
+            return promise->then(state, fulfilled, rejected);
+        },
+        value, fulfilled, rejected);
+    if (result.error) {
+        error = result.error.value();
+    } else {
+        error = nullptr;
+    }
+}
+
+ScriptWrappable* scriptCalleeWrappable(ScriptExecutionState state)
+{
+    return static_cast<ScriptWrappable*>(
+        state->resolveCallee().value()->extraData());
+}
+
 ScriptValue ScriptWrappable::createScriptCallback(
     const std::string& name, Escargot::ScriptNativeFunctionPointer callback,
     size_t argumentCount)

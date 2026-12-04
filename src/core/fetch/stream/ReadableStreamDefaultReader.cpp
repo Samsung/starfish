@@ -25,8 +25,6 @@
 #include "core/fetch/stream/ReadableStreamDefaultController.h"
 #include "core/fetch/stream/ReadableStream.h"
 
-using namespace Escargot;
-
 namespace Starfish {
 
 DefaultReadRequest::DefaultReadRequest(Promise* promise)
@@ -104,8 +102,7 @@ Promise* ReadableStreamDefaultReader::read()
     return promise;
 }
 
-void ReadableStreamDefaultReader::readDefaultReadRequest(
-    DefaultReadRequest* request)
+void ReadableStreamDefaultReader::readDefaultReadRequest(ReadRequest* request)
 {
     // https://streams.spec.whatwg.org/#readable-stream-default-reader-read
     STARFISH_ASSERT(m_stream);
@@ -116,16 +113,13 @@ void ReadableStreamDefaultReader::readDefaultReadRequest(
     if (m_stream->state() == ReadableStream::State::Closed) {
         request->closeSteps(instance, scriptUndefined());
     } else if (m_stream->state() == ReadableStream::State::Errored) {
-        // TODO: 5. Otherwise, if stream.[[state]] is "errored", perform
-        // readRequest’s error steps given stream.[[storedError]].
-        STARFISH_UNIMPLEMENTED();
+        request->errorSteps(instance, m_stream->storedError());
     } else {
         m_stream->controller()->pull(request);
     }
 }
 
-void ReadableStreamDefaultReader::addDefaultReadRequest(
-    DefaultReadRequest* request)
+void ReadableStreamDefaultReader::addDefaultReadRequest(ReadRequest* request)
 {
     STARFISH_ASSERT(m_stream->state() == ReadableStream::State::Readable);
 
@@ -145,7 +139,7 @@ void ReadableStreamDefaultReader::fulfillReadRequest(ScriptValue chunk,
     // resolving the promise reads "then" from the result object, which can
     // run page script that closes the stream or issues new reads, so the
     // list may change under us.
-    DefaultReadRequest* request = m_readRequests.front();
+    ReadRequest* request = m_readRequests.front();
     m_readRequests.erase(m_readRequests.begin());
 
     if (done) {
@@ -155,22 +149,19 @@ void ReadableStreamDefaultReader::fulfillReadRequest(ScriptValue chunk,
     }
 }
 
-Promise* ReadableStreamDefaultReader::cancel()
+Promise* ReadableStreamDefaultReader::cancel(ScriptValue reason)
 {
     Promise* promise = new Promise(scriptBindingInstance());
 
     m_stream->setDisturbed(true);
 
     if (m_stream->state() == ReadableStream::State::Errored) {
-        auto error =
-            scriptTypeError(scriptBindingInstance(),
-                            String::fromUTF8("ReadableStream is error"));
-        promise->reject(createScriptValue(error));
+        promise->reject(m_stream->storedError());
     } else {
         promise->fulfill(scriptUndefined());
     }
 
-    m_stream->setState(ReadableStream::State::Closed);
+    m_stream->cancelSource(reason);
 
     return promise;
 }
@@ -180,13 +171,22 @@ void ReadableStreamDefaultReader::releaseLock()
     m_locked = false;
 }
 
+void ReadableStreamDefaultReader::errorReadRequests(ScriptValue reason)
+{
+    GCVector<ReadRequest*> requests;
+    requests.swap(m_readRequests);
+    for (auto* request : requests) {
+        request->errorSteps(scriptBindingInstance(), reason);
+    }
+}
+
 void ReadableStreamDefaultReader::runCloseStepsReadRequests()
 {
     // Detach the list first: close steps can run page script that pushes new
     // reads, which would reallocate the vector we are iterating.
-    GCVector<DefaultReadRequest*> requests;
+    GCVector<ReadRequest*> requests;
     requests.swap(m_readRequests);
-    for (DefaultReadRequest* request : requests) {
+    for (ReadRequest* request : requests) {
         request->closeSteps(scriptBindingInstance(), scriptUndefined());
     }
 }

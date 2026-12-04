@@ -25,6 +25,7 @@
 namespace Starfish {
 
 class ReadableStreamDefaultController;
+class ReadRequest;
 class ReadableStreamDefaultReader;
 class ReadableStreamBuffer;
 enum class BodyType;
@@ -47,9 +48,8 @@ public:
 
     ReadableStream(ExecutionContext* executionContext);
     ReadableStream(ExecutionContext* executionContext,
-                   ScriptObject underlyingSource);
-    ReadableStream(ExecutionContext* executionContext,
-                   ScriptObject underlyingSource, ScriptValue options);
+                   Optional<ScriptObject> underlyingSource,
+                   ScriptValue options);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
@@ -74,21 +74,28 @@ public:
         return m_streamBuffer;
     }
 
+    bool hasScriptSource() const
+    {
+        return m_source.hasValue();
+    }
+    Optional<double> desiredSize() const;
     bool locked();
     void lock();
     void releaseLock();
     bool isDisturbedOrLocked();
-    Promise* cancel();
+    Promise* cancel(ScriptValue reason = scriptUndefined());
     void close();
+    void appendBodyChunk(ScriptValue chunk);
+    bool bodyComplete() const;
+    void error(ScriptValue reason);
+    ScriptValue storedError() const;
+    void requestChunk(ReadRequest* request);
+    void cancelSource(ScriptValue reason);
+    bool enqueueScriptChunk(ScriptValue chunk);
     void resolveData(Promise* promise, ExecutionContext* executionContext,
                      BodyType type);
-    void addPendingBodyPromise(Promise* promise,
-                               ExecutionContext* executionContext,
-                               BodyType type)
-    {
-        m_pendingBodyPromises.push_back(
-            new PendingBodyPromise(promise, executionContext, type));
-    }
+    void addPendingBodyPromise(Promise* promise, ExecutionContext* context,
+                               BodyType type);
 
     DEFINE_GETTER_SETTER(State, state, State);
     DEFINE_GETTER_SETTER(bool, disturbed, Disturbed);
@@ -99,6 +106,12 @@ private:
     ReadableStreamDefaultReader* m_reader;
     ReadableStreamBuffer* m_streamBuffer;
     GCVector<PendingBodyPromise*> m_pendingBodyPromises;
+    struct SourceState;
+    void pullIfNeeded();
+    void observeSourceResult(ScriptValue result);
+    void sourceFulfilled();
+    Optional<SourceState*> m_source;
+    Optional<ScriptValue> m_error;
     State m_state;
     bool m_disturbed;
 
@@ -108,6 +121,8 @@ private:
                    GC_WORD_OFFSET(ReadableStream, m_object)); // ScriptWrappable
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_controller));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_reader));
+        GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_source));
+        GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_error));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_streamBuffer));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_pendingBodyPromises));
     }

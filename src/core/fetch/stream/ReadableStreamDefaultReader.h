@@ -54,13 +54,13 @@ public:
 
     Promise* read();
 
-    void readDefaultReadRequest(DefaultReadRequest* request);
+    void readDefaultReadRequest(ReadRequest* request);
 
-    void addDefaultReadRequest(DefaultReadRequest* request);
+    void addDefaultReadRequest(ReadRequest* request);
 
     void fulfillReadRequest(ScriptValue chunk, bool done);
 
-    Promise* cancel();
+    Promise* cancel(ScriptValue reason = scriptUndefined());
 
     void releaseLock();
     bool locked()
@@ -77,7 +77,12 @@ public:
         return m_closedPromise;
     }
 
+    bool hasReadRequests() const
+    {
+        return !m_readRequests.empty();
+    }
     void runCloseStepsReadRequests();
+    void errorReadRequests(ScriptValue reason);
 
 private:
     ExecutionContext* m_executionContext;
@@ -85,7 +90,7 @@ private:
     size_t m_pendingCount;
     bool m_locked;
     Promise* m_closedPromise;
-    GCVector<DefaultReadRequest*> m_readRequests;
+    GCVector<ReadRequest*> m_readRequests;
 };
 } // namespace Starfish
 
