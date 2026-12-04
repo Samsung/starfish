@@ -345,31 +345,25 @@ void DataURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
                                                String* url)
 {
-    // Fetch processes a data: URL after serializing it without its fragment.
+    // Fetch's data: URL processor serializes the URL excluding its fragment.
     size_t fragment = url->indexOf('#');
     size_t end = fragment == SIZE_MAX ? url->length() : fragment;
     size_t idxColon = url->indexOf(':');
     size_t idx = url->indexOf(',');
-    if (idx >= end) {
+    if (idx >= end || idxColon >= idx) {
         request->handleError(ProgressState::InError,
                              RequestErrorType::BadURLError);
         return;
     }
-
     request->m_responseData->m_status = 200;
 
-    String* mimeType = String::emptyString;
-    if (idxColon < idx) {
-        String* sub =
-            url->substring(idxColon + 1, idx - idxColon - 1)->toASCIILower();
-        mimeType = sub;
-        size_t base64 = sub->find(";base64");
-
-        if (base64 != SIZE_MAX && base64 + 7 == sub->length()) {
-            sub = sub->substring(0, base64);
-            mimeType = sub;
-            request->m_containsBase64Content = true;
-        }
+    String* sub =
+        url->substring(idxColon + 1, idx - idxColon - 1)->toASCIILower();
+    String* mimeType = sub;
+    size_t base64 = sub->find(";base64");
+    if (base64 != SIZE_MAX && base64 + 7 == sub->length()) {
+        mimeType = sub->substring(0, base64);
+        request->m_containsBase64Content = true;
     }
 
     request->m_responseData->m_mimeType = mimeType;
@@ -377,22 +371,19 @@ void DataURLResourceRequestJobDelegate::worker(ResourceRequest* request,
 
     request->changeReadyState(ReadyState::Loading, true);
 
-    // TODO filter url string correctly according RFC 3986
-    auto decodedURL = decodeURI(url->substring(idx + 1, end - idx - 1), false);
-    if (!decodedURL.hasValue()) {
-        auto s = request->url()->urlString()->toUTF8NonGCString();
-        request->m_responseData->m_status = 0;
-        request->handleError(ProgressState::InError,
-                             RequestErrorType::BadURLError);
-        return;
+    // Fetch percent-decodes the UTF-8 bytes. An escape can represent any
+    // octet (including an invalid UTF-8 byte), and a stray '%' is literal.
+    auto bytes = url->substring(idx + 1, end - idx - 1)->toUTF8NonGCString();
+    size_t written = 0;
+    for (size_t i = 0; i < bytes.size(); ++i) {
+        unsigned char octet = bytes[i];
+        if (octet == '%' && bytes.size() - i >= 3 &&
+            twocharToHexaDecimal(bytes[i + 1], bytes[i + 2], &octet)) {
+            i += 2;
+        }
+        bytes[written++] = octet;
     }
-    UTF8StringDataNonGCStd utf8Data =
-        decodedURL.getValue()->toUTF8NonGCString();
-
-    size_t len = utf8Data.length();
-    for (size_t i = 0; i < len; i++) {
-        request->response().push_back(utf8Data[i]);
-    }
+    request->response().assign(bytes.begin(), bytes.begin() + written);
 
     request->handleResponseEOF();
 }

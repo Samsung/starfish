@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "PreloadScanner.h"
+#include "core/dom/parser/HTMLTokenizer.h"
 #include "core/dom/Document.h"
 #include "platform/loader/ResourceLoader.h"
 
@@ -37,16 +38,13 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
             bool shouldSearchAttr = false;
             bool isScript = false;
             bool isCSS = false;
-            bool foundRelStyleSheet = false;
-            bool foundAsync = false;
-            bool foundDefer = false;
+            const size_t tagStart = i;
             size_t attributeStart = 0;
             if (len > i + 7 && buf.charAt(i + 1) == 's' &&
                 buf.charAt(i + 2) == 'c' && buf.charAt(i + 3) == 'r' &&
                 buf.charAt(i + 4) == 'i' && buf.charAt(i + 5) == 'p' &&
                 buf.charAt(i + 6) == 't') {
                 isScript = true;
-                attributeStart = i + 7;
                 shouldSearchAttr = true;
             } else if (len > i + 5 && buf.charAt(i + 1) == 'l' &&
                        buf.charAt(i + 2) == 'i' && buf.charAt(i + 3) == 'n' &&
@@ -60,69 +58,106 @@ PreloadScanner::PreloadScanner(Document* document, String* source)
             UTF32StringDataNonGCStd src;
 
             if (shouldSearchAttr) {
-                bool closeFinded = false;
+                bool foundEnd = false;
                 for (size_t k = i + 7; k < len; k++) {
                     if (buf.charAt(k) == '>') {
                         i = k;
-                        closeFinded = true;
+                        foundEnd = true;
                         break;
                     }
                 }
 
-                enum Mode {
-                    ModeAttr,
-                    ModeValueWaitFirstQuotationMark,
-                    ModeValueWaitValue
-                };
-                Mode mode = ModeAttr;
-                UTF32StringDataNonGCStd mayBeAttrName;
-                UTF32StringDataNonGCStd mayBeValue;
+                if (!foundEnd) {
+                    continue;
+                }
+                if (isScript) {
+                    // Only parser-blocking classic scripts consume this
+                    // scanner's entries. HTML boolean attributes need no '=' or
+                    // value.
+                    SegmentedString tag(
+                        source->substring(tagStart, i - tagStart + 1));
+                    HTMLTokenizer tokenizer;
+                    HTMLToken token;
+                    auto* names = document->starfish()->staticStrings();
+                    if (!tokenizer.nextToken(tag, token) ||
+                        token.type() != HTMLToken::StartTag ||
+                        !token.name().equalsIgnoreCase("script") ||
+                        token.getAttributeItem(names->m_async) ||
+                        token.getAttributeItem(names->m_defer)) {
+                        continue;
+                    }
+                    Optional<const HTMLToken::Attribute*> type =
+                        token.getAttributeItem(names->m_type);
+                    if (type &&
+                        String::createASCIIStringFromUTF32SourceIfPossible(
+                            type.value()->value)
+                            ->equalsIgnoreCase("module")) {
+                        continue;
+                    }
+                    Optional<const HTMLToken::Attribute*> attr =
+                        token.getAttributeItem(names->m_src);
+                    if (!attr || attr.value()->value.empty()) {
+                        continue;
+                    }
+                    src.assign(attr.value()->value.begin(),
+                               attr.value()->value.end());
+                    Optional<const HTMLToken::Attribute*> charset =
+                        token.getAttributeItem(names->m_charset);
+                    if (charset) {
+                        encoding.assign(charset.value()->value.begin(),
+                                        charset.value()->value.end());
+                    }
+                } else {
+                    enum Mode {
+                        ModeAttr,
+                        ModeValueWaitFirstQuotationMark,
+                        ModeValueWaitValue
+                    };
+                    Mode mode = ModeAttr;
+                    UTF32StringDataNonGCStd mayBeAttrName;
+                    UTF32StringDataNonGCStd mayBeValue;
 
-                for (size_t k = attributeStart; k < i; k++) {
-                    char32_t c = buf.charAt(k);
-                    if (mode == ModeAttr) {
-                        if (c == '=') {
-                            mode = ModeValueWaitFirstQuotationMark;
-                        } else {
-                            if (!String::isSpaceOrNewline(c)) {
-                                mayBeAttrName += c;
-                            }
-                        }
-                    } else if (mode == ModeValueWaitFirstQuotationMark) {
-                        if (String::isSpaceOrNewline(c)) {
-                            continue;
-                        } else if (c == '\'' || c == '"') {
-                            mode = ModeValueWaitValue;
-                        } else if (String::isASCIIPrintableKey(c)) {
-                            mode = ModeValueWaitValue;
-                            mayBeValue += c;
-                        }
-                    } else {
-                        if (String::isSpaceOrNewline(c) || c == '\'' ||
-                            c == '"') {
-                            if (mayBeAttrName == U"src") {
-                                src = mayBeValue;
-                            } else if (mayBeAttrName == U"charset") {
-                                encoding = mayBeValue;
-                            }
-
-                            if (isCSS) {
-                                if (mayBeAttrName == U"rel" &&
-                                    mayBeValue == U"stylesheet") {
-                                } else {
-                                    isCSS = false;
-                                }
+                    for (size_t k = attributeStart; k < i; k++) {
+                        char32_t c = buf.charAt(k);
+                        if (mode == ModeAttr) {
+                            if (c == '=') {
+                                mode = ModeValueWaitFirstQuotationMark;
                             } else {
-                                if (mayBeAttrName == U"async" ||
-                                    mayBeAttrName == U"defer") {
-                                    isScript = false;
+                                if (!String::isSpaceOrNewline(c)) {
+                                    mayBeAttrName += c;
                                 }
                             }
-                            mode = ModeAttr;
-                            mayBeAttrName.clear();
-                            mayBeValue.clear();
+                        } else if (mode == ModeValueWaitFirstQuotationMark) {
+                            if (String::isSpaceOrNewline(c)) {
+                                continue;
+                            } else if (c == '\'' || c == '"') {
+                                mode = ModeValueWaitValue;
+                            } else if (String::isASCIIPrintableKey(c)) {
+                                mode = ModeValueWaitValue;
+                                mayBeValue += c;
+                            }
                         } else {
-                            mayBeValue += c;
+                            if (String::isSpaceOrNewline(c) || c == '\'' ||
+                                c == '"') {
+                                if (mayBeAttrName == U"src") {
+                                    src = mayBeValue;
+                                } else if (mayBeAttrName == U"charset") {
+                                    encoding = mayBeValue;
+                                }
+
+                                if (isCSS) {
+                                    if (mayBeAttrName == U"rel" &&
+                                        mayBeValue == U"stylesheet") {
+                                    } else {
+                                        isCSS = false;
+                                    }
+                                }
+                                mode = ModeAttr;
+                                mayBeAttrName.clear();
+                                mayBeValue.clear();
+                            } else {
+                                mayBeValue += c;
+                            }
                         }
                     }
                 }

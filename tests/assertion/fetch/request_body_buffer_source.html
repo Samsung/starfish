@@ -217,6 +217,15 @@
       });
     }
 
+    // A binary data URL can supply the buffer for a subsequent request.
+    async function dataURLBufferBody() {
+      const response = await fetch('data:application/octet-stream,%00%FF%80%23%zz#fragment');
+      const buffer = await response.arrayBuffer();
+      const received = await echo('data URL buffer', ECHO, { method: 'POST', body: buffer });
+      console.assert(received.bodyHex === '00ff8023257a7a',
+        'percent-decoded data URL bytes arrive intact, got ' + received.bodyHex);
+    }
+
     var TESTS = [
       typedArrayBody,
       arrayBufferBody,
@@ -227,7 +236,8 @@
       bodylessPost,
       stringBody,
       putBufferBody,
-      getHasNoBody
+      getHasNoBody,
+      dataURLBufferBody
     ];
 
     // One at a time, so a stall or a crash names the step it happened in.
