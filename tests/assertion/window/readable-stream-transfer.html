@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ReadableStream transfer</title>
+<script>
+async function testTransferableStream() {
+    let controller;
+    const stream = new ReadableStream({start(c) { controller = c; }});
+    controller.enqueue({n: 1});
+    const reader = structuredClone(stream, {transfer: [stream]}).getReader();
+    let lockError;
+    try { stream.getReader(); } catch (error) { lockError = error.name; }
+    console.assert(stream.locked && lockError === "TypeError",
+                   "transfer locks the source stream");
+    const first = await reader.read();
+    const second = reader.read();
+    controller.enqueue({n: 2});
+    controller.close();
+    console.assert(first.value.n === 1 && (await second).value.n === 2 &&
+                   (await reader.read()).done, "transferred stream delivers both chunks and closes");
+
+    const values = [undefined, null, false, 0];
+    const primitives = new ReadableStream({start(c) {
+        for (const value of values) c.enqueue(value);
+        c.close();
+    }});
+    const transferred = structuredClone(primitives, {transfer: [primitives]}).getReader();
+    for (const value of values) {
+        const result = await transferred.read();
+        console.assert(!result.done && result.value === value, "transferred primitive chunk");
+    }
+    console.assert((await transferred.read()).done, "only the final read signals closure");
+
+    const closed = new ReadableStream({start(c) { c.close(); }});
+    const copy = structuredClone(closed, {transfer: [closed]});
+    console.assert(closed.locked, "transferring an already closed stream locks it immediately");
+    console.assert((await copy.getReader().read()).done && !closed.locked,
+                   "pipe shutdown releases the closed source");
+}
+
+
+testTransferableStream().then(testEnd, error => {
+    console.assert(false, "unexpected exception " + error);
+    testEnd();
+});
+</script>

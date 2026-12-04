@@ -1222,10 +1222,35 @@ void observeScriptPromiseResolution(ScriptBindingInstance* instance,
     }
 }
 
+ScriptValue createScriptArray(ScriptExecutionState state, ScriptValue* elements,
+                              size_t size)
+{
+    auto* values = ValueVectorRef::create();
+    for (size_t i = 0; i < size; ++i) {
+        values->pushBack(elements[i]);
+    }
+    return ArrayObjectRef::create(state, values);
+}
+
+ScriptValue getScriptObjectOwnProperty(ScriptExecutionState state,
+                                       ScriptObject object, unsigned index)
+{
+    return object->getOwnProperty(state, ValueRef::create(index));
+}
+
+void setScriptFunctionExtraData(ScriptValue function, void* data)
+{
+    function->asFunctionObject()->setExtraData(data);
+}
+
+void* scriptCalleeExtraData(ScriptExecutionState state)
+{
+    return state->resolveCallee().value()->extraData();
+}
+
 ScriptWrappable* scriptCalleeWrappable(ScriptExecutionState state)
 {
-    return static_cast<ScriptWrappable*>(
-        state->resolveCallee().value()->extraData());
+    return static_cast<ScriptWrappable*>(scriptCalleeExtraData(state));
 }
 
 ScriptValue ScriptWrappable::createScriptCallback(

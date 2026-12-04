@@ -134,3 +134,4 @@ http://web-platform.test:8000/workers/semantics/xhr/005.html
 http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas.transferrable.html
 http://web-platform.test:8000/html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-extra.html
 http://web-platform.test:8000/workers/WorkerNavigator-hardware-concurrency.any.worker.html
+http://web-platform.test:8000/streams/transferable/worker.html

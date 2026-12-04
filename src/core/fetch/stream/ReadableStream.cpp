@@ -18,6 +18,8 @@
  */
 
 #include "StarfishConfig.h"
+#include "core/dom/MessagePort.h"
+#include "core/dom/MessageEvent.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/fetch/Body.h"
 #include "core/fetch/stream/ReadableStream.h"
@@ -28,11 +30,117 @@
 #include "core/fetch/stream/ReadableStreamBuffer.h"
 
 namespace Starfish {
+namespace {
+    enum StreamMessage : unsigned {
+        Pull,
+        Chunk,
+        Close,
+        Error,
+        Cancel,
+        CloneError
+    };
+
+    Optional<ScriptValue> sendStreamMessage(MessagePort* port,
+                                            StreamMessage type,
+                                            ScriptValue value)
+    {
+        struct Message {
+            MessagePort* port;
+            StreamMessage type;
+            ScriptValue value;
+        } message{ port, type, value };
+        Optional<ScriptValue> exception;
+        evaluateScript(
+            port->scriptBindingInstance(),
+            [](ScriptExecutionState state, void* data) -> ScriptValue {
+                auto* message = static_cast<Message*>(data);
+                ScriptValue fields[] = {
+                    createScriptValue(static_cast<unsigned>(message->type)),
+                    message->value,
+                };
+                try {
+                    message->port->postMessage(
+                        createScriptArray(state, fields, 2));
+                } catch (DOMException* error) {
+                    throwScriptException(message->port->scriptBindingInstance(),
+                                         error->scriptValue());
+                }
+                return scriptUndefined();
+            },
+            &message, exception);
+        return exception;
+    }
+
+    struct StreamEndpoint : public gc {
+        ReadableStream* stream;
+        MessagePort* port;
+        bool sender;
+        StreamEndpoint(ReadableStream* stream, MessagePort* port, bool sender)
+            : stream(stream)
+            , port(port)
+            , sender(sender)
+        {
+        }
+    };
+
+    void startStreamPort(ReadableStream* stream, MessagePort* port, bool sender)
+    {
+        auto handler = createScriptFunction(
+            port->scriptBindingInstance(), "",
+            [](ScriptExecutionState state, ScriptValue, size_t,
+               ScriptValue* argv, bool) -> ScriptValue {
+                auto* endpoint =
+                    static_cast<StreamEndpoint*>(scriptCalleeExtraData(state));
+                auto* event =
+                    static_cast<MessageEvent*>(toScriptWrappable(argv[0]));
+                auto record = scriptValueAsObject(event->data());
+                auto type = scriptValueAsNumber(
+                    getScriptObjectOwnProperty(state, record, 0));
+                auto value = getScriptObjectOwnProperty(state, record, 1);
+                endpoint->stream->deliverTransferMessage(
+                    endpoint->port, endpoint->sender, type, value);
+                return scriptUndefined();
+            },
+            1, true, false);
+        setScriptFunctionExtraData(handler,
+                                   new StreamEndpoint(stream, port, sender));
+        port->addEventListener(String::fromUTF8("message"),
+                               EventListener::toEventListener(handler));
+        port->start();
+    }
+
+    class TransferredStream final : public TransferedPlatformObjectData {
+    public:
+        explicit TransferredStream(MessagePort* port)
+            : portData(static_cast<TransferedMessagePort*>(port->transfer()))
+        {
+            port->setDetached();
+        }
+        ScriptWrappable* createTransferReceivingInstance(
+            ExecutionContext* context) const override
+        {
+            return new ReadableStream(context);
+        }
+#ifdef STARFISH_ENABLE_WORKER
+        void prepareForWorkerTransfer(WorkerProxy* sender) override
+        {
+            portData->prepareForWorkerTransfer(sender);
+        }
+        void sendQueuedWorkerMessages() override
+        {
+            portData->sendQueuedWorkerMessages();
+        }
+#endif
+        TransferedMessagePort* portData;
+    };
+} // namespace
+
 struct ReadableStream::SourceState : public gc {
     Optional<ScriptObject> source;
     Optional<ScriptValue> pull;
     Optional<ScriptValue> cancel;
     Optional<ScriptValue> size;
+    Optional<MessagePort*> port;
     GCVector<ScriptValue> chunks;
     GCAtomicVector<double> sizes;
     size_t first = 0;
@@ -60,6 +168,167 @@ struct ReadableStream::SourceState : public gc {
     }
 };
 
+// The pipe to the cross-realm writable accepts one write before its peer
+// asks for data. Keep that chunk in the sender's realm until demand arrives.
+// https://streams.spec.whatwg.org/#rs-transfer
+class ReadableStream::TransferSender final : public ReadRequest {
+public:
+    TransferSender(ReadableStream* stream, MessagePort* port)
+        : m_stream(stream)
+        , m_port(port)
+    {
+    }
+
+    void readNext()
+    {
+        if (!m_finished) {
+            m_stream->reader()->readDefaultReadRequest(this);
+        }
+    }
+
+    void pull()
+    {
+        m_demand = true;
+        flush();
+    }
+
+    void chunkSteps(ScriptBindingInstance*, ScriptValue value) override
+    {
+        m_chunk = value;
+        flush();
+    }
+
+    void closeSteps(ScriptBindingInstance*, ScriptValue) override
+    {
+        if (!m_finished) {
+            sendStreamMessage(m_port, Close, scriptUndefined());
+            finish();
+        }
+    }
+
+    void errorSteps(ScriptBindingInstance*, ScriptValue reason) override
+    {
+        if (!m_finished) {
+            if (sendStreamMessage(m_port, Error, reason)) {
+                sendStreamMessage(m_port, CloneError, scriptUndefined());
+            }
+            finish();
+        }
+    }
+
+    void cancel(ScriptValue reason)
+    {
+        finish();
+        m_stream->cancelSource(reason);
+    }
+
+private:
+    void flush()
+    {
+        if (m_finished || !m_demand || !m_chunk) {
+            return;
+        }
+        auto value = m_chunk.value();
+        m_chunk = NullOption;
+        m_demand = false;
+        // A chunk getter can synchronously close the source. Its close must
+        // follow this message even when serialization invokes user code.
+        auto error = sendStreamMessage(m_port, Chunk, value);
+        if (error) {
+            errorSteps(m_stream->scriptBindingInstance(), error.value());
+            m_stream->cancelSource(error.value());
+        } else {
+            readNext();
+        }
+    }
+
+    void finish()
+    {
+        m_finished = true;
+        m_chunk = NullOption;
+        m_stream->m_transferSender = NullOption;
+        m_port->close();
+        // Pipe shutdown releases the reader asynchronously, including when
+        // the original stream was already closed at the time of transfer.
+        enqueueMicrotask(
+            m_stream->scriptBindingInstance(),
+            [](void* data) {
+                static_cast<ReadableStream*>(data)->releaseLock();
+            },
+            m_stream);
+    }
+
+    ReadableStream* m_stream;
+    MessagePort* m_port;
+    Optional<ScriptValue> m_chunk;
+    bool m_demand = false;
+    bool m_finished = false;
+};
+
+TransferedData* ReadableStream::transfer()
+{
+    if (locked()) {
+        throw new DOMException(executionContext(),
+                               DOMException::DATA_CLONE_ERR);
+    }
+    auto* local = new MessagePort(executionContext());
+    auto* remote = new MessagePort(executionContext());
+    MessagePort::entangle(local, remote);
+    lock();
+    auto* sender = new TransferSender(this, local);
+    m_transferSender = sender;
+    startStreamPort(this, local, true);
+    auto* record = new TransferredStream(remote);
+    // The pipe can already accept its first write. Registering a read now
+    // lets a starting source satisfy both the pipe and its initial pull.
+    sender->readNext();
+    return record;
+}
+
+void ReadableStream::transferReceive(TransferedData* record)
+{
+    auto* port = new MessagePort(executionContext());
+    port->transferReceive(static_cast<TransferredStream*>(record)->portData);
+    m_source = new SourceState();
+    m_source.value()->port = port;
+    m_source.value()->highWaterMark = 0;
+    m_source.value()->started = true;
+    startStreamPort(this, port, false);
+}
+
+void ReadableStream::deliverTransferMessage(MessagePort* port, bool sender,
+                                            unsigned type, ScriptValue value)
+{
+    if (sender) {
+        if (!m_transferSender) {
+            return;
+        }
+        if (type == Pull) {
+            m_transferSender.value()->pull();
+        } else if (type == Cancel) {
+            m_transferSender.value()->cancel(value);
+        }
+    } else if (type == Chunk) {
+        if (m_state == Readable) {
+            m_source.value()->pulling = false;
+            m_source.value()->pullAgain = false;
+            controller()->enqueue(value);
+        }
+    } else if (type == Close || type == Error || type == CloneError) {
+        if (type == Close) {
+            close();
+        } else if (type == CloneError) {
+            error((new DOMException(executionContext(),
+                                    DOMException::DATA_CLONE_ERR))
+                      ->scriptValue());
+        } else {
+            error(value);
+        }
+        port->close();
+        m_source.value()->port = NullOption;
+    }
+}
+
 ScriptValue ReadableStream::storedError() const
 {
     return m_error ? m_error.value() : scriptUndefined();
@@ -75,6 +344,9 @@ void ReadableStream::error(ScriptValue reason)
     if (m_source) {
         m_source.value()->resetQueue();
         m_source.value()->clearAlgorithms();
+    }
+    if (m_transferSender) {
+        m_transferSender.value()->errorSteps(scriptBindingInstance(), reason);
     }
     m_reader->errorReadRequests(reason);
     // ReadableStreamError marks the reader's closed promise handled, even
@@ -110,8 +382,11 @@ bool ReadableStream::enqueueScriptChunk(ScriptValue chunk)
     }
     auto* source = m_source.value();
     if (m_state != Readable || source->closeRequested) {
-        throwScriptTypeError(scriptBindingInstance(),
-                             String::fromUTF8("Stream is not readable"));
+        auto* instance = scriptBindingInstance();
+        throwScriptException(
+            instance,
+            createScriptValue(scriptTypeError(
+                instance, String::fromUTF8("Stream is not readable"))));
         return true;
     }
     if (m_reader->hasReadRequests()) {
@@ -206,6 +481,11 @@ void ReadableStream::pullIfNeeded()
         source->pullAgain = true;
         return;
     }
+    if (source->port) {
+        source->pulling = true;
+        sendStreamMessage(source->port.value(), Pull, scriptUndefined());
+        return;
+    }
     if (!source->pull) {
         return;
     }
@@ -290,7 +570,14 @@ void ReadableStream::cancelSource(ScriptValue reason)
     if (m_source) {
         auto* source = m_source.value();
         source->resetQueue();
-        if (source->cancel) {
+        if (source->port) {
+            auto* port = source->port.value();
+            if (sendStreamMessage(port, Cancel, reason)) {
+                sendStreamMessage(port, Cancel, scriptUndefined());
+            }
+            port->close();
+            source->port = NullOption;
+        } else if (source->cancel) {
             auto callback = source->cancel.value();
             auto receiver = createScriptValue(source->source.value());
             close();

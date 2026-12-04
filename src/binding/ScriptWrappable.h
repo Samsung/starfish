@@ -253,6 +253,12 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
 ScriptValue callScriptFunction(ScriptExecutionState state, ScriptValue fn,
                                ScriptValue* argv, size_t argc,
                                ScriptValue thisValue);
+ScriptValue createScriptArray(ScriptExecutionState state, ScriptValue* elements,
+                              size_t size);
+ScriptValue getScriptObjectOwnProperty(ScriptExecutionState state,
+                                       ScriptObject object, unsigned index);
+void setScriptFunctionExtraData(ScriptValue function, void* data);
+void* scriptCalleeExtraData(ScriptExecutionState state);
 void observeScriptPromiseResolution(ScriptBindingInstance* instance,
                                     ScriptValue value, ScriptValue fulfilled,
                                     ScriptValue rejected,

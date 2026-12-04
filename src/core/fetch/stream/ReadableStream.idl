@@ -1,4 +1,5 @@
 [
+  Transferable,
   CustomConstructor(optional object underlyingSource, optional any options),
   Exposed=(Window,Worker),
   ConstructorCallWith=ExecutionContext

@@ -22,9 +22,12 @@
 
 #include "binding/ScriptWrappable.h"
 
+#include "core/serialize/Serializer.h"
+
 namespace Starfish {
 
 class ReadableStreamDefaultController;
+class MessagePort;
 class ReadRequest;
 class ReadableStreamDefaultReader;
 class ReadableStreamBuffer;
@@ -42,8 +45,12 @@ struct PendingBodyPromise : public gc {
     }
 };
 
-class ReadableStream : public ScriptWrappable {
+class ReadableStream : public ScriptWrappable, public Transferable {
 public:
+    bool isTransferable() const override;
+    Transferable* toTransferable() const override;
+    TransferedData* transfer() override;
+    void transferReceive(TransferedData*) override;
     enum State : uint8_t { Readable, Closed, Errored };
 
     ReadableStream(ExecutionContext* executionContext);
@@ -92,6 +99,8 @@ public:
     void requestChunk(ReadRequest* request);
     void cancelSource(ScriptValue reason);
     bool enqueueScriptChunk(ScriptValue chunk);
+    void deliverTransferMessage(MessagePort* port, bool sender, unsigned type,
+                                ScriptValue value);
     void resolveData(Promise* promise, ExecutionContext* executionContext,
                      BodyType type);
     void addPendingBodyPromise(Promise* promise, ExecutionContext* context,
@@ -107,11 +116,13 @@ private:
     ReadableStreamBuffer* m_streamBuffer;
     GCVector<PendingBodyPromise*> m_pendingBodyPromises;
     struct SourceState;
+    class TransferSender;
     void pullIfNeeded();
     void observeSourceResult(ScriptValue result);
     void sourceFulfilled();
     Optional<SourceState*> m_source;
     Optional<ScriptValue> m_error;
+    Optional<TransferSender*> m_transferSender;
     State m_state;
     bool m_disturbed;
 
@@ -123,6 +134,7 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_reader));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_source));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_error));
+        GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_transferSender));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_streamBuffer));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_pendingBodyPromises));
     }
