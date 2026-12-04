@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pointer capture lifecycle</title>
+<style>body { margin: 0; width: 400px; height: 400px; }</style>
+</head>
+<body>
+<script>
+// https://w3c.github.io/pointerevents/#pointer-capture
+// Capture changes take effect before the next pointer event, and removal
+// implicitly releases capture.
+function checkLog(actual, expected, name) {
+  console.assert(JSON.stringify(actual) === JSON.stringify(expected),
+                 name + ': ' + JSON.stringify(actual));
+}
+
+function makeTarget() {
+  const el = document.createElement('div');
+  el.id = 'target';
+  el.style.cssText = 'position:absolute;left:10px;top:10px;width:50px;height:50px';
+  document.body.appendChild(el);
+  return el;
+}
+
+function eventProperties(e) {
+  return ' bubbles=' + e.bubbles + ' composed=' + e.composed +
+         ' cancelable=' + e.cancelable + ' pointerType=' + e.pointerType;
+}
+
+function testOrder() {
+  const log = [];
+  const el = makeTarget();
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+    el.addEventListener(type, e => log.push(e.type + ' target=' + e.target.id +
+                                            ' pointerType=' + e.pointerType));
+  }
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId);
+    log.push('hasPointerCapture in pointerdown = ' + el.hasPointerCapture(e.pointerId));
+  });
+  for (const type of ['gotpointercapture', 'lostpointercapture']) {
+    el.addEventListener(type, e => log.push(e.type + eventProperties(e)));
+  }
+  simulateMouseDown(20, 20);
+  simulateMouseMove(200, 200);
+  simulateMouseUp(200, 200);
+  checkLog(log, [
+    'pointerdown target=target pointerType=mouse',
+    'hasPointerCapture in pointerdown = true',
+    'gotpointercapture bubbles=true composed=true cancelable=false pointerType=mouse',
+    'pointermove target=target pointerType=mouse',
+    'pointerup target=target pointerType=mouse',
+    'lostpointercapture bubbles=true composed=true cancelable=false pointerType=mouse'
+  ], 'capture order');
+  el.remove();
+}
+
+function testRelease() {
+  const log = [];
+  const el = makeTarget();
+  let released = false;
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId);
+    log.push('pointerdown target=' + e.target.id);
+  });
+  for (const type of ['gotpointercapture', 'lostpointercapture']) {
+    el.addEventListener(type, e => log.push(e.type + eventProperties(e)));
+  }
+  el.addEventListener('pointermove', e => {
+    log.push('captured pointermove target=' + e.target.id);
+    if (!released) {
+      released = true;
+      el.releasePointerCapture(e.pointerId);
+      log.push('hasPointerCapture after release = ' + el.hasPointerCapture(e.pointerId));
+    }
+  });
+  const onMove = e => log.push('pointermove at ' + e.target.nodeName);
+  document.addEventListener('pointermove', onMove);
+  simulateMouseDown(20, 20);
+  simulateMouseMove(30, 30);
+  simulateMouseMove(200, 200);
+  checkLog(log, [
+    'pointerdown target=target',
+    'gotpointercapture bubbles=true composed=true cancelable=false pointerType=mouse',
+    'captured pointermove target=target',
+    'hasPointerCapture after release = false',
+    'pointermove at DIV',
+    'lostpointercapture bubbles=true composed=true cancelable=false pointerType=mouse',
+    'pointermove at BODY'
+  ], 'explicit release');
+  document.removeEventListener('pointermove', onMove);
+  simulateMouseUp(200, 200);
+  el.remove();
+}
+
+function testDisconnect() {
+  const log = [];
+  const el = makeTarget();
+  el.addEventListener('pointerdown', e => el.setPointerCapture(e.pointerId));
+  const onLost = e => log.push('lostpointercapture at ' +
+                              (e.target === document ? 'document' : e.target.nodeName));
+  const onMove = e => log.push('pointermove at ' + e.target.nodeName +
+                              ' hasCapture=' + el.hasPointerCapture(e.pointerId));
+  const onUp = () => log.push('pointerup');
+  document.addEventListener('lostpointercapture', onLost);
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  simulateMouseDown(20, 20);
+  simulateMouseMove(25, 25);
+  el.remove();
+  log.push('-- removed, hasCapture=' + el.hasPointerCapture(1));
+  simulateMouseMove(200, 200);
+  simulateMouseUp(200, 200);
+  checkLog(log, [
+    'pointermove at DIV hasCapture=true',
+    '-- removed, hasCapture=false',
+    'lostpointercapture at document',
+    'pointermove at BODY hasCapture=false',
+    'pointerup'
+  ], 'implicit release');
+  document.removeEventListener('lostpointercapture', onLost);
+  document.removeEventListener('pointermove', onMove);
+  document.removeEventListener('pointerup', onUp);
+}
+
+function testRange() {
+  const log = [];
+  const r = document.createElement('input');
+  r.type = 'range';
+  r.min = 0;
+  r.max = 100;
+  r.value = 0;
+  r.style.cssText = 'position:absolute;left:0;top:0;width:200px;height:20px;margin:0';
+  document.body.appendChild(r);
+  const onGot = () => log.push('gotpointercapture leaked');
+  const onLost = () => log.push('lostpointercapture leaked');
+  document.addEventListener('gotpointercapture', onGot);
+  document.addEventListener('lostpointercapture', onLost);
+  r.addEventListener('mousedown', () => {
+    log.push('mousedown hasCapture=' + r.hasPointerCapture(1));
+    r.releasePointerCapture(1);
+  });
+  simulateMouseDown(5, 10);
+  simulateMouseMove(150, 10);
+  simulateMouseMove(195, 60);
+  simulateMouseUp(195, 60);
+  log.push('final value > 50: ' + (Number(r.value) > 50));
+  checkLog(log, ['mousedown hasCapture=false', 'final value > 50: true'], 'range capture');
+  document.removeEventListener('gotpointercapture', onGot);
+  document.removeEventListener('lostpointercapture', onLost);
+  r.remove();
+}
+
+window.onload = function () {
+  if (typeof simulateMouseDown !== 'function') return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    testOrder();
+    testRelease();
+    testDisconnect();
+    testRange();
+    testEnd();
+  }));
+};
+</script>
+</body>
+</html>
