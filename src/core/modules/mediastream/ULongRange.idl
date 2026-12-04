@@ -19,7 +19,7 @@
 
 // https://www.w3.org/TR/mediacapture-streams/#dom-ulongrange
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 dictionary ULongRange {
   [Clamp] unsigned long max;
   [Clamp] unsigned long min;

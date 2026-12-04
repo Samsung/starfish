@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #ifndef __StarfishMediaDevices__
 #define __StarfishMediaDevices__
@@ -87,6 +87,10 @@ public:
 
     Promise* getUserMedia(
         MediaStreamConstraints constraints = MediaStreamConstraints());
+    Promise* enumerateDevices();
+    // https://webaudio.github.io/web-audio-api/#validating-sink-identifier
+    // Whether |deviceId| names an audio output enumerateDevices() lists.
+    static bool isAudioOutputDevice(String* deviceId);
 
 private:
     ExecutionContext* m_executionContext{ nullptr };

@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
@@ -25,6 +25,7 @@
 #include "core/modules/mediastream/MediaDevices.h"
 
 #include "EscargotPublic.h"
+#include "binding/ScriptBindingInstance.h"
 #include "core/dom/Document.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
@@ -32,8 +33,11 @@
 #include "core/page/WebBase.h"
 #include "core/page/Window.h"
 #include "core/modules/message_loop/MessageLoop.h"
+#include "core/modules/mediastream/MediaDeviceInfo.h"
 #include "core/modules/mediastream/MediaStream.h"
+#if defined(STARFISH_ENABLE_WEBRTC)
 #include "core/modules/mediastream/WebRtcManager.h"
+#endif
 
 namespace Starfish {
 
@@ -110,6 +114,26 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
                 return;
             }
 
+#if !defined(STARFISH_ENABLE_WEBRTC)
+        // No capture backend exists without WebRTC: "If the result is
+        // an empty set, reject p with a new DOMException object whose
+        // name attribute has the value NotFoundError". Test builds
+        // stand in a silent microphone, as the fake devices other
+        // engines run WPT with do.
+#if defined(STARFISH_ENABLE_TEST)
+            if (!constraints.isEnableVideo()) {
+                MediaStream* fake = new MediaStream(md->executionContext());
+                fake->addTrack(new MediaStreamTrack(
+                    md->executionContext(), MediaStreamTrack::Kind::Audio));
+                promise->fulfill(fake->scriptValue());
+                return;
+            }
+#endif
+            promise->reject((new DOMException(md->executionContext(),
+                                              DOMException::NOT_FOUND_ERR,
+                                              "No capture device"))
+                                ->scriptValue());
+#else
             // 5-6.3.1
             MediaStream* mediaStream = new MediaStream(md->executionContext());
             if (constraints.isEnableAudio()) {
@@ -158,9 +182,64 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
             }
 
             promise->fulfill(mediaStream->scriptValue());
+#endif
         },
         promise, p);
 
+    return promise;
+}
+
+// The devices enumerateDevices() lists. Output goes to the host's default
+// device only; test builds add a second output (rendered to the same
+// device) and the silent microphone getUserMedia() hands out.
+static const struct {
+    const char* kind;
+    const char* deviceId;
+} s_devices[] = {
+    { "audiooutput", "default" },
+#if defined(STARFISH_ENABLE_TEST)
+    { "audiooutput", "starfish-test-output" },
+    { "audioinput", "starfish-test-input" },
+#endif
+};
+
+bool MediaDevices::isAudioOutputDevice(String* deviceId)
+{
+    for (const auto& device : s_devices) {
+        if (!strcmp(device.kind, "audiooutput") &&
+            deviceId->equals(device.deviceId, strlen(device.deviceId))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// https://w3c.github.io/mediacapture-main/#dom-mediadevices-enumeratedevices
+Promise* MediaDevices::enumerateDevices()
+{
+    Promise* promise = new Promise(scriptBindingInstance());
+    executionContext()->webBase()->messageLoop()->addIdler(
+        executionContext()->globalScope(),
+        [](size_t handle, void* data1, void* data2) {
+            Promise* promise = castTo<Promise*>(data1);
+            MediaDevices* self = castTo<MediaDevices*>(data2);
+            auto result = Escargot::Evaluator::execute(
+                self->scriptBindingInstance()->scriptContext(),
+                [](Escargot::ExecutionStateRef* state,
+                   MediaDevices* self) -> Escargot::ValueRef* {
+                    auto* devices = Escargot::ValueVectorRef::create();
+                    for (const auto& device : s_devices) {
+                        devices->pushBack(
+                            (new MediaDeviceInfo(self->executionContext(),
+                                                 device.kind, device.deviceId))
+                                ->scriptValue());
+                    }
+                    return Escargot::ArrayObjectRef::create(state, devices);
+                },
+                self);
+            promise->fulfill(result.result);
+        },
+        promise, this);
     return promise;
 }
 } // namespace Starfish

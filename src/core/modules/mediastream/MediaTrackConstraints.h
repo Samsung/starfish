@@ -17,7 +17,7 @@
  *  USA
  */
 
-#if defined(STARFISH_ENABLE_WEBRTC)
+#if defined(STARFISH_ENABLE_WEBAUDIO)
 
 #ifndef __StarfishMediaTrackConstraints__
 #define __StarfishMediaTrackConstraints__

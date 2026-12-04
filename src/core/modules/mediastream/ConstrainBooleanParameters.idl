@@ -19,7 +19,7 @@
 
 // https://www.w3.org/TR/mediacapture-streams/#dom-constrainbooleanparameters
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 dictionary ConstrainBooleanParameters {
  boolean exact;
  boolean ideal;

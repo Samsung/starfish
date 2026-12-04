@@ -47,7 +47,7 @@ The compile-time flags that gate large chunks of this spec. "Default" is for the
 | WebGL (`WebGL*` interfaces) | `WEBGL=1` (Tizen RPM: `--define 'enable_webgl {0\|1}'`) | **off**; on for the Tizen `prod_tv` RPM, and for the other non-headless Tizen RPMs on Tizen 9+ | `getContext('webgl')` returns null. |
 | Workers | `WORKER=1`, `SHARED_WORKER=1`, `SERVICE_WORKER=1` | off, off, off | Worker globals undefined. Setting `SHARED_WORKER` or `SERVICE_WORKER` forces `WORKER=1`. |
 | IndexedDB | `IDB=1` | off | `indexedDB` undefined. |
-| WebRTC | `WEBRTC=1` (→ `STARFISH_ENABLE_WEBRTC`/`MULTIMEDIA`/`WEBSOCKET`/`WEBAUDIO`) | off | All `RTC*` interfaces, `MediaDevices` and `HTMLMediaElement.srcObject` undefined. `MediaStream` and `MediaStreamTrack` come with WebAudio. |
+| WebRTC | `WEBRTC=1` (→ `STARFISH_ENABLE_WEBRTC`/`MULTIMEDIA`/`WEBSOCKET`/`WEBAUDIO`) | off | All `RTC*` interfaces and `HTMLMediaElement.srcObject` undefined; `getUserMedia()` finds no device. `MediaStream` and `MediaStreamTrack` come with WebAudio. |
 | WebAudio | `STARFISH_ENABLE_WEBAUDIO` (also from `WEBAUDIO=1`; Tizen RPM: `--define 'enable_webaudio {0\|1}'`) | on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator; on for Windows with the FFmpeg multimedia backend and for the Tizen `prod_tv` RPM on Tizen 8+; **off** elsewhere unless `WEBAUDIO=1`; also implied by `WEBRTC=1` | `AudioContext` etc. undefined. |
 | AudioWorklet | `AUDIO_WORKLET=1` (→ `STARFISH_ENABLE_AUDIO_WORKLET`; needs WebAudio, cmake fails otherwise) | **off** | `Worklet`, `AudioWorklet`, `AudioWorkletNode`, `AudioParamMap` and `BaseAudioContext.audioWorklet` are undefined. |
 | WebSocket | `STARFISH_ENABLE_WEBSOCKET` | on (every `CMAKE_SYSTEM_PROCESSOR`) | `WebSocket` undefined. |
@@ -248,8 +248,8 @@ section are supported.
 > **See also:** core event interfaces (`Event`, `MouseEvent`, `KeyboardEvent`, `CustomEvent`, …) are listed in the [Events](#events) section. `XMLHttpRequest`, `Blob`/`File`/`FileReader`/`FormData`, `EventSource`, `Headers`/`Request`/`Response`/`URL`/`URLSearchParams`/`TextEncoder`/`TextDecoder` live under [Additional Supported APIs](#additional-supported-apis). Don't conclude an interface is missing just because it is absent from this DOM table.
 
 > **Build-conditional interfaces.** The following classes of IDL interfaces are only exposed when their build flag is on; when off, the constructor is `undefined` at runtime:
-> - `RTC*`, `MediaDevices` — `WEBRTC=1` (`STARFISH_ENABLE_WEBRTC`)
-> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*`, `MediaStream`, `MediaStreamTrack`, `MediaStreamAudio*Node`, `CanvasCaptureMediaStreamTrack` (also needs `STARFISH_ENABLE_CANVAS`) — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
+> - `RTC*` — `WEBRTC=1` (`STARFISH_ENABLE_WEBRTC`)
+> - `AudioContext`, `BaseAudioContext`, `AudioBuffer*`, `AudioNode*`, `MediaStream`, `MediaStreamTrack`, `MediaDevices`, `MediaDeviceInfo`, `MediaStreamAudio*Node`, `CanvasCaptureMediaStreamTrack` (also needs `STARFISH_ENABLE_CANVAS`) — `STARFISH_ENABLE_WEBAUDIO` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port and the Tizen x86_64 emulator)
 > - `WebSocket` — `STARFISH_ENABLE_WEBSOCKET` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64`)
 > - `WebGL*`, `EXT_*`, `OES_*`, `WEBGL_*` — `WEBGL=1`
 > - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window. `Worker.postMessage()` and `DedicatedWorkerGlobalScope.postMessage()` accept a transfer list or a `StructuredSerializeOptions` dictionary.
@@ -2376,7 +2376,7 @@ Extensions to the Navigator Object: The navigator is extended by the following a
 | |	misc	| **Unsupported in LWE** (`[Unimplemented]`) | `productSub`. |
 | |	misc	| **Not exposed at all** | `clipboard`, `share`, `bluetooth`, `usb`, `xr`, `deviceMemory`, `connection`, `userAgentData`, `serviceWorker` (build-conditional under `STARFISH_ENABLE_SERVICE_WORKER`), `getBattery`/`battery`. |
 | |	attribute	| mediaCapabilities | Returns a `MediaCapabilities` object (gated by `STARFISH_ENABLE_MULTIMEDIA`). `decodingInfo()` is implemented; `encodingInfo()` is `[Unimplemented]`. |
-| |	attribute	| mediaDevices | Returns a `MediaDevices` object (gated by `STARFISH_ENABLE_WEBRTC`). `getUserMedia()` / `enumerateDevices()` are `[Unimplemented]`. |
+| |	attribute	| mediaDevices | Returns a `MediaDevices` object (gated by `STARFISH_ENABLE_WEBAUDIO`). `enumerateDevices()` lists one `audiooutput` device, `default`, with empty `label` and `groupId` (`MediaDeviceInfo`); the host's other outputs are not enumerated. `getUserMedia()` captures only with `WEBRTC=1`; without it the promise rejects with `NotFoundError`. Test builds (`ENABLE_TEST=1`) add a second output and a silent microphone so WPT can run. `devicechange` and `getSupportedConstraints()` are not implemented. |
 | [NavigatorID](https://html.spec.whatwg.org/multipage/#navigatorid) | interface | | NavigatorID is used for identifying Navigator. |
 | | attribute | appCodeName | Returns the string "Mozilla". |
 | | attribute | appName | Returns the string "Netscape". |
@@ -3493,7 +3493,7 @@ The following describes Web Speech APIs supported by lightweight web engine. Ple
 The following describes WebRTC APIs supported by lightweight web engine. Please, see [WebRTC Spec](https://w3c.github.io/webrtc-pc/) for more information.
 The WebRTC support is in an early stage.
 
-> **Build flag:** WebRTC is gated by `-DWEBRTC=1` (which also turns on `STARFISH_ENABLE_WEBRTC`/`STARFISH_ENABLE_WEBAUDIO`/`STARFISH_ENABLE_WEBSOCKET`/`STARFISH_ENABLE_MULTIMEDIA`). The default Linux/EFL release build ships with `-DWEBRTC=0`, so `RTCPeerConnection`, `navigator.mediaDevices`, and the rest of the interfaces in this section are absent at runtime, except `MediaStream` and `MediaStreamTrack`, which `STARFISH_ENABLE_WEBAUDIO` exposes. Verified by IDL inspection (`[STARFISH_ENABLE_WEBRTC]` extended attributes) — see [Build-Conditional Surface](#build-conditional-surface).
+> **Build flag:** WebRTC is gated by `-DWEBRTC=1` (which also turns on `STARFISH_ENABLE_WEBRTC`/`STARFISH_ENABLE_WEBAUDIO`/`STARFISH_ENABLE_WEBSOCKET`/`STARFISH_ENABLE_MULTIMEDIA`). The default Linux/EFL release build ships with `-DWEBRTC=0`, so `RTCPeerConnection` and the rest of the interfaces in this section are absent at runtime, except `MediaStream`, `MediaStreamTrack` and `navigator.mediaDevices`, which `STARFISH_ENABLE_WEBAUDIO` exposes. Verified by IDL inspection (`[STARFISH_ENABLE_WEBRTC]` extended attributes) — see [Build-Conditional Surface](#build-conditional-surface).
 
 | Interface | Type | Name | Description | Note |
 |-----------|------|------|-------------|------|

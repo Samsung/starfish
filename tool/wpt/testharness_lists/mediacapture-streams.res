@@ -1,0 +1,57 @@
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/BrowserCaptureMediaStreamTrack-cropTo.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/BrowserCaptureMediaStreamTrack-restrictTo.https.html
+https://web-platform.test:8443/mediacapture-streams/GUM-api.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-deny.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-all.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-boolean.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-remote-only.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-empty-option-param.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-impossible-constraint.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-invalid-facing-mode.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-non-applicable-constraint.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-optional-constraint.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-permissions-query.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-required-constraint-with-ideal-value.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-trivial-constraint.https.html
+https://web-platform.test:8443/mediacapture-streams/GUM-unknownkey-option-param.https.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/mediacapture-streams/MediaDevices-SecureContext.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-after-discard.https.html
+https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-camera.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-mic.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-per-origin-ids.sub.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-persistent-permission.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-returned-objects.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-getSupportedConstraints.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-getUserMedia.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-MediaElement-firstframe.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-MediaElement-preload-none.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/mediacapture-streams/MediaStream-MediaElement-srcObject.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-add-audio-track.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-audio-only.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-clone.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-default-permissions-policy.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-finished-add.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-gettrackid.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-id.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-idl.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-removetrack.https.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/mediacapture-streams/MediaStream-supported-by-permissions-policy.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStream-video-only.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-MediaElement-disabled-audio-is-silence.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-MediaElement-disabled-video-is-black.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-applyConstraints.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-getCapabilities.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-getSettings.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-id.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-iframe-audio-transfer.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-iframe-transfer.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-init.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-transfer-video.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrack-transfer.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaStreamTrackEvent-constructor.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/enumerateDevices-with-navigation.https.html
+https://web-platform.test:8443/mediacapture-streams/historical.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/idlharness.https.window.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/overconstrained_error.https.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/parallel-capture-requests.https.html

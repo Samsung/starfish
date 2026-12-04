@@ -18,35 +18,31 @@
  */
 
 // https://w3c.github.io/mediacapture-main/#dom-mediadevices
+// NOTE transfer: [SecureContext] is not enforced (no generator support).
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 partial interface Navigator {
-  [STARFISH_ENABLE_WEBRTC, SameObject, SecureContext] readonly attribute MediaDevices mediaDevices;
+  [STARFISH_ENABLE_WEBAUDIO, SameObject, SecureContext] readonly attribute MediaDevices mediaDevices;
 };
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 dictionary MediaStreamConstraints {
-  (boolean or MediaTrackConstraints) video = false;
-  (boolean or MediaTrackConstraints) audio = false;
+  // The spec's "= false" defaults are left out on purpose; an absent member
+  // reads as false all the same. The generated code for a defaulted union
+  // assigns the page's MediaTrackConstraints over a union built for the
+  // boolean, whose sequence member is then uninitialized memory.
+  (boolean or MediaTrackConstraints) video;
+  (boolean or MediaTrackConstraints) audio;
 };
 
-[ STARFISH_ENABLE_WEBRTC,
+[ STARFISH_ENABLE_WEBAUDIO,
   Exposed=Window,
   SecureContext,
   ConstructorCallWith=ExecutionContext,
   ConstructorCallWith=Document ]
 interface MediaDevices : EventTarget {
-  // attribute EventHandler ondevicechange;
-  // Promise<sequence<MediaDeviceInfo>> enumerateDevices();
-
-  //readonly attribute DOMString deviceId;
-  //readonly attribute MediaDeviceKind kind;
-  //readonly attribute DOMString label;
-  //readonly attribute DOMString groupId;
-  //[Default] object toJSON();
-
   //attribute EventHandler ondevicechange;
-  //Promise<sequence<MediaDeviceInfo>> enumerateDevices();
+  Promise<sequence<MediaDeviceInfo>> enumerateDevices();
 
   //MediaTrackSupportedConstraints getSupportedConstraints();
   Promise<MediaStream> getUserMedia(optional MediaStreamConstraints constraints);

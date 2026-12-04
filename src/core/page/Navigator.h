@@ -24,7 +24,7 @@
 #include "core/page/NavigatorMixin.h"
 #include "core/page/MediaCapabilities.h"
 
-#ifdef STARFISH_ENABLE_WEBRTC
+#ifdef STARFISH_ENABLE_WEBAUDIO
 #include "core/modules/mediastream/MediaDevices.h"
 #endif
 
@@ -104,10 +104,16 @@ protected:
 #ifdef STARFISH_ENABLE_WEBRTC
 public:
     WebRtcManager* webRtcManager();
-    MediaDevices* mediaDevices();
 
 protected:
     WebRtcManager* m_webRtcManager{ nullptr };
+#endif
+
+#ifdef STARFISH_ENABLE_WEBAUDIO
+public:
+    MediaDevices* mediaDevices();
+
+protected:
     MediaDevices* m_mediaDevices{ nullptr };
 #endif
 };

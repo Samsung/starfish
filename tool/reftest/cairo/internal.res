@@ -421,6 +421,7 @@ tests/crash/currentcolor-outside-css-properties.html
 tests/crash/filter-function-arguments.html
 tests/crash/filter-long-blur-chain.html
 tests/crash/webaudio-mediastream-long-quantum.html
+tests/crash/getusermedia-constraints-object.html
 tests/crash/filter-zero-size-surface.html
 tests/crash/svg-filter-extreme-parameters.html
 tests/crash/png-malformed.html

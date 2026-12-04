@@ -19,7 +19,7 @@
 
 // https://www.w3.org/TR/mediacapture-streams/#dom-doublerange
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 dictionary DoubleRange {
  double max;
  double min;

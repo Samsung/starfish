@@ -19,7 +19,7 @@
 
 // https://www.w3.org/TR/mediacapture-streams/#dom-constrainulongrange
 
-[ STARFISH_ENABLE_WEBRTC ]
+[ STARFISH_ENABLE_WEBAUDIO ]
 dictionary ConstrainULongRange : ULongRange {
   [Clamp] unsigned long exact;
   [Clamp] unsigned long ideal;
