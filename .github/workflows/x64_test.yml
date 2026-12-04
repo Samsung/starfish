@@ -12,6 +12,10 @@ on:
         description: 'squash_thirdparty cache id (starfish-thirdparty-<key> under BART''s starfish-ci-cache/, see tool/ci/lib_submodule_cache.sh)'
         required: true
         type: string
+      run_deqp:
+        description: 'Run the full Khronos dEQP suite'
+        type: boolean
+        default: true
 
 jobs:
   site_review:
@@ -398,6 +402,7 @@ jobs:
 
   test_khronos_deqp:
     needs: build_khronos_webgl
+    if: inputs.run_deqp
     timeout-minutes: 60
     runs-on: [ self-hosted, linux ]
     container:

@@ -66,6 +66,10 @@ mode. Both WebGL test jobs depend on this build and use
 
 Both test jobs have a 60-minute budget. The dEQP job forces software Mesa
 with `LIBGL_ALWAYS_SOFTWARE=1` and `GALLIUM_DRIVER=llvmpipe`.
+PR CI runs dEQP for changes affecting WebGL or Canvas, the GL platform,
+Escargot or bindings, and their build and test inputs. It compares the
+PR head to its merge base and runs dEQP if the comparison is unavailable.
+The other Khronos conformance suite still runs on every PR.
 The two suites partition all three curated lists by `/deqp/` in the URL,
 using temporary lists that preserve known-failure comment markers. Their
 combined coverage matches `khronos_test`; this split enables no new tests.

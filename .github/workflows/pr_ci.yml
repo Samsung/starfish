@@ -79,6 +79,7 @@ jobs:
       options: --user root
     outputs:
       thirdparty_key: ${{ steps.cache.outputs.branch }}
+      run_deqp: ${{ steps.deqp_changes.outputs.run }}
 
     # Set reasonable timeout value.
     timeout-minutes: 30
@@ -123,20 +124,54 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
+          unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
           api="${{ github.api_url }}/repos/${{ github.repository }}/compare/${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
           if sha=$(curl -sfSL -H "Accept: application/vnd.github+json" \
                         -H "Authorization: Bearer ${GH_TOKEN}" "$api" \
                    | python3 -c 'import json,sys; print(json.load(sys.stdin)["merge_base_commit"]["sha"])'); then
+            merge_base_resolved=true
             echo "contract-abi: merge-base = $sha"
           else
+            merge_base_resolved=false
             echo "::warning::contract-abi: compare API failed, falling back to base branch tip (stricter, never a silent pass)"
             sha="${{ github.event.pull_request.base.sha }}"
           fi
           git fetch --depth=1 origin "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "merge_base_resolved=$merge_base_resolved" >> "$GITHUB_OUTPUT"
 
       - name: Check contract ABI
         run: ./tool/lint/check_contract_abi.py --base ${{ steps.abi_base.outputs.sha }}
+
+      - name: Check for changes affecting dEQP
+        id: deqp_changes
+        shell: bash
+        env:
+          MERGE_BASE: ${{ steps.abi_base.outputs.sha }}
+          MERGE_BASE_RESOLVED: ${{ steps.abi_base.outputs.merge_base_resolved }}
+        run: |
+          run=true
+          # A missing merge base or a diff error must leave the suite enabled.
+          if [ "$MERGE_BASE_RESOLVED" = true ] &&
+             git diff --quiet --no-ext-diff --ignore-submodules=none "$MERGE_BASE" HEAD -- \
+               .github/workflows/pr_ci.yml .github/workflows/x64_test.yml .github/workflows/gl_backend.yml \
+               .github/workflows/docker_build_push.yml docker/Dockerfile.starfish-build \
+               .gitmodules CMakeLists.txt build/config.cmake build/binding.cmake \
+               build/starfish.cmake build/starfish_shell.cmake build/starfish_shell_defines.cmake \
+               build/starfish_public_api.cmake build/third_party.cmake \
+               binding_generator src/binding src/core/dom/canvas src/core/modules/canvas \
+               'src/core/dom/ImageBitmap*' 'src/core/dom/HTMLImageElement*' 'src/core/dom/HTMLVideoElement*' \
+               'src/core/layout/FrameReplacedCanvas*' src/platform/canvas \
+               src/public/bridge/x11 src/public/contract src/public/delegate/PlatformImageGLAdapter.h \
+               inc/PlatformIntegrationData.h 'src/shell/MiniBrowser.*' \
+               third_party/escargot third_party/webgl third_party/libpng \
+               third_party/libjpeg-turbo third_party/skia_matrix \
+               tool/ci/cache_webgl.sh 'tool/reftest/cairo/khronos_webgl*.res' \
+               tool/runner/test_runner.py tool/runner/http_server.py tool/drivers; then
+            run=false
+          fi
+          echo "dEQP enabled for this PR: $run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
       # squash_thirdparty's own steps from here down (see the job-level
       # comment above for why this used to be, and no longer is, a separate
@@ -260,6 +295,7 @@ jobs:
     with:
       pr_number: ${{ github.event.pull_request.number }}
       thirdparty_key: ${{ needs.prepare_source.outputs.thirdparty_key }}
+      run_deqp: ${{ needs.prepare_source.outputs.run_deqp != 'false' }}
     secrets: inherit
 
   x64_test_clang:
