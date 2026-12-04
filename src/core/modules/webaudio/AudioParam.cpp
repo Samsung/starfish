@@ -71,7 +71,11 @@ void AudioParam::setValue(float value)
 {
     AudioGraphLock graphLock(m_context->graph());
     setValueAtTime(value, m_context->currentTime());
-    m_timeline->setCurrentValue(value);
+    // Deliberate deviation: the spec stores the value unclamped, but Chrome
+    // and Safari clamp what the getter reads back to the nominal range, as
+    // WPT expects. Rendering clamps the computed value either way.
+    m_timeline->setCurrentValue(std::min(
+        std::max(value, m_timeline->minValue()), m_timeline->maxValue()));
 }
 
 String* AudioParam::automationRateStr() const
