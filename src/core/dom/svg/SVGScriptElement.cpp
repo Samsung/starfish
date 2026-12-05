@@ -37,6 +37,8 @@
 #include "core/dom/parser/PreloadScanner.h"
 #include "platform/loader/ResourceLoader.h"
 #include "platform/loader/ElementResourceClient.h"
+#include "binding/ScriptBindingInstance.h"
+#include "binding/ScriptEngineInstance.h"
 
 namespace Starfish {
 
@@ -156,6 +158,9 @@ public:
                                 ->scriptBindingInstance(),
                             client->m_resource->asTextResource()),
                         ResourceClient::resource()->url()->urlString());
+                    client->m_element->scriptBindingInstance()
+                        ->engineInstance()
+                        ->performMicrotaskCheckpointAfterScript();
                 }
                 client->m_element->document()->popCurrentScript();
             }
@@ -229,6 +234,9 @@ public:
                 createScriptSource(m_element->window()->scriptBindingInstance(),
                                    m_resource->asTextResource()),
                 ResourceClient::resource()->url()->urlString());
+            m_element->scriptBindingInstance()
+                ->engineInstance()
+                ->performMicrotaskCheckpointAfterScript();
         }
         didScriptLoaded();
     }

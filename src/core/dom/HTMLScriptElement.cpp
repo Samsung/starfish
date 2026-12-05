@@ -355,6 +355,9 @@ void Document::executeDeferredScripts()
                         client->m_element->window()->scriptBindingInstance(),
                         client->resource()->asTextResource()),
                     client->resource()->url()->urlString());
+                client->m_element->scriptBindingInstance()
+                    ->engineInstance()
+                    ->performMicrotaskCheckpointAfterScript();
             }
         }
         m_deferredScriptElements.erase(m_deferredScriptElements.begin());
@@ -456,6 +459,9 @@ public:
                 createScriptSource(m_element->window()->scriptBindingInstance(),
                                    m_resource->asTextResource()),
                 ResourceClient::resource()->url()->urlString());
+            m_element->scriptBindingInstance()
+                ->engineInstance()
+                ->performMicrotaskCheckpointAfterScript();
         }
         didScriptLoaded();
     }

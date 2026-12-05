@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>document.currentScript in microtasks queued by external scripts</title>
+<script>
+let pending = 4;
+function done() {
+  if (--pending === 0 && window.testEnd) testEnd();
+}
+</script>
+<script id="async" async src="current_script_in_microtask.js"></script>
+<script id="defer" defer src="current_script_in_microtask.js"></script>
+<script id="blocking" src="current_script_in_microtask.js"></script>
+<svg><script id="svg" href="current_script_in_microtask.js"></script></svg>

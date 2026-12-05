@@ -1239,6 +1239,7 @@ tests/assertion/mutation-observer/observe_attribute.html
 tests/assertion/mutation-observer/observe_throw_errors.html
 tests/assertion/mutation-observer/details-child-change-microtask-order.html
 tests/assertion/scripting/execution_order/microTask_with_promise.html
+tests/assertion/scripting/execution_order/current_script_in_microtask.html
 tests/assertion/scripting/module/test1.html
 tests/assertion/scripting/module/test2.html
 tests/assertion/scripting/module/test3.html

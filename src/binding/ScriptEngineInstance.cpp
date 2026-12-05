@@ -96,6 +96,19 @@ void ScriptEngineInstance::drainMicroTaskQueue()
     m_inDrainMicroTaskQueue = false;
 }
 
+// HTML "clean up after running script": once a script has run and the JS
+// execution context stack is empty, perform a microtask checkpoint. Callers
+// run this before "execute the script element" restores currentScript, so
+// microtasks queued by the script still see it. A counter of 1 is only the
+// enclosing task's own MicroTaskExecutionManager, meaning no script is
+// running; deeper, a script is still on the stack and the queue must wait.
+void ScriptEngineInstance::performMicrotaskCheckpointAfterScript()
+{
+    if (m_macroTaskCounter == 1) {
+        drainMicroTaskQueue();
+    }
+}
+
 void MicroTaskExecutionManager::forceInvokeDrainMicroTaskQueue()
 {
     m_engine->drainMicroTaskQueue();

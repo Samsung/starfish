@@ -42,6 +42,7 @@ public:
     void dispose();
     void enterIdleMode();
     void drainMicroTaskQueue();
+    void performMicrotaskCheckpointAfterScript();
 
     size_t& macroTaskCounter()
     {
