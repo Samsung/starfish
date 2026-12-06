@@ -267,43 +267,53 @@ String* Length::dumpString() const
     return toString();
 }
 
+// Numbers serialize in the shortest form (cssom-1
+// #serialize-a-css-component-value), not with a fixed number of decimals.
 String* Length::toString() const
 {
     if (isCalc()) {
         return m_data.m_calcData->toString();
     }
+    if (isAuto()) {
+        return String::createASCIIString("auto");
+    }
 
-    char temp[100];
+    float number = 0;
+    const char* unit = "";
     if (isFixed()) {
-        snprintf(temp, sizeof(temp), "%.1fpx", fixed());
+        number = fixed();
+        unit = "px";
     } else if (isPercent()) {
-        snprintf(temp, sizeof(temp), "%.1f%%", percent() * 100);
+        number = percent() * 100;
+        unit = "%";
     } else if (isViewportPercent()) {
+        number = viewportPercent();
         if (m_type == Vw) {
-            snprintf(temp, sizeof(temp), "%.1fvw", viewportPercent());
+            unit = "vw";
         } else if (m_type == Vh) {
-            snprintf(temp, sizeof(temp), "%.1fvh", viewportPercent());
+            unit = "vh";
         } else if (m_type == Dvh) {
-            snprintf(temp, sizeof(temp), "%.1fdvh", viewportPercent());
+            unit = "dvh";
         } else if (m_type == Vmin) {
-            snprintf(temp, sizeof(temp), "%.1fvmin", viewportPercent());
+            unit = "vmin";
         } else if (m_type == Vmax) {
-            snprintf(temp, sizeof(temp), "%.1fvmax", viewportPercent());
+            unit = "vmax";
         }
     } else if (isFontPercent()) {
+        number = fontPercent();
         if (m_type == Em) {
-            snprintf(temp, sizeof(temp), "%.1fem", fontPercent());
+            unit = "em";
         } else if (m_type == Ex) {
-            snprintf(temp, sizeof(temp), "%.1fex", fontPercent());
+            unit = "ex";
         } else if (m_type == Rem) {
-            snprintf(temp, sizeof(temp), "%.1frem", fontPercent());
+            unit = "rem";
         }
-    } else if (isAuto()) {
-        snprintf(temp, sizeof(temp), "auto");
     } else if (isInheritableNumber()) {
-        snprintf(temp, sizeof(temp), "%.1f(num)", inheritableNumber());
+        number = inheritableNumber();
+        unit = "(num)";
     }
-    return String::fromUTF8(temp, strnlen(temp, sizeof(temp)));
+    return String::fromFloat(number)->concat(
+        String::fromUTF8(unit, strlen(unit)));
 }
 
 Length operator*(const Length& a, const float b)
