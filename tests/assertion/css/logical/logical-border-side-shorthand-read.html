@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reading a flow-relative border side shorthand from inline style</title>
+<link rel="help" href="https://drafts.csswg.org/css-logical-1/#border-shorthands">
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var style = document.getElementById('target').style;
+[['border-block-start', 'thin double green'],
+ ['border-block-end', '2px dotted red'],
+ ['border-inline-start', '3px solid blue'],
+ ['border-inline-end', '4px dashed black']
+].forEach(function (values) {
+  style.setProperty(values[0], values[1]);
+  console.assert(style.getPropertyValue(values[0]) === values[1],
+    values[0] + ' reads back');
+});
+style.setProperty('border-block-start', 'var(--border)');
+console.assert(style.getPropertyValue('border-block-start') === 'var(--border)',
+  'a pending var() value reads back');
+testEnd();
+</script>

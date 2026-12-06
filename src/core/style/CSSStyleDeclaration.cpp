@@ -2786,9 +2786,18 @@ bool CSSStyleDeclaration::isInInlineStyleWithVarFunctionValueKind(
     CSSStyleValuePair::KeyKind keyKind)
 {
     STARFISH_ASSERT(isShorthandProperty(keyKind));
-    // Shorthand is used as the key value only when it has VarFunctionValueKind
-    // as the value.
-    return isInlineStyle() && hasCSSValuePair(keyKind);
+    // A shorthand key holds either a pending var() value or the empty
+    // marker a flow-relative border shorthand leaves next to its longhands.
+    if (!isInlineStyle()) {
+        return false;
+    }
+    for (size_t i = 0; i < m_cssValues.size(); i++) {
+        if (m_cssValues[i].keyKind() == keyKind) {
+            return m_cssValues[i].valueKind() ==
+                   CSSStyleValuePair::ValueKind::VarFunctionValueKind;
+        }
+    }
+    return false;
 }
 
 // Splits a serialized list at its top-level commas: a comma inside a

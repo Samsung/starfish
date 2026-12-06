@@ -382,6 +382,7 @@ tests/assertion/css/logical/logical-size-mapping.html
 tests/assertion/css/logical/logical-size-cascade.html
 tests/assertion/css/logical/logical-inset-cascade.html
 tests/assertion/css/logical/logical-border-computed.html
+tests/assertion/css/logical/logical-border-side-shorthand-read.html
 tests/assertion/css/border/border-hidden-zero-width.html
 tests/assertion/css/values/calc-intrinsic-sizing.html
 tests/assertion/css/values/calc-serialization-order.html
