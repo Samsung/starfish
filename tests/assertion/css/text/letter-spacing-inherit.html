@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>letter-spacing: inherit takes the parent's letter-spacing</title>
+<link rel="help" href="https://www.w3.org/TR/css-text-3/#letter-spacing-property">
+<style>
+#parent { letter-spacing: 3px; word-spacing: 7px; }
+#explicit { letter-spacing: inherit; }
+#unset { letter-spacing: unset; }
+span { font: 20px monospace; }
+</style>
+<div id="parent">
+  <span id="explicit">ab</span>
+  <span id="unset">ab</span>
+  <span id="plain">ab</span>
+</div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var plainWidth = document.getElementById('plain').offsetWidth;
+['explicit', 'unset'].forEach(function (id) {
+  var element = document.getElementById(id);
+  console.assert(getComputedStyle(element).letterSpacing === '3px',
+    id + ': computed letter-spacing is the parent letter-spacing');
+  console.assert(element.offsetWidth === plainWidth,
+    id + ': laid out like implicit inheritance');
+});
+testEnd();
+</script>

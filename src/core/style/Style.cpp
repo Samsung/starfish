@@ -5014,7 +5014,7 @@ void StyleResolver::applyProperty(Element* element,
         if ((newCssValue.valueKind() ==
              CSSStyleValuePair::ValueKind::Inherit) ||
             (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Unset)) {
-            style->setLetterSpacing(parentStyle->wordSpacing());
+            style->setLetterSpacing(parentStyle->letterSpacing());
         } else if (newCssValue.valueKind() ==
                        CSSStyleValuePair::ValueKind::Initial ||
                    newCssValue.valueKind() ==
