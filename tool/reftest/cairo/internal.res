@@ -916,6 +916,7 @@ tests/assertion/css/flex/flex_row-gap_percentage_block_size.html
 tests/assertion/css/flex/nested-inline-flex-details-relayout.html
 tests/assertion/css/flex/flex-cross-size-fractional.html
 tests/assertion/css/flex/flex-item-container-shrink.html
+tests/assertion/css/flex/flex-shorthand-grammar.html
 tests/assertion/svg/animation/animate_begin_endEvent.html
 tests/assertion/svg/animation/animate_beginElement_01.html
 tests/assertion/svg/animation/animate_keySplines_computedStyle.html

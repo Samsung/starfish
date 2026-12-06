@@ -988,44 +988,59 @@ static void addFlexCSSValuePairs(CSSStyleDeclaration* target,
     target->addCSSValuePair(CSSStyleValuePair::KeyKind::FlexBasis, flexBasis);
 }
 
+// css-flexbox-1 #flex-property:
+//   none | [ <'flex-grow'> <'flex-shrink'>? || <'flex-basis'> ]
+// The flex factors are adjacent and the basis is before or after them. An
+// omitted grow or shrink factor is 1 and an omitted basis is 0.
 static bool parseFlexShorthand(const CSSTokenVector& tokens,
                                CSSStyleValuePair* flexGrow,
                                CSSStyleValuePair* flexShrink,
                                CSSStyleValuePair* flexBasis)
 {
     size_t len = tokens.size();
-    if (len < 1) {
+    if (len < 1 || len > 3) {
         return false;
     }
 
-    flexGrow->setValueKind(CSSStyleValuePair::ValueKind::Initial);
+    if (len == 1 && tokens[0].equals("none")) {
+        flexGrow->setNumberValue(0);
+        flexShrink->setNumberValue(0);
+        flexBasis->setValueKind(CSSStyleValuePair::ValueKind::Auto);
+        return true;
+    }
+
+    flexGrow->setNumberValue(1);
     flexShrink->setNumberValue(1);
     flexBasis->setPercentageValue(0);
 
-    bool hasFlexGrow = false, hasFlexShrink = false, hasFlexBasis = false;
+    size_t factorCount = 0;
+    bool factorsEnded = false;
+    bool hasFlexBasis = false;
     CSSStyleValuePair temp;
-    size_t pos = 0;
 
-    while (pos < len) {
-        const CSSTokenValue& token = tokens[pos++];
-        if (!hasFlexGrow && temp.updateValueUnitFlexGrow(token)) {
-            hasFlexGrow = true;
-            *flexGrow = temp;
+    for (size_t pos = 0; pos < len; pos++) {
+        const CSSTokenValue& token = tokens[pos];
+        if (factorCount < 2 && !factorsEnded &&
+            temp.updateValueUnitFlexGrow(token)) {
+            if (factorCount == 0) {
+                *flexGrow = temp;
+            } else {
+                *flexShrink = temp;
+            }
+            factorCount++;
             continue;
-        } else if (hasFlexGrow && !hasFlexShrink &&
-                   temp.updateValueUnitFlexShrink(token)) {
-            hasFlexShrink = true;
-            *flexShrink = temp;
-            continue;
-        } else if (temp.updateValueUnitFlexBasis(token)) {
+        }
+        // A unitless zero is a flex factor unless both factors precede it.
+        if (!hasFlexBasis && temp.updateValueUnitFlexBasis(token)) {
             hasFlexBasis = true;
+            factorsEnded = factorCount > 0;
             *flexBasis = temp;
-            break;
+            continue;
         }
         return false;
     }
 
-    return hasFlexGrow || hasFlexShrink || hasFlexBasis;
+    return true;
 }
 
 static void addFlexFlowCSSValuePairs(CSSStyleDeclaration* target,
@@ -4444,10 +4459,29 @@ String* CSSStyleDeclaration::Flex()
         CSSStyleValuePair::KeyKind::FlexGrow);
     String* flexShrink = getPropertyValueInternalFor<PropertyType::kLonghand>(
         CSSStyleValuePair::KeyKind::FlexShrink);
+static bool isCSSWideKeyword(String* value)
+{
+    return value->equals(String::initialString) ||
+           value->equals(String::inheritString) ||
+           value->equals(String::unsetString) || value->equals("revert");
+}
+
+// Serialization of a two-longhand shorthand whose longhands may each hold a
+// CSS-wide keyword: both the same keyword serializes as that keyword, and a
+// keyword on only one side has no shorthand form
+// (https://drafts.csswg.org/cssom/#serialize-a-css-value).
+static Optional<String*> cssWideShorthandValue(String* first, String* second)
+{
+    if (isCSSWideKeyword(first) || isCSSWideKeyword(second)) {
+        return first->equals(second) ? first : String::emptyString;
+    }
+    return nullptr;
+}
+
     String* flexBasis = getPropertyValueInternalFor<PropertyType::kLonghand>(
         CSSStyleValuePair::KeyKind::FlexBasis);
 
-    if (flexGrow->isEmpty() && flexShrink->isEmpty() && flexBasis->isEmpty()) {
+    if (flexGrow->isEmpty() || flexShrink->isEmpty() || flexBasis->isEmpty()) {
         return String::emptyString;
     }
 
@@ -4456,6 +4490,12 @@ String* CSSStyleDeclaration::Flex()
     builder.appendString(flexGrow);
     builder.appendString(space);
     builder.appendString(flexShrink);
+    if (isCSSWideKeyword(flexGrow) || isCSSWideKeyword(flexShrink) ||
+        isCSSWideKeyword(flexBasis)) {
+        return flexGrow->equals(flexShrink) && flexGrow->equals(flexBasis)
+                   ? flexGrow
+                   : String::emptyString;
+    }
     builder.appendString(space);
     builder.appendString(flexBasis);
 
@@ -4472,11 +4512,8 @@ void CSSStyleDeclaration::setFlex(const char* str, size_t length,
 
     CSSTokenVector tokens;
     tokenizeCSSValue(tokens, str, length);
-    const CSSTokenValue& value = tokens[0];
 
-    // TODO comma separation
     CSSStyleValuePair v, flexGrow, flexShrink, flexBasis;
-    float f;
     if (v.updateValueVarReferences(tokens)) {
         v.setValue(String::fromUTF8(str, length));
         v.setFlagImportant(isImportant);
@@ -4484,26 +4521,6 @@ void CSSStyleDeclaration::setFlex(const char* str, size_t length,
     } else if (v.updateValueCommon(tokens)) {
         v.setFlagImportant(isImportant);
         addFlexCSSValuePairs(this, v, v, v);
-    } else if (value.equals("auto")) {
-        flexGrow.setFlagImportant(isImportant);
-        flexShrink.setFlagImportant(isImportant);
-        flexBasis.setFlagImportant(isImportant);
-        flexGrow.setValueKind(CSSStyleValuePair::ValueKind::Number);
-        flexGrow.setValue(1.0f);
-        flexShrink.setValueKind(CSSStyleValuePair::ValueKind::Number);
-        flexShrink.setValue(1.0f);
-        flexBasis.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        addFlexCSSValuePairs(this, flexGrow, flexShrink, flexBasis);
-    } else if (value.equals("none")) {
-        flexGrow.setFlagImportant(isImportant);
-        flexShrink.setFlagImportant(isImportant);
-        flexBasis.setFlagImportant(isImportant);
-        flexGrow.setValueKind(CSSStyleValuePair::ValueKind::Number);
-        flexGrow.setValue(0.0f);
-        flexShrink.setValueKind(CSSStyleValuePair::ValueKind::Number);
-        flexShrink.setValue(0.0f);
-        flexBasis.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        addFlexCSSValuePairs(this, flexGrow, flexShrink, flexBasis);
     } else if (parseFlexShorthand(tokens, &flexGrow, &flexShrink, &flexBasis)) {
         flexGrow.setFlagImportant(isImportant);
         flexShrink.setFlagImportant(isImportant);
@@ -5101,25 +5118,6 @@ void CSSStyleDeclaration::removeOverflow()
     removeCSSValuePair(CSSStyleValuePair::KeyKind::OverflowX);
     removeCSSValuePair(CSSStyleValuePair::KeyKind::OverflowY);
     removeCSSValuePair(CSSStyleValuePair::KeyKind::Overflow);
-}
-
-static bool isCSSWideKeyword(String* value)
-{
-    return value->equals(String::initialString) ||
-           value->equals(String::inheritString) ||
-           value->equals(String::unsetString) || value->equals("revert");
-}
-
-// Serialization of a two-longhand shorthand whose longhands may each hold a
-// CSS-wide keyword: both the same keyword serializes as that keyword, and a
-// keyword on only one side has no shorthand form
-// (https://drafts.csswg.org/cssom/#serialize-a-css-value).
-static Optional<String*> cssWideShorthandValue(String* first, String* second)
-{
-    if (isCSSWideKeyword(first) || isCSSWideKeyword(second)) {
-        return first->equals(second) ? first : String::emptyString;
-    }
-    return nullptr;
 }
 
 String* CSSStyleDeclaration::twoLonghandShorthand(

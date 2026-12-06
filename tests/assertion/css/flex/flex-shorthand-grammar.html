@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>flex shorthand: basis before or after the flex factors</title>
+<link rel="help" href="https://drafts.csswg.org/css-flexbox-1/#flex-property">
+<style>
+#sheet { flex: 6px 4 5; }
+</style>
+<div style="display: flex"><div id="sheet"></div></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+[['6px 4 5', '4 5 6px'],
+ ['6px 4', '4 1 6px'],
+ ['6px', '1 1 6px'],
+ ['7% 8', '8 1 7%'],
+ ['auto 1 2', '1 2 auto'],
+ ['2 3 auto', '2 3 auto'],
+ ['auto', '1 1 auto'],
+ ['none', '0 0 auto'],
+ ['content', '1 1 content'],
+ ['3', '3 1 0%'],
+ ['3 4', '3 4 0%'],
+ ['0 0 0', '0 0 0px'],
+ ['1 2 0', '1 2 0px']
+].forEach(function (values) {
+  target.style.flex = '';
+  target.style.flex = values[0];
+  console.assert(target.style.flex === values[1],
+    values[0] + ' serializes as ' + values[1] + ', got ' + target.style.flex);
+});
+['none 1', '5px 7%', '1 5px 2', '1 2 3', '1 2 3 4px', '-1', 'auto auto']
+  .forEach(function (value) {
+    target.style.flex = '9 8 7px';
+    target.style.flex = value;
+    console.assert(target.style.flex === '9 8 7px', 'rejected: ' + value);
+  });
+
+target.style.flex = 'inherit';
+console.assert(target.style.flex === 'inherit',
+  'a CSS-wide keyword serializes once, got ' + target.style.flex);
+target.style.flexGrow = '2';
+console.assert(target.style.flex === '',
+  'a keyword on some longhands only has no shorthand form');
+target.style.cssText = 'flex-grow: 2';
+console.assert(target.style.flex === '',
+  'a missing longhand has no shorthand form');
+
+var sheet = getComputedStyle(document.getElementById('sheet'));
+console.assert(sheet.flexGrow === '4' && sheet.flexShrink === '5' &&
+  sheet.flexBasis === '6px', 'a stylesheet declaration applies');
+testEnd();
+</script>

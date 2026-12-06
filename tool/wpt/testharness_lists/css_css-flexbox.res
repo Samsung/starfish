@@ -157,7 +157,7 @@ http://web-platform.test:8000/css/css-flexbox/flex-minimum-size-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-outer-flexbox-column-recalculate-height-on-resize-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-rounding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-shorthand-calc.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-shorthand-flex-basis-middle.html
+http://web-platform.test:8000/css/css-flexbox/flex-shorthand-flex-basis-middle.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-wrap-column-grow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flexbox-ignores-first-letter.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-wmvert-002.html
@@ -247,7 +247,7 @@ http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-computed.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-invalid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-invalid.html
+http://web-platform.test:8000/css/css-flexbox/parsing/flex-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-shorthand.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-shrink-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-shrink-invalid.html
