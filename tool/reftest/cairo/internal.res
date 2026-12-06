@@ -490,6 +490,7 @@ tests/assertion/css/text/text-indent-intrinsic-percent.html
 tests/assertion/css/text/letter-spacing-inherit.html
 tests/assertion/css/text/word-spacing-computed-inherit.html
 tests/assertion/css/text/letter-spacing-resolved-normal.html
+tests/assertion/css/text/spacing-percentage.html
 tests/pixel/css/text/text-align-001.html
 tests/pixel/css/width/dont-break-line.html
 tests/assertion/css/width/replaced_percent_width_resolves_against_content_width.html

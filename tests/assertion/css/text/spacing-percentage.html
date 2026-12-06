@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Percentage letter-spacing and word-spacing refer to the font size</title>
+<link rel="help" href="https://drafts.csswg.org/css-text-4/#letter-spacing-property">
+<link rel="help" href="https://drafts.csswg.org/css-text-4/#word-spacing-property">
+<style>
+span { font-family: monospace; font-size: 40px; }
+#letter-parent { font-size: 10px; letter-spacing: 25%; }
+#letter-reference { letter-spacing: 10px; }
+#word-parent { font-size: 10px; word-spacing: 50%; }
+#word-reference { word-spacing: 20px; }
+#calc { letter-spacing: calc(25% + 2px); }
+#calc-reference { letter-spacing: 12px; }
+</style>
+<div id="letter-parent"><span id="letter">ab</span></div>
+<div><span id="letter-reference">ab</span></div>
+<div id="word-parent"><span id="word">a b</span></div>
+<div><span id="word-reference">a b</span></div>
+<div><span id="calc">ab</span></div>
+<div><span id="calc-reference">ab</span></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function element(id) { return document.getElementById(id); }
+console.assert(getComputedStyle(element('letter')).letterSpacing === '25%',
+  'letter-spacing is inherited as a percentage');
+console.assert(getComputedStyle(element('word')).wordSpacing === '50%',
+  'word-spacing is inherited as a percentage');
+console.assert(
+  getComputedStyle(element('calc')).letterSpacing === 'calc(25% + 2px)',
+  'calc() keeps its percentage');
+[['letter', 'letter-reference'], ['word', 'word-reference'],
+ ['calc', 'calc-reference']].forEach(function (pair) {
+  console.assert(
+    element(pair[0]).offsetWidth === element(pair[1]).offsetWidth,
+    pair[0] + ': resolved against the font size of the element using it');
+});
+element('letter').style.letterSpacing = '-5%';
+console.assert(element('letter').style.letterSpacing === '-5%',
+  'negative percentages are valid');
+testEnd();
+</script>

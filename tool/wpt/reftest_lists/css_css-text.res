@@ -280,7 +280,7 @@ http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-ligatur
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-nesting-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-nesting-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-nesting-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-percent-001.html
+http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-percent-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/letter-spacing/letter-spacing-trim-start-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/line-break/line-break-anywhere-001.html
 http://web-platform.test:8000/css/css-text/line-break/line-break-anywhere-002.html
@@ -1542,13 +1542,13 @@ http://web-platform.test:8000/css/css-text/word-space-transform/word-space-trans
 http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-028.html
 http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-029.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-space-transform/word-space-transform-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-001.html
+http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-002.html
 http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-animating-font-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-animating-word-spacing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-negative-value-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-percent-001.html
+http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-percent-001.html
 http://web-platform.test:8000/css/css-text/writing-system/writing-system-font-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/writing-system/writing-system-line-break-001.html
 http://web-platform.test:8000/css/css-text/writing-system/writing-system-line-break-002.html

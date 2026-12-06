@@ -3887,6 +3887,8 @@ public:
     }
 
     void loadFont(Node* consumer, bool respectLetterSpacing = false);
+    // Used value of a letter-spacing or word-spacing length.
+    float usedSpacing(const Length& spacing, Node* consumer);
     // The font size loadFont would compute, for a style resolved without its
     // font against |parent|, which its element's parent no longer holds.
     void resolveFontSize(ComputedStyle* parent, Element* element);

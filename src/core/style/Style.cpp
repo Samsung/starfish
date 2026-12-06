@@ -5000,6 +5000,8 @@ void StyleResolver::applyProperty(Element* element,
         } else if (newCssValue.valueKind() ==
                        CSSStyleValuePair::ValueKind::Length ||
                    newCssValue.valueKind() ==
+                       CSSStyleValuePair::ValueKind::Percentage ||
+                   newCssValue.valueKind() ==
                        CSSStyleValuePair::ValueKind::CalcValueKind) {
             Optional<Length> length = LengthUtil::convertValueToLength(
                 newCssValue.valueKind(), newCssValue.value());
@@ -5022,6 +5024,8 @@ void StyleResolver::applyProperty(Element* element,
             style->setLetterSpacing(Length(Length::Fixed, 0));
         } else if (newCssValue.valueKind() ==
                        CSSStyleValuePair::ValueKind::Length ||
+                   newCssValue.valueKind() ==
+                       CSSStyleValuePair::ValueKind::Percentage ||
                    newCssValue.valueKind() ==
                        CSSStyleValuePair::ValueKind::CalcValueKind) {
             Optional<Length> length = LengthUtil::convertValueToLength(
@@ -13065,13 +13069,14 @@ bool CSSStyleValuePair::updateValueWordSpacing(Document* document,
 
 bool CSSStyleValuePair::updateValueUnitWordSpacing(const CSSTokenValue& value)
 {
-    // <normal> | length | initial | inherit
+    // normal | <length-percentage>
     if (value.equals("normal")) {
         m_valueKind = CSSStyleValuePair::ValueKind::Normal;
         return true;
     } else {
         return updateValueUnitLengthOrCalc(value,
-                                           CSSPropertyParser::AllowNegative);
+                                           CSSPropertyParser::AllowNegative |
+                                               CSSPropertyParser::AllowPercent);
     }
 }
 
@@ -13091,14 +13096,15 @@ bool CSSStyleValuePair::updateValueLetterSpacing(Document* document,
         return false;
     }
 
-    // <normal> | length | initial | inherit
+    // normal | <length-percentage>
     const CSSTokenValue& value = tokens[0];
     if (value.equals("normal")) {
         m_valueKind = CSSStyleValuePair::ValueKind::Normal;
         return true;
     } else {
         return updateValueUnitLengthOrCalc(value,
-                                           CSSPropertyParser::AllowNegative);
+                                           CSSPropertyParser::AllowNegative |
+                                               CSSPropertyParser::AllowPercent);
     }
 }
 

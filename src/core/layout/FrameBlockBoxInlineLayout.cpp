@@ -3088,11 +3088,13 @@ LayoutUnit LineFormattingContext::wordSpacing(
          String::isNonBreakingSpace(
              box->asInlineTextBox()->text().charAt(0)))) {
         if (parentBox->isLineBox()) {
-            return m_block->style()->wordSpacing().specifiedValue(LayoutUnit(),
-                                                                  m_block);
+            return m_block->style()->usedSpacing(
+                m_block->style()->wordSpacing(),
+                m_block->nearstNotAnonymousNode());
         } else {
-            return parentBox->style()->wordSpacing().specifiedValue(
-                LayoutUnit(), parentBox);
+            return parentBox->style()->usedSpacing(
+                parentBox->style()->wordSpacing(),
+                parentBox->nearstNotAnonymousNode());
         }
     }
     return 0;
@@ -3108,9 +3110,10 @@ LayoutUnit PreferredWidthContext::wordSpacing(const TextToken& token)
         }
     }
 
-    return cnt *
-           token.m_frameText->parent()->style()->wordSpacing().specifiedValue(
-               LayoutUnit(), token.m_frameText->parent());
+    ComputedStyle* style = token.m_frameText->parent()->style();
+    return cnt * style->usedSpacing(
+                     style->wordSpacing(),
+                     token.m_frameText->parent()->nearstNotAnonymousNode());
 }
 
 void LineFormattingContext::insertInlineBox(FrameBox* box)

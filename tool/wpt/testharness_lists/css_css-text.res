@@ -230,8 +230,8 @@ http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-wor
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphens-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-computed.html
 # [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-inherited-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-valid.html
+http://web-platform.test:8000/css/css-text/parsing/letter-spacing-invalid.html
+http://web-platform.test:8000/css/css-text/parsing/letter-spacing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/line-break-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/line-break-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/line-break-valid.html
@@ -298,8 +298,8 @@ http://web-platform.test:8000/css/css-text/parsing/white-space-shorthand-text-wr
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/word-space-transform-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/word-space-transform-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/parsing/word-spacing-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/word-spacing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/word-spacing-valid.html
+http://web-platform.test:8000/css/css-text/parsing/word-spacing-invalid.html
+http://web-platform.test:8000/css/css-text/parsing/word-spacing-valid.html
 http://web-platform.test:8000/css/css-text/parsing/word-wrap-computed.html
 http://web-platform.test:8000/css/css-text/parsing/word-wrap-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/word-wrap-valid.html

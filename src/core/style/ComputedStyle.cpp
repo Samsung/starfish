@@ -332,6 +332,17 @@ void ComputedStyle::resolveFontSize(ComputedStyle* parent, Element* element)
     }
 }
 
+float ComputedStyle::usedSpacing(const Length& spacing, Node* consumer)
+{
+    if (spacing.isFixed()) {
+        return spacing.fixed();
+    }
+    // css-text-4 #letter-spacing-property, #word-spacing-property:
+    // percentages refer to the font size of the element they apply to, so
+    // they are inherited as percentages and resolved by each user.
+    return spacing.specifiedValue(LayoutUnit(fixedFontSize()), consumer);
+}
+
 void ComputedStyle::loadFont(Node* consumer, bool respectLetterSpacing)
 {
     // font-size does not allow negative values (css-fonts-4): a calc()
@@ -406,9 +417,12 @@ void ComputedStyle::loadFont(Node* consumer, bool respectLetterSpacing)
         }
     }
 
+    // A percentage needs only the font size resolved above, so it is
+    // usable before the other relative units are computed.
     float fixedLetterSpacing = 0;
-    if (respectLetterSpacing || letterSpacing().isFixed()) {
-        fixedLetterSpacing = letterSpacing().fixed();
+    if (respectLetterSpacing || letterSpacing().isFixed() ||
+        letterSpacing().isPercent()) {
+        fixedLetterSpacing = usedSpacing(letterSpacing(), consumer);
     }
 
 #ifdef STARFISH_ENABLE_TEST
@@ -1097,10 +1111,21 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
         }
     };
 
-    if (!letterSpacing().isFixed()) {
+    // A percentage is already computed and loadFont resolves it, so a
+    // style that only inherits one keeps sharing its parent's data.
+    if (!letterSpacing().isFixed() && !letterSpacing().isPercent()) {
         auto v = letterSpacing();
-        v.changeToFixedIfNeeded(curFontSize, rootFontSize, font,
-                                windowSize.width(), windowSize.height(), this);
+        if (v.isCalc()) {
+            // Inherited, so a calc() that keeps a percentage carries its
+            // lengths in px (css-cascade-4 #inheriting).
+            v = v.calcData()->computedLength(curFontSize, rootFontSize, font,
+                                             windowSize.width(),
+                                             windowSize.height(), this, true);
+        } else {
+            v.changeToFixedIfNeeded(curFontSize, rootFontSize, font,
+                                    windowSize.width(), windowSize.height(),
+                                    this);
+        }
         setLetterSpacing(v);
         // loadFont may trigger a web-font fetch. Skip it when font is absent
         // (non-rendered element path with loadResources=false) to honor the
@@ -1150,9 +1175,9 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
         setTextIndent(computeInheritedLength(textIndent()));
     }
 
-    // css-text-3 #word-spacing-property: the computed value is an absolute
-    // length, so descendants do not re-resolve an inherited em or calc()
-    // against their own font size.
+    // css-text-4 #word-spacing-property: lengths compute to absolute
+    // lengths, so descendants do not re-resolve an inherited em or calc()
+    // against their own font size; a percentage is kept.
     if (!wordSpacing().isComputed()) {
         setWordSpacing(computeInheritedLength(wordSpacing()));
     }
