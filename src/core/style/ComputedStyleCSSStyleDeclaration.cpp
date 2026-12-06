@@ -1079,12 +1079,14 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         addValuePair(fs);
     } break;
     case CSSStyleValuePair::KeyKind::LetterSpacing: {
-        CSSStyleValuePair fs;
+        CSSStyleValuePair fs = lengthToCSSStyleValue(style->letterSpacing());
+        // css-text-4 #letter-spacing-property: for legacy reasons a
+        // computed letter-spacing of zero has the resolved value `normal`.
+        if (style->letterSpacing().isFixed() &&
+            style->letterSpacing().fixed() == 0) {
+            fs.setValueKind(CSSStyleValuePair::ValueKind::Normal);
+        }
         fs.setKeyKind(CSSStyleValuePair::KeyKind::LetterSpacing);
-
-        fs.setLengthValue(
-            CSSLength(CSSLength::PX, style->letterSpacing().fixed()));
-
         addValuePair(fs);
     } break;
     case CSSStyleValuePair::KeyKind::WordSpacing: {
