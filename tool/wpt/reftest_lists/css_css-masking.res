@@ -2,7 +2,7 @@
 http://web-platform.test:8000/css/css-masking/clip/clip-absolute-positioned-001.html
 http://web-platform.test:8000/css/css-masking/clip/clip-absolute-positioned-002.html
 http://web-platform.test:8000/css/css-masking/clip/clip-filter-order.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-fixed-pos-transform-descendant-001.html
+http://web-platform.test:8000/css/css-masking/clip/clip-fixed-pos-transform-descendant-001.html
 http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-001.html
 http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-002.html
 http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-003.html
@@ -14,12 +14,12 @@ http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-
 http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-002.html
 http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-003.html
 http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-003.html
+http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-001.html
+http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-002.html
+http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-006.html
+http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-006.html
 http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-001.html
 http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-002.html
 http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-003.html

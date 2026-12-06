@@ -2161,7 +2161,7 @@ void StackingContext::fillGraphicsBufferContents(
     if (owner()->isAbsolutePositioned()) {
         RectData* rect = owner()->style()->clip();
         if (rect) {
-            canvas->clip(rect->toRect());
+            canvas->clip(rect->toRect(owner()->width(), owner()->height()));
         }
     }
 
@@ -3493,7 +3493,7 @@ void StackingContext::paintStackingContext(Canvas* canvas,
     if (owner()->isAbsolutePositioned()) {
         RectData* rect = owner()->style()->clip();
         if (rect) {
-            canvas->clip(rect->toRect());
+            canvas->clip(rect->toRect(owner()->width(), owner()->height()));
         }
     }
 

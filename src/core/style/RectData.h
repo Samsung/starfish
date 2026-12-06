@@ -72,14 +72,26 @@ public:
         return builder.finalize();
     }
 
-    // The edges are offsets from the top left corner of the border box. A
-    // rectangle whose end edge is before its start edge clips everything.
-    Unit::Rect toRect()
+    // The edges are offsets from the top left corner of the border box,
+    // and an auto edge is the matching edge of that box (CSS 2.1 section
+    // 11.1.2). A rectangle whose end edge is before its start edge clips
+    // everything.
+    Unit::Rect toRect(float borderBoxWidth, float borderBoxHeight)
     {
-        float left = m_left.numberData();
-        float top = m_top.numberData();
-        return Unit::Rect(left, top, std::max(0.f, m_right.numberData() - left),
-                          std::max(0.f, m_bottom.numberData() - top));
+        float left = m_left.isAuto() ? 0 : m_left.numberData();
+        float top = m_top.isAuto() ? 0 : m_top.numberData();
+        float right = m_right.isAuto() ? borderBoxWidth : m_right.numberData();
+        float bottom =
+            m_bottom.isAuto() ? borderBoxHeight : m_bottom.numberData();
+        return Unit::Rect(left, top, std::max(0.f, right - left),
+                          std::max(0.f, bottom - top));
+    }
+
+    bool isZero()
+    {
+        return m_top.isFixed() && m_right.isFixed() && m_bottom.isFixed() &&
+               m_left.isFixed() && m_top.fixed() == 0 && m_right.fixed() == 0 &&
+               m_bottom.fixed() == 0 && m_left.fixed() == 0;
     }
 
     static String* edgeToString(const Length& edge)

@@ -4665,12 +4665,7 @@ public:
     bool hasZeroClipRect()
     {
         auto c = clip();
-        if (c && c->left().numberData() == 0 && c->top().numberData() == 0 &&
-            c->right().numberData() == 0 && c->bottom().numberData() == 0) {
-            return true;
-        }
-
-        return false;
+        return c && c->isZero();
     }
 
     GCVector<GridTrackSize*>* gridTemplateColumns()

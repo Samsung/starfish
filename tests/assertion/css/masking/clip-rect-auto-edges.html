@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>clip rect() takes auto edges</title>
+<link rel="help" href="https://drafts.fxtf.org/css-masking-1/#clip-property">
+<div id="target" style="position: absolute; width: 100px; height: 100px"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+[['rect(auto, auto, auto, auto)', 'rect(auto, auto, auto, auto)'],
+ ['rect(10px, -20px, auto, auto)', 'rect(10px, -20px, auto, auto)'],
+ ['rect(auto 50px auto 10px)', 'rect(auto, 50px, auto, 10px)'],
+ ['rect(AUTO, 1em, 0, auto)', 'rect(auto, 1em, 0px, auto)']
+].forEach(function (values) {
+  target.style.clip = '';
+  target.style.clip = values[0];
+  console.assert(target.style.clip === values[1],
+    values[0] + ' serializes as ' + values[1] + ', got ' + target.style.clip);
+});
+target.style.clip = 'rect(auto, 50px, auto, 10px)';
+console.assert(
+  getComputedStyle(target).clip === 'rect(auto, 50px, auto, 10px)',
+  'auto edges stay auto in the computed value');
+['rect(10%, 20px, auto, auto)', 'rect(auto, auto, auto)',
+ 'rect(auto, none, auto, auto)'].forEach(function (value) {
+  target.style.clip = 'rect(1px, 2px, 3px, 4px)';
+  target.style.clip = value;
+  console.assert(target.style.clip === 'rect(1px, 2px, 3px, 4px)',
+    'rejected: ' + value);
+});
+testEnd();
+</script>

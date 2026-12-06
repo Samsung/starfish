@@ -15512,12 +15512,15 @@ bool CSSStyleValuePair::updateValueVerticalAlign(Document* document,
     return true;
 }
 
-static bool parseRectFunctionPart(const CSSTokenValue& s, float* ret,
-                                  GCVector<String*>& units)
+// <top>, <right>, <bottom> and <left> are each <length> | auto
+// (css-masking-1 #clip-property).
+static bool parseRectFunctionPart(const CSSTokenValue& s, Length* ret)
 {
-    STARFISH_ASSERT(ret != nullptr);
-
     auto ss = s.trim();
+    if (ss.equals("auto")) {
+        *ret = Length();
+        return true;
+    }
     CSSPropertyParser parser((char*)ss.data(), ss.length());
 
     bool hasPoint = false;
@@ -15532,13 +15535,13 @@ static bool parseRectFunctionPart(const CSSTokenValue& s, float* ret,
 
     String* str = parser.parsedStringToGCString();
 
-    if (str->length() != 0 && !CSSPropertyParser::isLengthUnit(str)) {
+    // Percentages are not lengths here, so nothing may follow the unit.
+    if (!parser.isEnd() ||
+        (str->length() != 0 && !CSSPropertyParser::isLengthUnit(str))) {
         return false;
     }
 
-    *ret = number;
-    units.push_back(str);
-
+    *ret = CSSLength(str, number).toLength();
     return true;
 }
 
@@ -15587,18 +15590,14 @@ bool CSSStyleValuePair::updateValueClip(Document* document,
             return false;
         }
 
-        float value[4];
-        GCVector<String*> units;
+        ::Starfish::Length edges[4];
         for (size_t i = 0; i < size; i++) {
-            if (!parseRectFunctionPart(v[i], &value[i], units)) {
+            if (!parseRectFunctionPart(v[i], &edges[i])) {
                 return false;
             }
         }
 
-        setClipData(new RectData(CSSLength(units[0], value[0]).toLength(),
-                                 CSSLength(units[1], value[1]).toLength(),
-                                 CSSLength(units[2], value[2]).toLength(),
-                                 CSSLength(units[3], value[3]).toLength()));
+        setClipData(new RectData(edges[0], edges[1], edges[2], edges[3]));
     }
 
     return true;

@@ -247,11 +247,12 @@ private:
             iframeBox->borderTop() + iframeBox->paddingTop());
     }
 
-    void applyStyleClip(ComputedStyle* style)
+    void applyStyleClip(FrameBox* frameBox)
     {
-        RectData* rect = style->clip();
+        RectData* rect = frameBox->style()->clip();
         if (rect) {
-            m_canvasOrCompositor->clip(rect->toRect());
+            m_canvasOrCompositor->clip(
+                rect->toRect(frameBox->width(), frameBox->height()));
         }
     }
 
@@ -624,7 +625,7 @@ public:
                     }
 
                     if (style->isAbsolutePositioned()) {
-                        applyStyleClip(style);
+                        applyStyleClip(frameBox);
                     }
 
                     if (overflowOrScroll.second) {
@@ -726,7 +727,7 @@ public:
                 }
 
                 if (style->isAbsolutePositioned()) {
-                    applyStyleClip(style);
+                    applyStyleClip(frameBox);
                 }
 
                 if (overflowOrScroll.second &&
