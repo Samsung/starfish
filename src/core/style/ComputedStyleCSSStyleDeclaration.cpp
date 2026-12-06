@@ -1088,12 +1088,8 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         addValuePair(fs);
     } break;
     case CSSStyleValuePair::KeyKind::WordSpacing: {
-        CSSStyleValuePair fs;
+        CSSStyleValuePair fs = lengthToCSSStyleValue(style->wordSpacing());
         fs.setKeyKind(CSSStyleValuePair::KeyKind::WordSpacing);
-
-        fs.setLengthValue(
-            CSSLength(CSSLength::PX, style->wordSpacing().fixed()));
-
         addValuePair(fs);
     } break;
     case CSSStyleValuePair::KeyKind::MinInlineSize:

@@ -360,4 +360,4 @@ http://web-platform.test:8000/css/css-text/white-space/white-space-collapse-001.
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/white-space-collapse-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/white-space/white-space-intrinsic-size-021.html
 http://web-platform.test:8000/css/css-text/word-break/word-break-break-word-crash-001.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-computed-001.html
+http://web-platform.test:8000/css/css-text/word-spacing/word-spacing-computed-001.html

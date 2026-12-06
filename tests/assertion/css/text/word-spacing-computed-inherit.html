@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>word-spacing computes to an absolute length before it is inherited</title>
+<link rel="help" href="https://www.w3.org/TR/css-text-3/#word-spacing-property">
+<style>
+#parent { font-size: 20px; word-spacing: 1em; }
+#child { font-size: 40px; }
+#calc { font-size: 20px; word-spacing: calc(1em + 4px); }
+#calc-child { font-size: 40px; }
+#reference { font-size: 40px; word-spacing: 20px; }
+span { font-family: monospace; }
+</style>
+<div id="parent"><span id="child">a b</span></div>
+<div id="calc"><span id="calc-child">a b</span></div>
+<div><span id="reference">a b</span></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function computed(id) {
+  return getComputedStyle(document.getElementById(id)).wordSpacing;
+}
+console.assert(computed('parent') === '20px', 'em resolves on the element');
+console.assert(computed('child') === '20px', 'child inherits the length');
+console.assert(computed('calc') === '24px', 'calc() resolves on the element');
+console.assert(computed('calc-child') === '24px',
+  'child inherits the calc() result');
+console.assert(document.getElementById('child').offsetWidth ===
+  document.getElementById('reference').offsetWidth,
+  'inherited spacing is laid out as the parent length');
+testEnd();
+</script>

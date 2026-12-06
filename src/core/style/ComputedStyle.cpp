@@ -1150,6 +1150,13 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
         setTextIndent(computeInheritedLength(textIndent()));
     }
 
+    // css-text-3 #word-spacing-property: the computed value is an absolute
+    // length, so descendants do not re-resolve an inherited em or calc()
+    // against their own font size.
+    if (!wordSpacing().isComputed()) {
+        setWordSpacing(computeInheritedLength(wordSpacing()));
+    }
+
     if (!textIndent().isComputed()) {
         auto v = textIndent();
         v.changeToFixedIfNeeded(curFontSize, rootFontSize, font,
