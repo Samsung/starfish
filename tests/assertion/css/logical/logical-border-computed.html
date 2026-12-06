@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flow-relative border longhands in computed style</title>
+<link rel="help" href="https://drafts.csswg.org/css-logical-1/#border-properties">
+<style>
+div {
+  border-block-start: 1px solid rgb(1, 1, 1);
+  border-block-end: 2px dashed rgb(2, 2, 2);
+  border-inline-start: 3px dotted rgb(3, 3, 3);
+  border-inline-end: 4px double rgb(4, 4, 4);
+}
+#rtl { direction: rtl; }
+</style>
+<div id="ltr"></div>
+<div id="rtl"></div>
+<span id="inline" style="border-inline-start: 5px solid rgb(5, 5, 5)">x</span>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function check(id, side, physical, width, style, color) {
+  var computed = getComputedStyle(document.getElementById(id));
+  var logical = 'border-' + side;
+  console.assert(computed.getPropertyValue(logical + '-width') === width,
+    id + ' ' + logical + '-width');
+  console.assert(computed.getPropertyValue(logical + '-style') === style,
+    id + ' ' + logical + '-style');
+  console.assert(computed.getPropertyValue(logical + '-color') === color,
+    id + ' ' + logical + '-color');
+  console.assert(
+    computed.getPropertyValue('border-' + physical + '-width') === width,
+    id + ' ' + logical + ' maps to ' + physical);
+}
+['ltr', 'rtl'].forEach(function (id) {
+  check(id, 'block-start', 'top', '1px', 'solid', 'rgb(1, 1, 1)');
+  check(id, 'block-end', 'bottom', '2px', 'dashed', 'rgb(2, 2, 2)');
+});
+check('ltr', 'inline-start', 'left', '3px', 'dotted', 'rgb(3, 3, 3)');
+check('ltr', 'inline-end', 'right', '4px', 'double', 'rgb(4, 4, 4)');
+check('rtl', 'inline-start', 'right', '3px', 'dotted', 'rgb(3, 3, 3)');
+check('rtl', 'inline-end', 'left', '4px', 'double', 'rgb(4, 4, 4)');
+check('inline', 'inline-start', 'left', '5px', 'solid', 'rgb(5, 5, 5)');
+testEnd();
+</script>

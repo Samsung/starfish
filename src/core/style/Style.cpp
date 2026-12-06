@@ -3069,6 +3069,40 @@ CSSStyleValuePair::KeyKind CSSStyleValuePair::physicalInsetKey(
     }
 }
 
+CSSStyleValuePair::KeyKind CSSStyleValuePair::physicalBorderKey(
+    KeyKind key, DirectionValue direction)
+{
+    const bool rtl = direction == DirectionValue::RtlDirectionValue;
+    switch (key) {
+    case BorderBlockStartWidth:
+        return BorderTopWidth;
+    case BorderBlockStartStyle:
+        return BorderTopStyle;
+    case BorderBlockStartColor:
+        return BorderTopColor;
+    case BorderBlockEndWidth:
+        return BorderBottomWidth;
+    case BorderBlockEndStyle:
+        return BorderBottomStyle;
+    case BorderBlockEndColor:
+        return BorderBottomColor;
+    case BorderInlineStartWidth:
+        return rtl ? BorderRightWidth : BorderLeftWidth;
+    case BorderInlineStartStyle:
+        return rtl ? BorderRightStyle : BorderLeftStyle;
+    case BorderInlineStartColor:
+        return rtl ? BorderRightColor : BorderLeftColor;
+    case BorderInlineEndWidth:
+        return rtl ? BorderLeftWidth : BorderRightWidth;
+    case BorderInlineEndStyle:
+        return rtl ? BorderLeftStyle : BorderRightStyle;
+    case BorderInlineEndColor:
+        return rtl ? BorderLeftColor : BorderRightColor;
+    default:
+        return key;
+    }
+}
+
 static Length insetLength(ComputedStyle* style, CSSStyleValuePair::KeyKind key)
 {
     using Key = CSSStyleValuePair::KeyKind;

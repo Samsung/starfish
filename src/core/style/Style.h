@@ -3020,6 +3020,9 @@ public:
                    ? InsetBlock
                    : InsetInline;
     }
+    // CSS Logical 1 maps border sides the same way; the block axis is
+    // vertical because writing-mode is not supported.
+    static KeyKind physicalBorderKey(KeyKind key, DirectionValue direction);
     static bool isLogicalInsetLonghand(KeyKind key)
     {
         return key >= InsetBlockStart && key <= InsetInlineEnd;

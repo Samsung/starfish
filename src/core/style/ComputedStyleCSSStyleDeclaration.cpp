@@ -195,7 +195,10 @@ ComputedStyleCSSStyleDeclaration::RequiredStyleResolveStage
 ComputedStyleCSSStyleDeclaration::requiredStage(
     CSSStyleValuePair::KeyKind keyKind, ComputedStyle* style)
 {
-    switch (CSSStyleValuePair::physicalInsetKey(keyKind, style->direction())) {
+    keyKind = CSSStyleValuePair::physicalBorderKey(
+        CSSStyleValuePair::physicalInsetKey(keyKind, style->direction()),
+        style->direction());
+    switch (keyKind) {
     case CSSStyleValuePair::KeyKind::Top:
         return requiredStageForLength(style->top());
     case CSSStyleValuePair::KeyKind::Right:
@@ -309,46 +312,6 @@ static CSSStyleValuePair resolveFlowRelativeInlineProperties(
             ret.setValue(CSSLength(frame->paddingRight()));
             return ret;
         }
-
-        // border-inline.
-        // border-inline-start.
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartColor) {
-            ret.setKeyKind(keykind);
-            ret.setColorValue(frame->style()->border().left().color());
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartWidth) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-            ret.setValue(CSSLength(frame->borderLeft()));
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartStyle) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(
-                CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-            ret.setValue(CSSLength(frame->style()->border().left().style()));
-            return ret;
-        }
-        // border-inline-end.
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndColor) {
-            ret.setKeyKind(keykind);
-            ret.setColorValue(frame->style()->border().right().color());
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndStyle) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(
-                CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-            ret.setValue(CSSLength(frame->style()->border().right().style()));
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndWidth) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-            ret.setValue(CSSLength(frame->borderRight()));
-            return ret;
-        }
     } else {
         // margin-inline.
         if (keykind == CSSStyleValuePair::KeyKind::MarginInlineEnd) {
@@ -377,92 +340,6 @@ static CSSStyleValuePair resolveFlowRelativeInlineProperties(
             ret.setValue(CSSLength(frame->paddingRight()));
             return ret;
         }
-
-        // border-inline.
-        // border-inline-start.
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartColor) {
-            ret.setKeyKind(keykind);
-            ret.setColorValue(frame->style()->border().right().color());
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartWidth) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-            ret.setValue(CSSLength(frame->borderRight()));
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineStartStyle) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(
-                CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-            ret.setValue(CSSLength(frame->style()->border().right().style()));
-            return ret;
-        }
-        // border-inline-end.
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndColor) {
-            ret.setKeyKind(keykind);
-            ret.setColorValue(frame->style()->border().left().color());
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndStyle) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(
-                CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-            ret.setValue(CSSLength(frame->style()->border().left().style()));
-            return ret;
-        }
-        if (keykind == CSSStyleValuePair::KeyKind::BorderInlineEndWidth) {
-            ret.setKeyKind(keykind);
-            ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-            ret.setValue(CSSLength(frame->borderLeft()));
-            return ret;
-        }
-    }
-
-    return ret;
-}
-
-static CSSStyleValuePair resolveFlowRelativeBlockProperties(
-    CSSStyleValuePair::KeyKind keykind, FrameBox* frame)
-{
-    CSSStyleValuePair ret;
-    // border.
-    // border-block-start.
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockStartColor) {
-        ret.setKeyKind(keykind);
-        ret.setColorValue(frame->style()->border().top().color());
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockStartStyle) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-        ret.setValue(CSSLength(frame->style()->border().top().style()));
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockStartWidth) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->borderTop()));
-        return ret;
-    }
-
-    // border-block-end.
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockEndColor) {
-        ret.setKeyKind(keykind);
-        ret.setColorValue(frame->style()->border().bottom().color());
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockEndStyle) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::BorderStyleValueKind);
-        ret.setValue(CSSLength(frame->style()->border().bottom().style()));
-        return ret;
-    }
-    if (keykind == CSSStyleValuePair::KeyKind::BorderBlockEndWidth) {
-        ret.setKeyKind(keykind);
-        ret.setValueKind(CSSStyleValuePair::ValueKind::Length);
-        ret.setValue(CSSLength(frame->borderBottom()));
-        return ret;
     }
 
     return ret;
@@ -720,93 +597,31 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                 return ret;
             });
     } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockStartWidth: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockStartWidth);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockStartWidth,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::BorderBlockStartWidth, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+    case CSSStyleValuePair::KeyKind::BorderBlockStartWidth:
+    case CSSStyleValuePair::KeyKind::BorderBlockEndWidth:
+    case CSSStyleValuePair::KeyKind::BorderInlineStartWidth:
+    case CSSStyleValuePair::KeyKind::BorderInlineEndWidth:
+    case CSSStyleValuePair::KeyKind::BorderBlockStartStyle:
+    case CSSStyleValuePair::KeyKind::BorderBlockEndStyle:
+    case CSSStyleValuePair::KeyKind::BorderInlineStartStyle:
+    case CSSStyleValuePair::KeyKind::BorderInlineEndStyle:
+    case CSSStyleValuePair::KeyKind::BorderBlockStartColor:
+    case CSSStyleValuePair::KeyKind::BorderBlockEndColor:
+    case CSSStyleValuePair::KeyKind::BorderInlineStartColor:
+    case CSSStyleValuePair::KeyKind::BorderInlineEndColor: {
+        // css-logical-1 #box: a flow-relative longhand shares its computed
+        // value with the physical longhand it maps to.
+        const auto physicalKey =
+            CSSStyleValuePair::physicalBorderKey(keyKind, style->direction());
+        updateValue(physicalKey, customPropertyName);
+        for (size_t i = 0; i < m_cssValues.size(); i++) {
+            if (m_cssValues[i].keyKind() == physicalKey) {
+                CSSStyleValuePair p = m_cssValues[i];
+                p.setKeyKind(keyKind);
+                addValuePair(p);
+                break;
             }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
         }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockEndWidth: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockEndWidth);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockEndWidth,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeBlockProperties(
-                    CSSStyleValuePair::KeyKind::BorderBlockEndWidth, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineStartWidth: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineStartWidth);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineStartWidth,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeInlineProperties(
-                    CSSStyleValuePair::KeyKind::BorderInlineStartWidth, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineEndWidth: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineEndWidth);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineEndWidth,
-                frame->asFrameBox());
-        } else if (frame && frame->isFrameInline()) {
-            InlineNonReplacedBox* inb =
-                blockContainer(frame)->firstInlineNonReplacedBox(
-                    frame->asFrameInline());
-            if (inb != nullptr) {
-                p = resolveFlowRelativeInlineProperties(
-                    CSSStyleValuePair::KeyKind::BorderInlineEndWidth, inb);
-            } else {
-                p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-            }
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
-        }
-        addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::Top:
     case CSSStyleValuePair::KeyKind::Right:
@@ -1667,42 +1482,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         rStyle.setBorderStyleValue(style->border().right().style());
         addValuePair(rStyle);
     } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockStartStyle: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockStartStyle);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockStartStyle,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockEndStyle: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockEndStyle);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockEndStyle,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineStartStyle: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineStartStyle);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineStartStyle,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineEndStyle: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineEndStyle);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineEndStyle,
-                frame->asFrameBox());
-        }
-    } break;
     case CSSStyleValuePair::KeyKind::BorderTopColor: {
         CSSStyleValuePair tColor;
         tColor.setKeyKind(CSSStyleValuePair::KeyKind::BorderTopColor);
@@ -1726,42 +1505,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         rColor.setKeyKind(CSSStyleValuePair::KeyKind::BorderRightColor);
         rColor.setColorValue(style->border().right().color());
         addValuePair(rColor);
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockStartColor: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockStartColor);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockStartColor,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderBlockEndColor: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderBlockEndColor);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeBlockProperties(
-                CSSStyleValuePair::KeyKind::BorderBlockEndColor,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineStartColor: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineStartColor);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineStartColor,
-                frame->asFrameBox());
-        }
-    } break;
-    case CSSStyleValuePair::KeyKind::BorderInlineEndColor: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderInlineEndColor);
-        if (frame && frame->isFrameBox()) {
-            p = resolveFlowRelativeInlineProperties(
-                CSSStyleValuePair::KeyKind::BorderInlineEndColor,
-                frame->asFrameBox());
-        }
     } break;
     case CSSStyleValuePair::KeyKind::ObjectPosition: {
         CSSStyleValuePair p;
