@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The resolved value of transform-origin is the used value</title>
+<link rel="help" href="https://drafts.csswg.org/css-transforms-1/#transform-origin-property">
+<link rel="help" href="https://drafts.csswg.org/cssom-1/#resolved-values">
+<div id="target" style="width: 200px; height: 300px; font-size: 40px"></div>
+<div id="hidden" style="display: none; transform-origin: 10% 20px"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+var computed = getComputedStyle(target);
+console.assert(computed.transformOrigin === '100px 150px',
+  'the initial value resolves against the border box, got ' +
+  computed.transformOrigin);
+[['10%', '20px 150px'],
+ ['30px center', '30px 150px'],
+ ['right bottom', '200px 300px'],
+ ['left center 6px', '0px 150px 6px'],
+ ['-1px -2px -3px', '-1px -2px -3px'],
+ ['10px 20px 0px', '10px 20px'],
+ ['calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)',
+  '-210px -10px -10px']
+].forEach(function (values) {
+  target.style.transformOrigin = values[0];
+  console.assert(computed.transformOrigin === values[1],
+    values[0] + ' resolves to ' + values[1] + ', got ' +
+    computed.transformOrigin);
+});
+target.style.transformOrigin = '50% 50%';
+target.style.width = '400px';
+console.assert(computed.transformOrigin === '200px 150px',
+  'the value follows the box size');
+console.assert(
+  getComputedStyle(document.getElementById('hidden')).transformOrigin ===
+    '10% 20px', 'without a box the computed value is reported');
+testEnd();
+</script>

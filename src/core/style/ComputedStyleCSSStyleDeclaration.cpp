@@ -252,6 +252,14 @@ ComputedStyleCSSStyleDeclaration::requiredStage(
         // The matrix is resolved against the element's box.
         return style->hasTransforms() ? RequiredStyleResolveStage::Layout
                                       : RequiredStyleResolveStage::None;
+    case CSSStyleValuePair::KeyKind::TransformOrigin:
+        // Percentages are resolved against the element's box.
+        if (style->hasTransformOrigin() &&
+            style->transformOrigin()->originValue()->getXAxis().isFixed() &&
+            style->transformOrigin()->originValue()->getYAxis().isFixed()) {
+            return RequiredStyleResolveStage::None;
+        }
+        return RequiredStyleResolveStage::Layout;
     case CSSStyleValuePair::KeyKind::MinInlineSize:
     case CSSStyleValuePair::KeyKind::MinBlockSize:
     case CSSStyleValuePair::KeyKind::MinWidth:
@@ -1406,23 +1414,47 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
     case CSSStyleValuePair::KeyKind::TransformOrigin: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::KeyKind::TransformOrigin);
+        p.setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);
+        ValueList* vals = new ValueList(Separator::SpaceSeparator);
 
-        if (!style->hasTransformOrigin()) {
-            p.setValueKind(CSSStyleValuePair::ValueKind::None);
-        } else {
-            p.setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);
-            ValueList* vals = new ValueList(Separator::SpaceSeparator);
-
-            CSSStyleValuePair x = lengthToCSSStyleValue(
-                style->transformOrigin()->originValue()->getXAxis());
-            vals->emplace_back(x.valueKind(), x.value());
-
-            CSSStyleValuePair y = lengthToCSSStyleValue(
-                style->transformOrigin()->originValue()->getYAxis());
-            vals->emplace_back(y.valueKind(), y.value());
-
-            p.setValue(vals);
+        // The initial value is 50% 50% (css-transforms-1
+        // #transform-origin-property).
+        Length xAxis(Length::Percent, 0.5f);
+        Length yAxis(Length::Percent, 0.5f);
+        Length zAxis;
+        if (style->hasTransformOrigin()) {
+            xAxis = style->transformOrigin()->originValue()->getXAxis();
+            yAxis = style->transformOrigin()->originValue()->getYAxis();
+            zAxis = style->transformOrigin()->originValue()->getZAxis();
         }
+        // The resolved value is the used value (cssom-1
+        // #resolved-values): percentages refer to the reference box,
+        // which is the border box. An element without a box of its own,
+        // such as a non-replaced inline, is not transformable and keeps
+        // the computed value.
+        if (frame && frame->isFrameBox()) {
+            FrameBox* box = frame->asFrameBox();
+            xAxis = Length(Length::Fixed,
+                           xAxis.specifiedValue(box->width(), frame));
+            yAxis = Length(Length::Fixed,
+                           yAxis.specifiedValue(box->height(), frame));
+            if (zAxis.isCalc()) {
+                zAxis = Length(Length::Fixed,
+                               zAxis.specifiedValue(LayoutUnit(0), frame));
+            }
+        }
+
+        CSSStyleValuePair x = lengthToCSSStyleValue(xAxis);
+        vals->emplace_back(x.valueKind(), x.value());
+        CSSStyleValuePair y = lengthToCSSStyleValue(yAxis);
+        vals->emplace_back(y.valueKind(), y.value());
+        // A zero z offset is omitted.
+        if (zAxis.isFixed() && zAxis.fixed() != 0) {
+            CSSStyleValuePair z = lengthToCSSStyleValue(zAxis);
+            vals->emplace_back(z.valueKind(), z.value());
+        }
+
+        p.setValue(vals);
         addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::Transform: {

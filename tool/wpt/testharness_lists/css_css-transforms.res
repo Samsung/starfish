@@ -68,7 +68,7 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html
+http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html
 http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-invalid.html
 http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-valid.html
@@ -89,7 +89,7 @@ http://web-platform.test:8000/css/css-transforms/transform-getBoundingClientRect
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-hit-testing.html
 http://web-platform.test:8000/css/css-transforms/transform-important.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-origin-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html
+http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-percent-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-scale-hittest.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-with-sign-function.html
