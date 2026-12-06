@@ -79,9 +79,12 @@ public:
         return m_hasBorderColor;
     }
 
+    // css-backgrounds-3 #border-style: outside border conflict resolution
+    // in tables, `hidden` is the same as `none`, so the border has no width.
     bool hasBorderStyle()
     {
-        return style() != BorderStyleValue::NoneBorderStyleValue;
+        return style() != BorderStyleValue::NoneBorderStyleValue &&
+               style() != BorderStyleValue::HiddenBorderStyleValue;
     }
 
     void checkComputed(Length curFontSize, Length rootFontSize, Font* font,

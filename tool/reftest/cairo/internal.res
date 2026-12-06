@@ -381,6 +381,7 @@ tests/assertion/css/sizing/replaced-flex-item-min-max.html
 tests/assertion/css/logical/logical-size-mapping.html
 tests/assertion/css/logical/logical-size-cascade.html
 tests/assertion/css/logical/logical-inset-cascade.html
+tests/assertion/css/border/border-hidden-zero-width.html
 tests/assertion/css/values/calc-intrinsic-sizing.html
 tests/assertion/css/values/calc-serialization-order.html
 tests/assertion/css/values/calc-type-check.html

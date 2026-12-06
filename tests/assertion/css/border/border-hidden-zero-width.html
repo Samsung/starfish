@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A hidden border has no width</title>
+<link rel="help" href="https://drafts.csswg.org/css-backgrounds-3/#border-style">
+<style>
+#hidden { border: 10px hidden black; height: 20px; }
+#none { border: 10px none black; height: 20px; }
+#solid { border: 10px solid black; height: 20px; }
+</style>
+<div id="hidden"></div>
+<div id="none"></div>
+<div id="solid"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function box(id) { return document.getElementById(id); }
+console.assert(getComputedStyle(box('hidden')).borderTopWidth === '0px',
+  'computed width of a hidden border is 0px');
+console.assert(getComputedStyle(box('hidden')).borderTopStyle === 'hidden',
+  'the style stays hidden');
+console.assert(box('hidden').offsetHeight === box('none').offsetHeight,
+  'a hidden border takes no space, like none');
+console.assert(box('solid').offsetHeight === box('none').offsetHeight + 20,
+  'a solid border takes its width');
+testEnd();
+</script>
