@@ -1009,6 +1009,14 @@ class CSSFilterFunction;
     F(BorderBlockEnd, borderBlockEnd, "border-block-end")            \
     F(BorderInlineStart, borderInlineStart, "border-inline-start")   \
     F(BorderInlineEnd, BorderInlineEnd, "border-inline-end")         \
+    F(BorderBlock, borderBlock, "border-block")                      \
+    F(BorderInline, borderInline, "border-inline")                   \
+    F(BorderBlockWidth, borderBlockWidth, "border-block-width")      \
+    F(BorderBlockStyle, borderBlockStyle, "border-block-style")      \
+    F(BorderBlockColor, borderBlockColor, "border-block-color")      \
+    F(BorderInlineWidth, borderInlineWidth, "border-inline-width")   \
+    F(BorderInlineStyle, borderInlineStyle, "border-inline-style")   \
+    F(BorderInlineColor, borderInlineColor, "border-inline-color")   \
     F(Background, background, "background")                          \
     F(BackgroundRepeat, backgroundRepeat, "background-repeat")       \
     F(BackgroundPosition, backgroundPosition, "background-position") \

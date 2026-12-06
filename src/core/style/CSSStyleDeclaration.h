@@ -291,6 +291,31 @@ protected:
     void setBorderInlineEnd(const char* value, size_t len, bool isImportant);
     void removeBorderInlineEnd();
 
+    String* BorderBlock();
+    void setBorderBlock(const char* value, size_t len, bool isImportant);
+    void removeBorderBlock();
+    String* BorderInline();
+    void setBorderInline(const char* value, size_t len, bool isImportant);
+    void removeBorderInline();
+    String* BorderBlockWidth();
+    void setBorderBlockWidth(const char* value, size_t len, bool isImportant);
+    void removeBorderBlockWidth();
+    String* BorderBlockStyle();
+    void setBorderBlockStyle(const char* value, size_t len, bool isImportant);
+    void removeBorderBlockStyle();
+    String* BorderBlockColor();
+    void setBorderBlockColor(const char* value, size_t len, bool isImportant);
+    void removeBorderBlockColor();
+    String* BorderInlineWidth();
+    void setBorderInlineWidth(const char* value, size_t len, bool isImportant);
+    void removeBorderInlineWidth();
+    String* BorderInlineStyle();
+    void setBorderInlineStyle(const char* value, size_t len, bool isImportant);
+    void removeBorderInlineStyle();
+    String* BorderInlineColor();
+    void setBorderInlineColor(const char* value, size_t len, bool isImportant);
+    void removeBorderInlineColor();
+
     String* BorderTop();
     void setBorderTop(const char* value, size_t len, bool isImportant);
     void removeBorderTop();
@@ -477,6 +502,12 @@ protected:
 
     String* twoLonghandShorthand(CSSStyleValuePair::KeyKind first,
                                  CSSStyleValuePair::KeyKind second);
+    void setLogicalBorderSides(CSSStyleValuePair::KeyKind shorthand,
+                               CSSStyleValuePair::KeyKind physicalShorthand,
+                               CSSStyleValuePair::KeyKind start,
+                               CSSStyleValuePair::KeyKind end,
+                               const char* value, size_t length,
+                               bool isImportant);
     void setLogicalInset(CSSStyleValuePair::KeyKind start,
                          CSSStyleValuePair::KeyKind end, const char* value,
                          size_t length, bool isImportant);

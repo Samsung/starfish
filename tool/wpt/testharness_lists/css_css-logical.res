@@ -33,26 +33,26 @@ http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/border-block-color-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-color-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-style-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-color-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-color-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-color-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-style-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-style-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-style-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-logical/parsing/border-block-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-width-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/border-block-width-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-block-width-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-style-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-width-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-width-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-block-width-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-logical/parsing/border-inline-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/inline-size-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/inline-size-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/inline-size-valid.html

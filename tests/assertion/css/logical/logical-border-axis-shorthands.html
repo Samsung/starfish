@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-block and border-inline shorthands</title>
+<link rel="help" href="https://drafts.csswg.org/css-logical-1/#border-shorthands">
+<style>
+#sheet { border-block: 2px solid rgb(1, 2, 3); border-inline: 4px dashed rgb(4, 5, 6); }
+#var { --width: 3px; border-inline: var(--width) solid rgb(7, 8, 9); }
+</style>
+<div id="sheet"></div>
+<div id="var"></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function computed(id, property) {
+  return getComputedStyle(document.getElementById(id)).getPropertyValue(
+    property);
+}
+function expect(id, property, value) {
+  console.assert(computed(id, property) === value,
+    id + ' ' + property + ': expected ' + value + ', got ' +
+    computed(id, property));
+}
+['top', 'bottom'].forEach(function (side) {
+  expect('sheet', 'border-' + side + '-width', '2px');
+  expect('sheet', 'border-' + side + '-style', 'solid');
+  expect('sheet', 'border-' + side + '-color', 'rgb(1, 2, 3)');
+});
+['left', 'right'].forEach(function (side) {
+  expect('sheet', 'border-' + side + '-width', '4px');
+  expect('sheet', 'border-' + side + '-style', 'dashed');
+  expect('sheet', 'border-' + side + '-color', 'rgb(4, 5, 6)');
+  expect('var', 'border-' + side + '-width', '3px');
+  expect('var', 'border-' + side + '-color', 'rgb(7, 8, 9)');
+});
+expect('sheet', 'border-block', '2px solid rgb(1, 2, 3)');
+expect('sheet', 'border-inline', '4px dashed rgb(4, 5, 6)');
+
+var style = document.getElementById('target').style;
+style.borderBlock = '1px dotted red';
+console.assert(style.borderBlock === '1px dotted red', 'reads back');
+console.assert(style.borderBlockStart === '1px dotted red' &&
+  style.borderBlockEnd === '1px dotted red', 'sets both sides');
+style.borderBlockEndWidth = '5px';
+console.assert(style.borderBlock === '',
+  'no shorthand value when the sides differ');
+style.borderBlock = 'bogus';
+console.assert(style.borderBlockStart === '1px dotted red',
+  'an invalid value is ignored');
+style.removeProperty('border-block');
+console.assert(style.cssText === '', 'removing the shorthand clears it');
+style.borderBlock = 'var(--border)';
+style.borderBlock = 'bogus';
+console.assert(style.borderBlock === 'var(--border)',
+  'an invalid value keeps a pending var() value');
+style.setProperty('border-block', 'var(--border)', 'important');
+console.assert(style.getPropertyPriority('border-block') === 'important',
+  'priority of a pending var() value');
+style.removeProperty('border-block');
+style.cssText = 'border-block-start: 1px solid red !important;' +
+  'border-block-end: 1px solid red';
+console.assert(style.borderBlock === '',
+  'no shorthand value when the sides differ in importance');
+style.cssText = '';
+style.borderInline = 'inherit';
+console.assert(style.borderInline === 'inherit' &&
+  style.borderInlineStartWidth === 'inherit', 'CSS-wide keyword');
+testEnd();
+</script>

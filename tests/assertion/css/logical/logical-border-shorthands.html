@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flow-relative border width, style and color shorthands</title>
+<link rel="help" href="https://drafts.csswg.org/css-logical-1/#border-shorthands">
+<style>
+#sheet, #rtl {
+  border-block-width: 1px 2px;
+  border-block-style: solid dashed;
+  border-block-color: rgb(1, 1, 1) rgb(2, 2, 2);
+  border-inline-width: 3px 4px;
+  border-inline-style: dotted double;
+  border-inline-color: rgb(3, 3, 3) rgb(4, 4, 4);
+}
+#rtl { direction: rtl; }
+#var {
+  --width: 5px;
+  --color: rgb(9, 9, 9);
+  border-block-style: solid;
+  border-block-width: var(--width) 6px;
+  border-block-color: var(--color);
+}
+#important { border-block-style: solid; border-block-width: 7px !important; }
+</style>
+<div id="sheet"></div>
+<div id="rtl"></div>
+<div id="var"></div>
+<div id="important" style="border-block-start-width: 1px"></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function computed(id, property) {
+  return getComputedStyle(document.getElementById(id)).getPropertyValue(
+    property);
+}
+function expect(id, property, value) {
+  console.assert(computed(id, property) === value,
+    id + ' ' + property + ': expected ' + value + ', got ' +
+    computed(id, property));
+}
+expect('sheet', 'border-top-width', '1px');
+expect('sheet', 'border-bottom-width', '2px');
+expect('sheet', 'border-top-style', 'solid');
+expect('sheet', 'border-bottom-style', 'dashed');
+expect('sheet', 'border-top-color', 'rgb(1, 1, 1)');
+expect('sheet', 'border-bottom-color', 'rgb(2, 2, 2)');
+expect('sheet', 'border-left-width', '3px');
+expect('sheet', 'border-right-width', '4px');
+expect('sheet', 'border-left-style', 'dotted');
+expect('sheet', 'border-right-color', 'rgb(4, 4, 4)');
+expect('sheet', 'border-block-width', '1px 2px');
+expect('sheet', 'border-inline-style', 'dotted double');
+expect('rtl', 'border-right-width', '3px');
+expect('rtl', 'border-left-width', '4px');
+expect('rtl', 'border-right-style', 'dotted');
+expect('rtl', 'border-left-color', 'rgb(4, 4, 4)');
+expect('rtl', 'border-inline-width', '3px 4px');
+expect('var', 'border-top-width', '5px');
+expect('var', 'border-bottom-width', '6px');
+expect('var', 'border-top-color', 'rgb(9, 9, 9)');
+expect('important', 'border-top-width', '7px');
+
+var style = document.getElementById('target').style;
+style.borderInlineWidth = '1px 2px';
+console.assert(style.borderInlineStartWidth === '1px' &&
+  style.borderInlineEndWidth === '2px', 'two values set start then end');
+style.borderInlineWidth = '3px';
+console.assert(style.borderInlineEndWidth === '3px' &&
+  style.borderInlineWidth === '3px', 'one value sets both sides');
+style.borderInlineWidth = '1px 2px 3px';
+console.assert(style.borderInlineWidth === '3px', 'three values are invalid');
+style.borderInlineStyle = 'bogus';
+console.assert(style.borderInlineStyle === '', 'invalid style is rejected');
+style.setProperty('border-inline-color', 'red blue', 'important');
+console.assert(style.getPropertyValue('border-inline-color') === 'red blue',
+  'color pair reads back');
+console.assert(style.getPropertyPriority('border-inline-color') === 'important',
+  'priority of the shorthand');
+style.borderInlineColor = 'var(--color)';
+console.assert(style.borderInlineColor === 'var(--color)',
+  'a pending var() value reads back');
+style.borderInlineColor = 'bogus';
+console.assert(style.borderInlineColor === 'var(--color)',
+  'an invalid value keeps a pending var() value');
+style.setProperty('border-inline-color', 'var(--color)', 'important');
+console.assert(style.getPropertyPriority('border-inline-color') === 'important',
+  'priority of a pending var() value');
+style.removeProperty('border-inline-color');
+style.removeProperty('border-inline-width');
+console.assert(style.cssText === '', 'removing the shorthands clears them');
+testEnd();
+</script>

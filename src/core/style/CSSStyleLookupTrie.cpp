@@ -625,6 +625,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'b':
+            if (memcmp(data, "border-block", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlock;
+            }
             if (memcmp(data, "border-image", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderImage;
             }
@@ -761,6 +764,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'b':
+            if (memcmp(data, "border-inline", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInline;
+            }
             if (memcmp(data, "border-bottom", 13) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderBottom;
             }
@@ -1173,6 +1179,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             break;
 #endif
         case 'b':
+            if (memcmp(data, "border-block-color", 18) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockColor;
+            }
+            if (memcmp(data, "border-block-style", 18) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockStyle;
+            }
+            if (memcmp(data, "border-block-width", 18) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockWidth;
+            }
             if (memcmp(data, "border-image-slice", 18) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderImageSlice;
             }
@@ -1270,6 +1285,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             break;
         case 'b':
+            if (memcmp(data, "border-inline-color", 19) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineColor;
+            }
+            if (memcmp(data, "border-inline-style", 19) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineStyle;
+            }
+            if (memcmp(data, "border-inline-width", 19) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineWidth;
+            }
             if (memcmp(data, "background-repeat-x", 19) == 0) {
                 return CSSStyleValuePair::KeyKind::BackgroundRepeatX;
             }
@@ -2070,6 +2094,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'b':
+            if (memcmp(data, "borderBlock", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlock;
+            }
             if (memcmp(data, "borderImage", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderImage;
             }
@@ -2190,6 +2217,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'b':
+            if (memcmp(data, "borderInline", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInline;
+            }
             if (memcmp(data, "borderBottom", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderBottom;
             }
@@ -2500,6 +2530,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'b':
+            if (memcmp(data, "borderBlockColor", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockColor;
+            }
+            if (memcmp(data, "borderBlockStyle", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockStyle;
+            }
+            if (memcmp(data, "borderBlockWidth", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderBlockWidth;
+            }
             if (memcmp(data, "backgroundRepeat", 16) == 0) {
                 return CSSStyleValuePair::KeyKind::BackgroundRepeat;
             }
@@ -2587,6 +2626,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
 #endif
             break;
         case 'b':
+            if (memcmp(data, "borderInlineColor", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineColor;
+            }
+            if (memcmp(data, "borderInlineStyle", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineStyle;
+            }
+            if (memcmp(data, "borderInlineWidth", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::BorderInlineWidth;
+            }
             if (memcmp(data, "backgroundRepeatX", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::BackgroundRepeatX;
             }

@@ -1692,7 +1692,11 @@ section are supported.
 | | border-image-repeat | [ stretch &#124; repeat &#124; round &#124; space ]	| Defines how the edge regions of a source image are adjusted to fit the dimensions of an element's border image. | |
 | | border-radius | &lt;length-percentage&gt;{1,4} [ / &lt;length-percentage&gt;{1,4} ]?	| define the radii of a quarter ellipse that defines the shape of the corner of the outer border edge | |
 | | border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius | &lt;length-percentage&gt;{1,2} | define the radii of a quarter ellipse that defines the shape of the corner of the outer border edge | |
-| [Logical Borders](https://drafts.csswg.org/css-logical-1/#border-properties) | border-block-start, border-block-end, border-inline-start, border-inline-end | &lt;border-width&gt; &lt;border-style&gt; &lt;border-color&gt; | Logical-direction shorthands; resolve against `writing-mode`. (Style.h FOR_EACH_STYLE_ATTRIBUTE_SHORTHAND.) | |
+| [Logical Borders](https://drafts.csswg.org/css-logical-1/#border-properties) | border-block-start, border-block-end, border-inline-start, border-inline-end | &lt;border-width&gt; &lt;border-style&gt; &lt;border-color&gt; | Logical-direction shorthands; the block axis is always vertical and the inline sides follow `direction`. (Style.h FOR_EACH_STYLE_ATTRIBUTE_SHORTHAND.) | |
+| | border-block, border-inline | &lt;border-width&gt; &#124;&#124; &lt;border-style&gt; &#124;&#124; &lt;border-color&gt; | Set both sides of the block or inline axis to the same border (shorthand). | |
+| | border-block-width, border-inline-width | &lt;border-width&gt;{1,2} | Set the start and end border widths of an axis (shorthand). | |
+| | border-block-style, border-inline-style | &lt;border-style&gt;{1,2} | Set the start and end border styles of an axis (shorthand). | |
+| | border-block-color, border-inline-color | &lt;color&gt;{1,2} | Set the start and end border colors of an axis (shorthand). | |
 | | border-block-start-color, border-block-end-color, border-inline-start-color, border-inline-end-color | &lt;color&gt; &#124; transparent | Logical-direction border colors. | |
 | | border-block-start-style, border-block-end-style, border-inline-start-style, border-inline-end-style | none &#124; hidden &#124; solid &#124; dashed &#124; dotted &#124; double &#124; inset &#124; outset &#124; groove &#124; ridge | Logical-direction border styles. | |
 | | border-block-start-width, border-block-end-width, border-inline-start-width, border-inline-end-width | medium &#124; thin &#124; thick &#124; &lt;length&gt; | Logical-direction border widths. | |
@@ -2959,7 +2963,7 @@ Of the function set in CSS Images L4, only `linear-gradient(...)`, `radial-gradi
 | `inset-block`, `inset-inline`, `inset-block-start`, `inset-block-end`, `inset-inline-start`, `inset-inline-end` | **Recognized.** Block start/end map to top/bottom. Inline start/end map to left/right in LTR and right/left in RTL. Mapping uses fixed `horizontal-tb` axes. |
 | `padding-block-start`/`-end`, `padding-inline-start`/`-end`, `padding-block`, `padding-inline` | **Recognized** (already in main + add-on tables). |
 | `margin-block-start`/`-end`, `margin-inline-start`/`-end`, `margin-block`, `margin-inline` | **Recognized**. |
-| `border-block-start`/`-end`, `border-inline-start`/`-end` (incl. `-color`/`-style`/`-width`) | **Recognized**. |
+| `border-block-start`/`-end`, `border-inline-start`/`-end` (incl. `-color`/`-style`/`-width`), `border-block`, `border-inline`, `border-block-width`/`-style`/`-color`, `border-inline-width`/`-style`/`-color` | **Recognized.** Block start/end map to top/bottom. Inline start/end map to left/right in LTR and right/left in RTL. |
 | `border-start-start-radius`, `border-start-end-radius`, `border-end-start-radius`, `border-end-end-radius` | NOT recognized. Use the four physical radius properties. |
 
 > **Practical guidance:** physical longhands cover the typical needs. The logical sizing properties map to their physical counterparts while `writing-mode` is unsupported; the four logical border radii are still unsupported.

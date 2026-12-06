@@ -2373,6 +2373,46 @@ String* CSSStyleDeclaration::getPropertyPriority(String* name)
     } else if (keyKind == Key::InsetInline) {
         important = isImportant(Key::InsetInlineStart) &&
                     isImportant(Key::InsetInlineEnd);
+    } else if (keyKind == Key::BorderBlockWidth) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderBlockStartWidth) &&
+                                     isImportant(Key::BorderBlockEndWidth));
+    } else if (keyKind == Key::BorderBlockStyle) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderBlockStartStyle) &&
+                                     isImportant(Key::BorderBlockEndStyle));
+    } else if (keyKind == Key::BorderBlockColor) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderBlockStartColor) &&
+                                     isImportant(Key::BorderBlockEndColor));
+    } else if (keyKind == Key::BorderInlineWidth) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderInlineStartWidth) &&
+                                     isImportant(Key::BorderInlineEndWidth));
+    } else if (keyKind == Key::BorderInlineStyle) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderInlineStartStyle) &&
+                                     isImportant(Key::BorderInlineEndStyle));
+    } else if (keyKind == Key::BorderInlineColor) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderInlineStartColor) &&
+                                     isImportant(Key::BorderInlineEndColor));
+    } else if (keyKind == Key::BorderBlock) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderBlockStartWidth) &&
+                                     isImportant(Key::BorderBlockStartStyle) &&
+                                     isImportant(Key::BorderBlockStartColor) &&
+                                     isImportant(Key::BorderBlockEndWidth) &&
+                                     isImportant(Key::BorderBlockEndStyle) &&
+                                     isImportant(Key::BorderBlockEndColor));
+    } else if (keyKind == Key::BorderInline) {
+        important =
+            isImportant(keyKind) || (isImportant(Key::BorderInlineStartWidth) &&
+                                     isImportant(Key::BorderInlineStartStyle) &&
+                                     isImportant(Key::BorderInlineStartColor) &&
+                                     isImportant(Key::BorderInlineEndWidth) &&
+                                     isImportant(Key::BorderInlineEndStyle) &&
+                                     isImportant(Key::BorderInlineEndColor));
     } else {
         important = isImportant(keyKind);
     }
@@ -3545,6 +3585,218 @@ void CSSStyleDeclaration::removeBorderInlineEnd()
     removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderInlineEndColor);
     removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderInlineEnd);
 }
+
+// cssom #serialize-a-css-value: longhands that differ in importance have
+// no shorthand serialization.
+static bool sameImportance(
+    const GCAtomicVector<CSSStyleValuePair>& declarations,
+    std::initializer_list<DeclarationKey> keys)
+{
+    Optional<bool> important;
+    for (DeclarationKey key : keys) {
+        auto declaration = longhandDeclaration(declarations, key);
+        if (!declaration) {
+            continue;
+        }
+        if (important && important.value() != declaration->flagImportant()) {
+            return false;
+        }
+        important = declaration->flagImportant();
+    }
+    return true;
+}
+
+// css-logical-1 #border-shorthands: border-block and border-inline set both
+// sides of their axis to the same <line-width> || <line-style> || <color>.
+static bool isBorderSideValue(const CSSTokenVector& tokens)
+{
+    CSSStyleValuePair width, style, color;
+    return CSSStyleValuePair().updateValueCommon(tokens) ||
+           parseBorderShorthand(tokens, &width, &style, &color);
+}
+
+String* CSSStyleDeclaration::BorderBlock()
+{
+    using Key = CSSStyleValuePair::KeyKind;
+    String* start = BorderBlockStart();
+    if (!start->equals(BorderBlockEnd()) ||
+        !sameImportance(
+            m_cssValues,
+            { Key::BorderBlockStartWidth, Key::BorderBlockStartStyle,
+              Key::BorderBlockStartColor, Key::BorderBlockEndWidth,
+              Key::BorderBlockEndStyle, Key::BorderBlockEndColor })) {
+        return String::emptyString;
+    }
+    return start;
+}
+
+void CSSStyleDeclaration::setBorderBlock(const char* value, size_t len,
+                                         bool isImportant)
+{
+    if (len == 0) {
+        removeBorderBlock();
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, len);
+    CSSStyleValuePair v;
+    if (v.updateValueVarReferences(tokens)) {
+        v.setValue(String::fromUTF8(value, len));
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderBlock, v);
+        return;
+    }
+    if (!isBorderSideValue(tokens)) {
+        return;
+    }
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderBlock);
+    setBorderBlockStart(value, len, isImportant);
+    setBorderBlockEnd(value, len, isImportant);
+}
+
+void CSSStyleDeclaration::removeBorderBlock()
+{
+    removeBorderBlockStart();
+    removeBorderBlockEnd();
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderBlock);
+}
+
+String* CSSStyleDeclaration::BorderInline()
+{
+    using Key = CSSStyleValuePair::KeyKind;
+    String* start = BorderInlineStart();
+    if (!start->equals(BorderInlineEnd()) ||
+        !sameImportance(
+            m_cssValues,
+            { Key::BorderInlineStartWidth, Key::BorderInlineStartStyle,
+              Key::BorderInlineStartColor, Key::BorderInlineEndWidth,
+              Key::BorderInlineEndStyle, Key::BorderInlineEndColor })) {
+        return String::emptyString;
+    }
+    return start;
+}
+
+void CSSStyleDeclaration::setBorderInline(const char* value, size_t len,
+                                          bool isImportant)
+{
+    if (len == 0) {
+        removeBorderInline();
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, len);
+    CSSStyleValuePair v;
+    if (v.updateValueVarReferences(tokens)) {
+        v.setValue(String::fromUTF8(value, len));
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderInline, v);
+        return;
+    }
+    if (!isBorderSideValue(tokens)) {
+        return;
+    }
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderInline);
+    setBorderInlineStart(value, len, isImportant);
+    setBorderInlineEnd(value, len, isImportant);
+}
+
+void CSSStyleDeclaration::removeBorderInline()
+{
+    removeBorderInlineStart();
+    removeBorderInlineEnd();
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BorderInline);
+}
+
+// css-logical-1 #border-shorthands: one value sets both sides of the axis,
+// two values set the start side and then the end side. Each value follows
+// the grammar of the matching physical shorthand.
+void CSSStyleDeclaration::setLogicalBorderSides(
+    CSSStyleValuePair::KeyKind shorthand,
+    CSSStyleValuePair::KeyKind physicalShorthand,
+    CSSStyleValuePair::KeyKind start, CSSStyleValuePair::KeyKind end,
+    const char* value, size_t length, bool isImportant)
+{
+    if (length == 0) {
+        removeCSSValuePair(shorthand);
+        removeCSSValuePair(start);
+        removeCSSValuePair(end);
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, length);
+
+    CSSStyleValuePair first;
+    if (first.updateValueVarReferences(tokens)) {
+        first.setValue(String::fromUTF8(value, length));
+        first.setFlagImportant(isImportant);
+        addCSSValuePair(shorthand, first);
+        return;
+    }
+
+    CSSStyleValuePair second;
+    if (first.updateValueCommon(tokens)) {
+        second = first;
+    } else {
+        if (tokens.size() == 0 || tokens.size() > 2 ||
+            !first.updateValueUnitFourSidedShorthandProperty(physicalShorthand,
+                                                             tokens[0])) {
+            return;
+        }
+        if (tokens.size() == 1) {
+            second = first;
+        } else if (!second.updateValueUnitFourSidedShorthandProperty(
+                       physicalShorthand, tokens[1])) {
+            return;
+        }
+    }
+    first.setFlagImportant(isImportant);
+    second.setFlagImportant(isImportant);
+    removeCSSValuePair(shorthand);
+    if (shouldKeepAppearanceOrder(start) || shouldKeepAppearanceOrder(end)) {
+        removeCSSValuePair(start);
+        removeCSSValuePair(end);
+    }
+    addCSSValuePair(start, first);
+    addCSSValuePair(end, second);
+}
+
+#define DEFINE_LOGICAL_BORDER_SIDES(Name, Physical, Start, End)            \
+    String* CSSStyleDeclaration::Name()                                    \
+    {                                                                      \
+        return twoLonghandShorthand(CSSStyleValuePair::KeyKind::Start,     \
+                                    CSSStyleValuePair::KeyKind::End);      \
+    }                                                                      \
+    void CSSStyleDeclaration::set##Name(const char* value, size_t len,     \
+                                        bool isImportant)                  \
+    {                                                                      \
+        setLogicalBorderSides(CSSStyleValuePair::KeyKind::Name,            \
+                              CSSStyleValuePair::KeyKind::Physical,        \
+                              CSSStyleValuePair::KeyKind::Start,           \
+                              CSSStyleValuePair::KeyKind::End, value, len, \
+                              isImportant);                                \
+    }                                                                      \
+    void CSSStyleDeclaration::remove##Name()                               \
+    {                                                                      \
+        removeCSSValuePair(CSSStyleValuePair::KeyKind::Start);             \
+        removeCSSValuePair(CSSStyleValuePair::KeyKind::End);               \
+        removeCSSValuePair(CSSStyleValuePair::KeyKind::Name);              \
+    }
+DEFINE_LOGICAL_BORDER_SIDES(BorderBlockWidth, BorderWidth,
+                            BorderBlockStartWidth, BorderBlockEndWidth)
+DEFINE_LOGICAL_BORDER_SIDES(BorderBlockStyle, BorderStyle,
+                            BorderBlockStartStyle, BorderBlockEndStyle)
+DEFINE_LOGICAL_BORDER_SIDES(BorderBlockColor, BorderColor,
+                            BorderBlockStartColor, BorderBlockEndColor)
+DEFINE_LOGICAL_BORDER_SIDES(BorderInlineWidth, BorderWidth,
+                            BorderInlineStartWidth, BorderInlineEndWidth)
+DEFINE_LOGICAL_BORDER_SIDES(BorderInlineStyle, BorderStyle,
+                            BorderInlineStartStyle, BorderInlineEndStyle)
+DEFINE_LOGICAL_BORDER_SIDES(BorderInlineColor, BorderColor,
+                            BorderInlineStartColor, BorderInlineEndColor)
+#undef DEFINE_LOGICAL_BORDER_SIDES
 
 void CSSStyleDeclaration::addFlowRelativeBorderCSSValuePairs(
     std::pair<CSSStyleValuePair::KeyKind, CSSStyleValuePair> longhands[3])
