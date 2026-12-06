@@ -186,7 +186,7 @@ http://web-platform.test:8000/css/css-align/parsing/grid-column-gap-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/grid-gap-computed.html
 http://web-platform.test:8000/css/css-align/parsing/grid-gap-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/grid-gap-shorthand.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/grid-gap-valid.html
+http://web-platform.test:8000/css/css-align/parsing/grid-gap-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-computed.html
 http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-valid.html

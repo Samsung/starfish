@@ -1735,7 +1735,7 @@ section are supported.
 | | grid-template-rows | &lt;length-percentage&gt; &#124; &lt;fr&gt; &#124; auto &#124; min-content &#124; max-content &#124; minmax() &#124; repeat() | This property defines the track sizing of the grid rows. | Same support and same exclusions as `grid-template-columns`. |
 | | grid-column-gap | &lt;length&gt; | Legacy alias for `column-gap`. | Mapped to `column-gap`; percentage values are not supported in grid (compute to 0). |
 | | grid-row-gap | &lt;length&gt; | Legacy alias for `row-gap`. | Mapped to `row-gap`; percentage values are not supported in grid (compute to 0). |
-| | grid-gap | &lt;length&gt; | Legacy shorthand for `row-gap` and `column-gap`. | Expands to both longhands; percentage values are not supported in grid (compute to 0). |
+| | grid-gap | &lt;'row-gap'&gt; &lt;'column-gap'&gt;? | Legacy name alias of `gap`. | Parsed and serialized as `gap`; percentage values are not supported in grid (compute to 0). |
 | | grid-column-start | auto &#124; &lt;integer&gt; &#124; &lt;custom-ident&gt; &#124; span &lt;integer&gt; &#124; span &lt;custom-ident&gt; | Specifies a grid item's start position within the grid column. | Negative integers parse but layout effect (counting from end) is not guaranteed. |
 | | grid-column-end | auto &#124; &lt;integer&gt; &#124; &lt;custom-ident&gt; &#124; span &lt;integer&gt; &#124; span &lt;custom-ident&gt; | Specifies a grid item's end position within the grid column. | Same support and exclusions as `grid-column-start`. |
 | | grid-row-start | auto &#124; &lt;integer&gt; &#124; &lt;custom-ident&gt; &#124; span &lt;integer&gt; &#124; span &lt;custom-ident&gt; | Specifies a grid item's start position within the grid row. | Same support and exclusions as `grid-column-start`. |
@@ -1862,7 +1862,7 @@ The following properties are also implemented but were missing from earlier revi
 
 | Category | Property | Allowed Value | Description | Note |
 |----------|----------|---------------|-------------|------|
-| Box Model     | gap, row-gap, column-gap | &lt;length-percentage&gt; | Modern aliases for grid-gap / grid-row-gap / grid-column-gap; also active in flexbox. | |
+| Box Model     | gap, row-gap, column-gap | &lt;length-percentage&gt; | Gaps between rows and columns of a grid or flex container; `grid-gap` / `grid-row-gap` / `grid-column-gap` are their legacy name aliases. | |
 | Box Model     | inset | [ &lt;length&gt; &#124; &lt;percentage&gt; &#124; auto ]{1,4} | Logical shorthand for top / right / bottom / left. | |
 | Box Model     | margin-block, margin-block-start, margin-block-end, margin-inline, margin-inline-start, margin-inline-end | &lt;length-percentage&gt; &#124; auto | Logical-property forms of `margin-*` (parser-recognized; resolved against `direction`/`writing-mode`). | |
 | Box Model     | padding-block, padding-inline, padding-block-start, padding-block-end, padding-inline-start, padding-inline-end | &lt;length-percentage&gt; | Logical-property forms of `padding-*`. | |

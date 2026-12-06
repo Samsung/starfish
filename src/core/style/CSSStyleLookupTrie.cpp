@@ -275,7 +275,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             break;
         case 'g':
             if (memcmp(data, "grid-gap", 8) == 0) {
-                return CSSStyleValuePair::KeyKind::GridGap;
+                return CSSStyleValuePair::KeyKind::Gap;
             }
             if (memcmp(data, "grid-row", 8) == 0) {
                 return CSSStyleValuePair::KeyKind::GridRow;
@@ -1790,7 +1790,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             break;
         case 'g':
             if (memcmp(data, "gridGap", 7) == 0) {
-                return CSSStyleValuePair::KeyKind::GridGap;
+                return CSSStyleValuePair::KeyKind::Gap;
             }
             if (memcmp(data, "gridRow", 7) == 0) {
                 return CSSStyleValuePair::KeyKind::GridRow;

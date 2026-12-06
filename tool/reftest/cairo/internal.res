@@ -507,6 +507,7 @@ tests/pixel/css/text/word-concatenating.html
 tests/assertion/css/text/text-wrap-mode.html
 tests/assertion/css/text/overflow-wrap-anywhere-graphemes.html
 tests/assertion/css/text/word-wrap-alias.html
+tests/assertion/css/grid/grid-gap-alias.html
 tests/assertion/css/text/text-shadow-change.html
 tests/assertion/css/text/text-shadow-grown-in-layer.html
 tests/assertion/css/text/min-content-inline-boundary.html

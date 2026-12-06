@@ -8662,23 +8662,6 @@ void StyleResolver::applyProperty(Element* element,
             break;
         }
         break;
-    case CSSStyleValuePair::KeyKind::GridGap:
-        if (newCssValue.valueKind() ==
-            CSSStyleValuePair::ValueKind::ValueListKind) {
-            ValueList* list = newCssValue.multiValue();
-            if (list->size() == 1) {
-                CSSLength length = list->at(0).cssLengthValue();
-                style->setRowGap(length.toLength());
-                style->setColumnGap(length.toLength());
-            } else if (list->size() == 2) {
-                CSSLength row = list->at(0).cssLengthValue();
-                CSSLength column = list->at(1).cssLengthValue();
-
-                style->setRowGap(row.toLength());
-                style->setColumnGap(column.toLength());
-            }
-        }
-        break;
     case CSSStyleValuePair::KeyKind::GridTemplateAreas:
         style->resetGridTemplateAreas();
         if (newCssValue.valueKind() ==
@@ -16280,55 +16263,6 @@ bool CSSStyleValuePair::updateValueGridArea(Document* document,
     }
 
     return result;
-}
-
-bool CSSStyleValuePair::updateValueGridGap(Document* document,
-                                           const CSSTokenVector& tokens)
-{
-    STARFISH_ASSERT(document != nullptr);
-
-    if (!tokens.size()) {
-        return false;
-    }
-
-    if (tokens.size() > 2) {
-        return false;
-    }
-
-    ValueList* values = new ValueList(Separator::SpaceSeparator);
-
-    for (size_t i = 0; i < tokens.size(); i++) {
-        auto ss = tokens[i];
-        ss.trim();
-        CSSPropertyParser parser((char*)ss.data(), ss.length());
-        bool hasPoint = false;
-
-        if (!parser.consumeNumber(&hasPoint)) {
-            return false;
-        }
-
-        float number = parser.parsedNumber();
-        // css-align-3 #column-row-gap: <length-percentage [0,∞]>
-        if (number < 0) {
-            return false;
-        }
-        parser.consumeString(CSSPropertyParser::AllowWithoutUnit);
-
-        const auto& str = parser.parsedString();
-
-        if (str.length() != 0 && !CSSPropertyParser::isLengthUnit(str)) {
-            return false;
-        }
-
-        CSSLength length = CSSLength(str, number);
-        CSSStyleValuePair ret;
-        ret.setLengthValue(length);
-        values->push_back(ret);
-    }
-
-    setValueList(values);
-
-    return true;
 }
 
 bool CSSStyleValuePair::updateValueGridRow(Document* document,

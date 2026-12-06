@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>grid-gap is a legacy name alias of gap</title>
+<link rel="help" href="https://drafts.csswg.org/css-align-3/#gap-legacy">
+<style>
+#grid { display: grid; grid-template-columns: 50px 50px; grid-gap: 10px 20px; }
+#grid > div { height: 30px; }
+</style>
+<div id="grid"><div id="a"></div><div id="b"></div><div id="c"></div></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var a = document.getElementById('a').getBoundingClientRect();
+var b = document.getElementById('b').getBoundingClientRect();
+var c = document.getElementById('c').getBoundingClientRect();
+console.assert(b.left - a.right === 20, 'the second value is the column gap');
+console.assert(c.top - a.bottom === 10, 'the first value is the row gap');
+var gridStyle = getComputedStyle(document.getElementById('grid'));
+console.assert(gridStyle.gridGap === '10px 20px',
+  'the computed value lists both gaps, got ' + gridStyle.gridGap);
+console.assert(gridStyle.gap === '10px 20px' && gridStyle.rowGap === '10px',
+  'gap and row-gap compute alike');
+
+var target = document.getElementById('target');
+[['10px 10px', '10px'],
+ ['10px 20%', '10px 20%'],
+ ['normal 10px', 'normal 10px'],
+ ['calc(20% + 10px) 0px', 'calc(20% + 10px) 0px']
+].forEach(function (values) {
+  target.style.cssText = '';
+  target.style.gridGap = values[0];
+  console.assert(target.style.gridGap === values[1],
+    values[0] + ' serializes as ' + values[1] + ', got ' +
+    target.style.gridGap);
+  console.assert(target.style.gap === values[1], 'gap reads the same value');
+});
+target.style.cssText = 'grid-gap: 10px 20%';
+console.assert(target.style.cssText === 'row-gap: 10px; column-gap: 20%;',
+  'the declaration expands to the gap longhands, got ' + target.style.cssText);
+target.style.gridGap = '-1px';
+console.assert(target.style.rowGap === '10px', 'a negative gap is ignored');
+target.style.removeProperty('grid-gap');
+console.assert(target.style.length === 0, 'removing the alias removes both');
+testEnd();
+</script>

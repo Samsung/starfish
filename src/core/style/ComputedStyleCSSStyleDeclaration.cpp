@@ -1559,7 +1559,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
     } break;
     case CSSStyleValuePair::KeyKind::RowGap: {
         CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnGap);
+        p.setKeyKind(CSSStyleValuePair::KeyKind::RowGap);
         Length gap = style->rowGap();
         if (gap.isFixed()) {
             p.setLengthValue(CSSLength(gap.fixed()));
@@ -2432,28 +2432,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         } else {
             p.setValueKind(CSSStyleValuePair::ValueKind::None);
         }
-        addValuePair(p);
-    } break;
-    case CSSStyleValuePair::KeyKind::GridGap: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::GridGap);
-        p.setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);
-        ValueList* values = new ValueList(Separator::SpaceSeparator);
-        Length row = style->rowGap();
-        Length column = style->columnGap();
-        CSSStyleValuePair ret1;
-        if (row.isFixed()) {
-            ret1.setLengthValue(CSSLength(row.numberData()));
-            values->push_back(ret1);
-        }
-
-        CSSStyleValuePair ret2;
-        if (column.isFixed()) {
-            ret2.setLengthValue(CSSLength(column.numberData()));
-            values->push_back(ret2);
-        }
-        p.setValueList(values);
-
         addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::GridTemplateAreas: {
