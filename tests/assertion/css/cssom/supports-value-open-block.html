@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CSS.supports(property, value) parses the value on its own</title>
+<link rel="help" href="https://drafts.csswg.org/css-conditional-3/#dom-css-supports">
+<link rel="help" href="https://drafts.csswg.org/css-syntax-3/#parse-error">
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+[['width', 'calc(10px + 5px', true],
+ ['width', 'calc(10px + (5px + 1px)', true],
+ ['width', 'calc(10px + 5px)', true],
+ ['margin', '1px 2px', true],
+ ['width', 'var(--width)', true],
+ ['WIDTH', '5PX', true],
+ ['width', '5px !important', false],
+ ['width', '5px; color: red', false],
+ ['width', '5px)', false],
+ ['width', 'bogus', false],
+ ['width', '', false],
+ [' width', '5px', false],
+ ['width', '/**/5px', true],
+ ['width', '5px/* open', true],
+ ['color', 'r\\65 d', true],
+ ['font-family', '"a', true],
+ ['font-family', 'a;b', false],
+ ['font-family', 'a}', false],
+ ['width', 'calc(1px]', false],
+ ['src', 'url(font.woff)', false],
+ ['colour', 'red', false]
+].forEach(function (values) {
+  console.assert(CSS.supports(values[0], values[1]) === values[2],
+    'CSS.supports("' + values[0] + '", "' + values[1] + '") is ' + values[2]);
+});
+console.assert(CSS.supports('(width: calc(1px + (2px)))'),
+  'the condition form still takes a balanced declaration');
+console.assert(!CSS.supports('width: 5px'),
+  'the condition form needs its parentheses');
+testEnd();
+</script>
