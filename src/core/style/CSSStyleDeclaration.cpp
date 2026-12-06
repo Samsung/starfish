@@ -1052,37 +1052,43 @@ static void addFlexFlowCSSValuePairs(CSSStyleDeclaration* target,
     target->addCSSValuePair(CSSStyleValuePair::KeyKind::FlexWrap, flexWrap);
 }
 
+// css-flexbox-1 #flex-flow-property:
+//   <'flex-direction'> || <'flex-wrap'>
+// Either order, each at most once; an omitted one is its initial value.
 static bool parseFlexFlowShorthand(const CSSTokenVector& tokens,
                                    CSSStyleValuePair* flexDirection,
                                    CSSStyleValuePair* flexWrap)
 {
     size_t len = tokens.size();
-    if (len < 1) {
+    if (len < 1 || len > 2) {
         return false;
     }
 
-    flexDirection->setValueKind(CSSStyleValuePair::ValueKind::Initial);
-    flexWrap->setValueKind(CSSStyleValuePair::ValueKind::Initial);
+    *flexDirection =
+        CSSStyleValuePair(CSSStyleValuePair::ValueKind::FlexDirectionValueKind,
+                          FlexDirectionValue::RowFlexDirectionValue);
+    *flexWrap =
+        CSSStyleValuePair(CSSStyleValuePair::ValueKind::FlexWrapValueKind,
+                          FlexWrapValue::NoWrapFlexWrapValue);
 
     bool hasFlexDirection = false, hasFlexWrap = false;
     CSSStyleValuePair temp;
-    size_t pos = 0;
 
-    while (pos < len) {
-        const CSSTokenValue& token = tokens[pos++];
+    for (size_t pos = 0; pos < len; pos++) {
+        const CSSTokenValue& token = tokens[pos];
         if (!hasFlexDirection && temp.updateValueUnitFlexDirection(token)) {
             hasFlexDirection = true;
             *flexDirection = temp;
             continue;
-        } else if (temp.updateValueUnitFlexWrap(token)) {
+        } else if (!hasFlexWrap && temp.updateValueUnitFlexWrap(token)) {
             hasFlexWrap = true;
             *flexWrap = temp;
-            break;
+            continue;
         }
         return false;
     }
 
-    return hasFlexDirection || hasFlexWrap;
+    return true;
 }
 
 static void addMultiValueToOwner(CSSStyleValuePair& owner,
@@ -4453,12 +4459,6 @@ void CSSStyleDeclaration::setD(const char* value, size_t len, bool isImportant)
     addCSSValuePair(CSSStyleValuePair::KeyKind::D, pair);
 }
 
-String* CSSStyleDeclaration::Flex()
-{
-    String* flexGrow = getPropertyValueInternalFor<PropertyType::kLonghand>(
-        CSSStyleValuePair::KeyKind::FlexGrow);
-    String* flexShrink = getPropertyValueInternalFor<PropertyType::kLonghand>(
-        CSSStyleValuePair::KeyKind::FlexShrink);
 static bool isCSSWideKeyword(String* value)
 {
     return value->equals(String::initialString) ||
@@ -4478,11 +4478,23 @@ static Optional<String*> cssWideShorthandValue(String* first, String* second)
     return nullptr;
 }
 
+String* CSSStyleDeclaration::Flex()
+{
+    String* flexGrow = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::FlexGrow);
+    String* flexShrink = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::FlexShrink);
     String* flexBasis = getPropertyValueInternalFor<PropertyType::kLonghand>(
         CSSStyleValuePair::KeyKind::FlexBasis);
 
     if (flexGrow->isEmpty() || flexShrink->isEmpty() || flexBasis->isEmpty()) {
         return String::emptyString;
+    }
+    if (isCSSWideKeyword(flexGrow) || isCSSWideKeyword(flexShrink) ||
+        isCSSWideKeyword(flexBasis)) {
+        return flexGrow->equals(flexShrink) && flexGrow->equals(flexBasis)
+                   ? flexGrow
+                   : String::emptyString;
     }
 
     String* space = String::spaceString;
@@ -4490,12 +4502,6 @@ static Optional<String*> cssWideShorthandValue(String* first, String* second)
     builder.appendString(flexGrow);
     builder.appendString(space);
     builder.appendString(flexShrink);
-    if (isCSSWideKeyword(flexGrow) || isCSSWideKeyword(flexShrink) ||
-        isCSSWideKeyword(flexBasis)) {
-        return flexGrow->equals(flexShrink) && flexGrow->equals(flexBasis)
-                   ? flexGrow
-                   : String::emptyString;
-    }
     builder.appendString(space);
     builder.appendString(flexBasis);
 
@@ -4579,17 +4585,22 @@ String* CSSStyleDeclaration::FlexFlow()
     String* flexWrap = getPropertyValueInternalFor<PropertyType::kLonghand>(
         CSSStyleValuePair::KeyKind::FlexWrap);
 
-    if (flexDirection->isEmpty() && flexWrap->isEmpty()) {
+    if (flexDirection->isEmpty() || flexWrap->isEmpty()) {
         return String::emptyString;
     }
+    if (auto keyword = cssWideShorthandValue(flexDirection, flexWrap)) {
+        return keyword.value();
+    }
 
-    String* space = String::spaceString;
-    StringBuilder builder;
-    builder.appendString(flexDirection);
-    builder.appendString(space);
-    builder.appendString(flexWrap);
-
-    return builder.finalize();
+    // The shortest form: a longhand at its initial value is omitted
+    // (cssom-1 #serialize-a-css-value).
+    if (flexWrap->equals("nowrap")) {
+        return flexDirection;
+    }
+    if (flexDirection->equals("row")) {
+        return flexWrap;
+    }
+    return flexDirection->concat(String::spaceString)->concat(flexWrap);
 }
 
 String* CSSStyleDeclaration::Font()

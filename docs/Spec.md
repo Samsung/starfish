@@ -1716,7 +1716,7 @@ section are supported.
 | | clear | none &#124; left &#124; right &#124; both &#124; inline-start &#124; inline-end | Indicates which sides of an element's box(es) may not be adjacent to an earlier floating box. | |
 | [Flex](https://www.w3.org/TR/css-flexbox-1/) | flex-direction | row &#124; row-reverse &#124; column &#124; column-reverse | Specifies how flex items are placed in the flex container, by setting the direction of the flex container’s main axis. | All four values implemented. |
 | | flex-wrap | nowrap &#124; wrap &#124; wrap-reverse | Controls whether the flex container is single-line or multi-line, and the direction of the cross-axis. | All three values implemented. |
-| | flex-flow | &lt;flex-direction&gt; &#124;&#124; &lt;flex-wrap&gt; | Shorthand for `flex-direction` and `flex-wrap`. | Single-component (e.g. `flex-flow: wrap`) and two-component forms accepted. |
+| | flex-flow | &lt;flex-direction&gt; &#124;&#124; &lt;flex-wrap&gt; | Shorthand for `flex-direction` and `flex-wrap`. | Single-component (e.g. `flex-flow: wrap`) and two-component forms accepted, in either order. Serialized without a component at its initial value. |
 | | order | &lt;integer&gt; | Controls visual order of flex items via ordinal groups. | Negative integers accepted. |
 | | flex | none &#124; [ &lt;flex-grow&gt; &lt;flex-shrink&gt;? &#124;&#124; &lt;flex-basis&gt; ] | Shorthand for `flex-grow` / `flex-shrink` / `flex-basis`. | Keywords `auto`, `none`, `initial` accepted; the basis may come before or after the flex factors (`flex: 6px 4 5`); an omitted factor is `1`; numeric flex-basis without unit (e.g. `flex: 1`) becomes `0%` per spec. |
 | | flex-grow | &lt;number&gt; | Flex grow factor. | Non-negative numbers honored; negative values clamped to `0`; non-numeric tokens (`abc`) parse as `0`. |
@@ -2676,7 +2676,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 |----------|-----------|---------------------------------|
 | `flex-direction` | `row`, `row-reverse`, `column`, `column-reverse` | invalid → `row` |
 | `flex-wrap` | `nowrap`, `wrap`, `wrap-reverse` | — |
-| `flex-flow` | `<dir>`, `<wrap>`, `<dir> <wrap>`, `<wrap>` alone | comma-separated forms |
+| `flex-flow` | `<dir>`, `<wrap>`, `<dir> <wrap>`, `<wrap> <dir>`, `<wrap>` alone | comma-separated forms |
 | `flex` shorthand | `auto`/`none`/`initial`/`<n>`/`<g> <s> <b>`/`<b> <g> <s>` | — |
 | `flex-grow`/`shrink`/`basis` | non-negative numbers / lengths / % / `auto` / `content` | negative values silently coerced to initial |
 | `justify-content` | `flex-start`, `flex-end`, `start`, `end`, `center`, `space-between`, `space-around`, `stretch`, `normal` | **`space-evenly`, `left`, `right`** cause the declaration to be **dropped** (property falls back to `normal`). `start`/`end`/`stretch` are experimentally supported (layout may not match spec). |

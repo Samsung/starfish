@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>flex-flow shorthand: either order, shortest serialization</title>
+<link rel="help" href="https://drafts.csswg.org/css-flexbox-1/#flex-flow-property">
+<style>
+#sheet { display: flex; flex-flow: wrap column-reverse; }
+</style>
+<div id="sheet"></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+[['column nowrap', 'column', 'column', 'nowrap'],
+ ['nowrap column', 'column', 'column', 'nowrap'],
+ ['wrap row-reverse', 'row-reverse wrap', 'row-reverse', 'wrap'],
+ ['nowrap', 'row', 'row', 'nowrap'],
+ ['row nowrap', 'row', 'row', 'nowrap'],
+ ['wrap', 'wrap', 'row', 'wrap'],
+ ['row wrap', 'wrap', 'row', 'wrap'],
+ ['column-reverse wrap-reverse', 'column-reverse wrap-reverse',
+  'column-reverse', 'wrap-reverse']
+].forEach(function (values) {
+  target.style.flexFlow = '';
+  target.style.flexFlow = values[0];
+  console.assert(target.style.flexFlow === values[1],
+    values[0] + ' serializes as ' + values[1] + ', got ' +
+    target.style.flexFlow);
+  console.assert(target.style.flexDirection === values[2],
+    values[0] + ' sets flex-direction ' + values[2]);
+  console.assert(target.style.flexWrap === values[3],
+    values[0] + ' sets flex-wrap ' + values[3]);
+});
+['nowrap row nowrap', 'column wrap column', 'row column', 'wrap nowrap',
+ 'row wrap 1'].forEach(function (value) {
+  target.style.flexFlow = 'column wrap';
+  target.style.flexFlow = value;
+  console.assert(target.style.flexFlow === 'column wrap', 'rejected: ' + value);
+});
+
+target.style.flexFlow = 'inherit';
+console.assert(target.style.flexFlow === 'inherit',
+  'a CSS-wide keyword serializes once, got ' + target.style.flexFlow);
+target.style.flexWrap = 'wrap';
+console.assert(target.style.flexFlow === '',
+  'a keyword on one longhand only has no shorthand form');
+
+var sheet = getComputedStyle(document.getElementById('sheet'));
+console.assert(sheet.flexDirection === 'column-reverse' &&
+  sheet.flexWrap === 'wrap', 'a stylesheet declaration applies');
+testEnd();
+</script>

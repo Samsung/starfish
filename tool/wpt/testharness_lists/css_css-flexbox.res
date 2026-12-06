@@ -241,9 +241,9 @@ http://web-platform.test:8000/css/css-flexbox/parsing/flex-direction-computed.ht
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-direction-invalid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-direction-valid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-shorthand.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-valid.html
+http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-invalid.html
+http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-shorthand.html
+http://web-platform.test:8000/css/css-flexbox/parsing/flex-flow-valid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-invalid.html
 http://web-platform.test:8000/css/css-flexbox/parsing/flex-grow-valid.html
