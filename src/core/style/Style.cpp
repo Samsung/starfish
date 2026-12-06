@@ -7195,6 +7195,20 @@ void StyleResolver::applyProperty(Element* element,
                        CSSStyleValuePair::ValueKind::Auto) {
             style->setZIndex(0);
             style->m_zIndexSpecifiedByUser = false;
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::CalcValueKind) {
+            // css-values-4 #calc-range: a calculation used as an <integer>
+            // rounds to the nearest integer, halves toward positive
+            // infinity, once the whole expression is evaluated.
+            double rounded =
+                std::floor(newCssValue.calcValue()->numberValue() + 0.5);
+            rounded = std::max(
+                static_cast<double>(std::numeric_limits<int32_t>::min()),
+                std::min(
+                    static_cast<double>(std::numeric_limits<int32_t>::max()),
+                    rounded));
+            style->setZIndex(static_cast<int32_t>(rounded));
+            style->m_zIndexSpecifiedByUser = true;
         } else {
             style->setZIndex(newCssValue.int32Value());
             style->m_zIndexSpecifiedByUser = true;
@@ -17525,9 +17539,15 @@ bool CSSStyleValuePair::updateValueZIndex(Document* document,
     int32_t val = 0;
     if (compareCString("auto", value)) {
         m_valueKind = CSSStyleValuePair::ValueKind::Auto;
+    } else if (CSSPropertyParser::parseInt32(
+                   value, CSSPropertyParser::AllowNegative, this)) {
+        return true;
     } else {
-        return CSSPropertyParser::parseInt32(
-            value, CSSPropertyParser::AllowNegative, this);
+        // <integer> accepts a number-typed math function (css-values-4
+        // #calc-type-checking); unit-carrying terms fail the type check.
+        return updateValueUnitCalc(
+            tokens[0], CSSStyleValuePair::CalcParserOption::NumberParser,
+            CSSPropertyParser::AllowNegative);
     }
 
     return true;

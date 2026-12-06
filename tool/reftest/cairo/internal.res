@@ -411,6 +411,7 @@ tests/assertion/css/values/negative-value-ranges.html
 tests/assertion/css/values/line-height-percent-inherit.html
 tests/assertion/css/values/calc-range-computed-values.html
 tests/assertion/css/values/calc-subtracted-sum-serialize.html
+tests/assertion/css/values/integer-math-function-z-index.html
 tests/assertion/css/cssom/supports-value-open-block.html
 tests/assertion/css/values/line-height-percent-recomputed.html
 tests/crash/calc-empty-comparison-function.html

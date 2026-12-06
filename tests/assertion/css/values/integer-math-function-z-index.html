@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Math functions as the integer of z-index</title>
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#calc-range">
+<style>
+div { position: absolute; top: 0; left: 0; width: 50px; height: 50px; }
+#below { z-index: 1; }
+#above { z-index: calc(1.2 + 1.4); }
+</style>
+<div id="above"></div>
+<div id="below"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('above');
+console.assert(getComputedStyle(target).zIndex === '3',
+  'a stylesheet calc() rounds to 3');
+console.assert(document.elementFromPoint(10, 10) === target,
+  'the rounded value orders the stacking context');
+[['min(1)', '1'],
+ ['max(0.4)', '0'],
+ ['max(0.6)', '1'],
+ ['calc(min(0.3, 0.6) * 2)', '1'],
+ ['calc(max(0.3, 0.6) / 2)', '0'],
+ ['clamp(1, 2.6, 5)', '3'],
+ ['calc(0.5)', '1'],
+ ['calc(-0.5)', '0'],
+ ['calc(-1.5)', '-1'],
+ ['calc(1e20)', '2147483647']
+].forEach(function (values) {
+  target.style.zIndex = '';
+  target.style.zIndex = values[0];
+  console.assert(target.style.zIndex !== '', 'accepted: ' + values[0]);
+  console.assert(getComputedStyle(target).zIndex === values[1],
+    values[0] + ' computes to ' + values[1] + ', got ' +
+    getComputedStyle(target).zIndex);
+});
+['calc(1px)', 'calc(1%)', 'min(1, 2px)'].forEach(function (value) {
+  target.style.zIndex = '7';
+  target.style.zIndex = value;
+  console.assert(target.style.zIndex === '7', 'rejected: ' + value);
+});
+testEnd();
+</script>

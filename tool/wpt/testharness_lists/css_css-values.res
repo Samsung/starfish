@@ -38,7 +38,7 @@ http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-infinity-nan-serialize-number.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-infinity-nan-serialize-resolution.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-infinity-nan-serialize-time.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-integer.html
+http://web-platform.test:8000/css/css-values/calc-integer.html
 http://web-platform.test:8000/css/css-values/calc-invalid-parsing.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/calc-letter-spacing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-linear-radial-conic-gradient-001.html
@@ -81,7 +81,7 @@ http://web-platform.test:8000/css/css-values/calc-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-unit-analysis.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-z-index-fractions-001.html
+http://web-platform.test:8000/css/css-values/calc-z-index-fractions-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/cap-invalidation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/ch-empty-pseudo-recalc-on-font-load.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/ch-pseudo-recalc-on-font-load.html
@@ -133,7 +133,7 @@ http://web-platform.test:8000/css/css-values/line-break-ch-unit.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-angle-computed.html
 http://web-platform.test:8000/css/css-values/minmax-angle-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-angle-serialize.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-integer-computed.html
+http://web-platform.test:8000/css/css-values/minmax-integer-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html

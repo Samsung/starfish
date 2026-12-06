@@ -36,9 +36,9 @@ http://web-platform.test:8000/css/css-position/parsing/right-valid.html
 http://web-platform.test:8000/css/css-position/parsing/top-computed.html
 http://web-platform.test:8000/css/css-position/parsing/top-invalid.html
 http://web-platform.test:8000/css/css-position/parsing/top-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/parsing/z-index-computed.html
+http://web-platform.test:8000/css/css-position/parsing/z-index-computed.html
 http://web-platform.test:8000/css/css-position/parsing/z-index-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/parsing/z-index-positioned-computed.html
+http://web-platform.test:8000/css/css-position/parsing/z-index-positioned-computed.html
 http://web-platform.test:8000/css/css-position/parsing/z-index-valid.html
 http://web-platform.test:8000/css/css-position/position-absolute-abspos-table-dynamic.html
 http://web-platform.test:8000/css/css-position/position-absolute-chrome-bug-001.html
