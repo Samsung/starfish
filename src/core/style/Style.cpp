@@ -4517,7 +4517,6 @@ void StyleResolver::applyProperty(Element* element,
             STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
         }
         break;
-    case CSSStyleValuePair::KeyKind::WordWrap:
     case CSSStyleValuePair::KeyKind::OverflowWrap:
         if ((newCssValue.valueKind() ==
              CSSStyleValuePair::ValueKind::Inherit) ||
@@ -16876,18 +16875,6 @@ bool CSSStyleValuePair::updateValueUnitWordWrap(const CSSTokenValue& value)
         return false;
     }
     return true;
-}
-
-bool CSSStyleValuePair::updateValueWordWrap(Document* document,
-                                            const CSSTokenVector& tokens)
-{
-    STARFISH_ASSERT(document != nullptr);
-
-    if (tokens.size() != 1) {
-        return false;
-    }
-
-    return updateValueUnitWordWrap(tokens[0]);
 }
 
 bool CSSStyleValuePair::updateValueOverflowWrap(Document* document,

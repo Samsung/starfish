@@ -2885,7 +2885,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         ADD_VALUE_PAIR(FontStyle, FontStyleValueKind, fontStyle)
         ADD_VALUE_PAIR(FontWeight, FontWeightValueKind, fontWeight)
         ADD_VALUE_PAIR(FontKerning, FontKerningValueKind, fontKerning)
-        ADD_VALUE_PAIR(WordWrap, WordWrapValueKind, wordWrap)
         ADD_VALUE_PAIR(OverflowWrap, WordWrapValueKind, wordWrap)
         ADD_VALUE_PAIR(OverflowX, OverflowValueKind, overflowX)
         ADD_VALUE_PAIR(OverflowY, OverflowValueKind, overflowY)

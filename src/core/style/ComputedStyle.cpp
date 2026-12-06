@@ -1716,7 +1716,7 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
 
     if (newStyle->m_inheritedStyles.m_wordWrap !=
         oldStyle->m_inheritedStyles.m_wordWrap) {
-        damagedKeys[CSSStyleValuePair::KeyKind::WordWrap] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::OverflowWrap] = true;
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamageInherited |
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);

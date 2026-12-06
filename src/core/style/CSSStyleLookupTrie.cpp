@@ -359,7 +359,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             break;
         case 'w':
             if (memcmp(data, "word-wrap", 9) == 0) {
-                return CSSStyleValuePair::KeyKind::WordWrap;
+                return CSSStyleValuePair::KeyKind::OverflowWrap;
             }
             break;
         case 'g':
@@ -1854,7 +1854,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             break;
         case 'w':
             if (memcmp(data, "wordWrap", 8) == 0) {
-                return CSSStyleValuePair::KeyKind::WordWrap;
+                return CSSStyleValuePair::KeyKind::OverflowWrap;
             }
             break;
         case 't':

@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>word-wrap is a legacy name alias of overflow-wrap</title>
+<link rel="help" href="https://drafts.csswg.org/css-text-3/#overflow-wrap-property">
+<style>
+#sheet { word-wrap: anywhere; }
+</style>
+<div id="parent" style="word-wrap: break-word"><div id="child"></div></div>
+<div id="sheet"></div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var outer = document.getElementById('parent');
+console.assert(outer.style.cssText === 'overflow-wrap: break-word;',
+  'the declaration is stored as overflow-wrap, got ' + outer.style.cssText);
+console.assert(outer.style.length === 1 && outer.style[0] === 'overflow-wrap',
+  'only overflow-wrap is listed');
+console.assert(outer.style.wordWrap === 'break-word', 'wordWrap reads it');
+console.assert(outer.style.getPropertyValue('word-wrap') === 'break-word',
+  'getPropertyValue(word-wrap) reads it');
+console.assert(
+  getComputedStyle(document.getElementById('child')).overflowWrap ===
+    'break-word', 'the value inherits');
+console.assert(
+  getComputedStyle(document.getElementById('sheet')).overflowWrap ===
+    'anywhere', 'a stylesheet word-wrap declaration applies');
+
+var target = document.getElementById('target');
+target.style.overflowWrap = 'anywhere';
+target.style.wordWrap = 'break-word';
+console.assert(target.style.overflowWrap === 'break-word',
+  'the later alias declaration replaces overflow-wrap');
+target.style.wordWrap = 'bogus';
+console.assert(target.style.overflowWrap === 'break-word',
+  'an invalid value is ignored');
+target.style.removeProperty('word-wrap');
+console.assert(target.style.overflowWrap === '' && target.style.length === 0,
+  'removing the alias removes overflow-wrap');
+testEnd();
+</script>

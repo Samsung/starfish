@@ -216,7 +216,7 @@ http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-anywhere-
 http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-word-keep-all-001.html
 http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-word-span-002.html
 http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-word-white-space-crash-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/overflow-wrap/word-wrap-alias.html
+http://web-platform.test:8000/css/css-text/overflow-wrap/word-wrap-alias.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/hanging-punctuation-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hanging-punctuation-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-computed.html

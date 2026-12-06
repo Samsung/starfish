@@ -800,7 +800,6 @@ class CSSFilterFunction;
     F(MinBlockSize, minBlockSize, "min-block-size")                            \
     F(MaxInlineSize, maxInlineSize, "max-inline-size")                         \
     F(MaxBlockSize, maxBlockSize, "max-block-size")                            \
-    F(WordWrap, wordWrap, "word-wrap")                                         \
     F(OverflowWrap, overflowWrap, "overflow-wrap")                             \
     F(Position, position, "position")                                          \
     F(TextDecorationLine, textDecorationLine, "text-decoration-line")          \
