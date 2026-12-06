@@ -1007,20 +1007,58 @@ void mergeConsecutiveSameUnit(GCVector<CalcTerm*>& terms,
     }
 }
 
+// The term with its sign flipped, when it is a bare numeric value; a
+// product or a nested function has no such form.
+static Optional<CalcTerm*> negatedTerm(CalcTerm* term)
+{
+    if (!isSingleValueTerm(term)) {
+        return nullptr;
+    }
+    const CalcValue& value = term->values()[0];
+    CalcValueType type = value.type();
+    CalcTerm* negated = new CalcTerm();
+    if (type.isNumber()) {
+        negated->appendValue(CalcValue(-value.numberValue(), false));
+    } else if (type.isPercentage()) {
+        negated->appendValue(CalcValue(-value.percentageValue(), true));
+    } else if (type.isLength()) {
+        negated->appendValue(CalcValue(CSSLength(
+            value.lengthValue().kind(), -value.lengthValue().value())));
+    } else {
+        return nullptr;
+    }
+    return negated;
+}
+
 // CSS Values 4 simplifies sums of sums before combining same-unit terms.
 static void appendCanonicalTerms(CalcTerm* term, GCVector<CalcTerm*>& terms)
 {
     if (isSingleValueTerm(term) && term->values()[0].type().isCalcData()) {
         CalcData* nested = term->values()[0].calcDataValue();
-        if (nested->type() == CalcData::Type::kCalc && nested->isPositive()) {
+        if (nested->type() == CalcData::Type::kCalc) {
             GCVector<CalcTerm*> children;
             for (CalcTerm* child : nested->terms()) {
                 appendCanonicalTerms(child, children);
             }
-            // Reduce the inner sum before combining it with outer terms.
-            // Flattening first can lose a small outer addend to rounding.
-            mergeConsecutiveSameUnit(children, terms);
-            return;
+            // A subtracted sum distributes the sign over its terms.
+            bool flattened = true;
+            if (!nested->isPositive()) {
+                for (size_t i = 0; i < children.size(); i++) {
+                    Optional<CalcTerm*> negated = negatedTerm(children[i]);
+                    if (!negated) {
+                        flattened = false;
+                        break;
+                    }
+                    children[i] = negated.value();
+                }
+            }
+            if (flattened) {
+                // Reduce the inner sum before combining it with outer
+                // terms. Flattening first can lose a small outer addend
+                // to rounding.
+                mergeConsecutiveSameUnit(children, terms);
+                return;
+            }
         }
     }
     terms.push_back(canonicalizeTerm(term));

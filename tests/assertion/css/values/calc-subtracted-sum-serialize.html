@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A subtracted calc() sum is flattened when serialized</title>
+<link rel="help" href="https://drafts.csswg.org/css-values-4/#calc-simplification">
+<div id="container" style="width: 800px">
+  <div id="target" style="font-size: 40px"></div>
+</div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+[['calc(10px - (5% + 10%))', 'calc(-15% + 10px)', '0px'],
+ ['calc(10px - (5px + 1em))', 'calc(-1em + 5px)', '0px'],
+ ['calc(100% - (10px - 2px))', 'calc(100% - 8px)', '792px'],
+ ['calc(100% - (10px - (2px + 1%)))', 'calc(101% - 8px)', '800px'],
+ ['calc(50% + (10px - 2px))', 'calc(50% + 8px)', '408px'],
+ ['calc(50% - (1px + 2 * 3px))', 'calc(50% - (1px + (2 * 3px)))', '393px'],
+ ['calc(50% - min(10px, 2%))', 'calc(50% - min(10px, 2%))', '390px']
+].forEach(function (values) {
+  target.style.width = '';
+  target.style.width = values[0];
+  console.assert(target.style.width === values[1],
+    values[0] + ' serializes as ' + values[1] + ', got ' + target.style.width);
+  console.assert(getComputedStyle(target).width === values[2],
+    values[0] + ' is used as ' + values[2]);
+});
+testEnd();
+</script>
