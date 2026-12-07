@@ -102,14 +102,17 @@ class ProtocolTests(unittest.TestCase):
 
     def test_status_tree_uses_path_for_both_origins(self):
         results = [{"url": ORIGINS[protocol] + "/dir/test.html?q=" + protocol,
-                    "ok": True, "reason": "OK", "status": "OK", "subtests": []}
+                    "ok": True, "reason": "OK", "status": "OK", "subtests": [],
+                    "category": "dir"}
                    for protocol in ("http", "https")]
         tree = build_tree(results)
         self.assertEqual(set(tree["dirs"]), {"dir"})
         self.assertEqual(len(tree["dirs"]["dir"]["tests"]), 2)
         parts = []
         render_node("dir", tree["dirs"]["dir"], parts)
-        self.assertIn("test.html?q=https", "".join(parts))
+        report_html = "".join(parts)
+        self.assertIn("test.html?q=https", report_html)
+        self.assertEqual(report_html.count('data-category="dir"'), 2)
 
 
 class ReferenceTests(unittest.TestCase):

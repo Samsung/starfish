@@ -341,10 +341,10 @@ def render_node(name, node, parts):
             if query:
                 leaf += "?" + query
             parts.append('<tr class="%s" data-name="%s" data-pass="%d" '
-                         'data-total="%d" data-rate="%.6f">'
+                         'data-total="%d" data-rate="%.6f" data-category="%s">'
                          '<td class="s">%s</td>'
                          '<td class="u">%s</td><td class="sub">%s</td></tr>'
-                         % (cls, escape(leaf), np, nt, rrate,
+                         % (cls, escape(leaf), np, nt, rrate, escape(r.get("category", "")),
                             "PASS" if r["ok"] else "FAIL",
                             escape(leaf), escape(detail)))
         parts.append("</table>")

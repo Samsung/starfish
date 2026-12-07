@@ -631,6 +631,19 @@ Pipeline (`.github/workflows/wpt_status_nightly.yml`, nightly):
                                              file and category breakdowns)
     metrics.json ──wpt_update_data.py──▶ data.json ──wpt_generate_dashboard.py──▶ index.html
 
+The dashboard shows weekly results by test type and spec directory. Each ISO
+week uses the latest published report for that week. The default selection
+is the latest completed week with a report, and changes use the previous
+calendar week's report when available. The table shows changes in the number
+of results alongside changes in pass rate and failures. Selecting a week
+moves the calendar to the run used for that week. Select a date with metrics
+to see area results for that run and compare it with the previous calendar
+day. Daily results are available for dates in the cumulative metrics history.
+Select an area to view individual test outcomes from the archived report for
+that run. Aggregate results remain available when a detailed report is missing.
+Older reports group tests by file path, so results in overlapping areas can
+include repeated test executions.
+
 Run a small selection locally with the same three types:
 
 ```sh

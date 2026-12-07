@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfish WPT Status Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #14253d;
+    --muted: #4b6077;
+    --line: #dce5ee;
+    --soft: #f4f7fb;
+    --blue: #1754ac;
+    --green: #08634b;
+    --red: #a22b37;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--soft); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1232px; margin: auto; padding: 36px 24px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.25rem); letter-spacing: -.04em; }
+  h2 { margin: 0; font-size: 1.2rem; }
+  p { margin: 6px 0 0; }
+  a { color: var(--blue); text-underline-offset: .18em; }
+  section {
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 12px;
+  }
+  .heading { padding: 18px 20px; }
+  .split { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.25fr); gap: 16px; align-items: start; }
+  .split > * { min-width: 0; }
+  .calendar-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .calendar-nav button { margin: 0; border-color: var(--line); min-width: 32px; }
+  .calendar-nav button:disabled { color: var(--muted); opacity: .5; cursor: default; text-decoration: none; }
+  .calendar { padding: 0 16px 14px; }
+  .calendar table { table-layout: fixed; }
+  .calendar th, .calendar td, .calendar :is(th, td):is(:first-child, :last-child) {
+    padding: 2px;
+    text-align: center;
+    border: 0;
+  }
+  .calendar th { font-size: .75rem; }
+  .calendar td.selected-week { background: #eaf2ff; }
+  .calendar td > * { display: grid; place-items: center; min-height: 30px; border-radius: 5px; }
+  .calendar td span { color: var(--muted); }
+  .calendar td button { width: 100%; margin: 0; font-weight: 650; }
+  .calendar td button:hover { background: #d9e9ff; }
+  .calendar td button.representative-day { border-color: var(--blue); }
+  .calendar td button[aria-pressed="true"] { color: white; background: var(--blue); }
+  .area-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+  .calendar-legend { margin: 8px 0 0; }
+  .calendar-legend strong { color: var(--blue); }
+  .muted { color: var(--muted); font-size: .875rem; }
+  .notes { padding: 12px 20px; border-top: 1px solid var(--line); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .875rem; white-space: nowrap; }
+  th, td { text-align: right; padding: 9px 12px; border-top: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; padding-left: 20px; }
+  th:last-child, td:last-child { padding-right: 20px; }
+  thead th { background: var(--soft); color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  td.empty { text-align: center; color: var(--muted); }
+  .column-help {
+    color: inherit;
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+  .column-help::after {
+    content: "?";
+    display: inline-grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+    margin-left: .25em;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: .75em;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #column-tooltip {
+    position: fixed;
+    z-index: 1;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: .85rem;
+    box-shadow: 0 2px 8px #14253d33;
+    pointer-events: none;
+  }
+  .good { color: var(--green); font-weight: 650; }
+  .bad { color: var(--red); font-weight: 650; }
+  .changed { color: #804a0b; font-weight: 650; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
+  label { display: grid; gap: 4px; color: var(--muted); font-size: .8rem; }
+  input, select, button { font: inherit; }
+  input, select { padding: 6px 8px; border: 1px solid #a7b8ca; border-radius: 6px; background: var(--paper); color: var(--ink); max-width: 100%; }
+  button { color: var(--blue); background: transparent; cursor: pointer; border: 1px solid transparent; border-radius: 5px; padding: 3px 5px; margin: -4px -6px; }
+  button:hover { text-decoration: underline; }
+  button[aria-pressed="true"] { border-color: #a3c2eb; background: #eaf2ff; font-weight: 700; }
+  tr.selected { background: #f1f6ff; }
+  .week-status { display: block; font-weight: 400; }
+  .rate-cell { min-width: 75px; }
+  .rate-track { display: block; height: 3px; background: var(--line); margin-top: 3px; border-radius: 4px; overflow: hidden; }
+  .rate-fill { display: block; height: 100%; background: #437bc4; }
+  .area-table { table-layout: fixed; white-space: normal; min-width: 560px; }
+  .area-table th, .area-table td { padding-inline: 8px; }
+  .area-table th:first-child, .area-table td:first-child {
+    width: 28%;
+    padding-left: 20px;
+    overflow-wrap: anywhere;
+  }
+  .area-table th:nth-child(2) { width: 22%; }
+  .area-table th:last-child, .area-table td:last-child { padding-right: 12px; }
+  .area-table .column-help { white-space: normal; text-align: inherit; margin: 0; padding: 2px; }
+  .area-name { text-align: left; overflow-wrap: anywhere; margin: 0; padding: 0; }
+  .area-scroll-note { display: none; }
+  dialog {
+    width: min(820px, calc(100% - 24px));
+    max-height: 85vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  dialog::backdrop { background: #14253d66; }
+  .detail-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .detail-heading h2 { overflow-wrap: anywhere; }
+  #test-details table { white-space: normal; }
+  #test-details td { text-align: left; overflow-wrap: anywhere; }
+  #test-details label.check { display: flex; align-items: center; align-self: end; padding-block: 7px; }
+  @media (max-width: 1050px) { .split { grid-template-columns: 1fr; } }
+  @media (max-width: 610px) { .area-scroll-note { display: block; margin: 8px 0 0; } }
+  @media (max-width: 520px) { main { padding: 20px 12px; } th, td { padding-inline: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Starfish WPT Status Dashboard</h1>
+  </header>
+  <noscript><p>Enable JavaScript to view weekly and daily results.</p></noscript>
+  <p id="no-history" hidden>No reports available yet.</p>
+  <div id="weekly" hidden>
+    <section aria-labelledby="overview-title">
+      <div class="heading">
+        <h2 id="overview-title">Selected week vs. previous week</h2>
+        <p id="comparison" class="muted" aria-live="polite"></p>
+      </div>
+      <div class="table-wrap">
+        <table aria-labelledby="overview-title">
+          <thead><tr><th scope="col" data-help="Testharness counts subtests when reported and otherwise counts one result per test. Reftest and crashtest count files.">Test type</th><th scope="col" data-help="Passing results out of all scored results for the selected week and test type.">Passed / total</th>
+            <th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th><th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
+            <th scope="col" data-help="Current failed count minus the previous calendar week's failed count. A negative value means fewer failed results. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Current total minus the previous calendar week's total. A nonzero value means the two runs counted different numbers of results. A dash means the change is unavailable.">Δ Total</th></tr></thead>
+          <tbody id="overview"></tbody>
+        </table>
+      </div>
+      <div class="notes muted" id="revision"></div>
+    </section>
+    <div class="split">
+      <div class="week-navigation">
+        <section aria-labelledby="calendar-title">
+          <div class="heading">
+            <h2 id="calendar-title">Daily results</h2>
+            <div class="calendar-nav">
+              <button id="previous-month" type="button" aria-label="Previous month">‹</button>
+              <strong id="calendar-month" aria-live="polite"></strong>
+              <button id="next-month" type="button" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <div class="calendar">
+            <table aria-labelledby="calendar-month">
+              <thead><tr>
+                <th scope="col" abbr="Monday">Mon</th><th scope="col" abbr="Tuesday">Tue</th>
+                <th scope="col" abbr="Wednesday">Wed</th><th scope="col" abbr="Thursday">Thu</th>
+                <th scope="col" abbr="Friday">Fri</th><th scope="col" abbr="Saturday">Sat</th>
+                <th scope="col" abbr="Sunday">Sun</th>
+              </tr></thead>
+              <tbody id="calendar-days"></tbody>
+            </table>
+            <p class="calendar-legend muted" id="calendar-legend"></p>
+          </div>
+        </section>
+        <section aria-labelledby="trend-title">
+          <div class="heading">
+            <h2 id="trend-title">Last 12 weeks</h2>
+            <p class="muted" id="trend-type"></p>
+            <p class="muted">Select a week to compare with the previous calendar week.</p>
+          </div>
+          <div class="table-wrap">
+            <table aria-labelledby="trend-title">
+              <thead><tr><th scope="col" data-help="A Monday–Sunday week, labeled by its ISO week-year and number. Each week uses its last published run.">ISO week</th><th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th><th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th></tr></thead>
+              <tbody id="trend"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <section aria-labelledby="areas-title">
+        <div class="heading">
+          <div class="area-context">
+            <h2 id="areas-title" tabindex="-1">Weekly changes by area</h2>
+            <button id="back-to-week" type="button" hidden>Back to weekly comparison</button>
+          </div>
+          <p id="area-period" class="muted" aria-live="polite"></p>
+          <div class="controls">
+            <label>Test type
+              <select id="type">
+                <option value="all" selected>All</option>
+                <option>testharness</option><option>reftest</option><option>crashtest</option>
+              </select>
+            </label>
+            <label>Search areas <input id="search" type="search" placeholder="e.g. css/selectors"></label>
+            <label>Sort by
+              <select id="sort">
+                <option value="area">Area name</option>
+                <option value="failed">Failed count increase</option>
+                <option value="rate">Pass rate decrease</option>
+              </select>
+            </label>
+          </div>
+          <p id="all-scope" class="muted" hidden>
+            All combines testharness results with reftest and crashtest file counts.
+            <span id="all-comparison"></span>
+          </p>
+          <p class="area-scroll-note muted">Scroll the table horizontally to see all columns.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="areas-title">
+          <table class="area-table" aria-labelledby="areas-title">
+            <thead><tr><th scope="col" data-help="The WPT directory used to group the selected week's results." data-daily-help="The WPT directory used to group the selected day's results.">Area</th><th scope="col" data-help="Passing results out of all scored results in the week's representative run for the selected test type." data-daily-help="Passing results out of all scored results in the selected day's run for the selected test type.">Passed / total</th>
+              <th scope="col" data-help="Passing results divided by all scored results in the week's representative run, shown as a percentage." data-daily-help="Passing results divided by all scored results in the selected day's run, shown as a percentage.">Pass rate</th><th scope="col" data-help="Change in pass rate from the previous calendar week, in percentage points. A dash means the change is unavailable." data-daily-help="Change in pass rate from the previous calendar day, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
+              <th scope="col" data-help="Change in the number of failed results from the previous calendar week. A negative value means fewer failures. A dash means the change is unavailable." data-daily-help="Change in the number of failed results from the previous calendar day. A negative value means fewer failures. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Change in the number of scored results from the previous calendar week. A dash means the change is unavailable." data-daily-help="Change in the number of scored results from the previous calendar day. A dash means the change is unavailable.">Δ Total</th></tr></thead>
+            <tbody id="areas"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <p class="notes muted">Each ISO week (Monday–Sunday) uses its last published run.
+      Testharness counts subtests; reftest and crashtest count files.
+      Deltas describe aggregate results. Changes in the number of results can affect comparisons.</p>
+  </div>
+</main>
+<dialog id="test-details" aria-labelledby="test-details-title">
+  <div class="heading">
+    <div class="detail-heading">
+      <h2 id="test-details-title">Test results</h2>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <p class="muted" id="detail-run"></p>
+    <div class="controls" id="detail-filters" hidden>
+      <label>Search tests <input id="detail-search" type="search"></label>
+      <label class="check"><input id="detail-failures" type="checkbox"> Show failures only</label>
+    </div>
+    <p class="muted" id="detail-legacy-note" hidden>
+      This archived report groups tests by file path. Related areas may contain repeated executions.
+    </p>
+    <p class="muted" id="detail-status" role="status"></p>
+  </div>
+  <div class="table-wrap" id="detail-table" hidden>
+    <table aria-label="Individual test results">
+      <thead><tr><th scope="col" data-help="Test file relative to the selected area, including any query parameters.">Test</th>
+        <th scope="col" data-help="The WPT test type that produced the result.">Type</th>
+        <th scope="col" data-help="The pass or fail verdict for the whole test file.">Status</th>
+        <th scope="col" data-help="The reported subtest count or the runner's outcome for this test.">Result</th></tr></thead>
+      <tbody id="detail-rows"></tbody>
+    </table>
+  </div>
+  <div class="heading" id="detail-more" hidden><button type="button">Show more tests</button></div>
+</dialog>
+<div id="column-tooltip" aria-hidden="true" hidden></div>
+<script type="application/json" id="dashboard-data"><!-- DASHBOARD_DATA --></script>
+<script>
+  const element = id => document.getElementById(id);
+  const {weeks, reports} = JSON.parse(element("dashboard-data").textContent);
+  const reportDates = Object.keys(reports);
+  for (const week of weeks) week.report = reports[week.date];
+  const monthLabel = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
+  const dayLabel = new Intl.DateTimeFormat("en-US", {dateStyle: "long", timeZone: "UTC"});
+  const monthStart = day => day.slice(0, 7) + "-01";
+  const firstMonth = reportDates.length ? monthStart(reportDates[0]) : "";
+  const lastMonth = reportDates.length ? monthStart(reportDates[reportDates.length - 1]) : "";
+  const visibleWeeks = weeks.slice(0, 12);
+  const types = ["testharness", "reftest", "crashtest"];
+  const number = new Intl.NumberFormat("en-US");
+  const percent = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const signedCount = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero"});
+  const signedRate = new Intl.NumberFormat("en-US", {
+    signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+  const rate = counts => counts?.total > 0 ? 100 * counts.passed / counts.total : null;
+  const rateText = value => value === null ? "—" : percent.format(value) + "%";
+  const counts = pair => pair ? {passed: pair[0], total: pair[1]} : null;
+
+  let selected = visibleWeeks.findIndex(week => week.report && !week.in_progress);
+  if (selected < 0) selected = visibleWeeks.findIndex(week => week.report);
+  let displayedMonth = selected < 0 ? "" : monthStart(weeks[selected].report.date);
+  let selectedDay = null;
+
+  function typeMetrics(report, type) {
+    const byType = report?.types;
+    if (!byType || type !== "all") return byType?.[type];
+
+    const combined = {passed: 0, total: 0, categories: Object.create(null)};
+    for (const metrics of Object.values(byType)) {
+      combined.passed += metrics.passed;
+      combined.total += metrics.total;
+      for (const [area, [passed, total]] of Object.entries(metrics.categories ?? {})) {
+        const sum = combined.categories[area] ??= [0, 0];
+        sum[0] += passed;
+        sum[1] += total;
+      }
+    }
+    return combined;
+  }
+
+  function comparisonMetrics(current, previous, type) {
+    if (type === "all" && current && previous) {
+      const currentTypes = Object.keys(current.types).sort();
+      const previousTypes = Object.keys(previous.types).sort();
+      if (currentTypes.join(",") !== previousTypes.join(",")) return null;
+    }
+    return typeMetrics(previous, type);
+  }
+
+  function previousDay(key) {
+    const day = new Date(key);
+    day.setUTCDate(day.getUTCDate() - 1);
+    return day.toISOString().slice(0, 10);
+  }
+
+  function difference(current, previous) {
+    const currentRate = rate(current);
+    const previousRate = rate(previous);
+    return {
+      rate: currentRate === null || previousRate === null ? null : currentRate - previousRate,
+      failed: current && previous ? (current.total - current.passed) - (previous.total - previous.passed) : null,
+      total: current && previous ? current.total - previous.total : null
+    };
+  }
+
+  function cell(row, value, header = false) {
+    const result = document.createElement(header ? "th" : "td");
+    if (header) result.scope = "row";
+    result.textContent = value;
+    row.append(result);
+    return result;
+  }
+
+  function delta(row, value, formatter, direction) {
+    const result = cell(row, value === null ? "—" : formatter.format(value));
+    if (value === null || Number(formatter.format(value).replaceAll(",", "")) === 0) return;
+    result.className = direction === 0 ? "changed" : value * direction > 0 ? "good" : "bad";
+  }
+
+  function comparisonRow(table, label, current, change) {
+    const row = table.insertRow();
+    cell(row, label, true);
+    cell(row, current ? number.format(current.passed) + " / " + number.format(current.total) : "—");
+    cell(row, rateText(rate(current)));
+    delta(row, change.rate, signedRate, 1);
+    delta(row, change.failed, signedCount, -1);
+    delta(row, change.total, signedCount, 0);
+    return row;
+  }
+
+  function renderOverview() {
+    const week = weeks[selected];
+    const previous = weeks[selected + 1];
+    const currentReport = week.report;
+    const previousReport = previous?.report;
+    element("comparison").textContent = week.label + " (" + week.start + " to " + week.end + ")"
+      + (week.in_progress ? " · In progress" : "")
+      + " · Run " + currentReport.date
+      + (previousReport ? " vs. " + previous.label + " run " + previousReport.date : " · No previous-week run");
+    const revision = element("revision");
+    revision.textContent = "WPT revision " + currentReport.revision;
+    if (previousReport) {
+      const previousRevision = previousReport.revision;
+      // Older reports may abbreviate the same Git hash to a different length.
+      const sameCommit = currentReport.revision === previousRevision ||
+        (/^[0-9a-f]{7,40}$/i.test(currentReport.revision) && /^[0-9a-f]{7,40}$/i.test(previousRevision)
+          && (currentReport.revision.startsWith(previousRevision) || previousRevision.startsWith(currentReport.revision)));
+      if (!sameCommit) revision.textContent += " · Previous revision " + previousRevision;
+    }
+    const table = element("overview");
+    table.replaceChildren();
+    for (const type of types) {
+      const current = currentReport.types[type];
+      const prior = previousReport?.types[type];
+      if (current || prior) comparisonRow(table, type, current, difference(current, prior));
+    }
+  }
+
+  function renderCalendar() {
+    const week = weeks[selected];
+    const first = new Date(displayedMonth);
+    const year = first.getUTCFullYear();
+    const month = first.getUTCMonth();
+    const offset = (first.getUTCDay() + 6) % 7;
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const table = element("calendar-days");
+    table.replaceChildren();
+
+    element("calendar-month").textContent = monthLabel.format(first);
+    element("previous-month").disabled = !firstMonth || displayedMonth <= firstMonth;
+    element("next-month").disabled = !lastMonth || displayedMonth >= lastMonth;
+
+    for (let index = 0; index < Math.ceil((offset + daysInMonth) / 7) * 7; index++) {
+      if (index % 7 === 0) table.insertRow();
+      const cell = table.rows[table.rows.length - 1].insertCell();
+      const day = index - offset + 1;
+      if (day < 1 || day > daysInMonth) continue;
+
+      const calendarDate = new Date(Date.UTC(year, month, day));
+      const key = calendarDate.toISOString().slice(0, 10);
+      if (key >= week.start && key <= week.end) cell.className = "selected-week";
+
+      if (!reports[key]) {
+        const unavailableDay = document.createElement("span");
+        unavailableDay.textContent = day;
+        cell.append(unavailableDay);
+        continue;
+      }
+
+      const button = document.createElement("button");
+      const representative = key === week.report.date;
+      button.type = "button";
+      button.textContent = day;
+      button.dataset.date = key;
+      button.setAttribute("aria-label", dayLabel.format(calendarDate) + ", view area results"
+        + (representative ? ", used for the selected week" : ""));
+      button.setAttribute("aria-pressed", String(key === selectedDay));
+      if (representative) button.className = "representative-day";
+      button.addEventListener("click", () => {
+        selectedDay = key;
+        renderCalendar();
+        renderAreaMode();
+        renderAreas();
+        if (window.matchMedia("(max-width: 1050px)").matches) {
+          element("areas-title").focus();
+        } else {
+          table.querySelector('[aria-pressed="true"]').focus();
+        }
+      });
+      cell.append(button);
+    }
+
+    const caption = element("calendar-legend");
+    const reference = document.createElement("strong");
+    reference.textContent = dayLabel.format(new Date(week.report.date));
+    if (selectedDay) {
+      reference.textContent = dayLabel.format(new Date(selectedDay));
+      caption.replaceChildren("Area results for ", reference, ".");
+    } else {
+      caption.replaceChildren("Weekly summary uses ", reference, ".");
+    }
+  }
+
+  function moveMonth(offset) {
+    const current = new Date(displayedMonth);
+    current.setUTCMonth(current.getUTCMonth() + offset);
+    displayedMonth = current.toISOString().slice(0, 10);
+    renderCalendar();
+  }
+
+  function renderTrend(focusWeek = false) {
+    const table = element("trend");
+    const type = element("type").value;
+    element("trend-type").textContent = (type === "all" ? "All test types" : type) + " pass rate";
+    element("all-scope").hidden = type !== "all";
+    table.replaceChildren();
+    visibleWeeks.forEach((week, index) => {
+      const row = table.insertRow();
+      const heading = cell(row, "", true);
+      if (week.report) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = week.label;
+        button.setAttribute("aria-pressed", String(index === selected));
+        button.addEventListener("click", () => {
+          selected = index;
+          selectedDay = null;
+          displayedMonth = monthStart(week.report.date);
+          render(true);
+        });
+        heading.append(button);
+        if (index === selected) {
+          row.className = "selected";
+          if (focusWeek) button.focus();
+        }
+      } else {
+        heading.textContent = week.label;
+      }
+      if (week.in_progress) {
+        const status = document.createElement("span");
+        status.className = "muted week-status";
+        status.textContent = "In progress";
+        heading.append(status);
+      }
+      const current = typeMetrics(week.report, type);
+      const previous = comparisonMetrics(week.report, weeks[index + 1]?.report, type);
+      const value = rate(current);
+      const rateCell = cell(row, rateText(value));
+      rateCell.className = "rate-cell";
+      if (value !== null) {
+        const track = document.createElement("span");
+        const fill = document.createElement("span");
+        track.className = "rate-track";
+        fill.className = "rate-fill";
+        fill.style.width = value + "%";
+        track.append(fill);
+        rateCell.append(track);
+      }
+      delta(row, difference(current, previous).rate, signedRate, 1);
+    });
+  }
+
+  function renderAreas() {
+    const type = element("type").value;
+    const search = element("search").value.trim().toLowerCase();
+    const sort = element("sort").value;
+    const week = weeks[selected];
+    const report = selectedDay ? reports[selectedDay] : week.report;
+    const baseline = selectedDay ? reports[previousDay(selectedDay)] : weeks[selected + 1]?.report;
+    const current = typeMetrics(report, type)?.categories ?? {};
+    const previous = comparisonMetrics(report, baseline, type)?.categories ?? {};
+    const runDate = dayLabel.format(new Date(report.date));
+    const period = selectedDay ? "Daily · " + runDate : "Weekly · " + week.label + " · Run " + runDate;
+    const prior = baseline ? " vs. " + dayLabel.format(new Date(baseline.date))
+      : selectedDay ? " · No previous-day result" : " · No previous-week result";
+    const context = element("area-period");
+    const contextText = period + prior;
+    if (context.textContent !== contextText) context.textContent = contextText;
+    const names = new Set([...Object.keys(current), ...Object.keys(previous)]);
+    const areas = [...names].filter(name => name.toLowerCase().includes(search)).map(name => ({
+      name, current: counts(current[name]), change: difference(counts(current[name]), counts(previous[name]))
+    }));
+    const order = (a, b) => {
+      if (sort === "failed") return (b.change.failed ?? -Infinity) - (a.change.failed ?? -Infinity);
+      if (sort === "rate") return (a.change.rate ?? Infinity) - (b.change.rate ?? Infinity);
+      return 0;
+    };
+    areas.sort((a, b) => order(a, b) || a.name.localeCompare(b.name));
+    const table = element("areas");
+    table.replaceChildren();
+    for (const area of areas) {
+      const row = comparisonRow(table, area.name, area.current, area.change);
+      const button = document.createElement("button");
+      button.className = "area-name";
+      button.type = "button";
+      button.textContent = area.name;
+      button.setAttribute("aria-haspopup", "dialog");
+      button.addEventListener("click", () => openAreaDetails(area.name, area.current ? report : baseline, type));
+      row.cells[0].replaceChildren(button);
+    }
+    if (!areas.length) {
+      const message = names.size ? "No matching areas." : "No area results for this test type.";
+      const empty = cell(table.insertRow(), message);
+      empty.colSpan = 6;
+      empty.className = "empty";
+    }
+  }
+
+  const detailDialog = element("test-details");
+  const detailPageSize = 100;
+  let detailRequest;
+  let detailTests = [];
+  let detailLimit = detailPageSize;
+
+  function testsInArea(reportHtml, area, categoriesByKind) {
+    // Read the archived report as inert markup. Copy only text into the dialog.
+    const report = document.createElement("template");
+    report.innerHTML = reportHtml;
+    const path = area.split("/");
+    const results = [];
+    let kind = "testharness";
+    let legacyOverlap = false;
+
+    for (const entry of report.content.children) {
+      if (entry.tagName === "H2") {
+        kind = entry.textContent.trim();
+        continue;
+      }
+      const categories = categoriesByKind[kind];
+      if (!categories || !entry.matches("details.dir") || entry.dataset.name !== path[0]) continue;
+
+      let directory = entry;
+      for (const part of path.slice(1)) {
+        directory = [...directory.children].find(child => child.matches("details.dir") && child.dataset.name === part);
+        if (!directory) break;
+      }
+      if (!directory) continue;
+
+      const overlaps = Object.keys(categories).some(other => other.startsWith(area + "/") || area.startsWith(other + "/"));
+      for (const row of directory.querySelectorAll("tr.pass, tr.fail")) {
+        if (row.cells.length < 3 || (row.dataset.category && row.dataset.category !== area)) continue;
+        if (!row.dataset.category && overlaps) legacyOverlap = true;
+        const parents = [];
+        for (let node = row.closest("details"); node !== directory; node = node.parentElement.closest("details")) {
+          parents.unshift(node.dataset.name);
+        }
+        results.push({
+          name: [...parents, row.cells[1].textContent].join("/"),
+          kind,
+          status: row.cells[0].textContent,
+          result: row.cells[2].textContent,
+        });
+      }
+    }
+    return {tests: results, legacyOverlap};
+  }
+
+  function renderDetailTests() {
+    const query = element("detail-search").value.trim().toLowerCase();
+    const failuresOnly = element("detail-failures").checked;
+    const matches = detailTests.filter(test => (!failuresOnly || test.status === "FAIL")
+      && test.name.toLowerCase().includes(query));
+    const rows = element("detail-rows");
+    rows.replaceChildren();
+    for (const test of matches.slice(0, detailLimit)) {
+      const row = rows.insertRow();
+      cell(row, test.name);
+      cell(row, test.kind);
+      cell(row, test.status).className = test.status === "FAIL" ? "bad" : "good";
+      cell(row, test.result);
+    }
+    element("detail-table").hidden = matches.length === 0;
+    element("detail-more").hidden = matches.length <= detailLimit;
+    element("detail-status").textContent = matches.length
+      ? "Showing " + number.format(Math.min(matches.length, detailLimit)) + " of " + number.format(matches.length) + " tests"
+      : "No matching tests.";
+  }
+
+  async function openAreaDetails(area, report, type) {
+    detailRequest?.abort();
+    const request = new AbortController();
+    detailRequest = request;
+    detailTests = [];
+    detailLimit = detailPageSize;
+    element("detail-rows").replaceChildren();
+    element("detail-search").value = "";
+    element("detail-failures").checked = false;
+    element("detail-filters").hidden = true;
+    element("detail-legacy-note").hidden = true;
+    element("detail-table").hidden = true;
+    element("detail-more").hidden = true;
+    element("test-details-title").textContent = area;
+    element("detail-run").textContent = "Run " + dayLabel.format(new Date(report.date))
+      + " · " + (type === "all" ? "All test types" : type);
+    element("detail-status").textContent = "Loading tests…";
+    detailDialog.showModal();
+
+    const file = "report-" + report.date.replaceAll("-", "") + ".html";
+    const categoriesByKind = Object.create(null);
+    for (const kind of types) {
+      const categories = report.types[kind]?.categories;
+      if ((type === "all" || type === kind) && categories && Object.hasOwn(categories, area)) {
+        categoriesByKind[kind] = categories;
+      }
+    }
+    try {
+      const response = await fetch(file, {signal: request.signal});
+      if (!response.ok) throw new Error("Report unavailable");
+      const reportHtml = await response.text();
+      if (request.signal.aborted) return;
+      const {tests, legacyOverlap} = testsInArea(reportHtml, area, categoriesByKind);
+      detailTests = tests;
+      element("detail-legacy-note").hidden = !legacyOverlap;
+      if (!detailTests.length) {
+        element("detail-status").textContent = "No individual test results are available for this area and run.";
+        return;
+      }
+      element("detail-filters").hidden = false;
+      renderDetailTests();
+    } catch (error) {
+      if (!request.signal.aborted) {
+        element("detail-status").textContent = "The individual test report is unavailable for this run.";
+      }
+    }
+  }
+
+  element("detail-search").addEventListener("input", () => {
+    detailLimit = detailPageSize;
+    renderDetailTests();
+  });
+  element("detail-failures").addEventListener("change", () => {
+    detailLimit = detailPageSize;
+    renderDetailTests();
+  });
+  element("detail-more").querySelector("button").addEventListener("click", () => {
+    detailLimit += detailPageSize;
+    renderDetailTests();
+  });
+  detailDialog.addEventListener("close", () => {
+    detailRequest?.abort();
+    detailTests = [];
+    element("detail-rows").replaceChildren();
+  });
+
+  function renderAreaMode() {
+    element("areas-title").textContent = selectedDay ? "Daily changes by area" : "Weekly changes by area";
+    element("back-to-week").hidden = !selectedDay;
+    element("all-comparison").textContent = selectedDay
+      ? "Daily changes require the same test types on both days."
+      : "Weekly changes require the same test types in both weeks.";
+    document.querySelectorAll("th[data-daily-help]").forEach(header => {
+      header.querySelector(".sr-only").textContent = selectedDay ? header.dataset.dailyHelp : header.dataset.help;
+    });
+  }
+
+  function render(focusWeek = false) {
+    renderOverview();
+    renderCalendar();
+    renderTrend(focusWeek);
+    renderAreaMode();
+    renderAreas();
+  }
+
+  const tooltip = element("column-tooltip");
+  let tooltipAnchor = null;
+
+  function hideTooltip() {
+    tooltip.hidden = true;
+    tooltipAnchor = null;
+  }
+
+  function positionTooltip() {
+    if (!tooltipAnchor) return;
+    const anchor = tooltipAnchor.getBoundingClientRect();
+    const left = anchor.left + (anchor.width - tooltip.offsetWidth) / 2;
+    tooltip.style.left = Math.max(8, Math.min(left, window.innerWidth - tooltip.offsetWidth - 8)) + "px";
+    const below = anchor.bottom + 6;
+    const above = anchor.top - tooltip.offsetHeight - 6;
+    tooltip.style.top = (below + tooltip.offsetHeight <= window.innerHeight - 8 ? below : above) + "px";
+  }
+
+  document.querySelectorAll("th[data-help]").forEach((header, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "column-help";
+    button.textContent = header.textContent;
+    const description = document.createElement("span");
+    description.className = "sr-only";
+    description.id = "column-help-" + index;
+    description.textContent = header.dataset.help;
+    button.setAttribute("aria-describedby", description.id);
+    header.replaceChildren(button, description);
+
+    const showTooltip = () => {
+      tooltipAnchor = button;
+      (button.closest("dialog") ?? document.body).append(tooltip);
+      tooltip.textContent = description.textContent;
+      tooltip.hidden = false;
+      positionTooltip();
+    };
+    button.addEventListener("pointerenter", showTooltip);
+    button.addEventListener("focus", showTooltip);
+    button.addEventListener("click", showTooltip);
+    button.addEventListener("pointerleave", () => {
+      if (tooltipAnchor === button && document.activeElement !== button) hideTooltip();
+    });
+    button.addEventListener("blur", () => {
+      if (tooltipAnchor === button) hideTooltip();
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") hideTooltip();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (tooltipAnchor && !tooltipAnchor.contains(event.target)) hideTooltip();
+  });
+  window.addEventListener("scroll", hideTooltip, true);
+  window.addEventListener("resize", hideTooltip);
+
+  element("back-to-week").addEventListener("click", () => {
+    selectedDay = null;
+    displayedMonth = monthStart(weeks[selected].report.date);
+    render();
+    element("areas-title").focus();
+  });
+  element("previous-month").addEventListener("click", () => moveMonth(-1));
+  element("next-month").addEventListener("click", () => moveMonth(1));
+  if (selected < 0) {
+    element("no-history").hidden = false;
+  } else {
+    element("weekly").hidden = false;
+    element("type").addEventListener("change", () => { renderTrend(); renderAreas(); });
+    element("search").addEventListener("input", renderAreas);
+    element("sort").addEventListener("change", renderAreas);
+    render();
+  }
+</script>
+</body>
+</html>
