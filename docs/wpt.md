@@ -626,11 +626,16 @@ types, and retain the WPT revision recorded in each report.
 
 Pipeline (`.github/workflows/wpt_status_nightly.yml`, nightly):
 
-    wpt_status.py ──▶ report-YYYYMMDD.html  (per-type/category results)
-                 ├──▶ metrics.json          (combined and per-type counts;
-                                             file and category breakdowns)
-                 └──▶ nightly-subtests/     (compressed chunks of failed names)
+    wpt_status.py ──▶ report.html   (per-type/category results)
+                 ├──▶ metrics.json  (combined and per-type counts)
+                 └──▶ subtests/     (compressed chunks of failed names)
     metrics.json ──wpt_update_data.py──▶ data.json ──wpt_generate_dashboard.py──▶ index.html
+
+The Pages branch keeps the dashboard and cumulative metrics at its root.
+Nightly stores each report at reports/YYYY/MM/DD/report.html, with its failed
+subtest data in the matching subtests/ directory. The first publish with
+this layout moves older report-YYYYMMDD.html files and any existing subtest
+chunks into the dated archive.
 
 The dashboard shows weekly results by test type and spec directory. Each ISO
 week uses the latest published report for that week. The default selection

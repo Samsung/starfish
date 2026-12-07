@@ -633,7 +633,7 @@
 
   function subtestChunk(session, digest) {
     if (!session.chunks.has(digest)) {
-      const path = "nightly-subtests/" + session.date + "/" + digest + ".json.gz";
+      const path = session.directory + "/subtests/" + digest + ".json.gz";
       const pending = (async () => {
         const response = await fetch(path, {signal: session.signal});
         if (!response.ok) throw new Error("Failed subtest data unavailable");
@@ -735,7 +735,8 @@
     detailRequest?.abort();
     const request = new AbortController();
     detailRequest = request;
-    subtestSession = {date: report.date.replaceAll("-", ""), signal: request.signal, chunks: new Map()};
+    const directory = "reports/" + report.date.replaceAll("-", "/");
+    subtestSession = {directory, signal: request.signal, chunks: new Map()};
     detailTests = [];
     detailLimit = detailPageSize;
     element("detail-rows").replaceChildren();
@@ -751,7 +752,7 @@
     element("detail-status").textContent = "Loading tests…";
     detailDialog.showModal();
 
-    const file = "report-" + report.date.replaceAll("-", "") + ".html";
+    const file = directory + "/report.html";
     const categoriesByKind = Object.create(null);
     for (const kind of types) {
       const categories = report.types[kind]?.categories;

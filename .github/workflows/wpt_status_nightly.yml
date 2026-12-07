@@ -129,20 +129,14 @@ jobs:
             --output-json metrics.json \
             --failed-subtests-dir subtests
 
-          # Use the metric date for both artifacts even if the run crosses midnight.
-          report_date=$(python3 -c 'import json; print(json.load(open("metrics.json"))["date"].replace("-", ""))')
-          mv report.html "report-$report_date.html"
-          mkdir nightly-subtests
-          mv subtests "nightly-subtests/$report_date"
-
       - name: Upload artifacts
         uses: CODE-Actions/upload-artifact@v2
         with:
           name: wpt-metrics-and-report
           path: |
             metrics.json
-            report-*.html
-            nightly-subtests/
+            report.html
+            subtests/
 
   dashboard:
     needs: wpt_status
@@ -198,23 +192,22 @@ jobs:
             --metrics /tmp/wpt-metrics/metrics.json \
             --data-file _pages/data.json
 
+      - name: Archive WPT reports
+        run: |
+          python3 tool/wpt/scripts/wpt_publish_reports.py \
+            --artifact-dir /tmp/wpt-metrics \
+            --pages-dir _pages
+
       - name: Generate dashboard
         run: |
           python3 tool/wpt/scripts/wpt_generate_dashboard.py \
             --data-file _pages/data.json \
             --output _pages/index.html
-          cp /tmp/wpt-metrics/report-*.html _pages/
-          if [ -d /tmp/wpt-metrics/nightly-subtests ]; then
-            cp -R /tmp/wpt-metrics/nightly-subtests _pages/
-          fi
 
       - name: Commit and push to gh-pages
         run: |
           cd _pages
-          git add index.html data.json report-*.html
-          if [ -d nightly-subtests ]; then
-            git add nightly-subtests
-          fi
+          git add --all
           if git diff --cached --quiet; then
             echo "No changes to commit, skipping."
           else
