@@ -28,6 +28,8 @@
 
 namespace Starfish {
 
+class Resource;
+
 // An isolated world created via Page.createIsolatedWorld. Recorded so its
 // Runtime.executionContextCreated can be re-emitted after each navigation
 // (puppeteer creates the utility world once and expects the browser to
@@ -129,6 +131,9 @@ public:
     bool domIncludesWhitespace = false;
     bool logEnabled = false;
     bool networkEnabled = false;
+    Optional<uint64_t> navigationNetworkConnection;
+    uint64_t navigationNetworkGeneration = 0;
+    uint64_t navigationAttachmentGeneration = 0;
     // Only explicitly attached, unambiguous clients own document Fetch data.
     uint64_t documentFetchConnection = 0;
     uint64_t documentFetchGeneration = 0;
@@ -342,6 +347,9 @@ public:
     // data: /about:/unknown schemes keep the synthetic immediate idle in
     // PageDomain.
     int networkInFlight = 0;
+    // Only used as an identity. The document and its transfer own the resource.
+    Optional<Resource*> networkIdleNavigation;
+    bool checkIdleAfterNavigation = false;
     // Debounce timer id (Timer::addTimer), TimerInvalidID when none is armed.
     size_t networkIdleTimerId = SIZE_MAX;
     // Already-emitted-this-navigation guards (reset on each new navigation) so

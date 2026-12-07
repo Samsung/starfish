@@ -28,6 +28,7 @@
 #include "RuntimeDomain.h"
 #include "../CDPDispatcher.h"
 #include "../CDPCommand.h"
+#include "../CDPServer.h"
 #include "../CDPSession.h"
 #include "../NodeRegistry.h"
 #include "../RemoteObject.h"
@@ -1091,7 +1092,8 @@ void PageDomain::stopScreencast(CDPSession* s, WebView* wv)
 }
 
 // The CDP signalling every new document starts with.
-void PageDomain::startNewLoader(const std::string& sessionId)
+void PageDomain::startNewLoader(const std::string& sessionId,
+                                const std::string& reservedLoaderId)
 {
     CDPSession* s = m_dispatcher->session();
 
@@ -1103,7 +1105,9 @@ void PageDomain::startNewLoader(const std::string& sessionId)
     // A new document gets a fresh loaderId. Puppeteer's LifecycleWatcher only
     // resolves a new-document navigation when frame._loaderId changes (set from
     // the lifecycleEvent name:"init") AND the requested lifecycle has fired.
-    s->loaderId = "LID-" + std::to_string(++s->loaderCounter) + "000000";
+    s->loaderId = reservedLoaderId.empty()
+                      ? "LID-" + std::to_string(++s->loaderCounter) + "000000"
+                      : reservedLoaderId;
 
     // frameStartedLoading marks _hasStartedLoading on the frame.
     if (s->pageEnabled) {
@@ -1325,7 +1329,7 @@ void PageDomain::completeDeferredNavigation(const std::string& sessionId,
     // rest of the lifecycle now. The routed context (m_current) is the one the
     // continue/fulfill command carried, so webView() is correct.
     WebView* wv = m_dispatcher->webView();
-    wv->loadHTMLDocument(String::fromUTF8(url.data(), url.size()));
+    wv->loadHTMLDocument(String::fromUTF8(url.data(), url.size()), false);
     // Now that the request has resumed, fire the deferred response phase.
     m_dispatcher->network()->emitNavigationResponse(sessionId, url);
     finishNavigation(sessionId);
@@ -1425,6 +1429,100 @@ void PageDomain::notifyDocumentRewritten(const std::string& sessionId)
     finishNavigation(sessionId);
 }
 
+struct PageDomain::PendingNavigation : public NavigationObserver {
+    PendingNavigation(CDPCommand& cmd, WebView* view, CDPSession* session,
+                      bool emptyReply = false)
+        : m_view(view)
+        , m_owner(session)
+        , m_connection(cmd.connectionId().value())
+        , m_attachment(session->navigationAttachmentGeneration)
+        , m_sessionId(
+              String::fromUTF8(cmd.sessionId().data(), cmd.sessionId().size()))
+        , m_commandId(cmd.hasId() ? Optional<int64_t>(cmd.id())
+                                  : Optional<int64_t>())
+        , m_emptyReply(emptyReply)
+    {
+    }
+
+    bool mayObserve(uint64_t connection) const override
+    {
+        return connection == m_connection &&
+               m_owner->navigationAttachmentGeneration == m_attachment;
+    }
+
+    Optional<String*> loaderId() const override
+    {
+        if (!m_loaderId) {
+            const auto loader =
+                "LID-" + std::to_string(++m_owner->loaderCounter) + "000000";
+            m_loaderId = String::fromUTF8(loader.data(), loader.size());
+        }
+        return m_loaderId;
+    }
+    void didCommit() override
+    {
+        complete(false);
+    }
+    void didCancel() override
+    {
+        complete(true);
+    }
+
+private:
+    void complete(bool canceled)
+    {
+        auto* server = m_view->cdpServer();
+        if (!server || !server->isConnectionReadyForFetch(m_connection)) {
+            return;
+        }
+        auto* dispatcher = server->dispatcher();
+        auto* target = dispatcher->contextForWebView(m_view);
+        if (!target || target->session != m_owner ||
+            target->session->navigationAttachmentGeneration != m_attachment) {
+            return;
+        }
+        const std::string sid = m_sessionId->toUTF8NonGCString();
+        const std::string loader =
+            canceled ? std::string() : loaderId().value()->toUTF8NonGCString();
+        CDPDispatcher::ScopedTarget useTarget(dispatcher, target);
+        CDPDispatcher::ScopedEventConnection useConnection(dispatcher,
+                                                           m_connection);
+        if (!canceled) {
+            m_owner->resources.clear();
+            dispatcher->page()->startNewLoader(sid, loader);
+        }
+        if (m_commandId) {
+            rapidjson::Document doc;
+            auto& alloc = doc.GetAllocator();
+            rapidjson::Value result(rapidjson::kObjectType);
+            if (!m_emptyReply) {
+                addStringMember(result, "frameId", m_owner->frameId, alloc);
+                if (canceled) {
+                    result.AddMember("errorText", "net::ERR_ABORTED", alloc);
+                    result.AddMember("isDownload", false, alloc);
+                } else {
+                    addStringMember(result, "loaderId", loader, alloc);
+                }
+            }
+            CDPCommand command(dispatcher, m_commandId, sid, nullptr,
+                               m_connection);
+            command.sendResultIfConnection(result, doc);
+        }
+        if (!canceled) {
+            dispatcher->page()->finishNavigation(sid);
+        }
+    }
+
+    WebView* m_view;
+    CDPSession* m_owner;
+    uint64_t m_connection;
+    uint64_t m_attachment;
+    String* m_sessionId;
+    mutable Optional<String*> m_loaderId;
+    Optional<int64_t> m_commandId;
+    bool m_emptyReply;
+};
+
 void PageDomain::navigate(CDPCommand& cmd, const std::string& urlString,
                           bool navigationStarted)
 {
@@ -1433,6 +1531,22 @@ void PageDomain::navigate(CDPCommand& cmd, const std::string& urlString,
     const char* url = urlString.c_str();
     const std::string& sid = cmd.sessionId();
     const std::string& fid = s->frameId;
+
+    std::string blockError;
+    if (!navigationStarted && !s->waitingForDebugger && !s->fetchEnabled &&
+        cmd.connectionId() &&
+        !m_dispatcher->network()->shouldBlockUrl(s, urlString, blockError) &&
+        (urlString.compare(0, 7, "http://") == 0 ||
+         urlString.compare(0, 8, "https://") == 0)) {
+        auto* destination =
+            new ResourceURL(String::fromUTF8(url, urlString.size()));
+        if (wv->canStageNavigation(destination)) {
+            auto* observer = new PendingNavigation(cmd, wv, s);
+            wv->navigate(destination, HistoryManagerAction::Add,
+                         new ReferrerURL(String::emptyString), observer);
+            return;
+        }
+    }
 
     if (!navigationStarted) {
         beginNavigation(sid, urlString);
@@ -1497,7 +1611,8 @@ void PageDomain::navigate(CDPCommand& cmd, const std::string& urlString,
         return;
     }
 
-    wv->loadHTMLDocument(String::fromUTF8(url, urlString.size()));
+    // Synthetic, debugger and target-creation paths already began loading.
+    wv->loadHTMLDocument(String::fromUTF8(url, urlString.size()), false);
     if (s->fetchEnabled) {
         m_dispatcher->network()->emitNavigationResponse(sid, urlString);
     }
@@ -1630,8 +1745,15 @@ void PageDomain::handleReload(CDPCommand& cmd, const std::string&)
     BrowsingContext* bc = wv->mainBrowsingContext();
     if (bc && bc->document() && bc->document()->urlString()) {
         String* url = bc->document()->urlString();
+        auto* destination = new ResourceURL(url);
+        if (cmd.connectionId() && wv->canStageNavigation(destination)) {
+            auto* observer = new PendingNavigation(cmd, wv, s, true);
+            wv->navigate(destination, HistoryManagerAction::Replace,
+                         new ReferrerURL(String::emptyString), observer);
+            return;
+        }
         beginNavigation(sid, url->toUTF8NonGCString());
-        wv->navigate(new ResourceURL(url), HistoryManagerAction::Replace,
+        wv->navigate(destination, HistoryManagerAction::Replace,
                      new ReferrerURL(String::emptyString));
         finishNavigation(sid);
     }
@@ -1702,6 +1824,12 @@ void PageDomain::handleNavigateToHistoryEntry(CDPCommand& cmd,
     String* u = hm->entryURL((size_t)entryId);
     std::string url = u ? u->toUTF8NonGCString() : std::string();
 
+    if (cmd.connectionId()) {
+        auto* observer = new PendingNavigation(cmd, wv, s, true);
+        if (hm->stageWebViewTraversal(static_cast<size_t>(entryId), observer)) {
+            return;
+        }
+    }
     beginNavigation(sid, url);
 
     // Reuse HistoryManager navigation (navigateAsync -> navigate). This is

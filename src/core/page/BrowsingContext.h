@@ -29,6 +29,7 @@ class Document;
 class Node;
 class WebView;
 class ResourceURL;
+class ScriptEngineInstance;
 class Starfish;
 class StackingContext;
 class CanvasSurface;
@@ -376,7 +377,9 @@ private:
     // you can use this function from WebView::navigate or
     // HTMLIFrameElement::navigate
     void open(ResourceURL* url, HistoryManagerAction type,
-              ReferrerURL* referrerURL, Optional<String*> srcdocSource = {});
+              ReferrerURL* referrerURL, Optional<String*> srcdocSource = {},
+              Optional<ScriptEngineInstance*> pendingEngine = {});
+    void activateDocument(ResourceURL* url, HistoryManagerAction type);
 
     void didFocusEvent();
 #if defined(STARFISH_ANDROID)

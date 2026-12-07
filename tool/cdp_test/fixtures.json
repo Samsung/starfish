@@ -21,6 +21,70 @@
       "body": {"text": ""}
     }
   ],
+  "network/navigation-204-loading-failed.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/page/resources/http204.php",
+      "status": 204,
+      "headers": {},
+      "body": {"text": ""}
+    }
+  ],
+  "network/navigation-no-content-retains-page.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-retain-page",
+      "status": 200,
+      "headers": {"Content-Type": "text/html", "Cache-Control": "no-store"},
+      "body": {"text": "<!doctype html><p>original page</p>"}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-retain-204",
+      "status": 204,
+      "headers": {},
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-retain-redirect",
+      "status": 302,
+      "headers": {"Location": "nav-retain-205"},
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-retain-205",
+      "status": 205,
+      "headers": {},
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-retain-next",
+      "status": 200,
+      "headers": {"Content-Type": "text/html"},
+      "body": {"text": "<!doctype html><p>next page</p>"}
+    }
+  ],
+  "network/network-idle-after-toggle.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-idle-delayed?mode=control",
+      "status": 200,
+      "headers": {"Content-Type": "text/html", "Cache-Control": "no-store"},
+      "body": {"text": "<!doctype html><p>control</p>"},
+      "eof_delay_ms": 1000
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-idle-delayed?mode=reenabled",
+      "status": 200,
+      "headers": {"Content-Type": "text/html", "Cache-Control": "no-store"},
+      "body": {"text": "<!doctype html><p>reenabled</p>"},
+      "eof_delay_ms": 1000
+    }
+  ],
   "network/get-response-body-binary-text.js": [
     {
       "method": "GET",

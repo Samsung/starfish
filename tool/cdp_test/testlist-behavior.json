@@ -2424,12 +2424,15 @@
       "category": "timeout"
     },
     "network/navigation-204-loading-failed.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/navigation-long-async-stack.js": {
       "expected": "fail",
       "category": "output-differs"
+    },
+    "network/navigation-no-content-retains-page.js": {
+      "expected": "pass",
+      "suite": "internal"
     },
     "network/navigation-xfer-size.js": {
       "expected": "fail",
@@ -2440,6 +2443,10 @@
       "category": "output-differs"
     },
     "network/network-cookies.js": {
+      "expected": "pass",
+      "suite": "internal"
+    },
+    "network/network-idle-after-toggle.js": {
       "expected": "pass",
       "suite": "internal"
     },

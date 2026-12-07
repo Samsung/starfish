@@ -127,8 +127,7 @@ ResourceLoader::ResourceLoader(Document* document)
 
 Resource* ResourceLoader::fetch(ResourceURL* url)
 {
-    Resource* res = new Resource(url, this);
-    return res;
+    return new DocumentResource(url, this);
 }
 
 TextResource* ResourceLoader::fetchText(ResourceURL* url,
@@ -518,15 +517,20 @@ void ResourceLoader::decreasePendingResourceCountFromDescendant()
     fireDocumentOnLoadEventIfNeeded();
 }
 
+void ResourceLoader::trackDocumentResource(Resource* res)
+{
+    increasePendingResourceCountWhileDocumentOpening();
+    res->addResourceClient(new DocumentOnLoadChecker(res));
+    auto it = res->m_resourceClients.begin();
+    res->m_resourceClients.insert(it, new ResourceAliveChecker(res));
+}
+
 bool ResourceLoader::requestResourcePreprocess(Resource* res,
                                                RequestSyncLevel syncLevel)
 {
     if (m_isDocumentInOpenState &&
         res->isThisResourceDoesAffectWindowOnLoad()) {
-        increasePendingResourceCountWhileDocumentOpening();
-        res->addResourceClient(new DocumentOnLoadChecker(res));
-        auto it = res->m_resourceClients.begin();
-        res->m_resourceClients.insert(it, new ResourceAliveChecker(res));
+        trackDocumentResource(res);
     }
 
     // TODO cache text resource

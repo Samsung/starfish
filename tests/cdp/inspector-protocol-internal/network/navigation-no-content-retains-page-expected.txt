@@ -1,0 +1,2 @@
+A 204 or 205 navigation retains the active page and history
+Both navigations retained the page and had one canceled terminal.

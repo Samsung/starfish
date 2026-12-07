@@ -50,6 +50,7 @@ class ResourceURL;
 class Screen;
 class BarProp;
 class ScriptBindingInstance;
+class ScriptEngineInstance;
 class StorageNamespace;
 class WebView;
 class Scrolling;
@@ -75,7 +76,10 @@ class Window : public EventTarget, public GlobalScope {
 
 public:
     static Window* create(BrowsingContext* browsingContext, ResourceURL* url,
-                          uint32_t initialWidth, uint32_t initialHeight);
+                          uint32_t initialWidth, uint32_t initialHeight,
+                          Optional<ScriptEngineInstance*> pendingEngine = {});
+    void activatePendingNavigation(ResourceURL* url);
+    void discardPendingNavigation();
     virtual ~Window()
     {
     }
@@ -480,7 +484,9 @@ public:
 
 private:
     Window(BrowsingContext* browsingContext, ResourceURL* url,
-           uint32_t initialWidth, uint32_t initialHeight);
+           uint32_t initialWidth, uint32_t initialHeight,
+           Optional<ScriptEngineInstance*> pendingEngine);
+    void initializeForActiveDocument(ResourceURL* url);
     Window();
     NodeList* ensureFrames();
 #if defined(STARFISH_ENABLE_CDP)

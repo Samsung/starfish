@@ -52,6 +52,7 @@ class Window;
 class StorageNamespace;
 class HistoryManager;
 class ScriptEngineInstance;
+class Resource;
 class Blob;
 class MediaSource;
 class StackingContext;
@@ -131,6 +132,24 @@ enum class MouseEventKind;
 enum class CompositionEventKind;
 enum class HistoryManagerAction;
 
+class NavigationObserver : public gc {
+public:
+    virtual Optional<String*> loaderId() const = 0;
+    virtual bool mayObserve(uint64_t connection) const
+    {
+        return true;
+    }
+    virtual bool canCommit()
+    {
+        return true;
+    }
+    virtual void willCommit()
+    {
+    }
+    virtual void didCommit() = 0;
+    virtual void didCancel() = 0;
+};
+
 class WebView : public WebBase {
     friend class BrowsingContext;
     friend class StackingContext;
@@ -193,11 +212,20 @@ public:
         return m_historyManager;
     }
 
-    void loadHTMLDocument(String* filePath); // navigate function helper
+    void loadHTMLDocument(String* filePath, bool allowPending = true);
     void navigate(ResourceURL* url, HistoryManagerAction type,
-                  ReferrerURL* referrerURL);
+                  ReferrerURL* referrerURL,
+                  Optional<NavigationObserver*> observer = {});
     void navigateAsync(ResourceURL* url, HistoryManagerAction type,
-                       ReferrerURL* referrerURL);
+                       ReferrerURL* referrerURL,
+                       Optional<NavigationObserver*> observer = {});
+
+    bool canStageNavigation(ResourceURL* url);
+    bool isPendingNavigation(BrowsingContext* context) const;
+    Optional<NavigationObserver*> pendingNavigationObserver() const;
+    bool commitPendingNavigation(Resource* resource);
+    void discardFinishedNavigation(BrowsingContext* context);
+    void cancelPendingNavigation();
 
     ScriptEngineInstance* scriptEngineInstance()
     {
@@ -722,8 +750,15 @@ private:
 
     void initStorage();
 
+    struct PendingNavigation;
     void navigateCrossDocument(ResourceURL* url, HistoryManagerAction type,
-                               ReferrerURL* referrerURL);
+                               ReferrerURL* referrerURL,
+                               Optional<NavigationObserver*> observer);
+    void replaceDocument(ResourceURL* url, HistoryManagerAction type,
+                         ReferrerURL* referrerURL,
+                         Optional<PendingNavigation*> pending = {},
+                         Optional<Resource*> resource = {});
+    ScriptEngineInstance* createScriptEngineInstance();
 
     void navigateSameDocument(ResourceURL* url, HistoryManagerAction type,
                               ReferrerURL* referrerURL);
@@ -732,6 +767,7 @@ private:
     BrowsingContext* m_topLevelBrowsingContext;
 
     ScriptEngineInstance* m_scriptEngineInstance;
+    Optional<PendingNavigation*> m_pendingNavigation;
 
     StorageNamespace* m_localStorageNamespace;
     StorageNamespace* m_sessionStorageNamespace;

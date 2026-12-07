@@ -73,75 +73,135 @@ void HistoryManager::replace(ResourceURL* url)
     }
 }
 
-bool HistoryManager::checkHistoryEntry(int delta, bool changeCurrentEntry)
+struct HistoryManager::Traversal : public NavigationObserver {
+    HistoryManager* history;
+    HistoryEntry* entry;
+    ResourceURL* url;
+    Optional<NavigationObserver*> next;
+
+    Optional<String*> loaderId() const override
+    {
+        return next ? next.value()->loaderId() : Optional<String*>();
+    }
+    bool mayObserve(uint64_t connection) const override
+    {
+        return !next || next.value()->mayObserve(connection);
+    }
+    GCVector<HistoryEntry*>::iterator position()
+    {
+        auto& entries = history->m_historyEntries;
+        return std::find(entries.begin(), entries.end(), entry);
+    }
+    bool canCommit() override
+    {
+        return history->m_queuedTraversal.valueOrNull() == this &&
+               entry->url() == url &&
+               position() != history->m_historyEntries.end();
+    }
+    void willCommit() override
+    {
+        history->m_curEntry = position() - history->m_historyEntries.begin();
+        history->m_queuedTraversal = nullptr;
+    }
+    void didCommit() override
+    {
+        if (next) {
+            next.value()->didCommit();
+        }
+    }
+    void didCancel() override
+    {
+        if (history->m_queuedTraversal.valueOrNull() == this) {
+            history->m_queuedTraversal = nullptr;
+        }
+        if (next) {
+            next.value()->didCancel();
+        }
+    }
+};
+
+bool HistoryManager::stageWebViewTraversal(
+    size_t index, Optional<NavigationObserver*> observer)
 {
-    STARFISH_ASSERT(delta != 0);
-
-    if (m_historyEntries.size() == 0) {
+    if (m_owner != OwnerIsWebView || index >= m_historyEntries.size() ||
+        index == m_curEntry) {
+        return false;
+    }
+    auto* entry = m_historyEntries[index];
+    auto* current = m_webView->mainBrowsingContext()->document()->documentURI();
+    if (!m_webView->canStageNavigation(entry->url()) ||
+        current->getUrlPathString()->equals(entry->url()->getUrlPathString())) {
         return false;
     }
 
-    int count = delta;
-    auto itr = m_curEntry;
-    if (delta > 0) {
-        auto lastItem = m_historyEntries.size() - 1;
-        while (itr != lastItem) {
-            if (count == 0) {
-                break;
-            } else {
-                count--;
-                ++itr;
-            }
-        }
-    } else {
-        while (itr != 0) {
-            if (count == 0) {
-                break;
-            } else {
-                count++;
-                --itr;
-            }
-        }
-    }
-
-    if (count != 0) {
-        // delta is out of range
-        return false;
-    }
-
-    if (changeCurrentEntry) {
-        m_curEntry = itr;
-    }
-
+    auto* traversal = new Traversal;
+    traversal->history = this;
+    traversal->entry = entry;
+    traversal->url = entry->url();
+    traversal->next = observer;
+    m_queuedTraversal = traversal;
+    m_webView->navigateAsync(entry->url(), HistoryManagerAction::Intact,
+                             new ReferrerURL(current), traversal);
     return true;
+}
+
+void HistoryManager::cancelQueuedTraversal()
+{
+    if (m_queuedTraversal) {
+        auto* traversal = m_queuedTraversal.value();
+        m_queuedTraversal = nullptr;
+        if (m_webView->pendingNavigationObserver().valueOrNull() == traversal) {
+            m_webView->cancelPendingNavigation();
+        }
+    }
 }
 
 bool HistoryManager::go(int delta)
 {
-    if (checkHistoryEntry(delta, true)) {
-        switch (m_owner) {
-        case OwnerIsWebView:
-            m_webView->navigateAsync(
-                currentEntry()->url(), HistoryManagerAction::Intact,
-                new ReferrerURL(m_webView->mainBrowsingContext()
-                                    ->document()
-                                    ->documentURI()));
-            break;
-        case OwnerIsHTMLIFrame:
-            m_iframe->navigate(
-                currentEntry()->url(), HistoryManagerAction::Intact,
-                new ReferrerURL(
-                    m_iframe->browsingContext()->document()->documentURI()));
-            break;
-        }
+    // Relative steps compose while the active document and committed index
+    // stay unchanged until a traversal commits.
+    int64_t from = m_curEntry;
+    if (m_queuedTraversal && m_queuedTraversal.value()->canCommit()) {
+        from = m_queuedTraversal.value()->position() - m_historyEntries.begin();
+    }
+    const int64_t index = from + delta;
+    return index >= 0 && traverseTo(static_cast<size_t>(index));
+}
+
+bool HistoryManager::traverseTo(size_t index)
+{
+    if (index >= m_historyEntries.size()) {
+        return false;
+    }
+    if (stageWebViewTraversal(index)) {
         return true;
     }
-    return false;
+    cancelQueuedTraversal();
+    if (index == m_curEntry) {
+        return true;
+    }
+    m_curEntry = index;
+    switch (m_owner) {
+    case OwnerIsWebView:
+        m_webView->navigateAsync(
+            currentEntry()->url(), HistoryManagerAction::Intact,
+            new ReferrerURL(
+                m_webView->mainBrowsingContext()->document()->documentURI()));
+        break;
+    case OwnerIsHTMLIFrame:
+        m_iframe->navigate(
+            currentEntry()->url(), HistoryManagerAction::Intact,
+            new ReferrerURL(
+                m_iframe->browsingContext()->document()->documentURI()));
+        break;
+    }
+    return true;
 }
 
 bool HistoryManager::canGo(int delta)
 {
-    return checkHistoryEntry(delta, false);
+    const int64_t index = static_cast<int64_t>(m_curEntry) + delta;
+    return index >= 0 && static_cast<size_t>(index) < m_historyEntries.size();
 }
 
 void HistoryManager::clear()
@@ -189,14 +249,7 @@ String* HistoryManager::entryTitle(size_t index)
 
 bool HistoryManager::goToIndex(size_t index)
 {
-    if (index >= m_historyEntries.size()) {
-        return false;
-    }
-    int delta = (int)index - (int)m_curEntry;
-    if (delta == 0) {
-        return true;
-    }
-    return go(delta);
+    return traverseTo(index);
 }
 
 uint32_t HistoryManager::length()

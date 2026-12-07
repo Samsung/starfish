@@ -47,9 +47,10 @@ a time.
 
 ### HTTP fixtures
 
-`fixtures.json` maps behavior test paths to response definitions derived from
-pinned Blink fixtures. The runner validates and loads only the definitions for
-selected tests before starting the server. Two selected tests cannot give the
+`fixtures.json` maps behavior test paths to response definitions. Entries for
+upstream tests reproduce pinned Blink fixtures. Entries for internal tests
+serve their own scenarios. The runner validates and loads only the definitions
+for selected tests before starting the server. Two selected tests cannot give the
 same method and request target different responses. Because workers share the
 server, selected fixtures are available throughout that run.
 
@@ -61,7 +62,7 @@ response framing is handled by the server. An optional `eof_delay_ms` from 0 to
 and flushes the body before waiting to close the response, without sending a
 `Content-Length` header. Other requests use the normal static handler. The
 manifest cannot name external files or run PHP, CGI, or other scripts. Check
-the response definitions against the pinned source on updates.
+upstream response definitions against the pinned source on updates.
 
 ## Test lists
 

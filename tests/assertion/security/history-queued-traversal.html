@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Relative top-level history steps compose before a response commits</title>
+<script>
+// All three paths serve this page. Distinct paths make the traversal cross
+// documents; a sessionStorage flag survives those document replacements.
+addEventListener('load', () => setTimeout(() => {
+  const key = 'queued-history-phase';
+  const page = location.pathname.slice(-1);
+  const phase = sessionStorage.getItem(key);
+  const go = next => location.assign('queued-history-' + next);
+  const set = next => sessionStorage.setItem(key, next);
+  const finish = (passed, message) => {
+    sessionStorage.removeItem(key);
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({passed, message}));
+    if (typeof testEnd === 'function') testEnd();
+  };
+
+  if (!phase && page === 'a') {
+    set('setup-back');
+    go('b');
+  } else if (phase === 'back' && page === 'a') {
+    set('setup-mixed');
+    go('b');
+  } else if (phase && phase.startsWith('setup-') && page === 'b') {
+    go('c');
+  } else if (phase === 'setup-back' && page === 'c') {
+    set('back');
+    history.back();
+    history.back();
+    setTimeout(() => finish(false, 'Back/Back did not leave C'), 1500);
+  } else if (phase === 'setup-mixed' && page === 'c') {
+    set('mixed');
+    history.replaceState('sentinel', '');
+    history.back();
+    history.forward();
+    setTimeout(() => finish(history.state === 'sentinel',
+        'Back/Back goes back twice; Back/Forward keeps the original entry'), 500);
+  } else {
+    finish(false, `Unexpected traversal to ${page} in phase ${phase}`);
+  }
+}, 0));
+</script>

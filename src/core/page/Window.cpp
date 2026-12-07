@@ -102,13 +102,16 @@
 namespace Starfish {
 
 Window* Window::create(BrowsingContext* browsingContext, ResourceURL* url,
-                       uint32_t initialWidth, uint32_t initialHeight)
+                       uint32_t initialWidth, uint32_t initialHeight,
+                       Optional<ScriptEngineInstance*> pendingEngine)
 {
-    return new Window(browsingContext, url, initialWidth, initialHeight);
+    return new Window(browsingContext, url, initialWidth, initialHeight,
+                      pendingEngine);
 }
 
 Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
-               uint32_t initialWidth, uint32_t initialHeight)
+               uint32_t initialWidth, uint32_t initialHeight,
+               Optional<ScriptEngineInstance*> pendingEngine)
     : EventTarget()
     , GlobalScope(browsingContext->webView())
     , m_browsingContext(browsingContext)
@@ -131,7 +134,9 @@ Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
             NULL, NULL, NULL);
     */
     m_scriptBindingInstance = new ScriptBindingWindowInstance(
-        browsingContext->webView()->scriptEngineInstance(), this);
+        pendingEngine ? pendingEngine.value()
+                      : browsingContext->webView()->scriptEngineInstance(),
+        this);
 
     if (!browsingContext->isTopLevelBrowsingContext()) {
         // if there is already created window proxy..
@@ -147,7 +152,27 @@ Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
 
     // TODO: use location to open a new document
     m_document = new HTMLDocument(this, m_scriptBindingInstance, url,
-                                  String::createASCIIString("UTF-8"), true);
+                                  String::createASCIIString("UTF-8"),
+                                  !pendingEngine, pendingEngine.hasValue());
+    if (!pendingEngine) {
+        initializeForActiveDocument(url);
+    }
+}
+
+void Window::activatePendingNavigation(ResourceURL* url)
+{
+    initializeForActiveDocument(url);
+}
+
+void Window::discardPendingNavigation()
+{
+    webView()->messageLoop()->clearPendingIdlers(this);
+    executionContext()->clearPointerRootMap();
+    m_scriptBindingInstance->destroy();
+}
+
+void Window::initializeForActiveDocument(ResourceURL* url)
+{
     webView()->localStorageNamespace()->addWindow(this);
     webView()->sessionStorageNamespace()->addWindow(this);
     m_history = new History(m_document);

@@ -108,6 +108,15 @@ def cases(context):
 
     context.add_route("/web-origin/no-content", no_content)
 
+    def queued_history(handler):
+        body = context.read("assertion/security/history-queued-traversal.html")
+        reply(handler, body.encode(), headers=(("Content-Type", "text/html"),))
+
+    for suffix in "abc":
+        context.add_route("/web-origin/queued-history-" + suffix, queued_history)
+    yield Case("history-queued-traversal",
+               context.http("web-origin/queued-history-a"))
+
     # A page right under the root, whose cookie default-path is "/".
     def root_page(handler):
         reply(handler,

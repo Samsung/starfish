@@ -33,8 +33,11 @@ class ImageResource;
 class FontResource;
 class ResourceLoader;
 class ResourceRequest;
+class DocumentResource;
+class CDPSession;
 
 class Resource : public gc {
+    friend class NetworkDomain;
     friend class ResourceLoader;
     friend class ResourceWatcher;
     friend class ResourceLoaderTracer;
@@ -56,11 +59,12 @@ public:
         FontResourceType,
     };
 
-    Resource(ResourceURL* url, ResourceLoader* loader)
+    Resource(ResourceURL* url, ResourceLoader* loader, bool isDocument = false)
         : m_isIncludedInComputingWindowOnLoadEvent(true)
         , m_isReferencedByAnoterResource(false)
         , m_isCanceledButContinueLoadingDueToCache(false)
         , m_isRequested(false)
+        , m_isDocumentResource(isDocument)
         , m_state(BeforeSend)
         , m_url(url)
         , m_loader(loader)
@@ -170,6 +174,7 @@ public:
     virtual void didDataReceived(const char*, size_t length);
     virtual void didLoadFinished();
     virtual void didLoadFailed();
+    bool keepsActiveDocument();
 #if defined(STARFISH_ENABLE_CDP)
     // Network-layer completion notifications for the CDP Network hook. Called
     // from ResourceNetworkRequestClient at the moment the transport finishes /
@@ -259,6 +264,14 @@ protected:
     // requestId assigned by the CDP Network hook when this resource was
     // requested while CDP Network is enabled. Empty otherwise. Carried across
     // the response/data/finished phases so all events share one id.
+    struct NavigationEventOwner {
+        CDPSession* session;
+        uint64_t connection;
+        uint64_t generation;
+        uint64_t attachment;
+        bool pageOwnsLoader;
+    };
+    Optional<NavigationEventOwner*> navigationEventOwner();
     std::string m_cdpRequestId;
     bool m_cdpResponseEmitted = false;
 #endif
@@ -266,6 +279,7 @@ protected:
     bool m_isReferencedByAnoterResource : 1;
     bool m_isCanceledButContinueLoadingDueToCache : 1;
     bool m_isRequested : 1;
+    bool m_isDocumentResource : 1;
 
     State m_state;
     ResourceURL* m_url;
@@ -276,6 +290,38 @@ protected:
     GCVector<ResourceClient*> m_resourceClients;
     GCVector<size_t> m_requstedIdlers;
 };
+
+class DocumentResource final : public Resource {
+    friend class Resource;
+    friend class NetworkDomain;
+
+public:
+    DocumentResource(ResourceURL* url, ResourceLoader* loader)
+        : Resource(url, loader, true)
+    {
+    }
+
+private:
+#if defined(STARFISH_ENABLE_CDP)
+    Optional<NavigationEventOwner> m_navigationEventOwner;
+#endif
+    bool m_keepActiveDocument = false;
+};
+
+#if defined(STARFISH_ENABLE_CDP)
+inline Optional<Resource::NavigationEventOwner*>
+Resource::navigationEventOwner()
+{
+    if (m_isDocumentResource) {
+        auto& owner =
+            static_cast<DocumentResource*>(this)->m_navigationEventOwner;
+        if (owner) {
+            return &owner.value();
+        }
+    }
+    return {};
+}
+#endif
 
 class ResourceNetworkRequestClient : public ResourceRequestClient {
 public:

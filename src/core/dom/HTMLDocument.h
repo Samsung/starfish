@@ -30,9 +30,10 @@ class HTMLDocument : public Document {
 public:
     HTMLDocument(Window* window, ScriptBindingInstance* scriptBindingInstance,
                  ResourceURL* url, String* charSet,
-                 bool doesParticipateInRendering)
+                 bool doesParticipateInRendering,
+                 bool deferInitialization = false)
         : Document(window, scriptBindingInstance, url, charSet,
-                   doesParticipateInRendering)
+                   doesParticipateInRendering, deferInitialization)
     {
         m_contentType = String::createASCIIString("text/html");
         m_typeIsXML = false;

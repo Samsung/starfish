@@ -195,6 +195,27 @@ public:
         CDPDispatcher* m_dispatcher;
         TargetContext* m_saved;
     };
+    class ScopedEventConnection {
+    public:
+        ScopedEventConnection(CDPDispatcher* dispatcher, uint64_t connection)
+            : m_dispatcher(dispatcher)
+            , m_saved(dispatcher->m_eventConnection)
+        {
+            m_dispatcher->m_eventConnection = connection;
+        }
+        ~ScopedEventConnection()
+        {
+            m_dispatcher->m_eventConnection = m_saved;
+        }
+
+    private:
+        CDPDispatcher* m_dispatcher;
+        Optional<uint64_t> m_saved;
+    };
+    Optional<uint64_t> eventConnection() const
+    {
+        return m_eventConnection;
+    }
     RuntimeDomain* runtime()
     {
         return m_runtime;
@@ -302,7 +323,8 @@ private:
     const std::shared_ptr<CDPDispatcher*> m_mainThreadReceiver;
     std::vector<TargetContext*> m_contexts; // [0] is the initial target
     TargetContext* m_current;               // selected per-dispatch
-    std::string m_browserSessionId;         // Target.attachToBrowserTarget
+    Optional<uint64_t> m_eventConnection;
+    std::string m_browserSessionId; // Target.attachToBrowserTarget
     // Cached /json/list body: rebuilt under m_discoveryMutex on the main
     // thread, copied to the IO thread by discoveryListJson().
     std::mutex m_discoveryMutex;

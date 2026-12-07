@@ -132,7 +132,7 @@ extern uint64_t g_profilingBaseTime;
 #endif
 Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
                    ResourceURL* uri, String* charSet,
-                   bool doesParticipateInRendering)
+                   bool doesParticipateInRendering, bool deferInitialization)
     : Node(this)
     , m_inParsing(false)
     , m_didLoadBrokenImage(false)
@@ -260,7 +260,9 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
 
     auto df = new FrameDocument(this);
     setFrame(df);
-    loadBuiltinPolyfill(webView()->builtinPolyfillPathString());
+    if (!deferInitialization) {
+        loadBuiltinPolyfill(webView()->builtinPolyfillPathString());
+    }
 
     m_isConnected = true;
     m_nativeGradientCache =
@@ -379,9 +381,20 @@ void Document::setCookie(String* cookie)
         executionContext(), documentURI(), cookie);
 }
 
-void Document::init(ReferrerURL* referrerURL, Optional<String*> srcdocSource)
+void Document::activatePendingNavigation(Resource* resource)
 {
+    m_doesParticipateInRendering = true;
+    loadBuiltinPolyfill(webView()->builtinPolyfillPathString());
     m_resourceLoader->markDocumentOpenState();
+    m_resourceLoader->trackDocumentResource(resource);
+}
+
+void Document::init(ReferrerURL* referrerURL, Optional<String*> srcdocSource,
+                    bool pendingNavigation)
+{
+    if (!pendingNavigation) {
+        m_resourceLoader->markDocumentOpenState();
+    }
 
     auto* builder = new HTMLDocumentBuilder(this);
     m_documentBuilder = builder;

@@ -32,6 +32,8 @@ class HTMLFormElement;
 
 enum class HistoryManagerAction { Add, Replace, Intact };
 
+class NavigationObserver;
+
 class HistoryManager : public gc {
     friend class HTMLFormElement;
 
@@ -90,6 +92,8 @@ public:
     String* entryURL(size_t index);   // nullptr if out of range
     String* entryTitle(size_t index); // nullptr if out of range
     bool goToIndex(size_t index);     // navigate to an absolute entry index
+    bool stageWebViewTraversal(size_t index,
+                               Optional<NavigationObserver*> observer = {});
 
     uint32_t length();
     void pushState(Document* document, ScriptValue state, String* title,
@@ -111,8 +115,10 @@ private:
 
     HistoryManager(WebView* webView);
     HistoryManager(HTMLIFrameElement* iframe);
+    struct Traversal;
+    bool traverseTo(size_t index);
+    void cancelQueuedTraversal();
     void addHistoryEntry(HistoryEntry* entry);
-    bool checkHistoryEntry(int delta, bool changeCurrentEntry);
     void pushReplaceStateInternal(Document* document, ScriptValue state,
                                   String* title, Optional<String*> url,
                                   OperationType type);
@@ -131,6 +137,7 @@ private:
 
     GCVector<HistoryEntry*> m_historyEntries;
     size_t m_curEntry;
+    Optional<Traversal*> m_queuedTraversal;
 };
 } // namespace Starfish
 

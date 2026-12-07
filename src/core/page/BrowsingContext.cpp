@@ -172,7 +172,8 @@ ScriptBindingInstance* BrowsingContext::scriptBindingInstance()
 
 void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
                            ReferrerURL* referrerURL,
-                           Optional<String*> srcdocSource)
+                           Optional<String*> srcdocSource,
+                           Optional<ScriptEngineInstance*> pendingEngine)
 {
     initFlags();
 
@@ -181,7 +182,8 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
                                   webView()->renderer()->width() /
                                       webView()->screenInfo().devicePixelRatio,
                                   webView()->renderer()->height() /
-                                      webView()->screenInfo().devicePixelRatio);
+                                      webView()->screenInfo().devicePixelRatio,
+                                  pendingEngine);
     } else {
         if (m_sourceElement->frame()) {
             m_window = Window::create(this, url,
@@ -197,6 +199,12 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
         }
         m_window->document()->executionContext()->initContentSecurityPolicy(
             m_sourceElement->document()->contentSecurityPolicy());
+    }
+
+    if (pendingEngine) {
+        m_window->performance()->timing()->m_requestStart = timestamp();
+        m_window->document()->init(referrerURL, {}, true);
+        return;
     }
 
     if (srcdocSource) {
@@ -222,6 +230,14 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
         }
     }
 
+    activateDocument(url, type);
+    m_window->document()->init(referrerURL, srcdocSource);
+    m_window->performance()->timing()->m_requestStart = timestamp();
+}
+
+void BrowsingContext::activateDocument(ResourceURL* url,
+                                       HistoryManagerAction type)
+{
     // Scripts can run during document initialization (including in srcdoc).
     // They must see this document's active session history entry.
     // https://html.spec.whatwg.org/multipage/document-sequences.html#nav-document
@@ -244,12 +260,6 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
         webView()->evaluateJavaScript(
             String::createASCIIStringWithNoCopy(spatialNavagationJS));
     }
-
-    m_window->document()->init(referrerURL, srcdocSource);
-    m_window->performance()->timing()->m_requestStart = timestamp();
-
-    // STARFISH_LOG_INFO("BrowsingContext::open %s",
-    // url->urlString()->toUTF8String().data());
 }
 
 HistoryManager* BrowsingContext::historyManager()

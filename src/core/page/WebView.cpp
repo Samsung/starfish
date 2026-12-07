@@ -31,6 +31,8 @@
 #include "PlatformIntegrationData.h"
 
 #include "core/page/Window.h"
+#include "core/dom/builder/html/HTMLDocumentBuilder.h"
+#include "platform/loader/Resource.h"
 #include "core/style/Style.h"
 #include "core/style/ComputedStyle.h"
 #include "core/dom/Node.h"
@@ -86,6 +88,8 @@
 #include "core/inspector/Inspector.h"
 #if defined(STARFISH_ENABLE_CDP)
 #include "core/cdp/CDPServer.h"
+#include "core/cdp/CDPDispatcher.h"
+#include "core/cdp/CDPSession.h"
 #include "core/cdp/domains/TargetDomain.h"
 #endif
 #include "core/style/ComputedStyle.h"
@@ -527,6 +531,7 @@ void* WebView::operator new(size_t size)
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_renderer));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_topLevelBrowsingContext));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_scriptEngineInstance));
+        GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_pendingNavigation));
 
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_localStorageNamespace));
         GC_set_bit(desc, GC_WORD_OFFSET(WebView, m_sessionStorageNamespace));
@@ -825,6 +830,7 @@ bool WebView::cancelAudioDecodesForWindow(Window* window)
 void WebView::destroy()
 {
     STARFISH_LOG_INFO("WebView::destroy");
+    cancelPendingNavigation();
 #if defined(STARFISH_ENABLE_INSPECTOR)
     delete m_inspector;
     m_inspector = nullptr;
@@ -938,11 +944,18 @@ void WebView::destroy()
 void WebView::ensureScriptEngineInstance()
 {
     if (!m_scriptEngineInstance) {
-        m_scriptEngineInstance = new ScriptEngineInstance(
-            locale().data(), timezoneID()->toUTF8NonGCString().data());
+        m_scriptEngineInstance = createScriptEngineInstance();
+    }
+}
 
+ScriptEngineInstance* WebView::createScriptEngineInstance()
+{
+    auto* engine = new ScriptEngineInstance(
+        locale().data(), timezoneID()->toUTF8NonGCString().data());
+
+    {
         // Add a global promise hook to call on settled.
-        m_scriptEngineInstance->engineInstance()->registerPromiseHook(
+        engine->engineInstance()->registerPromiseHook(
             [](Escargot::ExecutionStateRef* state,
                Escargot::VMInstanceRef::PromiseHookType type,
                Escargot::PromiseObjectRef* promise,
@@ -965,7 +978,7 @@ void WebView::ensureScriptEngineInstance()
                 }
             });
 
-        m_scriptEngineInstance->engineInstance()->registerPromiseRejectCallback(
+        engine->engineInstance()->registerPromiseRejectCallback(
             [](Escargot::ExecutionStateRef* state,
                Escargot::PromiseObjectRef* promise, Escargot::ValueRef* value,
                Escargot::VMInstanceRef::PromiseRejectEvent event) {
@@ -997,6 +1010,7 @@ void WebView::ensureScriptEngineInstance()
                 }
             });
     }
+    return engine;
 }
 
 void WebView::removeScriptEngineInstance()
@@ -1041,38 +1055,52 @@ static String* resolvePath(String* filePath)
     return resolvedPath;
 }
 
-void WebView::loadHTMLDocument(String* filePath) // navigate function helper
+void WebView::loadHTMLDocument(String* filePath, bool allowPending)
 {
     STARFISH_ASSERT(filePath != nullptr);
 
     String* resolvedPath = resolvePath(filePath);
     ResourceURL* url = new ResourceURL(resolvedPath);
     ReferrerURL* rUrl = new ReferrerURL(String::emptyString);
-    navigate(url, HistoryManagerAction::Add, rUrl);
+    if (allowPending) {
+        navigate(url, HistoryManagerAction::Add, rUrl);
+    } else {
+        cancelPendingNavigation();
+        replaceDocument(url, HistoryManagerAction::Add, rUrl);
+    }
 }
 
 void WebView::navigate(ResourceURL* url, HistoryManagerAction type,
-                       ReferrerURL* referrerURL)
+                       ReferrerURL* referrerURL,
+                       Optional<NavigationObserver*> observer)
 {
     STARFISH_ASSERT(url != nullptr);
     STARFISH_ASSERT(referrerURL != nullptr);
 
+    // An obsolete queued traversal must not cancel its replacement.
+    if (observer && !observer.value()->canCommit()) {
+        observer.value()->didCancel();
+        return;
+    }
+    cancelPendingNavigation();
     if (type == HistoryManagerAction::Intact &&
         url->getUrlPathString()->equals(referrerURL->getUrlPathString())) {
         navigateSameDocument(url, type, referrerURL);
     } else {
-        navigateCrossDocument(url, type, referrerURL);
+        navigateCrossDocument(url, type, referrerURL, observer);
     }
 }
 
 void WebView::navigateAsync(ResourceURL* url, HistoryManagerAction type,
-                            ReferrerURL* referrerURL)
+                            ReferrerURL* referrerURL,
+                            Optional<NavigationObserver*> observer)
 {
     struct Params : public gc {
         WebView* webview;
         ResourceURL* url;
         HistoryManagerAction type;
         ReferrerURL* referrerURL;
+        Optional<NavigationObserver*> observer;
     };
 
     Params* params = new Params();
@@ -1080,19 +1108,145 @@ void WebView::navigateAsync(ResourceURL* url, HistoryManagerAction type,
     params->url = url;
     params->type = type;
     params->referrerURL = referrerURL;
+    params->observer = observer;
 
     messageLoop()->addIdler(
         nullptr,
         [](size_t handle, void* data) {
             Params* params = static_cast<Params*>(data);
             params->webview->navigate(params->url, params->type,
-                                      params->referrerURL);
+                                      params->referrerURL, params->observer);
         },
         params);
 }
 
+struct WebView::PendingNavigation : public gc {
+    BrowsingContext* context;
+    ScriptEngineInstance* engine;
+    ResourceURL* url;
+    ReferrerURL* referrer;
+    HistoryManagerAction historyAction;
+    Optional<NavigationObserver*> observer;
+};
+
+bool WebView::canStageNavigation(ResourceURL* url)
+{
+#if defined(STARFISH_ENABLE_SERVICE_WORKER)
+    // Worker routing currently requires the destination's active Window.
+    // Keep the existing navigation path in that configuration.
+    return false;
+#else
+#if defined(STARFISH_ENABLE_CDP)
+    if (m_cdpServer && m_cdpServer->dispatcher()) {
+        auto* target = m_cdpServer->dispatcher()->contextForWebView(this);
+        if (target && (target->session->fetchEnabled ||
+                       target->session->waitingForDebugger)) {
+            // These explicit CDP flows already own their navigation lifecycle.
+            return false;
+        }
+    }
+#endif
+    return m_topLevelBrowsingContext && url->isHTTPFamilyURL();
+#endif
+}
+
+bool WebView::isPendingNavigation(BrowsingContext* context) const
+{
+    return m_pendingNavigation &&
+           m_pendingNavigation.value()->context == context;
+}
+
+Optional<NavigationObserver*> WebView::pendingNavigationObserver() const
+{
+    return m_pendingNavigation ? m_pendingNavigation.value()->observer
+                               : Optional<NavigationObserver*>();
+}
+
+void WebView::cancelPendingNavigation()
+{
+    if (!m_pendingNavigation) {
+        return;
+    }
+    auto* pending = m_pendingNavigation.value();
+    m_pendingNavigation = nullptr;
+    auto* window = pending->context->window();
+    auto* builder = static_cast<HTMLDocumentBuilder*>(
+        window->document()->documentBuilder());
+    Resource* resource = builder->resource();
+    if (resource->state() <= Resource::State::Receiving) {
+        resource->cancel();
+    }
+    window->discardPendingNavigation();
+    pending->engine->engineInstance()->unregisterPromiseRejectCallback();
+    pending->engine->engineInstance()->unregisterPromiseHook();
+    pending->engine->dispose();
+    delete pending->engine;
+    if (pending->observer) {
+        pending->observer.value()->didCancel();
+    }
+}
+
+void WebView::discardFinishedNavigation(BrowsingContext* context)
+{
+    messageLoop()->addIdler(
+        context->window(),
+        [](size_t, void* data) {
+            auto* context = static_cast<BrowsingContext*>(data);
+            auto* webView = context->webView();
+            if (webView->isPendingNavigation(context)) {
+                webView->cancelPendingNavigation();
+            }
+        },
+        context);
+}
+
+bool WebView::commitPendingNavigation(Resource* resource)
+{
+    auto* pending = m_pendingNavigation.value();
+    STARFISH_ASSERT(
+        isPendingNavigation(resource->loader()->document()->browsingContext()));
+    if (pending->observer && !pending->observer.value()->canCommit()) {
+        return false;
+    }
+    m_pendingNavigation = nullptr;
+    if (pending->observer) {
+        pending->observer.value()->willCommit();
+    }
+    replaceDocument(pending->url, pending->historyAction, pending->referrer,
+                    pending, resource);
+    if (pending->observer && mainBrowsingContext() == pending->context) {
+        pending->observer.value()->didCommit();
+    }
+    return true;
+}
+
 void WebView::navigateCrossDocument(ResourceURL* url, HistoryManagerAction type,
-                                    ReferrerURL* referrerURL)
+                                    ReferrerURL* referrerURL,
+                                    Optional<NavigationObserver*> observer)
+{
+    if (canStageNavigation(url)) {
+        auto* pending = new PendingNavigation;
+        pending->context = BrowsingContext::create(this);
+        pending->engine = createScriptEngineInstance();
+        pending->url = url;
+        pending->referrer = referrerURL;
+        pending->historyAction = type;
+        pending->observer = observer;
+        m_pendingNavigation = pending;
+        pending->context->open(url, type, referrerURL, {}, pending->engine);
+        return;
+    }
+    if (observer) {
+        observer.value()->didCancel();
+        return;
+    }
+    replaceDocument(url, type, referrerURL);
+}
+
+void WebView::replaceDocument(ResourceURL* url, HistoryManagerAction type,
+                              ReferrerURL* referrerURL,
+                              Optional<PendingNavigation*> pending,
+                              Optional<Resource*> resource)
 {
     clearBlobURLStore();
     clearMediaSourceBlobURLStore();
@@ -1155,7 +1309,8 @@ void WebView::navigateCrossDocument(ResourceURL* url, HistoryManagerAction type,
     }
 
     renderer()->hideSoftwareKeyboardIfPossible();
-    m_topLevelBrowsingContext = BrowsingContext::create(this);
+    m_topLevelBrowsingContext =
+        pending ? pending.value()->context : BrowsingContext::create(this);
 
     removeScriptEngineInstance();
 
@@ -1164,9 +1319,16 @@ void WebView::navigateCrossDocument(ResourceURL* url, HistoryManagerAction type,
     initRenderingFlags();
     clearStack<ELABORATE_CLEAR_STACK_SIZE>();
 
-    ensureScriptEngineInstance();
-
-    m_topLevelBrowsingContext->open(url, type, referrerURL);
+    if (pending) {
+        m_scriptEngineInstance = pending.value()->engine;
+        auto* window = mainBrowsingContext()->window();
+        window->activatePendingNavigation(url);
+        mainBrowsingContext()->activateDocument(url, type);
+        window->document()->activatePendingNavigation(resource.value());
+    } else {
+        ensureScriptEngineInstance();
+        m_topLevelBrowsingContext->open(url, type, referrerURL);
+    }
     applyJavaScriptNativeInterface(
         mainBrowsingContext()->scriptBindingInstance());
     struct Param : public gc {

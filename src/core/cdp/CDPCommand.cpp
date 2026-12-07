@@ -110,6 +110,10 @@ void CDPCommand::sendError(int code, const char* message)
 void CDPCommand::sendEvent(const char* method, rapidjson::Value& params,
                            rapidjson::Document& doc)
 {
+    if (auto connection = m_dispatcher->eventConnection()) {
+        sendEventIfConnection(connection, method, params, doc);
+        return;
+    }
     rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
     doc.SetObject();
     doc.AddMember("method", rapidjson::Value(method, alloc), alloc);

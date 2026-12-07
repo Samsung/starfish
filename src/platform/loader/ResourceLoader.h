@@ -59,6 +59,7 @@ public:
     HeaderResource* fetchHeader(ResourceURL* url);
 
     void markDocumentOpenState();
+    void trackDocumentResource(Resource* resource);
     void notifyEndParseDocument()
     {
         decreasePendingResourceCountWhileDocumentOpening();

@@ -166,7 +166,9 @@ private:
     void emitLifecycle(const std::string& sessionId, const char* name);
     // A fresh loaderId with frameStartedLoading and the "init" lifecycle
     // event, as every new document begins.
-    void startNewLoader(const std::string& sessionId);
+    struct PendingNavigation;
+    void startNewLoader(const std::string& sessionId,
+                        const std::string& reservedLoaderId = {});
     // Emit Runtime.executionContextCreated for one isolated world (re-used by
     // createIsolatedWorld and by navigate to re-announce existing worlds).
     void emitIsolatedWorldCreated(const std::string& sessionId,

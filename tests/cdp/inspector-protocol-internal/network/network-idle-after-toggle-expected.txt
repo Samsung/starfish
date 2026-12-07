@@ -1,0 +1,3 @@
+A main document can reach network idle after Network is toggled
+control: network idle
+reenabled: network idle

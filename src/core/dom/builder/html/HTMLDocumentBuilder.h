@@ -56,6 +56,11 @@ public:
         return m_parser;
     }
 
+    Resource* resource() const
+    {
+        return m_resource;
+    }
+
 protected:
     HTMLParser* m_parser;
     Resource* m_resource;

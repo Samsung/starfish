@@ -148,9 +148,11 @@ public:
     void onResourceResponse(WebView* wv, const std::string& requestId,
                             Resource* res, ResourceRequest* rr);
     void onResourceData(WebView* wv, const std::string& requestId,
-                        const char* buf, size_t length);
-    void onResourceFinished(WebView* wv, const std::string& requestId);
-    void onResourceFailed(WebView* wv, const std::string& requestId);
+                        const char* buf, size_t length, Resource* resource);
+    void onResourceFinished(WebView* wv, const std::string& requestId,
+                            Resource* resource);
+    void onResourceFailed(WebView* wv, const std::string& requestId,
+                          Resource* resource);
 
     // Decide whether a real outgoing request should be blocked, based on the
     // session's Network.emulateNetworkConditions(offline) / setBlockedURLs
@@ -167,7 +169,8 @@ public:
     // Emit Network.loadingFailed for a blocked request with an explicit
     // errorText (e.g. ERR_INTERNET_DISCONNECTED / ERR_BLOCKED_BY_CLIENT).
     void emitLoadingFailed(WebView* wv, const std::string& requestId,
-                           const std::string& errorText);
+                           const std::string& errorText, bool canceled = false,
+                           Optional<Resource*> resource = {});
 
     // Inject Network.setExtraHTTPHeaders into a real outgoing request. Called
     // from the network hook before the request is sent. No-op if no session or
@@ -257,6 +260,11 @@ private:
 
     // Resolve the CDP session that owns a WebView (nullptr if none / detached).
     CDPSession* sessionForWebView(WebView* wv);
+    CDPSession* sessionForResource(WebView* wv, Optional<Resource*> resource);
+    void retireNavigationForIdle(WebView* wv, Resource* resource);
+    void sendResourceEvent(CDPCommand& event, Optional<Resource*> resource,
+                           const char* method, rapidjson::Value& params,
+                           rapidjson::Document& doc);
 
     // Timer::addTimer callback for the 500ms networkidle debounce. `data` is a
     // heap NetworkIdleTimerData (carries dispatcher + sessionId + loader

@@ -661,6 +661,53 @@ CDPSession* NetworkDomain::sessionForWebView(WebView* wv)
     return ctx ? ctx->session : nullptr;
 }
 
+CDPSession* NetworkDomain::sessionForResource(WebView* wv,
+                                              Optional<Resource*> resource)
+{
+    auto* session = sessionForWebView(wv);
+    if (resource) {
+        if (auto owner = resource->navigationEventOwner()) {
+            if (!session || session != owner->session ||
+                session->navigationNetworkGeneration != owner->generation ||
+                session->navigationAttachmentGeneration != owner->attachment ||
+                !m_dispatcher->server()->isConnectionReadyForFetch(
+                    owner->connection)) {
+                return nullptr;
+            }
+        }
+    }
+    return session;
+}
+
+void NetworkDomain::retireNavigationForIdle(WebView* wv, Resource* resource)
+{
+    auto* session = sessionForWebView(wv);
+    if (!session || session->networkIdleNavigation.valueOrNull() != resource) {
+        return;
+    }
+    session->networkIdleNavigation = nullptr;
+    auto owner = resource->navigationEventOwner();
+    if (session->navigationAttachmentGeneration == owner->attachment) {
+        session->checkIdleAfterNavigation = true;
+        scheduleNetworkIdleCheck(wv);
+    }
+}
+
+void NetworkDomain::sendResourceEvent(CDPCommand& event,
+                                      Optional<Resource*> resource,
+                                      const char* method,
+                                      rapidjson::Value& params,
+                                      rapidjson::Document& doc)
+{
+    if (resource) {
+        if (auto owner = resource->navigationEventOwner()) {
+            event.sendEventIfConnection(owner->connection, method, params, doc);
+            return;
+        }
+    }
+    event.sendEvent(method, params, doc);
+}
+
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
     Document* document, ResourceRequest* request)
 {
@@ -1159,9 +1206,39 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
     // "Document") associates the navigation response. Subresources get REQ-n
     // ids.
     std::string requestId;
+    bool pageOwnsLoader = false;
     if (isDocument) {
         requestId = s->loaderId;
-        s->lastNavigationRequestId = requestId;
+        if (wv->isPendingNavigation(
+                res->loader()->document()->browsingContext())) {
+            auto connection = s->navigationNetworkConnection;
+            if (!connection ||
+                !m_dispatcher->server()->isConnectionReadyForFetch(
+                    connection)) {
+                return {};
+            }
+            if (auto observer = wv->pendingNavigationObserver()) {
+                if (!observer.value()->mayObserve(connection.value())) {
+                    return {};
+                }
+                if (auto loader = observer.value()->loaderId()) {
+                    requestId = loader.value()->toUTF8NonGCString();
+                    pageOwnsLoader = true;
+                }
+            }
+            if (!pageOwnsLoader) {
+                requestId =
+                    "LID-" + std::to_string(++s->loaderCounter) + "000000";
+            }
+            STARFISH_ASSERT(res->m_isDocumentResource);
+            static_cast<DocumentResource*>(res)->m_navigationEventOwner =
+                Resource::NavigationEventOwner{
+                    s, connection.value(), s->navigationNetworkGeneration,
+                    s->navigationAttachmentGeneration, pageOwnsLoader
+                };
+        } else {
+            s->lastNavigationRequestId = requestId;
+        }
     } else {
         if (s->networkRequestCounter == std::numeric_limits<uint32_t>::max()) {
             // The legacy counter can wrap. Do not retain Fetch data under IDs
@@ -1189,7 +1266,8 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
     rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
     rapidjson::Value params(rapidjson::kObjectType);
     addStringMember(params, "requestId", requestId, alloc);
-    addStringMember(params, "loaderId", s->loaderId, alloc);
+    addStringMember(params, "loaderId", isDocument ? requestId : s->loaderId,
+                    alloc);
     addStringMember(params, "frameId", s->frameId, alloc);
     addStringMember(params, "documentURL", url, alloc);
     rapidjson::Value request(rapidjson::kObjectType);
@@ -1233,12 +1311,13 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
     params.AddMember("redirectHasExtraInfo", false, alloc);
     params.AddMember("hasUserGesture", false, alloc);
     CDPCommand evt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
-    evt.sendEvent("Network.requestWillBeSent", params, doc);
+    sendResourceEvent(evt, res, "Network.requestWillBeSent", params, doc);
 
-    // A real request is now in flight: count it and (re)arm the networkidle
-    // debounce so a freshly started request resets the 500ms quiescence window.
-    ++s->networkInFlight;
-    scheduleNetworkIdleCheck(wv);
+    // A provisional document is counted only if its loader becomes active.
+    if (!res->navigationEventOwner()) {
+        ++s->networkInFlight;
+        scheduleNetworkIdleCheck(wv);
+    }
     return requestId;
 }
 
@@ -1246,9 +1325,35 @@ void NetworkDomain::onResourceResponse(WebView* wv,
                                        const std::string& requestId,
                                        Resource* res, ResourceRequest* rr)
 {
-    CDPSession* s = sessionForWebView(wv);
-    if (!s || !s->networkEnabled || requestId.empty() || !res || !rr) {
+    const bool keepsDocument = res->keepsActiveDocument();
+    auto owner = res->navigationEventOwner();
+    if (owner && !keepsDocument) {
+        auto* active = sessionForWebView(wv);
+        auto* context = res->loader()->document()->browsingContext();
+        // A Network toggle revokes wire events, not the active transfer. Only
+        // count at response commit, never on a pre-header failure.
+        if (active && active == owner->session &&
+            active->navigationAttachmentGeneration == owner->attachment &&
+            wv->mainBrowsingContext() == context &&
+            m_dispatcher->server()->isConnectionReadyForFetch(
+                owner->connection)) {
+            if (!owner->pageOwnsLoader) {
+                resetNetworkIdle(wv);
+                active->resources.clear();
+                active->loaderId = requestId;
+            }
+            if (active->loaderId == requestId &&
+                !active->networkIdleNavigation) {
+                active->networkIdleNavigation = res;
+            }
+        }
+    }
+    CDPSession* s = sessionForResource(wv, res);
+    if (!s || !s->networkEnabled || requestId.empty()) {
         return;
+    }
+    if (owner && !keepsDocument && s->loaderId == requestId) {
+        s->lastNavigationRequestId = requestId;
     }
 
     bool isDocument = rr->requestMode() == RequestMode::Navigate;
@@ -1270,7 +1375,8 @@ void NetworkDomain::onResourceResponse(WebView* wv,
     rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
     rapidjson::Value params(rapidjson::kObjectType);
     addStringMember(params, "requestId", requestId, alloc);
-    addStringMember(params, "loaderId", s->loaderId, alloc);
+    addStringMember(params, "loaderId", isDocument ? requestId : s->loaderId,
+                    alloc);
     addStringMember(params, "frameId", s->frameId, alloc);
     params.AddMember("timestamp", ts, alloc);
     const char* rtype = isDocument ? "Document" : resourceTypeFromMime(mime);
@@ -1299,7 +1405,10 @@ void NetworkDomain::onResourceResponse(WebView* wv,
     params.AddMember("response", response, alloc);
     params.AddMember("hasExtraInfo", false, alloc);
     CDPCommand evt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
-    evt.sendEvent("Network.responseReceived", params, doc);
+    sendResourceEvent(evt, res, "Network.responseReceived", params, doc);
+    if (keepsDocument) {
+        return;
+    }
 
     // Record whether this body should be reported base64 (non-text payloads).
     bool isText = mime.compare(0, 5, "text/") == 0 ||
@@ -1330,9 +1439,10 @@ void NetworkDomain::onResourceResponse(WebView* wv,
 }
 
 void NetworkDomain::onResourceData(WebView* wv, const std::string& requestId,
-                                   const char* buf, size_t length)
+                                   const char* buf, size_t length,
+                                   Resource* resource)
 {
-    CDPSession* s = sessionForWebView(wv);
+    CDPSession* s = sessionForResource(wv, resource);
     if (!s || !s->networkEnabled || requestId.empty() || !buf || !length) {
         return;
     }
@@ -1340,9 +1450,14 @@ void NetworkDomain::onResourceData(WebView* wv, const std::string& requestId,
 }
 
 void NetworkDomain::onResourceFinished(WebView* wv,
-                                       const std::string& requestId)
+                                       const std::string& requestId,
+                                       Resource* resource)
 {
-    CDPSession* s = sessionForWebView(wv);
+    const bool staged = resource->navigationEventOwner().hasValue();
+    if (staged) {
+        retireNavigationForIdle(wv, resource);
+    }
+    CDPSession* s = sessionForResource(wv, resource);
     if (!s || !s->networkEnabled || requestId.empty()) {
         return;
     }
@@ -1360,17 +1475,20 @@ void NetworkDomain::onResourceFinished(WebView* wv,
     params.AddMember("timestamp", ts, alloc);
     params.AddMember("encodedDataLength", (double)len, alloc);
     CDPCommand evt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
-    evt.sendEvent("Network.loadingFinished", params, doc);
+    sendResourceEvent(evt, resource, "Network.loadingFinished", params, doc);
 
-    if (s->networkInFlight > 0) {
-        --s->networkInFlight;
+    if (!staged) {
+        if (s->networkInFlight > 0) {
+            --s->networkInFlight;
+        }
+        scheduleNetworkIdleCheck(wv);
     }
-    scheduleNetworkIdleCheck(wv);
 }
 
-void NetworkDomain::onResourceFailed(WebView* wv, const std::string& requestId)
+void NetworkDomain::onResourceFailed(WebView* wv, const std::string& requestId,
+                                     Resource* resource)
 {
-    emitLoadingFailed(wv, requestId, "net::ERR_FAILED");
+    emitLoadingFailed(wv, requestId, "net::ERR_FAILED", false, resource);
 }
 
 bool NetworkDomain::shouldBlockUrl(CDPSession* s, const std::string& url,
@@ -1414,9 +1532,15 @@ bool NetworkDomain::shouldBlockRequest(WebView* wv, Resource* res,
 }
 
 void NetworkDomain::emitLoadingFailed(WebView* wv, const std::string& requestId,
-                                      const std::string& errorText)
+                                      const std::string& errorText,
+                                      bool canceled,
+                                      Optional<Resource*> resource)
 {
-    CDPSession* s = sessionForWebView(wv);
+    const bool staged = resource && resource->navigationEventOwner();
+    if (staged) {
+        retireNavigationForIdle(wv, resource.value());
+    }
+    CDPSession* s = sessionForResource(wv, resource);
     if (!s || !s->networkEnabled || requestId.empty()) {
         return;
     }
@@ -1427,11 +1551,15 @@ void NetworkDomain::emitLoadingFailed(WebView* wv, const std::string& requestId,
     rapidjson::Value params(rapidjson::kObjectType);
     addStringMember(params, "requestId", requestId, alloc);
     params.AddMember("timestamp", ts, alloc);
-    params.AddMember("type", "Other", alloc);
+    addStringMember(params, "type", (canceled || staged) ? "Document" : "Other",
+                    alloc);
     addStringMember(params, "errorText", errorText, alloc);
-    params.AddMember("canceled", false, alloc);
+    params.AddMember("canceled", canceled, alloc);
     CDPCommand evt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
-    evt.sendEvent("Network.loadingFailed", params, doc);
+    sendResourceEvent(evt, resource, "Network.loadingFailed", params, doc);
+    if (staged) {
+        return;
+    }
 
     // A blocked real request (offline / setBlockedURLs) that already counted
     // toward in-flight is now terminal; drop it so networkidle can settle. The
@@ -1468,6 +1596,7 @@ namespace {
         CDPDispatcher* dispatcher;
         std::string sessionId;
         std::string loaderGen;
+        uint64_t attachment;
     };
 
     // Build + send a Page.lifecycleEvent for a networkidle level from a timer
@@ -1499,6 +1628,7 @@ void NetworkDomain::onNetworkIdleTimer(void* data)
     CDPDispatcher* dispatcher = td->dispatcher;
     std::string sessionId = td->sessionId;
     std::string loaderGen = td->loaderGen;
+    uint64_t attachment = td->attachment;
     delete td;
 
     TargetContext* ctx = dispatcher->contextForSession(sessionId);
@@ -1506,24 +1636,27 @@ void NetworkDomain::onNetworkIdleTimer(void* data)
         return;
     }
     CDPSession* s = ctx->session;
-    // The timer fired and is consumed.
-    s->networkIdleTimerId = SIZE_MAX;
-    // A navigation started after this timer was armed -> stale, ignore.
-    if (s->loaderId != loaderGen) {
+    // Do not let a detached session's timer announce a stale loader.
+    if (s->loaderId != loaderGen ||
+        s->navigationAttachmentGeneration != attachment) {
         return;
     }
+    s->networkIdleTimerId = SIZE_MAX;
     if (!s->networkEnabled) {
         return;
     }
+    s->checkIdleAfterNavigation = false;
 
     // networkAlmostIdle: <= 2 in-flight; networkIdle: 0 in-flight. Each once
     // per navigation. Emit almostIdle before idle (Chrome's order) when both
     // apply.
-    if (s->networkInFlight <= 2 && !s->networkAlmostIdleEmitted) {
+    const int inFlight =
+        s->networkInFlight + (s->networkIdleNavigation ? 1 : 0);
+    if (inFlight <= 2 && !s->networkAlmostIdleEmitted) {
         s->networkAlmostIdleEmitted = true;
         sendIdleLifecycle(dispatcher, s, sessionId, "networkAlmostIdle");
     }
-    if (s->networkInFlight == 0 && !s->networkIdleEmitted) {
+    if (inFlight == 0 && !s->networkIdleEmitted) {
         s->networkIdleEmitted = true;
         sendIdleLifecycle(dispatcher, s, sessionId, "networkIdle");
     }
@@ -1540,6 +1673,8 @@ void NetworkDomain::resetNetworkIdle(WebView* wv)
         s->networkIdleTimerId = SIZE_MAX;
     }
     s->networkInFlight = 0;
+    s->networkIdleNavigation = nullptr;
+    s->checkIdleAfterNavigation = false;
     s->networkAlmostIdleEmitted = false;
     s->networkIdleEmitted = false;
 }
@@ -1575,9 +1710,10 @@ void NetworkDomain::scheduleNetworkIdleCheck(WebView* wv)
     // <= 2 in-flight enables networkAlmostIdle, 0 enables networkIdle. While
     // more than 2 are in flight (or both levels already fired) no timer runs;
     // the next completion that drops the count re-evaluates.
-    bool almostReachable =
-        s->networkInFlight <= 2 && !s->networkAlmostIdleEmitted;
-    bool idleReachable = s->networkInFlight == 0 && !s->networkIdleEmitted;
+    const int inFlight =
+        s->networkInFlight + (s->networkIdleNavigation ? 1 : 0);
+    bool almostReachable = inFlight <= 2 && !s->networkAlmostIdleEmitted;
+    bool idleReachable = inFlight == 0 && !s->networkIdleEmitted;
     if (!almostReachable && !idleReachable) {
         return;
     }
@@ -1586,6 +1722,7 @@ void NetworkDomain::scheduleNetworkIdleCheck(WebView* wv)
     td->dispatcher = m_dispatcher;
     td->sessionId = s->sessionId;
     td->loaderGen = s->loaderId;
+    td->attachment = s->navigationAttachmentGeneration;
     s->networkIdleTimerId = wv->timer()->addTimer(
         500, gs, &NetworkDomain::onNetworkIdleTimer, td, false);
 }
@@ -1594,8 +1731,16 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
 
-    s->networkEnabled = true;
     auto connection = cmd.connectionId();
+    const bool wasDisabled = !s->networkEnabled;
+    if (wasDisabled || s->navigationNetworkConnection != connection) {
+        ++s->navigationNetworkGeneration;
+        s->navigationNetworkConnection = connection;
+    }
+    s->networkEnabled = true;
+    if (wasDisabled && s->checkIdleAfterNavigation) {
+        scheduleNetworkIdleCheck(m_dispatcher->webView());
+    }
     if (!s->documentFetchEnabled && s->attached &&
         !s->documentFetchAmbiguousAttachment && connection &&
         s->documentFetchConnection == connection.value() &&
@@ -1634,6 +1779,8 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
     CDPSession* s = m_dispatcher->session();
 
     s->networkEnabled = false;
+    s->navigationNetworkConnection = nullptr;
+    ++s->navigationNetworkGeneration;
     s->documentFetchEnabled = false;
     s->clearDocumentNetworkData();
     cmd.sendResultEmpty();
@@ -1849,9 +1996,10 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
     }
 
     // Fallback: no captured bytes (e.g. data: navigation, which has no real
-    // network request). Serialize the live document for the latest
-    // navigation request id.
-    if (requestId != s->lastNavigationRequestId) {
+    // network request). A provisional or canceled request must never expose
+    // the live document under a different ID.
+    if (requestId.empty() || requestId != s->loaderId ||
+        requestId != s->lastNavigationRequestId) {
         cmd.sendError(-32000,
                       "No data found for resource with given identifier");
         return;

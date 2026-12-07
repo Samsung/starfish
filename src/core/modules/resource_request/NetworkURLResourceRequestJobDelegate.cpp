@@ -337,9 +337,12 @@ void* NetworkURLResourceRequestJobDelegate::httpCacheWorker(void* data)
 // https://xhr.spec.whatwg.org/#request-error-steps
 void NetworkURLWorkerHelper::releaseWorkerData(NetworkURLWorkerData* nwd)
 {
-    // A handler may have sent the request again; that fetch stays active.
-    if (nwd == nwd->request->m_activeNetworkURLWorkerData) {
-        nwd->request->m_activeNetworkURLWorkerData = nullptr;
+    {
+        Locker<Mutex> locker(*nwd->request->m_mutex);
+        // A handler may have sent the request again; that fetch stays active.
+        if (nwd == nwd->request->m_activeNetworkURLWorkerData) {
+            nwd->request->m_activeNetworkURLWorkerData = nullptr;
+        }
     }
     nwd->~NetworkURLWorkerData();
     GC_FREE(nwd);
@@ -349,43 +352,50 @@ void NetworkURLWorkerHelper::abortHandeler(size_t handle, void* data)
 {
     NetworkURLWorkerData* nwd = (NetworkURLWorkerData*)data;
 
+    bool isActive;
+    {
+        Locker<Mutex> locker(*nwd->request->m_mutex);
+        isActive = nwd == nwd->request->m_activeNetworkURLWorkerData;
+    }
+    if (!isActive) {
+        releaseWorkerData(nwd);
+        return;
+    }
+    // A revoked transfer can outlive the realm. Never enter it after abort.
     MicroTaskExecutionManager microTaskExecutionManager(
         nwd->request->executionContext()
             ->scriptBindingInstance()
             ->engineInstance());
     std::unique_ptr<NetworkURLWorkerData, void (*)(NetworkURLWorkerData*)>
         release(nwd, releaseWorkerData);
-
-    bool isActive;
-    {
-        Locker<Mutex> locker(*nwd->request->m_mutex);
-        isActive = nwd == nwd->request->m_activeNetworkURLWorkerData;
-    }
-    // Event handlers may open() and send() the request again, which takes
-    // the lock, so they run without it.
-    if (isActive) {
-        nwd->request->m_responseData->m_status = 0;
-        nwd->request->handleError(ProgressState::InError,
-                                  RequestErrorType::UnknownError);
-    }
+    nwd->request->m_responseData->m_status = 0;
+    nwd->request->handleError(ProgressState::InError,
+                              RequestErrorType::UnknownError);
 }
 
 void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
 {
     NetworkURLWorkerData* nwd = (NetworkURLWorkerData*)data;
-    STARFISH_ASSERT(nwd->request->executionContext()->isContextThread());
     STARFISH_ASSERT(nwd->httpTransaction->res() != CURLE_ABORTED_BY_CALLBACK);
     STARFISH_ASSERT(nwd->httpTransaction->res() != CURLE_WRITE_ERROR);
-
-    MicroTaskExecutionManager microTaskExecutionManager(
-        nwd->request->executionContext()
-            ->scriptBindingInstance()
-            ->engineInstance());
-
     if (nwd->isAborted) {
         abortHandeler(handle, data);
         return;
     }
+    bool isActive;
+    {
+        Locker<Mutex> locker(*nwd->request->m_mutex);
+        isActive = nwd == nwd->request->m_activeNetworkURLWorkerData;
+    }
+    if (!isActive) {
+        releaseWorkerData(nwd);
+        return;
+    }
+    STARFISH_ASSERT(nwd->request->executionContext()->isContextThread());
+    MicroTaskExecutionManager microTaskExecutionManager(
+        nwd->request->executionContext()
+            ->scriptBindingInstance()
+            ->engineInstance());
     std::unique_ptr<NetworkURLWorkerData, void (*)(NetworkURLWorkerData*)>
         release(nwd, releaseWorkerData);
 
@@ -1008,6 +1018,9 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteCallback(void* ptr,
     size_t realSize = size * nmemb;
     {
         Locker<Mutex> locker(*request->m_mutex);
+        if (nwd->isAborted) {
+            return 0;
+        }
 
         if (nwd->httpTransaction->inPreflightRequest()) {
             return realSize;

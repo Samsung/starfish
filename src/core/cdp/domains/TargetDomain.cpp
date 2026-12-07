@@ -490,6 +490,8 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
             "SID-" + std::to_string(++init->sessionCounter) + "0000000";
     }
     targetSession->documentFetchAmbiguousAttachment |= targetSession->attached;
+    ++targetSession->navigationAttachmentGeneration;
+    targetSession->checkIdleAfterNavigation = false;
     targetSession->documentFetchEnabled = false;
     targetSession->clearDocumentNetworkData();
     auto connection = cmd.connectionId();
@@ -785,6 +787,9 @@ void TargetDomain::handleDetachFromTarget(CDPCommand& cmd, const std::string&)
     s->documentFetchConnection = 0;
     s->documentFetchEnabled = false;
     s->clearDocumentNetworkData();
+    ++s->navigationAttachmentGeneration;
+    s->checkIdleAfterNavigation = false;
+    s->navigationNetworkConnection = nullptr;
     s->attached = false;
     cmd.sendResultEmpty();
 

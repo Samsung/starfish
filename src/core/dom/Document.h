@@ -54,6 +54,7 @@ class MediaQueryListMatcher;
 class NativeGradient;
 class NativeImageData;
 class Location;
+class Resource;
 class ResourceRequest;
 class StyleSheetList;
 class Text;
@@ -118,8 +119,8 @@ class Document : public Node {
 
 protected:
     Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
-             ResourceURL* url, String* charSet,
-             bool doesParticipateInRendering);
+             ResourceURL* url, String* charSet, bool doesParticipateInRendering,
+             bool deferInitialization = false);
 
 public:
     enum CompatibilityMode ENSURE_ENUM_UNSIGNED {
@@ -426,7 +427,9 @@ public:
     void setCookie(String* cookie);
     bool isCookieAverse() const;
 
-    void init(ReferrerURL* referrerURL, Optional<String*> srcdocSource = {});
+    void init(ReferrerURL* referrerURL, Optional<String*> srcdocSource = {},
+              bool pendingNavigation = false);
+    void activatePendingNavigation(Resource* resource);
     void dispose();
     void onIdle();
 

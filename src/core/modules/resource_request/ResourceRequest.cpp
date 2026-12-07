@@ -28,6 +28,8 @@
 #include "core/modules/resource_request/ResourceRequestJob.h"
 #include "core/modules/resource_request/NetworkURLResourceRequestJobDelegate.h"
 #include "core/modules/threading/ThreadPool.h"
+#include "core/modules/threading/Locker.h"
+#include "core/modules/threading/Mutex.h"
 #include "core/util/URL.h"
 #include "core/page/WebBase.h"
 #include "core/page/GlobalScope.h"
@@ -170,6 +172,9 @@ void ResourceRequest::clearIdlers()
     }
     m_requstedIdlers.clear();
 
+    // Revoking the transfer and withdrawing its posted callbacks must be
+    // atomic with respect to the worker publishing another progress callback.
+    Locker<Mutex> locker(*m_mutex);
     if (m_pendingOnHeaderReceivedEventIdlerHandle != MessageLoopInvalidID) {
         messageLoop->removeIdlerWithNoGCRooting(
             m_pendingOnHeaderReceivedEventIdlerHandle);

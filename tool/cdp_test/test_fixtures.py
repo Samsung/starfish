@@ -88,6 +88,21 @@ class FixtureTest(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_navigation_204_response(self):
+        selected = ['network/navigation-204-loading-failed.js']
+        with static_server.running(responses=fixtures.load(selected)):
+            conn = HTTPConnection(static_server.HOST, static_server.PORT,
+                                  timeout=3)
+            try:
+                conn.request('GET', '/inspector-protocol/page/resources/http204.php')
+                response = conn.getresponse()
+                self.assertEqual((204, 'No Content'),
+                                 (response.status, response.reason))
+                self.assertIsNone(response.getheader('Content-Length'))
+                self.assertEqual(b'', response.read())
+            finally:
+                conn.close()
+
     def test_server_exact_match_and_static_fallback(self):
         definitions = {'selected.js': [self.definition()]}
         with tempfile.TemporaryDirectory() as directory:

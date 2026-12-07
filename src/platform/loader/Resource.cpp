@@ -198,7 +198,7 @@ void Resource::request(RequestData* requestData, bool allowCache)
             std::string blockError;
             if (net->shouldBlockRequest(cdpWebView(this), this, blockError)) {
                 net->emitLoadingFailed(cdpWebView(this), m_cdpRequestId,
-                                       blockError);
+                                       blockError, false, this);
                 m_cdpRequestId.clear();
                 m_resourceRequest->handleError(ProgressState::InError,
                                                RequestErrorType::ConnectError);
@@ -225,9 +225,29 @@ void Resource::cancel()
     }
 }
 
+bool Resource::keepsActiveDocument()
+{
+    return m_isDocumentResource &&
+           static_cast<DocumentResource*>(this)->m_keepActiveDocument;
+}
+
 void Resource::didHeaderReceived(
     const std::unordered_map<std::string, std::string>& headers)
 {
+    if (m_isDocumentResource) {
+        auto* doc = loader()->document();
+        if (doc->webView()->isPendingNavigation(doc->browsingContext())) {
+            auto* navigation = static_cast<DocumentResource*>(this);
+            const auto status = m_resourceRequest->status();
+            if (status == 204 || status == 205) {
+                navigation->m_keepActiveDocument = true;
+            } else if (!doc->webView()->commitPendingNavigation(this)) {
+                navigation->m_keepActiveDocument = true;
+                doc->webView()->discardFinishedNavigation(
+                    doc->browsingContext());
+            }
+        }
+    }
 #if defined(STARFISH_ENABLE_CDP)
     if (!m_cdpRequestId.empty() && !m_cdpResponseEmitted && m_resourceRequest) {
         if (NetworkDomain* net = cdpNetwork(this)) {
@@ -237,6 +257,11 @@ void Resource::didHeaderReceived(
         }
     }
 #endif
+    // HTML's navigation response rules retain the active document for 204
+    // and 205. Let the transport finish without starting a parser.
+    if (keepsActiveDocument()) {
+        return;
+    }
     auto iter = m_resourceClients.begin();
     while (iter != m_resourceClients.end()) {
         (*iter)->didHeaderReceived(headers);
@@ -246,10 +271,14 @@ void Resource::didHeaderReceived(
 
 void Resource::didDataReceived(const char* buf, size_t length)
 {
+    if (keepsActiveDocument()) {
+        return;
+    }
 #if defined(STARFISH_ENABLE_CDP)
     if (!m_cdpRequestId.empty()) {
         if (NetworkDomain* net = cdpNetwork(this)) {
-            net->onResourceData(cdpWebView(this), m_cdpRequestId, buf, length);
+            net->onResourceData(cdpWebView(this), m_cdpRequestId, buf, length,
+                                this);
         }
     }
 #endif
@@ -263,6 +292,13 @@ void Resource::didDataReceived(const char* buf, size_t length)
 void Resource::didLoadFinished()
 {
     m_state = Finished;
+    if (keepsActiveDocument()) {
+        m_resourceRequest = nullptr;
+        m_resourceClients.clear();
+        auto* doc = loader()->document();
+        doc->webView()->discardFinishedNavigation(doc->browsingContext());
+        return;
+    }
     if (m_resourceRequest) {
         m_responseMimeType = m_resourceRequest->responseMimeType();
         m_requestErrorType = m_resourceRequest->errorType();
@@ -279,6 +315,17 @@ void Resource::didLoadFinished()
 void Resource::didLoadFailed()
 {
     m_state = Failed;
+    if (m_isDocumentResource) {
+        auto* doc = loader()->document();
+        if (doc->webView()->isPendingNavigation(doc->browsingContext()) &&
+            (keepsActiveDocument() ||
+             !doc->webView()->commitPendingNavigation(this))) {
+            m_resourceRequest = nullptr;
+            m_resourceClients.clear();
+            doc->webView()->discardFinishedNavigation(doc->browsingContext());
+            return;
+        }
+    }
     if (m_resourceRequest) {
         m_requestErrorType = m_resourceRequest->errorType();
     }
@@ -304,7 +351,12 @@ void Resource::cdpNotifyNetworkFinished()
                                     m_resourceRequest);
             m_cdpResponseEmitted = true;
         }
-        net->onResourceFinished(cdpWebView(this), m_cdpRequestId);
+        if (keepsActiveDocument()) {
+            net->emitLoadingFailed(cdpWebView(this), m_cdpRequestId,
+                                   "net::ERR_ABORTED", true, this);
+        } else {
+            net->onResourceFinished(cdpWebView(this), m_cdpRequestId, this);
+        }
     }
     m_cdpRequestId.clear();
 }
@@ -315,7 +367,12 @@ void Resource::cdpNotifyNetworkFailed()
         return;
     }
     if (NetworkDomain* net = cdpNetwork(this)) {
-        net->onResourceFailed(cdpWebView(this), m_cdpRequestId);
+        if (keepsActiveDocument()) {
+            net->emitLoadingFailed(cdpWebView(this), m_cdpRequestId,
+                                   "net::ERR_ABORTED", true, this);
+        } else {
+            net->onResourceFailed(cdpWebView(this), m_cdpRequestId, this);
+        }
     }
     m_cdpRequestId.clear();
 }
@@ -331,7 +388,12 @@ void Resource::didLoadCanceled()
     // drop the captured id so no stale finished event follows.
     if (!m_cdpRequestId.empty()) {
         if (NetworkDomain* net = cdpNetwork(this)) {
-            net->onResourceFailed(cdpWebView(this), m_cdpRequestId);
+            if (navigationEventOwner()) {
+                net->emitLoadingFailed(cdpWebView(this), m_cdpRequestId,
+                                       "net::ERR_ABORTED", true, this);
+            } else {
+                net->onResourceFailed(cdpWebView(this), m_cdpRequestId, this);
+            }
         }
         m_cdpRequestId.clear();
     }

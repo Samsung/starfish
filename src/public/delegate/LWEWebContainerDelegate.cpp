@@ -912,6 +912,7 @@ void WebContainerImpl::StopLoading()
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadAsync(
         m_webView->messageLoop(), [=]() -> void {
             STARFISH_ASSERT(m_webView);
+            m_webView->cancelPendingNavigation();
             if (m_webView->mainBrowsingContext()) {
                 m_webView->mainBrowsingContext()
                     ->document()
