@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A fixed box stays put when its clean flex item ancestor moves</title>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[flex-item-moved-fixed-descendant] " + document.title);
+  };
+}
+</script>
+<iframe id="frame" style="width:400px;height:300px;border:0" src="about:blank"></iframe>
+<script>
+// CSS2 10.6.4: a position:fixed box with only `bottom` set is placed against
+// the viewport, so moving its parent (a flex item whose size does not change)
+// must not move it.
+var doc = document.getElementById("frame").contentDocument;
+doc.open();
+doc.write('<!doctype html><style>' +
+          'body{margin:0;display:flex;flex-direction:column;justify-content:flex-end;height:100vh}' +
+          '#holder{height:0}' +
+          '#fixed{position:fixed;left:0;right:0;bottom:24px;height:40px}' +
+          '#content{height:200px;flex:none}' +
+          '#spacer{height:50px;flex:none}' +
+          '</style>' +
+          '<div id="holder"><div id="fixed">a</div></div>' +
+          '<div id="content"></div><div id="spacer"></div>');
+doc.close();
+
+var holder = doc.getElementById("holder");
+var fixed = doc.getElementById("fixed");
+var content = doc.getElementById("content");
+
+function check(step) {
+  var top = fixed.getBoundingClientRect().top;
+  console.assert(top == 300 - 24 - 40, step + ": fixed top " + top +
+                 " (holder top " + holder.getBoundingClientRect().top + ")");
+}
+
+check("initial");
+// Lay the fixed box out again while its parent sits lower.
+content.style.height = "0px";
+fixed.textContent = "b";
+check("parent moved down");
+// Move the parent back up with the fixed box itself left untouched.
+content.style.height = "200px";
+check("parent moved up");
+testEnd();
+</script>

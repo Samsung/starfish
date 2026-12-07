@@ -1129,6 +1129,11 @@ static void registerSkippedPositionedDescendants(LayoutContext& ctx,
             ctx.registerAbsolutePositionedBox(child->asFrameBox());
             continue;
         }
+        // Every block on the way to such a box carries the mark.
+        if (child->isFrameBlockBox() &&
+            !child->asFrameBlockBox()->hasPositionedDescendantAnchoredAbove()) {
+            continue;
+        }
         registerSkippedPositionedDescendants(ctx, flexItem, child);
     }
 }
@@ -1185,10 +1190,13 @@ void FlexFormattingContext::layoutFlexItem(
                 // absolutely/fixed positioned descendants, whose used
                 // position depends on their containing block (the viewport
                 // for position:fixed) rather than on this item's geometry.
-                // When the viewport size changed this pass, they must still
-                // be repositioned by their containing block.
-                if (m_layoutContext.viewportWidthDamaged() ||
-                    m_layoutContext.viewportHeightDamaged()) {
+                // They must still be repositioned by their containing block:
+                // the viewport may have been resized, and this item may be
+                // moved by the container while their stored offset is
+                // relative to it.
+                if (flexItem->isFrameBlockBox() &&
+                    flexItem->asFrameBlockBox()
+                        ->hasPositionedDescendantAnchoredAbove()) {
                     registerSkippedPositionedDescendants(m_layoutContext,
                                                          flexItem, flexItem);
                 }
