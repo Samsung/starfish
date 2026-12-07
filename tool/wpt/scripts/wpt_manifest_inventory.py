@@ -17,12 +17,14 @@
 
 import json
 import os
+from urllib.parse import urlsplit
 
 from wpt_urls import test_url
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_TARGETS = os.path.join(_HERE, os.pardir, "wpt_status_targets.txt")
+ROOT_CATEGORY = "(root)"
 
 
 def manifest_inventory(manifest, test_types):
@@ -40,6 +42,22 @@ def manifest_inventory(manifest, test_types):
     return inventory
 
 
+def jsshell_urls(manifest):
+    """Return the testharness variants that require a standalone JS shell."""
+    urls = []
+    _collect_urls(manifest["items"]["testharness"], "", urls, jsshell_only=True)
+    return {test_url(url, manifest["url_base"]) for url in urls}
+
+
+def count_excluded_types(manifest, selected_types):
+    """Count manifest test types outside the requested runner selection."""
+    return {
+        kind: len(manifest_inventory(manifest, (kind,)))
+        for kind in manifest["items"]
+        if kind != "support" and kind not in selected_types
+    }
+
+
 def read_targets(path):
     dirs = []
     with open(path) as fp:
@@ -51,7 +69,7 @@ def read_targets(path):
     return dirs
 
 
-def _collect_urls(node, prefix, out):
+def _collect_urls(node, prefix, out, *, jsshell_only=False):
     """Walk a manifest testharness subtree, appending url_base-relative paths.
 
     A file entry is [hash, [url|null, extras], ...]; a null url means the test
@@ -61,12 +79,14 @@ def _collect_urls(node, prefix, out):
     for name, val in node.items():
         if isinstance(val, list):
             for variant in val[1:]:
+                if jsshell_only and not variant[-1].get("jsshell", False):
+                    continue
                 url = variant[0]
                 if url is None:
                     url = prefix + "/" + name
                 out.append(url)
         elif isinstance(val, dict):
-            _collect_urls(val, prefix + "/" + name, out)
+            _collect_urls(val, prefix + "/" + name, out, jsshell_only=jsshell_only)
 
 
 def enumerate_tests(manifest_path, targets, test_type="testharness"):
@@ -75,8 +95,7 @@ def enumerate_tests(manifest_path, targets, test_type="testharness"):
     test_type selects the MANIFEST.json items branch to walk ("testharness",
     "reftest", "crashtest", ...). Non-testharness branches use a 3-element
     variant ([url, references-or-extras, extras]) instead of testharness's
-    2-element one, but _collect_urls only ever reads variant[0] (the url), so
-    the same walker works unchanged across types.
+    2-element one. Both put the URL first and the metadata last.
 
     manifest_path may be a path to MANIFEST.json (existing callers:
     wpt_manifest_lists.py) or an already-parsed manifest dict -- wpt_status.py
@@ -109,3 +128,20 @@ def enumerate_tests(manifest_path, targets, test_type="testharness"):
         _collect_urls(node, target, rel)
         by_category[target] = [test_url(u, url_base) for u in rel]
     return by_category, missing
+
+
+def group_manifest_urls(urls, targeted):
+    """Assign each URL to the most specific configured area, otherwise its top directory."""
+    owners = {}
+    for category in sorted(targeted, key=lambda name: (-name.count("/"), name)):
+        for url in targeted[category]:
+            owners.setdefault(url, category)
+
+    grouped = {}
+    for url in sorted(urls):
+        category = owners.get(url)
+        if category is None:
+            first, separator, _ = urlsplit(url).path.strip("/").partition("/")
+            category = first if separator else ROOT_CATEGORY
+        grouped.setdefault(category, []).append(url)
+    return grouped

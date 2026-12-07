@@ -577,19 +577,29 @@ html/syntax, html/rendering, cors. Strong: css, dom, html/canvas, workers, xhr.
 
 ## Status board
 
-The nightly status board at <https://pages.github.sec.samsung.net/lws/starfish/>
-runs uncurated tests from the directories in
-`tool/wpt/wpt_status_targets.txt`. It is not yet an all-MANIFEST run.
-Unlike the curated CI gate, individual test failures contribute to the report
-rather than fail the job: `wpt_status.py` returns success after writing its
-outputs, even if tests failed. Tool or infrastructure errors can still fail
-the job.
+The nightly workflow that publishes the [WPT status board](https://pages.github.sec.samsung.net/lws/starfish/)
+checks that the WPT checkout is clean and matches the pin, then rebuilds
+MANIFEST.json with the upstream
+`wpt manifest --rebuild --no-download` command. Scheduled runs select every
+unique browser URL in the **testharness, reftest, and crashtest** branches.
+Both selection modes skip `testharness` variants marked `jsshell`, which
+require a standalone JavaScript shell. Each URL is assigned to its most
+specific configured directory. URLs outside those directories are grouped by
+top-level directory.
 
-`.github/workflows/wpt_status_nightly.yml` explicitly requests
-**testharness, reftest, and crashtest**, with 16 parallel shells and the
-default 60-second process timeout. The standalone `wpt_status.py` CLI still
-defaults to testharness only. SharedWorker/ServiceWorker daemon setup and CI's
-separate Web Audio execution settings are not part of the nightly reporter.
+Manual runs can select `targets` to use the former list-based scope.
+The standalone `wpt_status.py` CLI still defaults to testharness in the
+configured directories. Use `--all-manifest` for every browser URL in its
+selected test types. The dashboard shows selected and available URL counts
+per type and omits deltas between different selection modes. Open **Scope
+and exclusions** beneath the weekly summary for omitted test types and JS
+shell variants, with the reasons and manifest counts for each exclusion.
+
+Nightly uses 16 parallel shells and a default 60-second process timeout.
+Individual failures contribute to the report. SharedWorker/ServiceWorker
+daemon setup and CI's separate Web Audio execution settings are outside
+the nightly runner. WPT manual, visual, WebDriver, print, accessibility
+mapping, and Test262 branches use separate execution mechanisms.
 
 ### Inventory helpers
 
@@ -597,10 +607,9 @@ separate Web Audio execution settings are not part of the nightly reporter.
 `(test type, URL)` candidates across complete MANIFEST branches.
 `wpt_scope.compare_inventory` compares candidates with supplied active CI
 entries, retaining list provenance and diagnosing origin/type/URL mismatches.
-These are library helpers; the main nightly reporter does not call them
-to select its execution scope. They neither prove execution completion nor
-add missing CI URLs automatically. Callers must include separately scheduled
-CI suites when constructing an inventory.
+The nightly reporter uses the manifest inventory to select and count URLs.
+The CI comparison helper measures inventory membership and provenance.
+Callers must include separately scheduled CI suites when constructing an inventory.
 
 The contract tests use synthetic data and start no browser or WPT server:
 

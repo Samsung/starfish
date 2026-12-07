@@ -19,9 +19,10 @@ Unlike tool/wpt/scripts/wpt_runner.py (which runs the CI-gate `.res` lists,
 always ~100% pass), this runs *un-curated* spec directories so the report
 reveals where Starfish is strong or weak per spec area.
 
-It enumerates tests from third_party/wpt/MANIFEST.json for each directory in
-tool/wpt/wpt_status_targets.txt, runs them in the Starfish shell under an
-on-demand `wpt serve`, and writes a self-contained HTML report grouped by
+It enumerates tests from third_party/wpt/MANIFEST.json. By default it
+selects directories from tool/wpt/wpt_status_targets.txt. With --all-manifest
+it selects every unique browser URL for the requested test types. It runs the
+selected URLs in the Starfish shell under an on-demand `wpt serve`, and writes a self-contained HTML report grouped by
 spec category. No external reporting dependency (mozlog / wptrunner) is used.
 
 By default only testharness is run; --test-types also accepts reftest and/or
@@ -61,8 +62,10 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)                                      # sibling wpt_*
 sys.path.insert(0, os.path.join(_HERE, os.pardir, os.pardir))  # tool/
 from wpt_server import wpt_serve, DEFAULT_WPT_ROOT, DEFAULT_TEST_TIMEOUT  # noqa: E402
-from wpt_manifest_inventory import (DEFAULT_TARGETS,  # noqa: E402
-                                    enumerate_tests, read_targets)
+from wpt_manifest_inventory import (DEFAULT_TARGETS, ROOT_CATEGORY,  # noqa: E402
+                                    count_excluded_types, enumerate_tests,
+                                    group_manifest_urls, jsshell_urls, manifest_inventory,
+                                    read_targets)
 from wpt_runner import (RE_PASS, RE_FAIL, RE_DONE, STARFISH,  # noqa: E402
                         run_one_reftest, run_one_crashtest, isolated_storage_dir)
 # ensure_manifest is re-exported for the existing test_runner.py caller;
@@ -286,7 +289,7 @@ def build_tree(results):
     for r in results:
         parts = urlsplit(r["url"]).path.strip("/").split("/")
         node = root
-        for part in parts[:-1]:
+        for part in (parts[:-1] or [ROOT_CATEGORY]):
             node = node["dirs"].setdefault(
                 part, {"dirs": {}, "tests": [], "pass": 0, "total": 0})
         node["tests"].append(r)
@@ -534,8 +537,11 @@ def main(argv):
     p = ArgumentParser(description=__doc__)
     p.add_argument("--targets", default=DEFAULT_TARGETS,
                    help="spec-dir list file (default: wpt_status_targets.txt)")
-    p.add_argument("--only", action="append", metavar="DIR",
-                   help="run only this spec dir (repeatable); overrides file")
+    scope_group = p.add_mutually_exclusive_group()
+    scope_group.add_argument("--only", action="append", metavar="DIR",
+                             help="run only this spec dir (repeatable); overrides file")
+    scope_group.add_argument("--all-manifest", action="store_true",
+                             help="run all browser URLs in the requested MANIFEST branches")
     p.add_argument("--wpt-root", default=DEFAULT_WPT_ROOT,
                    help="path to the wpt checkout (default: third_party/wpt)")
     p.add_argument("--manifest", default=None,
@@ -593,24 +599,36 @@ def main(argv):
     # worth a warning.
     tasks = []
     missing_by_type = {}
+    selection = {}
+    scope = "full-manifest" if args.all_manifest else "targets"
+    if args.limit or args.only:
+        scope = "sample"
     for ttype in test_types:
         by_category, missing = enumerate_tests(manifest, targets, ttype)
         missing_by_type[ttype] = set(missing)
-        for cat in targets:
-            urls = by_category.get(cat, [])
+        available = {url for _, url in manifest_inventory(manifest, (ttype,))}
+        requires_jsshell = jsshell_urls(manifest) if ttype == "testharness" else set()
+        if args.all_manifest:
+            by_category = group_manifest_urls(available, by_category)
+        scheduled = []
+        for category, urls in by_category.items():
+            urls = [url for url in urls if url not in requires_jsshell]
             if args.limit:
                 urls = urls[:args.limit]
-            tasks.extend((cat, u, ttype) for u in urls)
-    missing = sorted(set.intersection(*missing_by_type.values()))
+            scheduled.extend((category, url, ttype) for url in urls)
+        tasks.extend(scheduled)
+        selected = len({url for _, url, _ in scheduled})
+        selection[ttype] = {"selected": selected, "available": len(available)}
+        if ttype == "testharness":
+            selection[ttype]["requires_jsshell"] = len(requires_jsshell)
+        if requires_jsshell:
+            print("Excluded %d testharness URLs requiring a JavaScript shell" % len(requires_jsshell))
+        print("Enumerated %d %s runs (%d of %d unique URLs)" %
+              (len(scheduled), ttype, selected, len(available)))
 
+    missing = [] if args.all_manifest else sorted(set.intersection(*missing_by_type.values()))
     if missing:
-        print("WARNING: not found in manifest for any requested type: %s"
-              % ", ".join(missing))
-    for ttype in test_types:
-        n = sum(1 for _, _, t in tasks if t == ttype)
-        cats = len([c for c in targets if c not in missing_by_type[ttype]])
-        print("Enumerated %d %s tests across %d categories"
-              % (n, ttype, cats))
+        print("WARNING: not found in manifest for any requested type: %s" % ", ".join(missing))
     if not tasks:
         print("No tests to run.")
         return 1
@@ -641,6 +659,8 @@ def main(argv):
 
     if args.output_json:
         metrics = extract_metrics(results, generated_at_dt, revision, test_types)
+        metrics.update(scope=scope, selection=selection,
+                       excluded_types=count_excluded_types(manifest, test_types))
         with open(args.output_json, "w") as fp:
             json.dump(metrics, fp, indent=2)
         print("Wrote %s" % args.output_json)

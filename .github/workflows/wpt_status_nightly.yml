@@ -5,6 +5,13 @@ on:
     - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
+      scope:
+        description: 'Nightly test selection'
+        type: choice
+        options:
+          - full_manifest
+          - targets
+        default: full_manifest
       reset_history:
         description: 'Reset data.json history (start fresh)'
         required: false
@@ -121,10 +128,28 @@ jobs:
       - name: Setup WPT hosts file
         run: python3 third_party/wpt/wpt make-hosts-file | tee -a /etc/hosts
 
-      - name: Generate WPT status report
+      - name: Build pinned WPT manifest
         run: |
+          pinned_commit=$(git rev-parse HEAD:third_party/wpt)
+          checkout_commit=$(git -C third_party/wpt rev-parse HEAD)
+          local_changes=$(git -C third_party/wpt status --porcelain --untracked-files=all)
+          if [ "$checkout_commit" != "$pinned_commit" ] || [ -n "$local_changes" ]; then
+            echo "The WPT manifest requires a clean checkout of the pinned commit." >&2
+            exit 1
+          fi
+          python3 third_party/wpt/wpt manifest \
+            -p third_party/wpt/MANIFEST.json --tests-root third_party/wpt --rebuild --no-download
+
+      - name: Generate WPT status report
+        env:
+          WPT_SCOPE: ${{ github.event.inputs.scope }}
+        run: |
+          scope_args=()
+          if [ "$WPT_SCOPE" != targets ]; then
+            scope_args=(--all-manifest)
+          fi
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/wpt/scripts/wpt_status.py \
-            -j16 --test-types testharness,reftest,crashtest \
+            -j16 --test-types testharness,reftest,crashtest "${scope_args[@]}" \
             -o report.html \
             --output-json metrics.json \
             --failed-subtests-dir subtests

@@ -983,6 +983,9 @@ To run the Web Platform Tests, use:
 ./tool/runner/test_runner.py wpt_serve_[name]
 ```
 
+For an uncurated status report covering all browser URLs in the supported test
+types, see the [WPT status board workflow](docs/wpt.md#status-board).
+
 ### JS Debugging
 If you enable debugger feature when build,
 You can debug JS with escargot vscode extension.

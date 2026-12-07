@@ -130,6 +130,10 @@
   .area-table th:last-child, .area-table td:last-child { padding-right: 12px; }
   .area-table .column-help { white-space: normal; text-align: inherit; margin: 0; padding: 2px; }
   .area-name { text-align: left; overflow-wrap: anywhere; margin: 0; padding: 0; }
+  .scope-info { border-top: 1px solid var(--line); }
+  .scope-info > summary { padding: 10px 20px; color: var(--blue); cursor: pointer; }
+  .scope-info #scope-selection { padding: 0 20px 12px; margin: 0; }
+  .scope-info :is(th, td):last-child { text-align: left; white-space: normal; }
   .area-scroll-note { display: none; }
   dialog {
     width: min(820px, calc(100% - 24px));
@@ -170,12 +174,28 @@
       <div class="table-wrap">
         <table aria-labelledby="overview-title">
           <thead><tr><th scope="col" data-help="Testharness counts subtests when reported and otherwise counts one result per test. Reftest and crashtest count files.">Test type</th><th scope="col" data-help="Passing results out of all scored results for the selected week and test type.">Passed / total</th>
-            <th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th><th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
+            <th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th>
+            <th scope="col" data-help="Unique test URLs selected out of all URLs listed for this type in the pinned WPT manifest. This measures selection, including tests that time out or fail.">Manifest URLs</th>
+            <th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
             <th scope="col" data-help="Current failed count minus the previous calendar week's failed count. A negative value means fewer failed results. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Current total minus the previous calendar week's total. A nonzero value means the two runs counted different numbers of results. A dash means the change is unavailable.">Δ Total</th></tr></thead>
           <tbody id="overview"></tbody>
         </table>
       </div>
       <div class="notes muted" id="revision"></div>
+      <details class="scope-info">
+        <summary id="scope-title">Scope and exclusions</summary>
+        <p class="muted" id="scope-selection"></p>
+        <div class="table-wrap">
+          <table aria-labelledby="scope-title">
+            <thead><tr>
+              <th scope="col" data-help="WPT types or URL variants excluded from the selected run.">Excluded tests</th>
+              <th scope="col" data-help="Unique paths or URL variants in this manifest branch. Counts are unavailable for older reports without an inventory.">Manifest entries</th>
+              <th scope="col" data-help="The requirement or scope decision that keeps these entries out of the run.">Reason</th>
+            </tr></thead>
+            <tbody id="scope-exclusions"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
     <div class="split">
       <div class="week-navigation">
@@ -300,6 +320,14 @@
   const lastMonth = reportDates.length ? monthStart(reportDates[reportDates.length - 1]) : "";
   const visibleWeeks = weeks.slice(0, 12);
   const types = ["testharness", "reftest", "crashtest"];
+  const exclusionReasons = {
+    test262: "ECMAScript conformance suite. Starfish Nightly does not run the Test262 harness.",
+    wdspec: "WebDriver conformance tests require a WebDriver session.",
+    "print-reftest": "Requires paginated print output and page-by-page visual comparison.",
+    aamtest: "Requires a platform accessibility API and a runner that checks its mappings.",
+    manual: "Requires human interaction or judgment. Outside the automated Nightly scope.",
+    visual: "Requires visual review or a browser-specific rendering baseline.",
+  };
   const number = new Intl.NumberFormat("en-US");
   const percent = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const signedCount = new Intl.NumberFormat("en-US", {signDisplay: "exceptZero"});
@@ -332,7 +360,17 @@
     return combined;
   }
 
+  function browserOnly(report) {
+    return Object.hasOwn(report.selection.testharness ?? {}, "requires_jsshell");
+  }
+
+  function sameScope(current, previous, type) {
+    return current.scope === previous.scope && (type === "reftest" || type === "crashtest"
+      || browserOnly(current) === browserOnly(previous));
+  }
+
   function comparisonMetrics(current, previous, type) {
+    if (current && previous && !sameScope(current, previous, type)) return null;
     if (type === "all" && current && previous) {
       const currentTypes = Object.keys(current.types).sort();
       const previousTypes = Object.keys(previous.types).sort();
@@ -382,6 +420,40 @@
     return row;
   }
 
+  function renderScope(report) {
+    const selection = Object.values(report.selection);
+    const selected = selection.reduce((sum, item) => sum + item.selected, 0);
+    const available = selection.reduce((sum, item) => sum + item.available, 0);
+    const requiresJSShell = report.selection.testharness?.requires_jsshell ?? 0;
+    const omitted = available - requiresJSShell - selected;
+    const scopeNote = report.scope === "targets" ? " outside the configured target directories."
+      : " outside this sample.";
+    element("scope-selection").textContent = selection.length
+      ? number.format(selected) + " of " + number.format(available) + " manifest URLs selected across the requested types."
+        + (requiresJSShell ? " " + number.format(requiresJSShell) + " require a JavaScript shell." : "")
+        + (omitted > 0 ? " " + number.format(omitted) + scopeNote : "")
+      : "This archived run has no manifest URL counts.";
+    const excluded = new Set([...Object.keys(exclusionReasons), ...types, ...Object.keys(report.excludedTypes)]);
+    const table = element("scope-exclusions");
+    table.replaceChildren();
+    if (requiresJSShell) {
+      const row = table.insertRow();
+      cell(row, "testharness (jsshell)", true);
+      cell(row, number.format(requiresJSShell));
+      cell(row, "Requires a JavaScript shell.");
+    }
+    for (const type of excluded) {
+      if (Object.hasOwn(report.types, type)) continue;
+      const row = table.insertRow();
+      cell(row, type, true);
+      const total = report.excludedTypes[type];
+      cell(row, total === undefined ? "—" : number.format(total));
+      cell(row, exclusionReasons[type] ?? (types.includes(type)
+        ? "Not requested for this run."
+        : "No Nightly runner configured for this type."));
+    }
+  }
+
   function renderOverview() {
     const week = weeks[selected];
     const previous = weeks[selected + 1];
@@ -392,7 +464,11 @@
       + " · Run " + currentReport.date
       + (previousReport ? " vs. " + previous.label + " run " + previousReport.date : " · No previous-week run");
     const revision = element("revision");
-    revision.textContent = "WPT revision " + currentReport.revision;
+    const scopeLabel = {"full-manifest": "Full manifest", targets: "Target directories", sample: "Sample"};
+    revision.textContent = "WPT revision " + currentReport.revision + " · " + scopeLabel[currentReport.scope];
+    if (previousReport && !sameScope(currentReport, previousReport, "all")) {
+      revision.textContent += " · Test selection changed";
+    }
     if (previousReport) {
       const previousRevision = previousReport.revision;
       // Older reports may abbreviate the same Git hash to a different length.
@@ -405,9 +481,15 @@
     table.replaceChildren();
     for (const type of types) {
       const current = currentReport.types[type];
-      const prior = previousReport?.types[type];
-      if (current || prior) comparisonRow(table, type, current, difference(current, prior));
+      const prior = comparisonMetrics(currentReport, previousReport, type);
+      if (!current && !prior) continue;
+      const row = comparisonRow(table, type, current, difference(current, prior));
+      const coverage = currentReport.selection[type];
+      const label = coverage ? number.format(coverage.selected) + " / " + number.format(coverage.available) : "—";
+      const coverageCell = cell(row, label);
+      row.cells[3].before(coverageCell);
     }
+    renderScope(currentReport);
   }
 
   function renderCalendar() {
@@ -548,7 +630,8 @@
     const prior = baseline ? " vs. " + dayLabel.format(new Date(baseline.date))
       : selectedDay ? " · No previous-day result" : " · No previous-week result";
     const context = element("area-period");
-    const contextText = period + prior;
+    const scopeNote = baseline && !sameScope(report, baseline, type) ? " · Test selection changed; differences unavailable" : "";
+    const contextText = period + prior + scopeNote;
     if (context.textContent !== contextText) context.textContent = contextText;
     const names = new Set([...Object.keys(current), ...Object.keys(previous)]);
     const areas = [...names].filter(name => name.toLowerCase().includes(search)).map(name => ({
@@ -804,8 +887,8 @@
     element("areas-title").textContent = selectedDay ? "Daily changes by area" : "Weekly changes by area";
     element("back-to-week").hidden = !selectedDay;
     element("all-comparison").textContent = selectedDay
-      ? "Daily changes require the same test types on both days."
-      : "Weekly changes require the same test types in both weeks.";
+      ? "Daily changes require matching test scopes and types."
+      : "Weekly changes require matching test scopes and types.";
     document.querySelectorAll("th[data-daily-help]").forEach(header => {
       header.querySelector(".sr-only").textContent = selectedDay ? header.dataset.dailyHelp : header.dataset.help;
     });

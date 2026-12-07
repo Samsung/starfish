@@ -90,6 +90,9 @@ def generate_html(data, today=None):
         reports[entry["date"]] = {
             "date": entry["date"],
             "revision": entry.get("wpt_revision", "unknown"),
+            "scope": entry.get("scope", "targets"),
+            "selection": entry.get("selection", {}),
+            "excludedTypes": entry.get("excluded_types", {}),
             "types": {
                 kind: {
                     "passed": metrics.get("passed", 0),

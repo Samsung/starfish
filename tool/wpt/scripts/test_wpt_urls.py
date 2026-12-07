@@ -115,6 +115,16 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(report_html.count('data-category="dir"'), 2)
 
 
+    def test_status_renders_tests_at_the_root(self):
+        parts = []
+        tree = build_tree([{
+            "url": ORIGINS["http"] + "/test.html", "category": "(root)",
+            "ok": True, "reason": "OK", "status": "OK", "subtests": [],
+        }])
+        render_node("(root)", tree["dirs"]["(root)"], parts)
+        self.assertIn('data-category="(root)"', "".join(parts))
+
+
 class ReferenceTests(unittest.TestCase):
     def setUp(self):
         self.manifest = {"url_base": "/base/", "items": {"reftest": {
