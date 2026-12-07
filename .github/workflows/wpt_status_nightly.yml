@@ -144,12 +144,12 @@ jobs:
         env:
           WPT_SCOPE: ${{ github.event.inputs.scope }}
         run: |
-          scope_args=()
+          set --
           if [ "$WPT_SCOPE" != targets ]; then
-            scope_args=(--all-manifest)
+            set -- --all-manifest
           fi
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/wpt/scripts/wpt_status.py \
-            -j16 --test-types testharness,reftest,crashtest "${scope_args[@]}" \
+            -j16 --test-types testharness,reftest,crashtest "$@" \
             -o report.html \
             --output-json metrics.json \
             --failed-subtests-dir subtests
