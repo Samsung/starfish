@@ -81,6 +81,16 @@ P /.circleci
 - /tool/wpt
 - /tests
 
+# Unused by the release build and carrying third-party binaries or assets
+# with restrictive or unclear licenses (GPL gperf.exe, Picovoice model, ...)
+- /vcpkg
+- /vcpkg.json
+- /vcpkg-configuration.json
+- /third_party/libwebsockets/minimal-examples
+- /third_party/libwebsockets/test-apps
+- /third_party/escargot/build/android
+- /third_party/escargot/third_party/walrus/third_party/sljit/docs
+
 - .git
 - .gitignore
 - .gitmodules

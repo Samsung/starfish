@@ -87,6 +87,14 @@ P /.circleci
 - /tool/wpt
 - /tests
 
+# Unused by the release build and carrying third-party binaries or assets
+# with restrictive or unclear licenses (Picovoice model, gradle jar, ...)
+- /third_party/libwebsockets/minimal-examples
+- /third_party/libwebsockets/test-apps
+- /third_party/escargot/build/android
+- /third_party/escargot/third_party/walrus/third_party/sljit/docs
+- /third_party/libwebp/gradle
+
 - .git
 - .gitignore
 - .gitmodules
