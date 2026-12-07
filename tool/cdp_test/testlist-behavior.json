@@ -2161,8 +2161,7 @@
       "category": "script-error"
     },
     "network/data-url-status.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/direct-sockets/tcp-socket-abort.js": {
       "expected": "fail",

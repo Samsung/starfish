@@ -856,18 +856,24 @@ void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
     // Do not observe transports that can report an intermediate proxy CONNECT
     // response as an origin header block. Start/terminal reporting is
     // unchanged.
-    if (!request->url()->protocol()->equals("http:") ||
-        !request->isSameOriginRequest() || request->isSync()) {
+    const bool observeHTTPHeaders =
+        request->url()->protocol()->equals("http:") &&
+        request->isSameOriginRequest() && !request->isSync();
+    if (!observeHTTPHeaders && !request->url()->isDataURL()) {
         return;
     }
-    if (!m_documentFetchReceiver) {
-        m_documentFetchReceiver = std::make_shared<DocumentFetchReceiver>();
-        m_documentFetchReceiver->loop =
-            m_dispatcher->server()->webView()->messageLoop();
-        m_documentFetchReceiver->domain = this;
-    }
     auto observation = std::make_shared<DocumentFetchObservation>();
-    observation->receiver = m_documentFetchReceiver;
+    if (observeHTTPHeaders) {
+        if (!m_documentFetchReceiver) {
+            m_documentFetchReceiver = std::make_shared<DocumentFetchReceiver>();
+            m_documentFetchReceiver->loop =
+                m_dispatcher->server()->webView()->messageLoop();
+            m_documentFetchReceiver->domain = this;
+        }
+        observation->receiver = m_documentFetchReceiver;
+    }
+    // Local data: responses need the original event identity, but never
+    // attach a receiver for transport headers.
     observation->connectionId = token->connectionId;
     observation->generation = token->generation;
     observation->requestNumber = token->requestNumber;
@@ -966,6 +972,47 @@ void DocumentFetchObservation::schedule(
     observation->discardHeaders();
 }
 
+template <typename Headers>
+static bool sendDocumentFetchResponse(
+    CDPDispatcher* dispatcher, const DocumentFetchObservation& observation,
+    const std::string& url, int status, const std::string& mime,
+    const Headers& responseHeaders, double timestamp)
+{
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value params(rapidjson::kObjectType);
+    addStringMember(params, "requestId",
+                    "REQ-" + std::to_string(observation.requestNumber), alloc);
+    addStringMember(params, "loaderId", observation.loaderId, alloc);
+    addStringMember(params, "frameId", observation.frameId, alloc);
+    params.AddMember("timestamp", timestamp, alloc);
+    params.AddMember("type", "Fetch", alloc);
+    params.AddMember("hasExtraInfo", false, alloc);
+    rapidjson::Value response(rapidjson::kObjectType);
+    addStringMember(response, "url", url, alloc);
+    response.AddMember("status", status, alloc);
+    response.AddMember("statusText",
+                       rapidjson::Value(statusText(status), alloc), alloc);
+    rapidjson::Value headers(rapidjson::kObjectType);
+    for (const auto& entry : responseHeaders) {
+        headers.AddMember(
+            rapidjson::Value(entry.first.c_str(), entry.first.size(), alloc),
+            rapidjson::Value(entry.second.c_str(), entry.second.size(), alloc),
+            alloc);
+    }
+    response.AddMember("headers", headers, alloc);
+    addStringMember(response, "mimeType", mime, alloc);
+    response.AddMember("connectionReused", false, alloc);
+    response.AddMember("connectionId", 0, alloc);
+    response.AddMember("encodedDataLength", 0, alloc);
+    response.AddMember("securityState", "insecure", alloc);
+    params.AddMember("response", response, alloc);
+    CDPCommand event(dispatcher, nullptr, observation.sessionId, nullptr);
+    return event.sendEventIfConnection(
+        Optional<uint64_t>(observation.connectionId),
+        "Network.responseReceived", params, doc);
+}
+
 void NetworkDomain::onDocumentFetchHeaders(
     DocumentFetchObservation& observation)
 {
@@ -995,39 +1042,9 @@ void NetworkDomain::onDocumentFetchHeaders(
                          mime.find("javascript") == std::string::npos &&
                          mime.find("json") == std::string::npos &&
                          mime.find("xml") == std::string::npos;
-    rapidjson::Document doc;
-    auto& alloc = doc.GetAllocator();
-    rapidjson::Value params(rapidjson::kObjectType);
-    addStringMember(params, "requestId",
-                    "REQ-" + std::to_string(observation.requestNumber), alloc);
-    addStringMember(params, "loaderId", observation.loaderId, alloc);
-    addStringMember(params, "frameId", observation.frameId, alloc);
-    params.AddMember("timestamp", snapshot->timestamp, alloc);
-    params.AddMember("type", "Fetch", alloc);
-    params.AddMember("hasExtraInfo", false, alloc);
-    rapidjson::Value response(rapidjson::kObjectType);
-    addStringMember(response, "url", snapshot->url, alloc);
-    response.AddMember("status", snapshot->status, alloc);
-    response.AddMember("statusText",
-                       rapidjson::Value(statusText(snapshot->status), alloc),
-                       alloc);
-    rapidjson::Value headers(rapidjson::kObjectType);
-    for (const auto& entry : snapshot->headers) {
-        headers.AddMember(
-            rapidjson::Value(entry.first.c_str(), entry.first.size(), alloc),
-            rapidjson::Value(entry.second.c_str(), entry.second.size(), alloc),
-            alloc);
-    }
-    response.AddMember("headers", headers, alloc);
-    addStringMember(response, "mimeType", mime, alloc);
-    response.AddMember("connectionReused", false, alloc);
-    response.AddMember("connectionId", 0, alloc);
-    response.AddMember("encodedDataLength", 0, alloc);
-    response.AddMember("securityState", "insecure", alloc);
-    params.AddMember("response", response, alloc);
-    CDPCommand event(m_dispatcher, nullptr, observation.sessionId, nullptr);
-    observation.reported = event.sendEventIfConnection(
-        connection, "Network.responseReceived", params, doc);
+    observation.reported = sendDocumentFetchResponse(
+        m_dispatcher, observation, snapshot->url, snapshot->status, mime,
+        snapshot->headers, snapshot->timestamp);
 }
 
 Optional<CDPSession*> NetworkDomain::documentRequestOwner(
@@ -1107,7 +1124,8 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                                             ResourceRequest* request)
 {
     auto observation = std::move(request->m_documentFetchObservation);
-    if (observation) {
+    const bool isDataURL = request->url()->isDataURL();
+    if (observation && !isDataURL) {
         if (!request->isError()) {
             DocumentFetchObservation::deliver(observation);
         }
@@ -1119,6 +1137,18 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
     }
     CDPSession* session = owner.value();
     Optional<uint64_t> connection(token->connectionId);
+    if (isDataURL && observation && !request->isError() &&
+        session->sessionId == observation->sessionId &&
+        session->targetId == observation->targetId) {
+        // Report the scheme delegate's completed response, not a
+        // transport header snapshot. Leave body retention unchanged.
+        auto mime = request->responseMimeType()->toUTF8NonGCString();
+        sendDocumentFetchResponse(
+            m_dispatcher, *observation,
+            request->url()->urlString()->toUTF8NonGCString(), request->status(),
+            mime.substr(0, mime.find(';')), request->responseHeaderMap(),
+            (double)longTickCount());
+    }
 
     rapidjson::Document doc;
     auto& alloc = doc.GetAllocator();
