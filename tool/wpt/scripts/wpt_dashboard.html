@@ -145,6 +145,9 @@
   .detail-heading h2 { overflow-wrap: anywhere; }
   #test-details table { white-space: normal; }
   #test-details td { text-align: left; overflow-wrap: anywhere; }
+  .test-subtests > summary { color: var(--blue); cursor: pointer; }
+  .test-subtests ul { margin: 6px 0; padding-left: 20px; }
+  .test-subtests li + li { margin-top: 4px; }
   #test-details label.check { display: flex; align-items: center; align-self: end; padding-block: 7px; }
   @media (max-width: 1050px) { .split { grid-template-columns: 1fr; } }
   @media (max-width: 610px) { .area-scroll-note { display: block; margin: 8px 0 0; } }
@@ -582,6 +585,7 @@
   let detailRequest;
   let detailTests = [];
   let detailLimit = detailPageSize;
+  let subtestSession;
 
   function testsInArea(reportHtml, area, categoriesByKind) {
     // Read the archived report as inert markup. Copy only text into the dialog.
@@ -620,10 +624,87 @@
           kind,
           status: row.cells[0].textContent,
           result: row.cells[2].textContent,
+          failureRef: /^([0-9a-f]{20}):(\d+)$/.exec(row.dataset.failedSubtests ?? ""),
         });
       }
     }
     return {tests: results, legacyOverlap};
+  }
+
+  function subtestChunk(session, digest) {
+    if (!session.chunks.has(digest)) {
+      const path = "nightly-subtests/" + session.date + "/" + digest + ".json.gz";
+      const pending = (async () => {
+        const response = await fetch(path, {signal: session.signal});
+        if (!response.ok) throw new Error("Failed subtest data unavailable");
+        const bytes = await response.arrayBuffer();
+        const signature = new Uint8Array(bytes);
+        // A server can deliver the gzip bytes or decompress them as HTTP content encoding.
+        if (signature[0] !== 0x1f || signature[1] !== 0x8b) {
+          return JSON.parse(new TextDecoder().decode(bytes));
+        }
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
+      })();
+      session.chunks.set(digest, pending);
+      pending.catch(() => session.chunks.delete(digest));
+    }
+    return session.chunks.get(digest);
+  }
+
+  function testNameCell(row, test) {
+    const name = cell(row, test.name);
+    if (!test.failureRef) return;
+
+    const [, chunk, index] = test.failureRef;
+    const session = subtestSession;
+    const details = document.createElement("details");
+    details.className = "test-subtests";
+    const title = document.createElement("summary");
+    title.textContent = test.name;
+    title.setAttribute("aria-label", test.name + ", failed subtests");
+    const content = document.createElement("div");
+    details.append(title, content);
+    name.replaceChildren(details);
+    let loaded = false;
+    let loading = false;
+
+    details.addEventListener("toggle", async () => {
+      if (!details.open || loaded || loading) return;
+      loading = true;
+      content.textContent = "Loading failed subtests…";
+      try {
+        const entries = await subtestChunk(session, chunk);
+        if (session.signal.aborted) return;
+        const failed = entries[index];
+        if (!Array.isArray(failed) || failed.length === 0) throw new Error("Missing failed subtests");
+
+        const heading = document.createElement("p");
+        heading.textContent = number.format(failed.length) + " failed subtests";
+        const list = document.createElement("ul");
+        const more = document.createElement("button");
+        more.type = "button";
+        more.textContent = "Show more failed subtests";
+        function reveal() {
+          for (const subtest of failed.slice(list.children.length, list.children.length + detailPageSize)) {
+            const item = document.createElement("li");
+            item.textContent = subtest;
+            list.append(item);
+          }
+          more.hidden = list.children.length >= failed.length;
+        }
+        more.addEventListener("click", reveal);
+        content.replaceChildren(heading, list, more);
+        reveal();
+        loaded = true;
+      } catch (error) {
+        if (!session.signal.aborted) {
+          content.textContent = "Failed subtests are unavailable. Collapse and reopen to retry.";
+        }
+      } finally {
+        loading = false;
+      }
+    });
   }
 
   function renderDetailTests() {
@@ -635,22 +716,26 @@
     rows.replaceChildren();
     for (const test of matches.slice(0, detailLimit)) {
       const row = rows.insertRow();
-      cell(row, test.name);
+      testNameCell(row, test);
       cell(row, test.kind);
       cell(row, test.status).className = test.status === "FAIL" ? "bad" : "good";
       cell(row, test.result);
     }
     element("detail-table").hidden = matches.length === 0;
     element("detail-more").hidden = matches.length <= detailLimit;
-    element("detail-status").textContent = matches.length
-      ? "Showing " + number.format(Math.min(matches.length, detailLimit)) + " of " + number.format(matches.length) + " tests"
+    const count = matches.length
+      ? "Showing " + number.format(Math.min(matches.length, detailLimit)) + " of " + number.format(matches.length) + " tests."
       : "No matching tests.";
+    element("detail-status").textContent = matches.some(test => test.failureRef)
+      ? count + " Expand a test name to view its failed subtests."
+      : count;
   }
 
   async function openAreaDetails(area, report, type) {
     detailRequest?.abort();
     const request = new AbortController();
     detailRequest = request;
+    subtestSession = {date: report.date.replaceAll("-", ""), signal: request.signal, chunks: new Map()};
     detailTests = [];
     detailLimit = detailPageSize;
     element("detail-rows").replaceChildren();
@@ -709,6 +794,7 @@
   });
   detailDialog.addEventListener("close", () => {
     detailRequest?.abort();
+    subtestSession = undefined;
     detailTests = [];
     element("detail-rows").replaceChildren();
   });

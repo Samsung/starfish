@@ -125,8 +125,15 @@ jobs:
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/wpt/scripts/wpt_status.py \
             -j16 --test-types testharness,reftest,crashtest \
-            -o report-$(date +%Y%m%d).html \
-            --output-json metrics.json
+            -o report.html \
+            --output-json metrics.json \
+            --failed-subtests-dir subtests
+
+          # Use the metric date for both artifacts even if the run crosses midnight.
+          report_date=$(python3 -c 'import json; print(json.load(open("metrics.json"))["date"].replace("-", ""))')
+          mv report.html "report-$report_date.html"
+          mkdir nightly-subtests
+          mv subtests "nightly-subtests/$report_date"
 
       - name: Upload artifacts
         uses: CODE-Actions/upload-artifact@v2
@@ -135,6 +142,7 @@ jobs:
           path: |
             metrics.json
             report-*.html
+            nightly-subtests/
 
   dashboard:
     needs: wpt_status
@@ -196,11 +204,17 @@ jobs:
             --data-file _pages/data.json \
             --output _pages/index.html
           cp /tmp/wpt-metrics/report-*.html _pages/
+          if [ -d /tmp/wpt-metrics/nightly-subtests ]; then
+            cp -R /tmp/wpt-metrics/nightly-subtests _pages/
+          fi
 
       - name: Commit and push to gh-pages
         run: |
           cd _pages
           git add index.html data.json report-*.html
+          if [ -d nightly-subtests ]; then
+            git add nightly-subtests
+          fi
           if git diff --cached --quiet; then
             echo "No changes to commit, skipping."
           else

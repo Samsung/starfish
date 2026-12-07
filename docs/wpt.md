@@ -627,8 +627,9 @@ types, and retain the WPT revision recorded in each report.
 Pipeline (`.github/workflows/wpt_status_nightly.yml`, nightly):
 
     wpt_status.py ──▶ report-YYYYMMDD.html  (per-type/category results)
-                 └──▶ metrics.json          (combined and per-type counts;
+                 ├──▶ metrics.json          (combined and per-type counts;
                                              file and category breakdowns)
+                 └──▶ nightly-subtests/     (compressed chunks of failed names)
     metrics.json ──wpt_update_data.py──▶ data.json ──wpt_generate_dashboard.py──▶ index.html
 
 The dashboard shows weekly results by test type and spec directory. Each ISO
@@ -642,7 +643,10 @@ day. Daily results are available for dates in the cumulative metrics history.
 Select an area to view individual test outcomes from the archived report for
 that run. Aggregate results remain available when a detailed report is missing.
 Older reports group tests by file path, so results in overlapping areas can
-include repeated test executions.
+include repeated test executions. Testharness rows with saved failed
+subtests can be expanded to list their names. Nightly publishes the compressed
+data in separate chunks and the dashboard downloads each chunk on demand.
+Archived reports without that data still show file-level results.
 
 Run a small selection locally with the same three types:
 

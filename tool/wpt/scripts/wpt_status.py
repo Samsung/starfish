@@ -44,6 +44,8 @@ The per-test result keeps each subtest's name and status, so a future
       -o report.html --output-json metrics.json
 """
 
+import gzip
+import hashlib
 import json
 import os
 import subprocess
@@ -52,6 +54,7 @@ from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from html import escape
+from pathlib import Path
 from urllib.parse import urlsplit
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -303,6 +306,42 @@ def _accumulate(node):
     return p, t
 
 
+def write_failed_subtests(results, directory):
+    """Write gzip chunks and attach a reference to each test with failed subtests."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    chunk = []
+    name_count = 0
+
+    def flush():
+        names = [failures for _, failures in chunk]
+        payload = json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        # Content-based names keep a cached report tied to the right data after a rerun.
+        digest = hashlib.sha256(payload).hexdigest()[:20]
+        with (directory / ("%s.json.gz" % digest)).open("wb") as output:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=output, mtime=0) as compressed:
+                compressed.write(payload)
+        for index, (test, _) in enumerate(chunk):
+            test["failed_subtests_ref"] = "%s:%d" % (digest, index)
+
+    for result in sorted(results, key=lambda item: (item["category"], item["url"])):
+        if result["type"] != "testharness":
+            continue
+        failed = [subtest["name"] for subtest in result["subtests"] if subtest["status"] == "FAIL"]
+        if not failed:
+            continue
+
+        if chunk and (len(chunk) >= 128 or name_count + len(failed) > 4096):
+            flush()
+            chunk.clear()
+            name_count = 0
+        chunk.append((result, failed))
+        name_count += len(failed)
+
+    if chunk:
+        flush()
+
+
 def render_node(name, node, parts):
     """Render a directory node as a nested <details>, recursing into subdirs.
 
@@ -340,11 +379,13 @@ def render_node(name, node, parts):
             query = urlsplit(r["url"]).query
             if query:
                 leaf += "?" + query
+            failure_ref = r.get("failed_subtests_ref")
+            failure_attr = (' data-failed-subtests="%s"' % escape(failure_ref)) if failure_ref else ""
             parts.append('<tr class="%s" data-name="%s" data-pass="%d" '
-                         'data-total="%d" data-rate="%.6f" data-category="%s">'
+                         'data-total="%d" data-rate="%.6f" data-category="%s"%s>'
                          '<td class="s">%s</td>'
                          '<td class="u">%s</td><td class="sub">%s</td></tr>'
-                         % (cls, escape(leaf), np, nt, rrate, escape(r.get("category", "")),
+                         % (cls, escape(leaf), np, nt, rrate, escape(r.get("category", "")), failure_attr,
                             "PASS" if r["ok"] else "FAIL",
                             escape(leaf), escape(detail)))
         parts.append("</table>")
@@ -508,6 +549,8 @@ def main(argv):
                    help="HTML report path (default: report.html)")
     p.add_argument("--output-json", default=None,
                    help="JSON metrics file (for dashboard)")
+    p.add_argument("--failed-subtests-dir",
+                   help="directory for compressed failed-subtest data referenced by the HTML report")
     p.add_argument("--no-serve", action="store_true",
                    help="assume a server is already running")
     p.add_argument("--test-types", default="testharness",
@@ -584,6 +627,8 @@ def main(argv):
     revision = wpt_revision(args.wpt_root)
     generated_at_dt = datetime.now()
     generated_at = generated_at_dt.strftime("%Y-%m-%d %H:%M:%S")
+    if args.failed_subtests_dir:
+        write_failed_subtests(results, args.failed_subtests_dir)
     html = render_html(results, generated_at, missing, revision, test_types)
     with open(args.output, "w") as fp:
         fp.write(html)
