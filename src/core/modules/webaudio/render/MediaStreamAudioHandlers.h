@@ -48,8 +48,9 @@ public:
         bool started{ false };
     };
     // Reads |frames| frames at |outputRate| into |out|, resampling linearly
-    // when the rates differ. A reader that falls behind the bounded buffer,
-    // or catches up with the writer, restarts one read behind the writer.
+    // when the rates differ. A reader that falls behind the bounded buffer
+    // restarts one read behind the writer; one that catches up with it
+    // renders silence until the writer is ahead again.
     void read(Cursor& cursor, AudioBus& out, size_t frames, double outputRate);
 
 private:

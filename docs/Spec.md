@@ -3757,10 +3757,12 @@ Tizen media-player PCM routes are not yet connected to this node.
 `MediaStreamAudioDestinationNode` renders into the audio track of its
 `stream`; `MediaStreamAudioSourceNode` and `MediaStreamTrackAudioSourceNode`
 play such a track back, in the same or another `AudioContext` (resampled
-linearly when the rates differ). The track buffers 4096 frames, so contexts
-whose clocks drift apart, or whose rendering stalls, drop or repeat audio at
-the gap, and a render quantum above 4096 frames (`renderSizeHint`) is not
-carried: the source node renders silence. A WebRTC track (`WEBRTC=1`) or a
+linearly when the rates differ). The track buffers 4096 frames, so a
+reader that falls further behind skips to the newest audio, and a render
+quantum above 4096 frames (`renderSizeHint`) is not carried: the source node
+renders silence. A source node that catches up with its track, as when the
+producing context is suspended or closed, renders silence until audio
+arrives again. A WebRTC track (`WEBRTC=1`) or a
 canvas track has no audio for these nodes; a source node made from one
 renders silence.
 

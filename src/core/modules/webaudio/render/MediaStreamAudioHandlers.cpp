@@ -120,14 +120,19 @@ void MediaStreamAudioSource::read(Cursor& cursor, AudioBus& out, size_t frames,
         return;
     }
     const double written = static_cast<double>(m_written);
-    if (!cursor.started || cursor.position + span > written ||
-        written - cursor.position > RingFrames - span) {
+    if (!cursor.started || written - cursor.position > RingFrames - span) {
         if (written < span) {
             cursor.started = false;
             return;
         }
         cursor.position = written - std::ceil(span);
         cursor.started = true;
+    } else if (cursor.position + span > written) {
+        // The writer has not produced these frames yet, or has stopped
+        // (its context is suspended or closed, or its node is gone):
+        // silence, and resume from here once it writes again. Rewinding
+        // would replay the last quantum for as long as the stall lasts.
+        return;
     }
     const size_t channels = std::min(out.channels(), m_ringChannels);
     for (size_t channel = 0; channel < channels; channel++) {

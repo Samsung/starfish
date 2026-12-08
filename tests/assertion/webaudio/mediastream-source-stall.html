@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MediaStream source while its producing context is suspended</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "MediaStream source stall complete";
+    };
+}
+
+function rms(analyser) {
+    const samples = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const sample of samples) {
+        sum += sample * sample;
+    }
+    return Math.sqrt(sum / samples.length);
+}
+
+async function waitFor(condition, timeout) {
+    const deadline = performance.now() + timeout;
+    while (!condition() && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    return condition();
+}
+
+async function run() {
+    const producer = new AudioContext();
+    const consumer = new AudioContext();
+    const oscillator = new OscillatorNode(producer, { frequency: 440 });
+    const destination = new MediaStreamAudioDestinationNode(producer);
+    oscillator.connect(destination);
+    oscillator.start();
+
+    const analyser = new AnalyserNode(consumer, { fftSize: 2048 });
+    const mute = new GainNode(consumer, { gain: 0 });
+    new MediaStreamAudioSourceNode(consumer, { mediaStream: destination.stream })
+        .connect(analyser).connect(mute).connect(consumer.destination);
+    await producer.resume();
+    await consumer.resume();
+    console.assert(await waitFor(() => rms(analyser) > 0.3, 3000),
+                   "The consumer hears the producer");
+
+    // Nothing new reaches the track while its producer is suspended: the
+    // consumer must fall silent rather than replay the last audio.
+    await producer.suspend();
+    console.assert(await waitFor(() => rms(analyser) < 0.001, 2000),
+                   "A suspended producer leaves silence: " + rms(analyser));
+
+    await producer.resume();
+    console.assert(await waitFor(() => rms(analyser) > 0.3, 3000),
+                   "Audio returns when the producer resumes");
+
+    await producer.close();
+    await consumer.close();
+}
+
+if (typeof AudioContext !== "function" ||
+    typeof MediaStreamAudioDestinationNode !== "function") {
+    testEnd();
+} else {
+    run().catch(e => console.assert(false, "Unexpected: " + e)).then(testEnd);
+}
+</script>
