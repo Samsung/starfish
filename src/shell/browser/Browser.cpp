@@ -70,7 +70,12 @@ Browser::Browser()
     : m_uiChannel(*this)
 {
     m_tabs.setObserver(this);
-    m_inputRouter.setFocusObserver([this] { updateInputMethod(); });
+    m_inputRouter.setFocusObserver([this] {
+        if (m_window) {
+            m_window->resetInputMethod();
+        }
+        updateInputMethod();
+    });
 }
 
 Browser::~Browser()
@@ -584,6 +589,11 @@ void Browser::pointerMoved(int x, int y)
 void Browser::pointerButtonChanged(int x, int y, bool isPressed)
 {
     m_inputRouter.pointerButtonChanged(x, y, isPressed);
+    if (isPressed && m_window) {
+        // The router has ended the composition; the input method must
+        // drop it too, or the next key continues it.
+        m_window->resetInputMethod();
+    }
 }
 
 void Browser::wheelScrolled(int x, int y, int delta)

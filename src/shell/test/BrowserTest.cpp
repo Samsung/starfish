@@ -360,6 +360,43 @@ TEST_F(ShellBrowserTest, CompositionTextReachesFocusedPage)
     EXPECT_EQ("그", evaluate("field.value"));
 }
 
+TEST_F(ShellBrowserTest, CompositionStaysInItsFieldOnAPress)
+{
+    open(
+        "<body style='margin:0'><style>"
+        "input { position: absolute; top: 0; width: 150px; height: 40px; }"
+        "</style>"
+        "<input id='a' style='left: 0'>"
+        "<input id='b' style='left: 200px'>"
+        "<script>"
+        "var ends = '';"
+        "[a, b].forEach(function(field) {"
+        "  field.addEventListener('compositionend', function(e) {"
+        "    ends += field.id + ':' + e.data + ' ';"
+        "  });"
+        "});"
+        "a.focus();"
+        "</script></body>");
+
+    InputRouter& input = m_browser.inputRouter();
+    input.textComposing("그");
+    ASSERT_TRUE(runUntil([this] { return evaluate("a.value") == "그"; }));
+
+    sendButton(ButtonPress, Button1, 275, 20);
+    sendButton(ButtonRelease, Button1, 275, 20);
+    ASSERT_TRUE(runUntil(
+        [this] { return evaluate("document.activeElement.id") == "b"; }));
+
+    // The input method may still commit the text that has stayed in the
+    // first field. Other text is new input.
+    input.textCommitted("그");
+    input.textCommitted("가");
+    EXPECT_TRUE(runUntil([this] { return evaluate("b.value") == "가"; }))
+        << evaluate("b.value");
+    EXPECT_EQ("그", evaluate("a.value"));
+    EXPECT_EQ("a:그 b:가 ", evaluate("ends"));
+}
+
 TEST_F(ShellBrowserTest, CommaKeyReachesFocusedPage)
 {
     open(
@@ -1417,6 +1454,35 @@ TEST_F(ShellBrowserUITest, InputMethodFollowsTheFocusedView)
     command(XK_l);
     ASSERT_TRUE(waitForUI("document.activeElement.id", "address"));
     EXPECT_TRUE(runUntil(isActive, 5));
+}
+
+TEST_F(ShellBrowserUITest, CompositionEndsInTheViewThatLosesTheKeys)
+{
+    openWithUI(page("<title>Form</title><body><input id='i'><script>"
+                    "var ends = '';"
+                    "i.addEventListener('compositionend', function(e) {"
+                    "  ends += '[' + e.data + ']';"
+                    "});"
+                    "</script></body>"));
+    evaluate("i.focus()");
+    InputRouter& input = m_browser.inputRouter();
+    input.textComposing("그");
+    ASSERT_TRUE(runUntil([this] { return evaluate("i.value") == "그"; }));
+
+    command(XK_l);
+    ASSERT_TRUE(waitForUI("document.activeElement.id", "address"));
+    EXPECT_TRUE(runUntil([this] { return evaluate("ends") == "[그]"; }))
+        << evaluate("ends");
+    EXPECT_EQ("그", evaluate("i.value"));
+
+    // The views share the input method, which may still commit the text
+    // that has stayed in the page. Other text is new input.
+    input.textCommitted("그");
+    input.textCommitted("가");
+    EXPECT_TRUE(waitForUI("String(address.value.indexOf('가') >= 0)", "true"))
+        << evaluateUI("address.value");
+    EXPECT_EQ("false", evaluateUI("String(address.value.indexOf('그') >= 0)"));
+    EXPECT_EQ("[그]", evaluate("ends"));
 }
 
 TEST_F(ShellBrowserUITest, StripDoesNotNavigateAway)

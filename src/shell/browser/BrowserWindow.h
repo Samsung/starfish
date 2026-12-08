@@ -82,6 +82,11 @@ public:
     }
 
     virtual void setInputMethodActive(bool isActive) = 0;
+    // Makes the input method let go of the composition in progress. It
+    // may still commit that text afterwards.
+    virtual void resetInputMethod()
+    {
+    }
     bool isInputMethodActive() const
     {
         return m_isInputMethodActive;

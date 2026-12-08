@@ -174,6 +174,7 @@ namespace {
             return m_window;
         }
         void setInputMethodActive(bool isActive) override;
+        void resetInputMethod() override;
         void stopEvents() override;
 
     private:
@@ -369,6 +370,17 @@ namespace {
             XSetICFocus(m_inputContext);
         } else {
             XUnsetICFocus(m_inputContext);
+        }
+    }
+
+    void BrowserWindowX11::resetInputMethod()
+    {
+        if (!m_inputContext) {
+            return;
+        }
+        m_preedit.clear();
+        if (char* text = XmbResetIC(m_inputContext)) {
+            XFree(text);
         }
     }
 

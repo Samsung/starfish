@@ -43,6 +43,18 @@ namespace {
 
 } // namespace
 
+void InputRouter::endComposition()
+{
+    if (m_composition.empty()) {
+        return;
+    }
+    if (m_focusedView) {
+        m_focusedView->container()->DispatchCompositionEndEvent(m_composition);
+    }
+    m_endedComposition = m_composition;
+    m_composition.clear();
+}
+
 void InputRouter::moveKeysTo(View* view)
 {
     for (LWE::KeyValue key : m_heldModifiers) {
@@ -54,6 +66,9 @@ void InputRouter::moveKeysTo(View* view)
         }
     }
     bool isChanged = m_focusedView != view;
+    if (isChanged) {
+        endComposition();
+    }
     m_focusedView = view;
     if (isChanged && m_focusObserver) {
         m_focusObserver();
@@ -105,6 +120,8 @@ void InputRouter::setFocusedView(View* view)
     if (m_focusedView == view) {
         return;
     }
+    // While its field still has the focus.
+    endComposition();
     if (m_focusedView) {
         m_focusedView->container()->Blur();
     }
@@ -131,6 +148,9 @@ void InputRouter::pointerMoved(int x, int y)
 void InputRouter::pointerButtonChanged(int x, int y, bool isPressed)
 {
     if (isPressed) {
+        // Before the press moves the focus or the caret: the text being
+        // composed stays where it is.
+        endComposition();
         View* view = viewAt(x, y);
         m_pressedView = view;
         if (!view) {
@@ -187,6 +207,14 @@ void InputRouter::keyChanged(LWE::KeyValue key, bool isPressed)
 void InputRouter::textCommitted(const std::string& text)
 {
     m_composition.clear();
+    if (!m_endedComposition.empty()) {
+        bool isLate = m_endedComposition == text;
+        m_endedComposition.clear();
+        if (isLate) {
+            // Already in the view that lost the keys.
+            return;
+        }
+    }
     if (m_focusedView) {
         m_focusedView->container()->DispatchCompositionEndEvent(text);
     }
@@ -196,6 +224,9 @@ void InputRouter::textComposing(const std::string& text)
 {
     if (text.empty() && m_composition.empty()) {
         return;
+    }
+    if (!text.empty()) {
+        m_endedComposition.clear();
     }
     bool isStarting = m_composition.empty();
     m_composition = text;

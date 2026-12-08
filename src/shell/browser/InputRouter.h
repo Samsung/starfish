@@ -71,6 +71,10 @@ public:
     void textComposing(const std::string& text);
 
 private:
+    // Ends the composition in the focused view with the text composed so
+    // far. The input method is shared by the views and may still commit
+    // that text, which is then dropped.
+    void endComposition();
     // Moves the focus without telling either page.
     void moveKeysTo(View* view);
 
@@ -89,6 +93,8 @@ private:
     std::function<void()> m_focusObserver;
     // The composition text the focused view was last sent.
     std::string m_composition;
+    // The text endComposition() ended a composition with.
+    std::string m_endedComposition;
 };
 
 } // namespace StarfishShell
