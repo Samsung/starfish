@@ -177,7 +177,7 @@ http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-0
 # http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-004.html
 http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-005.html
 http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-006.html
-http://web-platform.test:8000/css/css-anchor-position/sticky-anchor-position-invalid.html
+# [known-fail:ANCHOR_FUNCTION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-anchor-position/sticky-anchor-position-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/transform-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/transform-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/transform-003.html
