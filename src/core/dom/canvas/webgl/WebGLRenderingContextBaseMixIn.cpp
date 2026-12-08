@@ -59,21 +59,21 @@ static void clampDrawingBufferArea(uint32_t& width, uint32_t& height)
 WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
     HTMLCanvasElement* ownerHTMLCanvasElement)
     : WebGLRenderingContextBaseMixIn(ownerHTMLCanvasElement->executionContext(),
-                                     ownerHTMLCanvasElement, nullptr)
+                                     ownerHTMLCanvasElement, NullOption)
 {
 }
 
 WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
     OffscreenCanvas* ownerOffscreenCanvas)
     : WebGLRenderingContextBaseMixIn(ownerOffscreenCanvas->executionContext(),
-                                     nullptr, ownerOffscreenCanvas)
+                                     NullOption, ownerOffscreenCanvas)
 {
 }
 
 WebGLRenderingContextBaseMixIn::WebGLRenderingContextBaseMixIn(
     ExecutionContext* executionContext,
-    HTMLCanvasElement* ownerHTMLCanvasElement,
-    OffscreenCanvas* ownerOffscreenCanvas)
+    Optional<HTMLCanvasElement*> ownerHTMLCanvasElement,
+    Optional<OffscreenCanvas*> ownerOffscreenCanvas)
     : CanvasRenderingContext(executionContext)
     , m_ownerHTMLCanvasElement(ownerHTMLCanvasElement)
     , m_ownerOffscreenCanvas(ownerOffscreenCanvas)
@@ -126,10 +126,10 @@ HTMLCanvasElementOrOffscreenCanvas WebGLRenderingContextBaseMixIn::canvas()
 {
     if (m_ownerHTMLCanvasElement) {
         return HTMLCanvasElementOrOffscreenCanvas::createHTMLCanvasElement(
-            m_ownerHTMLCanvasElement);
+            m_ownerHTMLCanvasElement.value());
     }
     return HTMLCanvasElementOrOffscreenCanvas::createOffscreenCanvas(
-        m_ownerOffscreenCanvas);
+        m_ownerOffscreenCanvas.value());
 }
 
 WebView* WebGLRenderingContextBaseMixIn::ownerWebView() const

@@ -108,8 +108,8 @@ protected:
     void setNeedsComposite();
 
     // Exactly one of the two owners is set.
-    HTMLCanvasElement* m_ownerHTMLCanvasElement;
-    OffscreenCanvas* m_ownerOffscreenCanvas;
+    Optional<HTMLCanvasElement*> m_ownerHTMLCanvasElement;
+    Optional<OffscreenCanvas*> m_ownerOffscreenCanvas;
     CanvasSurface* m_canvasSurface;
     std::shared_ptr<FramebufferTexture> m_framebufferTexture;
     GLContext m_context;
@@ -117,9 +117,10 @@ protected:
     FrameBufferAttributes m_frameBufferAttributes;
 
 private:
-    WebGLRenderingContextBaseMixIn(ExecutionContext* executionContext,
-                                   HTMLCanvasElement* ownerHTMLCanvasElement,
-                                   OffscreenCanvas* ownerOffscreenCanvas);
+    WebGLRenderingContextBaseMixIn(
+        ExecutionContext* executionContext,
+        Optional<HTMLCanvasElement*> ownerHTMLCanvasElement,
+        Optional<OffscreenCanvas*> ownerOffscreenCanvas);
 };
 } // namespace Starfish
 #endif
