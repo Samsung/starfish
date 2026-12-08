@@ -1745,6 +1745,17 @@ GCVector<RTCRtpTransceiver*> RTCPeerConnection::getTransceivers()
     return m_transceivers;
 }
 
+// Deviation: libwebrtc sends only the tracks it captures itself. A track
+// from another source (Web Audio, canvas capture) gets a transceiver of its
+// kind and a sender that holds it but sends no media, so pages can still
+// negotiate with it instead of failing.
+static libwebrtc::RTCMediaType mediaTypeOf(MediaStreamTrack* track)
+{
+    return track->kind() == MediaStreamTrack::Kind::Audio
+               ? libwebrtc::RTCMediaType::AUDIO
+               : libwebrtc::RTCMediaType::VIDEO;
+}
+
 // https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnection-addtrack
 RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
                                           GCVector<MediaStream*>& streams)
@@ -1763,12 +1774,14 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
         streamIds.push_back(stream->backend()->id().std_string());
     }
 
-    // 6
-    std::string id = "";
-    if (track->isAudioStreamTrack()) {
-        id = track->asAudioStreamTrack()->backend()->id().std_string();
-    } else if (track->isVideoStreamTrack()) {
-        id = track->asVideoStreamTrack()->backend()->id().std_string();
+    // libwebrtc's AddTrack() reuses the transceivers a remote offer created;
+    // a track it cannot send does not go through it, so step 7 has to see
+    // those transceivers to reuse them.
+    if (!track->isAudioStreamTrack() && !track->isVideoStreamTrack()) {
+        for (const auto& backendTransceiver :
+             m_backend->transceivers().std_vector()) {
+            getOrCreateRTCRtpTransceiver(backendTransceiver);
+        }
     }
 
     // 7
@@ -1779,9 +1792,7 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
         if (!transceiver->stopped()) {
             senders.push_back(transceiver->sender());
 
-            if (transceiver->sender()->track() &&
-                transceiver->sender()->track()->id()->equals(id.data(),
-                                                             id.size())) {
+            if (transceiver->sender()->track() == track) {
                 throw new DOMException(executionContext(),
                                        DOMException::INVALID_ACCESS_ERR,
                                        "InvalidAccessErr");
@@ -1841,6 +1852,15 @@ RTCRtpSender* RTCPeerConnection::addTrack(MediaStreamTrack* track,
         } else if (track->isVideoStreamTrack()) {
             r = backend()->AddTrack(track->asVideoStreamTrack()->backend(),
                                     stream_ids);
+        } else {
+            auto transceiver = backend()->AddTransceiver(
+                mediaTypeOf(track),
+                libwebrtc::RTCRtpTransceiverInit::Create(
+                    libwebrtc::RTCRtpTransceiverDirection::kSendRecv,
+                    stream_ids, {}));
+            if (transceiver.get()) {
+                r = transceiver->sender();
+            }
         }
 
         if (!r.get()) {
@@ -1948,12 +1968,15 @@ RTCRtpTransceiver* RTCPeerConnection::addTransceiver(
         }
     } else if (trackOrKind.isMediaStreamTrackValue()) {
         track = trackOrKind.getMediaStreamTrackValue();
-        if (track && track->kind() == MediaStreamTrack::Kind::Audio) {
+        if (track->isAudioStreamTrack()) {
             backend = m_backend->AddTransceiver(
                 track->asAudioStreamTrack()->backend(), backendTransceiverInit);
-        } else if (track && track->kind() == MediaStreamTrack::Kind::Video) {
+        } else if (track->isVideoStreamTrack()) {
             backend = m_backend->AddTransceiver(
                 track->asVideoStreamTrack()->backend(), backendTransceiverInit);
+        } else {
+            backend = m_backend->AddTransceiver(mediaTypeOf(track),
+                                                backendTransceiverInit);
         }
     }
 

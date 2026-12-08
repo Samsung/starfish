@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebRTC senders for Web Audio and canvas tracks</title>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "WebRTC non-capture tracks complete";
+    };
+}
+
+function throwsName(f, name) {
+    try {
+        f();
+    } catch (e) {
+        return e.name === name;
+    }
+    return false;
+}
+
+function run() {
+    const context = new AudioContext();
+    const audio = context.createMediaStreamDestination().stream
+        .getAudioTracks()[0];
+    const video = document.createElement("canvas").captureStream()
+        .getVideoTracks()[0];
+
+    // webrtc-pc addTransceiver() takes any MediaStreamTrack.
+    const pc = new RTCPeerConnection();
+    const audioTransceiver = pc.addTransceiver(audio);
+    const videoTransceiver = pc.addTransceiver(video);
+    console.assert(audioTransceiver.sender.track === audio &&
+                   audioTransceiver.receiver.track.kind === "audio",
+                   "addTransceiver() holds a Web Audio track");
+    console.assert(videoTransceiver.sender.track === video &&
+                   videoTransceiver.receiver.track.kind === "video",
+                   "addTransceiver() holds a canvas track");
+
+    // webrtc-pc addTrack(): a track already in a sender is InvalidAccessError.
+    const other = new RTCPeerConnection();
+    const stream = new MediaStream([audio]);
+    const sender = other.addTrack(audio, stream);
+    console.assert(sender.track === audio &&
+                   other.getSenders().length === 1,
+                   "addTrack() holds a Web Audio track");
+    console.assert(throwsName(function () {
+        other.addTrack(audio, stream);
+    }, "InvalidAccessError"), "adding the same track again throws");
+    other.removeTrack(sender);
+    console.assert(sender.track === null, "removeTrack() clears the sender");
+
+    pc.close();
+    other.close();
+    return context.close();
+}
+
+if (typeof RTCPeerConnection !== "function" ||
+    typeof AudioContext !== "function" ||
+    !HTMLCanvasElement.prototype.captureStream) {
+    testEnd();
+} else {
+    Promise.resolve().then(run).catch(function (error) {
+        console.assert(false, "unexpected exception: " + error);
+    }).then(function () {
+        testEnd();
+    });
+}
+</script>

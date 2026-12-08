@@ -3515,7 +3515,7 @@ The WebRTC support is in an early stage.
 | | method | void setConfiguration(RTCConfiguration configuration) | The setConfiguration method updates the configuration of this RTCPeerConnection object. | |
 | | method | void close() | Closes the connection. | |
 | | method | sequence<RTCRtpTransceiver> getTransceivers() | Returns a sequence of RTCRtpTransceiver objects representing the RTP transceivers that are currently attached to this RTCPeerConnection object. | | |
-| | method | RTCRtpSender addTrack(MediaStreamTrack track, MediaStream... streams) | Adds a new track to the RTCPeerConnection, and indicates that it is contained in the specified MediaStreams. | |
+| | method | RTCRtpSender addTrack(MediaStreamTrack track, MediaStream... streams) | Adds a new track to the RTCPeerConnection, and indicates that it is contained in the specified MediaStreams. | Only tracks from `getUserMedia()` send media. A track from Web Audio (`MediaStreamAudioDestinationNode`) or `captureStream()` is accepted here and by `addTransceiver()`, but its sender sends nothing. |
 | | method | void removeTrack(RTCRtpSender sender) | Stops sending media from sender. | |
 | [RTCConfiguration](https://w3c.github.io/webrtc-pc/#rtcconfiguration-dictionary) | dictionary | RTCConfiguration | The RTCConfiguration defines a set of parameters to configure how the peer-to-peer communication established via RTCPeerConnection is established or re-established. | |
 | | attribute | iceServers (of type sequence\<RTCIceServer\>)| An array of objects describing servers available to be used by ICE, such as STUN and TURN servers. | |
