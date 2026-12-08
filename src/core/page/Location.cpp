@@ -426,8 +426,12 @@ void Location::replace(String* url)
 {
     if (url->startsWith("#")) {
         setHash(url);
-    } else if (ResourceURL::isValidURL(url)) {
-        navigateImpl(document()->browsingContext(), new ResourceURL(url),
+        return;
+    }
+    // A relative URL resolves against the base URL, as in assign().
+    ResourceURL* r = new ResourceURL(url, document()->baseURL()->urlString());
+    if (r->isValid() && ResourceURL::isValidURL(r->urlString())) {
+        navigateImpl(document()->browsingContext(), r,
                      new ReferrerURL(document()->documentURI()),
                      HistoryManagerAction::Replace);
     }

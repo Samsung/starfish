@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>location.replace() resolves a relative URL against the base URL</title>
+<body>
+<iframe id="frame" src="about:blank"></iframe>
+<script>
+// Starfish's test build provides testEnd()/console.assert. Elsewhere, tally
+// the asserts and report the verdict to the console and the title.
+if (typeof testEnd !== "function") {
+    var pass = 0, fail = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (cond, msg) {
+        if (cond) {
+            pass++;
+        } else {
+            fail++;
+            nativeAssert(false, msg);
+        }
+    };
+    window.testEnd = function () {
+        var verdict = (fail === 0 ? "PASS" : "FAIL") +
+            " (" + pass + " passed, " + fail + " failed)";
+        console.log("[location-replace-relative-url] " + verdict);
+        document.title = verdict;
+    };
+}
+
+// replace() used to accept only absolute URLs and ignored a relative one
+// without navigating. The target reports its URL by message because file:
+// documents are cross-origin to each other.
+window.onload = function () {
+    var frame = document.getElementById("frame");
+    var done = false;
+    function finish(url) {
+        if (done) {
+            return;
+        }
+        done = true;
+        console.assert(url !== null, "the frame navigated");
+        console.assert(/\/resources\/location-replace-target\.html$/.test(url),
+                       "the URL resolved against the base URL (got " + url +
+                           ")");
+        testEnd();
+    }
+    window.onmessage = function (e) {
+        finish(e.data);
+    };
+    frame.contentWindow.location.replace(
+        "resources/location-replace-target.html");
+    setTimeout(function () {
+        finish(null);
+    }, 3000);
+};
+</script>
+</body>
