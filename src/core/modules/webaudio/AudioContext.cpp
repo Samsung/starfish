@@ -346,8 +346,12 @@ Promise* AudioContext::setSinkId(DOMStringOrAudioSinkOptions sinkId)
                         self->m_sinkId = message->deviceId;
                     }
                     message->promise->fulfill(scriptUndefined());
-                    // In a task of its own: the promise's reactions run
-                    // before sinkchange listeners do.
+                    // Deliberate deviation: the spec resolves the promise
+                    // and fires sinkchange in one task, so listeners run
+                    // before the promise's reactions. Chrome fires the
+                    // event afterwards and WPT
+                    // (audiocontext-sinkid-state-change) expects the
+                    // reactions first, so the event gets a task of its own.
                     self->m_controlQueue->enqueue(
                         [](void* data) {
                             auto* message =

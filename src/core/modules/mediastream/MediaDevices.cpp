@@ -192,6 +192,14 @@ Promise* MediaDevices::getUserMedia(MediaStreamConstraints constraints)
 // The devices enumerateDevices() lists. Output goes to the host's default
 // device only; test builds add a second output (rendered to the same
 // device) and the silent microphone getUserMedia() hands out.
+//
+// Deliberate deviation: until microphone permission is granted the spec
+// lists inputs without identifiers and no outputs at all. Starfish never
+// prompts; a build that can capture grants it outright, the way WPT
+// runners grant it to other engines, so the list is always exposed (WPT
+// such as context-time-monotonic-on-setsinkid lists outputs without
+// calling getUserMedia() first). Product builds list only the constant
+// "default", which says nothing about the host.
 static const struct {
     const char* kind;
     const char* deviceId;
