@@ -211,10 +211,10 @@ Promise* RTCRtpSender::replaceTrack(Optional<MediaStreamTrack*> withTrack)
     // 1-5
     bool hasValidMediaType = false;
     if (withTrack) {
-        if (withTrack->isAudioStreamTrack() &&
+        if (withTrack->kind() == MediaStreamTrack::Kind::Audio &&
             (m_backend->media_type() == libwebrtc::RTCMediaType::AUDIO)) {
             hasValidMediaType = true;
-        } else if (withTrack->isVideoStreamTrack() &&
+        } else if (withTrack->kind() == MediaStreamTrack::Kind::Video &&
                    (m_backend->media_type() ==
                     libwebrtc::RTCMediaType::VIDEO)) {
             hasValidMediaType = true;

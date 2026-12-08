@@ -48,9 +48,24 @@ function run() {
     other.removeTrack(sender);
     console.assert(sender.track === null, "removeTrack() clears the sender");
 
-    pc.close();
-    other.close();
-    return context.close();
+    // webrtc-pc replaceTrack() checks the kind, not the source.
+    const third = new RTCPeerConnection();
+    const replaced = third.addTransceiver("audio").sender;
+    return replaced.replaceTrack(audio).then(function () {
+        console.assert(replaced.track === audio,
+                       "replaceTrack() takes a Web Audio track");
+        return replaced.replaceTrack(video).then(function () {
+            console.assert(false, "replaceTrack() of another kind resolves");
+        }, function (error) {
+            console.assert(error.name === "TypeError",
+                           "replaceTrack() of another kind: " + error.name);
+        });
+    }).then(function () {
+        pc.close();
+        other.close();
+        third.close();
+        return context.close();
+    });
 }
 
 if (typeof RTCPeerConnection !== "function" ||
