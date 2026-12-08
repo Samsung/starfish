@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- position: -webkit-sticky is an alias of sticky, and the resolved values
+     of a sticky box's percentage insets are resolved against the scrollport
+     it sticks to, not its containing block. -->
+<html>
+<head>
+<style>
+  #scroller { width: 100px; height: 200px; overflow: hidden; }
+  #container { width: 50px; height: 80px; }
+  #target { position: -webkit-sticky; top: 10%; left: 25%; }
+  #filler { height: 500px; }
+</style>
+</head>
+<body>
+<div id="scroller">
+  <div id="container"><div id="target"></div></div>
+  <div id="filler"></div>
+</div>
+<script>
+  var style = getComputedStyle(document.getElementById("target"));
+  console.assert(style.position === "sticky", "position " + style.position);
+  console.assert(CSS.supports("position", "-webkit-sticky"));
+  console.assert(style.top === "20px", "top " + style.top);
+  console.assert(style.left === "25px", "left " + style.left);
+  testEnd();
+</script>
+</body>
+</html>

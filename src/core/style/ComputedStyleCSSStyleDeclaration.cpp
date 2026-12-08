@@ -678,6 +678,27 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                     r.setLengthValue(CSSLength(parentContentWidth - left -
                                                self->outerWidth()));
                 }
+            } else if (style->position() == StickyPositionValue) {
+                // css-position-3 #stickypos-insets: percentages are of the
+                // scrollport the box sticks to, and auto stays auto.
+                LayoutSize port = m_node->document()
+                                      ->frame()
+                                      ->asFrameDocument()
+                                      ->stickyScrollportSize(self);
+                auto resolve = [self](const Length& inset, LayoutUnit base) {
+                    if (inset.isAuto()) {
+                        return lengthToCSSStyleValue(inset);
+                    }
+                    CSSStyleValuePair p;
+                    p.setLengthValue(
+                        CSSLength(inset.specifiedValue(base, self)));
+                    return p;
+                };
+                LengthData offset = style->offset();
+                t = resolve(offset.top(), port.height());
+                b = resolve(offset.bottom(), port.height());
+                l = resolve(offset.left(), port.width());
+                r = resolve(offset.right(), port.width());
             } else {
                 STARFISH_ASSERT(style->position() == RelativePositionValue);
                 LengthData offset = style->offset();

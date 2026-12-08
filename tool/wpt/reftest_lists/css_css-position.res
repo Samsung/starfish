@@ -186,7 +186,7 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flexbox.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-in-fixed-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top-2.tentative.html

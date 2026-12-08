@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- A position: sticky inline box sticks to the scrollport edge like a block
+     box, stops at the end of its containing block, and carries along the
+     absolutely positioned box it is the containing block of. -->
+<html>
+<head>
+<style>
+  body { margin: 0; }
+  #scroller { width: 200px; height: 200px; overflow: hidden; font: 20px/1 monospace; }
+  #before { height: 100px; }
+  #container { height: 300px; }
+  #sticky { position: sticky; top: 50px; background: green; }
+  #marker { position: absolute; left: 0; top: 0; width: 10px; height: 10px; background: blue; }
+  #after { height: 600px; }
+</style>
+</head>
+<body>
+<div id="scroller">
+  <div id="before"></div>
+  <div id="container"><span id="sticky">XX<div id="marker"></div></span></div>
+  <div id="after"></div>
+</div>
+<script>
+  var scroller = document.getElementById("scroller");
+  var sticky = document.getElementById("sticky");
+  var marker = document.getElementById("marker");
+  function rect(e) {
+    return e.getBoundingClientRect();
+  }
+
+  // In flow: the box is below the sticky edge.
+  var inFlowTop = rect(sticky).top;
+  var markerOffset = rect(marker).top - inFlowTop;
+  console.assert(inFlowTop > 90 && inFlowTop < 110, "in flow at " + inFlowTop);
+
+  // Scrolled past: held at top: 50px.
+  scroller.scrollTop = 125;
+  console.assert(rect(sticky).top === 50, "stuck at " + rect(sticky).top);
+  console.assert(rect(marker).top - rect(sticky).top === markerOffset,
+                 "marker at " + rect(marker).top);
+
+  // The containing block ends 50px below the scrollport top: the box stops
+  // there.
+  scroller.scrollTop = 350;
+  console.assert(rect(sticky).bottom === 50, "stopped at " + rect(sticky).bottom);
+  console.assert(rect(marker).top - rect(sticky).top === markerOffset,
+                 "marker at " + rect(marker).top);
+
+  scroller.scrollTop = 0;
+  console.assert(rect(sticky).top === inFlowTop, "back at " + rect(sticky).top);
+  testEnd();
+</script>
+</body>
+</html>

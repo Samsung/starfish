@@ -1652,11 +1652,8 @@ bool Frame::isInFlowPositioned()
         return false;
     }
 
-    // shortcut: a sticky inline is laid out as static - each of its line
-    // fragments would need the offset of the whole inline.
     return style->position() == PositionValue::RelativePositionValue ||
-           (style->position() == PositionValue::StickyPositionValue &&
-            !isInlineNonReplacedBox());
+           style->position() == PositionValue::StickyPositionValue;
 }
 
 bool Frame::isSpecifiedZIndex()

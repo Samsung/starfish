@@ -16905,7 +16905,9 @@ bool CSSStyleValuePair::updateValuePosition(Document* document,
         m_value.m_position = PositionValue::AbsolutePositionValue;
     } else if (value.equals("fixed")) {
         m_value.m_position = PositionValue::FixedPositionValue;
-    } else if (value.equals("sticky")) {
+    } else if (value.equals("sticky") || value.equals("-webkit-sticky")) {
+        // -webkit-sticky: the only spelling older WebKit understood, still
+        // accepted by WebKit and Blink as an alias of sticky.
         m_value.m_position = PositionValue::StickyPositionValue;
     } else {
         return false;

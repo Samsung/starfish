@@ -114,12 +114,17 @@ bool FrameDocument::scrollTo(LayoutUnit left, LayoutUnit top)
 
 LayoutLocation FrameDocument::stickyOffset(FrameBox* box)
 {
+    // Line fragments come and go with every line layout; their inline stays.
+    Frame* frame = box;
+    if (box->isInlineNonReplacedBox()) {
+        frame = box->asInlineNonReplacedBox()->origin();
+    }
     for (const StickyBox& sticky : m_stickyBoxes) {
-        if (sticky.m_box == box) {
+        if (sticky.m_frame == frame) {
             return sticky.m_offset;
         }
     }
-    m_stickyBoxes.push_back(StickyBox{ box, LayoutLocation() });
+    m_stickyBoxes.push_back(StickyBox{ frame, LayoutLocation() });
     return LayoutLocation();
 }
 
@@ -170,43 +175,87 @@ static FrameBox* stickyScrollport(FrameDocument* fd, FrameBox* box,
     return fd;
 }
 
+LayoutSize FrameDocument::stickyScrollportSize(FrameBox* box)
+{
+    LayoutRect scrollport;
+    stickyScrollport(this, box, scrollport);
+    return scrollport.size();
+}
+
 // One axis of css-position-3 #stickypos-insets: shifts the box edges
-// [start, end] inside the scrollport less the insets, while the margin box
-// stays within [cbStart, cbEnd]. The start inset wins when both apply.
-// shortcut: the start side also wins in RTL, where the right inset should.
+// [start, end] (left/top to right/bottom) inside the scrollport less the
+// insets, while the margin box stays within [cbStart, cbEnd]. When both
+// insets apply, the one on the containing block's start side wins: the start
+// one unless the axis runs right to left (startWins false). The winner is
+// applied last.
 static LayoutUnit stickyShift(FrameBox* box, LayoutUnit start, LayoutUnit end,
                               const Length& startInset, const Length& endInset,
                               LayoutUnit portStart, LayoutUnit portSize,
-                              LayoutUnit cbStart, LayoutUnit cbEnd)
+                              LayoutUnit cbStart, LayoutUnit cbEnd,
+                              bool startWins)
 {
     LayoutUnit shift;
-    if (!endInset.isAuto()) {
-        LayoutUnit limit = portStart + portSize -
-                           LayoutUnit(endInset.specifiedValue(portSize, box));
-        if (end > limit) {
-            shift =
-                -std::min(end - limit, std::max(LayoutUnit(), start - cbStart));
+    auto applyStart = [&]() {
+        if (startInset.isAuto()) {
+            return;
         }
-    }
-    if (!startInset.isAuto()) {
         LayoutUnit limit =
             portStart + LayoutUnit(startInset.specifiedValue(portSize, box));
         if (start + shift < limit) {
             shift += std::min(limit - (start + shift),
                               std::max(LayoutUnit(), cbEnd - (end + shift)));
         }
+    };
+    auto applyEnd = [&]() {
+        if (endInset.isAuto()) {
+            return;
+        }
+        LayoutUnit limit = portStart + portSize -
+                           LayoutUnit(endInset.specifiedValue(portSize, box));
+        if (end + shift > limit) {
+            shift -= std::min(end + shift - limit,
+                              std::max(LayoutUnit(), start + shift - cbStart));
+        }
+    };
+    if (startWins) {
+        applyEnd();
+        applyStart();
+    } else {
+        applyStart();
+        applyEnd();
     }
     return shift;
 }
 
-static LayoutLocation computeStickyOffset(FrameDocument* fd, FrameBox* box,
+// boxes holds the sticky box, or every line fragment of a sticky inline,
+// which shift together by the offset of their union.
+static LayoutLocation computeStickyOffset(FrameDocument* fd,
+                                          const GCVector<FrameBox*>& boxes,
                                           LayoutLocation applied)
 {
+    FrameBox* box = boxes[0];
     LayoutRect port;
     FrameBox* origin = stickyScrollport(fd, box, port);
-    LayoutLocation at = box->absolutePoint(origin);
-    LayoutUnit left = at.x() - applied.x();
-    LayoutUnit top = at.y() - applied.y();
+    LayoutUnit left, top, right, bottom;
+    for (size_t i = 0; i < boxes.size(); i++) {
+        LayoutLocation at = boxes[i]->absolutePoint(origin);
+        LayoutUnit x = at.x() - applied.x();
+        LayoutUnit y = at.y() - applied.y();
+        if (!i || x < left) {
+            left = x;
+        }
+        if (!i || y < top) {
+            top = y;
+        }
+        if (!i || x + boxes[i]->width() > right) {
+            right = x + boxes[i]->width();
+        }
+        if (!i || y + boxes[i]->height() > bottom) {
+            bottom = y + boxes[i]->height();
+        }
+    }
+    // Margins push only block-level boxes off their containing block edges.
+    bool hasMargins = !box->isInlineNonReplacedBox();
 
     // The containing block's content box; a scroll container's spans its
     // scrollable overflow.
@@ -222,15 +271,46 @@ static LayoutLocation computeStickyOffset(FrameDocument* fd, FrameBox* box,
         cbHeight = std::max(cbHeight, cb->scrollHeight() - cb->paddingHeight());
     }
 
+    LayoutUnit cbRight = cbLeft + cbWidth;
+    LayoutUnit cbBottom = cbTop + cbHeight;
+    if (hasMargins) {
+        cbLeft += box->marginLeft();
+        cbTop += box->marginTop();
+        cbRight -= box->marginRight();
+        cbBottom -= box->marginBottom();
+    }
+
     LengthData insets = box->style()->offset();
-    return LayoutLocation(stickyShift(box, left, left + box->width(),
-                                      insets.left(), insets.right(), port.x(),
-                                      port.width(), cbLeft + box->marginLeft(),
-                                      cbLeft + cbWidth - box->marginRight()),
-                          stickyShift(box, top, top + box->height(),
-                                      insets.top(), insets.bottom(), port.y(),
-                                      port.height(), cbTop + box->marginTop(),
-                                      cbTop + cbHeight - box->marginBottom()));
+    return LayoutLocation(
+        stickyShift(box, left, right, insets.left(), insets.right(), port.x(),
+                    port.width(), cbLeft, cbRight,
+                    cb->style()->direction() ==
+                        DirectionValue::LtrDirectionValue),
+        stickyShift(box, top, bottom, insets.top(), insets.bottom(), port.y(),
+                    port.height(), cbTop, cbBottom, true));
+}
+
+// The absolute boxes under f whose containing block is the inline that owns
+// fragments and that are not laid out inside those fragments: they are placed
+// against the fragments, so they must shift with them.
+static void collectAbsoluteBoxesOutsideFragments(
+    Frame* f, const GCVector<FrameBox*>& fragments, GCVector<FrameBox*>& out)
+{
+    for (Frame* child = f->firstChild(); child; child = child->next()) {
+        if (child->isAbsolutePositioned() && child->isFrameBox()) {
+            bool inside = false;
+            for (Frame* p = child->layoutParent(); p && !inside;
+                 p = p->layoutParent()) {
+                inside = std::find(fragments.begin(), fragments.end(), p) !=
+                         fragments.end();
+            }
+            if (!inside) {
+                out.push_back(child->asFrameBox());
+            }
+        } else if (!child->isPositioned()) {
+            collectAbsoluteBoxesOutsideFragments(child, fragments, out);
+        }
+    }
 }
 
 static size_t frameDepth(Frame* f)
@@ -246,10 +326,10 @@ bool FrameDocument::updateStickyOffsets()
 {
     // Drop the boxes a frame tree rebuild or a style change left behind.
     for (size_t i = m_stickyBoxes.size(); i-- > 0;) {
-        FrameBox* box = m_stickyBoxes[i].m_box;
-        if (!box->node() || !box->node()->isInDocumentScope() ||
-            box->node()->frame() != box ||
-            box->style()->position() != StickyPositionValue) {
+        Frame* frame = m_stickyBoxes[i].m_frame;
+        if (!frame->node() || !frame->node()->isInDocumentScope() ||
+            frame->node()->frame() != frame ||
+            frame->style()->position() != StickyPositionValue) {
             m_stickyBoxes.erase(i);
         }
     }
@@ -258,20 +338,51 @@ bool FrameDocument::updateStickyOffsets()
     // ancestors ended up.
     std::sort(m_stickyBoxes.begin(), m_stickyBoxes.end(),
               [](const StickyBox& a, const StickyBox& b) {
-                  return frameDepth(a.m_box) < frameDepth(b.m_box);
+                  return frameDepth(a.m_frame) < frameDepth(b.m_frame);
               });
 
     bool moved = false;
+    GCVector<FrameBox*> boxes;
     for (StickyBox& sticky : m_stickyBoxes) {
-        LayoutLocation offset =
-            computeStickyOffset(this, sticky.m_box, sticky.m_offset);
-        if (offset != sticky.m_offset) {
-            sticky.m_box->moveX(offset.x() - sticky.m_offset.x());
-            sticky.m_box->moveY(offset.y() - sticky.m_offset.y());
-            sticky.m_box->invalidateAncestorsScrollExtentOfContent();
-            sticky.m_offset = offset;
-            moved = true;
+        boxes.clear();
+        if (sticky.m_frame->isFrameInline()) {
+            Frame* inlineFrame = sticky.m_frame;
+            if (Frame* container = inlineFrame->nearestAncestorFrameBox()) {
+                container->asFrameBox()->iterateChildFrameBox(
+                    [&](FrameBox* box) {
+                        if (box->isInlineNonReplacedBox() &&
+                            box->asInlineNonReplacedBox()->origin() ==
+                                inlineFrame) {
+                            boxes.push_back(box);
+                        }
+                    });
+            }
+            if (boxes.empty()) {
+                continue;
+            }
+        } else {
+            boxes.push_back(sticky.m_frame->asFrameBox());
         }
+
+        LayoutLocation offset =
+            computeStickyOffset(this, boxes, sticky.m_offset);
+        if (offset == sticky.m_offset) {
+            continue;
+        }
+        if (sticky.m_frame->isFrameInline()) {
+            GCVector<FrameBox*> absolutes;
+            collectAbsoluteBoxesOutsideFragments(sticky.m_frame, boxes,
+                                                 absolutes);
+            boxes.insert(boxes.end(), absolutes.begin(), absolutes.end());
+        }
+        for (FrameBox* box : boxes) {
+            box->moveX(offset.x() - sticky.m_offset.x());
+            box->moveY(offset.y() - sticky.m_offset.y());
+        }
+        // Line fragments are not in the frame tree; their inline is.
+        sticky.m_frame->invalidateAncestorsScrollExtentOfContent();
+        sticky.m_offset = offset;
+        moved = true;
     }
     return moved;
 }

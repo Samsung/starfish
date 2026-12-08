@@ -166,8 +166,8 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-016.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-017.html
-# [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-003.html
@@ -224,7 +224,7 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-016.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-017.html
-# [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-002.html

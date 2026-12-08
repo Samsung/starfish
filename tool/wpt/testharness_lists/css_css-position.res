@@ -79,7 +79,7 @@ http://web-platform.test:8000/css/css-position/position-sticky-dynamic-ancestor-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky-dialog.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-get-bounding-client-rect.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-horizontal-rtl-overconstrained.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-horizontal-rtl-overconstrained.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-inflow-position.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-input-box-gets-focused-after-scroll.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-and-right-overconstrained.html

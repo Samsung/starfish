@@ -71,6 +71,8 @@ public:
     {
         return !m_stickyBoxes.empty();
     }
+    // The size of the scrollport a position: sticky box sticks to.
+    LayoutSize stickyScrollportSize(FrameBox* box);
     // Recomputes the sticky offsets from the laid out scrollports and their
     // scroll offsets, moving the boxes. Returns whether any box moved.
     bool updateStickyOffsets();
@@ -109,8 +111,10 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(FrameDocument, m_stickyBoxes));
     }
 
+    // m_frame is the sticky box, or the FrameInline whose line fragments
+    // all carry the offset.
     struct StickyBox {
-        FrameBox* m_box;
+        Frame* m_frame;
         LayoutLocation m_offset;
     };
     GCVector<StickyBox> m_stickyBoxes;
