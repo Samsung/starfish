@@ -536,10 +536,16 @@ bool BrowsingContext::layoutIfNeeded()
         m_svgViewportsNeedingContentLayout.clear();
     } else {
         layoutSVGViewportsNeedingContentLayout();
-        if (m_needsStickyPositionUpdate) {
+        if (m_needsStickyPositionUpdate && document()->frame()) {
             m_needsStickyPositionUpdate = false;
-            if (document()->frame() &&
-                document()->frame()->asFrameDocument()->updateStickyOffsets()) {
+            FrameDocument::StickyMove move =
+                document()->frame()->asFrameDocument()->updateStickyOffsets();
+            if (move == FrameDocument::StickyMove::Layers) {
+                // The moved contexts keep their content; recomputing their
+                // properties places their buffers.
+                webView()->setNeedsComputeStackingContextProperties();
+                webView()->markNeedsCompositeConsiderInRendering();
+            } else if (move == FrameDocument::StickyMove::Boxes) {
                 didMoveBoxes();
             }
         }

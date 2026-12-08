@@ -161,8 +161,8 @@ http://web-platform.test:8000/css/css-position/static-position/inline-level-abso
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-ltr-rtl.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-rtl-ltr.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-rtl-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-003.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-004.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-005.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-006.html
@@ -229,11 +229,11 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-r
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-thead-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-tr-bottom.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-tr-top.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-004.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-writing-modes.html
 http://web-platform.test:8000/css/css-position/z-index-blend-will-change-overlapping-layers.html

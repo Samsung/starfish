@@ -322,7 +322,7 @@ static size_t frameDepth(Frame* f)
     return depth;
 }
 
-bool FrameDocument::updateStickyOffsets()
+FrameDocument::StickyMove FrameDocument::updateStickyOffsets()
 {
     // Drop the boxes a frame tree rebuild or a style change left behind.
     for (size_t i = m_stickyBoxes.size(); i-- > 0;) {
@@ -342,6 +342,7 @@ bool FrameDocument::updateStickyOffsets()
               });
 
     bool moved = false;
+    bool onlyLayers = true;
     GCVector<FrameBox*> boxes;
     for (StickyBox& sticky : m_stickyBoxes) {
         boxes.clear();
@@ -378,13 +379,21 @@ bool FrameDocument::updateStickyOffsets()
         for (FrameBox* box : boxes) {
             box->moveX(offset.x() - sticky.m_offset.x());
             box->moveY(offset.y() - sticky.m_offset.y());
+            StackingContext* sc = box->stackingContext();
+            if (sc) {
+                sc->markScreenExtentDirty();
+            }
+            onlyLayers &= sc && sc->needsGraphicsBuffer();
         }
         // Line fragments are not in the frame tree; their inline is.
         sticky.m_frame->invalidateAncestorsScrollExtentOfContent();
         sticky.m_offset = offset;
         moved = true;
     }
-    return moved;
+    if (!moved) {
+        return StickyMove::None;
+    }
+    return onlyLayers ? StickyMove::Layers : StickyMove::Boxes;
 }
 
 void FrameDocument::paintContent(PaintingContext& ctx)

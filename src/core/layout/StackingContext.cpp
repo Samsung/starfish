@@ -998,6 +998,18 @@ void StackingContext::computeStackingContextProperties(
             }
             f = f->parent();
         }
+    } else if (m_owner->style()->position() ==
+               PositionValue::StickyPositionValue) {
+        // position:sticky moves against the content of the scroll container
+        // it sticks to on every scroll tick. Its own buffer lets the
+        // compositor place it there, so a scroll repaints neither the sticky
+        // box nor the scroll container's buffer.
+        for (StackingContext* p = parent(); p; p = p->parent()) {
+            if (p->inScrollActive()) {
+                selfNeedsGraphicsBuffer = true;
+                break;
+            }
+        }
     }
 
     // check self visibility

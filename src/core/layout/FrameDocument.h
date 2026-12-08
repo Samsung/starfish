@@ -73,9 +73,16 @@ public:
     }
     // The size of the scrollport a position: sticky box sticks to.
     LayoutSize stickyScrollportSize(FrameBox* box);
+    enum class StickyMove {
+        None,
+        // Every moved box is composited from a buffer of its own: only where
+        // the compositor places those buffers changed.
+        Layers,
+        Boxes,
+    };
     // Recomputes the sticky offsets from the laid out scrollports and their
-    // scroll offsets, moving the boxes. Returns whether any box moved.
-    bool updateStickyOffsets();
+    // scroll offsets, moving the boxes.
+    StickyMove updateStickyOffsets();
 
     void setCountingOutdatedFlag()
     {
