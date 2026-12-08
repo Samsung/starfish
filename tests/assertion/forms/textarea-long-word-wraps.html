@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A textarea wraps a word longer than its width</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/rendering.html#the-textarea-element-2">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[textarea-long-word-wraps] " + document.title);
+  };
+}
+</script>
+<style>
+textarea { width: 100px; padding: 0; border: 0; font: 20px/20px sans-serif; resize: none; overflow: hidden; }
+</style>
+<textarea id="t" rows="1"></textarea>
+<script>
+var t = document.getElementById("t");
+var oneLine = t.scrollHeight;
+t.value = "e".repeat(60);
+console.assert(getComputedStyle(t).overflowWrap === "break-word", "a textarea breaks long words by default");
+console.assert(t.scrollWidth <= t.clientWidth, "a long word does not overflow sideways");
+console.assert(t.scrollHeight > oneLine, "a long word continues on the next line");
+testEnd();
+</script>

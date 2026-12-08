@@ -200,9 +200,12 @@
 "select {"
 "    border-radius: 2px;"
 "}"
+// The HTML UA sheet gives textarea only pre-wrap, but every engine also
+// breaks long words there, and pages size multiline inputs relying on it.
 "textarea {"
 "    background-color: white;"
 "    white-space: pre-wrap;"
+"    overflow-wrap: break-word;"
 "    border-width: 1px;"
 "    border-style: solid;"
 "    border-color: #777777;"
