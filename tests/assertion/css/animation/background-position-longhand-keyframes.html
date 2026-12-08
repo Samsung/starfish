@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Keyframes animate the background-position longhands</title>
+<link rel="help" href="https://drafts.csswg.org/css-backgrounds-4/#background-position-longhands">
+<link rel="help" href="https://drafts.csswg.org/css-animations/#keyframes">
+<style>
+  @keyframes x-length { from { background-position-x: 0; } to { background-position-x: 400px; } }
+  @keyframes y-length { from { background-position-y: 0; } to { background-position-y: 400px; } }
+  @keyframes x-percent { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+  @keyframes x-keyword { from { background-position-x: left; } to { background-position-x: right; } }
+  @keyframes x-viewport { from { background-position-x: 0; } to { background-position-x: 100vw; } }
+  @keyframes x-shorthand { from { background-position: 0 0; } to { background-position: 400px 0; } }
+  .box { width: 100px; height: 20px;
+         background-image: linear-gradient(90deg, red, blue);
+         background-size: 200px 100%; }
+  /* A negative delay starts the animation a quarter of the way through, and
+     the long duration keeps it there for as long as the test runs. */
+  .quarter { animation-duration: 10000s; animation-delay: -2500s;
+             animation-timing-function: linear; }
+  #x-length { animation-name: x-length; }
+  #y-length { animation-name: y-length; }
+  #x-percent { animation-name: x-percent; }
+  #x-keyword { animation-name: x-keyword; }
+  #x-viewport { animation-name: x-viewport; }
+  #x-shorthand { animation-name: x-shorthand; }
+</style>
+</head>
+<body>
+<div id="x-length" class="box quarter"></div>
+<div id="y-length" class="box quarter"></div>
+<div id="x-percent" class="box quarter"></div>
+<div id="x-keyword" class="box quarter"></div>
+<div id="x-viewport" class="box quarter"></div>
+<div id="x-shorthand" class="box quarter"></div>
+<script>
+  function computed(id, property) {
+    return getComputedStyle(document.getElementById(id))[property];
+  }
+
+  function assertNear(id, property, expected, unit) {
+    var value = computed(id, property);
+    var matchesUnit = value.slice(-unit.length) === unit;
+    console.assert(matchesUnit && Math.abs(parseFloat(value) - expected) < 0.5,
+                   id + " " + property + " at a quarter: " + value +
+                   ", expected " + expected + unit);
+  }
+
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      // A longhand keyframe holds a single value where the shorthand holds
+      // one per layer; both animate the same way.
+      assertNear("x-length", "backgroundPositionX", 100, "px");
+      assertNear("y-length", "backgroundPositionY", 100, "px");
+      assertNear("x-percent", "backgroundPositionX", 25, "%");
+      assertNear("x-keyword", "backgroundPositionX", 25, "%");
+      assertNear("x-viewport", "backgroundPositionX", window.innerWidth / 4, "px");
+      assertNear("x-shorthand", "backgroundPositionX", 100, "px");
+
+      if (window.testEnd) {
+        testEnd();
+      }
+    });
+  });
+</script>
+</body>
+</html>

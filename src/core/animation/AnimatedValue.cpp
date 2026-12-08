@@ -483,6 +483,12 @@ AnimatedValue::createAnimatedValueFromBackgroundPosition(
             maybeLength = LengthUtil::backgroundPositionToLength(
                 (*list)[list->size() - 1]);
         }
+    } else {
+        // Only the shorthand stores one position per layer. A longhand
+        // declared on its own holds a single value, which applies to every
+        // layer as the list is repeated to match the number of images
+        // (css-backgrounds-3 #layering).
+        maybeLength = LengthUtil::backgroundPositionToLength(property);
     }
 
     if (maybeLength) {

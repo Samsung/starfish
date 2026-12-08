@@ -767,6 +767,7 @@ tests/assertion/css/animation/animation_transform-origin.html
 tests/assertion/css/animation/currentcolor-animated-values.html
 tests/assertion/css/animation/paused-negative-delay.html
 tests/assertion/css/animation/paused-delay-phases.html
+tests/assertion/css/animation/background-position-longhand-keyframes.html
 tests/crash/background-animation-without-image.html
 tests/crash/animation-sub-millisecond-running.html
 tests/assertion/dom/animate-duration.html
