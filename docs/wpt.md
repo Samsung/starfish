@@ -596,6 +596,17 @@ per type and omits deltas between different selection modes. Open **Scope
 and exclusions** beneath the weekly summary for omitted test types and JS
 shell variants, with the reasons and manifest counts for each exclusion.
 
+Use **Operational records** to read notes about scope changes, outages,
+or other events that affect how results should be read. A dot marks each
+report date with a record in the calendar. Select the date to read its
+records alongside the daily results.
+
+Add a new entry to
+[the dashboard history](../tool/wpt/scripts/wpt_dashboard_history.json)
+in the relevant PR. Each entry has a `date` in YYYY-MM-DD format, a
+`title`, a `description`, and an optional HTTPS `link`. The next
+dashboard publish reads the committed file.
+
 Nightly uses 16 parallel shells and a default 60-second process timeout.
 Individual failures contribute to the report. SharedWorker/ServiceWorker
 daemon setup and CI's separate Web Audio execution settings are outside

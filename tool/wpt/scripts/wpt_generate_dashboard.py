@@ -80,8 +80,8 @@ def weekly_history(data, today):
     return weeks
 
 
-def generate_html(data, today=None):
-    """Render the dashboard with all daily metrics and weekly representative dates."""
+def generate_html(data, today=None, *, notes=()):
+    """Render daily metrics, weekly representative dates, and operational records."""
     data = sorted(data, key=lambda entry: entry["date"])
     reports = {}
     for entry in data:
@@ -102,7 +102,11 @@ def generate_html(data, today=None):
                 for kind, metrics in types.items()
             },
         }
-    dashboard = {"weeks": weekly_history(data, today or date.today()), "reports": reports}
+    dashboard = {
+        "weeks": weekly_history(data, today or date.today()),
+        "reports": reports,
+        "notes": sorted(reversed(notes), key=lambda note: note["date"], reverse=True),
+    }
     # Prevent embedded data from closing the JSON script element.
     dashboard_json = json.dumps(dashboard, separators=(",", ":")).replace("<", "\\u003c")
     template = Path(__file__).with_name("wpt_dashboard.html").read_text(encoding="utf-8")
@@ -118,7 +122,9 @@ def main(argv):
     args = p.parse_args(argv)
 
     data = load_data(args.data_file)
-    html = generate_html(data)
+    history_path = Path(__file__).with_name("wpt_dashboard_history.json")
+    notes = json.loads(history_path.read_text(encoding="utf-8"))
+    html = generate_html(data, notes=notes)
 
     with open(args.output, "w", encoding="utf-8") as fp:
         fp.write(html)

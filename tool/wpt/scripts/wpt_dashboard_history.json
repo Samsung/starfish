@@ -1,0 +1,8 @@
+[
+  {
+    "date": "2026-12-07",
+    "title": "Nightly switched to the full WPT manifest",
+    "description": "Nightly expanded from selected directories to 66,002 browser test URLs across testharness, reftest, and crashtest. This run excluded 78 testharness URLs that require a JavaScript shell. The dashboard omits deltas across the two selection modes.",
+    "link": "https://github.sec.samsung.net/lws/starfish/actions/runs/33576841"
+  }
+]

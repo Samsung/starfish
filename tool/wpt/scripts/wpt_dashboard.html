@@ -49,7 +49,11 @@
   .calendar td.selected-week { background: #eaf2ff; }
   .calendar td > * { display: grid; place-items: center; min-height: 30px; border-radius: 5px; }
   .calendar td span { color: var(--muted); }
-  .calendar td button { width: 100%; margin: 0; font-weight: 650; }
+  .calendar td button { width: 100%; margin: 0; font-weight: 650; position: relative; }
+  .calendar .has-record::after {
+    content: ""; position: absolute; bottom: 2px; width: 4px; height: 4px;
+    border-radius: 50%; background: currentColor;
+  }
   .calendar td button:hover { background: #d9e9ff; }
   .calendar td button.representative-day { border-color: var(--blue); }
   .calendar td button[aria-pressed="true"] { color: white; background: var(--blue); }
@@ -130,6 +134,13 @@
   .area-table th:last-child, .area-table td:last-child { padding-right: 12px; }
   .area-table .column-help { white-space: normal; text-align: inherit; margin: 0; padding: 2px; }
   .area-name { text-align: left; overflow-wrap: anywhere; margin: 0; padding: 0; }
+  .record-list { padding: 0 20px 14px; }
+  .record-list details { padding: 9px 0; border-top: 1px solid var(--line); }
+  .record-list summary { cursor: pointer; overflow-wrap: anywhere; }
+  .record-list time { margin-right: .55em; }
+  .record-list p { margin: 4px 0 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .daily-records { margin-top: 12px; padding: 0 12px; background: var(--soft); border-radius: 6px; }
+  .daily-records details:first-child { border-top: none; }
   .scope-info { border-top: 1px solid var(--line); }
   .scope-info > summary { padding: 10px 20px; color: var(--blue); cursor: pointer; }
   .scope-info #scope-selection { padding: 0 20px 12px; margin: 0; }
@@ -165,38 +176,50 @@
   </header>
   <noscript><p>Enable JavaScript to view weekly and daily results.</p></noscript>
   <p id="no-history" hidden>No reports available yet.</p>
-  <div id="weekly" hidden>
-    <section aria-labelledby="overview-title">
-      <div class="heading">
-        <h2 id="overview-title">Selected week vs. previous week</h2>
-        <p id="comparison" class="muted" aria-live="polite"></p>
-      </div>
+  <section id="weekly-overview" aria-labelledby="overview-title" hidden>
+    <div class="heading">
+      <h2 id="overview-title">Selected week vs. previous week</h2>
+      <p id="comparison" class="muted" aria-live="polite"></p>
+    </div>
+    <div class="table-wrap">
+      <table aria-labelledby="overview-title">
+        <thead><tr><th scope="col" data-help="Testharness counts subtests when reported and otherwise counts one result per test. Reftest and crashtest count files.">Test type</th><th scope="col" data-help="Passing results out of all scored results for the selected week and test type.">Passed / total</th>
+          <th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th>
+          <th scope="col" data-help="Unique test URLs selected out of all URLs listed for this type in the pinned WPT manifest. This measures selection, including tests that time out or fail.">Manifest URLs</th>
+          <th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
+          <th scope="col" data-help="Current failed count minus the previous calendar week's failed count. A negative value means fewer failed results. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Current total minus the previous calendar week's total. A nonzero value means the two runs counted different numbers of results. A dash means the change is unavailable.">Δ Total</th></tr></thead>
+        <tbody id="overview"></tbody>
+      </table>
+    </div>
+    <div class="notes muted" id="revision"></div>
+    <details class="scope-info">
+      <summary id="scope-title">Scope and exclusions</summary>
+      <p class="muted" id="scope-selection"></p>
       <div class="table-wrap">
-        <table aria-labelledby="overview-title">
-          <thead><tr><th scope="col" data-help="Testharness counts subtests when reported and otherwise counts one result per test. Reftest and crashtest count files.">Test type</th><th scope="col" data-help="Passing results out of all scored results for the selected week and test type.">Passed / total</th>
-            <th scope="col" data-help="Passing results divided by all scored results, shown as a percentage.">Pass rate</th>
-            <th scope="col" data-help="Unique test URLs selected out of all URLs listed for this type in the pinned WPT manifest. This measures selection, including tests that time out or fail.">Manifest URLs</th>
-            <th scope="col" data-help="Current pass rate minus the previous calendar week's pass rate, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
-            <th scope="col" data-help="Current failed count minus the previous calendar week's failed count. A negative value means fewer failed results. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Current total minus the previous calendar week's total. A nonzero value means the two runs counted different numbers of results. A dash means the change is unavailable.">Δ Total</th></tr></thead>
-          <tbody id="overview"></tbody>
+        <table aria-labelledby="scope-title">
+          <thead><tr>
+            <th scope="col" data-help="WPT types or URL variants excluded from the selected run.">Excluded tests</th>
+            <th scope="col" data-help="Unique paths or URL variants in this manifest branch. Counts are unavailable for older reports without an inventory.">Manifest entries</th>
+            <th scope="col" data-help="The requirement or scope decision that keeps these entries out of the run.">Reason</th>
+          </tr></thead>
+          <tbody id="scope-exclusions"></tbody>
         </table>
       </div>
-      <div class="notes muted" id="revision"></div>
-      <details class="scope-info">
-        <summary id="scope-title">Scope and exclusions</summary>
-        <p class="muted" id="scope-selection"></p>
-        <div class="table-wrap">
-          <table aria-labelledby="scope-title">
-            <thead><tr>
-              <th scope="col" data-help="WPT types or URL variants excluded from the selected run.">Excluded tests</th>
-              <th scope="col" data-help="Unique paths or URL variants in this manifest branch. Counts are unavailable for older reports without an inventory.">Manifest entries</th>
-              <th scope="col" data-help="The requirement or scope decision that keeps these entries out of the run.">Reason</th>
-            </tr></thead>
-            <tbody id="scope-exclusions"></tbody>
-          </table>
-        </div>
+    </details>
+  </section>
+  <section id="records" aria-labelledby="records-title">
+    <div class="heading">
+      <h2 id="records-title">Operational records</h2>
+    </div>
+    <div class="record-list">
+      <div id="recent-records"></div>
+      <details id="older-records" hidden>
+        <summary>Older records</summary>
+        <div id="older-record-list"></div>
       </details>
-    </section>
+    </div>
+  </section>
+  <div id="weekly" hidden>
     <div class="split">
       <div class="week-navigation">
         <section aria-labelledby="calendar-title">
@@ -242,6 +265,7 @@
             <button id="back-to-week" type="button" hidden>Back to weekly comparison</button>
           </div>
           <p id="area-period" class="muted" aria-live="polite"></p>
+          <div id="daily-records" class="record-list daily-records" aria-label="Operational records for this day" hidden></div>
           <div class="controls">
             <label>Test type
               <select id="type">
@@ -310,7 +334,8 @@
 <script type="application/json" id="dashboard-data"><!-- DASHBOARD_DATA --></script>
 <script>
   const element = id => document.getElementById(id);
-  const {weeks, reports} = JSON.parse(element("dashboard-data").textContent);
+  const {weeks, reports, notes} = JSON.parse(element("dashboard-data").textContent);
+  const recordDates = new Set(notes.map(note => note.date));
   const reportDates = Object.keys(reports);
   for (const week of weeks) week.report = reports[week.date];
   const monthLabel = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
@@ -418,6 +443,31 @@
     delta(row, change.failed, signedCount, -1);
     delta(row, change.total, signedCount, 0);
     return row;
+  }
+
+  function recordEntry(note, showDate) {
+    const entry = document.createElement("details");
+    const summary = document.createElement("summary");
+    if (showDate) {
+      const date = document.createElement("time");
+      date.dateTime = note.date;
+      date.className = "muted";
+      date.textContent = note.date;
+      summary.append(date);
+    }
+    summary.append(note.title);
+    const description = document.createElement("p");
+    description.textContent = note.description;
+    entry.append(summary, description);
+    if (note.link?.startsWith("https://")) {
+      const paragraph = document.createElement("p");
+      const link = document.createElement("a");
+      link.href = note.link;
+      link.textContent = "Related link";
+      paragraph.append(link);
+      entry.append(paragraph);
+    }
+    return entry;
   }
 
   function renderScope(report) {
@@ -529,9 +579,11 @@
       button.textContent = day;
       button.dataset.date = key;
       button.setAttribute("aria-label", dayLabel.format(calendarDate) + ", view area results"
-        + (representative ? ", used for the selected week" : ""));
+        + (representative ? ", used for the selected week" : "")
+        + (recordDates.has(key) ? ", includes an operational record" : ""));
+      button.classList.toggle("has-record", recordDates.has(key));
       button.setAttribute("aria-pressed", String(key === selectedDay));
-      if (representative) button.className = "representative-day";
+      if (representative) button.classList.add("representative-day");
       button.addEventListener("click", () => {
         selectedDay = key;
         renderCalendar();
@@ -555,6 +607,7 @@
     } else {
       caption.replaceChildren("Weekly summary uses ", reference, ".");
     }
+    if (table.querySelector(".has-record")) caption.append(" A dot marks an operational record.");
   }
 
   function moveMonth(offset) {
@@ -884,6 +937,10 @@
   });
 
   function renderAreaMode() {
+    const entries = selectedDay ? notes.filter(note => note.date === selectedDay) : [];
+    const records = element("daily-records");
+    records.hidden = entries.length === 0;
+    records.replaceChildren(...entries.map(note => recordEntry(note, false)));
     element("areas-title").textContent = selectedDay ? "Daily changes by area" : "Weekly changes by area";
     element("back-to-week").hidden = !selectedDay;
     element("all-comparison").textContent = selectedDay
@@ -966,9 +1023,13 @@
   });
   element("previous-month").addEventListener("click", () => moveMonth(-1));
   element("next-month").addEventListener("click", () => moveMonth(1));
+  element("recent-records").replaceChildren(...notes.slice(0, 3).map(note => recordEntry(note, true)));
+  element("older-records").hidden = notes.length <= 3;
+  element("older-record-list").replaceChildren(...notes.slice(3).map(note => recordEntry(note, true)));
   if (selected < 0) {
     element("no-history").hidden = false;
   } else {
+    element("weekly-overview").hidden = false;
     element("weekly").hidden = false;
     element("type").addEventListener("change", () => { renderTrend(); renderAreas(); });
     element("search").addEventListener("input", renderAreas);
