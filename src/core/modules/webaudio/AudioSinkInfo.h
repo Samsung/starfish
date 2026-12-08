@@ -31,11 +31,13 @@ public:
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(AudioSinkInfo)
     String* type() const
     {
-        return String::createASCIIString("none");
+        return m_type;
     }
 
 private:
     ExecutionContext* m_executionContext;
+    // AudioSinkType has the single value "none".
+    String* m_type;
 };
 } // namespace Starfish
 #endif

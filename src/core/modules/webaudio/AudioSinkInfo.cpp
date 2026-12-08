@@ -21,6 +21,7 @@ namespace Starfish {
 AudioSinkInfo::AudioSinkInfo(ExecutionContext* executionContext)
     : ScriptWrappable(this)
     , m_executionContext(executionContext)
+    , m_type(String::createASCIIString("none"))
 {
 }
 

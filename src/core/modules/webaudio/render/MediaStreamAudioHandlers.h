@@ -66,7 +66,8 @@ private:
     mutable std::mutex m_mutex;
     std::unique_ptr<float[]> m_ring;
     size_t m_ringChannels{ 0 };
-    size_t m_channels{ 1 };
+    // Read without the lock: the render thread sizes its output by it.
+    std::atomic<size_t> m_channels{ 1 };
     uint64_t m_written{ 0 };
     double m_sampleRate;
 };

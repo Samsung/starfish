@@ -52,8 +52,7 @@ void MediaStreamAudioSource::setEnded()
 
 size_t MediaStreamAudioSource::channels() const
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return m_channels;
+    return m_channels.load(std::memory_order_relaxed);
 }
 
 void MediaStreamAudioSource::write(const AudioBus& bus, size_t frames)
@@ -63,7 +62,7 @@ void MediaStreamAudioSource::write(const AudioBus& bus, size_t frames)
         return;
     }
     const size_t channels = bus.channels();
-    m_channels = channels;
+    m_channels.store(channels, std::memory_order_relaxed);
     if (bus.isSilent() && !m_ring) {
         m_written += frames;
         return;
