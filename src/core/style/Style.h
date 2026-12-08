@@ -159,6 +159,7 @@ enum PositionValue ENSURE_ENUM_UNSIGNED {
     RelativePositionValue,
     AbsolutePositionValue,
     FixedPositionValue,
+    StickyPositionValue,
 };
 
 enum FloatValue ENSURE_ENUM_UNSIGNED {

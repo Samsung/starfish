@@ -1088,7 +1088,7 @@ void InlineBoxLayoutParentBox::resetChildrenVerticalPositions(
 {
     for (size_t i = 0; i < m_boxes.size(); i++) {
         if (m_boxes[i]->isFloating()) {
-            if (m_boxes[i]->style()->position() == RelativePositionValue) {
+            if (m_boxes[i]->isInFlowPositioned()) {
                 auto box = m_boxes[i];
                 ctx.applyInvertOffsetBeforeApplyingRelativePositionInQuickLayout(
                     box);
@@ -1128,8 +1128,7 @@ void InlineBoxLayoutParentBox::resetChildrenVerticalPositions(
                 }
             }
             if (!box->isInlineTextBox() && !box->isFrameBlockBox() &&
-                box->style() &&
-                box->style()->position() == RelativePositionValue) {
+                box->isInFlowPositioned()) {
                 ctx.applyInvertOffsetBeforeApplyingRelativePositionInQuickLayout(
                     box);
             }
@@ -1778,8 +1777,7 @@ void InlineBoxLayoutParentBox::addToRelativePositionedBoxes(LayoutContext& ctx)
         FrameBox* childBox = m_boxes[k];
         STARFISH_ASSERT(childBox != nullptr);
         if (!childBox->isFrameBlockBox() || childBox->isFloating()) {
-            if (childBox->style()->position() ==
-                PositionValue::RelativePositionValue) {
+            if (childBox->isInFlowPositioned()) {
                 ctx.addToRelativePositionedBoxes(childBox, true);
             }
 

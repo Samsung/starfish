@@ -5691,7 +5691,7 @@ protected:
     ClearValue m_clear : 3;
     DisplayValue m_display : 5;
     DisplayValue m_originalDisplay : 5;
-    PositionValue m_position : 2;
+    PositionValue m_position : 3;
     VerticalAlignValue m_verticalAlign : 4;
     OverflowValue m_overflowX : 2;
     OverflowValue m_overflowY : 2;

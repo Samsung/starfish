@@ -29,6 +29,7 @@
 #include "core/dom/UIEvent.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/layout/FrameBlockBox.h"
+#include "core/layout/FrameDocument.h"
 #include "core/layout/StackingContext.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/WebView.h"
@@ -506,6 +507,15 @@ void Scrolling::logSlowScrollPathIfNeeded(unsigned reason, Node* node)
 
 void Scrolling::giveDamageToTarget(bool inScrollbarAppearingOrDisappearing)
 {
+    // Sticky boxes follow the scroll offsets of their scrollports.
+    Document* document = m_target->isWindow()
+                             ? m_target->asWindow()->document()
+                             : m_target->asElement()->document();
+    if (document->frame() &&
+        document->frame()->asFrameDocument()->hasStickyBoxes()) {
+        document->window()->browsingContext()->setNeedsStickyPositionUpdate();
+    }
+
     // Scroll offsets feed the screen matrices of everything under the
     // scroller, whichever path below handles the repaint.
     Frame* scrolledFrame;

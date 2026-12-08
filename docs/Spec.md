@@ -2710,7 +2710,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 
 | Property | Supported | Not supported / fallback |
 |----------|-----------|---------------------------|
-| `position` | `static`, `relative`, `absolute`, `fixed` | **`sticky` is silently treated as `static`** (no console warning). |
+| `position` | `static`, `relative`, `absolute`, `fixed`, `sticky` | `sticky` on an inline box is laid out as `static`; the `right` inset does not win over `left` in RTL. `-webkit-sticky` is not recognized. |
 | `top` / `right` / `bottom` / `left` | `<length>`, `<percentage>`, `auto` | — |
 | `inset` (shorthand) | 1–4 values (CSS-standard) | — |
 | `inset-block-start/end`, `inset-inline-start/end` | `<length>`, `<percentage>`, `auto` | Uses horizontal writing mode and the element’s computed `direction`. |

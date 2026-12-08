@@ -1182,6 +1182,7 @@ tests/crash/svg-text-overflow-ellipsis.html
 tests/pixel/css/scroll/scroll-into-view-options.html
 tests/assertion/css/scroll/scrollLeft_setter_and_event.html
 tests/assertion/css/scroll/scrollTop_setter_and_event.html
+tests/assertion/css/position/sticky-scroller-edges.html
 tests/pixel/css/mix-blend-mode-01.html
 tests/assertion/css/mix-blend-mode-canvas-screen.html
 tests/assertion/css/compositing/compositing-opacity-bg-self.html

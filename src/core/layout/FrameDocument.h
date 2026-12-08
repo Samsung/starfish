@@ -63,6 +63,18 @@ public:
 
     bool scrollTo(LayoutUnit left, LayoutUnit top);
 
+    // The offset a position: sticky box carries on top of its normal-flow
+    // position. Layout re-applies it like a relative offset; it changes only
+    // in updateStickyOffsets().
+    LayoutLocation stickyOffset(FrameBox* box);
+    bool hasStickyBoxes() const
+    {
+        return !m_stickyBoxes.empty();
+    }
+    // Recomputes the sticky offsets from the laid out scrollports and their
+    // scroll offsets, moving the boxes. Returns whether any box moved.
+    bool updateStickyOffsets();
+
     void setCountingOutdatedFlag()
     {
         m_countingOutdatedFlag = true;
@@ -94,8 +106,14 @@ protected:
     static inline void fillGCDescriptor(GC_word* desc)
     {
         FrameBlockBox::fillGCDescriptor(desc);
+        GC_set_bit(desc, GC_WORD_OFFSET(FrameDocument, m_stickyBoxes));
     }
 
+    struct StickyBox {
+        FrameBox* m_box;
+        LayoutLocation m_offset;
+    };
+    GCVector<StickyBox> m_stickyBoxes;
     LayoutUnit m_scrollLeft;
     LayoutUnit m_scrollTop;
     bool m_countingOutdatedFlag;

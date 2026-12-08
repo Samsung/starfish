@@ -153,6 +153,17 @@ public:
         }
     }
 
+    // A scroll offset changed: position: sticky boxes re-stick in the next
+    // layoutIfNeeded(), without a layout.
+    void setNeedsStickyPositionUpdate()
+    {
+        if (!m_needsStickyPositionUpdate) {
+            m_needsStickyPositionUpdate = true;
+            setNeedsRendering();
+            registerNeedsLayoutInWebView();
+        }
+    }
+
     // Queues an <svg> viewport whose content geometry changed. Processed in
     // layoutIfNeeded(), which lays out that viewport's content instead of the
     // whole document - an SVG box folds its transform into its frame rect, so
@@ -396,6 +407,7 @@ private:
 
     void registerDidLayoutInWebView();
     void unregisterDidLayoutInWebView();
+    void didMoveBoxes();
 
     void computeLayoutPaintingDirty();
 
@@ -412,6 +424,7 @@ private:
     bool m_needsStyleSheetsRecalc : 1;
     bool m_needsFrameTreeBuild : 1;
     bool m_needsLayout : 1;
+    bool m_needsStickyPositionUpdate : 1;
 
     bool m_keydownEventDefaultPrevented : 1;
     bool m_compositionStartEventDefeaultPrevented : 1;

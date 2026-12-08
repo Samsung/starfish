@@ -1796,6 +1796,8 @@ String* CSSStyleValuePair::toString() const
             return String::fromUTF8("absolute");
         case PositionValue::FixedPositionValue:
             return String::fromUTF8("fixed");
+        case PositionValue::StickyPositionValue:
+            return String::fromUTF8("sticky");
         default:
             STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
         }
@@ -16903,6 +16905,8 @@ bool CSSStyleValuePair::updateValuePosition(Document* document,
         m_value.m_position = PositionValue::AbsolutePositionValue;
     } else if (value.equals("fixed")) {
         m_value.m_position = PositionValue::FixedPositionValue;
+    } else if (value.equals("sticky")) {
+        m_value.m_position = PositionValue::StickyPositionValue;
     } else {
         return false;
     }

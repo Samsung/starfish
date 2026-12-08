@@ -155,6 +155,7 @@ void BrowsingContext::initFlags()
     m_needsStyleSheetsRecalc = true;
     m_needsFrameTreeBuild = false;
     m_needsLayout = false;
+    m_needsStickyPositionUpdate = false;
 
     m_keydownEventDefaultPrevented = false;
     m_spaceActivationPending = false;
@@ -523,15 +524,11 @@ bool BrowsingContext::layoutIfNeeded()
             }
         }
 
-        registerDidLayoutInWebView();
+        // Sticky offsets depend on the scrollports laid out above.
+        document()->frame()->asFrameDocument()->updateStickyOffsets();
+        m_needsStickyPositionUpdate = false;
 
-        webView()->setNeedsEstablishesStackingContext();
-        // Boxes moved: every cached screen extent in the tree is stale (the
-        // re-establish above replaces the contexts anyway).
-        if (webView()->rootStackingContext()) {
-            webView()->rootStackingContext()->markScreenExtentDirty();
-        }
-        webView()->setNeedsComputeStackingContextProperties();
+        didMoveBoxes();
 
         m_needsLayout = false;
         ret = true;
@@ -539,6 +536,13 @@ bool BrowsingContext::layoutIfNeeded()
         m_svgViewportsNeedingContentLayout.clear();
     } else {
         layoutSVGViewportsNeedingContentLayout();
+        if (m_needsStickyPositionUpdate) {
+            m_needsStickyPositionUpdate = false;
+            if (document()->frame() &&
+                document()->frame()->asFrameDocument()->updateStickyOffsets()) {
+                didMoveBoxes();
+            }
+        }
     }
 
     if (document()->animationExecutor()->activeAnimations().size() != 0) {
@@ -2700,6 +2704,19 @@ void BrowsingContext::registerDidLayoutInWebView()
     if (v.end() == std::find(v.begin(), v.end(), this)) {
         v.push_back(this);
     }
+}
+
+void BrowsingContext::didMoveBoxes()
+{
+    registerDidLayoutInWebView();
+
+    webView()->setNeedsEstablishesStackingContext();
+    // Boxes moved: every cached screen extent in the tree is stale (the
+    // re-establish above replaces the contexts anyway).
+    if (webView()->rootStackingContext()) {
+        webView()->rootStackingContext()->markScreenExtentDirty();
+    }
+    webView()->setNeedsComputeStackingContextProperties();
 }
 
 void BrowsingContext::unregisterDidLayoutInWebView()

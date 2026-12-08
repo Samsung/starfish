@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Zero-height position: sticky boxes hold absolutely positioned overlays at
+     the top and bottom edges of a scroller. A sticky box is the containing
+     block of its absolute descendants and stays at the scrollport edge, so
+     the overlays must not move, nor leave stale pixels, while the content
+     scrolls under them. -->
+<html>
+<head>
+<style>
+  body { margin: 0; background: white; }
+  #scroller { width: 200px; height: 200px; overflow: auto; }
+  .edge { position: sticky; left: 0; right: 0; height: 0; z-index: 1; }
+  #top { top: 0; }
+  #bottom { bottom: 0; }
+  .overlay { position: absolute; left: 0; right: 0; height: 40px; }
+  #top .overlay { top: 0; background: rgb(0, 0, 255); }
+  #bottom .overlay { bottom: 0; background: rgb(0, 255, 0); }
+  #content { height: 1000px; background: rgb(255, 0, 0); }
+</style>
+</head>
+<body>
+<div id="scroller">
+  <div id="top" class="edge"><div class="overlay" id="topOverlay"></div></div>
+  <div id="content"></div>
+  <div id="bottom" class="edge"><div class="overlay" id="bottomOverlay"></div></div>
+</div>
+<script>
+  function rectTop(id) {
+    return document.getElementById(id).getBoundingClientRect().top;
+  }
+  function checkOverlays(tag) {
+    console.assert(rectTop("topOverlay") === 0,
+                   tag + ": top overlay at " + rectTop("topOverlay"));
+    console.assert(rectTop("bottomOverlay") === 160,
+                   tag + ": bottom overlay at " + rectTop("bottomOverlay"));
+  }
+  function checkPixels(file) {
+    testAssert(checkPixelColor(file, 10, 20, 0, 0, 255, 255, 4));
+    testAssert(checkPixelColor(file, 10, 100, 255, 0, 0, 255, 4));
+    testAssert(checkPixelColor(file, 10, 180, 0, 255, 0, 255, 4));
+  }
+
+  var scroller = document.getElementById("scroller");
+  console.assert(getComputedStyle(document.getElementById("top")).position === "sticky");
+  checkOverlays("before scroll");
+  screenShot("sticky-scroller-edges_before.png", function() {
+    checkPixels("sticky-scroller-edges_before.png");
+
+    scroller.scrollTop = 300;
+    checkOverlays("scrolled");
+    screenShot("sticky-scroller-edges_scrolled.png", function() {
+      checkPixels("sticky-scroller-edges_scrolled.png");
+
+      scroller.scrollTop = 800;
+      checkOverlays("scrolled to the end");
+      screenShot("sticky-scroller-edges_end.png", function() {
+        checkPixels("sticky-scroller-edges_end.png");
+        testEnd();
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -1044,8 +1044,7 @@ void LayoutContext::
     STARFISH_ASSERT(box);
     // The box is either relatively positioned itself or inherits the offset of
     // an enclosing relatively positioned inline (dueToSelf below).
-    STARFISH_ASSERT(box->style()->position() ==
-                        PositionValue::RelativePositionValue ||
+    STARFISH_ASSERT(box->isInFlowPositioned() ||
                     (box->node() && box->node()->parentElement() &&
                      box->node()->parentElement()->frame() &&
                      box->node()->parentElement()->frame()->isFrameInline() &&
@@ -1644,6 +1643,20 @@ bool Frame::isPositioned()
     }
 
     return style->position() != PositionValue::StaticPositionValue;
+}
+
+bool Frame::isInFlowPositioned()
+{
+    ComputedStyle* style = this->style();
+    if (!style) {
+        return false;
+    }
+
+    // shortcut: a sticky inline is laid out as static - each of its line
+    // fragments would need the offset of the whole inline.
+    return style->position() == PositionValue::RelativePositionValue ||
+           (style->position() == PositionValue::StickyPositionValue &&
+            !isInlineNonReplacedBox());
 }
 
 bool Frame::isSpecifiedZIndex()

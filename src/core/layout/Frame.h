@@ -2324,6 +2324,10 @@ public:
 
     bool isPositioned();
 
+    // Relative and sticky boxes: laid out in flow, then shifted by an offset
+    // that layout applies and backs out alike.
+    bool isInFlowPositioned();
+
     bool isSpecifiedZIndex();
 
     bool isNormalFlow()

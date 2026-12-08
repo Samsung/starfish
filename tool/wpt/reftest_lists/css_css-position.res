@@ -163,40 +163,40 @@ http://web-platform.test:8000/css/css-position/static-position/inline-level-abso
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vrl-rtl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-007.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-004.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-005.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-006.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-change-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-child-multicolumn.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-column-reverse-flex.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-contained-by-display-table.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-002.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-004.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-iframe.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-001.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flexbox.html
-# [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-in-fixed-container.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-in-fixed-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top-2.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top.tentative.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-005.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-table.html
@@ -206,25 +206,25 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-c
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-padding-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-padding-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-rendering.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-rtl.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-003.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-rtl.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-reposition.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-with-clip-and-abspos.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-with-clip-and-abspos.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrolled-remove-sibling-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context-002.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-parts.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-pixel-rounding.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-bottom.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-left.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-right.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-left.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-right.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-subpixel-zoom.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-tfoot-bottom.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-bottom.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-left.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-right.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-left.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-right.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-thead-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-tr-bottom.html
@@ -232,7 +232,7 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-s
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-005.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-writing-modes.html

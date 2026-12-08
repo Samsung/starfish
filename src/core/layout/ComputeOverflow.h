@@ -82,7 +82,7 @@ struct OverflowStatus {
                 bool b = parent->canBeContainingBlockOfAbsolutePositionedBox(
                     m_absChild);
                 if (!m_seenContainingBlockForAbsBlock && b) {
-                    if (parent->style()->position() == RelativePositionValue) {
+                    if (parent->isInFlowPositioned()) {
                         m_seenAbsBlock = false;
                         return parent->shouldApplyOverflow();
                     }

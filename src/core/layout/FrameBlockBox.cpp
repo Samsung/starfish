@@ -216,7 +216,7 @@ bool FrameBlockBox::isInsideRelativePositionedInline()
 
 void FrameBlockBox::addToRelativePositionedBoxesIfNeeded(LayoutContext& ctx)
 {
-    if (style()->position() == PositionValue::RelativePositionValue) {
+    if (isInFlowPositioned()) {
         ctx.addToRelativePositionedBoxes(this, true);
     }
 
@@ -262,10 +262,8 @@ void FrameBlockBox::computeContentHeight(LayoutContext& ctx, FrameBox* cb)
                 // applied - own or inherited from an enclosing relatively
                 // positioned inline - before it is registered and applied
                 // again below.
-                if (isQuickLayout &&
-                    (style()->position() ==
-                         PositionValue::RelativePositionValue ||
-                     isInsideRelativePositionedInline())) {
+                if (isQuickLayout && (isInFlowPositioned() ||
+                                      isInsideRelativePositionedInline())) {
                     ctx.applyInvertOffsetBeforeApplyingRelativePositionInQuickLayout(
                         this);
                 }
@@ -555,6 +553,15 @@ static LayoutLocation relativeLocation(LayoutContext& ctx, Frame* f,
 
 void LayoutContext::applyRelativePosition(FrameBox* box)
 {
+    if (box->style()->position() == PositionValue::StickyPositionValue) {
+        // The sticky offset depends on scrollports laid out after this box,
+        // so it is computed after layout; re-apply the one last computed.
+        LayoutLocation loc = frameDocument()->stickyOffset(box);
+        box->moveX(loc.x());
+        box->moveY(loc.y());
+        return;
+    }
+
     FrameBox* bc = blockContainer(box);
     LayoutUnit parentWidth = bc->contentWidth();
     LayoutUnit parentHeight = bc->contentHeight();
@@ -654,8 +661,7 @@ void FrameBlockBox::quickLayout(LayoutContext& ctx)
     if (hasBlockFlow()) {
         Frame* child = firstChild();
         while (child) {
-            if (child->isFrameBox() &&
-                child->style()->position() == RelativePositionValue) {
+            if (child->isFrameBox() && child->isInFlowPositioned()) {
                 auto box = child->asFrameBox();
                 bool dueToSelf = true;
                 if (box->node() && box->node()->renderingBoxParentNode()) {

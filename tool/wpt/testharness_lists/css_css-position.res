@@ -75,36 +75,36 @@ http://web-platform.test:8000/css/css-position/position-absolute-scrollable-over
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-relative-016.html
 http://web-platform.test:8000/css/css-position/position-relative-aspect-ratio-001.html
 http://web-platform.test:8000/css/css-position/position-relative-aspect-ratio-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-sticky-dynamic-ancestor-001.html
+http://web-platform.test:8000/css/css-position/position-sticky-dynamic-ancestor-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky-dialog.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-get-bounding-client-rect.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-get-bounding-client-rect.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-horizontal-rtl-overconstrained.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-inflow-position.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-inflow-position.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-input-box-gets-focused-after-scroll.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-and-right-overconstrained.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-left.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-bottom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-left.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-right.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-top.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-offset-overflow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-offset-top-left.html
-# [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-hidden.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-and-right-overconstrained.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-left.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-bottom.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-left.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-right.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-nested-top.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-offset-overflow.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-offset-top-left.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-hidden.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-padding.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-right.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-root-scroller.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-parsing.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-right.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-root-scroller.html
 # [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrollIntoView.html
-# [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrolled-remove-sibling.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrolled-remove-sibling.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-basic.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-dynamic.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-nested.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-used-values.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-overconstrained.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-top.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-transforms-translate.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-overconstrained.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-top.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-transforms-translate.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-transforms.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/sticky-after-input.html
