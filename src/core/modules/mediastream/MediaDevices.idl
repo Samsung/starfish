@@ -27,12 +27,8 @@ partial interface Navigator {
 
 [ STARFISH_ENABLE_WEBAUDIO ]
 dictionary MediaStreamConstraints {
-  // The spec's "= false" defaults are left out on purpose; an absent member
-  // reads as false all the same. The generated code for a defaulted union
-  // assigns the page's MediaTrackConstraints over a union built for the
-  // boolean, whose sequence member is then uninitialized memory.
-  (boolean or MediaTrackConstraints) video;
-  (boolean or MediaTrackConstraints) audio;
+  (boolean or MediaTrackConstraints) video = false;
+  (boolean or MediaTrackConstraints) audio = false;
 };
 
 [ STARFISH_ENABLE_WEBAUDIO,
