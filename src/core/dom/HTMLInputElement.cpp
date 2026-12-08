@@ -331,6 +331,53 @@ void HTMLInputElement::setValue(String* val)
     }
 }
 
+void HTMLInputElement::setApiValue(String* val)
+{
+    // https://html.spec.whatwg.org/multipage/input.html#dom-input-value-value
+    String* oldValue = value();
+    setValue(val);
+    if (!oldValue->equals(value())) {
+        moveCaretToEndOfValue();
+    }
+}
+
+// https://html.spec.whatwg.org/multipage/input.html#do-not-apply
+static bool typeHasSelectionAPI(String* type)
+{
+    return type->equals("text") || type->equals("search") ||
+           type->equals("url") || type->equals("tel") ||
+           type->equals("password");
+}
+
+bool HTMLInputElement::selectionAPIApplies()
+{
+    return typeHasSelectionAPI(type());
+}
+
+Optional<uint32_t> HTMLInputElement::selectionStart()
+{
+    if (!selectionAPIApplies()) {
+        return NullOption;
+    }
+    return selectionStartOffset();
+}
+
+Optional<uint32_t> HTMLInputElement::selectionEnd()
+{
+    if (!selectionAPIApplies()) {
+        return NullOption;
+    }
+    return selectionEndOffset();
+}
+
+Optional<String*> HTMLInputElement::selectionDirection()
+{
+    if (!selectionAPIApplies()) {
+        return NullOption;
+    }
+    return selectionDirectionValue();
+}
+
 static String* stripInputNewlines(String* value)
 {
     auto chars = value->bufferAccessData();
@@ -897,6 +944,10 @@ void HTMLInputElement::didAttributeChanged(QualifiedName name,
             m_value = String::emptyString;
         }
         sanitizeValue();
+        if (!typeHasSelectionAPI(oldType) && typeHasSelectionAPI(newType)) {
+            m_currentCaretPosition = m_selectionAnchor = 0;
+            m_selectionBackward = false;
+        }
         bool image = newType->equals("image");
         bool wasImage = oldType->equals("image");
         if (image != wasImage && !inHTMLConstructionSite()) {

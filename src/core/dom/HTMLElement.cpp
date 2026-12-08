@@ -179,6 +179,8 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         setAttributeEventListener(ss->m_toggle, value, this);
     } else if (name == ss->m_onsubmit) {
         setAttributeEventListener(ss->m_submit, value, this);
+    } else if (name == ss->m_onselect) {
+        setAttributeEventListener(ss->m_select, value, this);
     } else if (name == ss->m_oninput) {
         setAttributeEventListener(ss->m_input, value, this);
     } else if (name == ss->m_oninvalid) {
@@ -628,6 +630,7 @@ DEFINE_EVENT_LISTENER(HTMLElement, scroll);
 DEFINE_EVENT_LISTENER(HTMLElement, wheel);
 DEFINE_EVENT_LISTENER(HTMLElement, resize);
 DEFINE_EVENT_LISTENER(HTMLElement, submit);
+DEFINE_EVENT_LISTENER(HTMLElement, select);
 DEFINE_EVENT_LISTENER(HTMLElement, toggle);
 #ifdef STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS
 DEFINE_EVENT_LISTENER(HTMLElement, touchstart);

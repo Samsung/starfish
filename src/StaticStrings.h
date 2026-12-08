@@ -664,6 +664,8 @@ public:
     QualifiedName m_onload;
     QualifiedName m_submit;
     QualifiedName m_onsubmit;
+    QualifiedName m_select;
+    QualifiedName m_onselect;
     QualifiedName m_toggle;
     // ToggleEvent state string; core DOM, not multimedia-gated.
     QualifiedName m_closed;

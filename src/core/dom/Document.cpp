@@ -84,6 +84,7 @@
 #include "core/dom/parser/HTMLParser.h"
 #include "core/dom/WebOrigin.h"
 #include "core/dom/Range.h"
+#include "core/dom/Selection.h"
 #include "core/dom/NodeIterator.h"
 #include "core/dom/MutationObserver.h"
 #include "core/dom/TreeWalker.h"
@@ -2124,6 +2125,18 @@ Range* Document::createRange()
     return Range::create(this);
 }
 
+Optional<Selection*> Document::getSelection()
+{
+    // https://w3c.github.io/selection-api/#dom-document-getselection
+    if (!browsingContext()) {
+        return NullOption;
+    }
+    if (!m_selection) {
+        m_selection = new Selection(this);
+    }
+    return m_selection;
+}
+
 DOMImplementation* Document::implementation()
 {
     if (m_implementation == nullptr) {
@@ -3332,6 +3345,7 @@ DEFINE_EVENT_LISTENER(Document, pointermove);
 DEFINE_EVENT_LISTENER(Document, progress);
 DEFINE_EVENT_LISTENER(Document, resize);
 DEFINE_EVENT_LISTENER(Document, submit);
+DEFINE_EVENT_LISTENER(Document, select);
 DEFINE_EVENT_LISTENER(Document, toggle);
 DEFINE_EVENT_LISTENER(Document, readystatechange);
 #ifdef STARFISH_ENABLE_MULTIMEDIA

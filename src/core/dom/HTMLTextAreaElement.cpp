@@ -182,10 +182,13 @@ String* HTMLTextAreaElement::apiValue()
 void HTMLTextAreaElement::setApiValue(String* value)
 {
     // https://html.spec.whatwg.org/multipage/form-elements.html#dom-textarea-value
-    // TODO Reset selection diretion if necessary
+    String* oldAPIValue = apiValue();
     m_value = value;
     m_dirtyValueFlag = true;
     setNeedsFrameTreeBuildWithoutSelf();
+    if (!oldAPIValue->equals(apiValue())) {
+        moveCaretToEndOfValue();
+    }
 }
 
 String* HTMLTextAreaElement::defaultValue()

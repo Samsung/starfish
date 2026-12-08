@@ -715,6 +715,7 @@ tests/assertion/dom/Range11.html
 tests/assertion/dom/Range12.html
 tests/assertion/dom/range_create_contextual_fragment_svg_script.html
 tests/assertion/dom/Range13.html
+tests/assertion/dom/selection-api.html
 tests/assertion/dom/xml_serializer_and_contextual_fragment.html
 tests/assertion/dom/slot_assign_cross_shadow.html
 tests/assertion/dom/slot_assign_invalid_arg.html
@@ -1211,6 +1212,7 @@ tests/assertion/forms/range-keyboard.html
 tests/assertion/forms/range-pointer.html
 tests/assertion/forms/range-appearance-none.html
 tests/assertion/forms/form-control-value-setters.html
+tests/assertion/forms/text-control-selection.html
 tests/assertion/forms/select-reselect-crash.html
 tests/assertion/forms/select-picker-in-iframe.html
 tests/assertion/forms/select-length-cap.html

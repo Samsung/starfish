@@ -90,6 +90,23 @@ public:
     void setEditStatus(EditStatus editStatus);
     void resetCurrentContext();
 
+    // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#textFieldSelection
+    // The APIs count UTF-16 code units; the caret and the selection anchor
+    // count the value's characters.
+    virtual bool selectionAPIApplies()
+    {
+        return true;
+    }
+    void select();
+    uint32_t selectionStartOffset();
+    uint32_t selectionEndOffset();
+    String* selectionDirectionValue();
+    void setSelectionStart(Optional<uint32_t> start);
+    void setSelectionEnd(Optional<uint32_t> end);
+    void setSelectionDirection(Optional<String*> direction);
+    void setSelectionRange(uint32_t start, uint32_t end);
+    void setSelectionRange(uint32_t start, uint32_t end, String* direction);
+
 protected:
     HTMLTextEditable(Document* document, const QualifiedName& qname);
 
@@ -101,11 +118,16 @@ protected:
     }
 
     void consumeLastPreedit();
+    void moveCaretToEndOfValue();
 
     bool m_dirtyValueFlag;
     bool m_shouldDrawCaret;
+    bool m_selectionBackward;
+    bool m_hasScheduledSelectionChange;
     size_t m_caretBlinkingIntervalId;
     size_t m_currentCaretPosition;
+    // The other end of the selection; equal to the caret when collapsed.
+    size_t m_selectionAnchor;
     LayoutLocation m_currentCaretLayoutLocation;
     String* m_currentEditingText;
     int32_t m_maxlength;
@@ -113,6 +135,14 @@ protected:
     bool m_havePreedit;
     int m_preeditEndPos;
     int m_preeditStartPos;
+
+private:
+    size_t selectionStartPosition();
+    size_t selectionEndPosition();
+    String* removeSelectedText(String* value);
+    void setSelection(size_t start, size_t end, bool backward);
+    void didEditSelection(size_t oldStart, size_t oldEnd);
+    void scheduleSelectionChange();
 };
 } // namespace Starfish
 

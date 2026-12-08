@@ -860,6 +860,8 @@ section are supported.
 |  | attribute | labels | Is a NodeList that represents a list of label elements that are labels for this button. |
 |  | method | stepUp(n) | Increments the value by the allowed value step times `n`. Implemented for `type=range`. |
 |  | method | stepDown(n) | Decrements the value by the allowed value step times `n`. Implemented for `type=range`. |
+|  | attribute | selectionStart / selectionEnd / selectionDirection | Apply to `text`, `search`, `url`, `tel` and `password`; `null` (getters) or `InvalidStateError` (setters, `setSelectionRange`) for other types. UTF-16 code-unit offsets and direction of the selection (`"forward"` or `"backward"`; `"none"` maps to `"forward"`). Setting a new value moves the cursor to its end. No selection highlight is painted. |
+|  | method | select() / setSelectionRange(start, end, direction) | Select the whole value / a range. Typing, IME input, Backspace and Delete replace a non-empty selection. Fires `select` and `selectionchange` at the control. |
 | [HTMLIFrameElement](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#the-iframe-element) | interface | HTMLIFrameElement |  |
 |  | attribute | src | Reflects the src HTML attribute, containing the full URL of the frame including base URI. |
 |  | attribute | name | Reflects the name HTML attribute, containing a name by which to refer to the frame. |
@@ -1081,6 +1083,8 @@ section are supported.
 |  | attribute | value | Returns / Sets the raw value contained in the control. |
 |  | attribute | textLength | Returns the codepoint length of the control's value. Same as calling value.length |
 |  | attribute | labels | Returns a list of label elements associated with this select element. |
+|  | attribute | selectionStart / selectionEnd / selectionDirection | UTF-16 code-unit offsets and direction of the selection (`"forward"` or `"backward"`; `"none"` maps to `"forward"`). Setting a new value moves the cursor to its end. No selection highlight is painted. |
+|  | method | select() / setSelectionRange(start, end, direction) | Select the whole value / a range. Typing, IME input, Backspace and Delete replace a non-empty selection. Fires `select` and `selectionchange` at the control. |
 | [HTMLTrackElement](https://html.spec.whatwg.org/multipage/embedded-content.html#the-track-element) | interface | HTMLTrackElement | The track element allows authors to specify explicit external timed text tracks for media elements. It does not represent anything on its own. |
 |  | attribute | kind | Return value of keywords such as subtitles, captions, descriptions, chapters and metadata. |
 |  | attribute | src | Gives the URL of the text track data. |
@@ -1223,6 +1227,11 @@ section are supported.
 |  | method | DOMRectList getClientRects() / DOMRect getBoundingClientRect() | (CSSOM-View) Per-fragment client rects. |
 |  | stringifier |  | Returns the textual content of the range. |
 |  | misc | **Not implemented** | `cloneContents`, `expand` are `[Unimplemented]` and raise `TypeError` on call. |
+| [Selection](https://w3c.github.io/selection-api/#selection-interface) | interface | Selection | The document's selection, returned by `window.getSelection()` / `document.getSelection()` (`null` without a browsing context). Holds at most one `Range`, kept by reference. |
+|  | attribute | anchorNode / anchorOffset / focusNode / focusOffset / isCollapsed / rangeCount / type / direction | Anchor and focus follow the direction; a selection made by `addRange`/`collapse` reads like a forwards one. |
+|  | method | getRangeAt / addRange / removeRange / removeAllRanges / empty / collapse / setPosition / collapseToStart / collapseToEnd / extend / setBaseAndExtent / selectAllChildren / deleteFromDocument / containsNode | Implemented. Changes fire `selectionchange` at the document. |
+|  | stringifier |  | The selected range's text. |
+|  | misc | **Limits** | `getComposedRanges` and `modify` are `[Unimplemented]`. The range is not live (like every `Range` here, it does not follow DOM mutations), user selection gestures do not create a selection, and nothing is painted. |
 | [NodeIterator](https://dom.spec.whatwg.org/#interface-nodeiterator) | interface | NodeIterator | **Use `TreeWalker` instead.** The interface and `createNodeIterator` factory are exposed and configuration attributes (`root`, `referenceNode`, `pointerBeforeReferenceNode`, `whatToShow`, `filter`) report correct values, but `nextNode()` returns null immediately on the first call. Iteration is not actually wired up. |
 | [TreeWalker](https://dom.spec.whatwg.org/#interface-treewalker) | interface | TreeWalker | Created via `document.createTreeWalker(root, whatToShow=SHOW_ALL, filter=null)`. Fully functional — supports custom `acceptNode` filter callbacks (callable or `{acceptNode}` object). |
 |  | attribute | root / whatToShow / filter / currentNode | Configuration; `currentNode` is writable. |
@@ -1374,7 +1383,7 @@ section are supported.
 |  | method | postMessage(message, targetOrigin, transfer) / postMessage(message, options) | Delivers a message to a window. `WindowPostMessageOptions` accepts `transfer` and defaults `targetOrigin` to `/` (same origin). |
 |  | attribute | locationbar / menubar / personalbar / scrollbars / statusbar / toolbar | Return six distinct [BarProp](https://html.spec.whatwg.org/multipage/nav-history-apis.html#barprop) objects. `visible` is always `true` because the engine never opens popup windows. |
 |  | attribute | isSecureContext | Returns whether the top-level document's URL is potentially trustworthy (always `true` when the embedder disables web security). Exposed on `Window` only; workers do not have it. |
-|  | misc | **Unsupported in LWE** (`[Unimplemented]` in `Window.idl`) | `close`, `closed`, `stop`, `open(url, target, features)`, `opener`, `confirm`, `prompt`, `print`, `status`, `applicationCache`, `external`, `captureEvents`/`releaseEvents`, `moveTo`/`moveBy`/`resizeTo`/`resizeBy`, `screenX`/`screenY`. `getSelection`, `requestIdleCallback`/`cancelIdleCallback`, `screenLeft`/`screenTop` are not in IDL at all. |
+|  | misc | **Unsupported in LWE** (`[Unimplemented]` in `Window.idl`) | `close`, `closed`, `stop`, `open(url, target, features)`, `opener`, `confirm`, `prompt`, `print`, `status`, `applicationCache`, `external`, `captureEvents`/`releaseEvents`, `moveTo`/`moveBy`/`resizeTo`/`resizeBy`, `screenX`/`screenY`. `requestIdleCallback`/`cancelIdleCallback`, `screenLeft`/`screenTop` are not in IDL at all. |
 | [Window](https://www.w3.org/TR/cssom-view-1/#extensions-to-the-window-interface) | enum | ScrollBehavior | "auto", "instant", "smooth" |
 |  | attribute | innerWidth | Return the viewport width including the size of a rendered scroll bar (if any), or zero if there is no viewport.  |
 |  | attribute | innerHeight | Return the viewport height including the size of a rendered scroll bar (if any), or zero if there is no viewport. |
@@ -1511,6 +1520,7 @@ supported.
 | | attribute | ontouchmove | Fired when a touch point is moved along the touch surface. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
 | | attribute | ontouchcancel | Fired when a touch point has been disrupted. **Build flag:** `STARFISH_ENABLE_LEGACY_TOUCH_EVENT_APIS` (`ENABLE_LEGACY_TOUCH_EVENT_APIS=1`, default off). |
 | | attribute | onsubmit | Fired at a `<form>` when it is submitted. |
+| | attribute | onselect | Fired at an `<input>`/`<textarea>` when its selection changes. |
 | | attribute | onpause | Fired when the element has been paused. |
 | | attribute | onplay | Fired when the element is no longer paused. Fired after the play() method has returned, or when the autoplay attribute has caused playback to begin. |
 | | attribute | onplaying | Fired when playback is ready to start after having been paused or delayed due to lack of media data. |
@@ -1519,7 +1529,7 @@ supported.
 | | attribute | onwheel | Receives a bubbling, cancelable wheel event before platform wheel scrolling. |
 | | attribute | onresize | Fired at the Window when the viewport is resized. |
 | | misc | **Multimedia-gated handlers** (only fire when `STARFISH_ENABLE_MULTIMEDIA` is on) | `oncanplay`, `oncanplaythrough`, `ondurationchange`, `onemptied`, `onended`, `onloadeddata`, `onloadedmetadata`, `onpause`, `onplay`, `onplaying`, `onratechange`, `onseeked`, `onseeking`, `onstalled`, `onsuspend`, `ontimeupdate`, `onvolumechange`, `onwaiting`. Without the flag, the handler attribute still parses but the event never fires. |
-| | misc | **Unsupported in LWE** (IDL `[Unimplemented]` — assigning to the handler succeeds, but the `on*` handler is not invoked) | `onauxclick`, `oncancel`, `onclose`, `oncontextmenu`, `oncuechange`, `ondblclick`, `ondrag`/`ondragend`/`ondragenter`/`ondragexit`/`ondragleave`/`ondragover`/`ondragstart`/`ondrop`, `oninvalid`, `onloadend`, `onreset`, `onselect`, `onshow`, `onpointerover`/`onpointerenter`/`onpointercancel`/`onpointerout`/`onpointerleave`/`ongotpointercapture`/`onlostpointercapture`/`onpointerrawupdate`. **Drag-and-drop is unsupported on LWE.** (`gotpointercapture` and `lostpointercapture` events do fire via `addEventListener`, even though the `ongotpointercapture`/`onlostpointercapture` IDL attributes remain `[Unimplemented]`.) |
+| | misc | **Unsupported in LWE** (IDL `[Unimplemented]` — assigning to the handler succeeds, but the `on*` handler is not invoked) | `onauxclick`, `oncancel`, `onclose`, `oncontextmenu`, `oncuechange`, `ondblclick`, `ondrag`/`ondragend`/`ondragenter`/`ondragexit`/`ondragleave`/`ondragover`/`ondragstart`/`ondrop`, `oninvalid`, `onloadend`, `onreset`, `onshow`, `onpointerover`/`onpointerenter`/`onpointercancel`/`onpointerout`/`onpointerleave`/`ongotpointercapture`/`onlostpointercapture`/`onpointerrawupdate`. **Drag-and-drop is unsupported on LWE.** (`gotpointercapture` and `lostpointercapture` events do fire via `addEventListener`, even though the `ongotpointercapture`/`onlostpointercapture` IDL attributes remain `[Unimplemented]`.) |
 | [ToggleEvent](https://html.spec.whatwg.org/multipage/interaction.html#the-toggleevent-interface) | interface | ToggleEvent | Window-exposed constructor; readonly `oldState`, `newState`, and shadow-retargeted `source`. Details fires trusted, non-bubbling, non-cancelable toggle events. |
 | | handler | ontoggle | Supported on GlobalEventHandlers; includes the HTML `ontoggle` content attribute. |
 | [InputEvent](https://w3c.github.io/input-events/#interface-InputEvent) | interface | InputEvent | The InputEvent interface represents an event notifying of editable content change. |
@@ -2597,9 +2607,9 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 | Surface | Status |
 |---------|--------|
 | Constraint validation API on every form control (`validity`, `validationMessage`, `willValidate`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`) | **All `[Unimplemented]`.** Reading returns `undefined`; calling the methods raises `TypeError: Callee is not a function object`. There is no working `:invalid` runtime state, no `ValidityState` constructor, and no `RadioNodeList`. |
-| `HTMLInputElement` selection API (`select()`, `setSelectionRange()`, `setRangeText()`, `selectionStart/End/Direction`) and `valueAsDate` | All `[Unimplemented]`. Calling throws. `stepUp()`, `stepDown()` and `valueAsNumber` work for `type=range` only (see the HTMLInputElement member table). |
+| `HTMLInputElement` `setRangeText()` and `valueAsDate` | `[Unimplemented]`. Calling throws. `stepUp()`, `stepDown()` and `valueAsNumber` work for `type=range` only (see the HTMLInputElement member table). |
 | `HTMLInputElement` other attrs (`accept`, `alt`, `autocomplete`, `dirName`, `formNoValidate`, `pattern`, `readOnly` (works on textarea, NOT input), `inputMode`, `height`, `width`, `src`, `useMap`, `align`, `indeterminate`, `files`, `list`) | `[Unimplemented]` — `undefined`. |
-| `HTMLTextAreaElement` selection/wrap (`wrap`, `select()`, `selectionStart/End/Direction`, `setRangeText()`, `setSelectionRange()`, `inputMode`) | `[Unimplemented]`. |
+| `HTMLTextAreaElement` `wrap`, `setRangeText()`, `inputMode` | `[Unimplemented]`. |
 | `HTMLOptGroupElement.label` | `[Unimplemented]` — `<optgroup label="X">` does not surface `label` via JS. |
 | `HTMLFieldSetElement.elements` | `[Unimplemented]` — `undefined`. |
 | `HTMLOutputElement.type` | Returns `""` (spec says `"output"`). |
@@ -2607,17 +2617,16 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 | `FormData` iteration | Exposes `entries`, `keys`, `values`, `forEach`, and `[Symbol.iterator]`. |
 | `FormData` Blob/File overloads | `append(name, Blob, filename)` and `set(name, Blob, filename)` accept Blob values. Entries are `File` or `USVString`. |
 
-### Selection API and editing — not available
+### Selection API and editing
 
-The W3C Selection API and `document.execCommand` editing pipeline are entirely absent. There is no in-engine way to read, programmatically modify, or observe the user's selection. Authors who need a "selection" must implement it themselves using `Range` plus their own visual highlighting (e.g. wrap with `<span class="hl">`).
+`Selection` and the text control selection APIs are implemented (see the DOM tables above); the editing pipeline is not. No selection is painted, user gestures do not select text, and the selection's range does not follow DOM mutations.
 
 | Surface | Status |
 |---------|--------|
-| `Selection` interface | **Not exposed.** `typeof Selection === "undefined"`; no constructor and no prototype. |
-| `window.getSelection()` / `document.getSelection()` | **Not in IDL.** Both are `undefined`; calling raises `TypeError: Callee is not a function object`. |
+| `Selection` interface, `window.getSelection()` / `document.getSelection()` | Implemented, except `getComposedRanges` and `modify` (`[Unimplemented]`). |
 | `document.execCommand` and `queryCommand{Enabled,Indeterm,State,Supported,Value}` | **`[Unimplemented]`** in `Document.idl` — `undefined` at runtime (also noted in the Document table above). No editing-host pipeline exists; setting `contenteditable=true` and `document.designMode = "on"` produces no effect. |
-| `document.onselectionchange` / `onselectstart` / `Element.onselectstart` | Not in IDL — `undefined`. The `selectionchange` and `selectstart` events are never dispatched. |
-| `<input>` / `<textarea>` selection API (`select()`, `setSelectionRange()`, `setRangeText()`, `selectionStart/End/Direction`) | All `[Unimplemented]` (also covered in §Forms). Methods throw `TypeError`; attribute reads return `undefined`. **However, `selectionStart`/`selectionEnd`/`selectionDirection` are writable as plain expando properties** because the IDL `[Unimplemented]` setter does not throw — assignments succeed but have no effect on the rendered widget. Do not rely on this. |
+| `selectionchange` event | Fired at the document when the `Selection` changes, and at an `<input>`/`<textarea>` (bubbling) when its selection changes. `onselectionchange` / `onselectstart` handler attributes are not in IDL; use `addEventListener`. `selectstart` is never dispatched. |
+| `<input>` / `<textarea>` selection API (`select()`, `setSelectionRange()`, `selectionStart/End/Direction`) | Implemented; `setRangeText()` is `[Unimplemented]`. |
 | Caret/IME hooks (`getComposition`, `caretPositionFromPoint`) | `caretPositionFromPoint` is `[Unimplemented]`. There is no public caret-position API. |
 
 **Recommended pattern.** For text-search-and-highlight or "click-to-mark" UIs, build on `Range` directly:

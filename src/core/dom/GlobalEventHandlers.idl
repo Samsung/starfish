@@ -56,7 +56,7 @@ interface GlobalEventHandlers {
   attribute EventHandler onscroll;
   [STARFISH_ENABLE_MULTIMEDIA] attribute EventHandler onseeked;
   [STARFISH_ENABLE_MULTIMEDIA] attribute EventHandler onseeking;
-  [Unimplemented] attribute EventHandler onselect;
+  attribute EventHandler onselect;
   [Unimplemented] attribute EventHandler onshow;
   [STARFISH_ENABLE_MULTIMEDIA] attribute EventHandler onstalled;
   attribute EventHandler onsubmit;

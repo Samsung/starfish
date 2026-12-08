@@ -89,6 +89,17 @@ public:
     void setDefaultValue(String* defaultValue);
     virtual String* value() override;
     void setValue(String* value) override;
+    // The value IDL attribute; a script-set value moves the caret to the end.
+    String* apiValue()
+    {
+        return value();
+    }
+    void setApiValue(String* value);
+
+    bool selectionAPIApplies() override;
+    Optional<uint32_t> selectionStart();
+    Optional<uint32_t> selectionEnd();
+    Optional<String*> selectionDirection();
 
     String* max();
     void setMax(String* max);

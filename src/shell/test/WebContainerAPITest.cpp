@@ -481,6 +481,34 @@ TEST_F(WebContainerAPITest, CompositionFiresInputEvent)
         js("log.join()"));
 }
 
+TEST_F(WebContainerAPITest, EditingReplacesTextControlSelection)
+{
+    loadData("<textarea id=t>hello world</textarea>");
+
+    js("t.focus(); t.setSelectionRange(0, 5)");
+    m_lwe->DispatchCompositionEndEvent("bye");
+    EXPECT_TRUE(runUntil([&] { return js("t.value") == "bye world"; }));
+    EXPECT_EQ("3,3", js("t.selectionStart + ',' + t.selectionEnd"));
+
+    js("t.setSelectionRange(3, 8)");
+    m_lwe->DispatchKeyDownEvent(LWE::BackspaceKey);
+    m_lwe->DispatchKeyUpEvent(LWE::BackspaceKey);
+    EXPECT_TRUE(runUntil([&] { return js("t.value") == "byed"; }));
+
+    js("t.setSelectionRange(1, 3)");
+    m_lwe->DispatchKeyDownEvent(LWE::LowerAKey);
+    m_lwe->DispatchKeyUpEvent(LWE::LowerAKey);
+    EXPECT_TRUE(runUntil([&] { return js("t.value") == "bad"; }));
+    EXPECT_EQ("2,2", js("t.selectionStart + ',' + t.selectionEnd"));
+
+    js("t.setSelectionRange(1, 3)");
+    m_lwe->DispatchKeyDownEvent(LWE::ArrowLeftKey);
+    m_lwe->DispatchKeyUpEvent(LWE::ArrowLeftKey);
+    EXPECT_TRUE(runUntil([&] {
+        return js("t.selectionStart + ',' + t.selectionEnd") == "1,1";
+    }));
+}
+
 TEST_F(WebContainerAPITest, WheelScrollChainsOutOfFrame)
 {
     loadData(R"HTML(

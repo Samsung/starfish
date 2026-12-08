@@ -59,6 +59,7 @@ class ResourceRequest;
 class StyleSheetList;
 class Text;
 class Range;
+class Selection;
 class ResourceURL;
 class WebOrigin;
 class Window;
@@ -269,6 +270,7 @@ public:
     QualifiedName createAttributeNameNS(Optional<String*> ns, String* name);
 
     Range* createRange();
+    Optional<Selection*> getSelection();
 
     DOMImplementation* implementation();
 
@@ -812,7 +814,7 @@ public:
     // DECLARE_EVENT_LISTENER(reset);
     DECLARE_EVENT_LISTENER(resize);
     // DECLARE_EVENT_LISTENER(scroll);
-    // DECLARE_EVENT_LISTENER(select);
+    DECLARE_EVENT_LISTENER(select);
     // DECLARE_EVENT_LISTENER(show);
     DECLARE_EVENT_LISTENER(submit);
     DECLARE_EVENT_LISTENER(toggle);
@@ -907,6 +909,7 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_contentLanguage));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_mediaQueryListMatcher));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_body));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_selection));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_deferredScriptElements));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_deferredSVGScriptElements));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_pendingImageDecodes));
@@ -986,6 +989,7 @@ protected:
     String* m_contentLanguage;
     MediaQueryListMatcher* m_mediaQueryListMatcher;
     Optional<Node*> m_body;
+    Optional<Selection*> m_selection;
     GCVector<
         std::pair<Optional<HTMLScriptElement*>, DeferredScriptDownloadClient*>>
         m_deferredScriptElements;

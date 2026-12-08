@@ -37,7 +37,7 @@ interface HTMLInputElement : HTMLElement {
     [CEReactions] attribute DOMString step;
     [CEReactions] attribute DOMString type;
     [CEReactions] attribute DOMString defaultValue;
-    [TreatNullAs=EmptyString, CEReactions, RaisesException=Setter] attribute DOMString value;
+    [TreatNullAs=EmptyString, CEReactions, RaisesException=Setter, Rename=apiValue] attribute DOMString value;
     [Unimplemented] attribute object? valueAsDate;
     [RaisesException=Setter] attribute unrestricted double valueAsNumber;
     [Unimplemented, CEReactions] attribute unsigned long width;
@@ -54,13 +54,13 @@ interface HTMLInputElement : HTMLElement {
 
     readonly attribute NodeList? labels;
 
-    [Unimplemented] void select();
-    [Unimplemented] attribute unsigned long? selectionStart;
-    [Unimplemented] attribute unsigned long? selectionEnd;
-    [Unimplemented] attribute DOMString? selectionDirection;
+    void select();
+    [RaisesException=Setter] attribute unsigned long? selectionStart;
+    [RaisesException=Setter] attribute unsigned long? selectionEnd;
+    [RaisesException=Setter] attribute DOMString? selectionDirection;
     [Unimplemented] void setRangeText(DOMString replacement);
     [Unimplemented] void setRangeText(DOMString replacement, unsigned long start, unsigned long end, optional SelectionMode selectionMode = "preserve");
-    [Unimplemented] void setSelectionRange(unsigned long start, unsigned long end, optional DOMString direction);
+    [RaisesException] void setSelectionRange(unsigned long start, unsigned long end, optional DOMString direction);
 
     // https://html.spec.whatwg.org/#HTMLInputElement-partial
     [CEReactions, Reflect] attribute DOMString align;

@@ -205,6 +205,8 @@ public:
     CSSStyleDeclaration* getComputedStyle(Element* element,
                                           Optional<String*> pseudoElt);
 
+    Optional<Selection*> getSelection();
+
     MediaQueryList* matchMedia(String* query);
 
     BarProp* locationbar()
@@ -416,7 +418,7 @@ public:
     DECLARE_EVENT_LISTENER(progress);
     // DECLARE_EVENT_LISTENER(reset);
     DECLARE_EVENT_LISTENER(resize);
-    // DECLARE_EVENT_LISTENER(select);
+    DECLARE_EVENT_LISTENER(select);
     // DECLARE_EVENT_LISTENER(show);
     DECLARE_EVENT_LISTENER(toggle);
     DECLARE_EVENT_LISTENER(submit);

@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Text control selection APIs</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#textFieldSelection">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[text-control-selection] " + document.title);
+  };
+}
+</script>
+<input id="i" value="hello">
+<textarea id="t">hello world</textarea>
+<input id="c" type="checkbox">
+<input id="n" type="number" value="12">
+<script>
+var i = document.getElementById("i");
+var t = document.getElementById("t");
+var events = [];
+i.onselect = function () { events.push("select"); };
+i.addEventListener("selectionchange", function () { events.push("selectionchange"); });
+
+console.assert(i.selectionStart === 0 && i.selectionEnd === 0, "the initial cursor is at the start");
+
+i.setSelectionRange(1, 3);
+console.assert(i.selectionStart === 1 && i.selectionEnd === 3, "setSelectionRange sets both ends");
+console.assert(i.selectionDirection === "forward" || i.selectionDirection === "none", "an omitted direction is forward or none");
+
+i.setSelectionRange(1, 3, "backward");
+console.assert(i.selectionDirection === "backward", "the backward direction is kept");
+
+i.setSelectionRange(4, 2);
+console.assert(i.selectionStart === 2 && i.selectionEnd === 2, "a start past the end collapses to the end");
+
+i.setSelectionRange(0, 100);
+console.assert(i.selectionStart === 0 && i.selectionEnd === 5, "offsets past the value clamp to its length");
+
+i.selectionStart = 3;
+console.assert(i.selectionStart === 3 && i.selectionEnd === 5, "the selectionStart setter keeps the end");
+i.selectionEnd = 1;
+console.assert(i.selectionStart === 1 && i.selectionEnd === 1, "an end before the start collapses the selection");
+i.selectionDirection = "backward";
+console.assert(i.selectionDirection === "backward", "the selectionDirection setter");
+
+i.select();
+console.assert(i.selectionStart === 0 && i.selectionEnd === 5, "select() selects the whole value");
+
+i.value = "hey";
+console.assert(i.selectionStart === 3 && i.selectionEnd === 3, "setting a new value puts the cursor at its end");
+i.setSelectionRange(1, 2);
+i.value = "hey";
+console.assert(i.selectionStart === 1 && i.selectionEnd === 2, "setting the same value keeps the selection");
+
+t.setSelectionRange(6, 11);
+console.assert(t.selectionStart === 6 && t.selectionEnd === 11, "textarea selection");
+t.value = "x";
+console.assert(t.selectionStart === 1 && t.selectionEnd === 1, "a new textarea value puts the cursor at its end");
+
+t.value = "a😀b";
+t.setSelectionRange(1, 3);
+console.assert(t.selectionStart === 1 && t.selectionEnd === 3, "offsets count UTF-16 code units");
+console.assert(t.value.substring(t.selectionStart, t.selectionEnd) === "😀", "the selection spans the whole astral character");
+
+var c = document.getElementById("c");
+console.assert(c.selectionStart === null && c.selectionEnd === null && c.selectionDirection === null, "selection attributes are null where they do not apply");
+var threw = "";
+try { c.setSelectionRange(0, 0); } catch (e) { threw = e.name; }
+console.assert(threw === "InvalidStateError", "setSelectionRange throws where it does not apply");
+threw = "";
+try { c.selectionStart = 0; } catch (e) { threw = e.name; }
+console.assert(threw === "InvalidStateError", "the selectionStart setter throws where it does not apply");
+c.select();
+
+var n = document.getElementById("n");
+console.assert(n.selectionStart === null, "number inputs expose no selection offsets");
+n.select();
+
+setTimeout(function () {
+  console.assert(events.indexOf("select") !== -1, "changing the selection fires select");
+  console.assert(events.indexOf("selectionchange") !== -1, "changing the selection fires selectionchange at the control");
+  testEnd();
+}, 50);
+</script>

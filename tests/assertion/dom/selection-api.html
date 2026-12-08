@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Selection API</title>
+<link rel="help" href="https://w3c.github.io/selection-api/">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[selection-api] " + document.title);
+  };
+}
+</script>
+<p id="p"><b id="b">bold</b> plain <i id="i">italic</i></p>
+<script>
+var p = document.getElementById("p");
+var b = document.getElementById("b");
+var it = document.getElementById("i");
+var plain = b.nextSibling;
+var changes = 0;
+document.addEventListener("selectionchange", function (e) {
+  changes++;
+  console.assert(!e.bubbles && !e.cancelable, "selectionchange at the document neither bubbles nor cancels");
+});
+
+var s = window.getSelection();
+console.assert(s === document.getSelection() && s === window.getSelection(), "the document has one selection");
+console.assert(s instanceof Selection, "getSelection returns a Selection");
+s.removeAllRanges();
+console.assert(s.rangeCount === 0 && s.type === "None" && s.anchorNode === null && s.isCollapsed, "an empty selection");
+var threw = "";
+try { s.getRangeAt(0); } catch (e) { threw = e.name; }
+console.assert(threw === "IndexSizeError", "getRangeAt on an empty selection throws");
+
+s.collapse(plain, 2);
+console.assert(s.rangeCount === 1 && s.type === "Caret", "collapse makes a caret");
+console.assert(s.anchorNode === plain && s.anchorOffset === 2 && s.focusNode === plain && s.focusOffset === 2, "collapse sets anchor and focus");
+
+s.extend(b.firstChild, 1);
+console.assert(s.type === "Range" && !s.isCollapsed, "extend makes a range");
+console.assert(s.anchorNode === plain && s.anchorOffset === 2, "extend keeps the anchor");
+console.assert(s.focusNode === b.firstChild && s.focusOffset === 1, "extend moves the focus");
+var r = s.getRangeAt(0);
+console.assert(r.startContainer === b.firstChild && r.endContainer === plain, "a backward selection's range still starts first");
+console.assert(s.toString() === "old p", "stringification is the range's text");
+
+s.setBaseAndExtent(b.firstChild, 0, it.firstChild, 3);
+console.assert(s.anchorNode === b.firstChild && s.focusNode === it.firstChild && s.focusOffset === 3, "setBaseAndExtent forwards");
+console.assert(s.containsNode(plain) && !s.containsNode(it) && s.containsNode(it, true), "containsNode with and without partial containment");
+
+var range = document.createRange();
+range.selectNodeContents(it);
+s.addRange(range);
+console.assert(s.getRangeAt(0) !== range, "addRange is ignored while a range is selected");
+s.removeAllRanges();
+s.addRange(range);
+console.assert(s.getRangeAt(0) === range && s.anchorNode === it, "addRange keeps the range itself");
+threw = "";
+try { s.removeRange(document.createRange()); } catch (e) { threw = e.name; }
+console.assert(threw === "NotFoundError", "removeRange of another range throws");
+s.removeRange(range);
+console.assert(s.rangeCount === 0, "removeRange empties the selection");
+
+s.selectAllChildren(p);
+console.assert(s.anchorNode === p && s.anchorOffset === 0 && s.focusNode === p && s.focusOffset === p.childNodes.length, "selectAllChildren");
+s.collapseToStart();
+console.assert(s.isCollapsed && s.focusOffset === 0, "collapseToStart");
+
+threw = "";
+try { s.collapse(plain, 100); } catch (e) { threw = e.name; }
+console.assert(threw === "IndexSizeError", "collapse past the node's length throws");
+threw = "";
+try { s.collapse(document.doctype, 0); } catch (e) { threw = e.name; }
+console.assert(threw === "InvalidNodeTypeError", "collapse into a doctype throws");
+s.collapse(null);
+console.assert(s.rangeCount === 0, "collapse(null) empties the selection");
+threw = "";
+try { s.collapseToEnd(); } catch (e) { threw = e.name; }
+console.assert(threw === "InvalidStateError", "collapseToEnd on an empty selection throws");
+
+s.collapse(document.createElement("div"), 0);
+console.assert(s.rangeCount === 0, "a disconnected node is not selected");
+
+s.selectAllChildren(it);
+s.deleteFromDocument();
+console.assert(it.childNodes.length === 0 && p.contains(it), "deleteFromDocument removes the selected contents");
+
+setTimeout(function () {
+  console.assert(changes > 0, "changing the selection fires selectionchange at the document");
+  testEnd();
+}, 50);
+</script>

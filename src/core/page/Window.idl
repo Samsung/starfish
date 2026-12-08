@@ -76,6 +76,9 @@ interface Window : EventTarget {
   // https://drafts.csswg.org/cssom/#extensions-to-the-window-interface
   [NewObject, CrossOrigin] CSSStyleDeclaration getComputedStyle(Element elt, optional CSSOMString? pseudoElt);
 
+  // https://w3c.github.io/selection-api/#extensions-to-window-interface
+  Selection? getSelection();
+
   // https://drafts.csswg.org/cssom-view/#extensions-to-the-window-interface
   [NewObject, CrossOrigin] MediaQueryList matchMedia(CSSOMString query);
   [SameObject, Replaceable, CrossOrigin] readonly attribute Screen screen;

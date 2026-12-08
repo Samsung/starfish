@@ -22,11 +22,14 @@
 
 #include "core/dom/HTMLTextEditable.h"
 #include "core/dom/CompositionEvent.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/KeyboardEvent.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
+#include "core/page/WebBase.h"
 #include "core/page/WebView.h"
+#include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/modules/renderer/Renderer.h"
 
@@ -44,8 +47,11 @@ HTMLTextEditable::HTMLTextEditable(Document* document,
     : HTMLFormControl(document, qname)
     , m_dirtyValueFlag(false)
     , m_shouldDrawCaret(false)
+    , m_selectionBackward(false)
+    , m_hasScheduledSelectionChange(false)
     , m_caretBlinkingIntervalId(TimerInvalidID)
     , m_currentCaretPosition(0)
+    , m_selectionAnchor(0)
     , m_currentEditingText(String::emptyString)
     , m_maxlength(INITIAL_MAXLENGTH)
     , m_editStatus(EditStatus::None)
@@ -75,6 +81,7 @@ void HTMLTextEditable::didStateChanged(int oldState, int newState)
         if (!oldGotFocus && newGotFocus) {
             if (!shouldUsePlaceholder()) {
                 m_currentCaretPosition = visibleValue()->length();
+                m_selectionAnchor = m_currentCaretPosition;
             }
             m_caretBlinkingIntervalId = window()->setInterval(
                 [](void* data) {
@@ -126,6 +133,10 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
 
     String* value = this->value();
     m_currentCaretPosition = std::min(m_currentCaretPosition, value->length());
+    m_selectionAnchor = std::min(m_selectionAnchor, value->length());
+    size_t selectionStart = selectionStartPosition();
+    size_t selectionEnd = selectionEndPosition();
+    bool hasSelection = selectionStart != selectionEnd;
 
     String* oldValue = value;
     if (shouldUsePlaceholder()) {
@@ -135,7 +146,9 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
         bool isUseful = false;
         switch (event->asKeyboardEvent()->keyValue()) {
         case LWE::KeyValue::ArrowLeftKey: {
-            if (m_currentCaretPosition > 0) {
+            if (hasSelection) {
+                m_currentCaretPosition = selectionStart;
+            } else if (m_currentCaretPosition > 0) {
                 m_currentCaretPosition--;
             }
             m_shouldDrawCaret = true;
@@ -143,7 +156,9 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
             resetCurrentContext();
         } break;
         case LWE::KeyValue::ArrowRightKey: {
-            if (m_currentCaretPosition < value->length()) {
+            if (hasSelection) {
+                m_currentCaretPosition = selectionEnd;
+            } else if (m_currentCaretPosition < value->length()) {
                 m_currentCaretPosition++;
             }
             m_shouldDrawCaret = true;
@@ -151,7 +166,10 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
             resetCurrentContext();
         } break;
         case LWE::KeyValue::BackspaceKey: {
-            if (value->length()) {
+            if (hasSelection) {
+                value = removeSelectedText(value);
+                isUseful = true;
+            } else if (value->length()) {
                 if (m_currentCaretPosition > 0 &&
                     (int32_t)value->length() > minLength()) {
                     StringBuilder sb;
@@ -167,7 +185,10 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
             resetCurrentContext();
         } break;
         case LWE::KeyValue::DeleteKey: {
-            if (value->length()) {
+            if (hasSelection) {
+                value = removeSelectedText(value);
+                isUseful = true;
+            } else if (value->length()) {
                 if (m_currentCaretPosition < value->length() &&
                     (int32_t)value->length() > minLength()) {
                     StringBuilder sb;
@@ -184,7 +205,9 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
         case LWE::KeyValue::EnterKey: {
             if (!ignoreLineBreaks() &&
                 m_currentCaretPosition < (size_t)maxLength()) {
-                value = value->concat('\n');
+                value = removeSelectedText(value);
+                value = value->insert(String::createASCIIString("\n"),
+                                      m_currentCaretPosition);
                 m_currentCaretPosition++;
                 m_shouldDrawCaret = true;
                 isUseful = true;
@@ -197,6 +220,7 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
                     event->asKeyboardEvent()->keyValue()) &&
                 m_currentCaretPosition < (size_t)maxLength()) {
                 char key = (char)event->asKeyboardEvent()->keyValue();
+                value = removeSelectedText(value);
 
                 StringBuilder sb;
                 sb.appendSubString(value, 0, m_currentCaretPosition);
@@ -216,11 +240,15 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
             if (!value->equals(oldValue) || m_shouldDrawCaret) {
                 setValue(value);
             }
+            didEditSelection(selectionStart, selectionEnd);
             return true;
         }
     } else if (event->isCompositionEvent()) {
         STARFISH_LOG_INFO("Composition Event [%s]",
                           event->type()->toUTF8NonGCString().data());
+        if (hasSelection) {
+            setValue(removeSelectedText(this->value()));
+        }
         if (m_currentCaretPosition < (size_t)maxLength()) {
             String* data = event->asCompositionEvent()->data();
 
@@ -272,6 +300,7 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
                           this->value()->toUTF8NonGCString().data(),
                           (int)m_currentCaretPosition);
 
+        didEditSelection(selectionStart, selectionEnd);
         return true;
     }
     return false;
@@ -312,5 +341,196 @@ void HTMLTextEditable::resetCurrentContext()
     m_preeditStartPos = 0;
     m_preeditEndPos = 0;
     m_havePreedit = false;
+}
+
+// Selection offsets count UTF-16 code units while the value is kept in
+// characters, so a character outside the BMP is two units wide.
+static size_t toCodeUnitOffset(String* value, size_t position)
+{
+    auto chars = value->bufferAccessData();
+    position = std::min(position, chars.length);
+    if (chars.bufferDataKind != StringBufferAccessData::UTF32Data) {
+        return position;
+    }
+    size_t units = position;
+    for (size_t i = 0; i < position; i++) {
+        if (chars.charAt(i) > 0xFFFF) {
+            units++;
+        }
+    }
+    return units;
+}
+
+// An offset inside a surrogate pair rounds down to the character's start.
+static size_t fromCodeUnitOffset(String* value, size_t offset)
+{
+    auto chars = value->bufferAccessData();
+    if (chars.bufferDataKind != StringBufferAccessData::UTF32Data) {
+        return std::min(offset, chars.length);
+    }
+    size_t units = 0;
+    size_t i = 0;
+    for (; i < chars.length; i++) {
+        units += chars.charAt(i) > 0xFFFF ? 2 : 1;
+        if (units > offset) {
+            break;
+        }
+    }
+    return i;
+}
+
+size_t HTMLTextEditable::selectionStartPosition()
+{
+    return std::min(std::min(m_selectionAnchor, m_currentCaretPosition),
+                    value()->length());
+}
+
+size_t HTMLTextEditable::selectionEndPosition()
+{
+    return std::min(std::max(m_selectionAnchor, m_currentCaretPosition),
+                    value()->length());
+}
+
+String* HTMLTextEditable::removeSelectedText(String* value)
+{
+    size_t start = selectionStartPosition();
+    size_t end = selectionEndPosition();
+    m_currentCaretPosition = m_selectionAnchor = start;
+    if (start == end) {
+        return value;
+    }
+    m_shouldDrawCaret = true;
+    StringBuilder sb;
+    sb.appendSubString(value, 0, start);
+    sb.appendSubString(value, end, value->length());
+    return sb.finalize();
+}
+
+// Editing collapses the selection to the caret.
+void HTMLTextEditable::didEditSelection(size_t oldStart, size_t oldEnd)
+{
+    m_selectionAnchor = m_currentCaretPosition;
+    if (oldStart != m_currentCaretPosition ||
+        oldEnd != m_currentCaretPosition) {
+        scheduleSelectionChange();
+    }
+}
+
+// https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#set-the-selection-range
+void HTMLTextEditable::setSelection(size_t start, size_t end, bool backward)
+{
+    start = std::min(start, end);
+    size_t oldStart = selectionStartPosition();
+    size_t oldEnd = selectionEndPosition();
+    bool oldBackward = m_selectionBackward;
+
+    m_selectionBackward = backward;
+    m_selectionAnchor = backward ? end : start;
+    m_currentCaretPosition = backward ? start : end;
+    setNeedsPainting();
+
+    if (start != oldStart || end != oldEnd || backward != oldBackward) {
+        Event* e =
+            new Event(executionContext(), String::createASCIIString("select"));
+        e->setBubbles(true);
+        dispatchEventIdleTimeByUA(e);
+        scheduleSelectionChange();
+    }
+}
+
+void HTMLTextEditable::setSelectionRange(uint32_t start, uint32_t end)
+{
+    setSelectionRange(start, end, String::emptyString);
+}
+
+void HTMLTextEditable::setSelectionRange(uint32_t start, uint32_t end,
+                                         String* direction)
+{
+    if (!selectionAPIApplies()) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_STATE_ERR);
+    }
+    String* value = this->value();
+    // There is no "none" direction on this platform, so it means "forward".
+    setSelection(fromCodeUnitOffset(value, start),
+                 fromCodeUnitOffset(value, end), direction->equals("backward"));
+}
+
+void HTMLTextEditable::select()
+{
+    // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#dom-textarea/input-select
+    if (!isEditableType()) {
+        return;
+    }
+    setSelection(0, value()->length(), false);
+}
+
+uint32_t HTMLTextEditable::selectionStartOffset()
+{
+    return toCodeUnitOffset(value(), selectionStartPosition());
+}
+
+uint32_t HTMLTextEditable::selectionEndOffset()
+{
+    return toCodeUnitOffset(value(), selectionEndPosition());
+}
+
+String* HTMLTextEditable::selectionDirectionValue()
+{
+    if (m_selectionBackward) {
+        return String::createASCIIString("backward");
+    }
+    return String::createASCIIString("forward");
+}
+
+void HTMLTextEditable::setSelectionStart(Optional<uint32_t> start)
+{
+    // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#dom-textarea/input-selectionstart
+    uint32_t newStart = start ? start.value() : 0;
+    uint32_t end = selectionAPIApplies() ? selectionEndOffset() : 0;
+    setSelectionRange(newStart, std::max(end, newStart),
+                      selectionDirectionValue());
+}
+
+void HTMLTextEditable::setSelectionEnd(Optional<uint32_t> end)
+{
+    uint32_t start = selectionAPIApplies() ? selectionStartOffset() : 0;
+    setSelectionRange(start, end ? end.value() : 0, selectionDirectionValue());
+}
+
+void HTMLTextEditable::setSelectionDirection(Optional<String*> direction)
+{
+    uint32_t start = selectionAPIApplies() ? selectionStartOffset() : 0;
+    uint32_t end = selectionAPIApplies() ? selectionEndOffset() : 0;
+    setSelectionRange(start, end,
+                      direction ? direction.value() : String::emptyString);
+}
+
+// The value setters move the caret to the end, unselecting any text and
+// resetting the direction.
+void HTMLTextEditable::moveCaretToEndOfValue()
+{
+    m_currentCaretPosition = m_selectionAnchor = value()->length();
+    m_selectionBackward = false;
+}
+
+// https://w3c.github.io/selection-api/#scheduling-selectionhange-event
+void HTMLTextEditable::scheduleSelectionChange()
+{
+    if (m_hasScheduledSelectionChange) {
+        return;
+    }
+    m_hasScheduledSelectionChange = true;
+    executionContext()->webBase()->messageLoop()->addIdler(
+        executionContext()->globalScope(),
+        [](size_t, void* data) {
+            auto* element = reinterpret_cast<HTMLTextEditable*>(data);
+            element->m_hasScheduledSelectionChange = false;
+            Event* e = new Event(element->executionContext(),
+                                 String::createASCIIString("selectionchange"));
+            e->setBubbles(true);
+            element->dispatchEventByUA(e);
+        },
+        this);
 }
 } // namespace Starfish

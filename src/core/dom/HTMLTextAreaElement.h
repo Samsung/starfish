@@ -52,6 +52,19 @@ public:
     String* apiValue();
     void setApiValue(String* value);
 
+    uint32_t selectionStart()
+    {
+        return selectionStartOffset();
+    }
+    uint32_t selectionEnd()
+    {
+        return selectionEndOffset();
+    }
+    String* selectionDirection()
+    {
+        return selectionDirectionValue();
+    }
+
     String* defaultValue();
     void setDefaultValue(String* value);
 

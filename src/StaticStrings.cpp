@@ -564,6 +564,10 @@ StaticStrings::StaticStrings(Starfish* starfish)
         QualifiedName(AtomicString::createAtomicString(starfish, "ontoggle"));
     m_onsubmit =
         QualifiedName(AtomicString::createAtomicString(starfish, "onsubmit"));
+    m_select =
+        QualifiedName(AtomicString::createAtomicString(starfish, "select"));
+    m_onselect =
+        QualifiedName(AtomicString::createAtomicString(starfish, "onselect"));
     m_input =
         QualifiedName(AtomicString::createAtomicString(starfish, "input"));
     m_oninput =
