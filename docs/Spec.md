@@ -3762,7 +3762,9 @@ reader that falls further behind skips to the newest audio, and a render
 quantum above 4096 frames (`renderSizeHint`) is not carried: the source node
 renders silence. A source node that catches up with its track, as when the
 producing context is suspended or closed, renders silence until audio
-arrives again. A WebRTC track (`WEBRTC=1`) or a
+arrives again, then resumes where it stopped: the stall adds to the delay
+between the two contexts, up to the 4096 frames before the skip (85 ms at
+48 kHz). A WebRTC track (`WEBRTC=1`) or a
 canvas track has no audio for these nodes; a source node made from one
 renders silence.
 
