@@ -457,6 +457,30 @@ TEST_F(WebContainerAPITest, InputEventDispatch)
     m_lwe->Focus();
 }
 
+TEST_F(WebContainerAPITest, CompositionFiresInputEvent)
+{
+    loadData(R"HTML(
+        <textarea id=t></textarea>
+        <script>
+        window.log = [];
+        t.addEventListener('input',
+            e => log.push(e.inputType + ':' + e.data + ':' + t.value));
+        </script>)HTML");
+
+    js("t.focus()");
+    m_lwe->DispatchCompositionStartEvent("");
+    m_lwe->DispatchCompositionUpdateEvent("ㅎ");
+    m_lwe->DispatchCompositionUpdateEvent("하");
+    m_lwe->DispatchCompositionEndEvent("한");
+    m_lwe->DispatchCompositionEndEvent("a");
+
+    EXPECT_TRUE(runUntil([&] { return js("t.value") == "한a"; }));
+    EXPECT_EQ(
+        "insertCompositionText:ㅎ:ㅎ,insertCompositionText:하:하,"
+        "insertCompositionText:한:한,insertCompositionText:a:한a",
+        js("log.join()"));
+}
+
 TEST_F(WebContainerAPITest, WheelScrollChainsOutOfFrame)
 {
     loadData(R"HTML(

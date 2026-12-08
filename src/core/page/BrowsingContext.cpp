@@ -2631,7 +2631,28 @@ void BrowsingContext::dispatchCompositionEvent(CompositionEventKind kind,
     }
     e->setComposed(true);
     e->setView(document()->window());
+
+    Optional<String*> valueBefore;
+    if (target->isHTMLTextEditable() &&
+        target->asHTMLTextEditable()->isEditableType()) {
+        valueBefore = target->asHTMLFormControl()->value();
+    }
     document()->window()->dispatchEventByUA(target, e);
+
+    // Composition edits a text control like typing does, so it fires input
+    // too (UI Events, composition event order). The commit is inserted by
+    // compositionend's default action, so its input follows compositionend.
+    if (valueBefore &&
+        !valueBefore.value()->equals(target->asHTMLFormControl()->value())) {
+        InputEvent* input =
+            new InputEvent(document()->executionContext(),
+                           starfish()->staticStrings()->m_input.localName());
+        input->setBubbles(true);
+        input->setComposed(true);
+        input->setData(data);
+        input->setInputType(String::createASCIIString("insertCompositionText"));
+        document()->window()->dispatchEventByUA(target, input);
+    }
 }
 
 void BrowsingContext::pause()
