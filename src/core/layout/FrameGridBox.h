@@ -241,6 +241,7 @@ private:
 
 enum class GridTrackType {
     kAuto,
+    kUnresolvedLength,
     kLength,
     kFlexibleLength,
     kMinMax,
@@ -318,7 +319,14 @@ public:
 
     bool isAuto() const
     {
-        return m_type == GridTrackType::kAuto;
+        return m_type == GridTrackType::kAuto ||
+               m_type == GridTrackType::kUnresolvedLength;
+    }
+
+    bool hasAutoMax() const
+    {
+        return m_type == GridTrackType::kAuto ||
+               (isMinMax() && max().isLength() && max().length().isAuto());
     }
 
     bool isMinContent() const
@@ -470,6 +478,7 @@ private:
     void increaseRowGridTracksForSpans(GCVector<GridArea*>& gridAreasWithSpans);
 
     void expandFlexibleRowTracks();
+    void stretchAutoRowsToMinHeight();
     void layoutGridItemFrameBoxes();
     void layoutGridItemFrameBox(GridArea& gridArea, bool widthOnly);
 

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Grid min-height stretches auto rows only</title>
+<style>
+.grid {
+    display: grid;
+    min-height: 100px;
+}
+.percent {
+    grid-template-rows: 0%;
+}
+.item {
+    align-self: end;
+    height: 10px;
+}
+.percent .item {
+    height: 0;
+}
+</style>
+<div id="percent-grid" class="grid percent"><div class="item"></div></div>
+<div id="auto-grid" class="grid"><div class="item"></div></div>
+<script>
+if (typeof testEnd !== "function") {
+    var passed = 0, failed = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (condition) {
+            passed++;
+        } else {
+            failed++;
+            nativeAssert(false, message);
+        }
+    };
+    window.testEnd = function () {
+        var verdict = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+        document.title = verdict;
+        console.log("[grid-min-height-auto-row-stretch] " + verdict);
+    };
+}
+
+function itemOffset(id) {
+    var grid = document.getElementById(id);
+    return grid.firstElementChild.getBoundingClientRect().top -
+        grid.getBoundingClientRect().top;
+}
+
+var percentOffset = itemOffset("percent-grid");
+console.assert(percentOffset === 0,
+    "A 0% row should still end at 0, got " + percentOffset);
+var autoOffset = itemOffset("auto-grid");
+console.assert(autoOffset === 90,
+    "An auto row should stretch to 100px, got item offset " + autoOffset);
+testEnd();
+</script>

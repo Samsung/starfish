@@ -874,7 +874,11 @@ GridTrack GridFormattingContext::gridTrackSizeToGridTrack(
                 return GridTrack(length.specifiedValue(
                     height ? height.value() : LayoutUnit(), m_container));
             }
-            return GridTrack(GridTrackType::kAuto);
+            // An unresolved percentage acts as auto for intrinsic sizing
+            // but does not have an auto maximum for track stretching.
+            return GridTrack(length.isAuto()
+                                 ? GridTrackType::kAuto
+                                 : GridTrackType::kUnresolvedLength);
         }
     } break;
     case GridTrackSizeType::kMinMax: {
@@ -1096,6 +1100,7 @@ void GridFormattingContext::buildGridTrackTemplate()
     applyImplicitTrackSizing();
     resolveIntrinsicRowTrackSizes();
     expandFlexibleRowTracks();
+    stretchAutoRowsToMinHeight();
     layoutGridItemFrameBoxes();
 }
 LayoutSize GridFormattingContext::fetchFixedMargin(FrameGridBox* grid,
@@ -1731,6 +1736,59 @@ void GridFormattingContext::expandFlexibleRowTracks()
             LayoutUnit height =
                 (track.max().flexibleLength() / flexFactor) * flexFraction;
             track.setSize(std::max(track.size(), height));
+        }
+    }
+}
+
+void GridFormattingContext::stretchAutoRowsToMinHeight()
+{
+    auto* style = m_container->style();
+    const Length& minHeight = style->minHeight();
+    if (style->alignContent() != StretchAlignContentValue ||
+        !style->height().isAuto() || !minHeight.isSpecified() ||
+        m_gridTemplateRows.size() <= 1 || definiteContainerHeight()) {
+        return;
+    }
+
+    const bool parentHasFixedHeight =
+        m_layoutContext.parentHasFixedHeight(m_container);
+    if (!minHeight.isDefinite(parentHasFixedHeight)) {
+        return;
+    }
+
+    // CSS Grid §12.8: with indefinite free space, a definite minimum size
+    // supplies the space for stretching tracks whose maximum is auto.
+    // https://drafts.csswg.org/css-grid/#algo-stretch
+    const LayoutUnit parentHeight =
+        parentHasFixedHeight ? m_layoutContext.parentFixedHeight(m_container)
+                             : LayoutUnit();
+    LayoutUnit freeSpace = m_container->contentHeightAfterApplyingBoxSizing(
+        minHeight.specifiedValue(parentHeight, m_container));
+    freeSpace -= m_rowGap * (m_gridTemplateRows.size() - 2);
+
+    size_t autoTrackCount = 0;
+    for (size_t i = 1; i < m_gridTemplateRows.size(); i++) {
+        const GridTrack& track = m_gridTemplateRows[i];
+        // Flexible rows need to be resolved against the minimum before
+        // any of that space can be distributed to auto rows.
+        if (track.isFlexibleLength() ||
+            (track.isMinMax() && track.max().isFlexibleLength())) {
+            return;
+        }
+        freeSpace -= track.size();
+        if (track.hasAutoMax()) {
+            autoTrackCount++;
+        }
+    }
+    if (freeSpace <= 0 || !autoTrackCount) {
+        return;
+    }
+
+    const LayoutUnit extra = freeSpace.toDouble() / autoTrackCount;
+    for (size_t i = 1; i < m_gridTemplateRows.size(); i++) {
+        GridTrack& track = m_gridTemplateRows[i];
+        if (track.hasAutoMax()) {
+            track.setSize(track.size() + extra);
         }
     }
 }

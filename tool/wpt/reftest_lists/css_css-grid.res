@@ -1223,7 +1223,7 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-layout-free-spa
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-cols-spanned-shrinkwrap-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-filled-shrinkwrap-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-spanned-shrinkwrap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-stretch-respects-min-size-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-stretch-respects-min-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-template-flexible-rerun-track-sizing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-track-ignores-max-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-track-ignores-max-size-002.html
