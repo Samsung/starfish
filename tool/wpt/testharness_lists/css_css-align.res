@@ -197,7 +197,7 @@ http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/justify-items-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-items-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/place-content-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/place-content-invalid.html

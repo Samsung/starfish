@@ -18263,6 +18263,10 @@ bool CSSStyleValuePair::updateValueJustifySelf(Document* document,
         m_valueKind = CSSStyleValuePair::ValueKind::Auto;
         return true;
     }
+    // `legacy` belongs to justify-items only.
+    if (value.equals("legacy")) {
+        return false;
+    }
     return updateValueJustifyItems(document, tokens);
 }
 
