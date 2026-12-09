@@ -33,6 +33,7 @@ struct WorkerHostInitData {
     // at construction time and evaluated directly in the worker.
     std::string inlineMainScript;
     bool hasInlineMainScript = false;
+    bool isSecureContext = false;
 };
 
 } // namespace Starfish

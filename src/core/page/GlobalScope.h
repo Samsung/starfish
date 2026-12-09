@@ -31,6 +31,8 @@ class ExecutionContext;
 // TODO: Move WindowOrWorkerGlobalScope feature included in Window class
 class GlobalScope {
 public:
+    bool isSecureContext() const;
+
     bool crossOriginIsolated() const
     {
         return false;

@@ -184,6 +184,11 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
     , m_mutationTypes(MutationObserverOptionType::kNone)
 {
     setBaseURL(fallbackBaseURL());
+    if (Optional<BrowsingContext*> parent =
+            browsingContext()->parentBrowsingContext()) {
+        executionContext()->setSecureContext(
+            parent->document()->executionContext()->isSecureContext());
+    }
 
     // TODO https://html.spec.whatwg.org/multipage/origin.html#concept-origin
     // For Document objects

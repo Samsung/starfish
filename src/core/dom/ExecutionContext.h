@@ -46,6 +46,16 @@ public:
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 
+    bool isSecureContext() const
+    {
+        return m_isSecureContext;
+    }
+    void setSecureContext(bool secure)
+    {
+        m_isSecureContext = secure;
+    }
+    void setSecureContextFromCreationURL(ResourceURL* url);
+
     bool hasDocument() const
     {
         return m_hasDocument;
@@ -64,6 +74,7 @@ public:
     void setIsWorklet()
     {
         m_isWorklet = true;
+        m_isSecureContext = true;
     }
 #endif
 
@@ -143,6 +154,7 @@ private:
     GlobalScope* const m_globalScope;
     void* m_documentOrWorkerGlobalScope;
     bool m_hasDocument;
+    bool m_isSecureContext{ false };
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)
     bool m_isWorklet{ false };
 #endif

@@ -61,6 +61,10 @@ http://web-platform.test:8000/dom/traversal/TreeWalker-basic.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html
 http://web-platform.test:8000/dom/collections/domstringmap-supported-property-names.html
 http://web-platform.test:8000/dom/collections/HTMLCollection-empty-name.html
+http://web-platform.test:8000/dom/collections/HTMLCollection-iterator.html
+# [auto-fail] http://web-platform.test:8000/dom/nodes/Node-childNodes.html
+http://web-platform.test:8000/dom/nodes/NodeList-Iterable.html
+http://web-platform.test:8000/dom/lists/DOMTokenList-Iterable.html
 http://web-platform.test:8000/dom/lists/DOMTokenList-stringifier.html
 http://web-platform.test:8000/dom/lists/DOMTokenList-value.html
 http://web-platform.test:8000/dom/nodes/MutationObserver-childList.html

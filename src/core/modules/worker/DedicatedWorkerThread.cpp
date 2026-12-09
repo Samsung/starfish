@@ -34,6 +34,8 @@ DedicatedWorkerThread::DedicatedWorkerThread(WebBase* webBase, Worker* worker)
     : WorkerThread(webBase, worker->scriptURL())
     , m_worker(worker)
 {
+    m_workerHostInitData.isSecureContext =
+        worker->executionContext()->isSecureContext();
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
         [](void* obj, void* cd) {
@@ -52,6 +54,8 @@ WorkerGlobalScope* DedicatedWorkerThread::createWorkerGlobalScope(
         webWorker->createGlobalScope<DedicatedWorkerGlobalScope>(
             createScriptURL());
 
+    globalScope->executionContext()->setSecureContext(
+        workerHostInitData().isSecureContext);
     if (workerHostInitData().hasInlineMainScript) {
         globalScope->setInlineMainScript(workerHostInitData().inlineMainScript);
     }

@@ -161,6 +161,13 @@ void SharedWorkerAgent::connectWorkerThread(
 
     SharedWorkerThread* thread =
         SharedWorkerAgent::instance()->getWorkerThread(message);
+    // A shared worker can only accept owners with the same secure context
+    // status as its first owner (HTML, "obtain a shared worker").
+    if (thread->workerHostInitData().isSecureContext !=
+        message.workerHostInitData().isSecureContext) {
+        m_server->rejectConnection(message.clientID(), message.pid());
+        return;
+    }
 
     MessagePortConnectionInfo* info = createConnectionInfo(
         message.clientID(), message.pid(), message.sharedWorkerKey(), thread);

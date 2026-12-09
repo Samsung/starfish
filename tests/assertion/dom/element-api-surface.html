@@ -32,6 +32,9 @@ var el = document.createElement("div");
 // Attribute names, nodes and namespaced attributes.
 el.setAttribute("a", "1");
 el.setAttributeNS(NS, "p:b", "2");
+var attrs = [...el.attributes];
+console.assert(attrs.length === 2 && attrs[0] === el.getAttributeNode("a") &&
+               attrs[1] === el.getAttributeNodeNS(NS, "b"), "attributes iterate in order");
 console.assert(el.getAttributeNames().join() === "a,p:b", "getAttributeNames: " + el.getAttributeNames());
 console.assert(el.getAttributeNode("a").value === "1", "getAttributeNode");
 console.assert(el.getAttributeNodeNS(NS, "b").value === "2", "getAttributeNodeNS");

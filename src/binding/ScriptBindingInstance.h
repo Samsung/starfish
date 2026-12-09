@@ -78,6 +78,9 @@ public:
     }
 
     void initBinding(bool exposeDeviceAPI);
+    void bindIndexedIterator(Escargot::ExecutionStateRef* state,
+                             Escargot::ObjectRef* prototype,
+                             bool hasValueIterator);
 
     // Streams gives each realm its own strategy size functions.
     Optional<Escargot::ObjectRef*> byteLengthQueuingStrategySize;
@@ -193,6 +196,12 @@ public:
     }
 
 protected:
+    // Capture the realm's Array methods before page script can replace them.
+    Escargot::ValueRef* m_arrayValues;
+    Escargot::ValueRef* m_arrayKeys;
+    Escargot::ValueRef* m_arrayEntries;
+    Escargot::ValueRef* m_arrayForEach;
+
     Escargot::ContextRef* m_scriptContext;
     ScriptEngineInstance* m_engineInstance;
 

@@ -108,7 +108,6 @@ interface Window : EventTarget {
   // client
   [Unimplemented, Replaceable] readonly attribute long screenX;
   [Unimplemented, Replaceable] readonly attribute long screenY;
-  readonly attribute boolean isSecureContext;
   [Replaceable] readonly attribute long outerWidth;
   [Replaceable] readonly attribute long outerHeight;
   [Replaceable, CrossOrigin] readonly attribute double devicePixelRatio;

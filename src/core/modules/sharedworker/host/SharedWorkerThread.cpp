@@ -58,6 +58,8 @@ WorkerGlobalScope* SharedWorkerThread::createWorkerGlobalScope(
         webWorker->createGlobalScope<SharedWorkerGlobalScope>(
             createScriptURL());
 
+    globalScope->executionContext()->setSecureContext(
+        workerHostInitData().isSecureContext);
     globalScope->initialize(m_name, m_sharedWorkerKey);
 
     Optional<MessagePortConnectionInfo*> connectionInfo =

@@ -30,6 +30,7 @@
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "platform/loader/ResourceURL.h"
 #include "core/dom/WebOrigin.h"
+#include "core/fetch/FetchUtils.h"
 #include "core/extra/Console.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/modules/message_loop/MessageLoop.h"
@@ -58,6 +59,46 @@ ExecutionContext::ExecutionContext(GlobalScope* globalScope,
     , m_webOrigin(WebOrigin::createDocumentOrigin(uri))
     , m_contentSecurityPolicy(new ContentSecurityPolicy(this))
 {
+    setSecureContextFromCreationURL(uri);
+}
+
+bool GlobalScope::isSecureContext() const
+{
+    return executionContext()->isSecureContext();
+}
+
+void ExecutionContext::setSecureContextFromCreationURL(ResourceURL* url)
+{
+    // HTML determines a Window's security from its top-level creation URL.
+    // In particular, top-level data: is never a secure context.
+    // https://html.spec.whatwg.org/multipage/webappapis.html#secure-context
+    m_isSecureContext = false;
+    if (!url->isValid()) {
+        return;
+    }
+    if (url->isBlobURL()) {
+        // The blob store uses the creator's serialized origin in its URL.
+        if (m_webOrigin->isOpaque()) {
+            m_isSecureContext = m_webOrigin->isLocal();
+            return;
+        }
+        auto creatorURL = m_webOrigin->url();
+        if (!creatorURL) {
+            return;
+        }
+        url = creatorURL.value();
+    }
+    if (url->isHTTPFamilyURL() || url->isWSURL() || url->isWSSURL()) {
+        m_isSecureContext = !url->hostname()->isEmpty() &&
+                            FetchUtils::isPotentiallyTrustworthyURL(url);
+    } else {
+        String* address = url->urlString();
+        size_t end = std::min(address->find("?"), address->find("#"));
+        String* path = end == SIZE_MAX ? address : address->substring(0, end);
+        m_isSecureContext = url->protocol()->equalsIgnoreCase("file:") ||
+                            path->equals("about:blank") ||
+                            path->equals("about:srcdoc");
+    }
 }
 
 bool ExecutionContext::allowLocalFileAccess(ResourceURL* url)

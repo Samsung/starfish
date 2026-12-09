@@ -69,6 +69,11 @@ namespace SharedWorkerMessage {
 
         ResponseGetSharedWorker() = default;
         ResponseGetSharedWorker(SharedWorkerMessagePortConnection* connection);
+        ResponseGetSharedWorker(uint32_t clientID, uint32_t pid)
+            : m_clientID(clientID)
+            , m_pid(pid)
+        {
+        }
 
         IPCMessageSerializer* serialize() override;
         void deserialize(IPCMessageDeserializer* deserializer) override;

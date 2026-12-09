@@ -13,6 +13,7 @@ typedef (CanvasImageSource or
 interface WindowOrWorkerGlobalScope {
   [Unimplemented, Replaceable] readonly attribute USVString origin;
 
+  readonly attribute boolean isSecureContext;
   readonly attribute boolean crossOriginIsolated;
 
   // base64 utility methods

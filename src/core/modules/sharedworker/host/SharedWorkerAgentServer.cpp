@@ -81,6 +81,12 @@ void SharedWorkerAgentServer::responseShareWorkerConnection(
     m_messageHandler->sendMessage(this, message);
 }
 
+void SharedWorkerAgentServer::rejectConnection(uint32_t clientID, uint32_t pid)
+{
+    SharedWorkerMessage::ResponseGetSharedWorker message(clientID, pid);
+    m_messageHandler->sendMessage(this, message);
+}
+
 static void onRequestCloseSharedWorkerMessage(
     IPCMessageDeserializer* deserializer)
 {

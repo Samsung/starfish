@@ -222,6 +222,22 @@ ScriptBindingInstance::ScriptBindingInstance(
     m_scriptContext =
         ContextRef::create(engineInstance->engineInstance()).release();
 
+    Evaluator::execute(
+        m_scriptContext,
+        [](ExecutionStateRef* state, ScriptBindingInstance* self) -> ValueRef* {
+            auto* array = state->context()->globalObject()->arrayPrototype();
+            self->m_arrayValues = array->getOwnProperty(
+                state, StringRef::createFromASCII("values"));
+            self->m_arrayKeys = array->getOwnProperty(
+                state, StringRef::createFromASCII("keys"));
+            self->m_arrayEntries = array->getOwnProperty(
+                state, StringRef::createFromASCII("entries"));
+            self->m_arrayForEach = array->getOwnProperty(
+                state, StringRef::createFromASCII("forEach"));
+            return ValueRef::createUndefined();
+        },
+        this);
+
 #define FOR_EACH_STARFISH_COMMONLY_USED_SCRIPT_STRINGS(value, Value) \
     m_string##Value = AtomicStringRef::create(m_scriptContext, #value);
     STARFISH_COMMONLY_USED_SCRIPT_STRINGS(
@@ -302,6 +318,29 @@ void ScriptBindingInstance::initBinding(bool exposeDeviceAPI)
         m_deviceAPI = DeviceAPI::initialize(m_scriptContext);
     }
 #endif
+}
+
+void ScriptBindingInstance::bindIndexedIterator(ExecutionStateRef* state,
+                                                ObjectRef* prototype,
+                                                bool hasValueIterator)
+{
+    // https://webidl.spec.whatwg.org/#define-the-iteration-methods
+    prototype->defineDataProperty(
+        state, state->context()->vmInstance()->iteratorSymbol(), m_arrayValues,
+        true, false, true);
+    if (hasValueIterator) {
+        prototype->defineDataProperty(state,
+                                      StringRef::createFromASCII("values"),
+                                      m_arrayValues, true, true, true);
+        prototype->defineDataProperty(state, StringRef::createFromASCII("keys"),
+                                      m_arrayKeys, true, true, true);
+        prototype->defineDataProperty(state,
+                                      StringRef::createFromASCII("entries"),
+                                      m_arrayEntries, true, true, true);
+        prototype->defineDataProperty(state,
+                                      StringRef::createFromASCII("forEach"),
+                                      m_arrayForEach, true, true, true);
+    }
 }
 
 void ScriptBindingInstance::defineGlobalBindingNameAccessor(

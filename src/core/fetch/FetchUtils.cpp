@@ -18,6 +18,12 @@
  */
 
 #include "StarfishConfig.h"
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#endif
 #include "FetchUtils.h"
 #include "core/fetch/RequestData.h"
 #include "core/modules/threading/Thread.h"
@@ -317,11 +323,29 @@ bool FetchUtils::isPotentiallyTrustworthyURL(ResourceURL* url)
     if (url->protocolKind() == ResourceURL::HTTPS_PROTOCOL || url->isWSSURL()) {
         return true;
     }
-    // shortcut: of 127.0.0.0/8 only 127.0.0.1 is trusted; parse the IPv4
-    // range if other loopback addresses are needed.
     String* host = url->hostname();
-    return host->equalsIgnoreCase("localhost") ||
-           host->endsWith(".localhost", false) || host->equals("127.0.0.1") ||
-           host->equals("[::1]");
+    if (host->equalsIgnoreCase("localhost") ||
+        host->equalsIgnoreCase("localhost.") ||
+        host->endsWith(".localhost", false) ||
+        host->endsWith(".localhost.", false)) {
+        return true;
+    }
+    // Secure Contexts trusts the loopback address ranges, not hostnames
+    // that merely start with the same digits.
+    if (host->startsWith("127.")) {
+        struct in_addr address;
+        auto ascii = host->toUTF8NonGCString();
+        return ascii.size() == strlen(ascii.c_str()) &&
+               inet_pton(AF_INET, ascii.c_str(), &address) == 1;
+    }
+    if (host->startsWith("[") && host->endsWith("]")) {
+        struct in6_addr address;
+        auto ascii =
+            host->substring(1, host->length() - 2)->toUTF8NonGCString();
+        return ascii.size() == strlen(ascii.c_str()) &&
+               inet_pton(AF_INET6, ascii.c_str(), &address) == 1 &&
+               IN6_IS_ADDR_LOOPBACK(&address);
+    }
+    return false;
 }
 } // namespace Starfish

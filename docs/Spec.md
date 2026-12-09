@@ -269,6 +269,8 @@ section are supported.
 > **`SVG*` interfaces are exposed and rendered** — see the [SVG](#svg) section for the full supported surface.
 
 > **Frequently used core interfaces also exposed but not row-by-row documented below** (treat as confirmed at the interface level; rely on the WHATWG/W3C spec for member details): `DocumentFragment`, `DOMImplementation`, `DOMTokenList` (`Element.classList`/`relList`), `DOMStringMap` (`HTMLElement.dataset`), `HTMLCollection`, `Range`, `NodeFilter`, `NodeIterator`, `TreeWalker`, `MessageEvent`, `HashChangeEvent`, `PopStateEvent`, `Performance`, `PerformanceEntry`, `Storage`, `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `Crypto`, `HTMLDialogElement`, `HTMLObjectElement`, `HTMLOutputElement`, `HTMLTitleElement`, `HTMLUnknownElement`. Methods on these mostly follow the standard; if you depend on a non-standard behavior, run a runtime probe.
+>
+> Indexed DOM collections such as `HTMLFormElement`, `NamedNodeMap`, and `HTMLCollection` support `for…of` via `Symbol.iterator`. Interfaces with a declared value iterator, including `NodeList` and `DOMTokenList`, also expose the realm’s Array `entries`, `keys`, `values`, and `forEach` functions. [Web IDL iteration methods](https://webidl.spec.whatwg.org/#define-the-iteration-methods)
 
 | Interface            | Type   | Name                      | Description |
 |----------------------|--------|---------------------------|-------------|
@@ -1405,7 +1407,7 @@ section are supported.
 | [Window](https://drafts.csswg.org/cssom-view/#extensions-to-the-window-interface) | method | MediaQueryList matchMedia(CSSOMString query) | Returns a new MediaQueryList object representing the parsed results of the specified media query string. |
 | | attribute | screen | Returns a reference to the screen object associated with the window. |
 | | attribute | devicePixelRatio | Returns the ratio between physical pixels and device independent pixels in the current display. |
-| [WindowOrWorkerGlobalScope](https://html.spec.whatwg.org/multipage/webappapis.html#windoworworkerglobalscope) | interface mixin | WindowOrWorkerGlobalScope | Mixin shared between `Window` and worker globals. `[NoInterfaceObject]`. |
+| [WindowOrWorkerGlobalScope](https://html.spec.whatwg.org/multipage/webappapis.html#windoworworkerglobalscope) | interface mixin | WindowOrWorkerGlobalScope | Mixin shared between `Window` and worker globals. Exposes the read-only boolean `isSecureContext`. `[NoInterfaceObject]`. |
 |  | method | DOMString btoa(DOMString data) | Returns the base64 encoding of `data`. |
 |  | method | DOMString atob(DOMString data) | Decodes a base64 string. Throws `InvalidCharacterError` on invalid input. |
 |  | method | undefined queueMicrotask(VoidFunction callback) | Queues `callback` to run as a microtask. |

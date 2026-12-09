@@ -135,3 +135,7 @@ http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/
 http://web-platform.test:8000/html/infrastructure/safe-passing-of-structured-data/structured-cloning-error-extra.html
 http://web-platform.test:8000/workers/WorkerNavigator-hardware-concurrency.any.worker.html
 http://web-platform.test:8000/streams/transferable/worker.html
+http://web-platform.test:8000/secure-contexts/basic-dedicated-worker.html
+https://web-platform.test:8443/secure-contexts/basic-dedicated-worker.https.html
+http://web-platform.test:8000/infrastructure/server/context.any.worker.html
+https://web-platform.test:8443/infrastructure/server/secure-context.https.any.worker.html

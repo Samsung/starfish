@@ -22,6 +22,7 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "StoragePathProvider.h"
+#include "core/dom/Event.h"
 
 #include "platform/process/base/Process.h"
 #include "core/modules/worker/WorkerConfig.h"
@@ -173,6 +174,14 @@ void SharedWorkerProcessManager::startMessagePortConnection(
         return;
     }
 
+    if (message.ipcAddress().empty()) {
+        auto* worker = sharedWorker.value();
+        m_sharedWorkers.erase(message.clientID());
+        worker->dispatchEventByUA(
+            new Event(worker->executionContext(),
+                      worker->staticStrings()->m_error.localName()));
+        return;
+    }
     SharedWorkerMessagePortConnection* connection =
         createMessagePortConnection(sharedWorker.value(), message);
 

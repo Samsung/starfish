@@ -41,6 +41,8 @@ public:
     void responseShareWorkerConnection(
         SharedWorkerMessagePortConnection* connection);
 
+    void rejectConnection(uint32_t clientID, uint32_t pid);
+
     void responseStartMessagePort(uint32_t clientID);
 
 private:
