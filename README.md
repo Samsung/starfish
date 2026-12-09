@@ -647,14 +647,19 @@ LayoutTests (`webkit_test`), Blink web tests (`blink_test`) and Gecko tests
 (see `docs/webkit_layouttests.md`, `docs/blink_web_tests.md` and
 `docs/gecko_tests.md`).
 
-Wrap every test run in `xvfb-run -s '-screen 0 1920x1080x24' -a`, even on a
-machine with a live desktop session: the suites launch Starfish instances
-8-way in parallel, which spikes load on a real X server, and the fixed
-virtual screen keeps pixel/reftest comparisons reproducible.
+Run display-independent tests directly. For example, CDP tests with a
+`glib_headless` backend and shell do not need Xvfb. Check the runner and its
+subprocesses as well as the browser flags: `--headless` alone does not imply
+that the entire run is display-independent.
+
+For tests that use X11, EGL on X11, or a virtual screen for pixel comparisons,
+use `xvfb-run -s '-screen 0 1920x1080x24' -a`, even on a machine with a live
+desktop session. The suites can launch Starfish instances 8-way in parallel,
+and a fixed virtual screen keeps pixel and reftest comparisons reproducible.
 
 The unit tests cover the public embedding API (`Starfish unit-test`), and
 the tests of the shell itself run apart from them (`Starfish shell-test`).
-Both also need `-noreset`:
+Both need `-noreset` when using X11/EGL:
 
 ``` sh
 xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish unit-test

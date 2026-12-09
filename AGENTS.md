@@ -86,9 +86,11 @@ output path, or how a test suite is invoked.
 
 ## Testing
 
-Wrap every test run in `xvfb-run -s '-screen 0 1920x1080x24' -a` — suites
-launch Starfish 8-way in parallel, and the fixed virtual screen keeps both
-system load and pixel comparisons under control (see `README.md` Testing).
+Run tests directly when the entire run is display-independent, such as a
+`glib_headless` CDP run. Wrap tests that use X11, EGL on X11, or a virtual
+screen for pixel comparisons in `xvfb-run -s '-screen 0 1920x1080x24' -a`.
+A `--headless` flag alone does not guarantee that the test runner or all of
+its subprocesses are display-independent (see `README.md` Testing).
 
 After a change, run the closest suites first:
 
