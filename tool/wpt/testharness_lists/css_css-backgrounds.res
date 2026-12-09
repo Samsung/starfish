@@ -79,8 +79,8 @@ http://web-platform.test:8000/css/css-backgrounds/parsing/background-origin-vali
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-repeat-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-shorthand-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-size-valid.html
+http://web-platform.test:8000/css/css-backgrounds/parsing/background-size-invalid.html
+http://web-platform.test:8000/css/css-backgrounds/parsing/background-size-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-valid.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/border-color-computed.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/border-color-invalid.html

@@ -53,8 +53,8 @@ http://web-platform.test:8000/css/css-masking/parsing/mask-position-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/parsing/mask-repeat-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-repeat-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-valid.html
+http://web-platform.test:8000/css/css-masking/parsing/mask-size-invalid.html
+http://web-platform.test:8000/css/css-masking/parsing/mask-size-valid.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-computed.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-invalid.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-valid.html

@@ -1197,9 +1197,13 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                 CSSStyleValuePair w = lengthToCSSStyleValue(lengthSize.width());
                 vals->emplace_back(w.valueKind(), w.value());
 
-                CSSStyleValuePair h =
-                    lengthToCSSStyleValue(lengthSize.height());
-                vals->emplace_back(h.valueKind(), h.value());
+                // `auto auto` serializes as `auto`.
+                if (!lengthSize.width().isAuto() ||
+                    !lengthSize.height().isAuto()) {
+                    CSSStyleValuePair h =
+                        lengthToCSSStyleValue(lengthSize.height());
+                    vals->emplace_back(h.valueKind(), h.value());
+                }
 
                 item.setValue(vals);
             } else {
@@ -2303,9 +2307,13 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
 
                 CSSStyleValuePair w = lengthToCSSStyleValue(lengthSize.width());
                 valueList->emplace_back(w.valueKind(), w.value());
-                CSSStyleValuePair h =
-                    lengthToCSSStyleValue(lengthSize.height());
-                valueList->emplace_back(h.valueKind(), h.value());
+                // `auto auto` serializes as `auto`.
+                if (!lengthSize.width().isAuto() ||
+                    !lengthSize.height().isAuto()) {
+                    CSSStyleValuePair h =
+                        lengthToCSSStyleValue(lengthSize.height());
+                    valueList->emplace_back(h.valueKind(), h.value());
+                }
                 item.setValue(valueList);
             } else {
                 item.setBackgroundSizeValue(style->maskSizeTypeValue(i));

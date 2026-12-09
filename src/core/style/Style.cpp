@@ -15405,6 +15405,13 @@ bool CSSStyleValuePair::updateValueBackgroundSize(const CSSTokenVector& tokens,
                     return false;
                 }
                 ret.multiValue()->push_back(r);
+                // css-backgrounds-3: a single value leaves the height
+                // `auto`, and it serializes with it unless both are auto.
+                if (r.valueKind() != CSSStyleValuePair::ValueKind::Auto) {
+                    CSSStyleValuePair autoValue;
+                    autoValue.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+                    ret.multiValue()->push_back(autoValue);
+                }
             }
         } else if (len == 2) {
             ret.setValueList(new ValueList(Separator::SpaceSeparator));
@@ -15414,7 +15421,11 @@ bool CSSStyleValuePair::updateValueBackgroundSize(const CSSTokenVector& tokens,
                 return false;
             }
             ret.multiValue()->push_back(r1);
-            ret.multiValue()->push_back(r2);
+            // `auto auto` is the same value as `auto`.
+            if (r1.valueKind() != CSSStyleValuePair::ValueKind::Auto ||
+                r2.valueKind() != CSSStyleValuePair::ValueKind::Auto) {
+                ret.multiValue()->push_back(r2);
+            }
         } else {
             return false;
         }
