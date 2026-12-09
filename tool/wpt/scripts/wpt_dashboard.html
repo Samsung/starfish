@@ -123,16 +123,29 @@
   .rate-cell { min-width: 75px; }
   .rate-track { display: block; height: 3px; background: var(--line); margin-top: 3px; border-radius: 4px; overflow: hidden; }
   .rate-fill { display: block; height: 100%; background: #437bc4; }
-  .area-table { table-layout: fixed; white-space: normal; min-width: 560px; }
+  .area-table { min-width: 46rem; }
   .area-table th, .area-table td { padding-inline: 8px; }
   .area-table th:first-child, .area-table td:first-child {
-    width: 28%;
     padding-left: 20px;
+    white-space: normal;
     overflow-wrap: anywhere;
   }
-  .area-table th:nth-child(2) { width: 22%; }
+  .area-table th:first-child { width: 100%; min-width: 7rem; }
   .area-table th:last-child, .area-table td:last-child { padding-right: 12px; }
-  .area-table .column-help { white-space: normal; text-align: inherit; margin: 0; padding: 2px; }
+  .area-column-heading, .area-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: .1875rem;
+    white-space: nowrap;
+  }
+  .area-table .column-help, .area-sort { margin: 0; padding: 2px; }
+  .area-table .column-help::after { margin-left: 0; }
+  .area-sort { font-weight: inherit; padding-inline: 0; }
+  .area-sort-indicator { width: 1em; text-align: center; }
+  .area-sort-indicator::before { content: "↕"; }
+  .area-table th[aria-sort] .area-sort { color: var(--ink); }
+  .area-table [aria-sort="ascending"] .area-sort-indicator::before { content: "▲"; }
+  .area-table [aria-sort="descending"] .area-sort-indicator::before { content: "▼"; }
   .area-name { text-align: left; overflow-wrap: anywhere; margin: 0; padding: 0; }
   .record-list { padding: 0 20px 14px; }
   .record-list details { padding: 9px 0; border-top: 1px solid var(--line); }
@@ -145,7 +158,7 @@
   .scope-info > summary { padding: 10px 20px; color: var(--blue); cursor: pointer; }
   .scope-info #scope-selection { padding: 0 20px 12px; margin: 0; }
   .scope-info :is(th, td):last-child { text-align: left; white-space: normal; }
-  .area-scroll-note { display: none; }
+  .area-scroll-note { margin: 8px 0 0; }
   dialog {
     width: min(820px, calc(100% - 24px));
     max-height: 85vh;
@@ -165,7 +178,6 @@
   .test-subtests li + li { margin-top: 4px; }
   #test-details label.check { display: flex; align-items: center; align-self: end; padding-block: 7px; }
   @media (max-width: 1050px) { .split { grid-template-columns: 1fr; } }
-  @media (max-width: 610px) { .area-scroll-note { display: block; margin: 8px 0 0; } }
   @media (max-width: 520px) { main { padding: 20px 12px; } th, td { padding-inline: 8px; } }
 </style>
 </head>
@@ -274,25 +286,25 @@
               </select>
             </label>
             <label>Search areas <input id="search" type="search" placeholder="e.g. css/selectors"></label>
-            <label>Sort by
-              <select id="sort">
-                <option value="area">Area name</option>
-                <option value="failed">Failed count increase</option>
-                <option value="rate">Pass rate decrease</option>
-              </select>
-            </label>
           </div>
           <p id="all-scope" class="muted" hidden>
             All combines testharness results with reftest and crashtest file counts.
             <span id="all-comparison"></span>
           </p>
-          <p class="area-scroll-note muted">Scroll the table horizontally to see all columns.</p>
+          <p id="area-scroll-note" class="area-scroll-note muted" hidden>Scroll the table horizontally to see all columns.</p>
         </div>
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="areas-title">
           <table class="area-table" aria-labelledby="areas-title">
-            <thead><tr><th scope="col" data-help="The WPT directory used to group the selected week's results." data-daily-help="The WPT directory used to group the selected day's results.">Area</th><th scope="col" data-help="Passing results out of all scored results in the week's representative run for the selected test type." data-daily-help="Passing results out of all scored results in the selected day's run for the selected test type.">Passed / total</th>
-              <th scope="col" data-help="Passing results divided by all scored results in the week's representative run, shown as a percentage." data-daily-help="Passing results divided by all scored results in the selected day's run, shown as a percentage.">Pass rate</th><th scope="col" data-help="Change in pass rate from the previous calendar week, in percentage points. A dash means the change is unavailable." data-daily-help="Change in pass rate from the previous calendar day, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
-              <th scope="col" data-help="Change in the number of failed results from the previous calendar week. A negative value means fewer failures. A dash means the change is unavailable." data-daily-help="Change in the number of failed results from the previous calendar day. A negative value means fewer failures. A dash means the change is unavailable.">Δ Failed</th><th scope="col" data-help="Change in the number of scored results from the previous calendar week. A dash means the change is unavailable." data-daily-help="Change in the number of scored results from the previous calendar day. A dash means the change is unavailable.">Δ Total</th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col" data-sort="name" aria-sort="ascending" data-help="The WPT directory used to group the selected week's results." data-daily-help="The WPT directory used to group the selected day's results.">Area</th>
+                <th scope="col" data-sort="passed" data-help="Passing results out of all scored results in the week's representative run for the selected test type. Sorts by the number passed." data-daily-help="Passing results out of all scored results in the selected day's run for the selected test type. Sorts by the number passed.">Passed / total</th>
+                <th scope="col" data-sort="passRate" data-help="Passing results divided by all scored results in the week's representative run, shown as a percentage." data-daily-help="Passing results divided by all scored results in the selected day's run, shown as a percentage.">Pass rate</th>
+                <th scope="col" data-sort="rateChange" data-help="Change in pass rate from the previous calendar week, in percentage points. A dash means the change is unavailable." data-daily-help="Change in pass rate from the previous calendar day, in percentage points. A dash means the change is unavailable.">Δ Rate (pp)</th>
+                <th scope="col" data-sort="failedChange" data-help="Change in the number of failed results from the previous calendar week. A negative value means fewer failures. A dash means the change is unavailable." data-daily-help="Change in the number of failed results from the previous calendar day. A negative value means fewer failures. A dash means the change is unavailable.">Δ Failed</th>
+                <th scope="col" data-sort="totalChange" data-help="Change in the number of scored results from the previous calendar week. A dash means the change is unavailable." data-daily-help="Change in the number of scored results from the previous calendar day. A dash means the change is unavailable.">Δ Total</th>
+              </tr>
+            </thead>
             <tbody id="areas"></tbody>
           </table>
         </div>
@@ -669,10 +681,31 @@
     });
   }
 
+  const areaSortValues = {
+    passed: area => area.current?.passed ?? null,
+    passRate: area => rate(area.current),
+    rateChange: area => area.change.rate,
+    failedChange: area => area.change.failed,
+    totalChange: area => area.change.total,
+  };
+  let areaSortKey = "name";
+  let areaSortDirection = 1;
+
+  function compareAreas(a, b) {
+    if (areaSortKey === "name") return areaSortDirection * a.name.localeCompare(b.name);
+
+    const value = areaSortValues[areaSortKey];
+    const left = value(a);
+    const right = value(b);
+    if (left === right) return a.name.localeCompare(b.name);
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return areaSortDirection * (left - right);
+  }
+
   function renderAreas() {
     const type = element("type").value;
     const search = element("search").value.trim().toLowerCase();
-    const sort = element("sort").value;
     const week = weeks[selected];
     const report = selectedDay ? reports[selectedDay] : week.report;
     const baseline = selectedDay ? reports[previousDay(selectedDay)] : weeks[selected + 1]?.report;
@@ -690,12 +723,7 @@
     const areas = [...names].filter(name => name.toLowerCase().includes(search)).map(name => ({
       name, current: counts(current[name]), change: difference(counts(current[name]), counts(previous[name]))
     }));
-    const order = (a, b) => {
-      if (sort === "failed") return (b.change.failed ?? -Infinity) - (a.change.failed ?? -Infinity);
-      if (sort === "rate") return (a.change.rate ?? Infinity) - (b.change.rate ?? Infinity);
-      return 0;
-    };
-    areas.sort((a, b) => order(a, b) || a.name.localeCompare(b.name));
+    areas.sort(compareAreas);
     const table = element("areas");
     table.replaceChildren();
     for (const area of areas) {
@@ -978,16 +1006,45 @@
   }
 
   document.querySelectorAll("th[data-help]").forEach((header, index) => {
+    const label = header.textContent;
+    const sortKey = header.dataset.sort;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "column-help";
-    button.textContent = header.textContent;
     const description = document.createElement("span");
     description.className = "sr-only";
     description.id = "column-help-" + index;
     description.textContent = header.dataset.help;
     button.setAttribute("aria-describedby", description.id);
-    header.replaceChildren(button, description);
+    if (sortKey) {
+      const sortButton = document.createElement("button");
+      sortButton.type = "button";
+      sortButton.className = "area-sort";
+      sortButton.textContent = label;
+      const indicator = document.createElement("span");
+      indicator.className = "area-sort-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      sortButton.append(indicator);
+      sortButton.addEventListener("click", () => {
+        if (sortKey === areaSortKey) {
+          areaSortDirection *= -1;
+        } else {
+          areaSortKey = sortKey;
+          areaSortDirection = sortKey === "name" || sortKey === "rateChange" ? 1 : -1;
+          header.parentElement.querySelector("[aria-sort]").removeAttribute("aria-sort");
+        }
+        header.setAttribute("aria-sort", areaSortDirection === 1 ? "ascending" : "descending");
+        renderAreas();
+      });
+      button.setAttribute("aria-label", label + " help");
+      const heading = document.createElement("div");
+      heading.className = "area-column-heading";
+      heading.append(sortButton, button);
+      header.replaceChildren(heading, description);
+    } else {
+      button.textContent = label;
+      header.replaceChildren(button, description);
+    }
 
     const showTooltip = () => {
       tooltipAnchor = button;
@@ -1033,7 +1090,14 @@
     element("weekly").hidden = false;
     element("type").addEventListener("change", () => { renderTrend(); renderAreas(); });
     element("search").addEventListener("input", renderAreas);
-    element("sort").addEventListener("change", renderAreas);
+    const areaTable = element("areas").closest("table");
+    const areaViewport = areaTable.parentElement;
+    const scrollNote = element("area-scroll-note");
+    const updateScrollNote = new ResizeObserver(() => {
+      scrollNote.hidden = areaViewport.scrollWidth <= areaViewport.clientWidth;
+    });
+    updateScrollNote.observe(areaTable);
+    updateScrollNote.observe(areaViewport);
     render();
   }
 </script>
