@@ -34,28 +34,22 @@ public:
     explicit WeakPointer(T* target)
         : m_slot(static_cast<void**>(GC_MALLOC_ATOMIC(sizeof(void*))))
     {
-        void* base = GC_base(target);
-        STARFISH_RELEASE_ASSERT(base && m_slot);
+        STARFISH_ASSERT(GC_base(target) && m_slot);
         *m_slot = target;
-        int result = GC_general_register_disappearing_link(m_slot, base);
-        STARFISH_RELEASE_ASSERT(result == GC_SUCCESS);
+        if (GC_GENERAL_REGISTER_DISAPPEARING_LINK_SAFE(m_slot, target) !=
+            GC_SUCCESS) {
+            *m_slot = nullptr;
+            STARFISH_ASSERT(false);
+        }
     }
 
     Optional<T*> get() const
     {
-        if (!m_slot) {
-            return nullptr;
-        }
-        // Promote the weak target while the collector cannot clear the slot.
-        return static_cast<T*>(GC_call_with_alloc_lock(readSlot, m_slot));
+        // Access only on the thread that owns this isolated GC heap.
+        return m_slot ? static_cast<T*>(*m_slot) : nullptr;
     }
 
 private:
-    static void* GC_CALLBACK readSlot(void* slot)
-    {
-        return *static_cast<void**>(slot);
-    }
-
     void** m_slot{ nullptr };
 };
 
