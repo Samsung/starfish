@@ -43,15 +43,16 @@ size_t HTMLCollection::length() const
     return m_nodeListImpl.length();
 }
 
-Element* HTMLCollection::item(unsigned long index)
+Optional<Element*> HTMLCollection::item(unsigned long index)
 {
-    if (index >= length()) {
-        return nullptr;
+    Optional<Node*> node = m_nodeListImpl.item(index);
+    if (!node) {
+        return {};
     }
-    return m_nodeListImpl.item(index)->asElement();
+    return node->asElement();
 }
 
-Element* HTMLCollection::namedItem(String* key)
+Optional<Element*> HTMLCollection::namedItem(String* key)
 {
     if (key->length()) {
         for (unsigned i = 0; i < m_nodeListImpl.length(); i++) {
@@ -66,6 +67,6 @@ Element* HTMLCollection::namedItem(String* key)
             }
         }
     }
-    return nullptr;
+    return {};
 }
 } // namespace Starfish

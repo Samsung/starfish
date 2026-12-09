@@ -658,3 +658,7 @@ http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-
 http://web-platform.test:8000/html/webappapis/system-state-and-capabilities/the-navigator-object/plugins-and-mimetypes.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a-stringifier.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-area-element/area-stringifier.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-nameditem-01.html
+http://web-platform.test:8000/html/infrastructure/common-dom-interfaces/collections/radionodelist.html
+http://web-platform.test:8000/html/infrastructure/common-dom-interfaces/collections/htmlformcontrolscollection.html
+http://web-platform.test:8000/html/semantics/forms/the-fieldset-element/HTMLFieldSetElement.html

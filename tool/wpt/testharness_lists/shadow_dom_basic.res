@@ -37,7 +37,7 @@ http://web-platform.test:8000/shadow-dom/imperative-slot-api.html
 http://web-platform.test:8000/shadow-dom/imperative-slot-fallback-clear.html
 http://web-platform.test:8000/shadow-dom/imperative-slot-initial-fallback.html
 # [auto-fail] http://web-platform.test:8000/shadow-dom/input-element-list.html
-# [auto-fail] http://web-platform.test:8000/shadow-dom/input-type-radio.html
+http://web-platform.test:8000/shadow-dom/input-type-radio.html
 http://web-platform.test:8000/shadow-dom/inserting-fragment-under-shadow-host.html
 # [auto-fail] http://web-platform.test:8000/shadow-dom/MouseEvent-prototype-offsetX-offsetY.html
 # [auto-fail] http://web-platform.test:8000/shadow-dom/Node-prototype-cloneNode.html

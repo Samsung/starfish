@@ -20,40 +20,19 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/HTMLFormControlsCollection.h"
-#include "core/dom/HTMLElement.h"
+#include "core/dom/HTMLFormElement.h"
+#include "core/dom/RadioNodeList.h"
 
 namespace Starfish {
-HTMLFormControlsCollection::HTMLFormControlsCollection(
-    Node* root, NodeListImpl::FilterFunctionType filterType)
-    : HTMLCollection(root, filterType, nullptr, false)
+HTMLFormControlsCollection::HTMLFormControlsCollection(HTMLFormElement* form)
+    : HTMLCollection(form, NodeListImpl::FormElementsFilter, nullptr)
 {
-    STARFISH_ASSERT(filterType == NodeListImpl::FormElementsFiliter);
 }
 
-Element* HTMLFormControlsCollection::namedItem(String* name)
+Optional<RadioNodeListOrElement> HTMLFormControlsCollection::namedItem(
+    String* name)
 {
-    // https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#dom-htmlformcontrolscollection-nameditem
-    if (name->length() && !name->equals(String::emptyString)) {
-        for (unsigned i = 0; i < m_nodeListImpl.length(); i++) {
-            Element* elem = m_nodeListImpl.item(i)->asElement();
-            if (elem->asHTMLElement()->hasId() &&
-                elem->asHTMLElement()->id()->equals(name)) {
-                return elem;
-            }
-            Optional<String*> attrStr =
-                elem->getAttribute(elem->starfish()->staticStrings()->m_name);
-            if (attrStr.hasValue() && attrStr.getValue()->equals(name)) {
-                return elem;
-            }
-        }
-    }
-    // TODO :
-    // 4. Otherwise, create a new RadioNodeList object representing a live view
-    //   of the HTMLFormControlsCollection object, further filtered so that the
-    //   only nodes in the RadioNodeList object are those that have either an id
-    //   attribute or a name attribute equal to name. The nodes in the
-    //   RadioNodeList object must be sorted in tree order.
-    // 5. Return that RadioNodeList object.
-    return nullptr;
+    return RadioNodeList::namedItem(m_nodeListImpl.root()->asHTMLFormElement(),
+                                    name, NodeListImpl::FormElementsFilter);
 }
 } // namespace Starfish

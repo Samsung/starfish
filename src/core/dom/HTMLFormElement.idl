@@ -16,8 +16,7 @@ interface HTMLFormElement : HTMLElement {
     [SameObject] readonly attribute HTMLFormControlsCollection elements;
     readonly attribute unsigned long length;
     getter Element (unsigned long index);
-    // [Unimplemented] getter (RadioNodeList or Element) (DOMString name);
-    [NotEnumerable] getter Element (DOMString name);
+    [NotEnumerable] getter (RadioNodeList or Element) (DOMString name);
 
     void submit();
     [CEReactions] void reset();

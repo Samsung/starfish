@@ -39,6 +39,7 @@ public:
     virtual bool isHTMLFieldSetElement() const override;
 
     virtual String* type() override;
+    HTMLCollection* elements();
 
     virtual bool isListedElement() override
     {
@@ -49,6 +50,9 @@ public:
     {
         return false;
     }
+
+private:
+    Optional<HTMLCollection*> m_elements;
 };
 } // namespace Starfish
 

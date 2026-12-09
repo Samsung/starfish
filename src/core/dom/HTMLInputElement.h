@@ -51,6 +51,7 @@ public:
     String* type() override;
     bool checked();
     void setChecked(bool checked);
+    void setCheckedness(bool checked);
     bool defaultChecked();
     void setDefaultChecked(bool checked);
 
@@ -143,9 +144,11 @@ private:
     bool isSizableType();
     void sanitizeValue();
 
-    GCVector<HTMLInputElement*>* radioButtonGroup();
+    void updateCheckedness(bool checked);
+    Optional<HTMLInputElement*> findRadioInGroup(
+        const std::function<bool(HTMLInputElement*)>& match);
     void resetRadioButtons();
-    HTMLInputElement* getCurrentCheckedRadioButton();
+    Optional<HTMLInputElement*> getCurrentCheckedRadioButton();
     bool isInSameRadioButtonGroup(HTMLInputElement* other);
 
     double minimum();
@@ -172,7 +175,7 @@ private:
     bool m_dirtyCheckness;
     bool m_previousCheckness;
 
-    HTMLInputElement* m_previousCheckedRadioButton;
+    Optional<HTMLInputElement*> m_previousCheckedRadioButton;
 
     // The value when a pointer drag began; change fires on release only if
     // the drag moved it. The drag itself is the pointer capture held on the

@@ -269,7 +269,7 @@ void HTMLSelectElement::setLength(unsigned newLength)
 
 HTMLOptionElement* HTMLSelectElement::item(unsigned index)
 {
-    if (Element* option = options()->item(index)) {
+    if (auto option = options()->item(index)) {
         return option->asHTMLOptionElement();
     }
 
@@ -278,7 +278,7 @@ HTMLOptionElement* HTMLSelectElement::item(unsigned index)
 
 HTMLOptionElement* HTMLSelectElement::namedItem(String* name)
 {
-    if (Element* option = options()->namedItem(name)) {
+    if (auto option = options()->namedItem(name)) {
         return option->asHTMLOptionElement();
     }
 
@@ -718,7 +718,7 @@ void HTMLSelectElement::addChildren(StringBuilder& data)
     data.appendString("children: [\n");
     size_t len = options()->length();
     for (size_t i = 0; i < len; ++i) {
-        Element* child = options()->item(i);
+        auto child = options()->item(i);
         if (child->isHTMLOptionElement()) {
             addOption(child->asHTMLOptionElement(), i, data);
         } else if (child->isHTMLBRElement()) {

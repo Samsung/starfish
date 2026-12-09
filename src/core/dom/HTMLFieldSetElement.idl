@@ -8,7 +8,7 @@ interface HTMLFieldSetElement : HTMLElement {
 
   readonly attribute DOMString type;
 
-  [Unimplemented, SameObject] readonly attribute HTMLCollection elements;
+  [SameObject] readonly attribute HTMLCollection elements;
 
   [Unimplemented] readonly attribute boolean willValidate;
   [Unimplemented, SameObject] readonly attribute ValidityState validity;

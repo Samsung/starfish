@@ -21,6 +21,7 @@
 #define __StarfishHTMLFormElement__
 
 #include "core/dom/HTMLElement.h"
+#include "binding/generated/RadioNodeListOrElementUnion.h"
 
 namespace Starfish {
 
@@ -66,7 +67,7 @@ public:
     virtual bool isDisabledFormControl() override;
     static Optional<bool> disabledStateForSelector(Element* element);
 
-    virtual HTMLFormElement* form();
+    virtual Optional<HTMLFormElement*> form();
 
     // Other method
     virtual bool supportsFocus() override;
@@ -102,6 +103,7 @@ public:
     virtual bool isPlaceholderVisible();
 
     virtual bool isLabelable() const override;
+    static bool isListedFormAssociatedElement(Element* element);
     virtual bool isListedElement() = 0;
     virtual bool isResettableElement() = 0;
 
@@ -116,7 +118,7 @@ protected:
 
     virtual bool isDisabled();
 
-    HTMLFormElement* formOwner();
+    Optional<HTMLFormElement*> formOwner();
     virtual bool isButton(HTMLFormControl* node);
 
     static inline void fillGCDescriptor(GC_word* desc)
@@ -165,9 +167,11 @@ public:
     void reset() override;
 
     HTMLFormControlsCollection* elements();
+    bool ownsListedElement(Element* element);
+    bool ownsImage(Element* element);
     uint32_t length();
-    Element* defaultIndexedGetter(uint32_t idx);
-    Element* defaultNamedGetter(String* name);
+    Optional<Element*> defaultIndexedGetter(uint32_t idx);
+    Optional<RadioNodeListOrElement> defaultNamedGetter(String* name);
 
     // Other methods
     void submitFrom(HTMLFormControl* submitter);
@@ -201,7 +205,7 @@ private:
     bool isFormAssociatedElement(Node* node);
     bool isSubmittableElement(Node* node);
 
-    HTMLFormControlsCollection* m_elements;
+    Optional<HTMLFormControlsCollection*> m_elements;
 
     size_t m_plannedNavigationTaskId;
     bool m_isLockedForReset;

@@ -36,7 +36,6 @@ bool isSameNamedAccess(Node* node, void* data, GCVector<Node*>* collection);
 bool isSameTableElement(Node* node, void* data, GCVector<Node*>* collection);
 bool isTBodiesElement(Node* node, void* data, GCVector<Node*>* collection);
 bool isTableCellsElement(Node* node, void* data, GCVector<Node*>* collection);
-bool isFormElements(Node* node, void* data, GCVector<Node*>* collection);
 bool isOptionElement(Node* node, void* data, GCVector<Node*>* collection);
 bool isSelectedOption(Node* node, void* data, GCVector<Node*>* collection);
 bool isMapAreasElement(Node* node, void* data, GCVector<Node*>* collection);
@@ -45,7 +44,7 @@ bool isAssociatedLabelElement(Node* node, void* data,
 
 class NodeListImpl : public gc {
 public:
-    enum FilterFunctionType {
+    enum FilterFunctionType : uint8_t {
         None,
         ChildNodeFilter,
         ChildElementFilter,
@@ -57,7 +56,8 @@ public:
         TableRowsFilter,
         TBodiesFilter,
         TableCellsFilter,
-        FormElementsFiliter,
+        FormElementsFilter,
+        FormImagesFilter,
         OptionElementFilter,
         SelectedOptionsFilter,
         MapAreasElementFilter,
@@ -69,6 +69,7 @@ public:
         : m_canCache(canCache)
         , m_includeRoot(includeRoot)
         , m_isCacheValid(false)
+        , m_formItemFilter(None)
         , m_root(root)
         , m_filter(nullptr)
         , m_data(data)
@@ -104,8 +105,9 @@ public:
         case TableCellsFilter:
             m_filter = isTableCellsElement;
             break;
-        case FormElementsFiliter:
-            m_filter = isFormElements;
+        case FormElementsFilter:
+        case FormImagesFilter:
+            m_formItemFilter = filterType;
             break;
         case OptionElementFilter:
             m_filter = isOptionElement;
@@ -128,6 +130,7 @@ public:
         : m_canCache(canCache)
         , m_includeRoot(includeRoot)
         , m_isCacheValid(true)
+        , m_formItemFilter(None)
         , m_root(root)
         , m_filter(nullptr)
         , m_data(nullptr)
@@ -139,14 +142,17 @@ public:
         : m_canCache(canCache)
         , m_includeRoot(includeRoot)
         , m_isCacheValid(false)
+        , m_formItemFilter(None)
         , m_root(root)
         , m_filter(filter)
         , m_data(data)
     {
     }
 
+    Optional<Element*> findFormItem(
+        const std::function<bool(Element*)>& match) const;
     size_t length() const;
-    Node* item(uint32_t index) const;
+    Node* item(size_t index) const;
     void invalidateCache() const
     {
         STARFISH_ASSERT(m_canCache);
@@ -168,6 +174,7 @@ private:
     bool m_canCache;
     bool m_includeRoot;
     mutable bool m_isCacheValid;
+    FilterFunctionType m_formItemFilter;
 
     Node* m_root;
     NodeListFilterFunction m_filter;

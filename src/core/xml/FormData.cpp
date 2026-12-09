@@ -102,7 +102,8 @@ FormData::FormData(ExecutionContext* executionContext,
                                    DOMException::SCRIPT_TYPE_ERR,
                                    "The submitter must be a submit button.");
         }
-        if (element->asHTMLFormControl()->form() != form.value()) {
+        auto owner = element->asHTMLFormControl()->form();
+        if (!owner || owner.value() != form.value()) {
             throw new DOMException(
                 executionContext, DOMException::NOT_FOUND_ERR,
                 "The submitter does not belong to this form.");

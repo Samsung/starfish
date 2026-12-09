@@ -36,7 +36,7 @@ public:
     virtual bool isHTMLLabelElement() const override;
 
     // Interface Option
-    HTMLFormElement* form();
+    Optional<HTMLFormElement*> form();
 
     HTMLElement* control();
 };

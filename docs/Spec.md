@@ -808,6 +808,7 @@ section are supported.
 |  | attribute | form | Returns the element's form element, if any, or null otherwise. |
 |  | attribute | name | Returns the element's name. |
 |  | attribute | type | Returns the string "fieldset". |
+|  | attribute | elements | A live HTMLCollection of listed descendants in tree order, including image buttons and form-associated custom elements. |
 |  | attribute | disabled | Returns whether the form control is disabled. |
 | [HTMLFontElement](https://html.spec.whatwg.org/#htmlfontelement) | interface | HTMLFontElement | The font element defines the font size, font face, and color of text. |
 |  | attribute | color | This attribute sets the text color. |
@@ -819,8 +820,10 @@ section are supported.
 |  | attribute | method | Returns method attribute that specifies the HTTP method to use when sending form-data |
 |  | attribute | name | Returns the name of the form. |
 |  | attribute | target | Reflecting the value of the form's target HTML attribute, indicating where to display the results received from submitting the form. |
-|  | attribute | elements | A HTMLFormControlsCollection holding all form controls belonging to this form element. |
+|  | attribute | elements | A live HTMLFormControlsCollection of listed controls belonging to this form, excluding image buttons. |
 |  | attribute | length | A long reflecting  the number of controls in the form. |
+| [HTMLFormControlsCollection](https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#htmlformcontrolscollection) | method | namedItem(name) | Returns null for no match, the element for one match, or a live RadioNodeList for multiple matches by ID or name. |
+| [RadioNodeList](https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#radionodelist) | attribute | value | Reads the first checked radio's value or the empty string. Assigning a value selects the first matching radio. |
 | [HTMLHeadElement](https://html.spec.whatwg.org/multipage/semantics.html#the-head-element) | interface | HTMLHeadElement | The head element represents a collection of metadata for the Document. |
 | [HTMLHRElement](https://html.spec.whatwg.org/multipage/grouping-content.html#the-hr-element) | interface | HTMLHRElement | The hr element represents a thematic break between paragraph-level elements. |
 |  | attribute | noShade | Obsolete boolean attribute; sets the rule to a solid color rather than a shaded groove. |
@@ -2613,9 +2616,8 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 | `HTMLInputElement` other attrs (`accept`, `alt`, `autocomplete`, `dirName`, `formNoValidate`, `pattern`, `readOnly` (works on textarea, NOT input), `inputMode`, `height`, `width`, `src`, `useMap`, `align`, `indeterminate`, `files`, `list`) | `[Unimplemented]` — `undefined`. |
 | `HTMLTextAreaElement` `wrap`, `setRangeText()`, `inputMode` | `[Unimplemented]`. |
 | `HTMLOptGroupElement.label` | `[Unimplemented]` — `<optgroup label="X">` does not surface `label` via JS. |
-| `HTMLFieldSetElement.elements` | `[Unimplemented]` — `undefined`. |
 | `HTMLOutputElement.type` | Returns `""` (spec says `"output"`). |
-| **Interfaces not exposed at all** | `HTMLDataListElement`, `HTMLProgressElement`, `HTMLMeterElement` — the corresponding `<datalist>`/`<progress>`/`<meter>` tags fall through to `HTMLUnknownElement`. `<input list>` autocomplete UI does not work. `RadioNodeList` is not exposed — `form.elements.namedItem('radio')` returns only the first matching radio. |
+| **Interfaces not exposed at all** | `HTMLDataListElement`, `HTMLProgressElement`, `HTMLMeterElement` — the corresponding `<datalist>`/`<progress>`/`<meter>` tags fall through to `HTMLUnknownElement`. `<input list>` autocomplete UI does not work. |
 | `FormData` iteration | Exposes `entries`, `keys`, `values`, `forEach`, and `[Symbol.iterator]`. |
 | `FormData` Blob/File overloads | `append(name, Blob, filename)` and `set(name, Blob, filename)` accept Blob values. Entries are `File` or `USVString`. |
 

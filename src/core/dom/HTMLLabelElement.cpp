@@ -27,11 +27,11 @@
 
 namespace Starfish {
 
-HTMLFormElement* HTMLLabelElement::form()
+Optional<HTMLFormElement*> HTMLLabelElement::form()
 {
     HTMLElement* element = control();
     if (!element) {
-        return nullptr;
+        return {};
     }
 
     return element->asHTMLFormControl()->form();

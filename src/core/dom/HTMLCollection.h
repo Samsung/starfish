@@ -46,8 +46,8 @@ public:
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     size_t length() const;
-    virtual Element* item(unsigned long index);
-    virtual Element* namedItem(String* name);
+    virtual Optional<Element*> item(unsigned long index);
+    Optional<Element*> namedItem(String* name);
     NodeListImpl& getNodeListImpl()
     {
         return m_nodeListImpl;

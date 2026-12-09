@@ -22,22 +22,22 @@
 
 #include "binding/ScriptWrappable.h"
 #include "core/dom/HTMLCollection.h"
+#include "binding/generated/RadioNodeListOrElementUnion.h"
 
 namespace Starfish {
 
-class Node;
+class HTMLFormElement;
 
 class HTMLFormControlsCollection : public HTMLCollection {
 public:
-    HTMLFormControlsCollection(Node* root,
-                               NodeListImpl::FilterFunctionType filterType);
+    explicit HTMLFormControlsCollection(HTMLFormElement* form);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual bool isHTMLFormControlsCollection() const override;
 
     // Note : inherits length and item()
 
-    virtual Element* namedItem(String* name) override;
+    Optional<RadioNodeListOrElement> namedItem(String* name);
 };
 } // namespace Starfish
 #endif

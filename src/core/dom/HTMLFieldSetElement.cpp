@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/HTMLFieldSetElement.h"
+#include "core/dom/HTMLCollection.h"
 
 namespace Starfish {
 
@@ -31,6 +32,7 @@ void* HTMLFieldSetElement::operator new(size_t size)
     if (!typeInited) {
         GC_word desc[GC_BITMAP_SIZE(HTMLFieldSetElement)] = { 0 };
         HTMLFormControl::fillGCDescriptor(desc);
+        GC_set_bit(desc, GC_WORD_OFFSET(HTMLFieldSetElement, m_elements));
         descr = GC_make_descriptor(desc, GC_WORD_LEN(HTMLFieldSetElement));
         typeInited = true;
     }
@@ -40,5 +42,14 @@ void* HTMLFieldSetElement::operator new(size_t size)
 String* HTMLFieldSetElement::type()
 {
     return String::createASCIIString("fieldset");
+}
+
+HTMLCollection* HTMLFieldSetElement::elements()
+{
+    if (!m_elements) {
+        m_elements =
+            new HTMLCollection(this, NodeListImpl::FormElementsFilter, nullptr);
+    }
+    return m_elements.value();
 }
 } // namespace Starfish

@@ -38,11 +38,11 @@ http://web-platform.test:8000/custom-elements/enqueue-custom-element-callback-re
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/ElementInternals-target-element-is-held-strongly.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/ElementInternals-validation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/disabled-delegatesFocus.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/fieldset-elements.html
+http://web-platform.test:8000/custom-elements/form-associated/fieldset-elements.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/focusability.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/form-associated-callback.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/form-disabled-callback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/form-elements-namedItem.html
+http://web-platform.test:8000/custom-elements/form-associated/form-elements-namedItem.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/form-reset-callback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/label-delegatesFocus.html
 http://web-platform.test:8000/custom-elements/historical.html

@@ -24,6 +24,7 @@
 #include "core/dom/Node.h"
 #include "core/dom/NodeListImpl.h"
 #include "core/dom/HTMLInputElement.h"
+#include "core/dom/Traverse.h"
 #include "core/dom/HTMLOptionElement.h"
 #include "core/dom/HTMLLabelElement.h"
 
@@ -285,18 +286,43 @@ bool isTableCellsElement(Node* node, void* data, GCVector<Node*>* collection)
     return false;
 }
 
-bool isFormElements(Node* node, void* data, GCVector<Node*>* collection)
+Optional<Element*> NodeListImpl::findFormItem(
+    const std::function<bool(Element*)>& match) const
 {
-    // https://html.spec.whatwg.org/#dom-form-elements
-    // Filter matches listed elements whose form owner is the form element
-    // Listed elements is button,fieldset,input,object,output,select,textarea
-    if (node->isHTMLElement()) {
-        if (node->isHTMLFormControl() &&
-            node->asHTMLFormControl()->isListedElement()) {
-            return true;
+    // https://html.spec.whatwg.org/multipage/forms.html#dom-form-elements
+    // A fieldset's collection is rooted at the fieldset regardless of form
+    // ownership.
+    // https://html.spec.whatwg.org/multipage/form-elements.html#dom-fieldset-elements
+    Optional<HTMLFormElement*> form =
+        m_root->isHTMLFormElement() ? m_root->asHTMLFormElement() : nullptr;
+    bool images = m_formItemFilter == FormImagesFilter;
+    Optional<String*> name = static_cast<String*>(m_data);
+    Node* root = form && !images && form->isConnected() && form->hasId()
+                     ? form->getRootNode()
+                     : m_root;
+    for (Optional<Node*> node = root->firstChild(); node;
+         node = Traverse::next(node.value(), root)) {
+        if (!node.value()->isElement()) {
+            continue;
+        }
+        auto* element = node.value()->asElement();
+        if (name &&
+            !(element->hasId() && element->id()->equals(name.value())) &&
+            !element
+                 ->getAttributeOrEmpty(
+                     element->starfish()->staticStrings()->m_name)
+                 ->equals(name.value())) {
+            continue;
+        }
+        bool member =
+            form ? (images ? form->ownsImage(element)
+                           : form->ownsListedElement(element))
+                 : HTMLFormControl::isListedFormAssociatedElement(element);
+        if (member && match(element)) {
+            return element;
         }
     }
-    return false;
+    return nullptr;
 }
 
 bool isSelectedOption(Node* node, void* data, GCVector<Node*>* collection)
@@ -361,6 +387,14 @@ void NodeListImpl::getherDescendantIncludingRoot(GCVector<Node*>* collection,
 
 size_t NodeListImpl::length() const
 {
+    if (m_formItemFilter != None) {
+        size_t count = 0;
+        findFormItem([&count](Element*) {
+            ++count;
+            return false;
+        });
+        return count;
+    }
     if (m_canCache) {
         fillCacheIfNeed();
         return m_cachedNodeList.size();
@@ -374,8 +408,14 @@ size_t NodeListImpl::length() const
     return collection.size();
 }
 
-Node* NodeListImpl::item(uint32_t index) const
+Node* NodeListImpl::item(size_t index) const
 {
+    if (m_formItemFilter != None) {
+        size_t position = 0;
+        auto match =
+            findFormItem([&](Element*) { return position++ == index; });
+        return match.valueOrNull();
+    }
     if (m_canCache) {
         fillCacheIfNeed();
         if (index < m_cachedNodeList.size()) {
