@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Computed outline-color</title>
+<link rel="help" href="https://www.w3.org/TR/css-ui-3/#outline-color">
+<style>
+#parent { outline: 2px solid rgb(0, 128, 0); }
+#target { color: rgb(0, 0, 255); outline: 2px solid; }
+</style>
+<div id="parent"><div id="target"></div></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var target = document.getElementById('target');
+function computed() { return getComputedStyle(target).outlineColor; }
+console.assert(computed() === 'rgb(0, 0, 255)', 'Default follows color');
+[['red', 'rgb(255, 0, 0)'],
+ ['rgb(1, 2, 3)', 'rgb(1, 2, 3)'],
+ ['rgba(1, 2, 3, 0.5)', 'rgba(1, 2, 3, 0.5)'],
+ ['currentcolor', 'rgb(0, 0, 255)'],
+ ['inherit', 'rgb(0, 128, 0)']
+].forEach(function (values) {
+  target.style.outlineColor = values[0];
+  console.assert(computed() === values[1], 'Computed outline-color: ' + values[0] + ' -> ' + computed());
+});
+// An inherited currentcolor follows the inheriting element's own color.
+document.getElementById('parent').style.outlineColor = 'currentcolor';
+console.assert(computed() === 'rgb(0, 0, 255)', 'Inherited currentcolor: ' + computed());
+// currentcolor on both sides is not a change of this property, so a
+// transition on it alone does not delay following the new color.
+target.style.outlineColor = 'currentcolor';
+target.style.transition = 'outline-color 100s';
+getComputedStyle(target).color;
+target.style.color = 'rgb(9, 8, 7)';
+console.assert(computed() === 'rgb(9, 8, 7)', 'No transition on a color change: ' + computed());
+testEnd();
+</script>

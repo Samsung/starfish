@@ -8249,7 +8249,15 @@ void StyleResolver::applyProperty(Element* element,
         } else if (newCssValue.valueKind() ==
                    CSSStyleValuePair::ValueKind::Inherit) {
             MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
-            style->setOutlineColor(parentStyle->outlineColor());
+            // An inherited `currentcolor` follows this element's color.
+            if (parentStyle->hasOutlineColor()) {
+                style->setOutlineColor(parentStyle->outlineColor());
+            } else if (style->hasOutlineColor()) {
+                style->rareComputedStyleData()
+                    ->outline()
+                    ->border()
+                    .clearColor();
+            }
         } else if (newCssValue.valueKind() ==
                    CSSStyleValuePair::ValueKind::ColorValueKind) {
             style->setOutlineColor(newCssValue.colorValue());

@@ -2220,13 +2220,6 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         p.setKeyKind(CSSStyleValuePair::KeyKind::RY);
         addValuePair(p);
     } break;
-    case CSSStyleValuePair::KeyKind::OutlineColor: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::OutlineColor);
-        p.setValueKind(CSSStyleValuePair::ValueKind::ColorValueKind);
-        p.setColorValue(style->color());
-        addValuePair(p);
-    } break;
     case CSSStyleValuePair::KeyKind::OutlineWidth: {
         CSSStyleValuePair p = lengthToCSSStyleValue(style->outlineWidth());
         p.setKeyKind(CSSStyleValuePair::KeyKind::OutlineWidth);
@@ -2953,6 +2946,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         ADD_COLOR_PAIR(Color, color)
         ADD_COLOR_PAIR(BackgroundColor, backgroundColor)
         ADD_COLOR_PAIR(TextDecorationColor, textDecorationColor)
+        ADD_COLOR_PAIR(OutlineColor, outlineColor)
         ADD_COLOR_PAIR(CaretColor, caretColor)
 #undef ADD_COLOR_PAIR
 

@@ -5066,14 +5066,23 @@ public:
         rareComputedStyleData()->ensureOutline()->border().setWidth(v);
     }
 
+    bool hasOutlineColor()
+    {
+        OutlineData* outline = m_rareComputedStyleData.m_styles.size()
+                                   ? m_rareComputedStyleData.outline()
+                                   : nullptr;
+        return outline && outline->border().hasBorderColor();
+    }
+
     Unit::Color outlineColor()
     {
         if (!m_rareComputedStyleData.m_styles.size()) {
             return color();
         }
 
+        // Without an explicit color the outline follows `currentcolor`.
         OutlineData* outline = m_rareComputedStyleData.outline();
-        if (outline) {
+        if (outline && outline->border().hasBorderColor()) {
             return outline->border().color();
         }
         return color();

@@ -2857,7 +2857,10 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
             ComputedStyleDamage::ComputedStyleDamageRebuildFrame | damage);
     }
 
-    if (newStyle->outlineColor() != oldStyle->outlineColor()) {
+    // As above: an outline that follows `color` on both sides is unchanged.
+    if (newStyle->hasOutlineColor() != oldStyle->hasOutlineColor() ||
+        (newStyle->hasOutlineColor() &&
+         newStyle->outlineColor() != oldStyle->outlineColor())) {
         damagedKeys[CSSStyleValuePair::KeyKind::OutlineColor] = true;
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamagePainting | damage);
