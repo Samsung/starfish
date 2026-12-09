@@ -3191,18 +3191,21 @@ void FrameBox::paintBackgroundLayers(Canvas* canvas, FrameBox* box,
             } else if (bgSize.width().isAuto() && !bgSize.height().isAuto()) {
                 hasSpecifiedSize = true;
                 imgH = bgSize.height().specifiedValue(positionH, box);
-                imgW = imgH * width / height;
+                // A gradient has no natural ratio: auto resolves to 100%.
+                imgW = id ? imgH * width / height : positionW;
             } else if (!bgSize.width().isAuto() && bgSize.height().isAuto()) {
                 hasSpecifiedSize = true;
                 imgW = bgSize.width().specifiedValue(positionW, box);
-                imgH = imgW * height / width;
+                imgH = id ? imgW * height / width : positionH;
             } else {
                 hasSpecifiedSize = true;
                 imgW = bgSize.width().specifiedValue(positionW, box);
                 imgH = bgSize.height().specifiedValue(positionH, box);
             }
         } else {
-            bool hasAspectRatio = true;
+            // A gradient has no natural ratio, so cover and contain use the
+            // positioning area.
+            bool hasAspectRatio = id;
             if (id && id->isSVGNativeImageData()) {
                 auto* svg = id->asSVGNativeImageData()->frameSVGSVGBox();
                 auto* svgStyle = svg->style();

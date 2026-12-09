@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Gradient backgrounds sized against an empty box</title>
+<link rel="help" href="https://drafts.csswg.org/css-backgrounds-3/#background-size">
+<style>
+  body { margin: 0; }
+  div { height: 3px; background-image: linear-gradient(red, blue); }
+</style>
+</head>
+<body>
+<div style="width: 0; background-size: 50px auto"></div>
+<div style="width: 0; background-size: auto 50px"></div>
+<div style="width: 50px; height: 0; background-size: auto 2px"></div>
+<div style="width: 0; background-size: cover"></div>
+<div style="width: 50px; height: 0; background-size: contain"></div>
+<script>
+  window.onload = function () {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (typeof testEnd === "function") testEnd();
+      });
+    });
+  };
+</script>
+</body>
+</html>

@@ -426,6 +426,7 @@ tests/crash/filter-long-blur-chain.html
 tests/crash/webaudio-mediastream-long-quantum.html
 tests/crash/getusermedia-constraints-object.html
 tests/crash/filter-zero-size-surface.html
+tests/crash/gradient-background-size-zero-box.html
 tests/crash/svg-filter-extreme-parameters.html
 tests/crash/png-malformed.html
 tests/assertion/html/image-insertion-keeps-request.html
