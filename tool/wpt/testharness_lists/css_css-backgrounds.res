@@ -95,8 +95,8 @@ http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-repeat-in
 http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-repeat-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-shorthand.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-slice-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-slice-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-slice-valid.html
+http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-slice-invalid.html
+http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-slice-valid.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-source-computed.sub.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-source-invalid.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/border-image-source-valid.html

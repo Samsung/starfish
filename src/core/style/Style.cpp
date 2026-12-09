@@ -15438,22 +15438,29 @@ bool CSSStyleValuePair::updateValueUnitBorderImageSlice(
         return false;
     }
 
+    // `fill` may come before or after the numbers; it serializes last.
     CSSStyleValuePair fill;
     bool isFill = false;
+    size_t first = 0;
     if (tokens[size - 1].equals("fill")) {
-        if (size == 1) {
-            return false;
-        }
         isFill = true;
-        fill.setKeywordValue(String::fromUTF8("fill"));
         size--;
+    } else if (tokens[0].equals("fill")) {
+        isFill = true;
+        first = 1;
+    }
+    if (isFill) {
+        fill.setKeywordValue(String::fromUTF8("fill"));
+    }
+    if (size - first < 1 || size - first > 4) {
+        return false;
     }
 
     m_valueKind = CSSStyleValuePair::ValueKind::ValueListKind;
     ValueList* values = new ValueList(Separator::SpaceSeparator);
 
     float result = 0.f;
-    for (unsigned int i = 0; i < size; i++) {
+    for (size_t i = first; i < size; i++) {
         CSSTokenValue value = tokens[i];
         if (value.equals("fill")) {
             return false;
