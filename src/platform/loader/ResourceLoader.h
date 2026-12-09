@@ -31,6 +31,10 @@
 
 namespace Starfish {
 
+#if defined(STARFISH_ENABLE_CDP)
+class NavigationObserver;
+#endif
+
 class ResourceCacheData : public gc {
 public:
     friend class ResourceLoader;
@@ -57,6 +61,13 @@ public:
     ImageResource* fetchImage(ResourceURL* url);
     FontResource* fetchFont(ResourceURL* url);
     HeaderResource* fetchHeader(ResourceURL* url);
+
+#if defined(STARFISH_ENABLE_CDP)
+    void observeDocumentLoad(NavigationObserver* observer)
+    {
+        m_cdpLoadObserver = observer;
+    }
+#endif
 
     void markDocumentOpenState();
     void trackDocumentResource(Resource* resource);
@@ -118,6 +129,9 @@ private:
     // return value means cache hit
     bool requestResourcePreprocess(Resource* res, RequestSyncLevel syncLevel);
     void fireDocumentOnLoadEventIfNeeded();
+#if defined(STARFISH_ENABLE_CDP)
+    Optional<NavigationObserver*> m_cdpLoadObserver;
+#endif
     bool m_isDocumentInOpenState;
     uint64_t m_documentOpenTime;
     size_t m_pendingResourceCountWhileDocumentOpening;

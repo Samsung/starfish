@@ -693,6 +693,17 @@ void ResourceLoader::fireDocumentOnLoadEventIfNeeded()
                             // when the accessibility tree is complete.
                             notifyAXLoadComplete(doc);
                             notifyAuditsDocumentLoaded(doc);
+                            auto& observer =
+                                doc->resourceLoader().m_cdpLoadObserver;
+                            if (observer) {
+                                auto* completed = observer.value();
+                                observer = nullptr;
+                                if (doc->webView()->mainBrowsingContext() ==
+                                        doc->browsingContext() &&
+                                    doc->browsingContext()->document() == doc) {
+                                    completed->didLoad();
+                                }
+                            }
 #endif
                             struct Param : public gc {
                                 String* url;

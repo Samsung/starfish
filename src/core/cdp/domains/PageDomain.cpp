@@ -38,6 +38,7 @@
 #include "core/page/Window.h"
 #include "core/modules/message_loop/Timer.h"
 #include "browser/history/HistoryManager.h"
+#include "platform/loader/ResourceLoader.h"
 #include "platform/loader/ResourceURL.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
@@ -1164,11 +1165,11 @@ void PageDomain::beginNavigation(const std::string& sessionId,
     }
 }
 
-void PageDomain::finishNavigation(const std::string& sessionId)
+void PageDomain::finishNavigation(const std::string& sessionId,
+                                  bool waitForDocumentLoad)
 {
     CDPSession* s = m_dispatcher->session();
     WebView* wv = m_dispatcher->webView();
-    const std::string& fid = s->frameId;
 
     // Keep the cached HTTP discovery body (/json/list) in step with the new
     // document URL. Main thread: this is the only place GC document state
@@ -1209,8 +1210,6 @@ void PageDomain::finishNavigation(const std::string& sessionId)
         }
         s->isolatedWorlds.swap(kept);
     }
-
-    double ts = (double)longTickCount();
 
     if (s->pageEnabled) {
         rapidjson::Document fdoc;
@@ -1261,10 +1260,10 @@ void PageDomain::finishNavigation(const std::string& sessionId)
     wv->layoutIfNeeded();
     discoverChildFrames(sessionId);
 
-    // DOMContentLoaded + load lifecycle, loadEventFired, then
-    // frameStoppedLoading.
     emitLifecycle(sessionId, "DOMContentLoaded");
-    emitLifecycle(sessionId, "load");
+    if (!waitForDocumentLoad) {
+        emitLifecycle(sessionId, "load");
+    }
 
     // Paint-timing lifecycle events. On a real browser these fire at actual
     // paint time; the headless mock backend has no paint pipeline, so emit them
@@ -1300,25 +1299,35 @@ void PageDomain::finishNavigation(const std::string& sessionId)
         emitLifecycle(sessionId, "networkIdle");
     }
 
+    if (!waitForDocumentLoad) {
+        emitLoadEndEvents(sessionId);
+    }
+}
+
+void PageDomain::emitDocumentLoadCompleted(const std::string& sessionId)
+{
+    emitLifecycle(sessionId, "load");
+    emitLoadEndEvents(sessionId);
+}
+
+void PageDomain::emitLoadEndEvents(const std::string& sessionId)
+{
+    CDPSession* s = m_dispatcher->session();
     if (s->pageEnabled) {
         rapidjson::Document ldoc;
         rapidjson::Document::AllocatorType& lalloc = ldoc.GetAllocator();
         rapidjson::Value lparams(rapidjson::kObjectType);
-        lparams.AddMember("timestamp", ts, lalloc);
+        lparams.AddMember("timestamp", (double)longTickCount(), lalloc);
         CDPCommand levt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
         levt.sendEvent("Page.loadEventFired", lparams, ldoc);
 
         rapidjson::Document sdoc;
         rapidjson::Document::AllocatorType& salloc = sdoc.GetAllocator();
         rapidjson::Value sparams(rapidjson::kObjectType);
-        addStringMember(sparams, "frameId", fid, salloc);
+        addStringMember(sparams, "frameId", s->frameId, salloc);
         CDPCommand sevt(m_dispatcher, Optional<int64_t>(), sessionId, nullptr);
         sevt.sendEvent("Page.frameStoppedLoading", sparams, sdoc);
     }
-    // Accessibility.loadComplete is not emitted here. This runs right after
-    // the navigation is issued, before the document is parsed, so the tree
-    // would still be empty. It is emitted from the window load event
-    // instead (notifyAXLoadComplete in ResourceLoader.cpp).
 }
 
 void PageDomain::completeDeferredNavigation(const std::string& sessionId,
@@ -1467,6 +1476,25 @@ struct PageDomain::PendingNavigation : public NavigationObserver {
     {
         complete(true);
     }
+    void didLoad() override
+    {
+        auto* server = m_view->cdpServer();
+        if (!server || !server->isConnectionReadyForFetch(m_connection)) {
+            return;
+        }
+        auto* dispatcher = server->dispatcher();
+        auto* target = dispatcher->contextForWebView(m_view);
+        if (!target || target->session != m_owner ||
+            m_owner->navigationAttachmentGeneration != m_attachment ||
+            m_owner->loaderId != loaderId().value()->toUTF8NonGCString()) {
+            return;
+        }
+        CDPDispatcher::ScopedTarget useTarget(dispatcher, target);
+        CDPDispatcher::ScopedEventConnection useConnection(dispatcher,
+                                                           m_connection);
+        dispatcher->page()->emitDocumentLoadCompleted(
+            m_sessionId->toUTF8NonGCString());
+    }
 
 private:
     void complete(bool canceled)
@@ -1509,7 +1537,14 @@ private:
             command.sendResultIfConnection(result, doc);
         }
         if (!canceled) {
-            dispatcher->page()->finishNavigation(sid);
+            // At commit the parser has not built the complete document yet.
+            // Report load from the document's real load callback, after its
+            // initial DOM-derived issue notifications.
+            m_view->mainBrowsingContext()
+                ->document()
+                ->resourceLoader()
+                .observeDocumentLoad(this);
+            dispatcher->page()->finishNavigation(sid, true);
         }
     }
 

@@ -186,7 +186,10 @@ private:
     // bindings, reset handle registries, then emit frameNavigated /
     // documentUpdated / executionContextsCleared+Created (with isolated worlds)
     // / lifecycle / loadEventFired / frameStoppedLoading.
-    void finishNavigation(const std::string& sessionId);
+    void finishNavigation(const std::string& sessionId,
+                          bool waitForDocumentLoad = false);
+    void emitDocumentLoadCompleted(const std::string& sessionId);
+    void emitLoadEndEvents(const std::string& sessionId);
 
     // Capture `wv`'s renderer framebuffer and emit one Page.screencastFrame
     // (PNG base64 + metadata). frameNumber is sent as the frame's sessionId.

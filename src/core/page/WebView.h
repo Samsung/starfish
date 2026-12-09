@@ -147,6 +147,9 @@ public:
     {
     }
     virtual void didCommit() = 0;
+    virtual void didLoad()
+    {
+    }
     virtual void didCancel() = 0;
 };
 

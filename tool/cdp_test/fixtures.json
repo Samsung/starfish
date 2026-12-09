@@ -47,6 +47,36 @@
       "body": {"text": ""}
     }
   ],
+  "network/response-charset.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/content-type.php?contentType=text/html",
+      "status": 200,
+      "headers": {"Content-Type": "text/html"},
+      "body": {"base64": "CjxwPknDsXTDq3Juw6J0acO0bsOgbGl6w6Z0acO4buKYg/CdjIY8L3A+Cg=="}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/content-type.php?contentType=text/html;%20charset=utf-8",
+      "status": 200,
+      "headers": {"Content-Type": "text/html; charset=utf-8"},
+      "body": {"base64": "CjxwPknDsXTDq3Juw6J0acO0bsOgbGl6w6Z0acO4buKYg/CdjIY8L3A+Cg=="}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/content-type.php?contentType=text/html;%20charset=iso-8859-1",
+      "status": 200,
+      "headers": {"Content-Type": "text/html; charset=iso-8859-1"},
+      "body": {"base64": "CjxwPknDsXTDq3Juw6J0acO0bsOgbGl6w6Z0acO4buKYg/CdjIY8L3A+Cg=="}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/content-type-utf16.php",
+      "status": 200,
+      "headers": {"Content-Type": "text/html; charset=utf-16"},
+      "body": {"base64": "PABwAD4ASQDxAHQA6wByAG4A4gB0AGkA9ABuAOAAbABpAHoA5gB0AGkA+ABuAAMmNNgG3zwALwBwAD4A"}
+    }
+  ],
   "network/navigation-204-loading-failed.js": [
     {
       "method": "GET",

@@ -42,11 +42,17 @@ class FixtureTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'conflicting fixture'):
             self.load(definitions, ['first.js', 'delayed.js'])
         self.assertEqual({}, self.load(definitions, ['unrelated.js']))
+        query = '/fixture?contentType=text/html;%20charset=utf-8'
+        self.assertIn(('GET', query),
+                      self.load({'query.js': [self.definition(target=query)]},
+                                ['query.js']))
 
     def test_reject_invalid_definitions(self):
         for overrides in (
                 {'method': 'POST'}, {'target': '//fixture'},
                 {'target': '/a/../fixture'}, {'target': '/%2e/fixture'},
+                {'target': '/fixture?bad=%0'}, {'target': '/fixture?bad=%GG'},
+                {'target': '/fixture?bad=hello%0d%0aInjected'},
                 {'target': 'http://example.test/fixture'}, {'status': 204},
                 {'status': True}, {'headers': {'Content-Type': 'x\r\ny'}},
                 {'headers': {'Content-Length': '3'}}, {'body': {'hex': 'a b'}},

@@ -13,7 +13,9 @@ MANIFEST = Path(__file__).resolve().parent.parent / 'fixtures.json'
 MAX_MANIFEST_BYTES = 256 * 1024
 MAX_BODY_BYTES = 64 * 1024
 MAX_EOF_DELAY_MS = 1000
-_PATH = re.compile(r'/[A-Za-z0-9_./~-]+(?:\?[A-Za-z0-9_.~=&+-]+)?')
+_PATH = re.compile(
+    r'/[A-Za-z0-9_./~-]+(?:\?(?:[A-Za-z0-9_.~/;=&+-]|%20)+)?'
+)
 _HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}")
 _SERVER_HEADERS = {'connection', 'content-length', 'date', 'server',
                    'trailer', 'transfer-encoding', 'upgrade'}

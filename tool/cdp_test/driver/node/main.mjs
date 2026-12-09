@@ -132,14 +132,28 @@ function report(exitCode) {
   process.exit(exitCode);
 }
 
+// A socket read can contain several messages. Dispatch each as a separate
+// task, like browser WebSocket messages, so promise continuations can install
+// the next listener before the next message is dispatched.
+const pendingMessages = [];
+function dispatchNextMessage() {
+  const text = pendingMessages[0];
+  try {
+    DevToolsAPI.dispatchMessage(text);
+  } catch (error) {
+    output.push(`Error dispatching message: ${error}`);
+    finish();
+  }
+  pendingMessages.shift();
+  if (pendingMessages.length)
+    setImmediate(dispatchNextMessage);
+}
+
 socket = new WebSocketClient(
   (text) => {
-    try {
-      DevToolsAPI.dispatchMessage(text);
-    } catch (error) {
-      output.push(`Error dispatching message: ${error}`);
-      finish();
-    }
+    pendingMessages.push(text);
+    if (pendingMessages.length === 1)
+      setImmediate(dispatchNextMessage);
   },
   (error) => {
     output.push(`WebSocket error: ${error.message}`);
