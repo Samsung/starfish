@@ -2909,7 +2909,8 @@ http://localhost:11012/fast/dom/NodeList/nodelist-item-with-index.html
 http://localhost:11012/fast/dom/NodeList/nodelist-item-with-name.html
 # http://localhost:11012/fast/dom/NodeList/nodelist-name-getter-properties.html
 http://localhost:11012/fast/dom/NodeList/nodelist-namespace-invalidation.html
-http://localhost:11012/fast/dom/NodeList/nodelist-reachable.html
+# Expects a cached RadioNodeList where HTML namedItem() creates a new object.
+# http://localhost:11012/fast/dom/NodeList/nodelist-reachable.html
 http://localhost:11012/fast/dom/Orientation/create-event-orientationchange.html
 # http://localhost:11012/fast/dom/Orientation/no-orientation-change-event-when-unparenting-view.html
 http://localhost:11012/fast/dom/Range/31684.html

@@ -1993,7 +1993,8 @@ http://localhost:11013/fast/dom/NodeList/nodelist-item-with-index.html
 http://localhost:11013/fast/dom/NodeList/nodelist-item-with-name.html
 # http://localhost:11013/fast/dom/NodeList/nodelist-iterable.html
 http://localhost:11013/fast/dom/NodeList/nodelist-namespace-invalidation.html
-http://localhost:11013/fast/dom/NodeList/nodelist-reachable.html
+# Expects a cached RadioNodeList where HTML namedItem() creates a new object.
+# http://localhost:11013/fast/dom/NodeList/nodelist-reachable.html
 # http://localhost:11013/fast/dom/Range/client-rects-with-display-contents.html
 # http://localhost:11013/fast/dom/Range/collapsed-range-bounding-client-rect.html
 # http://localhost:11013/fast/dom/Range/compareBoundaryPoints-error.html
