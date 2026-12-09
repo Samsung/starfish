@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-valid
 http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-computed.html
 http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-invalid.html
 http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/parsing/transition-invalid.html
+http://web-platform.test:8000/css/css-transitions/parsing/transition-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/parsing/transition-property-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/parsing/transition-property-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/parsing/transition-property-valid.html

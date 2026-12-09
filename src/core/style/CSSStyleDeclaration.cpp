@@ -1408,6 +1408,13 @@ static bool parseTransitionShorthand(const CSSTokenVector& tokens,
     for (size_t i = 0; i < len; i++) {
         CSSStyleValuePair temp;
         const CSSTokenValue& tok = tokens[i];
+        // A CSS-wide keyword is only valid as the whole value, and is not a
+        // <custom-ident> naming a property either.
+        if (tok.equals("initial") || tok.equals("inherit") ||
+            tok.equals("unset") || tok.equals("revert") ||
+            tok.equals("revert-layer") || tok.equals("default")) {
+            return false;
+        }
         if (!foundProperty && temp.updateValueUnitTransitionProperty(tok)) {
             foundProperty = true;
             *property = temp;
