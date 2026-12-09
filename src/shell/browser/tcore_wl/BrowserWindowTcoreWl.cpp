@@ -54,6 +54,7 @@ namespace {
             return m_nativeWindow;
         }
         void setInputMethodActive(bool isActive) override;
+        void resetInputMethod() override;
         void stopEvents() override;
 
     private:
@@ -233,12 +234,43 @@ namespace {
                 }
             },
             this);
+        tizen_core_imf_context_add_event_cb(
+            m_inputMethod, TIZEN_CORE_IMF_CALLBACK_PREEDIT_CHANGED,
+            [](tizen_core_imf_context_h context, void*, void* data) {
+                auto& self = *static_cast<BrowserWindowTcoreWl*>(data);
+                if (!self.m_inputMethodFocused) {
+                    return;
+                }
+
+                char* text = nullptr;
+                tizen_core_imf_preedit_attr_h* attributes = nullptr;
+                int attributeCount = 0;
+                int cursor = 0;
+                int result = tizen_core_imf_context_get_preedit_string(
+                    context, &text, &attributes, &attributeCount, &cursor);
+                std::unique_ptr<char, decltype(&free)> preedit(text, free);
+                if (attributes) {
+                    tizen_core_imf_preedit_attrs_destroy(attributes,
+                                                         attributeCount);
+                }
+                if (result == TIZEN_CORE_IMF_ERROR_NONE) {
+                    self.m_client.textComposing(preedit ? preedit.get() : "");
+                }
+            },
+            this);
     }
 
     void BrowserWindowTcoreWl::setInputMethodActive(bool isActive)
     {
         m_isInputMethodActive = isActive;
         updateInputMethod();
+    }
+
+    void BrowserWindowTcoreWl::resetInputMethod()
+    {
+        if (m_inputMethodFocused) {
+            tizen_core_imf_context_reset(m_inputMethod);
+        }
     }
 
     void BrowserWindowTcoreWl::updateInputMethod()

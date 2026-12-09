@@ -342,11 +342,11 @@ on to a page. Everything else goes to `InputRouter`:
   translated to the view's own coordinates.
 - A press gives its view the focus. The view keeps the pointer until the
   button is released, so a drag that leaves it still ends in it.
-- Keys and input-method text go to the focused view. On X11 that
-  includes the text of a composition in progress, which the page shows.
+- Keys and input-method text go to the focused view. The page shows the
+  text of a composition in progress when the input method reports it.
 - A composition ends in the field it started in when the pointer is
   pressed or the keys move to another view. The shell ends it there with
-  the text composed so far, resets the X input context, and drops the
+  the text composed so far, resets the platform input context, and drops the
   same text if the input method commits it afterwards. With IBus Hangul,
   a syllable being composed stays in its field when another field, the
   same field or the address bar is clicked.
@@ -436,11 +436,8 @@ Limits of this implementation:
 - When all the text of a composition is deleted, the page gets no
   `compositionend`; the next composition begins with another
   `compositionstart`.
-- On tcore_wl, input-method text arrives only when it is committed, and
-  nothing resets the input method when the focus moves: committed text
-  goes to the view that has the focus when it arrives. On X11 the same
-  holds for an input method that cannot report its composition text
-  (`XIMPreeditCallbacks`).
+- On X11, input methods without `XIMPreeditCallbacks` deliver only
+  committed text.
 - A resized view is left out of the composite, so its rectangle is blank,
   until its page has painted at the new size.
 - Every frame of a visible view recomposites the whole window.
