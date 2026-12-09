@@ -218,6 +218,14 @@ void ResourceRequest::reportDocumentXHRTerminal(ProgressState outcome)
     }
     auto* token = m_cdpXHRToken.value();
     m_cdpXHRToken = nullptr;
+    if (auto observation = std::move(m_documentFetchObservation)) {
+        // The header callback can still be queued when the transfer ends.
+        // Deliver a pending response before reporting successful completion.
+        if (outcome == ProgressState::Load) {
+            DocumentFetchObservation::deliver(observation);
+        }
+        observation->discardHeaders();
+    }
     auto* document = executionContext()->document();
     if (auto* dispatcher = cdpDispatcherForDocument(document)) {
         dispatcher->network()->onDocumentXHRTerminal(document, *token, outcome,

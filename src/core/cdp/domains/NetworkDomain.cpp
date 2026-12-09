@@ -842,16 +842,17 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
             record.isUTF8 = utf8;
             session->documentRequestBodyBytes += postSize;
         }
-    } else {
-        observeDocumentFetch(request, token, session, frameId);
     }
+    observeDocumentResponse(request, token, session, frameId,
+                            static_cast<bool>(xhrPostData));
     return token;
 }
 
-void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
-                                         DocumentRequestToken* token,
-                                         CDPSession* session,
-                                         const std::string& frameId)
+void NetworkDomain::observeDocumentResponse(ResourceRequest* request,
+                                            DocumentRequestToken* token,
+                                            CDPSession* session,
+                                            const std::string& frameId,
+                                            bool isXHR)
 {
     // Do not observe transports that can report an intermediate proxy CONNECT
     // response as an origin header block. Start/terminal reporting is
@@ -859,7 +860,7 @@ void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
     const bool observeHTTPHeaders =
         request->url()->protocol()->equals("http:") &&
         request->isSameOriginRequest() && !request->isSync();
-    if (!observeHTTPHeaders && !request->url()->isDataURL()) {
+    if (!observeHTTPHeaders && (isXHR || !request->url()->isDataURL())) {
         return;
     }
     auto observation = std::make_shared<DocumentFetchObservation>();
@@ -877,6 +878,7 @@ void NetworkDomain::observeDocumentFetch(ResourceRequest* request,
     observation->connectionId = token->connectionId;
     observation->generation = token->generation;
     observation->requestNumber = token->requestNumber;
+    observation->isXHR = isXHR;
     observation->sessionId = session->sessionId;
     observation->targetId = session->targetId;
     observation->loaderId = session->loaderId;
@@ -973,10 +975,12 @@ void DocumentFetchObservation::schedule(
 }
 
 template <typename Headers>
-static bool sendDocumentFetchResponse(
-    CDPDispatcher* dispatcher, const DocumentFetchObservation& observation,
-    const std::string& url, int status, const std::string& mime,
-    const Headers& responseHeaders, double timestamp)
+static bool sendDocumentResponse(CDPDispatcher* dispatcher,
+                                 const DocumentFetchObservation& observation,
+                                 const std::string& url, int status,
+                                 const std::string& mime,
+                                 const Headers& responseHeaders,
+                                 double timestamp)
 {
     rapidjson::Document doc;
     auto& alloc = doc.GetAllocator();
@@ -986,7 +990,9 @@ static bool sendDocumentFetchResponse(
     addStringMember(params, "loaderId", observation.loaderId, alloc);
     addStringMember(params, "frameId", observation.frameId, alloc);
     params.AddMember("timestamp", timestamp, alloc);
-    params.AddMember("type", "Fetch", alloc);
+    params.AddMember(
+        "type", rapidjson::Value(observation.isXHR ? "XHR" : "Fetch", alloc),
+        alloc);
     params.AddMember("hasExtraInfo", false, alloc);
     rapidjson::Value response(rapidjson::kObjectType);
     addStringMember(response, "url", url, alloc);
@@ -1038,11 +1044,13 @@ void NetworkDomain::onDocumentFetchHeaders(
     if (type != snapshot->headers.end()) {
         mime = type->second.substr(0, type->second.find(';'));
     }
-    observation.base64 = mime.compare(0, 5, "text/") != 0 &&
-                         mime.find("javascript") == std::string::npos &&
-                         mime.find("json") == std::string::npos &&
-                         mime.find("xml") == std::string::npos;
-    observation.reported = sendDocumentFetchResponse(
+    if (!observation.isXHR) {
+        observation.base64 = mime.compare(0, 5, "text/") != 0 &&
+                             mime.find("javascript") == std::string::npos &&
+                             mime.find("json") == std::string::npos &&
+                             mime.find("xml") == std::string::npos;
+    }
+    observation.reported = sendDocumentResponse(
         m_dispatcher, observation, snapshot->url, snapshot->status, mime,
         snapshot->headers, snapshot->timestamp);
 }
@@ -1143,11 +1151,11 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
         // Report the scheme delegate's completed response, not a
         // transport header snapshot. Leave body retention unchanged.
         auto mime = request->responseMimeType()->toUTF8NonGCString();
-        sendDocumentFetchResponse(
-            m_dispatcher, *observation,
-            request->url()->urlString()->toUTF8NonGCString(), request->status(),
-            mime.substr(0, mime.find(';')), request->responseHeaderMap(),
-            (double)longTickCount());
+        sendDocumentResponse(m_dispatcher, *observation,
+                             request->url()->urlString()->toUTF8NonGCString(),
+                             request->status(), mime.substr(0, mime.find(';')),
+                             request->responseHeaderMap(),
+                             (double)longTickCount());
     }
 
     rapidjson::Document doc;

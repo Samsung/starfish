@@ -21,6 +21,32 @@
       "body": {"text": ""}
     }
   ],
+  "network/redirect-resource-type.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/resources/redirect1.php",
+      "status": 307,
+      "headers": {
+        "Expires": "Thu, 01 Dec 2003 16:00:00 GMT",
+        "Cache-Control": "no-cache, must-revalidate",
+        "Pragma": "no-cache",
+        "Location": "redirect2.php"
+      },
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/resources/redirect2.php",
+      "status": 307,
+      "headers": {
+        "Expires": "Thu, 01 Dec 2003 16:00:00 GMT",
+        "Cache-Control": "no-cache, must-revalidate",
+        "Pragma": "no-cache",
+        "Location": "final.html"
+      },
+      "body": {"text": ""}
+    }
+  ],
   "network/navigation-204-loading-failed.js": [
     {
       "method": "GET",

@@ -2494,8 +2494,7 @@
       "category": "output-differs"
     },
     "network/redirect-resource-type.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/render-blocking-status.js": {
       "expected": "fail",

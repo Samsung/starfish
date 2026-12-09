@@ -616,9 +616,6 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     NetworkURLWorkerData* nwd = new (NoGC) NetworkURLWorkerData(m_orgProxy);
     STARFISH_ASSERT(nwd->request->executionContext()->isContextThread());
 
-#if defined(STARFISH_ENABLE_CDP)
-    nwd->documentFetchObservation = m_orgProxy->m_documentFetchObservation;
-#endif
     m_orgProxy->m_activeNetworkURLWorkerData = nwd;
     HTTPHeaderMap headers = *(m_orgProxy->m_requestHeaders->httpHeaderMap());
     if (m_orgProxy->method()->equals("GET")) {
@@ -704,6 +701,7 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
         }
 #if defined(STARFISH_ENABLE_CDP)
         m_orgProxy->startDocumentXHRObservation(entityBody);
+        nwd->documentFetchObservation = m_orgProxy->m_documentFetchObservation;
 #endif
         // Fetch sends a URL's username and password only for a request that
         // includes credentials, and curl would send them up front whatever
@@ -1462,10 +1460,12 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
 #if defined(STARFISH_ENABLE_CDP)
             auto observer = nwd->documentFetchObservation;
             const int status = response.responseCode();
-            // Observe only an unambiguous origin response. A cache
-            // revalidation or authentication block is not the Fetch response.
+            // Only report the final response of a chain that stayed on the
+            // initial origin. If curl did not follow the last Location, the
+            // transport rejects the response rather than exposing unchecked
+            // headers. Cache revalidation and auth blocks are not final.
             if (observer && !nwd->isAborted && !nwd->corsFlag &&
-                !request->m_responseData->m_redirected &&
+                curlFollowedLastHop(nwd) &&
                 !nwd->httpTransaction->inPreflightRequest() && status != 304 &&
                 status != 401 && status != 407) {
                 const char* effectiveURL = nwd->httpTransaction->effectiveURL();

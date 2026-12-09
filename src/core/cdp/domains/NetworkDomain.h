@@ -86,6 +86,7 @@ struct DocumentFetchObservation {
     bool captured = false;
     bool reported = false; // Main thread only.
     bool base64 = false;
+    bool isXHR = false;
 
     static void deliver(const std::shared_ptr<DocumentFetchObservation>&);
     static void schedule(std::shared_ptr<DocumentFetchObservation>);
@@ -125,9 +126,10 @@ public:
                                  DocumentRequestToken* token,
                                  ResourceRequest* request);
     void onDocumentFetchHeaders(DocumentFetchObservation& observation);
-    void observeDocumentFetch(ResourceRequest* request,
-                              DocumentRequestToken* token, CDPSession* session,
-                              const std::string& frameId);
+    void observeDocumentResponse(ResourceRequest* request,
+                                 DocumentRequestToken* token,
+                                 CDPSession* session,
+                                 const std::string& frameId, bool isXHR);
 
     // --- Real ResourceLoader hook (main thread) -------------------------
     // Called from Resource lifecycle methods when a real network resource is
