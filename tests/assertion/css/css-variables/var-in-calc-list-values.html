@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>var() inside calc() in border-spacing and clip rect</title>
+<link rel="help" href="https://www.w3.org/TR/css-variables-1/#using-variables">
+<style>
+#table { --a: 6px; border-spacing: calc(var(--a) + 1px) 4px; }
+#clip { --a: 6px; position: absolute; clip: rect(calc(var(--a) + 1px), 20px, min(var(--a), 30px), 1px); }
+#plain { position: absolute; clip: rect(calc(1px + 2px) 20px max(3px, 4px) auto); }
+</style>
+<table id="table"><tr><td>a</td></tr></table>
+<div id="clip"></div>
+<div id="plain"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function computed(id, property) {
+  return getComputedStyle(document.getElementById(id))[property];
+}
+console.assert(computed('table', 'borderSpacing') === '7px 4px',
+  'border-spacing: ' + computed('table', 'borderSpacing'));
+console.assert(computed('clip', 'clip') === 'rect(7px, 20px, 6px, 1px)',
+  'clip with var(): ' + computed('clip', 'clip'));
+console.assert(computed('plain', 'clip') === 'rect(3px, 20px, 4px, auto)',
+  'clip in the legacy space syntax: ' + computed('plain', 'clip'));
+var style = document.createElement('div').style;
+['rect(calc(10%), 1px, 1px, 1px)', 'rect(1px, 2px, calc(3px, 4px)', 'rect(1px 2px, 3px 4px)'
+].forEach(function (value) {
+  style.clip = value;
+  console.assert(style.clip === '', 'Invalid clip: ' + value);
+});
+testEnd();
+</script>

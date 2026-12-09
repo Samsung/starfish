@@ -15867,7 +15867,19 @@ static bool parseRectFunctionPart(const CSSTokenValue& s, Length* ret)
     bool hasPoint = false;
     parser.consumeWhitespaces();
     if (!parser.consumeNumber(&hasPoint)) {
-        return false;
+        // Not a plain length: a math function that resolves to a length.
+        CSSStyleValuePair calc;
+        // A var() inside is not a calculation yet: reject it here so the
+        // whole value takes the substitution path and is parsed again.
+        if (!calc.updateValueUnitCalc(
+                ss, CSSStyleValuePair::CalcParserOption::LengthParser,
+                CSSPropertyParser::AllowNegative) ||
+            calc.hasUnresolvedVarReference() ||
+            !calc.calcValue()->calcValueType().isLength()) {
+            return false;
+        }
+        *ret = Length(calc.calcValue());
+        return true;
     }
 
     float number = parser.parsedNumber();
@@ -15907,16 +15919,40 @@ bool CSSStyleValuePair::updateValueClip(Document* document,
             return false;
 
         size_t s1 = str.indexOf('(');
-        size_t s2 = str.indexOf(')');
+        size_t s2 = str.length() - 1;
 
-        if (s1 == SIZE_MAX || s2 != str.length() - 1 || s1 >= s2) {
+        if (s1 == SIZE_MAX || str[s2] != ')' || s1 >= s2) {
             return false;
         }
 
         CSSTokenValue sub = str.substring(s1 + 1, s2 - s1 - 1);
 
+        // Split outside nested parentheses, so that an edge may be a math
+        // function with its own commas and spaces.
+        auto splitTopLevel = [&sub](char separator,
+                                    std::vector<CSSTokenValue>& parts) {
+            int depth = 0;
+            size_t start = 0;
+            for (size_t i = 0; i < sub.length(); i++) {
+                char c = sub[i];
+                if (c == '(') {
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                } else if (c == separator && depth == 0) {
+                    if (separator != ' ' || i > start) {
+                        parts.push_back(sub.substring(start, i - start));
+                    }
+                    start = i + 1;
+                }
+            }
+            if (separator != ' ' || sub.length() > start) {
+                parts.push_back(sub.substring(start, sub.length() - start));
+            }
+        };
+
         std::vector<CSSTokenValue> v;
-        sub.split(',', v);
+        splitTopLevel(',', v);
 
         size_t size = v.size();
 
@@ -15924,7 +15960,7 @@ bool CSSStyleValuePair::updateValueClip(Document* document,
         // syntax, by spaces; the two are not mixed.
         if (size == 1) {
             v.clear();
-            sub.split(' ', v);
+            splitTopLevel(' ', v);
             size = v.size();
         }
         if (size != 4) {
@@ -17851,6 +17887,7 @@ bool CSSStyleValuePair::updateValueBorderSpacing(Document* document,
         const CSSTokenValue& second = tokens[1];
         // Each value keeps its own kind: a length or a calc().
         CSSStyleValuePair horizontal, vertical;
+        // A var() inside a calc() is left to whole-value substitution.
         if (horizontal.updateValueUnitLengthOrCalc(first, 0) &&
             vertical.updateValueUnitLengthOrCalc(second, 0) &&
             !horizontal.hasUnresolvedVarReference() &&
