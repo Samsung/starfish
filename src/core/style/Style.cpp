@@ -5434,7 +5434,8 @@ void StyleResolver::applyProperty(Element* element,
             style->setColumnGap(parentStyle->columnGap());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Initial ||
                    valueKind == CSSStyleValuePair::ValueKind::Normal) {
-            style->setColumnGap(Length(Length::Fixed, 0));
+            // An auto length stands for `normal`.
+            style->setColumnGap(Length());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Length ||
                    valueKind == CSSStyleValuePair::ValueKind::Percentage ||
                    valueKind == CSSStyleValuePair::ValueKind::CalcValueKind) {
@@ -5453,7 +5454,8 @@ void StyleResolver::applyProperty(Element* element,
             style->setRowGap(parentStyle->rowGap());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Initial ||
                    valueKind == CSSStyleValuePair::ValueKind::Normal) {
-            style->setRowGap(Length(Length::Fixed, 0));
+            // An auto length stands for `normal`.
+            style->setRowGap(Length());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Length ||
                    valueKind == CSSStyleValuePair::ValueKind::Percentage ||
                    valueKind == CSSStyleValuePair::ValueKind::CalcValueKind) {

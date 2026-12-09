@@ -1622,6 +1622,12 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         Length gap = style->columnGap();
         if (gap.isFixed()) {
             p.setLengthValue(CSSLength(gap.fixed()));
+        } else if (gap.isPercent()) {
+            p.setPercentageValue(gap.percent());
+        } else if (gap.isCalc()) {
+            p.setCalcValue(gap.calcData());
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::Normal);
         }
         addValuePair(p);
     } break;
@@ -1631,6 +1637,12 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         Length gap = style->rowGap();
         if (gap.isFixed()) {
             p.setLengthValue(CSSLength(gap.fixed()));
+        } else if (gap.isPercent()) {
+            p.setPercentageValue(gap.percent());
+        } else if (gap.isCalc()) {
+            p.setCalcValue(gap.calcData());
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::Normal);
         }
         addValuePair(p);
     } break;
