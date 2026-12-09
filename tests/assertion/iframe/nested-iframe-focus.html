@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Focusing an element three frames deep focuses each container</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/interaction.html#focus-chain">
+<body>
+<button id="top">top</button>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "nested iframe focus complete";
+    };
+}
+
+window.onload = function () {
+    const inner = "<input id=field>";
+    const middle = "<iframe srcdoc=\"" + inner + "\"></iframe>";
+    const frame = document.createElement("iframe");
+    frame.onload = function () {
+        const a = frame.contentWindow;
+        const b = a.frames[0];
+        const c = b.frames[0];
+        const field = c.document.getElementById("field");
+        field.focus();
+        console.assert(c.document.activeElement === field,
+                       "The innermost document focuses the field");
+        console.assert(b.document.activeElement === b.document.querySelector("iframe"),
+                       "The middle document focuses the innermost frame");
+        console.assert(a.document.activeElement === a.document.querySelector("iframe"),
+                       "The outer document focuses the middle frame");
+        console.assert(document.activeElement === frame,
+                       "The top document focuses the outer frame");
+
+        const button = document.getElementById("top");
+        button.focus();
+        console.assert(document.activeElement === button,
+                       "Focus moves back to the top document");
+        testEnd();
+    };
+    frame.srcdoc = "<iframe srcdoc='" + middle + "'></iframe>";
+    document.body.appendChild(frame);
+};
+</script>
+</body>

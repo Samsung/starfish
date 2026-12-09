@@ -1019,11 +1019,12 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
             HTMLIFrameElement* focusTarget = sourceElement();
             while (bc && focusTarget) {
                 bc->setFocusedNode(focusTarget->asNode(), byMouseEvent);
+                // The next ancestor focuses bc's container, not its own one:
+                // focusing an iframe from inside it recurses forever.
+                focusTarget = bc->isTopLevelBrowsingContext()
+                                  ? nullptr
+                                  : bc->sourceElement();
                 bc = bc->parentBrowsingContext();
-                focusTarget = nullptr;
-                if (bc && !bc->isTopLevelBrowsingContext()) {
-                    focusTarget = bc->sourceElement();
-                }
             }
         }
     }
