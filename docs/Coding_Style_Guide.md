@@ -273,6 +273,7 @@ Do not use try-catch statements except throwing a DOMException.
 * If you use c-style allocator like malloc/free, you should check allocation fail.
 * Don't use native(not GC) operator new [] like new char[1240000]
 * Don't hold GC-managed pointers in a non-GC container such as `std::vector`, even as a short-lived local. The container's backing buffer is allocated outside the GC heap, so the collector does not scan it and a still-referenced element can be collected. Use `GCVector`/`GCTightVector` (see `StarfishBase.h`) instead.
+* Use `WeakPointer<T>` from `core/util/WeakPointer.h` when tracking a GC object must allow it to be collected, as in the document's live range registry. The handle points to a stable GC slot, so store the handle in traced memory and mark it when defining a GC descriptor. Copies share the slot. Read `get()` once into a local `Optional<T*>` and use that local after checking it.
 * While you don't use GC allocator, check before dereferencing with ASSERT or if, depends on the expected behavior what you want to achieve.
 
 ### Assertions on pointer arguments are legacy

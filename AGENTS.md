@@ -61,6 +61,10 @@ Deltas and emphases on top of `docs/Coding_Style_Guide.md`:
   object graph. Don't add blanket `STARFISH_ASSERT(ptr != nullptr)` or
   defensive null checks (remaining ones are legacy, on their way out); assert
   only invariants the type system can't express.
+- Use `WeakPointer<T>` (`src/core/util/WeakPointer.h`) for non-owning GC
+  references. Keep the handle in GC-traced storage (mark the field in typed
+  descriptors), and call `get()` once per use before checking the result.
+  Keep raw disappearing-link registration and promotion inside the utility.
 - Containers of GC-managed pointers use `GCVector`/`GCTightVector`, even
   for short-lived locals — a `std::vector` buffer lives outside the GC heap
   and its elements can be collected while still in use.

@@ -22,6 +22,7 @@
 
 #include "core/dom/Node.h"
 #include "core/util/BloomFilter.h"
+#include "core/util/WeakPointer.h"
 #include "core/style/WebFont.h"
 #include "binding/generated/HTMLScriptElementOrSVGScriptElementUnion.h"
 #include "binding/WindowProxy.h"
@@ -999,9 +1000,7 @@ protected:
         m_focusRingCache; // using atomic vector is not accident
     GCVector<Element*> m_dialogsInShowModal;
     GCVector<NodeIterator*> m_nodeIterators;
-    // Disappearing links with hidden pointers: a Range that script no longer
-    // references is still collected.
-    GCVector<void**> m_liveRanges;
+    GCVector<WeakPointer<Range>> m_liveRanges;
     template <typename F>
     void forEachLiveRange(F f);
     // each element has strong reference by DOM tree already
