@@ -365,7 +365,7 @@ void HTMLTableElement::setCaption(Optional<HTMLTableCaptionElement*> caption)
     }
 
     deleteCaption();
-    if (!caption) {
+    if (caption) {
         insertBefore(caption.value(), firstChild());
     }
 }
@@ -416,10 +416,10 @@ void HTMLTableElement::setTHead(Optional<HTMLTableSectionElement*> tHead)
     }
 
     deleteTHead();
-    if (!tHead) {
+    if (tHead) {
         Node* child = firstChild();
         while (child) {
-            if (!child->isHTMLTableCaptionElement() &&
+            if (child->isElement() && !child->isHTMLTableCaptionElement() &&
                 !child->isHTMLTableColGroupElement()) {
                 break;
             }
@@ -437,7 +437,7 @@ HTMLTableSectionElement* HTMLTableElement::createTHead()
             document(), starfish()->staticStrings()->m_theadTagName);
         Node* child = firstChild();
         while (child) {
-            if (!child->isHTMLTableCaptionElement() &&
+            if (child->isElement() && !child->isHTMLTableCaptionElement() &&
                 !child->isHTMLTableColGroupElement()) {
                 break;
             }
@@ -482,18 +482,10 @@ void HTMLTableElement::setTFoot(Optional<HTMLTableSectionElement*> tFoot)
                                "of type 'HTMLTFootElement'.");
     }
 
-    deleteTHead();
-    if (!tFoot) {
-        Node* child = firstChild();
-        while (child) {
-            if (!child->isHTMLTableCaptionElement() &&
-                !child->isHTMLTableColGroupElement() &&
-                !child->isHTMLTHeadElement()) {
-                break;
-            }
-            child = child->nextSibling();
-        }
-        insertBefore(tFoot.value(), child);
+    deleteTFoot();
+    if (tFoot) {
+        // https://html.spec.whatwg.org/multipage/tables.html#dom-table-tfoot
+        appendChild(tFoot.value());
     }
 }
 
@@ -503,16 +495,7 @@ HTMLTableSectionElement* HTMLTableElement::createTFoot()
     if (!tFoot) {
         tFoot = new HTMLTFootElement(
             document(), starfish()->staticStrings()->m_tfootTagName);
-        Node* child = firstChild();
-        while (child) {
-            if (!child->isHTMLTableCaptionElement() &&
-                !child->isHTMLTableColGroupElement() &&
-                !child->isHTMLTHeadElement()) {
-                break;
-            }
-            child = child->nextSibling();
-        }
-        insertBefore(tFoot.value(), child);
+        appendChild(tFoot.value());
     }
     return tFoot.value();
 }

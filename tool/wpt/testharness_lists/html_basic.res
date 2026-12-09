@@ -53,6 +53,9 @@ http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/inse
 http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/insertRow-method-02.html
 http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/insertRow-method-01.html
 http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/delete-caption.html
+http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/caption-methods.html
+http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/tFoot.html
+http://web-platform.test:8000/html/semantics/tabular-data/the-table-element/tHead.html
 http://web-platform.test:8000/html/semantics/tabular-data/historical.html
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/indeterminate-radio.html
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/focus-autofocus.html
