@@ -2158,11 +2158,11 @@ This section describes the list of supported `Directives` and their correspondin
 | Directive      | Description | Note |
 |----------------|-------------|------|
 | [base-uri](https://www.w3.org/TR/CSP2/#directive-base-uri) | The base-uri directive restricts the URLs that can be used to specify the document base URL. | |
-| [child-src](https://www.w3.org/TR/CSP2/#directive-child-src) | The child-src directive governs the creation of nested browsing contexts (e.g. iframe and frame navigations). | |
+| [child-src](https://www.w3.org/TR/CSP3/#directive-child-src) | Provides the frame navigation policy when frame-src is absent. | |
 | [connect-src](https://www.w3.org/TR/CSP2/#directive-connect-src) | The connect-src directive restricts which URLs the protected resource can load using script interfaces. | |
 | [default-src](https://www.w3.org/TR/CSP2/#directive-default-src) | The default-src directive sets a default source list for a number of directives. | |
 | [form-action](https://www.w3.org/TR/CSP2/#directive-form-action) | The form-action restricts which URLs can be used as the action of HTML form elements. | |
-| [frame-src](https://www.w3.org/TR/CSP2/#directive-frame-src) | The frame-src directive restricts from where the protected resource can embed frames. | |
+| [frame-src](https://www.w3.org/TR/CSP3/#directive-frame-src) | The frame-src directive restricts from where the protected resource can embed frames. | |
 | [img-src](https://www.w3.org/TR/CSP2/#directive-img-src) | The img-src directive restricts from where the protected resource can load images. | |
 | [media-src](https://www.w3.org/TR/CSP2/#directive-media-src) | The media-src directive restricts from where the protected resource can load video, audio, and associated text tracks. | |
 | [script-src](https://www.w3.org/TR/CSP2/#directive-script-src) | The script-src directive restricts which scripts the protected resource can execute. | |
@@ -2509,7 +2509,7 @@ CSP is enforced by `src/core/csp/`. The directive parser in `ContentSecurityPoli
 
 | Recognized & enforced | Silently ignored |
 |-----------------------|------------------|
-| `base-uri`, `child-src`, `connect-src`, `default-src`, `form-action`, `frame-ancestors`, `frame-src` (deprecated → use `child-src`), `img-src`, `media-src`, `script-src`, `style-src` | `font-src`, `object-src`, `worker-src`, `manifest-src`, `prefetch-src`, `report-uri`, `report-to`, `require-trusted-types-for`, `trusted-types`, `upgrade-insecure-requests`, `block-all-mixed-content`, `sandbox` |
+| `base-uri`, `child-src`, `connect-src`, `default-src`, `form-action`, `frame-ancestors`, `frame-src`, `img-src`, `media-src`, `script-src`, `style-src` | `font-src`, `object-src`, `worker-src`, `manifest-src`, `prefetch-src`, `report-uri`, `report-to`, `require-trusted-types-for`, `trusted-types`, `upgrade-insecure-requests`, `block-all-mixed-content`, `sandbox` |
 
 `frame-ancestors` is checked against every ancestor URL, has no `default-src` fallback, and is enforced only from a policy delivered with the framed response — where it applies, it overrides `X-Frame-Options`.
 

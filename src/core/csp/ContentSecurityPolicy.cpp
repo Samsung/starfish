@@ -89,6 +89,8 @@ static String* getDirectiveName(CSPDirectives directive)
     case CSPDirectives::FrameAncestors:
         return String::createASCIIString("frame-ancestors");
     case CSPDirectives::ChildSrc:
+        return String::createASCIIString("child-src");
+    case CSPDirectives::FrameSrc:
         return String::createASCIIString("frame-src");
     case CSPDirectives::ImgSrc:
         return String::createASCIIString("img-src");

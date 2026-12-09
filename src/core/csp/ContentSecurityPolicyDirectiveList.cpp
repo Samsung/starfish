@@ -32,16 +32,6 @@ ContentSecurityPolicyDirectiveList::ContentSecurityPolicyDirectiveList(
     ContentSecurityPolicyHeaderSource source)
     : m_contentSecurityPolicy(contentSecurityPolicy)
     , m_contextURL(contentSecurityPolicy->executionContext()->documentURI())
-    , m_baseURI(nullptr)
-    , m_connectSrc(nullptr)
-    , m_childSrc(nullptr)
-    , m_defaultSrc(nullptr)
-    , m_formAction(nullptr)
-    , m_frameAncestors(nullptr)
-    , m_imgSrc(nullptr)
-    , m_mediaSrc(nullptr)
-    , m_scriptSrc(nullptr)
-    , m_styleSrc(nullptr)
     , m_header(nullptr)
 {
     m_headerType = type;
@@ -112,10 +102,7 @@ void ContentSecurityPolicyDirectiveList::addDirective(String* value)
     } else if (name->equalsIgnoreCase("frame-ancestors")) {
         setDirective(m_frameAncestors, name, tokens);
     } else if (name->equalsIgnoreCase("frame-src")) {
-        STARFISH_LOG_INFO(
-            "'frame-src' is deprecated. Using 'child-src' is recommended "
-            "instead.");
-        setDirective(m_childSrc, name, tokens);
+        setDirective(m_frameSrc, name, tokens);
     } else if (name->equalsIgnoreCase("img-src")) {
         setDirective(m_imgSrc, name, tokens);
     } else if (name->equalsIgnoreCase("media-src")) {
@@ -128,8 +115,8 @@ void ContentSecurityPolicyDirectiveList::addDirective(String* value)
 }
 
 void ContentSecurityPolicyDirectiveList::setDirective(
-    ContentSecurityPolicySourceListDirective*& directive, String* name,
-    const GCVector<StringView>& token)
+    Optional<ContentSecurityPolicySourceListDirective*>& directive,
+    String* name, const GCVector<StringView>& token)
 {
     if (directive) {
         m_contentSecurityPolicy->dispatchViolationEvent(name);
@@ -138,7 +125,7 @@ void ContentSecurityPolicyDirectiveList::setDirective(
     directive = new ContentSecurityPolicySourceListDirective(this, name, token);
 }
 
-ContentSecurityPolicySourceListDirective*
+Optional<ContentSecurityPolicySourceListDirective*>
 ContentSecurityPolicyDirectiveList::getSourceList(CSPDirectives directive)
 {
     switch (directive) {
@@ -154,6 +141,8 @@ ContentSecurityPolicyDirectiveList::getSourceList(CSPDirectives directive)
         return m_formAction;
     case CSPDirectives::FrameAncestors:
         return m_frameAncestors;
+    case CSPDirectives::FrameSrc:
+        return m_frameSrc;
     case CSPDirectives::ImgSrc:
         return m_imgSrc;
     case CSPDirectives::MediaSrc:
@@ -196,12 +185,17 @@ bool ContentSecurityPolicyDirectiveList::allowSource(CSPDirectives directive,
 
     auto sourceListDirective = getSourceList(directive);
     if (!sourceListDirective) {
+        // CSP 3's frame-src fallback list is frame-src, child-src, default-src.
+        // https://www.w3.org/TR/CSP3/#directive-fallback-list
+        if (directive == CSPDirectives::FrameSrc) {
+            return allowSource(CSPDirectives::ChildSrc, resUrl);
+        }
         if (m_defaultSrc && isAllowedCascadigDefault(directive)) {
             return allowSource(CSPDirectives::DefaultSrc, resUrl, redirected);
         }
         return true;
-    } else if (isMatchingStar(sourceListDirective, resUrl) ||
-               isMatchingSelf(sourceListDirective, resUrl) ||
+    } else if (isMatchingStar(sourceListDirective.value(), resUrl) ||
+               isMatchingSelf(sourceListDirective.value(), resUrl) ||
                sourceListDirective->allowScheme(resUrl) ||
                sourceListDirective->allowHost(resUrl, redirected)) {
         return true;
@@ -309,13 +303,13 @@ bool ContentSecurityPolicyDirectiveList::allowAncestors(
     const GCVector<ResourceURL*>& ancestorURLs)
 {
     // frame-ancestors is not a fetch directive: no default-src fallback.
-    if (m_frameAncestors == nullptr) {
+    if (!m_frameAncestors) {
         return true;
     }
     for (size_t i = 0; i < ancestorURLs.size(); i++) {
         ResourceURL* url = ancestorURLs[i];
-        if (!isMatchingStar(m_frameAncestors, url) &&
-            !isMatchingSelf(m_frameAncestors, url) &&
+        if (!isMatchingStar(m_frameAncestors.value(), url) &&
+            !isMatchingSelf(m_frameAncestors.value(), url) &&
             !m_frameAncestors->allowScheme(url) &&
             !m_frameAncestors->allowHost(url)) {
             return false;

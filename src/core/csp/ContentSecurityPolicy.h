@@ -40,6 +40,7 @@ enum class CSPDirectives {
     DefaultSrc,
     FormAction,
     FrameAncestors,
+    FrameSrc,
     ImgSrc,
     MediaSrc,
     ObjectSrc,

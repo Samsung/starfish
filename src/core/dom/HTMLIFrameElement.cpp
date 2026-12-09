@@ -343,7 +343,7 @@ void HTMLIFrameElement::navigate(ResourceURL* url, HistoryManagerAction type,
         if (elementType == CustomHTMLIFrameElementType::SVG) {
             directiveType = CSPDirectives::ImgSrc;
         } else {
-            directiveType = CSPDirectives::ChildSrc;
+            directiveType = CSPDirectives::FrameSrc;
         }
 
         if (!document()->contentSecurityPolicy()->allowSource(directiveType,
