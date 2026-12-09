@@ -1287,6 +1287,19 @@ CSSSelector* CSSParser::getPseudoSelector()
             return nullptr;
         }
         token = getToken(true, true);
+        // selectors-4: :nth-child() and :nth-last-child() take an optional
+        // "of <complex-real-selector-list>".
+        if ((selector->pseudoType() == CSSSelector::PseudoNthChild ||
+             selector->pseudoType() == CSSSelector::PseudoNthLastChild) &&
+            token->isIdent() && token->value()->equalsIgnoreCase("of")) {
+            getToken(true, true);
+            if (!parseComplexSelectorList(selector->selectorArguments()) ||
+                selectorArgumentsContainPseudoElement(
+                    selector->selectorArguments())) {
+                return nullptr;
+            }
+            token = currentToken();
+        }
         if (!token->isSymbol(')')) {
             return nullptr;
         }

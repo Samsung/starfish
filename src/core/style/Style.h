@@ -4122,6 +4122,10 @@ protected:
         const GCAtomicTightVector<AtomicString>& elementClasses,
         CSSSelector* selector, MatchResult& result,
         bool isQueryingSelector = false);
+    bool matchesAnySelector(Element* element, GCVector<CSSSelectorList*>& lists,
+                            MatchResult& result, bool isQueryingSelector);
+    bool matchesNthChildOf(Element* element, CSSPseudoSelector* selector,
+                           MatchResult& result, bool isQueryingSelector);
     bool checkPseudoClass(Element* element, CSSPseudoSelector* selector,
                           MatchResult& result, bool isQueryingSelector = false);
     bool checkPseudoElement(Element* element, CSSPseudoSelector* selector,

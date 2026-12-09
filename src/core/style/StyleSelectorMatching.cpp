@@ -199,6 +199,16 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
                     }
                     str.appendString(String::fromInt(b));
                 }
+
+                GCVector<CSSSelectorList*>& args = pcs->selectorArguments();
+                for (size_t i = 0; i < args.size(); i++) {
+                    if (i) {
+                        str.appendString(", ");
+                    } else {
+                        str.appendString(" of ");
+                    }
+                    str.appendString(args[i]->selectorText());
+                }
                 str.appendChar(')');
                 break;
             }
@@ -1916,6 +1926,74 @@ static bool matchesElementState(Element* element,
     return element->state() & state;
 }
 
+bool StyleResolver::matchesAnySelector(Element* element,
+                                       GCVector<CSSSelectorList*>& lists,
+                                       MatchResult& result,
+                                       bool isQueryingSelector)
+{
+    AtomicString elementName = element->name().localNameAtomic();
+    AtomicString elementId = element->atomicId();
+    const GCAtomicTightVector<AtomicString>& elementClasses =
+        element->classNames();
+    bool matches = false;
+    for (size_t i = 0; i < lists.size() && !matches; i++) {
+        MatchResult sub(result.scope);
+        matches = matchSelector(element, elementName, elementId, elementClasses,
+                                *lists[i], 0, sub,
+                                isQueryingSelector) == Match::SelectorMatches;
+        // The verdict also depends on siblings, so their state changes
+        // must reach this element too.
+        result.styleDamageFrom =
+            (StyleDamageSource)(result.styleDamageFrom | sub.styleDamageFrom);
+        if (sub.styleDamageFrom & StyleDamageFromElementState) {
+            result.styleDamageFrom =
+                (StyleDamageSource)(result.styleDamageFrom |
+                                    StyleDamageFromElementStateDOMTree);
+        }
+        result.styleDamageSourceNodeStateMap |=
+            sub.styleDamageSourceNodeStateMap;
+        result.styleDamageSourceNodeStateDOMTreeMap |=
+            sub.styleDamageSourceNodeStateMap |
+            sub.styleDamageSourceNodeStateDOMTreeMap;
+    }
+    return matches;
+}
+
+// https://drafts.csswg.org/selectors-4/#the-nth-child-pseudo: An+B counts
+// only the siblings that match S.
+// shortcut: a change to an earlier sibling restyles the later ones, but
+// not the reverse, so :nth-last-child(... of S) can go stale until the
+// element restyles for another reason; needs previous-sibling invalidation.
+bool StyleResolver::matchesNthChildOf(Element* element,
+                                      CSSPseudoSelector* selector,
+                                      MatchResult& result,
+                                      bool isQueryingSelector)
+{
+    result.styleDamageFrom =
+        (StyleDamageSource)(result.styleDamageFrom | StyleDamageFromDOMTree);
+    result.seenCombinator = true;
+    GCVector<CSSSelectorList*>& args = selector->selectorArguments();
+    if (!element->parentElement() ||
+        !matchesAnySelector(element, args, result, isQueryingSelector)) {
+        return false;
+    }
+
+    bool fromEnd =
+        selector->pseudoType() == CSSSelector::PseudoType::PseudoNthLastChild;
+    unsigned index = 1;
+    for (Node* sibling = fromEnd ? element->nextSibling()
+                                 : element->previousSibling();
+         sibling; sibling = fromEnd ? sibling->nextSibling()
+                                    : sibling->previousSibling()) {
+        if (sibling->isElement() &&
+            matchesAnySelector(sibling->asElement(), args, result,
+                               isQueryingSelector)) {
+            ++index;
+        }
+    }
+    return selector->matchNth(index);
+}
+
 bool StyleResolver::checkPseudoClass(Element* element,
                                      CSSPseudoSelector* selector,
                                      MatchResult& result,
@@ -2120,6 +2198,10 @@ bool StyleResolver::checkPseudoClass(Element* element,
         result.seenCombinator = true;
         return isEmpty(element);
     case CSSSelector::PseudoType::PseudoNthChild:
+        if (selector->selectorArguments().size()) {
+            return matchesNthChildOf(element, selector, result,
+                                     isQueryingSelector);
+        }
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromDOMTree);
         result.seenCombinator = true;
@@ -2132,6 +2214,10 @@ bool StyleResolver::checkPseudoClass(Element* element,
         return element->parentElement() &&
                selector->matchNth(nthOfTypeIndex(element));
     case CSSSelector::PseudoType::PseudoNthLastChild:
+        if (selector->selectorArguments().size()) {
+            return matchesNthChildOf(element, selector, result,
+                                     isQueryingSelector);
+        }
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromDOMTree);
         result.seenCombinator = true;

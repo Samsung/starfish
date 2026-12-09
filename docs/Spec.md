@@ -2016,7 +2016,7 @@ This section describes the complete list of supported selectors by LWE.
 | | The selected-option pseudo-class | :checked | input:checked | Selects any radio(\<input type="radio"\>), checkbox (\<input type="checkbox"\>), or option(\<option\> in a \<select\>) element that is checked or toggled to an on state |
 | [Tree-structural pseudo-classes](https://www.w3.org/TR/selectors/#structural-pseudos) | ':root' pseudo-class | :root | :root | Selects the document's root element |
 | | ':empty' pseudo-class | :empty | p:empty | Selects any element that has no children |
-| | 'nth-child()' pseudo-class  | :nth-child() | p:nth-child(2) | Selects every \<p\> element that is the second child of its parent |
+| | 'nth-child()' pseudo-class  | :nth-child() | p:nth-child(2) | Selects every \<p\> element that is the second child of its parent. `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)` count only the siblings matching S; a change to a later sibling does not restyle `:nth-last-child(... of S)` matches |
 | | ':nth-last-child()' pseudo-class | :nth-last-child() | p:nth-last-child(2) | Selects every \<p\> element that is the second child of its parent, counting from the last child |
 | | ':first-child' pseudo-class | :first-child | p:first-child | Selects every \<p\> element that is the first child of its parent |
 | | ':last-child' pseudo-class | :last-child | p:last-child | Selects every \<p\> element that is the last child of its parent |
@@ -2821,7 +2821,7 @@ The pseudo-class enum lives in `src/StaticStrings.h:244-308`; the matcher is `St
 | `:not(...)`, `:is(...)`, `:where(...)` | Implemented over a full complex-selector-list. `:not()` matches when no branch matches and is non-forgiving (an invalid branch drops the whole rule); `:is()`/`:where()` match when any branch does and are forgiving. |
 | **Parses but never matches** (silent — always returns `false`; entry exists in the `STARFISH_ENUM_PSEUDO_SELECTORS` list at `src/StaticStrings.h:244` but no `case` in `checkPseudoClass`) | `:required`, `:optional`, `:valid`, `:invalid`, `:in-range`, `:out-of-range`, `:read-only`, `:read-write`, `:default`, `:indeterminate`, `:local-link`, `:target-current`, `:target-within`, `:blank`, `:current`, `:drop`, `:future`, `:past`, `:paused`, `:playing`, `:user-invalid`. |
 | `:has(...)` | Matches descendants, children and following siblings through relative selectors. Nested `:has()` and pseudo-elements are invalid as direct arguments. |
-| **Hard `SyntaxError`** (entire selector dropped at parse) | `:popover-open`, `:nth-child(An+B of <selector>)`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
+| **Hard `SyntaxError`** (entire selector dropped at parse) | `:popover-open`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
 | `:scope` | Matches `documentElement` even outside `querySelector(...)` calling context (non-spec). |
 
 ### CSS pseudo-elements — runtime caveats

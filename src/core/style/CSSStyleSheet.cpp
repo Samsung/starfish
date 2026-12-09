@@ -263,6 +263,21 @@ static unsigned calcSpecificity(CSSSelectorList& selectorList)
                 }
             }
             temp = total + best;
+        } else if ((pseudoType == CSSSelector::PseudoType::PseudoNthChild ||
+                    pseudoType ==
+                        CSSSelector::PseudoType::PseudoNthLastChild) &&
+                   selector->asCSSPseudoSelector()
+                       ->selectorArguments()
+                       .size()) {
+            // :nth-child(An+B of S) adds its most specific branch of S to
+            // the pseudo-class itself.
+            unsigned best = 0;
+            GCVector<CSSSelectorList*>& args =
+                selector->asCSSPseudoSelector()->selectorArguments();
+            for (size_t j = 0; j < args.size(); j++) {
+                best = std::max(best, calcSpecificity(*args[j]));
+            }
+            temp = total + selector->specificityForOneSelector() + best;
         } else if (pseudoType == CSSSelector::PseudoType::PseudoWhere) {
             // :where() always contributes zero specificity.
             temp = total;
