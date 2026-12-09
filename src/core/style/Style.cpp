@@ -17548,6 +17548,11 @@ bool CSSStyleValuePair::updateValueTextDecorationLine(
             return false; // invalid when duplicate inputs are given
         }
     }
+    // `none` stands alone.
+    if (tokens.size() > 1 &&
+        set.count(TextDecorationLineValue::NoneTextDecorationLineValue)) {
+        return false;
+    }
     return true;
 }
 

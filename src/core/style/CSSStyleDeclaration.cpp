@@ -5940,8 +5940,14 @@ void CSSStyleDeclaration::setTextDecoration(const char* value, size_t len,
                                                          singleTokenList)) {
                     const CSSStyleValuePair& nextVal =
                         tmpVal.multiValue()->at(0);
-                    if (set.find(nextVal.textDecorationLineValue()) ==
-                        set.end()) {
+                    // `none` stands alone, so it neither starts nor joins
+                    // a list of lines.
+                    const TextDecorationLineValue none =
+                        TextDecorationLineValue::NoneTextDecorationLineValue;
+                    if (!set.count(none) &&
+                        nextVal.textDecorationLineValue() != none &&
+                        set.find(nextVal.textDecorationLineValue()) ==
+                            set.end()) {
                         i = j;
                         set.insert(nextVal.textDecorationLineValue());
                         p.multiValue()->push_back(nextVal);

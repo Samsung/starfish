@@ -11,7 +11,7 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-v
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-line-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-line-invalid.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-line-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-line-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-computed.html
