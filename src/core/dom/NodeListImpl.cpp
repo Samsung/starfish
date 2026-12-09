@@ -222,9 +222,17 @@ bool isSameNamedAccess(Node* node, void* data, GCVector<Node*>* collection)
 
 struct TableRowsCollectionData : public gc {
     Node* root;
-    Node* lastNode;
-    GCVector<GCVector<Node*>> tag;
 };
+
+static void appendRowChildren(Node* parent, GCVector<Node*>* collection)
+{
+    for (Node* child = parent->firstChild(); child;
+         child = child->nextSibling()) {
+        if (child->isHTMLTableRowElement()) {
+            collection->push_back(child);
+        }
+    }
+}
 
 bool isSameTableElement(Node* node, void* data, GCVector<Node*>* collection)
 {
@@ -234,63 +242,30 @@ bool isSameTableElement(Node* node, void* data, GCVector<Node*>* collection)
         }
         return false;
     }
-    TableRowsCollectionData* tableData = (TableRowsCollectionData*)data;
-    if (tableData->lastNode == nullptr) {
-        for (Node* mv = node; mv; mv = mv->nextSibling()) {
-            if (mv->isHTMLTableRowElement()) {
-                tableData->lastNode = mv;
-            } else if (mv->isHTMLTableSectionElement()) {
-                tableData->lastNode = mv;
-            }
-        }
-        if (tableData->lastNode == nullptr) {
-            return false;
-        }
-        if (tableData->lastNode->isHTMLTableSectionElement()) {
-            for (Node* mv = tableData->lastNode->firstChild(); mv;
-                 mv = mv->nextSibling()) {
-                if (mv->isHTMLTableRowElement()) {
-                    tableData->lastNode = mv;
-                }
-            }
+    // https://html.spec.whatwg.org/multipage/tables.html#dom-table-rows
+    // orders rows by section, not tree order, so the whole list is built
+    // when the walk visits the table's first child.
+    Node* table = static_cast<TableRowsCollectionData*>(data)->root;
+    if (node != table->firstChild()) {
+        return false;
+    }
+    for (Node* child = node; child; child = child->nextSibling()) {
+        if (child->isHTMLTHeadElement()) {
+            appendRowChildren(child, collection);
         }
     }
-
-    if (node->isEqualNode(tableData->lastNode)) {
-        tableData->tag[2].push_back(node);
-
-        collection->insert(collection->end(), tableData->tag[0].begin(),
-                           tableData->tag[0].end());
-        collection->insert(collection->end(), tableData->tag[1].begin(),
-                           tableData->tag[1].end());
-        collection->insert(collection->end(), tableData->tag[2].begin(),
-                           tableData->tag[2].end());
-        collection->insert(collection->end(), tableData->tag[3].begin(),
-                           tableData->tag[3].end());
-        tableData->tag[0].clear(); // thead tr
-        tableData->tag[1].clear(); // tbody tr
-        tableData->tag[2].clear(); // tr
-        tableData->tag[3].clear(); // tfoot tr
-        tableData->lastNode = nullptr;
-    } else if (node->isHTMLTableRowElement()) {
-        if (node->parentNode()->isHTMLTableSectionElement() &&
-            node->parentNode()->parentNode()->isEqualNode(tableData->root)) {
-            HTMLElement* htmlElement = node->parentNode()->asHTMLElement();
-            QualifiedName name = htmlElement->name();
-            StaticStrings* ss = node->starfish()->staticStrings();
-            if (name == ss->m_theadTagName) {
-                tableData->tag[0].push_back(node);
-            } else if (name == ss->m_tbodyTagName) {
-                tableData->tag[1].push_back(node);
-            } else if (name == ss->m_tfootTagName) {
-                tableData->tag[3].push_back(node);
-            }
-        } else if (node->parentNode()->isHTMLTableElement() &&
-                   node->parentNode()->isEqualNode(tableData->root)) {
-            tableData->tag[2].push_back(node);
+    for (Node* child = node; child; child = child->nextSibling()) {
+        if (child->isHTMLTableRowElement()) {
+            collection->push_back(child);
+        } else if (child->isHTMLTBodyElement()) {
+            appendRowChildren(child, collection);
         }
     }
-
+    for (Node* child = node; child; child = child->nextSibling()) {
+        if (child->isHTMLTFootElement()) {
+            appendRowChildren(child, collection);
+        }
+    }
     return false;
 };
 

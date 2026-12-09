@@ -555,8 +555,6 @@ HTMLTableSectionElement* HTMLTableElement::createTBody()
 
 struct TableRowsCollectionData : public gc {
     Node* root;
-    Node* lastNode;
-    GCVector<GCVector<Node*>> tag;
 };
 
 HTMLCollection* HTMLTableElement::rows()
@@ -570,8 +568,6 @@ HTMLCollection* HTMLTableElement::rows()
 
     TableRowsCollectionData* data = new TableRowsCollectionData;
     data->root = this;
-    data->lastNode = nullptr;
-    data->tag.resize(4);
 
     m_rows =
         new HTMLCollection(this, NodeListImpl::TableRowsFilter, data, true);
