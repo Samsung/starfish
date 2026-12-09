@@ -827,9 +827,9 @@ inline bool operator!=(const T& a, const Optional<T>& b)
 // stored null pointer and NullOption collapse into the same empty state
 // (hasValue() is just !!m_value). Don't use Optional<T*> where "explicitly
 // set to null" must stay distinct from "empty".
+// Keep the struct tag of the primary template for MSVC symbol decoration.
 template <typename T>
-class Optional<T*> : public gc {
-public:
+struct Optional<T*> : public gc {
     Optional()
         : m_value(nullptr)
     {
