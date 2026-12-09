@@ -4287,6 +4287,15 @@ void CSSStyleDeclaration::setBorderRadius(const char* value, size_t len,
         addCSSValuePair(CSSStyleValuePair::KeyKind::BorderRadius, v);
         return;
     }
+    // A CSS-wide keyword is the whole value and goes to every corner.
+    if (v.updateValueCommon(tokens)) {
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderTopLeftRadius, v);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderTopRightRadius, v);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderBottomRightRadius, v);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::BorderBottomLeftRadius, v);
+        return;
+    }
 
     bool seenSlash = false;
     size_t beforeSlash = 0;
