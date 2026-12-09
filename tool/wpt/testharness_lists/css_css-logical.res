@@ -30,9 +30,9 @@ http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-valid.html
@@ -81,6 +81,6 @@ http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-computed.h
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-valid.html
