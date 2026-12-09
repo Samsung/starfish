@@ -247,6 +247,11 @@ public:
         return m_hasSlottedSelector;
     }
 
+    bool hasRelationalSelector() const
+    {
+        return m_hasRelationalSelector;
+    }
+
     void initFlagsRelatedWithSelectorList();
     void wrapperTakeSelectorList(CSSSelectorList& selectors);
 
@@ -260,6 +265,7 @@ protected:
     bool m_isSimpleTagSelector : 1;
     bool m_isSimplePseudoClassHostSelector : 1;
     bool m_hasSlottedSelector : 1;
+    bool m_hasRelationalSelector : 1;
 
     unsigned m_identifierHashes[maximumIdentifierCount];
 };

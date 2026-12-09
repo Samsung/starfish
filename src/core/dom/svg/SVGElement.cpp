@@ -214,6 +214,20 @@ void SVGElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         setAttributeEventListener(ss->m_error, value, this);
     }
 
+    // SVG 2 Linking allows either href or the legacy XLink href on <a>.
+    if ((attributeCreated || attributeRemoved) &&
+        name.equalsLocalName(ss->m_href) &&
+        this->name().equalsLocalName(ss->m_aTagName) &&
+        (name.equalsNamespace(ss->m_href) ||
+         name.equalsNamespace(ss->m_xlinkHref))) {
+        const auto& otherHref =
+            name.equalsNamespace(ss->m_href) ? ss->m_xlinkHref : ss->m_href;
+        setState(NodeStateLink,
+                 attributeCreated ||
+                     hasAttribute(AttributeName(
+                         otherHref, AttributeName::MatchNS)) != SIZE_MAX);
+    }
+
     if (isPaintServerLikeElement()) {
         if (ss->m_id == name) {
             if (isInDocumentScopeAndDocumentParticipateInRendering()) {

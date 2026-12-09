@@ -241,6 +241,7 @@ namespace Starfish {
     F(FocusVisible, focusVisible, "focus-visible")                 \
     F(FocusWithin, focusWithin, "focus-within")                    \
     F(Future, future, "future")                                    \
+    F(Has, has, "has(")                                            \
     F(Host, host, "host")                                          \
     F(HostFunction, hostFunction, "host(")                         \
     F(Hover, hover, "hover")                                       \

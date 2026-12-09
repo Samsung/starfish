@@ -51,7 +51,6 @@ public:
     String* type() override;
     bool checked();
     void setChecked(bool checked);
-    void setCheckedness(bool checked);
     bool defaultChecked();
     void setDefaultChecked(bool checked);
 
@@ -62,6 +61,7 @@ public:
     void setSize(String* size);
 
     // Other methods
+    void setCheckedness(bool checked);
     bool handleDefaultEvent(Event* event) override;
     int imageX() const;
     int imageY() const;
@@ -80,6 +80,7 @@ public:
     static String* checkboxTickSymbol();
 
     virtual String* visibleValue() override;
+    static bool typeSupportsDirname(String* type);
     virtual bool isEditableType() override;
     virtual bool ignoreLineBreaks() override;
 
@@ -141,10 +142,10 @@ public:
 protected:
 private:
     void toggleChecked();
+    void updateCheckedness(bool checked);
     bool isSizableType();
     void sanitizeValue();
 
-    void updateCheckedness(bool checked);
     Optional<HTMLInputElement*> findRadioInGroup(
         const std::function<bool(HTMLInputElement*)>& match);
     void resetRadioButtons();

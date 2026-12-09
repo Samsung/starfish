@@ -3844,21 +3844,23 @@ public:
     };
 
     struct MatchResult {
-        MatchResult(Optional<Node*> scopeRoot)
+        MatchResult(Optional<Node*> scopeRoot, Optional<Element*> subject = {})
             : pseudoType(PseudoElementNone)
             , styleDamageFrom(NoDamage)
             , styleDamageSourceNodeStateMap(0)
             , styleDamageSourceNodeStateDOMTreeMap(0)
             , seenCombinator(false)
+            , hasSubject(subject)
             , scope(scopeRoot)
         {
         }
 
         PseudoElementType pseudoType;
         StyleDamageSource styleDamageFrom;
-        int styleDamageSourceNodeStateMap;
-        int styleDamageSourceNodeStateDOMTreeMap;
+        uint8_t styleDamageSourceNodeStateMap;
+        uint8_t styleDamageSourceNodeStateDOMTreeMap;
         bool seenCombinator;
+        Optional<Element*> hasSubject;
         Optional<Node*> scope;
     };
 
@@ -4094,12 +4096,17 @@ protected:
                           ResourceURL* origin, ComputedStyle*& style,
                           ComputedStyle* parentStyle, bool isImportant = false);
 
+    bool matchesRelativeSelector(Node* anchor, const CSSSelectorList& branch,
+                                 unsigned end, MatchResult& result,
+                                 bool isQueryingSelector);
+    bool matchesHas(Element* anchor, CSSPseudoSelector* selector,
+                    MatchResult& result, bool isQueryingSelector);
     Match matchForRelation(
         Element* element, AtomicString elementName, AtomicString elementId,
         const GCAtomicTightVector<AtomicString>& elementClasses,
         const CSSSelectorList& selectorList,
         CSSSelectorListItem::RelationType relation, unsigned idx,
-        MatchResult& result);
+        MatchResult& result, bool isQueryingSelector);
 
     ALWAYS_INLINE bool checkOne(
         Element* element, AtomicString elementName, AtomicString elementId,
@@ -4148,6 +4155,13 @@ protected:
     MediaQueryResultList m_deviceDependentMediaQueryResults;
     RuleSet* m_ruleSet;
     size_t m_nextRuleSetOrder;
+    struct RelationalMatch {
+        Element* anchor;
+        Optional<Node*> scope;
+        bool matched;
+    };
+    using RelationalCache = GCUnorderedMap<CSSPseudoSelector*, RelationalMatch>;
+    Optional<RelationalCache*> m_relationalCache;
     GCAtomicVector<AtomicString> m_ruleSetAttrFilter;
     // The last selector registerAttrFilterFromSelectorArguments() walked:
     // nested rules share their parent list's :is() stand-in.

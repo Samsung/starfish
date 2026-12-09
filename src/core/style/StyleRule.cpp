@@ -101,6 +101,27 @@ StyleRule::StyleRule(CSSSelectorList&& selectorList, CSSStyleDeclaration* decl)
     initFlagsRelatedWithSelectorList();
 }
 
+static bool containsRelationalSelector(const CSSSelectorList& list)
+{
+    for (const auto& part : list) {
+        auto* selector = part.m_selector;
+        if (selector->type() != CSSSelector::PseudoClass &&
+            selector->type() != CSSSelector::PseudoElement) {
+            continue;
+        }
+        auto* pseudo = selector->asCSSPseudoSelector();
+        if (pseudo->pseudoType() == CSSSelector::PseudoHas) {
+            return true;
+        }
+        for (auto* argument : pseudo->selectorArguments()) {
+            if (containsRelationalSelector(*argument)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void StyleRule::initFlagsRelatedWithSelectorList()
 {
     m_isSimpleIDSelector = false;
@@ -108,6 +129,7 @@ void StyleRule::initFlagsRelatedWithSelectorList()
     m_isSimpleTagSelector = false;
     m_isSimplePseudoClassHostSelector = false;
     m_hasSlottedSelector = false;
+    m_hasRelationalSelector = containsRelationalSelector(m_selectorList);
 
     unsigned size = m_selectorList.size();
     if (size == 1) {
@@ -123,6 +145,27 @@ void StyleRule::initFlagsRelatedWithSelectorList()
                        .m_selector->isPseudoClassHostFamilySelector()) {
             m_isSimplePseudoClassHostSelector = true;
         }
+    }
+
+    // A shadow host is featureless in its own tree. A compound of :host
+    // and :has() can select it (Selectors 4 §3.2 and CSS Shadow 1).
+    if (m_hasRelationalSelector) {
+        bool hasHost = false;
+        bool hostCompound = true;
+        for (const auto& part : m_selectorList) {
+            auto* selector = part.m_selector;
+            if ((part.m_relation != CSSSelectorListItem::SubSelector &&
+                 part.m_relation != CSSSelectorListItem::None) ||
+                (!selector->isPseudoClassHostFamilySelector() &&
+                 (selector->type() != CSSSelector::PseudoClass ||
+                  selector->asCSSPseudoSelector()->pseudoType() !=
+                      CSSSelector::PseudoHas))) {
+                hostCompound = false;
+                break;
+            }
+            hasHost |= selector->isPseudoClassHostFamilySelector();
+        }
+        m_isSimplePseudoClassHostSelector = hostCompound && hasHost;
     }
 
     // ::slotted() is always the subject (index 0 in this subject-first

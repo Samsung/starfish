@@ -22,12 +22,8 @@
 
 #include "core/dom/HTMLFormElement.h"
 #include "core/dom/RadioNodeList.h"
-#include "core/dom/HTMLCustomElement.h"
-#include "core/dom/CustomElementRegistry.h"
-#include "core/dom/DocumentFragment.h"
 
 #include "core/dom/Document.h"
-#include "core/dom/CharacterData.h"
 #include "core/dom/HTMLTextAreaElement.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Event.h"
@@ -58,6 +54,7 @@
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/xml/FormData.h"
+#include "core/util/TextConverter.h"
 #include "core/fileapi/FileList.h"
 #include "core/modules/profiling/Profiling.h"
 
@@ -68,7 +65,6 @@ HTMLFormElement::HTMLFormElement(Document* document, const QualifiedName& qname)
     , m_plannedNavigationTaskId((size_t)-1)
     , m_isLockedForReset(false)
 {
-    setAttribute(starfish()->staticStrings()->m_name, String::emptyString);
 }
 
 HTMLFormControl::HTMLFormControl(Document* document, const QualifiedName& qname,
@@ -109,6 +105,7 @@ String* HTMLFormControl::value()
 void HTMLFormControl::setValue(String* value)
 {
     m_value = value;
+    invalidateAutoDirectionality();
     setNeedsFrameTreeBuildWithoutSelf();
 }
 
@@ -142,14 +139,33 @@ void HTMLFormControl::setFormTarget(String* target)
     setAttribute(starfish()->staticStrings()->m_formTarget, target);
 }
 
+static ResourceURL parseFormAction(Document* document, String* source)
+{
+    return ResourceURL(source, document->baseURL()->urlString(),
+                       document->characterSet());
+}
+
+// https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#dom-fs-action
+static String* reflectedFormAction(Element* element, const QualifiedName& name)
+{
+    String* source = element->getAttributeOrEmpty(name);
+    if (source->isEmpty()) {
+        return element->document()->urlString();
+    }
+    source = scalarValueString(source);
+    ResourceURL url = parseFormAction(element->document(), source);
+    return url.isValid() ? url.href() : source;
+}
+
 String* HTMLFormControl::formAction()
 {
-    return getAttributeOrEmpty(starfish()->staticStrings()->m_formAction);
+    return reflectedFormAction(this, starfish()->staticStrings()->m_formAction);
 }
 
 void HTMLFormControl::setFormAction(String* formAction)
 {
-    setAttribute(starfish()->staticStrings()->m_formAction, formAction);
+    setAttribute(starfish()->staticStrings()->m_formAction,
+                 scalarValueString(formAction));
 }
 
 bool HTMLFormControl::required()
@@ -401,9 +417,6 @@ static Optional<HTMLFormElement*> resolveFormOwner(HTMLElement* element,
     }
     for (Optional<Node*> p = element->parentNode(); p;
          p = p.value()->parentNode()) {
-        if (p.value()->isHTMLIFrameElement()) {
-            return nullptr;
-        }
         if (p.value()->isHTMLFormElement()) {
             return p.value()->asHTMLFormElement();
         }
@@ -601,16 +614,13 @@ void HTMLFormElement::setTarget(String* target)
 
 String* HTMLFormElement::action()
 {
-    String* action = getAttributeOrEmpty(starfish()->staticStrings()->m_action);
-    if (action->equals(String::emptyString)) {
-        action = document()->documentURI()->urlString();
-    }
-    return action;
+    return reflectedFormAction(this, starfish()->staticStrings()->m_action);
 }
 
 void HTMLFormElement::setAction(String* action)
 {
-    setAttribute(starfish()->staticStrings()->m_action, action);
+    setAttribute(starfish()->staticStrings()->m_action,
+                 scalarValueString(action));
 }
 
 // https://html.spec.whatwg.org/multipage/webappapis.html#user-interaction-task-source
@@ -682,33 +692,32 @@ void HTMLFormElement::reset()
 }
 
 // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-form-submit
-void HTMLFormElement::submit(HTMLElement* submitter)
+void HTMLFormElement::submit(Optional<HTMLElement*> submitter)
 {
     GCVector<FormDataSetItem*>* formDataSet = createFormDataSet(submitter);
-    String* formAction = String::emptyString;
-    HTMLFormControl* inputNode = nullptr;
-    if (submitter &&
-        (submitter->isHTMLInputElement() || submitter->isHTMLButtonElement())) {
-        inputNode = submitter->asHTMLFormControl();
-        if (inputNode->type()->equals("submit") ||
-            inputNode->type()->equals("image")) {
-            formAction = inputNode->formAction();
+    auto* names = starfish()->staticStrings();
+    String* formAction = getAttributeOrEmpty(names->m_action);
+    Optional<HTMLFormControl*> inputNode;
+    if (submitter && (submitter.value()->isHTMLInputElement() ||
+                      submitter.value()->isHTMLButtonElement())) {
+        auto* control = submitter.value()->asHTMLFormControl();
+        inputNode = control;
+        String* type = control->type();
+        if (type->equals("submit") || type->equals("image")) {
+            auto overrideAction = control->getAttribute(names->m_formAction);
+            if (overrideAction) {
+                formAction = overrideAction.value();
+            }
         }
     }
 
-    if (formAction->equals(String::emptyString)) {
-        formAction = action();
-    }
-
-    ResourceURL* url;
-    if (!formAction->equals(String::emptyString)) {
-        if (ResourceURL::isValidURL(formAction)) {
-            url = new ResourceURL(formAction);
-        } else {
-            url = new ResourceURL(formAction, document()->baseURL()->baseURI());
+    ResourceURL* url = document()->documentURI();
+    if (!formAction->isEmpty()) {
+        url = new ResourceURL(
+            parseFormAction(document(), scalarValueString(formAction)));
+        if (!url->isValid()) {
+            return;
         }
-    } else {
-        url = document()->documentURI();
     }
 
     EncodeType formEnctype = EncodeType::MissingOrInvalidEncodeType;
@@ -716,9 +725,10 @@ void HTMLFormElement::submit(HTMLElement* submitter)
     String* formTarget = String::emptyString;
 
     if (inputNode) {
-        formEnctype = ResourceRequest::toEncodeType(inputNode->formEnctype());
-        formMethod = inputNode->formMethod();
-        formTarget = inputNode->formTarget();
+        formEnctype =
+            ResourceRequest::toEncodeType(inputNode.value()->formEnctype());
+        formMethod = inputNode.value()->formMethod();
+        formTarget = inputNode.value()->formTarget();
     }
 
     if (formEnctype == EncodeType::MissingOrInvalidEncodeType) {
@@ -923,118 +933,6 @@ Optional<RadioNodeListOrElement> HTMLFormElement::defaultNamedGetter(
     return RadioNodeList::namedItem(this, name, NodeListImpl::FormImagesFilter);
 }
 
-// HTML determines a control's submitted direction from the DOM even when
-// the control is detached or its CSS direction differs from its dir state.
-static bool elementIsRTL(Element* element);
-
-static Optional<bool> firstStrongIsRTL(String* text)
-{
-    auto chars = text->bufferAccessData();
-    for (size_t i = 0; i < chars.length; ++i) {
-        switch (u_charDirection(chars.charAt(i))) {
-        case U_LEFT_TO_RIGHT:
-            return false;
-        case U_RIGHT_TO_LEFT:
-        case U_RIGHT_TO_LEFT_ARABIC:
-            return true;
-        default:
-            break;
-        }
-    }
-    return {};
-}
-
-static Optional<bool> containedTextIsRTL(Node* root, bool includeRoot)
-{
-    Optional<Node*> next = includeRoot ? root : root->firstChild();
-    while (next) {
-        auto* node = next.value();
-        if (node->isHTMLElement()) {
-            auto* html = node->asHTMLElement();
-            if (html->name() == html->staticStrings()->m_bdiTagName ||
-                html->isHTMLStyleElement() || html->isHTMLScriptElement() ||
-                html->isHTMLTextAreaElement() || !html->dir()->isEmpty()) {
-                next = Traverse::nextSkippingChildren(node, root);
-                continue;
-            }
-            if (html->isHTMLSlotElement() &&
-                html->getRootNode()->isShadowRoot()) {
-                return elementIsRTL(
-                    html->getRootNode()->asShadowRoot()->host());
-            }
-        } else if (node->isCharacterData() &&
-                   node->asCharacterData()->isText()) {
-            auto direction = firstStrongIsRTL(node->asCharacterData()->data());
-            if (direction) {
-                return direction;
-            }
-        }
-        next = Traverse::next(node, root);
-    }
-    return {};
-}
-
-static bool inputSupportsDirname(String* type)
-{
-    return type->equals("text") || type->equals("search") ||
-           type->equals("url") || type->equals("tel") ||
-           type->equals("email") || type->equals("password") ||
-           type->equals("hidden") || type->equals("submit");
-}
-
-static bool autoDirectionIsRTL(HTMLElement* element)
-{
-    if (element->isHTMLInputElement()) {
-        auto* input = element->asHTMLInputElement();
-        auto* type = input->type();
-        if (inputSupportsDirname(type) || type->equals("reset") ||
-            type->equals("button")) {
-            return firstStrongIsRTL(input->value()).valueOr(false);
-        }
-    } else if (element->isHTMLTextAreaElement()) {
-        return firstStrongIsRTL(element->asHTMLTextAreaElement()->value())
-            .valueOr(false);
-    } else if (element->isHTMLSlotElement() &&
-               element->getRootNode()->isShadowRoot()) {
-        const auto& assigned =
-            element->asHTMLSlotElement()->immutableAssignedNodes();
-        if (!assigned.empty()) {
-            for (auto* node : assigned) {
-                auto direction = containedTextIsRTL(node, true);
-                if (direction) {
-                    return direction.value();
-                }
-            }
-            return false;
-        }
-    }
-    return containedTextIsRTL(element, false).valueOr(false);
-}
-
-static bool elementIsRTL(Element* element)
-{
-    for (Optional<Node*> node = element; node;) {
-        if (node->isHTMLElement()) {
-            auto* html = node->asHTMLElement();
-            auto* dir = html->dir();
-            if (dir->equals("ltr") || dir->equals("rtl")) {
-                return dir->equals("rtl");
-            }
-            if (dir->equals("auto") ||
-                html->name() == html->staticStrings()->m_bdiTagName) {
-                return autoDirectionIsRTL(html);
-            }
-            if (html->isHTMLInputElement() &&
-                html->asHTMLInputElement()->type()->equals("tel")) {
-                return false;
-            }
-        }
-        node = node->isShadowRoot() ? node->asShadowRoot()->host()
-                                    : node->parentNode();
-    }
-    return false;
-}
-
 // https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-form-data-set
 GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
     Optional<HTMLElement*> submitter)
@@ -1137,11 +1035,11 @@ GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
             if (dirname && !dirname->isEmpty() &&
                 (field->isHTMLTextAreaElement() ||
                  (field->isHTMLInputElement() &&
-                  inputSupportsDirname(field->type())))) {
+                  HTMLInputElement::typeSupportsDirname(field->type())))) {
                 formDataSet->push_back(new FormDataSetItem(
                     dirname.value(),
-                    String::createASCIIString(
-                        elementIsRTL(field) ? "rtl" : "ltr", 3),
+                    field->hasRTLDirectionality() ? String::fromUTF8("rtl")
+                                                  : String::fromUTF8("ltr"),
                     String::emptyString));
             }
         }

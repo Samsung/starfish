@@ -190,7 +190,7 @@ public:
         Optional<HTMLElement*> submitter);
 
 private:
-    void submit(HTMLElement* submitter);
+    void submit(Optional<HTMLElement*> submitter);
     void submitData(ResourceURL* url, GCVector<FormDataSetItem*>* formDataSet,
                     EncodeType encodeType, String* method, String* target);
 

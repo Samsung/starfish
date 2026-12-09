@@ -156,7 +156,12 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         // dir is enumerated. Its IDL getter normalizes keywords while the
         // content attribute keeps the original spelling, including "auto".
         m_hasDirAttribute = !attributeRemoved;
-        setNeedsStyleRecalc();
+        setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
+        // An explicit dir state excludes this subtree from an ancestor's
+        // contained-text directionality calculation.
+        notifyDOMEventToParentTree(parentNode(), [](Node* ancestor) {
+            ancestor->invalidateAutoDirectionality();
+        });
     } else if (name == ss->m_onfocus) {
         setAttributeEventListener(ss->m_focus, value, this);
     } else if (name == ss->m_onblur) {
@@ -194,6 +199,9 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
     } else if (name == ss->m_open) {
         setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
+    } else if (name == ss->m_href && (attributeCreated || attributeRemoved) &&
+               isHTMLHyperlinkContainer()) {
+        setState(NodeStateLink, attributeCreated);
     }
 }
 
@@ -201,40 +209,7 @@ void HTMLElement::styleForPresentationAttribute(
     CSSStyleValuePairVectorHolder& cssValues, MatchedStyleRules<>& matchedRules,
     Optional<const MutablePropertyValueList*> cssCustomValues)
 {
-    if (m_hasDirAttribute) {
-        CSSStyleValuePair pair;
-        String* str = getAttributeOrEmpty(starfish()->staticStrings()->m_dir);
-        str = str->toASCIILower();
-        if (str->equals("ltr")) {
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Direction);
-            pair.setValueKind(CSSStyleValuePair::ValueKind::DirectionValueKind);
-            pair.setValue(DirectionValue::LtrDirectionValue);
-            cssValues.push_back(pair);
-
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::UnicodeBidi);
-            pair.setValueKind(
-                CSSStyleValuePair::ValueKind::UnicodeBidiValueKind);
-            pair.setValue(UnicodeBidiValue::IsolateUnicodeBidiValue);
-            cssValues.push_back(pair);
-        } else if (str->equals("rtl")) {
-            CSSStyleValuePair pair;
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Direction);
-            pair.setValueKind(CSSStyleValuePair::ValueKind::DirectionValueKind);
-            pair.setValue(DirectionValue::RtlDirectionValue);
-            cssValues.push_back(pair);
-
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::UnicodeBidi);
-            pair.setValueKind(
-                CSSStyleValuePair::ValueKind::UnicodeBidiValueKind);
-            pair.setValue(UnicodeBidiValue::IsolateUnicodeBidiValue);
-            cssValues.push_back(pair);
-        } else {
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Direction);
-            pair.setValueKind(CSSStyleValuePair::ValueKind::DirectionValueKind);
-            pair.setValue(DirectionValue::LtrDirectionValue);
-            cssValues.push_back(pair);
-        }
-    } else if (m_hasHiddenAttribute) {
+    if (m_hasHiddenAttribute) {
         CSSStyleValuePair pair;
         Optional<String*> hiddenValue =
             getAttribute(starfish()->staticStrings()->m_hidden);
@@ -427,8 +402,12 @@ void HTMLElement::setOuterText(String* text)
 
 String* HTMLElement::dir()
 {
-    String* dir =
-        getAttributeOrEmpty(starfish()->staticStrings()->m_dir)->toASCIILower();
+    auto* value = getAttributeOrEmpty(starfish()->staticStrings()->m_dir);
+    if ((value->length() != 3 && value->length() != 4) ||
+        !value->containsOnlyASCIIChars()) {
+        return String::emptyString;
+    }
+    auto* dir = value->toASCIILower();
     if (dir->equals("ltr") || dir->equals("rtl") || dir->equals("auto")) {
         return dir;
     }

@@ -165,6 +165,10 @@ protected:
         , m_isRunningTransformAnimation(false)
         , m_canBeCountingRoot(false)
         , m_canBeQuoteRoot(false)
+        , m_hasRelationalStyle(false)
+        , m_affectsHasStyleOfAncestor(false)
+        , m_hasStyleDependsOnParent(false)
+        , m_hasChildDependingOnHasStyle(false)
         , m_state(NodeStateNormal)
         , m_rareNodeMembers(nullptr)
         , m_nextSibling(nullptr)
@@ -523,6 +527,10 @@ public:
 
     void setParentNode(Node* s)
     {
+        if (s != m_parentNode) {
+            m_affectsHasStyleOfAncestor = false;
+            m_hasStyleDependsOnParent = false;
+        }
         m_parentNode = s;
     }
 
@@ -588,6 +596,14 @@ public:
     void setNeedsStyleRecalc(
         StyleChangeReason reason = StyleChangeReason::JustNeedsRecalcSelf,
         bool scheduleRendering = true);
+    void invalidateHasStyle()
+    {
+        if (UNLIKELY(m_hasRelationalStyle || m_affectsHasStyleOfAncestor ||
+                     m_hasChildDependingOnHasStyle)) {
+            invalidateDependentHasStyles();
+        }
+    }
+    void invalidateAutoDirectionality();
     void setSiblingsNeedsStyleRecalcIfNeeded(StyleChangeReason reason);
     void setChildrenNeedsStyleRecalcIfNeeded(StyleChangeReason reason);
 
@@ -1002,6 +1018,9 @@ public:
 
 private:
     void validateReplace(Node* node, Node* child);
+    Node* hasStyleParent() const;
+    static void recordHasStyleDependency(Node* input, Node* dependent);
+    void invalidateDependentHasStyles();
 
 protected:
     static inline void fillGCDescriptor(GC_word* desc)
@@ -1045,6 +1064,10 @@ protected:
     bool m_isRunningTransformAnimation : 1;
     bool m_canBeCountingRoot : 1;
     bool m_canBeQuoteRoot : 1;
+    bool m_hasRelationalStyle : 1;
+    bool m_affectsHasStyleOfAncestor : 1;
+    bool m_hasStyleDependsOnParent : 1;
+    bool m_hasChildDependingOnHasStyle : 1;
 
     int m_state : 5;
 

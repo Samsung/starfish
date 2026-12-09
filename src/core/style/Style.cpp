@@ -786,7 +786,7 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
     CSSSelector* cs = list->at(idx).m_selector;
     STARFISH_ASSERT(cs != nullptr);
 
-    if (cs->type() == CSSSelector::Tag ||
+    if (cs->type() == CSSSelector::Tag || cs->type() == CSSSelector::UnKnown ||
         cs->type() == CSSSelector::Universal) {
         str.appendString(cs->selectorText().string());
     } else if (cs->type() == CSSSelector::NamespacedTag) {
@@ -820,28 +820,23 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
             case CSSSelector::PseudoNthLastChild:
             case CSSSelector::PseudoNthOfType:
             case CSSSelector::PseudoNthLastOfType: {
-                str.appendChar('(');
-
-                // http://dev.w3.org/csswg/css-syntax/#serializing-anb
+                // CSS Syntax §6.2 omits the coefficient 1 and a zero offset.
                 int a = pcs->nthAValue();
                 int b = pcs->nthBValue();
-                if (a == 0 && b == 0) {
-                    str.appendChar('0');
-                } else if (a == 0) {
-                    str.appendString(String::fromInt(b));
-                } else if (b == 0) {
-                    str.appendString(String::fromInt(a));
+                if (a) {
+                    if (a == -1) {
+                        str.appendChar('-');
+                    } else if (a != 1) {
+                        str.appendString(String::fromInt(a));
+                    }
                     str.appendChar('n');
-                } else if (b < 0) {
-                    str.appendString(String::fromInt(a));
-                    str.appendChar('n');
-                    str.appendString(String::fromInt(b));
-                } else {
-                    str.appendString(String::fromInt(a));
-                    str.appendString("n+");
+                }
+                if (b || !a) {
+                    if (a && b > 0) {
+                        str.appendChar('+');
+                    }
                     str.appendString(String::fromInt(b));
                 }
-
                 str.appendChar(')');
                 break;
             }
@@ -850,6 +845,7 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
                 str.appendString(pcs->argument());
                 str.appendChar(')');
                 break;
+            case CSSSelector::PseudoHas:
             case CSSSelector::PseudoNot:
             case CSSSelector::PseudoIs:
             case CSSSelector::PseudoWhere: {
@@ -857,6 +853,21 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
                 for (size_t i = 0; i < args.size(); i++) {
                     if (i > 0) {
                         str.appendString(", ");
+                    }
+                    if (pcs->pseudoType() == CSSSelector::PseudoHas) {
+                        switch (args[i]->back().m_relation) {
+                        case CSSSelectorListItem::Child:
+                            str.appendString("> ");
+                            break;
+                        case CSSSelectorListItem::AdjacentSibling:
+                            str.appendString("+ ");
+                            break;
+                        case CSSSelectorListItem::GeneralSibling:
+                            str.appendString("~ ");
+                            break;
+                        default:
+                            break;
+                        }
                     }
                     str.appendString(args[i]->selectorText());
                 }
@@ -911,9 +922,7 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
                 break;
             }
             if (acs->type() != CSSSelector::AttributeSet) {
-                str.appendChar('\"');
-                str.appendString(acs->selectorText().string());
-                str.appendChar('\"');
+                StyleUtil::appendCSSString(str, acs->value());
 
                 if (acs->attributeMatch() == CSSSelector::CaseInsensitive) {
                     str.appendString(" i");
@@ -1149,6 +1158,7 @@ void CSSPseudoSelector::updatePseudoType(Starfish* starfish, AtomicString name,
     */
     case PseudoIndeterminate:
     case PseudoInvalid:
+    case PseudoHas:
     case PseudoIs:
     case PseudoLang:
     case PseudoLastChild:
@@ -3165,6 +3175,9 @@ ComputedStyle* StyleResolver::resolveStyle(StyleResolveContext& ctx,
     ComputedStyle* style =
         new (ctx.allocateComputedStyle()) ComputedStyle(parent);
 
+    if (loadResources) {
+        element->m_hasRelationalStyle = false;
+    }
     matchAllRules(ctx, element, style, parent);
 
     // UA fullscreen sizing. The fullscreen element must fill the viewport
@@ -8873,7 +8886,10 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
             }
         }
 
-        if (canUseAncestorSelectorFilter &&
+        // A failed outer compound can start matching after a mutation. Trace
+        // the selector even on misses so those DOM edges can wake the subject.
+        bool trackHas = rule->hasRelationalSelector();
+        if (!trackHas && canUseAncestorSelectorFilter &&
             ctx.m_ancestorSelectorFilter->canIgnoreSelector(rule, element)) {
             const CSSSelectorList& selectorList = rule->selectorList();
 
@@ -8892,7 +8908,7 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
 
         const CSSSelectorList& selectorList = rule->selectorList();
 
-        MatchResult result(nullptr);
+        MatchResult result(nullptr, trackHas ? element : nullptr);
         if (matchSelector(element, elementName, elementId, elementClasses,
                           selectorList, 0, result) == Match::SelectorMatches) {
             addMatchedRuleForPseudoElement(rule, url, result.pseudoType,
@@ -9062,7 +9078,8 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
             if (hsr.host != element) {
                 continue;
             }
-            MatchResult hsrResult(element); // scope = origin host
+            bool trackHas = hsr.rule->hasRelationalSelector();
+            MatchResult hsrResult(element, trackHas ? element : nullptr);
             if (matchSelector(element, elementName, elementId, elementClasses,
                               hsr.rule->selectorList(), 0,
                               hsrResult) == Match::SelectorMatches) {
@@ -9113,7 +9130,13 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                     if (ssr.host != slotHost) {
                         continue;
                     }
-                    MatchResult ssrResult(slotHost); // scope = origin host
+                    bool trackHas = ssr.rule->hasRelationalSelector();
+                    if (trackHas) {
+                        element->m_hasRelationalStyle = true;
+                        Node::recordHasStyleDependency(slot.value(), element);
+                    }
+                    MatchResult ssrResult(slotHost,
+                                          trackHas ? element : nullptr);
                     if (matchSelector(element, elementName, elementId,
                                       elementClasses, ssr.rule->selectorList(),
                                       0, ssrResult) == Match::SelectorMatches) {
@@ -9377,9 +9400,9 @@ StyleResolver::Match StyleResolver::matchSelector(
                               selectorList, ++idx, result, isQueryingSelector);
     } else {
         result.seenCombinator = true;
-        match =
-            matchForRelation(element, elementName, elementId, elementClasses,
-                             selectorList, relation, ++idx, result);
+        match = matchForRelation(element, elementName, elementId,
+                                 elementClasses, selectorList, relation, ++idx,
+                                 result, isQueryingSelector);
     }
     return match;
 }
@@ -9389,13 +9412,16 @@ StyleResolver::Match StyleResolver::matchForRelation(
     const GCAtomicTightVector<AtomicString>& elementClasses,
     const CSSSelectorList& selectorList,
     CSSSelectorListItem::RelationType relation, unsigned idx,
-    MatchResult& result)
+    MatchResult& result, bool isQueryingSelector)
 {
     STARFISH_ASSERT(element != nullptr);
     STARFISH_ASSERT(idx < selectorList.size());
 
     CSSSelector* selector = selectorList[idx].m_selector;
     STARFISH_ASSERT(selector != nullptr);
+    if (result.hasSubject) {
+        result.hasSubject->m_hasRelationalStyle = true;
+    }
 
     std::function<Element*(Element*)> nextParentElement =
         [](Element* element) -> Element* { return element->parentElement(); };
@@ -9461,17 +9487,22 @@ StyleResolver::Match StyleResolver::matchForRelation(
 
     switch (relation) {
     case CSSSelectorListItem::RelationType::Descendant: {
+        Element* child = element;
         Element* parent = nextParentElement(element);
         while (parent) {
+            if (result.hasSubject) {
+                Node::recordHasStyleDependency(parent, child);
+            }
             AtomicString elementName = parent->name().localNameAtomic();
             AtomicString elementId = parent->atomicId();
             const GCAtomicTightVector<AtomicString>& elementClasses =
                 parent->classNames();
             if (matchSelector(parent, elementName, elementId, elementClasses,
-                              selectorList, idx,
-                              result) == Match::SelectorMatches) {
+                              selectorList, idx, result,
+                              isQueryingSelector) == Match::SelectorMatches) {
                 return Match::SelectorMatches;
             }
+            child = parent;
             parent = nextParentElement(parent);
         }
 
@@ -9480,13 +9511,16 @@ StyleResolver::Match StyleResolver::matchForRelation(
     case CSSSelectorListItem::RelationType::Child: {
         Element* parent = nextParentElement(element);
         if (parent) {
+            if (result.hasSubject) {
+                Node::recordHasStyleDependency(parent, element);
+            }
             AtomicString elementName = parent->name().localNameAtomic();
             AtomicString elementId = parent->atomicId();
             const GCAtomicTightVector<AtomicString>& elementClasses =
                 parent->classNames();
             if (matchSelector(parent, elementName, elementId, elementClasses,
-                              selectorList, idx,
-                              result) == Match::SelectorMatches) {
+                              selectorList, idx, result,
+                              isQueryingSelector) == Match::SelectorMatches) {
                 return Match::SelectorMatches;
             }
             return Match::SelectorFailsCompletely;
@@ -9497,16 +9531,23 @@ StyleResolver::Match StyleResolver::matchForRelation(
     case CSSSelectorListItem::RelationType::AdjacentSibling: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromDOMTree);
+        Node* parent = element->parentNode();
+        if (result.hasSubject && parent) {
+            Node::recordHasStyleDependency(parent, element);
+        }
         Element* previousSibling = element->previousElementSibling();
         if (previousSibling) {
+            if (result.hasSubject) {
+                previousSibling->m_affectsHasStyleOfAncestor = true;
+            }
             AtomicString elementName =
                 previousSibling->name().localNameAtomic();
             AtomicString elementId = previousSibling->atomicId();
             const GCAtomicTightVector<AtomicString>& elementClasses =
                 previousSibling->classNames();
             if (matchSelector(previousSibling, elementName, elementId,
-                              elementClasses, selectorList, idx,
-                              result) == Match::SelectorMatches) {
+                              elementClasses, selectorList, idx, result,
+                              isQueryingSelector) == Match::SelectorMatches) {
                 return Match::SelectorMatches;
             } else {
                 return Match::SelectorFailsCompletely;
@@ -9518,16 +9559,23 @@ StyleResolver::Match StyleResolver::matchForRelation(
     case CSSSelectorListItem::RelationType::GeneralSibling: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromDOMTree);
+        Node* parent = element->parentNode();
+        if (result.hasSubject && parent) {
+            Node::recordHasStyleDependency(parent, element);
+        }
         Element* previousSibling = element->previousElementSibling();
         while (previousSibling) {
+            if (result.hasSubject) {
+                previousSibling->m_affectsHasStyleOfAncestor = true;
+            }
             AtomicString elementName =
                 previousSibling->name().localNameAtomic();
             AtomicString elementId = previousSibling->atomicId();
             const GCAtomicTightVector<AtomicString>& elementClasses =
                 previousSibling->classNames();
             if (matchSelector(previousSibling, elementName, elementId,
-                              elementClasses, selectorList, idx,
-                              result) == Match::SelectorMatches) {
+                              elementClasses, selectorList, idx, result,
+                              isQueryingSelector) == Match::SelectorMatches) {
                 return Match::SelectorMatches;
             }
             previousSibling = previousSibling->previousElementSibling();
@@ -9785,6 +9833,108 @@ static unsigned nthLastOfTypeIndex(Element* element)
     return index;
 }
 
+// A relative selector starts at its anchor. Walk one compound at a time,
+// using DOM edges (Selectors 4 §3.4), keeping the outer :scope unchanged.
+bool StyleResolver::matchesRelativeSelector(Node* anchor,
+                                            const CSSSelectorList& branch,
+                                            unsigned end, MatchResult& result,
+                                            bool isQueryingSelector)
+{
+    unsigned start = end;
+    while (start &&
+           branch[start - 1].m_relation == CSSSelectorListItem::SubSelector) {
+        --start;
+    }
+    auto relation = branch[end].m_relation;
+    bool siblings = relation == CSSSelectorListItem::AdjacentSibling ||
+                    relation == CSSSelectorListItem::GeneralSibling;
+    // Insertion can change an empty sibling search as well.
+    if (result.hasSubject && siblings && anchor->parentNode()) {
+        Node::recordHasStyleDependency(anchor->parentNode(), anchor);
+    }
+    Optional<Element*> candidate =
+        siblings ? anchor->nextElementSibling() : anchor->firstElementChild();
+    while (candidate) {
+        auto* element = candidate.value();
+        if (result.hasSubject) {
+            element->m_affectsHasStyleOfAncestor = true;
+        }
+        unsigned i = start;
+        for (; i <= end; ++i) {
+            if (!checkOne(element, element->name().localNameAtomic(),
+                          element->atomicId(), element->classNames(),
+                          branch[i].m_selector, result, isQueryingSelector)) {
+                break;
+            }
+        }
+        if (i > end) {
+            if (!start || matchesRelativeSelector(element, branch, start - 1,
+                                                  result, isQueryingSelector)) {
+                return true;
+            }
+            // With consecutive descendant or general-sibling combinators,
+            // the next search already covered every possible later witness.
+            if (branch[start - 1].m_relation == relation) {
+                if (relation == CSSSelectorListItem::Descendant) {
+                    candidate =
+                        Traverse::nextSkippingChildrenElement(element, anchor);
+                    continue;
+                }
+                if (relation == CSSSelectorListItem::GeneralSibling) {
+                    break;
+                }
+            }
+        }
+        if (relation == CSSSelectorListItem::AdjacentSibling) {
+            break;
+        }
+        candidate = relation == CSSSelectorListItem::Descendant
+                        ? Traverse::nextElement(element, anchor)
+                        : element->nextElementSibling();
+    }
+    return false;
+}
+
+bool StyleResolver::matchesHas(Element* anchor, CSSPseudoSelector* selector,
+                               MatchResult& result, bool isQueryingSelector)
+{
+    Node* root = anchor;
+    if (!isQueryingSelector && anchor->isShadowRootHost() &&
+        ((result.scope && result.scope.value() == anchor) ||
+         (isShadowResolver() && ownerHost() == anchor))) {
+        root = anchor->internalShadowRoot().value();
+    }
+    if (result.hasSubject && root != anchor) {
+        Node::recordHasStyleDependency(root, anchor);
+    }
+    auto& resolver = anchor->document()->styleResolver();
+    Optional<RelationalCache*> cache;
+    if (result.hasSubject && result.seenCombinator) {
+        cache = resolver.m_relationalCache;
+    }
+    if (cache) {
+        auto it = cache->find(selector);
+        if (it != cache->end() && it->second.anchor == anchor &&
+            it->second.scope == result.scope) {
+            return it->second.matched;
+        }
+    }
+
+    bool matched = false;
+    for (auto* branch : selector->selectorArguments()) {
+        MatchResult sub(result.scope, result.hasSubject);
+        if (matchesRelativeSelector(root, *branch, branch->size() - 1, sub,
+                                    isQueryingSelector)) {
+            matched = true;
+            break;
+        }
+    }
+    if (cache) {
+        (*cache.value())[selector] = { anchor, result.scope, matched };
+    }
+    return matched;
+}
+
 bool StyleResolver::checkPseudoClass(Element* element,
                                      CSSPseudoSelector* selector,
                                      MatchResult& result,
@@ -9793,6 +9943,37 @@ bool StyleResolver::checkPseudoClass(Element* element,
     STARFISH_ASSERT(element != nullptr);
     STARFISH_ASSERT(selector != nullptr);
 
+    if (result.hasSubject) {
+        result.hasSubject->m_hasRelationalStyle = true;
+        switch (selector->pseudoType()) {
+        case CSSSelector::PseudoFirstChild:
+        case CSSSelector::PseudoLastChild:
+        case CSSSelector::PseudoFirstOfType:
+        case CSSSelector::PseudoLastOfType:
+        case CSSSelector::PseudoOnlyChild:
+        case CSSSelector::PseudoOnlyOfType:
+        case CSSSelector::PseudoNthChild:
+        case CSSSelector::PseudoNthOfType:
+        case CSSSelector::PseudoNthLastChild:
+        case CSSSelector::PseudoNthLastOfType:
+            if (element->parentNode()) {
+                Node::recordHasStyleDependency(element->parentNode(), element);
+            }
+            break;
+        case CSSSelector::PseudoLang:
+        case CSSSelector::PseudoDir:
+        case CSSSelector::PseudoEnabled:
+        case CSSSelector::PseudoDisabled:
+            // These pseudo-classes read inherited state outside the anchor.
+            for (Node* child = element; Node* parent = child->hasStyleParent();
+                 child = parent) {
+                Node::recordHasStyleDependency(parent, child);
+            }
+            break;
+        default:
+            break;
+        }
+    }
     switch (selector->pseudoType()) {
     case CSSSelector::PseudoType::PseudoHover:
         if (result.seenCombinator) {
@@ -9858,6 +10039,12 @@ bool StyleResolver::checkPseudoClass(Element* element,
                 result.styleDamageSourceNodeStateMap | Node::NodeStateTarget;
         }
         return element->state() & Node::NodeState::NodeStateTarget;
+    case CSSSelector::PseudoType::PseudoVisited:
+        // Selectors 4 permits treating every link as unvisited to protect
+        // browsing history
+        // (https://drafts.csswg.org/selectors/#visited-privacy).
+        return false;
+    case CSSSelector::PseudoType::PseudoAnyLink:
     case CSSSelector::PseudoType::PseudoLink:
         if (result.seenCombinator) {
             result.styleDamageFrom =
@@ -9963,14 +10150,17 @@ bool StyleResolver::checkPseudoClass(Element* element,
                selector->matchNth(nthLastOfTypeIndex(element));
     case CSSSelector::PseudoType::PseudoDir: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
-                                                     StyleDamageFromAttribute);
-        String* value = element->getDir();
+                                                     StyleDamageFromAttribute |
+                                                     StyleDamageFromDOMTree);
         String* argument = selector->argument();
-        if (value->equals(argument) ||
-            (value->equals(String::emptyString) && argument->equals("ltr"))) {
-            return true;
+        if (argument->length() != 3 || !argument->containsOnlyASCIIChars()) {
+            return false;
         }
-        return false;
+        if (argument->equalsIgnoreCase("ltr")) {
+            return !element->hasRTLDirectionality();
+        }
+        return argument->equalsIgnoreCase("rtl") &&
+               element->hasRTLDirectionality();
     }
     case CSSSelector::PseudoType::PseudoLang: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
@@ -9989,17 +10179,20 @@ bool StyleResolver::checkPseudoClass(Element* element,
 
         return true;
     }
+    case CSSSelector::PseudoType::PseudoHas:
+        return matchesHas(element, selector, result, isQueryingSelector);
     case CSSSelector::PseudoType::PseudoNot: {
         // :not() matches when NONE of its complex-selector-list branches
         // match (Selectors-4 negation-pseudo semantics).
-        result.styleDamageFrom = StyleDamageFromAll;
+        result.styleDamageFrom =
+            (StyleDamageSource)(result.styleDamageFrom | StyleDamageFromAll);
         AtomicString elementName = element->name().localNameAtomic();
         AtomicString elementId = element->atomicId();
         const GCAtomicTightVector<AtomicString>& elementClasses =
             element->classNames();
         GCVector<CSSSelectorList*>& args = selector->selectorArguments();
         for (size_t i = 0; i < args.size(); i++) {
-            MatchResult sub(result.scope);
+            MatchResult sub(result.scope, result.hasSubject);
             Match m =
                 matchSelector(element, elementName, elementId, elementClasses,
                               *args[i], 0, sub, isQueryingSelector);
@@ -10023,7 +10216,7 @@ bool StyleResolver::checkPseudoClass(Element* element,
             element->classNames();
         GCVector<CSSSelectorList*>& args = selector->selectorArguments();
         for (size_t i = 0; i < args.size(); i++) {
-            MatchResult sub(result.scope);
+            MatchResult sub(result.scope, result.hasSubject);
             Match m =
                 matchSelector(element, elementName, elementId, elementClasses,
                               *args[i], 0, sub, isQueryingSelector);
@@ -10092,12 +10285,13 @@ bool StyleResolver::checkPseudoClass(Element* element,
         // :host() argument is a single compound selector (no combinators),
         // stored as one branch; matchSelector walks its SubSelector chain.
         STARFISH_ASSERT(selector->selectorArguments().size() == 1);
-        result.styleDamageFrom = StyleDamageFromAll;
+        result.styleDamageFrom =
+            (StyleDamageSource)(result.styleDamageFrom | StyleDamageFromAll);
         AtomicString elementName = element->name().localNameAtomic();
         AtomicString elementId = element->atomicId();
         const GCAtomicTightVector<AtomicString>& elementClasses =
             element->classNames();
-        MatchResult sub(result.scope);
+        MatchResult sub(result.scope, result.hasSubject);
         Match m = matchSelector(element, elementName, elementId, elementClasses,
                                 *selector->selectorArguments()[0], 0, sub,
                                 isQueryingSelector);
@@ -10166,12 +10360,13 @@ bool StyleResolver::checkPseudoElement(Element* element,
             return false;
         }
         STARFISH_ASSERT(selector->selectorArguments().size() == 1);
-        result.styleDamageFrom = StyleDamageFromAll;
+        result.styleDamageFrom =
+            (StyleDamageSource)(result.styleDamageFrom | StyleDamageFromAll);
         AtomicString elementName = element->name().localNameAtomic();
         AtomicString elementId = element->atomicId();
         const GCAtomicTightVector<AtomicString>& elementClasses =
             element->classNames();
-        MatchResult sub(result.scope);
+        MatchResult sub(result.scope, result.hasSubject);
         Match m = matchSelector(element, elementName, elementId, elementClasses,
                                 *selector->selectorArguments()[0], 0, sub);
         result.styleDamageFrom =
@@ -11511,8 +11706,12 @@ void StyleResolver::resolveChildrenStyle(StyleResolveContext& parentContext,
 void StyleResolver::resolveDOMStyle(Document* document, bool force)
 {
     INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kStyle, "Resolve DOMStyle");
+    RelationalCache cache;
+    auto previousCache = m_relationalCache;
+    m_relationalCache = &cache;
     StyleResolveContext ctx(document);
     resolveChildrenStyle(ctx, document, document->style(), force);
+    m_relationalCache = previousCache;
 }
 
 bool StyleResolver::tryAddSheet(Node* node, CSSStyleSheet* sheet)
@@ -12153,7 +12352,10 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
 void StyleResolver::registerAttrFilterFromSelectorArguments(
     CSSPseudoSelector* pseudoSelector)
 {
-    if (pseudoSelector == m_lastAttrFilterArguments) {
+    // :has() watches attributes at the nodes it inspected. Registering them
+    // here would also restyle unrelated sibling and descendant subtrees.
+    if (pseudoSelector->pseudoType() == CSSSelector::PseudoHas ||
+        pseudoSelector == m_lastAttrFilterArguments) {
         return;
     }
     GCVector<CSSSelectorList*>& args = pseudoSelector->selectorArguments();

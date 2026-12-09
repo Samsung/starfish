@@ -166,6 +166,7 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-disabled-optgroup-wrapper.html
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/enabled.html
+http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/link.html
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/disabled.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/selected-index.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-ask-for-reset.html
@@ -197,6 +198,7 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/clone.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/valueMode.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-value-invalidstateerr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/files.html
+http://web-platform.test:8000/html/semantics/forms/attributes-common-to-form-controls/formaction.html
 http://web-platform.test:8000/html/semantics/forms/attributes-common-to-form-controls/dirname-ltr.html
 http://web-platform.test:8000/html/semantics/forms/attributes-common-to-form-controls/dirname-only-if-applies.html
 http://web-platform.test:8000/html/semantics/forms/attributes-common-to-form-controls/dirname-rtl-auto.html
@@ -217,10 +219,15 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/input-type-
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-labels.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-height.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-length.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-filter.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-sameobject.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-nameditem-02.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-matches.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-elements-interfaces-01.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-action-reflection.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-action-submission.html
+http://web-platform.test:8000/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html
 http://web-platform.test:8000/html/semantics/forms/the-form-element/form-action.html
 http://web-platform.test:8000/html/semantics/forms/the-button-element/button-labels.html
 http://web-platform.test:8000/html/interaction/focus/the-autofocus-attribute/not-on-first-task.html
@@ -460,6 +467,12 @@ http://web-platform.test:8000/html/interaction/focus/focus-management/focus-even
 # [auto-fail] http://web-platform.test:8000/html/interaction/focus/focus-management/focus-events.html
 # [auto-fail] http://web-platform.test:8000/html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html
 http://web-platform.test:8000/html/editing/activation/click.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-changes.window.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-form-associated.window.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-assorted.window.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-slots-directionality.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/cdata-dir_auto.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/document-dir.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-007.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-006.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-005.html

@@ -25,8 +25,115 @@ s.addEventListener("input", function () { events.push("input"); });
 s.value = "b";
 console.assert(s.value === "b" && s.selectedIndex === 1, "value setter selects the matching option");
 var form = document.createElement("form");
+console.assert(form.name === "" && !form.hasAttribute("name") &&
+               form.outerHTML === "<form></form>", "a fresh form has no name attribute");
+form.name = "";
+console.assert(form.matches("[name]") && form.cloneNode(false).hasAttribute("name"),
+               "explicitly assigning an empty name creates an attribute");
+form.removeAttribute("name");
+console.assert(form.name === "" && !form.cloneNode(false).matches("[name]"),
+               "cloning preserves an absent name");
 var input = document.createElement("input");
+form.action = "checkout";
+console.assert(form.getAttribute("action") === "checkout" &&
+               form.action === new URL("checkout", document.baseURI).href,
+               "the action getter resolves the content attribute");
+form.setAttribute("action", " ");
+console.assert(form.action === new URL("", document.baseURI).href,
+               "a whitespace-only action resolves as an empty URL reference");
+form.setAttribute("action", "\u0001checkout\u001f");
+console.assert(form.action === new URL("checkout", document.baseURI).href,
+               "URL parsing removes C0 controls at the ends");
+form.removeAttribute("action");
+input.formAction = "http://[broken";
+console.assert(input.getAttribute("formaction") === "http://[broken" &&
+               input.formAction === "http://[broken", "an invalid action retains its source");
+input.removeAttribute("formaction");
+console.assert(input.formAction === document.URL, "a missing submitter action reflects the document URL");
 form.appendChild(input);
+var controls = form[Symbol.iterator]();
+console.assert(controls.next().value === input, "the form iterates over its listed controls");
+var later = form.appendChild(document.createElement("input"));
+console.assert(controls.next().value === later && controls.next().done,
+               "the iterator observes controls appended before it finishes");
+later.remove();
+// A retained collection follows its form across owners and tree roots.
+var container = document.body.appendChild(document.createElement("div"));
+container.innerHTML = '<input id="outside" form="ordered"><form id="ordered"><input id="inside"></form>';
+var ordered = container.querySelector("form");
+var outside = container.firstElementChild;
+var listed = ordered.elements;
+console.assert(listed.length === 2 && listed[0] === outside && ordered.outside === outside,
+               "external controls participate in tree order and named access");
+ordered.id = "renamed";
+console.assert(listed.length === 1 && listed[0].id === "inside", "changing the form ID updates the retained list");
+outside.setAttribute("form", "renamed");
+console.assert(listed.item(0) === outside, "reassigning the external control updates the list");
+var fallback = ordered.appendChild(document.createElement("iframe"))
+                      .appendChild(document.createElement("input"));
+fallback.name = "fallback";
+console.assert(fallback.form === ordered && listed.namedItem("fallback") === fallback,
+               "an iframe element's fallback children belong to their ancestor form");
+fallback.parentNode.remove();
+ordered.remove();
+console.assert(listed.length === 1 && listed.namedItem("outside") === null, "the list follows a detached form");
+container.remove();
+var choices = document.createElement("form");
+choices.innerHTML = '<input type="checkbox" name="color" checked>' +
+                    '<input type="radio" name="color"><input type="radio" name="color" value="blue">';
+var group = choices.elements.namedItem("color");
+var plain = choices.elements[1];
+var blue = choices.elements[2];
+console.assert(group instanceof RadioNodeList && group.length === 3 &&
+               choices.color instanceof RadioNodeList && group.value === "",
+               "named lookup groups all matches and ignores checked non-radios for value");
+console.assert(HTMLCollection.prototype.namedItem.call(choices.elements, "color") === group[0],
+               "the base collection named getter returns the first match");
+group.value = "blue";
+console.assert(blue.checked && !plain.checked && group.value === "blue", "select an explicit radio value");
+group.value = "on";
+group.value = "missing";
+console.assert(plain.checked && !blue.checked && group.value === "on",
+               "missing radio values default to on and an unmatched assignment preserves selection");
+choices.firstChild.remove();
+blue.remove();
+console.assert(group.length === 1 && group[0] === plain && choices.elements.color === plain,
+               "a retained group stays live when a fresh lookup returns one element");
+plain.remove();
+console.assert(group.length === 0 && group.value === "" && choices.elements.namedItem("color") === null,
+               "removing every match empties a retained group");
+choices.innerHTML = '<img name="logo"><img id="logo">';
+var logos = choices.logo;
+console.assert(logos instanceof RadioNodeList && logos.length === 2 && logos.value === "" &&
+               choices.elements.namedItem("logo") === null,
+               "form named access falls back to owned images after checking listed controls");
+var preferred = choices.appendChild(document.createElement("input"));
+preferred.name = "logo";
+console.assert(choices.logo === preferred && logos.length === 2,
+               "listed controls take precedence while the retained image list still represents images");
+var fieldHost = document.body.appendChild(document.createElement("div"));
+fieldHost.innerHTML = '<form id="fieldset-owner"><input name="pair"></form><fieldset>' +
+                      '<input type="image" name="pair" form="fieldset-owner"><fieldset>' +
+                      '<input name="pair"><span></span></fieldset></fieldset>';
+var field = fieldHost.querySelector("fieldset");
+var descendants = field.elements;
+var imageButton = field.firstChild;
+var nested = field.lastChild;
+var second = nested.firstChild;
+console.assert(descendants === field.elements && descendants.constructor === HTMLCollection,
+               "a fieldset retains its HTMLCollection");
+console.assert(descendants.length === 3 && descendants[0] === imageButton &&
+               descendants[1] === nested && descendants[2] === second &&
+               descendants.namedItem("pair") === imageButton,
+               "fieldset membership follows listed descendants, including externally owned image buttons");
+field.remove();
+field.appendChild(imageButton);
+console.assert(descendants.length === 3 && descendants.namedItem("pair") === second,
+               "named lookup follows tree order after detaching and reordering a fieldset");
+nested.remove();
+console.assert(descendants.length === 1 && descendants[0] === imageButton,
+               "removing a nested fieldset updates the retained collection");
+fieldHost.remove();
 input.addEventListener("change", function () { events.push("change"); });
 input.addEventListener("input", function () { events.push("input"); });
 input.defaultValue = " a\r\nb ";

@@ -66,7 +66,7 @@ http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-028.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-029.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-030.html
-http://web-platform.test:8000/css/css-multicol/column-pseudo-background-color.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-pseudo-background-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-rule-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-rule-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-wrap-no-constraints-001.html

@@ -1760,8 +1760,8 @@ section are supported.
 | | grid-template-areas | &lt;string&gt;+ | Specifies named grid areas. | |
 | | grid-template | &lt;grid-template-rows&gt; / &lt;grid-template-columns&gt; &#124; [ &lt;string&gt; &lt;track-size&gt;? ]+ / &lt;grid-template-columns&gt; | Shorthand for `grid-template-rows`, `grid-template-columns`, and `grid-template-areas`. | Expands to all three sub-properties. The getter serializes only the `<rows> / <columns>` form (or `none`); with named areas it returns an empty string. |
 | | grid-area | &lt;grid-row-start&gt; / &lt;grid-column-start&gt; / &lt;grid-row-end&gt; / &lt;grid-column-end&gt; &#124; &lt;custom-ident&gt; | Shorthand for `grid-row-start`/`grid-column-start`/`grid-row-end`/`grid-column-end`, or a named area. | |
-| [Layered presentation](https://www.w3.org/TR/2011/REC-CSS2-20110607/visuren.html#layers) | z-index | auto &#124; &lt;integer&gt; | Specifies the stack order of an element. | The integer accepts a number-typed `calc()`, `min()`, `max()` or `clamp()`; the result rounds to the nearest integer. |
-| [Text direction](https://www.w3.org/TR/2011/REC-CSS2-20110607/visuren.html#direction) | direction | ltr &#124; rtl | Specifies the text direction. **Both `ltr` and `rtl` PARSE**, but layout/selectors honor only `ltr` (the `:dir(rtl)` selector parses but never matches). For RTL content prefer the HTML attribute `<html dir="rtl">`, which is honored by the line-break/bidi pipeline. | Development status: experimental |
+| [Layered presentation](https://www.w3.org/TR/2011/REC-CSS2-20110607/visuren.html#layers) | z-index | auto &#124; &lt;integer&gt; | Specifies the stack order of an element. | |
+| [Text direction](https://www.w3.org/TR/2011/REC-CSS2-20110607/visuren.html#direction) | direction | ltr &#124; rtl | Specifies the text direction. The `:dir()` selector follows HTML directionality independently of the CSS `direction` property. | Development status: experimental |
 | | unicode-bidi | normal &#124; embed &#124; isolate | Together with `direction`, controls handling of bidirectional text. **`bidi-override`, `isolate-override`, `plaintext` are NOT recognized.** | Development status: experimental |
 | [Width, height](https://www.w3.org/TR/2011/REC-CSS2-20110607/visudet.html#q10.0) | width | &lt;length&gt; &#124; &lt;percentage&gt; &#124; auto &#124; available &#124; min-content &#124; max-content &#124; fit-content | Sets the width of an element. The intrinsic-sizing keywords (`available`/`min-content`/`max-content`/`fit-content`) parse and are honored by layout. **Standard CSS3 `fit-content(<length>)` function form is NOT recognized** — only the bare keyword. **Quirks-mode unitless lengths** (`width: 100`) are accepted only when the document has no DOCTYPE (`document.compatMode === "BackCompat"`). | |
 | | min-width | &lt;length&gt; &#124; &lt;percentage&gt; &#124; auto &#124; available &#124; min-content &#124; max-content &#124; fit-content | Sets the minimum width of an element. | |
@@ -1997,7 +1997,7 @@ This section describes the complete list of supported selectors by LWE.
 | | ID selector | element#id | div#firstname | Selects an \<div\> element with id="firstname" |
 | [Linguistic pseudo-classes](https://www.w3.org/TR/selectors/#linguistic-pseudos) | The directionality pseudo-class | :dir() | :dir(ltr) | Selects any element with left-to-right text <br> NOTE: 'rtl' value is not supported yet |
 | | The language pseudo-class | :lang() | p:lang(it) | Selects every \<p\> element with a lang attribute equal to "it" (Italian) |
-| [Location pseudo-classes](https://www.w3.org/TR/selectors/#location) | The link pseudo-class | :link | a:link | Selects an element that has not yet been visited |
+| [Location pseudo-classes](https://www.w3.org/TR/selectors/#location) | The link pseudo-classes | :any-link, :link | a:any-link | Match HTML anchors and areas with href, and SVG anchors with href or XLink href. Starfish treats all links as unvisited for privacy. |
 | | The target pseudo-class | :target | #news:target | Selects the current active #news element (clicked on a URL containing that anchor name) |
 | [User action pseudo-classes](https://www.w3.org/TR/selectors/#useraction-pseudos) | The pointer hover pseudo-class | :hover | a:hover | Selects links on mouse over |
 | | The activation pseudo-class | :active | a:active | Selects the active link |
@@ -2034,14 +2034,14 @@ This section describes the complete list of supported selectors by LWE.
 
 The following selectors are **parsed without error but do not actually match anything** at style time (the runtime emits `Style.cpp: checkPseudoClass: Unsupported css pseudo-element: <N>`). They should NOT be relied on:
 
-`:any-link`, `:focus-visible`, `:focus-within`, `:in-range`, `:out-of-range`, `:indeterminate`, `:invalid`, `:valid`, `:optional`, `:required`, `:read-only`, `:read-write`, `:target-within`, `:visited`. Use `:focus` instead of `:focus-visible`/`:focus-within`; for form-validation states, query the underlying state in JS.
+`:focus-visible`, `:focus-within`, `:in-range`, `:out-of-range`, `:indeterminate`, `:invalid`, `:valid`, `:optional`, `:required`, `:read-only`, `:read-write`, `:target-within`. Use `:focus` instead of `:focus-visible`/`:focus-within`; for form-validation states, query the underlying state in JS.
 
 The `::marker` pseudo-element is likewise parsed without error but never styles the list marker; only the pseudo-elements listed in the table above (`::before`, `::after`, `::first-line`, `::first-letter`) actually generate or style boxes.
 
-`:is(...)` and `:where(...)` are implemented, and `:not(...)` accepts a full selector list. `:has(...)` is **not** implemented and raises `SyntaxError` at parse time — rewrite it using a regular descendant or compound selector.
+`:is(...)` and `:where(...)` are implemented, and `:not(...)` accepts a full selector list. `:has(...)` accepts a non-forgiving list of relative selectors and matches when any branch matches relative to the subject.
 
 `:scope` is supported and matches `:root` in document context.
-`:dir(ltr)` matches; `:dir(rtl)` parses but never matches because LWE has only LTR direction infrastructure.
+Both `:dir(ltr)` and `:dir(rtl)` match the element’s HTML directionality. The calculation uses the enumerated `dir` state, parent directionality, and the first strong character for automatic direction.
 Shadow-DOM-related selectors (`:host`, `:host(...)`, `::slotted(...)`, `:defined`) are implemented and match inside shadow trees.
 
 ### @-rules
@@ -2054,7 +2054,7 @@ The CSS section above does not enumerate at-rules. Implementation status:
 | `@media` | Supported. |
 | `@font-face` | Supported (descriptor `font-display` is NOT). On FreeType backends, downloadable font formats depend on the platform FreeType build. The current Tizen TV platform FreeType build lacks WOFF2 decoding. Use WOFF or TrueType (TTF) on that platform. `unicode-range` limits a face to its code points: the best-matching faces of a family form a composite font tried in reverse declaration order, and a ranged face is downloaded only once a character in its range is laid out. The descriptor is not exposed through CSSOM (`CSSFontFaceRule.style.getPropertyValue("unicode-range")` returns an empty string). |
 | `@keyframes` | Supported. **`@-webkit-keyframes` is NOT recognized** — only the unprefixed `@keyframes` token is in `CSSParser::parseAtRule`. (Earlier docs claiming the prefixed form worked were incorrect.) |
-| `@supports` | Parsed via `parseSupportsRule`. Condition evaluation works for the basic `<feature> := (prop: value)` form (a declaration is "supported" iff `parseDeclaration` produces non-empty `cssText`), and the boolean operators `and` / `or` / `not` plus parenthesized groups are honored (`m_supportOperand`/`m_supportOperator` stacks). The JS-side `CSS.supports(prop, value)` wraps its arguments into the same `(prop: value)` declaration condition, so it agrees with `@supports`. The general-enclosed `<supports-feature>` fallback (function syntax: `selector(...)`, `font-tech(...)`, `font-format(...)`) is recognized as the catch-all but does not check actual support. |
+| `@supports` | Parsed via `parseSupportsRule`. Condition evaluation works for the basic `<feature> := (prop: value)` form (a declaration is "supported" iff `parseDeclaration` produces non-empty `cssText`), and the boolean operators `and` / `or` / `not` plus parenthesized groups are honored (`m_supportOperand`/`m_supportOperator` stacks). The JS-side `CSS.supports(prop, value)` wraps its arguments into the same `(prop: value)` declaration condition, so it agrees with `@supports`. `selector(...)` tests a single complex selector, including branches inside forgiving lists. `font-tech(...)` and `font-format(...)` are unsupported. |
 | `@namespace` | Implemented. Prefixes declared here are resolved by the parser and drive namespace-aware type selector matching (`ns\|E`, `*\|E`, `\|E`, `ns\|*`), including the default-namespace rule. Placement validity (after `@charset`/`@import`, before style rules) is enforced, and the rule is exposed as a `CSSNamespaceRule`. |
 | `@charset` | Parsed at the top of a stylesheet only; affects byte-level decoding (must be the very first rule, no whitespace before). |
 | `@counter-style` | **Recognized as an at-rule by the dispatcher**, but `parseCounterStyleRule` is a `// TODO` stub returning `nullptr` — the rule is silently dropped. |
@@ -2611,7 +2611,7 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 
 | Surface | Status |
 |---------|--------|
-| Constraint validation API on every form control (`validity`, `validationMessage`, `willValidate`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`) | **All `[Unimplemented]`.** Reading returns `undefined`; calling the methods raises `TypeError: Callee is not a function object`. There is no working `:invalid` runtime state, no `ValidityState` constructor, and no `RadioNodeList`. |
+| Constraint validation API on every form control (`validity`, `validationMessage`, `willValidate`, `checkValidity()`, `reportValidity()`, `setCustomValidity()`) | **All `[Unimplemented]`.** Reading returns `undefined`; calling the methods raises `TypeError: Callee is not a function object`. There is no working `:invalid` runtime state or `ValidityState` constructor. |
 | `HTMLInputElement` `setRangeText()` and `valueAsDate` | `[Unimplemented]`. Calling throws. `stepUp()`, `stepDown()` and `valueAsNumber` work for `type=range` only (see the HTMLInputElement member table). |
 | `HTMLInputElement` other attrs (`accept`, `alt`, `autocomplete`, `dirName`, `formNoValidate`, `pattern`, `readOnly` (works on textarea, NOT input), `inputMode`, `height`, `width`, `src`, `useMap`, `align`, `indeterminate`, `files`, `list`) | `[Unimplemented]` — `undefined`. |
 | `HTMLTextAreaElement` `wrap`, `setRangeText()`, `inputMode` | `[Unimplemented]`. |
@@ -2801,10 +2801,11 @@ The pseudo-class enum lives in `src/StaticStrings.h:244-308`; the matcher is `St
 
 | Pseudo | Status |
 |--------|--------|
-| `:hover`, `:active`, `:focus`, `:target`, `:link`, `:checked`, `:disabled`, `:enabled`, `:placeholder-shown`, `:root`, `:empty`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(...)`, `:nth-last-child(...)`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type(...)`, `:nth-last-of-type(...)`, `:scope`, `:lang(...)`, `:dir(ltr|rtl)`, `:defined`, `:host`, `:host(...)`, `:fullscreen` | Implemented. |
+| `:hover`, `:active`, `:focus`, `:target`, `:link`, `:any-link`, `:checked`, `:disabled`, `:enabled`, `:placeholder-shown`, `:root`, `:empty`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(...)`, `:nth-last-child(...)`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type(...)`, `:nth-last-of-type(...)`, `:scope`, `:lang(...)`, `:dir(ltr|rtl)`, `:defined`, `:host`, `:host(...)`, `:fullscreen` | Implemented. |
 | `:not(...)`, `:is(...)`, `:where(...)` | Implemented over a full complex-selector-list. `:not()` matches when no branch matches and is non-forgiving (an invalid branch drops the whole rule); `:is()`/`:where()` match when any branch does and are forgiving. |
-| **Parses but never matches** (silent — always returns `false`; entry exists in the `STARFISH_ENUM_PSEUDO_SELECTORS` list at `src/StaticStrings.h:244` but no `case` in `checkPseudoClass`) | `:focus-visible`, `:focus-within`, `:required`, `:optional`, `:valid`, `:invalid`, `:in-range`, `:out-of-range`, `:read-only`, `:read-write`, `:default`, `:indeterminate`, `:any-link`, `:local-link`, `:visited`, `:target-current`, `:target-within`, `:blank`, `:current`, `:drop`, `:future`, `:past`, `:paused`, `:playing`, `:user-invalid`. |
-| **Hard `SyntaxError`** (entire selector dropped at parse) | `:has(...)`, `:popover-open`, `:modal`, `:nth-child(An+B of <selector>)`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
+| **Parses but never matches** (silent — always returns `false`; entry exists in the `STARFISH_ENUM_PSEUDO_SELECTORS` list at `src/StaticStrings.h:244` but no `case` in `checkPseudoClass`) | `:focus-visible`, `:focus-within`, `:required`, `:optional`, `:valid`, `:invalid`, `:in-range`, `:out-of-range`, `:read-only`, `:read-write`, `:default`, `:indeterminate`, `:local-link`, `:target-current`, `:target-within`, `:blank`, `:current`, `:drop`, `:future`, `:past`, `:paused`, `:playing`, `:user-invalid`. |
+| `:has(...)` | Matches descendants, children and following siblings through relative selectors. Nested `:has()` and pseudo-elements are invalid as direct arguments. |
+| **Hard `SyntaxError`** (entire selector dropped at parse) | `:popover-open`, `:modal`, `:nth-child(An+B of <selector>)`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
 | `:scope` | Matches `documentElement` even outside `querySelector(...)` calling context (non-spec). |
 
 ### CSS pseudo-elements — runtime caveats
@@ -2854,7 +2855,7 @@ LWE supports exactly **4** pseudo-elements for *style application*: `::before`, 
 
 ### Multi-column — runtime caveats
 
-`column-count`, `column-width`, `columns` (shorthand), `column-rule[-style|-width|-color]`, `column-span`, `column-fill`, `break-before`/`-after`/`-inside` are **entirely unsupported** — none of these properties are in the parser's lookup trie, and there is no `FrameMultiColumnBox` / fragmentation engine. Each declaration logs `Unsupported css property:` and is dropped.
+`column-count`, `column-width`, `columns` (shorthand), `column-rule[-style|-width|-color]`, `column-span`, `column-fill`, `break-before`/`-after`/`-inside` are **entirely unsupported** — none of these properties are in the parser's lookup trie, and there is no `FrameMultiColumnBox` / fragmentation engine. `@supports selector(::column)` therefore evaluates to false. Each declaration logs `Unsupported css property:` and is dropped.
 
 `column-gap` IS recognized but only as the **unified flex/grid `gap` property** — it has no effect on a non-flex/non-grid container. To emulate columns, use `display: grid; grid-template-columns: repeat(N, 1fr); gap: <length>`.
 
@@ -3204,7 +3205,7 @@ rules cascade before their parent rule per the spec.
 | `:where(...)` (zero-specificity wrapper) | Implemented — contributes zero specificity, per Selectors 4. |
 | `:is(...)`, `:not(...)` | Implemented — contribute the specificity of their most specific branch, per Selectors 4. |
 | `::slotted(...)` | Implemented — contributes its own pseudo-element unit plus its argument compound. |
-| `:has(...)` | Parse-fail. |
+| `:has(...)` | Contributes the specificity of its most specific argument. |
 | `<style>` element vs inline `style=""` | Inline declarations win against same-specificity rules per spec. **`!important` from `<style>` elements correctly overrides inline non-important.** |
 | `!important` on a normal property | Honored (`setFlagImportant(true)` on the value pair). |
 | `!important` on a CSS custom property (`--x: 1 !important;`) | **Silently dropped** — `setCustomProperty` has no priority parameter; `getPropertyPriority('--x')` always returns `""`. (Already noted under Custom Properties.) |

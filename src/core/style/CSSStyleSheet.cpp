@@ -248,9 +248,11 @@ static unsigned calcSpecificity(CSSSelectorList& selectorList)
             temp = total + selector->specificityForOneSelector() +
                    calcSpecificity(*args[0]);
         } else if (pseudoType == CSSSelector::PseudoType::PseudoNot ||
-                   pseudoType == CSSSelector::PseudoType::PseudoIs) {
-            // :not()/:is() contribute the specificity of their single most
-            // specific branch (Selectors-4 specificity of a pseudo-class).
+                   pseudoType == CSSSelector::PseudoType::PseudoIs ||
+                   pseudoType == CSSSelector::PseudoType::PseudoHas) {
+            // :not(), :is() and :has() contribute the specificity of their
+            // single most specific branch (Selectors-4 specificity of a
+            // pseudo-class).
             unsigned best = 0;
             GCVector<CSSSelectorList*>& args =
                 selector->asCSSPseudoSelector()->selectorArguments();
@@ -405,7 +407,7 @@ void CSSStyleSheet::collectStyleRules(
 static void invalidateStyleOfMatchedElementWorker(
     Node* parentElement, StyleResolver& styleResolver,
     AncestorSelectorFilter& filter,
-    GCVector<std::pair<StyleRule*, ResourceURL*>>& styleRules)
+    GCVector<std::pair<StyleRule*, ResourceURL*>>& styleRules, bool adding)
 {
     filter.pushNode(parentElement);
 
@@ -417,7 +419,6 @@ static void invalidateStyleOfMatchedElementWorker(
         }
         if (child->isElement() && !child->needsStyleRecalc()) {
             StyleResolver& resolver = child->styleResolver();
-            StyleResolver::MatchResult result(nullptr);
             AtomicString elementName =
                 child->asElement()->name().localNameAtomic();
             AtomicString elementId = child->asElement()->atomicId();
@@ -427,11 +428,17 @@ static void invalidateStyleOfMatchedElementWorker(
                 filter.canUseAncestorSelectorFilter(child->asElement());
 
             for (size_t i = 0; i < styleRules.size(); i++) {
-                if (canUseAncestorSelectorFilter &&
+                // A newly added :has() rule must watch its inputs even if it
+                // has no witness yet. Use the same matcher as the style pass.
+                bool trackHas =
+                    adding && styleRules[i].first->hasRelationalSelector();
+                if (!trackHas && canUseAncestorSelectorFilter &&
                     filter.canIgnoreSelector(styleRules[i].first,
                                              child->asElement())) {
                     continue;
                 }
+                StyleResolver::MatchResult result(
+                    nullptr, trackHas ? child->asElement() : nullptr);
                 bool matches =
                     resolver.matchSelector(
                         child->asElement(), elementName, elementId,
@@ -457,7 +464,7 @@ static void invalidateStyleOfMatchedElementWorker(
         }
         if (child->isElement()) {
             invalidateStyleOfMatchedElementWorker(child.value(), styleResolver,
-                                                  filter, styleRules);
+                                                  filter, styleRules, adding);
         }
     }
 
@@ -474,7 +481,7 @@ void CSSStyleSheet::willRemovedFromDocument()
     LongTaskFinder t("CSSStyleSheet::willRemovedFromDocument", 1);
     AncestorSelectorFilter filter;
     invalidateStyleOfMatchedElementWorker(m_root, m_root->styleResolver(),
-                                          filter, m_styleRules);
+                                          filter, m_styleRules, false);
 }
 
 void CSSStyleSheet::willAddToDocument()
@@ -501,7 +508,7 @@ void CSSStyleSheet::willAddToDocument()
 
     AncestorSelectorFilter filter;
     invalidateStyleOfMatchedElementWorker(m_root, m_root->styleResolver(),
-                                          filter, m_styleRules);
+                                          filter, m_styleRules, true);
 }
 
 String* CSSStyleSheet::href() const

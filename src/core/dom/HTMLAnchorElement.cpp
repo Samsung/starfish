@@ -71,13 +71,6 @@ void HTMLAnchorElement::didAttributeChanged(QualifiedName name,
     StaticStrings* ss = starfish()->staticStrings();
     if (name == ss->m_tabindex) {
         m_tabIndexWasSetExplicitly = true;
-    } else if (name == ss->m_href) {
-        if (attributeCreated) {
-            setState(NodeStateLink, true);
-        }
-        if (attributeRemoved) {
-            setState(NodeStateLink, false);
-        }
     }
 }
 

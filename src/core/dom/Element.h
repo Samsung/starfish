@@ -449,7 +449,7 @@ public:
         return !m_id.isEmptyAtomicString();
     }
 
-    String* getDir();
+    bool hasRTLDirectionality();
     String* getLaunguage();
 
     const GCTightVector<Attribute>& attributesVector()

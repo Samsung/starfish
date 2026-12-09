@@ -347,28 +347,18 @@ ResourceURL::ResourceURL(String* url, String* baseURL,
         m_baseURL = String::fromStringView(m_baseURL);
     }
 
-    unsigned numLeadingSpaces = 0;
-    unsigned numTrailingSpaces = 0;
-    size_t urlLength = url->length();
-    for (; numLeadingSpaces < urlLength; ++numLeadingSpaces) {
-        if (!String::isSpaceOrNewline(url->charAt(numLeadingSpaces))) {
-            break;
-        }
+    // The basic URL parser strips leading and trailing C0 controls and space.
+    // https://url.spec.whatwg.org/#concept-basic-url-parser
+    size_t start = 0;
+    size_t end = url->length();
+    while (start < end && url->charAt(start) <= 0x20) {
+        ++start;
     }
-    if (numLeadingSpaces != urlLength) {
-        for (; numTrailingSpaces < urlLength; ++numTrailingSpaces) {
-            if (!String::isSpaceOrNewline(
-                    url->charAt(urlLength - 1 - numTrailingSpaces))) {
-                break;
-            }
-        }
-        STARFISH_ASSERT(numLeadingSpaces + numTrailingSpaces < urlLength);
-
-        if (numLeadingSpaces || numTrailingSpaces) {
-            url = url->substring(numLeadingSpaces,
-                                 urlLength -
-                                     (numLeadingSpaces + numTrailingSpaces));
-        }
+    while (end > start && url->charAt(end - 1) <= 0x20) {
+        --end;
+    }
+    if (start || end != url->length()) {
+        url = url->substring(start, end - start);
     }
 
     url = encodeURLString(url, baseURL, documentEncoding);

@@ -132,8 +132,7 @@ bool HTMLTextEditable::handleDefaultEvent(Event* event)
     }
 
     String* value = this->value();
-    m_currentCaretPosition = std::min(m_currentCaretPosition, value->length());
-    m_selectionAnchor = std::min(m_selectionAnchor, value->length());
+    clampSelectionToLength(value->length());
     size_t selectionStart = selectionStartPosition();
     size_t selectionEnd = selectionEndPosition();
     bool hasSelection = selectionStart != selectionEnd;
@@ -504,6 +503,14 @@ void HTMLTextEditable::setSelectionDirection(Optional<String*> direction)
     uint32_t end = selectionAPIApplies() ? selectionEndOffset() : 0;
     setSelectionRange(start, end,
                       direction ? direction.value() : String::emptyString);
+}
+
+// A shorter relevant value clips both selection endpoints (HTML form
+// control infrastructure, "APIs for the text control selections").
+void HTMLTextEditable::clampSelectionToLength(size_t length)
+{
+    m_currentCaretPosition = std::min(m_currentCaretPosition, length);
+    m_selectionAnchor = std::min(m_selectionAnchor, length);
 }
 
 // The value setters move the caret to the end, unselecting any text and

@@ -127,6 +127,9 @@ void CharacterData::setDataInternal(String* data)
     STARFISH_ASSERT(data);
     String* oldData = m_data;
     m_data = data;
+    if (parentNode()) {
+        parentNode()->invalidateHasStyle();
+    }
 
     MutationObservationScope scop;
     scop.startCharacterDataMutationScope(this, oldData);
@@ -138,7 +141,11 @@ void CharacterData::setDataInternal(String* data)
 
     setNeedsFrameTreeBuild();
 
+    if (isSlotted()) {
+        invalidateAutoDirectionality();
+    }
     notifyDOMEventToParentTree(parentNode(), [oldData, data](Node* parent) {
+        parent->invalidateAutoDirectionality();
         parent->didCharacterDataModified(oldData, data);
     });
 

@@ -385,6 +385,11 @@ public:
         return m_pos;
     }
 
+    String* sourceRange(size_t start, size_t end)
+    {
+        return m_string->substring(start, end - start);
+    }
+
     String* getAlreadyScanned()
     {
         return m_string->substring(0, m_pos);
@@ -1142,6 +1147,11 @@ CSSSelector* CSSParser::getPseudoSelector()
                                token->value()->toAttrAtomicString(starfish()),
                                token->isFunction());
 
+    if (m_insideHas && (selector->type() == CSSSelector::PseudoElement ||
+                        selector->pseudoType() == CSSSelector::PseudoHas)) {
+        return nullptr;
+    }
+
     if (token->isIdent()) {
         if (selector->pseudoType() == CSSSelector::PseudoNone) {
             return nullptr;
@@ -1154,9 +1164,24 @@ CSSSelector* CSSParser::getPseudoSelector()
         return nullptr;
     }
 
+    size_t argumentStart = m_scanner->getCurrentPos();
     getToken(true, true);
 
     switch (selector->pseudoType()) {
+    case CSSSelector::PseudoHas: {
+        // Selectors 4 §4.5: a non-forgiving relative-selector-list. Nested
+        // :has() and pseudo-elements are invalid even inside logical pseudos,
+        // whose own forgiving-list rules still apply.
+        m_insideHas = true;
+        bool valid = parseComplexSelectorList(selector->selectorArguments(),
+                                              false, true);
+        m_insideHas = false;
+        if (!valid || !currentToken()->isSymbol(')')) {
+            return nullptr;
+        }
+        getToken(false, true);
+        return selector;
+    }
     case CSSSelector::PseudoNot: {
         // :not() takes a <complex-selector-list> (non-forgiving: any invalid
         // branch drops the whole rule, unlike :is()/:where()). Each branch's
@@ -1236,9 +1261,9 @@ CSSSelector* CSSParser::getPseudoSelector()
     }
     case CSSSelector::PseudoIs:
     case CSSSelector::PseudoWhere: {
-        // :is()/:where() take a forgiving <complex-selector-list>: invalid
-        // branches are dropped, not fatal to the whole selector.
-        parseForgivingSelectorList(selector->selectorArguments());
+        // Invalid branches in :is() and :where() never match.
+        parseForgivingSelectorList(selector->selectorArguments(),
+                                   argumentStart);
 
         RefPtr<CSSToken> closeToken = currentToken();
         if (!closeToken->isSymbol(')')) {
@@ -1321,16 +1346,19 @@ bool CSSParser::getANPlusB(std::pair<int, int>& result)
     } else if (token->isDimension() &&
                !token->hasSourceOfNumberValueDot()) { // an+b
         result.first = token->numericValue();
-        size_t pos = token->value()->indexOf('n');
-        if (pos == SIZE_MAX) {
-            return false;
+        auto* value = token->value();
+        size_t pos =
+            (value->charAt(0) == '+' || value->charAt(0) == '-') ? 1 : 0;
+        while (pos < value->length() && value->charAt(pos) >= '0' &&
+               value->charAt(pos) <= '9') {
+            ++pos;
         }
-        nString = token->value()->toString()->substring(
-            pos, token->value()->length() - pos);
+        nString = value->toString()->substring(pos, value->length() - pos);
     } else if (token->isIdent()) {              // -n or n
         if (token->value()->charAt(0) == '-') { // -n
             result.first = -1;
-            nString = token->value()->toString()->substring(1, 1);
+            nString = token->value()->toString()->substring(
+                1, token->value()->length() - 1);
         } else { // n
             result.first = 1;
             nString = token->value()->toString();
@@ -1349,7 +1377,11 @@ bool CSSParser::getANPlusB(std::pair<int, int>& result)
         return false;
     }
     if (nString->length() > 2) {
-        // TODO: return result after checking whether nString is valid.
+        for (size_t i = 2; i < nString->length(); ++i) {
+            if (nString->charAt(i) < '0' || nString->charAt(i) > '9') {
+                return false;
+            }
+        }
         result.second =
             String::parseInt(nString->substring(1, nString->length() - 1));
         return true;
@@ -1387,28 +1419,17 @@ bool CSSParser::getANPlusB(std::pair<int, int>& result)
     }
 
     RefPtr<CSSToken> b = getToken(false, true);
-    if (!b->isNumber() || (b->hasStringValue() && b->value()->contains('.'))) {
+    if (!b->isNumber() || b->hasSourceOfNumberValueDot()) {
         return false;
     }
-    /*
-        if ((b.numericSign() == NoSign) == (sign == NoSign)) {
-            return false;
-        }
-    */
-    if (!b->isNumber()) {
-        result.second = 0;
-        if (b->hasStringValue()) {
-            b->value()->peekASCIIBuffer(
-                [](const char* buf, size_t len, void* data) -> size_t {
-                    *((int*)data) = atoi(buf);
-                    return 0;
-                },
-                &result.second);
-        }
-    } else {
-        result.second = b->numericValue();
+    // CSS Syntax §6: B has exactly one sign, either a separate delimiter
+    // (including the minus in "n-") or part of the integer token.
+    auto* value = b->value();
+    bool signedInteger = value->charAt(0) == '+' || value->charAt(0) == '-';
+    if (signedInteger == (sign != NoSign)) {
+        return false;
     }
-
+    result.second = b->numericValue();
     if (sign == MinusSign) {
         result.second = -result.second;
     }
@@ -1888,7 +1909,7 @@ bool CSSParser::parseName(CSSTokenString& name, bool& hasPrefix,
     prefix = name;
     name.clear();
 
-    getToken(true, true); // consume '|'
+    getToken(false, true); // A namespace separator must adjoin its local name.
     RefPtr<CSSToken> nameToken = currentToken();
     if (nameToken->isIdent()) {
         name = *nameToken->value();
@@ -1897,6 +1918,7 @@ bool CSSParser::parseName(CSSTokenString& name, bool& hasPrefix,
         name.appendChar('*');
         getToken(false, true);
     } else {
+        m_failedParsing = true;
         return false;
     }
 
@@ -1998,6 +2020,13 @@ void CSSParser::parseCompoundSelector(CSSSelectorList* selectorList)
             explicitNamespace = true;
         } else if (m_styleSheet) {
             nsURI = m_styleSheet->defaultNamespaceURI();
+        }
+
+        // CSSOM omits the wildcard namespace prefix when an unprefixed
+        // selector already matches every namespace.
+        if (explicitNamespace && prefix.equals("*") &&
+            (!m_styleSheet || !m_styleSheet->defaultNamespaceURI())) {
+            nsURI = Optional<AtomicString>();
         }
 
         if (isStar && !nsURI.hasValue() && selectorList->size() > 0 &&
@@ -2127,11 +2156,18 @@ unsigned CSSParser::extractCompoundFlags(CSSSelector* simpleSelector)
     return HasPseudoElementForRightmostCompound;
 }
 
-void CSSParser::parseComplexSelector(CSSSelectorList* selectorList)
+void CSSParser::parseComplexSelector(CSSSelectorList* selectorList,
+                                     bool relative)
 {
     RefPtr<CSSToken> token = currentToken();
     while (token->isSGMLComment() || token->isWhiteSpace()) {
         token = getToken(false, true);
+    }
+
+    auto leading = CSSSelectorListItem::Descendant;
+    if (relative && (token->isSymbol('>') || token->isSymbol('+') ||
+                     token->isSymbol('~'))) {
+        leading = parseCombinator();
     }
 
     parseCompoundSelector(selectorList);
@@ -2139,6 +2175,13 @@ void CSSParser::parseComplexSelector(CSSSelectorList* selectorList)
     unsigned selectorSize = selectorList->size();
     if (selectorSize == 0) {
         return;
+    }
+
+    if (relative) {
+        // The last item normally ends the selector. For a relative branch it
+        // records the combinator connecting its leftmost compound to the
+        // anchor.
+        selectorList->back().m_relation = leading;
     }
 
     unsigned previousCompoundFlags = 0;
@@ -2160,6 +2203,11 @@ void CSSParser::parseComplexSelector(CSSSelectorList* selectorList)
         parseCompoundSelector(&secondSelectorList);
 
         if (secondSelectorList.size() == 0) {
+            if (combinator == CSSSelectorListItem::Child ||
+                combinator == CSSSelectorListItem::AdjacentSibling ||
+                combinator == CSSSelectorListItem::GeneralSibling) {
+                m_failedParsing = true;
+            }
             return;
         }
 
@@ -2195,10 +2243,10 @@ void CSSParser::parseComplexSelector(CSSSelectorList* selectorList)
 
 bool CSSParser::parseComplexSelectorList(
     GCVector<CSSSelectorList*>& listOfSelectorList,
-    bool stripSubjectDefaultNamespace)
+    bool stripSubjectDefaultNamespace, bool relative)
 {
     CSSSelectorList* selectorList = new (GC) CSSSelectorList();
-    parseComplexSelector(selectorList);
+    parseComplexSelector(selectorList, relative);
     if (stripSubjectDefaultNamespace) {
         stripImplicitDefaultNamespaceFromSubject(selectorList);
     }
@@ -2216,7 +2264,7 @@ bool CSSParser::parseComplexSelectorList(
         } while (token->isSGMLComment() || token->isWhiteSpace());
 
         CSSSelectorList* nextSelectorList = new (GC) CSSSelectorList();
-        parseComplexSelector(nextSelectorList);
+        parseComplexSelector(nextSelectorList, relative);
         if (stripSubjectDefaultNamespace) {
             stripImplicitDefaultNamespaceFromSubject(nextSelectorList);
         }
@@ -2250,12 +2298,10 @@ bool CSSParser::selectorArgumentsContainPseudoElement(
     return false;
 }
 
-// Parses a <forgiving-selector-list> for :is()/:where(): each comma-separated
-// branch is parsed independently, and a branch that fails to parse (or turns
-// out to reference a pseudo-element) is simply dropped instead of failing the
-// whole argument list. An empty result (zero valid branches) is still a
-// valid, always-non-matching selector.
-void CSSParser::parseForgivingSelectorList(GCVector<CSSSelectorList*>& list)
+// In a forgiving list each branch is parsed independently. An invalid
+// branch remains available to CSSOM and selector() feature queries.
+void CSSParser::parseForgivingSelectorList(GCVector<CSSSelectorList*>& list,
+                                           size_t branchStart)
 {
     while (true) {
         preserveState();
@@ -2268,7 +2314,9 @@ void CSSParser::parseForgivingSelectorList(GCVector<CSSSelectorList*>& list)
         // as :not()'s -- see stripImplicitDefaultNamespaceFromSubject().
         stripImplicitDefaultNamespaceFromSubject(branch);
 
-        bool branchIsValid = branch->size() > 0 && !m_failedParsing;
+        bool branchIsValid =
+            branch->size() > 0 && !m_failedParsing &&
+            (currentToken()->isSymbol(',') || currentToken()->isSymbol(')'));
         if (branchIsValid) {
             for (size_t j = 0; j < branch->size(); j++) {
                 if (branch->at(j).m_selector->type() ==
@@ -2289,12 +2337,32 @@ void CSSParser::parseForgivingSelectorList(GCVector<CSSSelectorList*>& list)
             RefPtr<CSSToken> token = currentToken();
             while (token->isNotNull() && !token->isSymbol(',') &&
                    !token->isSymbol(')')) {
-                token = getToken(false, true);
+                if (token->isFunction() || token->isSymbol('(') ||
+                    token->isSymbol('[') || token->isSymbol('{')) {
+                    consumeComponentValue(token);
+                } else {
+                    token = getToken(false, true);
+                }
             }
+            // CSSOM preserves the original text of an invalid selector in a
+            // forgiving list. It never matches and contributes no specificity.
+            size_t end = m_scanner->getCurrentPos();
+            if (token->isNotNull()) {
+                --end; // Exclude the comma or closing parenthesis.
+            }
+            auto* raw = m_scanner->sourceRange(branchStart, end)->trim();
+            auto* invalid = new CSSSelector(
+                CSSSelector::UnKnown,
+                AtomicString::createAtomicString(starfish(), raw));
+            branch->clear();
+            branch->push_back(CSSSelectorListItem(invalid));
+            branch->back().m_relation = CSSSelectorListItem::None;
+            list.push_back(branch);
         }
 
         RefPtr<CSSToken> token = currentToken();
         if (token->isNotNull() && token->isSymbol(',')) {
+            branchStart = m_scanner->getCurrentPos();
             getToken(false, true);
             continue;
         }
@@ -2553,14 +2621,32 @@ bool CSSParser::currentTokenStartsNestedRule()
     return !next->isSymbol(':');
 }
 
+// The flattened rules must keep declarations on either side of a nested
+// rule in source order (CSS Nesting, "nested declarations rule").
+CSSParser::ParseResult CSSParser::parseNestedRuleAfterDeclarations(
+    GCVector<StyleRuleBase*>& rules, CSSStyleDeclaration*& declarations,
+    const GCVector<CSSSelectorList*>& parentSelectors, bool first)
+{
+    size_t nestedStart = rules.size();
+    ParseResult result = parseNestedStyleRule(rules);
+    if (result == ParseResult::Consumed && (first || declarations->length())) {
+        size_t parentStart = rules.size();
+        for (auto* selector : parentSelectors) {
+            rules.push_back(
+                new StyleRule(CSSSelectorList(*selector), declarations));
+        }
+        std::rotate(rules.begin() + nestedStart, rules.begin() + parentStart,
+                    rules.end());
+        declarations = new CSSStyleDeclaration(document());
+    }
+    return result;
+}
+
 // Parses a style rule nested inside another style rule's block:
 // https://drafts.csswg.org/css-nesting-1/#defining-nested-rule. The nested
 // selectors are desugared against the enclosing rule's selectors into plain
 // combined selectors, so the result lands in the same rules list as
-// top-level rules. Per the spec's cascade rules the nested rules are pushed
-// before their parent rule (parseStyleRule pushes the parent afterwards),
-// which is what makes nested declarations win over nested `& {}` rules of
-// equal specificity.
+// top-level rules.
 CSSParser::ParseResult CSSParser::parseNestedStyleRule(
     GCVector<StyleRuleBase*>& rules)
 {
@@ -2637,6 +2723,7 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
 
     // Inner nested rules desugar against this rule's combined selectors.
     m_nestingSelectorContexts.push_back(combined);
+    size_t firstRule = rules.size();
 
     CSSStyleDeclaration* declarations = new CSSStyleDeclaration(document());
     while (true) {
@@ -2645,7 +2732,8 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
             break;
         }
         if (currentTokenStartsNestedRule()) {
-            ParseResult nested = parseNestedStyleRule(rules);
+            ParseResult nested = parseNestedRuleAfterDeclarations(
+                rules, declarations, *combined, rules.size() == firstRule);
             if (nested == ParseResult::Consumed) {
                 // parseNestedStyleRule consumed the closing brace; the
                 // current token is already the one after it.
@@ -2676,20 +2764,24 @@ CSSParser::ParseResult CSSParser::parseNestedStyleRule(
     }
     getToken(true, false); // consume '}'
 
-    for (size_t i = 0; i < combined->size(); i++) {
-        rules.push_back(
-            new StyleRule(std::move(*(*combined)[i]), declarations));
+    if (rules.size() == firstRule || declarations->length()) {
+        for (auto* selector : *combined) {
+            rules.push_back(new StyleRule(std::move(*selector), declarations));
+        }
     }
     forgetState();
     return ParseResult::Consumed;
 }
 
 CSSParser::ParseResult CSSParser::parseStyleDeclarations(
-    CSSStyleDeclaration* declarations, bool& valid, bool& invalidDeclaration,
+    CSSStyleDeclaration*& declarations, bool& valid, bool& invalidDeclaration,
     bool hasSelector, bool validSelector, bool isQueryingSelector,
     GCVector<StyleRuleBase*>* nestedRules)
 {
     STARFISH_ASSERT(declarations != nullptr);
+    size_t firstRule = nestedRules ? nestedRules->size() : 0;
+    auto* parentSelectors =
+        nestedRules ? m_nestingSelectorContexts.back() : nullptr;
     if (hasSelector) {
         RefPtr<CSSToken> token = currentToken();
         if (token->isSymbol('{')) {
@@ -2700,7 +2792,9 @@ CSSParser::ParseResult CSSParser::parseStyleDeclarations(
                     break;
                 } else {
                     if (nestedRules && currentTokenStartsNestedRule()) {
-                        ParseResult nested = parseNestedStyleRule(*nestedRules);
+                        ParseResult nested = parseNestedRuleAfterDeclarations(
+                            *nestedRules, declarations, *parentSelectors,
+                            nestedRules->size() == firstRule);
                         if (nested == ParseResult::Consumed) {
                             // parseNestedStyleRule consumed the closing
                             // brace; the current token is already the one
@@ -2789,6 +2883,7 @@ CSSParser::ParseResult CSSParser::parseStyleRule(
         m_nestingSelectorContexts.push_back(nestingContext);
     }
 
+    size_t firstRule = rules.size();
     CSSParser::ParseResult ret = parseStyleDeclarations(
         declarations, valid, invalidDeclaration, list.size() > 0, validSelector,
         isQueryingSelector, !isQueryingSelector ? &rules : nullptr);
@@ -2809,7 +2904,7 @@ CSSParser::ParseResult CSSParser::parseStyleRule(
     if (valid) {
         if (isQueryingSelector) {
             sList->assign(list.begin(), list.end());
-        } else {
+        } else if (rules.size() == firstRule || declarations->length()) {
             unsigned size = list.size();
             for (unsigned i = 0; i < size; ++i) {
                 rules.push_back(
@@ -3286,9 +3381,51 @@ bool CSSParser::doLogicOperation()
     return true;
 }
 
+static bool containsInvalidSelector(const CSSSelectorList& branch)
+{
+    for (const auto& item : branch) {
+        auto* selector = item.m_selector;
+        if (selector->type() == CSSSelector::UnKnown) {
+            return true;
+        }
+        if (selector->type() == CSSSelector::PseudoClass ||
+            selector->type() == CSSSelector::PseudoElement) {
+            for (auto* argument :
+                 selector->asCSSPseudoSelector()->selectorArguments()) {
+                if (containsInvalidSelector(*argument)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 bool CSSParser::parseSupportsConditionInParen()
 {
     preserveState();
+    auto token = currentToken();
+    if (token->isFunction() &&
+        token->value()->toString()->equalsIgnoreCase("selector(")) {
+        // CSS Conditional 4 requires support for every part of a single
+        // complex selector, including branches in forgiving selector lists.
+        getToken(true, true);
+        bool savedFailure = m_failedParsing;
+        m_failedParsing = false;
+        CSSSelectorList branch;
+        parseComplexSelector(&branch);
+        bool supported = !m_failedParsing && branch.size() &&
+                         currentToken()->isSymbol(')') &&
+                         !containsInvalidSelector(branch);
+        m_failedParsing = savedFailure;
+        restoreState();
+        consumeComponentValue(token);
+        if (token->isWhiteSpace()) {
+            getToken(true, true);
+        }
+        m_supportOperandStack.push_back(supported ? True : False);
+        return true;
+    }
 
     if (parseSupportsConditionInParenSub()) {
         forgetState();
@@ -3646,7 +3783,7 @@ bool CSSParser::parseSupportCondition(String* str)
     m_supportOperandStack.clear();
     m_supportOperatorStack.clear();
 
-    if (!parseSupportsCondition()) {
+    if (!parseSupportsCondition() || currentToken()->isNotNull()) {
         restoreState();
         return false;
     }

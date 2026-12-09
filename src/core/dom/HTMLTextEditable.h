@@ -119,6 +119,7 @@ protected:
 
     void consumeLastPreedit();
     void moveCaretToEndOfValue();
+    void clampSelectionToLength(size_t length);
 
     bool m_dirtyValueFlag;
     bool m_shouldDrawCaret;

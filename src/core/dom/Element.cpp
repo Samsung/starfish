@@ -38,6 +38,9 @@
 #include "core/dom/HTMLHtmlElement.h"
 #include "core/dom/HTMLBodyElement.h"
 #include "core/dom/HTMLSlotElement.h"
+#include "core/dom/HTMLInputElement.h"
+#include "core/dom/HTMLTextAreaElement.h"
+#include "core/dom/Traverse.h"
 #include "core/dom/NamedNodeMap.h"
 #include "core/dom/SelectorQuery.h"
 #include "core/dom/Text.h"
@@ -329,6 +332,7 @@ void Element::invokeDidAttributeChanged(QualifiedName name,
 {
     STARFISH_ASSERT(value != nullptr);
 
+    invalidateHasStyle();
     MutationObservationScope mutationScope;
     mutationScope.startAttributeMutationScope(this, name, old);
 #if !defined(NDEBUG)
@@ -2516,21 +2520,105 @@ void Element::dumpStyle()
 }
 #endif
 
-String* Element::getDir()
+// https://html.spec.whatwg.org/multipage/dom.html#the-dir-attribute
+static Optional<bool> firstStrongIsRTL(String* text)
 {
-    for (Optional<Node*> node = this; node; node = node->parentNode()) {
-        if (!node->isElement()) {
-            continue;
-        }
-        auto* value =
-            node->asElement()
-                ->getAttributeOrEmpty(node->starfish()->staticStrings()->m_dir)
-                ->toASCIILower();
-        if (value->equals("ltr") || value->equals("rtl")) {
-            return value;
+    auto chars = text->bufferAccessData();
+    for (size_t i = 0; i < chars.length; ++i) {
+        switch (u_charDirection(chars.charAt(i))) {
+        case U_LEFT_TO_RIGHT:
+            return false;
+        case U_RIGHT_TO_LEFT:
+        case U_RIGHT_TO_LEFT_ARABIC:
+            return true;
+        default:
+            break;
         }
     }
-    return String::emptyString;
+    return {};
+}
+
+static Optional<bool> containedTextIsRTL(Node* root, bool includeRoot)
+{
+    Optional<Node*> next = includeRoot ? root : root->firstChild();
+    while (next) {
+        auto* node = next.value();
+        if (node->isHTMLElement()) {
+            auto* html = node->asHTMLElement();
+            if (html->name().equalsLocalName(
+                    html->staticStrings()->m_bdiTagName) ||
+                html->isHTMLStyleElement() || html->isHTMLScriptElement() ||
+                html->isHTMLTextAreaElement() || !html->dir()->isEmpty()) {
+                next = Traverse::nextSkippingChildren(node, root);
+                continue;
+            }
+            if (node != root && html->isHTMLSlotElement() &&
+                html->isInShadowRoot()) {
+                return html->parentShadowRoot()->host()->hasRTLDirectionality();
+            }
+        } else if (node->isCharacterData() &&
+                   node->asCharacterData()->isText()) {
+            auto direction = firstStrongIsRTL(node->asCharacterData()->data());
+            if (direction) {
+                return direction;
+            }
+        }
+        next = Traverse::next(node, root);
+    }
+    return {};
+}
+
+static bool autoDirectionIsRTL(HTMLElement* element)
+{
+    if (element->isHTMLInputElement()) {
+        auto* input = element->asHTMLInputElement();
+        auto* type = input->type();
+        if (HTMLInputElement::typeSupportsDirname(type) ||
+            type->equals("reset") || type->equals("button")) {
+            return firstStrongIsRTL(input->value()).valueOr(false);
+        }
+    } else if (element->isHTMLTextAreaElement()) {
+        return firstStrongIsRTL(element->asHTMLTextAreaElement()->value())
+            .valueOr(false);
+    } else if (element->isHTMLSlotElement() && element->isInShadowRoot()) {
+        const auto& assigned =
+            element->asHTMLSlotElement()->immutableAssignedNodes();
+        if (!assigned.empty()) {
+            for (auto* node : assigned) {
+                auto direction = containedTextIsRTL(node, true);
+                if (direction) {
+                    return direction.value();
+                }
+            }
+            return false;
+        }
+    }
+    return containedTextIsRTL(element, false).valueOr(false);
+}
+
+bool Element::hasRTLDirectionality()
+{
+    for (Optional<Node*> node = this; node;) {
+        if (node->isHTMLElement()) {
+            auto* html = node->asHTMLElement();
+            auto* dir = html->dir();
+            if (dir->equals("ltr") || dir->equals("rtl")) {
+                return dir->equals("rtl");
+            }
+            if (dir->equals("auto") ||
+                html->name().equalsLocalName(
+                    html->staticStrings()->m_bdiTagName)) {
+                return autoDirectionIsRTL(html);
+            }
+            if (html->isHTMLInputElement() &&
+                html->asHTMLInputElement()->type()->equals("tel")) {
+                return false;
+            }
+        }
+        node = node->isShadowRoot() ? node->asShadowRoot()->host()
+                                    : node->parentNode();
+    }
+    return false;
 }
 
 String* Element::getLaunguage()

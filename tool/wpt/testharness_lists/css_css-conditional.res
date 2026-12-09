@@ -207,7 +207,7 @@
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-conditional/js/001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-CSSStyleDeclaration.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L3.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L4.html
+http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L4.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L5.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-details-content-pseudo-parsing.html
 # [vacuous-pass:HAS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-selector-detecting-invalid-in-logical-combinations.html

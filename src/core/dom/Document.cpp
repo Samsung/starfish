@@ -1532,19 +1532,18 @@ void Document::setTitle(String* titleString)
 // attribute must return the empty string and do nothing on setting.
 String* Document::dir()
 {
-    Node* html = childMatchedBy(
-        this, [](Node* nd) -> bool { return nd->isHTMLHtmlElement(); });
-    if (!html) {
-        return String::emptyString;
-    }
-
-    return html->asHTMLElement()->dir();
+    Optional<Element*> root = documentElement();
+    return root && root->isHTMLHtmlElement() ? root->asHTMLElement()->dir()
+                                             : String::emptyString;
 }
 
 // https://html.spec.whatwg.org/multipage/dom.html#dom-document-dir
 void Document::setDir(String* dir)
 {
-    STARFISH_UNSUPPORTED_METHOD();
+    Optional<Element*> root = documentElement();
+    if (root && root->isHTMLHtmlElement()) {
+        root->asHTMLElement()->setDir(dir);
+    }
 }
 
 bool Document::hidden() const
@@ -3009,6 +3008,7 @@ void Document::enqueueMutationObserverMicroTask(MutationObserver* observer)
 
 void Document::signalSlotChange(HTMLSlotElement* slot)
 {
+    slot->invalidateAutoDirectionality();
     // A user-agent shadow tree (HTML rendering: details has one with two
     // slots) is an implementation detail, so it must not leak into what
     // authors can observe. slotchange is not composed and the root is closed,

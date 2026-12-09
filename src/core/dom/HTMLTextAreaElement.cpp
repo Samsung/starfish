@@ -75,6 +75,7 @@ Node* HTMLTextAreaElement::clone()
 
 void HTMLTextAreaElement::didNodeInserted(Node* parent, Node* newChild)
 {
+    HTMLTextEditable::didNodeInserted(parent, newChild);
     // The child text content change steps for textarea elements must, if the
     // element's dirty value flag is false, set the element's raw value to its
     // child text content.
@@ -148,6 +149,9 @@ void HTMLTextAreaElement::reset()
     } else {
         m_value = String::emptyString;
     }
+    clampSelectionToLength(apiValue()->length());
+    invalidateHasStyle();
+    invalidateAutoDirectionality();
 }
 
 String* HTMLTextAreaElement::type()
@@ -185,6 +189,10 @@ void HTMLTextAreaElement::setApiValue(String* value)
     String* oldAPIValue = apiValue();
     m_value = value;
     m_dirtyValueFlag = true;
+    if (oldAPIValue->isEmpty() != value->isEmpty()) {
+        invalidateHasStyle();
+    }
+    invalidateAutoDirectionality();
     setNeedsFrameTreeBuildWithoutSelf();
     if (!oldAPIValue->equals(apiValue())) {
         moveCaretToEndOfValue();

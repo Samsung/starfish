@@ -2266,7 +2266,7 @@ public:
     void parseFontFaceDeclaration(String* str,
                                   CSSStyleDeclaration* declaration);
     ParseResult parseStyleDeclarations(
-        CSSStyleDeclaration* declarations, bool& valid,
+        CSSStyleDeclaration*& declarations, bool& valid,
         bool& invalidDeclaration, bool hasSelector, bool validSelector,
         bool isQueryingSelector,
         GCVector<StyleRuleBase*>* nestedRules = nullptr);
@@ -2302,6 +2302,9 @@ public:
     // that cannot start a qualified rule.
     bool currentTokenStartsNestedRule();
     ParseResult parseNestedStyleRule(GCVector<StyleRuleBase*>& rules);
+    ParseResult parseNestedRuleAfterDeclarations(
+        GCVector<StyleRuleBase*>& rules, CSSStyleDeclaration*& declarations,
+        const GCVector<CSSSelectorList*>& parentSelectors, bool first);
     CSSSelector* getNestingSelector();
     static bool isNestingSelectorItem(CSSSelector* selector);
     // Splices one nested selector branch into one parent branch: every &
@@ -2332,9 +2335,12 @@ private:
     // Callers outside those pseudo-class arguments (top-level rule
     // selectors) must NOT set this.
     bool parseComplexSelectorList(GCVector<CSSSelectorList*>& sList,
-                                  bool stripSubjectDefaultNamespace = false);
-    void parseForgivingSelectorList(GCVector<CSSSelectorList*>& sList);
-    void parseComplexSelector(CSSSelectorList* selectorList);
+                                  bool stripSubjectDefaultNamespace = false,
+                                  bool relative = false);
+    void parseForgivingSelectorList(GCVector<CSSSelectorList*>& list,
+                                    size_t branchStart);
+    void parseComplexSelector(CSSSelectorList* selectorList,
+                              bool relative = false);
     void parseCompoundSelector(CSSSelectorList* selectorList);
     // Removes a compound's leading implicit default-namespace universal
     // selector (added by parseCompoundSelector()) if it turns out to be the
@@ -2396,6 +2402,7 @@ private:
     RefPtr<CSSToken> m_token;
     String* m_error;
     bool m_failedParsing;
+    bool m_insideHas = false;
     // Set by parseCompoundSelector() when the compound it just parsed got an
     // implicit default-namespace universal selector prepended (no explicit
     // type/universal selector of its own) -- see

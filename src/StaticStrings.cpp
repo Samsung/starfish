@@ -166,7 +166,7 @@ StaticStrings::StaticStrings(Starfish* starfish)
     m_tabindex =
         QualifiedName(AtomicString::createAtomicString(starfish, "tabindex"));
     m_formAction =
-        QualifiedName(AtomicString::createAtomicString(starfish, "formAction"));
+        QualifiedName(AtomicString::createAtomicString(starfish, "formaction"));
     m_action =
         QualifiedName(AtomicString::createAtomicString(starfish, "action"));
     m_enctype =

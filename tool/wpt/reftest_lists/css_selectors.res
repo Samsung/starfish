@@ -1,13 +1,13 @@
 http://web-platform.test:8000/css/selectors/caret-color-visited-inheritance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/case-insensitive-parent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/child-indexed-no-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-pseudo-in-has.html
+http://web-platform.test:8000/css/selectors/dir-pseudo-in-has.html
 http://web-platform.test:8000/css/selectors/dir-pseudo-update-document-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-auto-direction-change-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-change-001.html
+http://web-platform.test:8000/css/selectors/dir-selector-auto-direction-change-001.html
+http://web-platform.test:8000/css/selectors/dir-selector-change-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-change-002.html
 http://web-platform.test:8000/css/selectors/dir-selector-change-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-change-004.html
+http://web-platform.test:8000/css/selectors/dir-selector-change-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-003.html
@@ -15,8 +15,8 @@ http://web-platform.test:8000/css/selectors/dir-selector-rtl-001.html
 http://web-platform.test:8000/css/selectors/dir-selector-white-space-001.html
 http://web-platform.test:8000/css/selectors/dir-style-01a.html
 http://web-platform.test:8000/css/selectors/dir-style-01b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-style-02a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-style-02b.html
+http://web-platform.test:8000/css/selectors/dir-style-02a.html
+http://web-platform.test:8000/css/selectors/dir-style-02b.html
 http://web-platform.test:8000/css/selectors/dir-style-03a.html
 http://web-platform.test:8000/css/selectors/dir-style-03b.html
 http://web-platform.test:8000/css/selectors/dir-style-04.html
@@ -48,15 +48,15 @@ http://web-platform.test:8000/css/selectors/focus-within-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-display-none-checked.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-001.html
+http://web-platform.test:8000/css/selectors/has-display-none-checked.html
+http://web-platform.test:8000/css/selectors/has-style-sharing-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-001.html
+http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-004.html
@@ -64,19 +64,19 @@ http://web-platform.test:8000/css/selectors/focus-within-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-006.html
 # [vacuous-pass:HAS_MARKER_UNIMPLEMENTED] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-007.html
 # [vacuous-pass:HAS_MARKER_UNIMPLEMENTED] http://web-platform.test:8000/css/selectors/has-style-sharing-pseudo-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/has-visited.html
+http://web-platform.test:8000/css/selectors/has-visited.html
 http://web-platform.test:8000/css/selectors/historical-xmlid.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/i18n/lang-pseudo-class-across-shadow-boundaries.html
 http://web-platform.test:8000/css/selectors/invalidation/any-link-attribute-removal.html
 http://web-platform.test:8000/css/selectors/invalidation/class-id-attr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/dir-pseudo-class-in-has.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/has-append-first-node.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/has-pseudo-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child-sibling-remove.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html
+http://web-platform.test:8000/css/selectors/invalidation/dir-pseudo-class-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/has-append-first-node.html
+http://web-platform.test:8000/css/selectors/invalidation/has-pseudo-element.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child-sibling-remove.html
+http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html

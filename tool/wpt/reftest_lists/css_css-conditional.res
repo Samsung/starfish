@@ -60,9 +60,9 @@ http://web-platform.test:8000/css/css-conditional/at-supports-content-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-font-tech-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-namespace-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-namespace-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-003.html
+http://web-platform.test:8000/css/css-conditional/at-supports-selector-001.html
+http://web-platform.test:8000/css/css-conditional/at-supports-selector-002.html
+http://web-platform.test:8000/css/css-conditional/at-supports-selector-003.html
 http://web-platform.test:8000/css/css-conditional/at-supports-selector-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-details-content-before.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-details-content.html

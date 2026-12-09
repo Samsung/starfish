@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Relational style invalidation across DOM and state changes</title>
+<style>
+  .anchor { padding-left: 0; padding-right: 0 }
+  .anchor:has(> .selected) { padding-left: 1px }
+  .anchor:has(.selected) { padding-right: 2px }
+  .anchor:has(> [data-active]) { margin-left: 3px }
+  #before:has(+ section input:checked) .label { padding-top: 4px }
+  aside:is([data-active]) { padding-top: 11px }
+  .anchor:not(:has(> #witness)) { margin-right: 5px }
+  .anchor:has(> i:empty) { padding-bottom: 6px }
+  form:has(textarea:placeholder-shown) { padding-left: 8px }
+</style>
+<div id="outer" class="anchor"><div id="inner" class="anchor"><i></i></div></div>
+<div id="other" class="anchor"></div>
+<div id="before"><b class="label"></b></div><section><input type="checkbox"></section>
+<div id="late"><i></i></div><aside id="ordinary"></aside>
+<form id="form"><textarea placeholder="Text"></textarea></form>
+<script>
+const outer = document.getElementById('outer');
+const inner = document.getElementById('inner');
+const other = document.getElementById('other');
+const item = inner.firstElementChild;
+function check(anchor, child, descendant) {
+  const style = getComputedStyle(anchor);
+  console.assert(style.paddingLeft === (child ? '1px' : '0px'), anchor.id + ' child');
+  console.assert(style.paddingRight === (descendant ? '2px' : '0px'), anchor.id + ' descendant');
+}
+check(outer, false, false);
+check(inner, false, false);
+check(other, false, false);
+item.className = 'selected';
+check(outer, false, true);
+check(inner, true, true);
+other.appendChild(inner);
+check(outer, false, false);
+check(other, false, true);
+other.appendChild(item);
+check(inner, false, false);
+check(other, true, true);
+item.className = '';
+check(other, false, false);
+function property(element, name, expected) {
+  console.assert(getComputedStyle(element)[name] === expected, element.id + ' ' + name + ' ' + expected);
+}
+property(other, 'marginLeft', '0px');
+item.setAttribute('data-active', '');
+property(other, 'marginLeft', '3px');
+item.removeAttribute('data-active');
+property(other, 'marginLeft', '0px');
+property(other, 'marginRight', '5px');
+item.id = 'witness';
+property(other, 'marginRight', '0px');
+property(other, 'paddingBottom', '6px');
+const text = document.createTextNode('');
+item.appendChild(text);
+text.data = 'content';
+property(other, 'paddingBottom', '0px');
+text.data = '';
+property(other, 'paddingBottom', '6px');
+
+const label = document.querySelector('#before .label');
+const section = document.querySelector('section');
+const input = section.firstElementChild;
+property(label, 'paddingTop', '0px');
+input.checked = true;
+property(label, 'paddingTop', '4px');
+const spacer = document.createElement('div');
+section.parentNode.insertBefore(spacer, section);
+property(label, 'paddingTop', '0px');
+spacer.remove();
+property(label, 'paddingTop', '4px');
+input.checked = false;
+property(label, 'paddingTop', '0px');
+const form = document.getElementById('form');
+property(form, 'paddingLeft', '8px');
+form.firstElementChild.value = 'content';
+property(form, 'paddingLeft', '0px');
+form.reset();
+const textarea = form.firstElementChild;
+console.assert(textarea.offsetHeight > 0 && textarea.selectionStart === 0 &&
+               textarea.selectionEnd === 0, 'layout after resetting the textarea to empty');
+property(form, 'paddingLeft', '8px');
+const ordinary = document.getElementById('ordinary');
+ordinary.setAttribute('data-active', '');
+property(ordinary, 'paddingTop', '11px');
+ordinary.removeAttribute('data-active');
+property(ordinary, 'paddingTop', '0px');
+const late = document.getElementById('late');
+property(late, 'paddingTop', '0px');
+const sheet = document.createElement('style');
+sheet.textContent = '#late:has(> [data-late]) { padding-top: 7px }';
+document.head.appendChild(sheet);
+property(late, 'paddingTop', '0px');
+late.firstElementChild.setAttribute('data-late', '');
+property(late, 'paddingTop', '7px');
+sheet.remove();
+property(late, 'paddingTop', '0px');
+const host = document.createElement('div');
+document.body.appendChild(host);
+const shadow = host.attachShadow({mode: 'open'});
+shadow.innerHTML = '<style>:host:has(> [data-on]) { padding-top: 9px } ' +
+    '::slotted(:has(.chosen)) { padding-left: 10px }</style><i></i><slot></slot>';
+const internal = shadow.querySelector('i');
+const slotted = document.createElement('div');
+slotted.appendChild(document.createElement('b'));
+host.appendChild(slotted);
+property(host, 'paddingTop', '0px');
+property(slotted, 'paddingLeft', '0px');
+internal.setAttribute('data-on', '');
+slotted.firstElementChild.className = 'chosen';
+property(host, 'paddingTop', '9px');
+property(slotted, 'paddingLeft', '10px');
+internal.removeAttribute('data-on');
+slotted.firstElementChild.className = '';
+property(host, 'paddingTop', '0px');
+property(slotted, 'paddingLeft', '0px');
+if (typeof testEnd === 'function') testEnd();
+</script>

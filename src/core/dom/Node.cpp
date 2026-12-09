@@ -35,6 +35,7 @@
 #include "core/dom/Element.h"
 #include "core/dom/HTMLCollection.h"
 #include "core/dom/HTMLElement.h"
+#include "core/dom/HTMLSlotElement.h"
 #include "core/dom/HTMLHtmlElement.h"
 #include "core/dom/HTMLTemplateElement.h"
 #include "core/dom/MutationObserver.h"
@@ -1035,6 +1036,7 @@ void Node::setState(NodeState state, bool enable)
     }
 
     if (m_state != newState) {
+        invalidateHasStyle();
         int oldState = m_state;
         m_state = newState;
 
@@ -2488,6 +2490,111 @@ void Node::setNeedsFrameTreeBuildWithoutSelf()
     }
 }
 
+// Store the direction from the input to the style that read it. A shadow
+// root's parent for this purpose is its host.
+Node* Node::hasStyleParent() const
+{
+    return isShadowRoot() ? asShadowRoot()->host() : parentNode();
+}
+
+void Node::recordHasStyleDependency(Node* input, Node* dependent)
+{
+    auto markDown = [](Node* parent, Node* child) {
+        parent->m_hasChildDependingOnHasStyle = true;
+        child->m_hasStyleDependsOnParent = true;
+    };
+    if (input == dependent->hasStyleParent()) {
+        markDown(input, dependent);
+        return;
+    }
+    if (dependent == input->hasStyleParent()) {
+        input->m_affectsHasStyleOfAncestor = true;
+        return;
+    }
+    // A rendered parent hop through a slot can join distinct DOM branches.
+    // Connect them through their common shadow-including ancestor.
+    auto depth = [](Node* node) {
+        size_t result = 0;
+        for (; node; node = node->hasStyleParent()) {
+            ++result;
+        }
+        return result;
+    };
+    size_t inputDepth = depth(input);
+    size_t dependentDepth = depth(dependent);
+    while (input != dependent) {
+        if (inputDepth >= dependentDepth) {
+            input->m_affectsHasStyleOfAncestor = true;
+            input = input->hasStyleParent();
+            --inputDepth;
+        }
+        if (dependentDepth > inputDepth) {
+            Node* parent = dependent->hasStyleParent();
+            if (!parent) {
+                return;
+            }
+            markDown(parent, dependent);
+            dependent = parent;
+            --dependentDepth;
+        }
+    }
+}
+
+void Node::invalidateDependentHasStyles()
+{
+    if (!isConnected() || !document()->doesParticipateInRendering()) {
+        return;
+    }
+    // Consume each edge once. Until the next style read all subjects it led
+    // to are already dirty. Matching puts back only edges still in use.
+    bool schedule = false;
+    GCVector<Node*> pending;
+    Node* node = this;
+    do {
+        if (node->m_hasRelationalStyle) {
+            node->m_hasRelationalStyle = false;
+            node->markNeedsStyleRecalc();
+            node->clearNeedsStyleRecalcForAnimation();
+            if (auto* parent = node->renderingParentNode()) {
+                parent->setChildNeedsStyleRecalc();
+            }
+            schedule = true;
+        }
+        if (node->m_hasChildDependingOnHasStyle) {
+            node->m_hasChildDependingOnHasStyle = false;
+            for (Node* child = node->firstChild(); child;
+                 child = child->nextSibling()) {
+                if (child->m_hasStyleDependsOnParent) {
+                    child->m_hasStyleDependsOnParent = false;
+                    pending.push_back(child);
+                }
+            }
+            if (node->isElement()) {
+                auto shadow = node->asElement()->internalShadowRoot();
+                if (shadow && shadow->m_hasStyleDependsOnParent) {
+                    shadow->m_hasStyleDependsOnParent = false;
+                    pending.push_back(shadow.value());
+                }
+            }
+        }
+        if (node->m_affectsHasStyleOfAncestor) {
+            node->m_affectsHasStyleOfAncestor = false;
+            if (Node* parent = node->hasStyleParent()) {
+                node = parent;
+                continue;
+            }
+        }
+        if (pending.empty()) {
+            break;
+        }
+        node = pending.back();
+        pending.pop_back();
+    } while (true);
+    if (schedule) {
+        window()->browsingContext()->setNeedsStyleRecalc();
+    }
+}
+
 void Node::setNeedsStyleRecalcForAnimation()
 {
     if (!m_needsStyleRecalc) {
@@ -2508,6 +2615,7 @@ void Node::setNeedsStyleRecalc(StyleChangeReason reason, bool scheduleRendering)
         return;
     }
 
+    invalidateHasStyle();
     m_needsStyleRecalcOnlyForAnimation = false;
 
     if (reason <= StyleChangeReason::AttributeChange || isShadowRoot()) {
@@ -2548,6 +2656,30 @@ void Node::setNeedsStyleRecalc(StyleChangeReason reason, bool scheduleRendering)
         window()
             ->browsingContext()
             ->setNeedsStyleRecalcWithoutSchedulingRendering();
+    }
+}
+
+// HTML auto directionality depends on contained text or a control's live
+// value. A slottable can also supply the first strong character of its slot.
+void Node::invalidateAutoDirectionality()
+{
+    if (!isInDocumentScope()) {
+        return;
+    }
+    if (isHTMLElement()) {
+        auto* html = asHTMLElement();
+        bool bdi = html->name().equalsLocalName(staticStrings()->m_bdiTagName);
+        if (m_hasDirAttribute || bdi) {
+            String* dir = html->dir();
+            if (dir->equals("auto") || (bdi && dir->isEmpty())) {
+                setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
+            }
+        }
+    }
+    if (isSlotted()) {
+        if (auto slot = assignedSlotInternal()) {
+            slot->invalidateAutoDirectionality();
+        }
     }
 }
 
@@ -2684,6 +2816,13 @@ void Node::didComputedStyleChanged(ComputedStyle* oldStyle,
 void Node::didNodeInserted(Node* parent, Node* newChild)
 {
     if (parent == this) {
+        invalidateHasStyle();
+    }
+    if (newChild->isText() || newChild->firstChild() ||
+        newChild->isHTMLSlotElement()) {
+        invalidateAutoDirectionality();
+    }
+    if (parent == this) {
         // HTML insertion steps apply in disconnected trees as well.
         Traverse::traverse(newChild, [](Node* node) {
             if (node->isHTMLDetailsElement()) {
@@ -2704,6 +2843,13 @@ void Node::didNodeInserted(Node* parent, Node* newChild)
 
 void Node::didNodeRemoved(Node* parent, Node* oldChild)
 {
+    if (parent == this) {
+        invalidateHasStyle();
+    }
+    if (oldChild->isText() || oldChild->firstChild() ||
+        oldChild->isHTMLSlotElement()) {
+        invalidateAutoDirectionality();
+    }
     if (hasRareMembers()) {
         m_rareNodeMembers->invalidateActiveActiveNodeListCacheIfNeeded();
     }

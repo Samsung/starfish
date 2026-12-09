@@ -1,5 +1,5 @@
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-syntax/anb-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-syntax/anb-serialization.html
+http://web-platform.test:8000/css/css-syntax/anb-parsing.html
+http://web-platform.test:8000/css/css-syntax/anb-serialization.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-syntax/at-rule-in-declaration-list.html
 http://web-platform.test:8000/css/css-syntax/cdc-vs-ident-tokens.html
 http://web-platform.test:8000/css/css-syntax/charset-is-not-a-rule.html
