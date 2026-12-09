@@ -2,7 +2,7 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text-decor/animations/text-decoration-thickness-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text-decor/animations/text-underline-offset-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/inheritance.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-computed.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-computed.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-invalid.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-computed.html

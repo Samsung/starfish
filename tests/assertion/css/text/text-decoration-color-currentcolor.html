@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>text-decoration-color defaults to currentcolor</title>
+<link rel="help" href="https://www.w3.org/TR/css-text-decor-3/#text-decoration-color-property">
+<style>
+#parent { color: rgb(255, 0, 0); }
+#target { color: rgb(0, 128, 0); }
+</style>
+<div id="parent"><div id="target">text</div></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+var parent = document.getElementById('parent');
+var target = document.getElementById('target');
+function computed() { return getComputedStyle(target).textDecorationColor; }
+console.assert(computed() === 'rgb(0, 128, 0)', 'Initial value follows color: ' + computed());
+[['rgb(0, 0, 255)', 'rgb(0, 0, 255)'],
+ ['currentcolor', 'rgb(0, 128, 0)'],
+ ['initial', 'rgb(0, 128, 0)'],
+ ['unset', 'rgb(0, 128, 0)']
+].forEach(function (values) {
+  target.style.textDecorationColor = values[0];
+  console.assert(computed() === values[1], 'Computed: ' + values[0] + ' -> ' + computed());
+});
+// An inherited currentcolor follows the inheriting element's own color.
+parent.style.textDecorationColor = 'currentcolor';
+target.style.textDecorationColor = 'inherit';
+console.assert(computed() === 'rgb(0, 128, 0)', 'Inherited currentcolor: ' + computed());
+// An inherited explicit color is taken as is.
+parent.style.textDecorationColor = 'rgb(0, 0, 255)';
+console.assert(computed() === 'rgb(0, 0, 255)', 'Inherited color: ' + computed());
+// A later color change is picked up while the value is currentcolor.
+target.style.textDecorationColor = 'currentcolor';
+target.style.color = 'rgb(1, 2, 3)';
+console.assert(computed() === 'rgb(1, 2, 3)', 'Follows a color change: ' + computed());
+// currentcolor on both sides is not a change of this property, so a
+// transition on it alone does not delay following the new color.
+target.style.textDecorationColor = 'currentcolor';
+target.style.transition = 'text-decoration-color 100s';
+getComputedStyle(target).color;
+target.style.color = 'rgb(9, 8, 7)';
+console.assert(computed() === 'rgb(9, 8, 7)', 'No transition on a color change: ' + computed());
+testEnd();
+</script>

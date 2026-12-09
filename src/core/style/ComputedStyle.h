@@ -836,6 +836,7 @@ public:
     CLEARER(CounterIncrement);
     CLEARER(WillChange);
     CLEARER(TextDecorationLine);
+    CLEARER(TextDecorationColor);
     CLEARER(Clip);
     CLEARER(ClipShape);
     CLEARER(Filter);
@@ -1602,19 +1603,26 @@ public:
         m_rareComputedStyleData.setTextDecorationLine(decorationLines);
     }
 
+    // No stored value means `currentcolor`, the initial value.
+    bool hasTextDecorationColor()
+    {
+        return m_rareComputedStyleData.m_styles.size() &&
+               rareComputedStyleData()->textDecorationColor().hasValue();
+    }
+
     Unit::Color textDecorationColor()
     {
-        if (!m_rareComputedStyleData.m_styles.size()) {
-            return Unit::Color(0, 0, 0, 255);
+        if (!hasTextDecorationColor()) {
+            return color();
         }
+        return rareComputedStyleData()->textDecorationColor().getValue();
+    }
 
-        Optional<Unit::Color> c =
-            rareComputedStyleData()->textDecorationColor();
-        if (c.hasValue()) {
-            return c.getValue();
+    void clearTextDecorationColor()
+    {
+        if (m_rareComputedStyleData.m_styles.size()) {
+            rareComputedStyleData()->clearTextDecorationColor();
         }
-
-        return Unit::Color(0, 0, 0, 255);
     }
 
     void setTextDecorationColor(Unit::Color c)

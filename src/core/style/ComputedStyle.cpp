@@ -2477,7 +2477,12 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
     // and is further propagated to any in-flow block-level boxes that split the
     // inline (see section 9.2.1.1).
     // https://www.w3.org/TR/CSS2/text.html#propdef-text-decoration
-    if (newStyle->textDecorationColor() != oldStyle->textDecorationColor()) {
+    // `currentcolor` on both sides is not a change of this property: the
+    // lines follow `color`, whose own change repaints them.
+    if (newStyle->hasTextDecorationColor() !=
+            oldStyle->hasTextDecorationColor() ||
+        (newStyle->hasTextDecorationColor() &&
+         newStyle->textDecorationColor() != oldStyle->textDecorationColor())) {
         damagedKeys[CSSStyleValuePair::KeyKind::TextDecorationColor] = true;
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamagePainting | damage);

@@ -533,6 +533,7 @@ tests/assertion/css/minmaxwidthheight/intrinsic-height-keywords.html
 tests/pixel/css/text/text-indent-basic.html
 tests/assertion/css/text/text-indent-intrinsic-percent.html
 tests/assertion/css/text/letter-spacing-inherit.html
+tests/assertion/css/text/text-decoration-color-currentcolor.html
 tests/assertion/css/text/word-spacing-computed-inherit.html
 tests/assertion/css/text/letter-spacing-resolved-normal.html
 tests/assertion/css/text/spacing-percentage.html

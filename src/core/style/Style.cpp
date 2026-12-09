@@ -4690,12 +4690,19 @@ void StyleResolver::applyProperty(Element* element,
     case CSSStyleValuePair::KeyKind::TextDecorationColor:
         switch (newCssValue.valueKind()) {
         case CSSStyleValuePair::ValueKind::Inherit:
-            style->setTextDecorationColor(parentStyle->textDecorationColor());
+            // An inherited `currentcolor` stays `currentcolor`, so it
+            // follows this element's color, not the parent's.
+            if (parentStyle->hasTextDecorationColor()) {
+                style->setTextDecorationColor(
+                    parentStyle->textDecorationColor());
+            } else {
+                style->clearTextDecorationColor();
+            }
             MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
             break;
         case CSSStyleValuePair::ValueKind::Initial:
         case CSSStyleValuePair::ValueKind::Unset:
-            style->setTextDecorationColor(Unit::Color(0, 0, 0, 255));
+            style->clearTextDecorationColor();
             break;
         case CSSStyleValuePair::ValueKind::ColorValueKind:
             style->setTextDecorationColor(newCssValue.colorValue());
@@ -4710,8 +4717,7 @@ void StyleResolver::applyProperty(Element* element,
                             CSSStyleValuePair::ValueKind::NamedColorValueKind);
             if (newCssValue.namedColorValue() ==
                 NamedColor::NamedColorValue::currentColor) {
-                style->setTextDecorationColor(
-                    parentStyle->textDecorationColor());
+                style->clearTextDecorationColor();
             } else {
                 style->setTextDecorationColor(NamedColor::namedColorToColor(
                     newCssValue.namedColorValue()));
