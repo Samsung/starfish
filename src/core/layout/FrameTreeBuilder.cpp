@@ -620,15 +620,21 @@ static PseudoElement* buildListCounter(Node* parent,
     return pseudoElement;
 }
 
-static FrameBlockBox* findOutsideCounterAttachableFrameBlockBox(Frame* root)
+// The marker goes in the list item's first line, so an absolutely
+// positioned descendant cannot host it; the list item itself can be
+// positioned.
+static FrameBlockBox* findOutsideCounterAttachableFrameBlockBox(
+    Frame* root, bool isListItem = true)
 {
-    if (!root->isAbsolutePositioned() && root->isFrameBlockBox() &&
-        !root->asFrameBlockBox()->hasBlockFlow() && root->hasChildren()) {
+    if ((isListItem || !root->isAbsolutePositioned()) &&
+        root->isFrameBlockBox() && !root->asFrameBlockBox()->hasBlockFlow() &&
+        root->hasChildren()) {
         return root->asFrameBlockBox();
     }
     Frame* f = root->firstChild();
     while (f) {
-        FrameBlockBox* subresult = findOutsideCounterAttachableFrameBlockBox(f);
+        FrameBlockBox* subresult =
+            findOutsideCounterAttachableFrameBlockBox(f, false);
         if (subresult) {
             return subresult;
         }

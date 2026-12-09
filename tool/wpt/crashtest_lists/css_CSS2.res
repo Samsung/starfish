@@ -12,7 +12,7 @@ http://web-platform.test:8000/css/CSS2/floats/crashtests/float-dynamic-change-6.
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-dynamic-change-7.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-dynamic-change-8.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-1-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-2-crash.html
+http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-2-crash.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-3-crash.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/huge-width-after-float.html
 # [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/CSS2/floats/floats-saturated-position-crash.html

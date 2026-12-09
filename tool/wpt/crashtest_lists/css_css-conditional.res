@@ -1,4 +1,4 @@
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/br-crash.html
+http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/br-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/canvas-as-container-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-1289718-000-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-1289718-001-crash.html

@@ -6,7 +6,7 @@ http://web-platform.test:8000/css/css-pseudo/crashtests/pseudoelement-removal-wi
 http://web-platform.test:8000/css/css-pseudo/file-selector-button-display-none-overflow-crash.html
 http://web-platform.test:8000/css/css-pseudo/file-selector-button-display-toggle-crash.html
 http://web-platform.test:8000/css/css-pseudo/firefox-bug-1907238-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-pseudo/first-letter-bidi-pre-crash.html
+http://web-platform.test:8000/css/css-pseudo/first-letter-bidi-pre-crash.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-crash.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-first-line-dynamic-001-crash.html
 http://web-platform.test:8000/css/css-pseudo/first-line-first-letter-insert-crash.html

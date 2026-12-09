@@ -14,7 +14,7 @@ http://web-platform.test:8000/editing/crashtests/delete-after-removing-first-chi
 http://web-platform.test:8000/editing/crashtests/delete-around-orphan-rb.html
 http://web-platform.test:8000/editing/crashtests/delete-at-next-to-svg-display-table-cell.html
 http://web-platform.test:8000/editing/crashtests/delete-at-start-of-first-li-in-ol-in-video.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/editing/crashtests/delete-at-text-following-svg.html
+http://web-platform.test:8000/editing/crashtests/delete-at-text-following-svg.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/delete-content-in-no-data-object.html
 http://web-platform.test:8000/editing/crashtests/delete-from-after-empty-table-header-grouped-element.html
 http://web-platform.test:8000/editing/crashtests/delete-from-ruby-at-start-of-button.html
@@ -72,7 +72,7 @@ http://web-platform.test:8000/editing/crashtests/inserthtml-indent-delete-when-i
 http://web-platform.test:8000/editing/crashtests/inserthtml-only-non-editable-nodes.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-selecting-across-dialog.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-to-replace-root-list-element-in-designMode.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/editing/crashtests/insertimage-with-replacing-selection-in-picture-element.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/insertimage-with-replacing-selection-in-picture-element.html
 http://web-platform.test:8000/editing/crashtests/insertlinebreak-around-comment-node.html
 http://web-platform.test:8000/editing/crashtests/insertlinebreak-in-map-element-editing-host.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/insertorderedlist-in-focused-inline-editing-host.html

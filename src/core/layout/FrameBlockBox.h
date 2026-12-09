@@ -998,7 +998,10 @@ public:
             return false;
         }
         Frame* child = firstChild();
-        return (child->isBlockLevel() && child->isNormalFlow());
+        // A <br> stays a line break whatever its display (see
+        // FrameTreeBuilder::insertChild).
+        return (child->isBlockLevel() && !child->isFrameLineBreak() &&
+                child->isNormalFlow());
     }
 
     virtual bool isSelfCollapsingBlock(LayoutContext& ctx) override;

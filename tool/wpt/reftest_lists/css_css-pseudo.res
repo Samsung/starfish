@@ -48,7 +48,7 @@ http://web-platform.test:8000/css/css-pseudo/first-letter-capitalize-supplementa
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/first-letter-input-textarea.tentative.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-insert-text-node-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/first-letter-list-item-dynamic-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-pseudo/first-letter-of-html-root-refcrash.html
+http://web-platform.test:8000/css/css-pseudo/first-letter-of-html-root-refcrash.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-001-ref.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-001.html
 http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-float-001.html

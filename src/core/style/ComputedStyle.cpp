@@ -797,9 +797,12 @@ void ComputedStyle::blockify(Node* current, bool force)
             m_float = FloatValue::NoneFloatValue;
         }
 
+        // The root element is blockified, not its pseudo-elements, whose
+        // styles are arranged against it.
+        bool isRootElement = current && current->isHTMLHtmlElement() &&
+                             m_pseudoId == PseudoElementType::PseudoElementNone;
         if (force || isAbsolutePositioned ||
-            m_float != FloatValue::NoneFloatValue ||
-            (current && current->isHTMLHtmlElement())) {
+            m_float != FloatValue::NoneFloatValue || isRootElement) {
             switch (m_display) {
             case DisplayValue::InlineTableDisplayValue:
                 m_display = DisplayValue::TableDisplayValue;
@@ -3365,6 +3368,7 @@ ComputedStyle* ComputedStyle::pseudoStyleForElementInternal(
     } else {
         style = new ComputedStyle(parentStyle);
     }
+    style->setPseudoType(pseudoId);
 
     StyleResolveContext* resolveContext;
 

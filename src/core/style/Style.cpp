@@ -10732,6 +10732,12 @@ void computeCSSAnimationKeyframes(const StyleResolver& resolver,
         }
 
         // add 0% and 100% KEYFRAMEs if absent.
+        if (animationKeyframeList.empty()) {
+            // Every keyframe selector was dropped as invalid.
+            AnimationKeyframe* emptyKeyframe = new AnimationKeyframe();
+            emptyKeyframe->setTimingFunction(timing);
+            animationKeyframeList.push_back(emptyKeyframe);
+        }
         AnimationKeyframe* dummyAnimationKeyframe = new AnimationKeyframe();
         dummyAnimationKeyframe->setTimingFunction(timing);
         for (auto& keyKind : animationKeyframeList.front()->keyKinds()) {
@@ -10743,11 +10749,7 @@ void computeCSSAnimationKeyframes(const StyleResolver& resolver,
             dummyAnimationKeyframe->addProperty(keyKind, CSSStyleValuePair());
         }
 
-        if (animationKeyframeList.empty()) {
-            AnimationKeyframe* emptyKeyframe = new AnimationKeyframe();
-            emptyKeyframe->setTimingFunction(timing);
-            animationKeyframeList.push_back(emptyKeyframe);
-        } else if (animationKeyframeList.front()->keyframeSelector() != 0.0) {
+        if (animationKeyframeList.front()->keyframeSelector() != 0.0) {
             AnimationKeyframe* from =
                 new AnimationKeyframe(*dummyAnimationKeyframe, true);
             animationKeyframeList.insert(animationKeyframeList.begin(), from);
