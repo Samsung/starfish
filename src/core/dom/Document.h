@@ -631,6 +631,26 @@ public:
         Document* m_document;
     };
 
+    // https://html.spec.whatwg.org/multipage/scripting.html#execute-the-script-element
+    // Raises the ignore-destructive-writes counter while a script from an
+    // external file or a module script runs, so its document.write() cannot
+    // implicitly open (and clear) the document.
+    class IgnoreDestructiveWritesScope {
+    public:
+        explicit IgnoreDestructiveWritesScope(Document* doc)
+            : m_document(doc)
+        {
+            m_document->m_ignoreDestructiveWritesCounter++;
+        }
+        ~IgnoreDestructiveWritesScope()
+        {
+            m_document->m_ignoreDestructiveWritesCounter--;
+        }
+
+    private:
+        Document* m_document;
+    };
+
     struct ScriptModuleData : public gc {
         Optional<ScriptModule> module;
         Optional<ResourceURL*> url;
@@ -970,6 +990,7 @@ protected:
     bool m_isFocusRingCacheValid : 1;
     bool m_isDialogsInShowModalCacheValid : 1;
     bool m_isMutationObserverMicroTaskQueued : 1;
+    uint16_t m_ignoreDestructiveWritesCounter{ 0 };
 
     ExecutionContext* m_executionContext;
     Optional<HTMLAllCollection*> m_all;

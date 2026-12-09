@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>document.write() from an external script after load is ignored</title>
+</head>
+<body>
+<div id="content">content</div>
+<script>
+    // An external script raises the ignore-destructive-writes counter, so its
+    // document.write() cannot implicitly open (and clear) the loaded document;
+    // https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#document.write()
+    window.onload = function () {
+        var html = document.documentElement;
+        var script = document.createElement("script");
+        script.src = "resources/document-write-after-load.js";
+        script.onload = function () {
+            console.assert(window.externalWriteDone, "external script should have run");
+            console.assert(document.documentElement === html, "documentElement should not be replaced");
+            console.assert(document.getElementById("content"), "existing content should remain");
+            console.assert(!document.getElementById("written"), "the write should be ignored");
+            if (typeof testEnd === "function") {
+                testEnd();
+            }
+        };
+        document.head.appendChild(script);
+    };
+</script>
+</body>
+</html>

@@ -348,6 +348,8 @@ void Document::executeDeferredScripts()
                 STARFISH_ASSERT(client->m_element.hasValue());
                 Document::CurrentScriptManager manager(
                     client->m_element->document(), client->m_element.value());
+                Document::IgnoreDestructiveWritesScope ignoreWrites(
+                    client->m_element->document());
                 ScriptProfileLogger logger;
                 evaluateScript(
                     client->m_element->window()->scriptBindingInstance(),
@@ -453,6 +455,8 @@ public:
                                                    m_shouldResumeParsing));
             Document::CurrentScriptManager currentScriptManager(
                 m_element->document(), m_element);
+            Document::IgnoreDestructiveWritesScope ignoreWrites(
+                m_element->document());
             ScriptProfileLogger logger;
             evaluateScript(
                 m_element->window()->scriptBindingInstance(),

@@ -633,10 +633,10 @@ void Document::write(Document* responsibleDoc, const GCVector<String*>& str)
     if (!m_documentBuilder ||
         !m_documentBuilder->asHTMLDocumentBuilder()->parser()) {
         // If document's ignore-opens-during-unload counter is greater than 0 or
-        // document's
-        // TODO ignore-destructive-writes counter is greater than 0, then
+        // document's ignore-destructive-writes counter is greater than 0, then
         // return.
-        if (m_ignoreOpensDuringUnloadCounter) {
+        if (m_ignoreOpensDuringUnloadCounter ||
+            m_ignoreDestructiveWritesCounter) {
             return;
         }
         // Run the document open steps with document, "text/html", and the empty
@@ -722,8 +722,16 @@ static void executeModule(Document* document,
                 STARFISH_ASSERT(data->module.hasValue());
                 auto scriptModule = data->module.value();
                 if (isExecutableModule(scriptModule)) {
-                    data->wasSuccessful = executeModule(
-                        document->scriptBindingInstance(), scriptModule);
+                    // Only a script element's module raises the counter; an
+                    // import() does not "execute the script element".
+                    if (data->source) {
+                        Document::IgnoreDestructiveWritesScope scope(document);
+                        data->wasSuccessful = executeModule(
+                            document->scriptBindingInstance(), scriptModule);
+                    } else {
+                        data->wasSuccessful = executeModule(
+                            document->scriptBindingInstance(), scriptModule);
+                    }
                 }
             }
 

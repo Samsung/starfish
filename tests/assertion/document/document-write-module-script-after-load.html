@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>document.write() from a module script after load is ignored</title>
+</head>
+<body>
+<div id="content">content</div>
+<script>
+    // A module script raises the ignore-destructive-writes counter, so its
+    // document.write() cannot implicitly open (and clear) the loaded document;
+    // https://html.spec.whatwg.org/multipage/scripting.html#execute-the-script-element
+    window.onload = function () {
+        var html = document.documentElement;
+        var script = document.createElement("script");
+        script.type = "module";
+        script.src = "resources/document-write-after-load-module.js";
+        script.onload = function () {
+            console.assert(window.moduleWriteDone, "module script should have run");
+            console.assert(document.documentElement === html, "documentElement should not be replaced");
+            console.assert(document.getElementById("content"), "existing content should remain");
+            console.assert(!document.getElementById("written"), "the write should be ignored");
+            if (typeof testEnd === "function") {
+                testEnd();
+            }
+        };
+        document.head.appendChild(script);
+    };
+</script>
+</body>
+</html>
