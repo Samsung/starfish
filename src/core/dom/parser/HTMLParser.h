@@ -91,6 +91,8 @@ public:
     }
 
 private:
+    bool executeBlockingScript(bool forceSync);
+
     HTMLToken& token()
     {
         return *m_token;

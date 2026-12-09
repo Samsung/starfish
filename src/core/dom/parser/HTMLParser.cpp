@@ -88,24 +88,17 @@ void HTMLParser::endParse()
     }
 }
 
-void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
+// Kept out of parseStep: Tizen 5.0's GCC 6.2 hits an internal compiler error
+// (refs_may_alias_p_1) when the insertion point record lives inside that loop.
+bool HTMLParser::executeBlockingScript(bool forceSync)
 {
-    while (true) {
-        if (m_treeBuilder.hasParserBlockingScript()) {
-            // Hide the rest of the source until this parser-inserted script
-            // returns. Nested writes share the tokenizer at its insertion
-            // point.
-            InsertionPointRecord insertionPoint(&m_input);
-            TextPosition pos;
+    // Hide the rest of the source until this parser-inserted script
+    // returns. Nested writes share the tokenizer at its insertion
+    // point.
+    InsertionPointRecord insertionPoint(&m_input);
+    TextPosition pos;
 
-            Element* scriptElement = m_treeBuilder.takeScriptToProcess(pos);
-            bool forceSync = !shouldEndParseWhenThereIsNoToken;
-            if (m_document->openFunctionExplicitCalled()) {
-                forceSync = true;
-            }
-
-            if (scriptElement->isHTMLScriptElement() ||
-                scriptElement->isSVGScriptElement()) {
+    Element* scriptElement = m_treeBuilder.takeScriptToProcess(pos);
 #define DO_SCRIPT_EXECUTE(Kind)                                     \
     if (scriptElement->is##Kind##Element()) {                       \
         CustomElementReactionStack reactionStack;                   \
@@ -113,13 +106,25 @@ void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
         script->clearParserInserted();                              \
         bool shouldStop = script->executeScript(forceSync, true);   \
         script->markScriptExecuted();                               \
-        if (shouldStop) {                                           \
-            break;                                                  \
-        }                                                           \
+        return shouldStop;                                          \
     }
 
-                DO_SCRIPT_EXECUTE(HTMLScript);
-                DO_SCRIPT_EXECUTE(SVGScript);
+    DO_SCRIPT_EXECUTE(HTMLScript);
+    DO_SCRIPT_EXECUTE(SVGScript);
+#undef DO_SCRIPT_EXECUTE
+    return false;
+}
+
+void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
+{
+    while (true) {
+        if (m_treeBuilder.hasParserBlockingScript()) {
+            bool forceSync = !shouldEndParseWhenThereIsNoToken;
+            if (m_document->openFunctionExplicitCalled()) {
+                forceSync = true;
+            }
+            if (executeBlockingScript(forceSync)) {
+                break;
             }
         }
 
