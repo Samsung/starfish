@@ -44,9 +44,9 @@ http://web-platform.test:8000/css/css-tables/no-overflow-with-table-cell-margins
 http://web-platform.test:8000/css/css-tables/parsing/border-collapse-computed.html
 http://web-platform.test:8000/css/css-tables/parsing/border-collapse-invalid.html
 http://web-platform.test:8000/css/css-tables/parsing/border-collapse-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/parsing/border-spacing-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-tables/parsing/border-spacing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/parsing/border-spacing-valid.html
+http://web-platform.test:8000/css/css-tables/parsing/border-spacing-computed.html
+http://web-platform.test:8000/css/css-tables/parsing/border-spacing-invalid.html
+http://web-platform.test:8000/css/css-tables/parsing/border-spacing-valid.html
 http://web-platform.test:8000/css/css-tables/parsing/caption-side-computed.html
 http://web-platform.test:8000/css/css-tables/parsing/caption-side-invalid.html
 http://web-platform.test:8000/css/css-tables/parsing/caption-side-valid.html

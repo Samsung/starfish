@@ -17845,25 +17845,21 @@ bool CSSStyleValuePair::updateValueBorderSpacing(Document* document,
     // <length> <length>? | inherit,
     // Initial : 0, Percentages: N/A, lengths may not be negative.
     if (tokens.size() == 1) {
-        const CSSTokenValue& first = tokens[0];
-        return CSSPropertyParser::parseLength(first.data(), 0, this);
+        return updateValueUnitLengthOrCalc(tokens[0], 0);
     } else if (tokens.size() == 2) {
         const CSSTokenValue& first = tokens[0];
         const CSSTokenValue& second = tokens[1];
-        ValueData firstData = { 0 };
-        ValueData secondData = { 0 };
-        if (CSSPropertyParser::parseLength(first.data(), 0, this)) {
-            firstData.m_length = m_value.m_length;
-            if (CSSPropertyParser::parseLength(second.data(), 0, this)) {
-                secondData.m_length = m_value.m_length;
-                m_valueKind = CSSStyleValuePair::ValueKind::ValueListKind;
-                m_value.m_multiValue = new ValueList(Separator::SpaceSeparator);
-                m_value.m_multiValue->emplace_back(
-                    CSSStyleValuePair::ValueKind::Length, firstData);
-                m_value.m_multiValue->emplace_back(
-                    CSSStyleValuePair::ValueKind::Length, secondData);
-                return true;
-            }
+        // Each value keeps its own kind: a length or a calc().
+        CSSStyleValuePair horizontal, vertical;
+        if (horizontal.updateValueUnitLengthOrCalc(first, 0) &&
+            vertical.updateValueUnitLengthOrCalc(second, 0) &&
+            !horizontal.hasUnresolvedVarReference() &&
+            !vertical.hasUnresolvedVarReference()) {
+            m_valueKind = CSSStyleValuePair::ValueKind::ValueListKind;
+            m_value.m_multiValue = new ValueList(Separator::SpaceSeparator);
+            m_value.m_multiValue->push_back(horizontal);
+            m_value.m_multiValue->push_back(vertical);
+            return true;
         }
     }
     return false;
