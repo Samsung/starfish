@@ -272,7 +272,7 @@ static bool parseMaskShorthand(const CSSTokenVector& tokens,
     composite->setCompositingOperatorValue(AddCompositingOperatorValue);
 
     bool hasImage = false, hasRepeat = false, hasPosition = false,
-         hasSize = false, hasComposite = false;
+         hasSize = false, hasComposite = false, hasMode = false;
     // One <geometry-box> sets both mask-origin and mask-clip, a second one
     // sets mask-clip; mask-origin itself is not supported yet.
     unsigned clipBoxes = 0;
@@ -361,7 +361,8 @@ static bool parseMaskShorthand(const CSSTokenVector& tokens,
             *composite = temp;
             hasComposite = true;
             continue;
-        } else if (isIgnorableMaskComponent(tokens[i])) {
+        } else if (!hasMode && isIgnorableMaskComponent(tokens[i])) {
+            hasMode = true;
             continue;
         }
 

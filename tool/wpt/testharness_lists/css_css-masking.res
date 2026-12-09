@@ -4,7 +4,7 @@ http://web-platform.test:8000/css/css-masking/parsing/mask-composite-computed.ht
 http://web-platform.test:8000/css/css-masking/parsing/mask-composite-invalid.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-composite-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-invalid.html
+http://web-platform.test:8000/css/css-masking/parsing/mask-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-valid.sub.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/clip-composition.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-masking/animations/clip-interpolation.html
