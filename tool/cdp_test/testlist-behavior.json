@@ -2073,19 +2073,16 @@
       "category": "output-differs"
     },
     "network/cookies-set-cookie-different-origin.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-domain-path.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-expires.js": {
       "expected": "pass"
     },
     "network/cookies-set-cookie-httpOnly.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-invalid.js": {
       "expected": "fail",
@@ -2096,16 +2093,13 @@
       "category": "output-differs"
     },
     "network/cookies-set-cookie-secure.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-update-existing.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cors-errors.js": {
       "expected": "fail",
