@@ -70,7 +70,7 @@ http://web-platform.test:8000/css/css-fonts/generic-family-keywords-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-invalid.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-kerning-computed.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-kerning-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-kerning-valid.html

@@ -1166,6 +1166,20 @@ void CSSStyleDeclaration::setFourSidedShorthandProperty(
     }
 }
 
+// Whether the token can start an identifier (css-syntax-3 "would start an
+// ident sequence"); enough to tell a family name word from a number or a
+// delimiter.
+static bool startsLikeIdent(const CSSTokenValue& token)
+{
+    auto isNameStart = [](unsigned char c) {
+        return isalpha(c) || c == '_' || c == '\\' || c >= 0x80;
+    };
+    if (token.length() > 1 && token[0] == '-') {
+        return isNameStart(token[1]) || token[1] == '-';
+    }
+    return isNameStart(token[0]);
+}
+
 bool CSSStyleDeclaration::parseFontShorthand(
     const CSSTokenVector& tokens, CSSStyleValuePair* style,
     // UNSUPPORTED CSSStyleValuePair* variant,
@@ -1240,6 +1254,13 @@ bool CSSStyleDeclaration::parseFontShorthand(
                 fontFamilyCandidate.push_back(
                     orgToken.substr(1, orgToken.length() - 2));
             } else {
+                // An unquoted family name is a sequence of identifiers, so
+                // a stray `/` or a number ends the shorthand as invalid.
+                // A quoted name too short for the branches above is kept.
+                if (token[0] != '"' && token[0] != '\'' &&
+                    !startsLikeIdent(token)) {
+                    return false;
+                }
                 fontFamilyCandidate.push_back(orgToken);
             }
             hasFamily = true;
