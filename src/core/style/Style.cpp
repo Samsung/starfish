@@ -15551,7 +15551,35 @@ bool CSSStyleValuePair::updateValueLineClamp(Document* document,
     // https://www.w3.org/TR/css-overflow-3/#propdef-line-clamp
     // TODO : When the above specifications are confirmed, please complete the
     // implementation of line-clamp.
-    return updateValueNumber(tokens, 0);
+    // none | <integer [1,∞]>
+    if (tokens.size() != 1) {
+        return false;
+    }
+    if (tokens[0].equals("none")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::None;
+        return true;
+    }
+    // Digits only, so a fraction or an exponent is not an <integer>. A value
+    // past the representable range is clamped, not wrapped.
+    const CSSTokenValue& token = tokens[0];
+    size_t pos = token.length() && token[0] == '+' ? 1 : 0;
+    if (pos == token.length()) {
+        return false;
+    }
+    int64_t lines = 0;
+    for (; pos < token.length(); pos++) {
+        if (!isdigit(static_cast<unsigned char>(token[pos]))) {
+            return false;
+        }
+        lines = std::min<int64_t>(lines * 10 + (token[pos] - '0'), int64_t(1)
+                                                                       << 30);
+    }
+    if (lines < 1) {
+        return false;
+    }
+    m_valueKind = CSSStyleValuePair::ValueKind::Number;
+    m_value.m_floatValue = lines;
+    return true;
 }
 
 bool CSSStyleValuePair::updateValueUnitLineHeight(const CSSTokenValue& value)

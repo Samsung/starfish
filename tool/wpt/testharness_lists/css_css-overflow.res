@@ -59,8 +59,8 @@ http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-computed.ht
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-invalid.html
 http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-box-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
+http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-no-size-change.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-transform.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-marker-group-display-none.html
