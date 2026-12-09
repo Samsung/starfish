@@ -19,6 +19,9 @@ _PATH = re.compile(
 _HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}")
 _SERVER_HEADERS = {'connection', 'content-length', 'date', 'server',
                    'trailer', 'transfer-encoding', 'upgrade'}
+_HEADER_ECHO_TEST = 'network/set-extra-http-headers.js'
+_HEADER_ECHO_TARGET = ('/inspector-protocol/network/resources/echo-headers.php'
+                       '?headers=HTTP_X_DEVTOOLS_TEST')
 
 
 @dataclass(frozen=True)
@@ -27,6 +30,7 @@ class Response:
     headers: tuple
     body: bytes
     eof_delay_ms: int
+    echo_x_devtools_test: bool = False
 
 
 def _unique_object(pairs):
@@ -38,7 +42,7 @@ def _unique_object(pairs):
     return result
 
 
-def _definition(entry):
+def _definition(entry, test_name):
     required = {'method', 'target', 'status', 'headers', 'body'}
     if (not isinstance(entry, dict) or not required <= entry.keys() or
             entry.keys() - required - {'eof_delay_ms'}):
@@ -73,9 +77,17 @@ def _definition(entry):
     if not isinstance(body, dict) or len(body) != 1:
         raise ValueError('expected one body encoding')
     encoding, data = next(iter(body.items()))
-    if not isinstance(data, str):
+    echo_x_devtools_test = encoding == 'echo_x_devtools_test'
+    if echo_x_devtools_test:
+        if (data is not True or test_name != _HEADER_ECHO_TEST or
+                target != _HEADER_ECHO_TARGET or status != 200 or
+                normalized.get('content-type', ('', ''))[1] !=
+                'text/plain; charset=utf-8'):
+            raise ValueError('invalid X-DevTools-Test echo fixture')
+        decoded = b''
+    elif not isinstance(data, str):
         raise ValueError('expected a string body')
-    if encoding == 'text':
+    elif encoding == 'text':
         decoded = data.encode('utf-8')
     elif encoding == 'hex' and re.fullmatch(r'(?:[0-9a-fA-F]{2})*', data):
         decoded = bytes.fromhex(data)
@@ -93,7 +105,7 @@ def _definition(entry):
     if delay and not decoded:
         raise ValueError('eof_delay_ms requires a non-empty body')
     return (method, target), Response(status, tuple(sorted(normalized.values())),
-                                      decoded, delay)
+                                      decoded, delay, echo_x_devtools_test)
 
 
 def load(selected, path=MANIFEST):
@@ -113,7 +125,7 @@ def load(selected, path=MANIFEST):
             raise ValueError('%s: expected a fixture list' % name)
         for entry in entries:
             try:
-                key, response = _definition(entry)
+                key, response = _definition(entry, name)
                 if key in responses and responses[key] != response:
                     raise ValueError('conflicting fixture for %s %s' % key)
                 responses[key] = response

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from driver import fixtures, static_server
@@ -108,6 +109,63 @@ class FixtureTest(unittest.TestCase):
                 self.assertEqual(b'', response.read())
             finally:
                 conn.close()
+
+    def test_selected_x_devtools_test_echo(self):
+        test = 'network/set-extra-http-headers.js'
+        path = '/network/resources/echo-headers.php'
+        url = '/inspector-protocol' + path
+        target = url + '?headers=HTTP_X_DEVTOOLS_TEST'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fallback = root / path.lstrip('/')
+            fallback.parent.mkdir(parents=True)
+            fallback.write_bytes(b'static fallback')
+            with patch.object(static_server, 'INSPECTOR_ROOT', root):
+                for selected in ([test], []):
+                    with static_server.running(responses=fixtures.load(selected)):
+                        conn = HTTPConnection(static_server.HOST, static_server.PORT,
+                                              timeout=3)
+                        try:
+                            cases = [
+                                (target, {}, b'HTTP_X_DEVTOOLS_TEST: <not set>\n'),
+                                (target, {'X-DevTools-Test': 'Hello, world!'},
+                                 b'HTTP_X_DEVTOOLS_TEST: Hello, world!\n'),
+                                (target, {'x-devtools-test': 'different',
+                                          'Cookie': 'fixture=not-reflected'},
+                                 b'HTTP_X_DEVTOOLS_TEST: different\n'),
+                                (url + '?headers=HTTP_COOKIE',
+                                 {'Cookie': 'fixture=not-reflected'},
+                                 b'static fallback'),
+                            ]
+                            for request, headers, expected in cases:
+                                conn.request('GET', request, headers=headers)
+                                response = conn.getresponse()
+                                self.assertEqual(200, response.status)
+                                self.assertEqual(expected if selected else
+                                                 b'static fallback',
+                                                 response.read())
+                            if selected:
+                                conn.request('GET', target, headers={
+                                    'X-DevTools-Test': 'first\r\n continuation',
+                                })
+                                response = conn.getresponse()
+                                self.assertEqual(400, response.status)
+                                self.assertNotIn(b'continuation', response.read())
+                        finally:
+                            conn.close()
+
+    def test_echo_definition_rejects_other_tests_or_targets(self):
+        test = 'network/set-extra-http-headers.js'
+        url = '/inspector-protocol/network/resources/echo-headers.php'
+        definition = self.definition(
+            target=url + '?headers=HTTP_X_DEVTOOLS_TEST', status=200,
+            headers={'Content-Type': 'text/plain; charset=utf-8'},
+            body={'echo_x_devtools_test': True})
+        with self.assertRaisesRegex(ValueError, 'invalid X-DevTools-Test echo'):
+            self.load({'unrelated.js': [definition]}, ['unrelated.js'])
+        definition['target'] = url + '?headers=HTTP_COOKIE'
+        with self.assertRaisesRegex(ValueError, 'invalid X-DevTools-Test echo'):
+            self.load({test: [definition]}, [test])
 
     def test_server_exact_match_and_static_fallback(self):
         definitions = {'selected.js': [self.definition()]}

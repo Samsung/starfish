@@ -2575,8 +2575,7 @@
       "category": "output-differs"
     },
     "network/set-extra-http-headers.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/stream-resource-content-errors.js": {
       "expected": "fail",

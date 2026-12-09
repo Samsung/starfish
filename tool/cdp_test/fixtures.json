@@ -1,4 +1,13 @@
 {
+  "network/set-extra-http-headers.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/echo-headers.php?headers=HTTP_X_DEVTOOLS_TEST",
+      "status": 200,
+      "headers": {"Content-Type": "text/plain; charset=utf-8"},
+      "body": {"echo_x_devtools_test": true}
+    }
+  ],
   "network/fetch-completed-body-loading-finished.js": [
     {
       "method": "GET",
