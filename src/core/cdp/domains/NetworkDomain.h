@@ -38,6 +38,7 @@ class WebView;
 class Resource;
 class ResourceRequest;
 enum class ProgressState;
+enum class CDPResponseBodyEncoding : uint8_t;
 class Document;
 class NetworkDomain;
 class IMessageLoop;
@@ -85,7 +86,7 @@ struct DocumentFetchObservation {
     bool sealed = false;
     bool captured = false;
     bool reported = false; // Main thread only.
-    bool base64 = false;
+    CDPResponseBodyEncoding encoding{};
     bool isXHR = false;
 
     static void deliver(const std::shared_ptr<DocumentFetchObservation>&);

@@ -21,6 +21,8 @@
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "core/extra/MimeType.h"
+#include "core/util/TextConverter.h"
 #include "NetworkDomain.h"
 #include "PageDomain.h"
 #include "../CDPDispatcher.h"
@@ -980,7 +982,8 @@ static bool sendDocumentResponse(CDPDispatcher* dispatcher,
                                  const std::string& url, int status,
                                  const std::string& mime,
                                  const Headers& responseHeaders,
-                                 double timestamp)
+                                 double timestamp,
+                                 Optional<const std::string*> charset = {})
 {
     rapidjson::Document doc;
     auto& alloc = doc.GetAllocator();
@@ -1008,6 +1011,9 @@ static bool sendDocumentResponse(CDPDispatcher* dispatcher,
     }
     response.AddMember("headers", headers, alloc);
     addStringMember(response, "mimeType", mime, alloc);
+    if (charset) {
+        addStringMember(response, "charset", *charset.value(), alloc);
+    }
     response.AddMember("connectionReused", false, alloc);
     response.AddMember("connectionId", 0, alloc);
     response.AddMember("encodedDataLength", 0, alloc);
@@ -1040,19 +1046,47 @@ void NetworkDomain::onDocumentFetchHeaders(
         return;
     }
     std::string mime;
+    std::string charset;
+    Optional<const char*> encoding;
     auto type = snapshot->headers.find(HTTPHeaderMap::kContentType);
     if (type != snapshot->headers.end()) {
         mime = type->second.substr(0, type->second.find(';'));
+        if (type->second.find(';') != std::string::npos) {
+            auto contentType = MimeType::parseFromString(
+                String::fromUTF8(type->second.data(), type->second.size()));
+            if (auto label = contentType.charset()) {
+                charset = label.value()->toUTF8NonGCString();
+                encoding = webEncodingName(label.value());
+            }
+        }
     }
     if (!observation.isXHR) {
-        observation.base64 = mime.compare(0, 5, "text/") != 0 &&
-                             mime.find("javascript") == std::string::npos &&
-                             mime.find("json") == std::string::npos &&
-                             mime.find("xml") == std::string::npos;
+        using Encoding = CDPResponseBodyEncoding;
+        const bool isText = mime.compare(0, 5, "text/") == 0 ||
+                            mime.find("javascript") != std::string::npos ||
+                            mime.find("json") != std::string::npos ||
+                            mime.find("xml") != std::string::npos;
+        if (!isText) {
+            observation.encoding = Encoding::Base64;
+        } else if (!charset.empty()) {
+            // Preserve the original bytes when this CDP path has no decoder
+            // for the declared charset. Do not guess based on the payload.
+            observation.encoding = Encoding::Base64;
+            if (encoding) {
+                const char* name = encoding.value();
+                if (!std::strcmp(name, "UTF-8")) {
+                    observation.encoding = Encoding::UTF8;
+                } else if (!std::strcmp(name, "UTF-16LE")) {
+                    observation.encoding = Encoding::UTF16LE;
+                } else if (!std::strcmp(name, "UTF-16BE")) {
+                    observation.encoding = Encoding::UTF16BE;
+                }
+            }
+        }
     }
     observation.reported = sendDocumentResponse(
         m_dispatcher, observation, snapshot->url, snapshot->status, mime,
-        snapshot->headers, snapshot->timestamp);
+        snapshot->headers, snapshot->timestamp, &charset);
 }
 
 Optional<CDPSession*> NetworkDomain::documentRequestOwner(
@@ -1178,10 +1212,9 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
     } else {
         auto& body = request->response();
         if (observation && observation->reported) {
-            constexpr size_t maxResourceBytes = 1024 * 1024;
             constexpr size_t maxTotalBytes = 8 * 1024 * 1024;
             constexpr size_t maxEntries = 128;
-            if (body.size() <= maxResourceBytes) {
+            if (body.size() <= CDPSession::maxDocumentFetchBodyBytes) {
                 auto& saved = session->documentFetchBodies;
                 auto& bytes = session->documentFetchBodyBytes;
                 while (saved.size() >= maxEntries ||
@@ -1191,11 +1224,15 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                 }
                 // A text MIME type does not guarantee that the raw bytes
                 // can be represented losslessly as a CDP JSON string.
-                bool base64 = observation->base64 || !isValidResponseUTF8(body);
+                auto encoding = observation->encoding;
+                if (encoding == CDPResponseBodyEncoding::UTF8 &&
+                    !isValidResponseUTF8(body)) {
+                    encoding = CDPResponseBodyEncoding::Base64;
+                }
                 saved.emplace(
                     token->requestNumber,
                     CDPSession::DocumentFetchBody{
-                        std::string(body.begin(), body.end()), base64 });
+                        std::string(body.begin(), body.end()), encoding });
                 bytes += body.size();
             }
         }
@@ -1963,6 +2000,54 @@ void NetworkDomain::handleDeleteCookies(CDPCommand& cmd, const std::string&)
     cmd.sendResultEmpty();
 }
 
+static Optional<std::string> decodeUTF16Response(const std::string& bytes,
+                                                 bool littleEndian)
+{
+    if (bytes.size() % 2) {
+        return {};
+    }
+    // Reject malformed Unicode rather than losing bytes to replacement
+    // characters. Keep both the stored body and decoded output bounded.
+    std::u16string units;
+    units.reserve(bytes.size() / 2);
+    bool highSurrogate = false;
+    size_t utf8Size = 0;
+    for (size_t i = 0; i < bytes.size(); i += 2) {
+        const auto first = static_cast<uint8_t>(bytes[i]);
+        const auto second = static_cast<uint8_t>(bytes[i + 1]);
+        char16_t unit =
+            littleEndian ? (second << 8) | first : (first << 8) | second;
+        if (i == 0 && unit == 0xFEFF) {
+            continue;
+        }
+        if (i == 0 && unit == 0xFFFE) {
+            return {};
+        }
+        if (highSurrogate) {
+            if (unit < 0xDC00 || unit > 0xDFFF) {
+                return {};
+            }
+            utf8Size += 4;
+            highSurrogate = false;
+        } else if (unit >= 0xD800 && unit <= 0xDFFF) {
+            if (unit > 0xDBFF) {
+                return {};
+            }
+            highSurrogate = true;
+        } else {
+            utf8Size += unit < 0x80 ? 1 : unit < 0x800 ? 2 : 3;
+        }
+        if (utf8Size > CDPSession::maxDocumentFetchBodyBytes) {
+            return {};
+        }
+        units.push_back(unit);
+    }
+    if (highSurrogate) {
+        return {};
+    }
+    return String::fromUTF16(units.data(), units.size())->toUTF8NonGCString();
+}
+
 void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
@@ -1999,7 +2084,18 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
                 rapidjson::Document doc;
                 auto& alloc = doc.GetAllocator();
                 rapidjson::Value result(rapidjson::kObjectType);
-                if (record.base64) {
+                using Encoding = CDPResponseBodyEncoding;
+                Optional<std::string> decoded;
+                if (record.encoding == Encoding::UTF16LE ||
+                    record.encoding == Encoding::UTF16BE) {
+                    decoded = decodeUTF16Response(
+                        record.bytes, record.encoding == Encoding::UTF16LE);
+                }
+                const bool base64 =
+                    !decoded && record.encoding != Encoding::UTF8;
+                if (decoded) {
+                    addStringMember(result, "body", decoded.value(), alloc);
+                } else if (base64) {
                     addStringMember(
                         result, "body",
                         cdpBase64Encode(reinterpret_cast<const uint8_t*>(
@@ -2009,7 +2105,7 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
                 } else {
                     addStringMember(result, "body", record.bytes, alloc);
                 }
-                result.AddMember("base64Encoded", record.base64, alloc);
+                result.AddMember("base64Encoded", base64, alloc);
                 cmd.sendResultIfConnection(result, doc);
                 return;
             }

@@ -2540,8 +2540,7 @@
       "category": "timeout"
     },
     "network/response-charset.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/response-received-extra-info-exempted-cookie.js": {
       "expected": "fail",

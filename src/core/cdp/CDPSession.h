@@ -28,6 +28,8 @@
 
 namespace Starfish {
 
+enum class CDPResponseBodyEncoding : uint8_t { UTF8, Base64, UTF16LE, UTF16BE };
+
 class Resource;
 
 // An isolated world created via Page.createIsolatedWorld. Recorded so its
@@ -140,9 +142,10 @@ public:
     bool documentFetchEnabled = false;
     bool documentFetchAmbiguousAttachment = false;
 
+    static constexpr size_t maxDocumentFetchBodyBytes = 1024 * 1024;
     struct DocumentFetchBody {
         std::string bytes;
-        bool base64;
+        CDPResponseBodyEncoding encoding;
     };
     std::map<uint32_t, DocumentFetchBody> documentFetchBodies;
     size_t documentFetchBodyBytes = 0;
