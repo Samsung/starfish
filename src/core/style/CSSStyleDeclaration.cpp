@@ -5712,9 +5712,78 @@ String* CSSStyleDeclaration::GridTemplate()
         builder.appendString(gridTemplateColumns);
         return builder.finalize();
     }
-    // shortcut: the '<string> <track-size>?' rows form with named areas is
-    // not serialized (cssText keeps the longhands); add it with line names.
-    return String::emptyString;
+    // The '[ <string> <track-size>? ]+ [ / <explicit-track-list> ]?' form:
+    // each area row is followed by its row size, omitted when `auto`.
+    // shortcut: rows with line names or repeat() cannot be expressed here
+    // (cssText keeps the longhands); add them with line-name support.
+    UTF8String areasUTF8 = gridTemplateAreas->toUTF8String();
+    std::string areas(areasUTF8.data(), areasUTF8.length());
+    UTF8String rowsUTF8 = gridTemplateRows->toUTF8String();
+    std::string rows(rowsUTF8.data(), rowsUTF8.length());
+    UTF8String columnsUTF8 = gridTemplateColumns->toUTF8String();
+    std::string columns(columnsUTF8.data(), columnsUTF8.length());
+    if (rows.find('[') != std::string::npos ||
+        rows.find("repeat(") != std::string::npos ||
+        columns.find("repeat(") != std::string::npos) {
+        return String::emptyString;
+    }
+    // A longhand still holding a var() reference is not a track list yet.
+    if (rows.find("var(") != std::string::npos ||
+        columns.find("var(") != std::string::npos) {
+        return String::emptyString;
+    }
+    std::vector<std::string> areaRows;
+    for (size_t begin = areas.find('"'); begin != std::string::npos;) {
+        size_t end = areas.find('"', begin + 1);
+        if (end == std::string::npos) {
+            return String::emptyString;
+        }
+        areaRows.push_back(areas.substr(begin, end - begin + 1));
+        begin = areas.find('"', end + 1);
+    }
+    std::vector<std::string> rowSizes;
+    int depth = 0;
+    size_t start = 0;
+    for (size_t i = 0; i <= rows.length(); i++) {
+        char c = i < rows.length() ? rows[i] : ' ';
+        if (c == '(') {
+            depth++;
+        } else if (c == ')') {
+            depth--;
+        } else if (c == ' ' && depth == 0) {
+            if (i > start) {
+                rowSizes.push_back(rows.substr(start, i - start));
+            }
+            start = i + 1;
+        }
+    }
+    if (areaRows.empty() || areaRows.size() != rowSizes.size()) {
+        return String::emptyString;
+    }
+    // A row list of `none` beside named areas has no shorthand form.
+    for (const auto& size : rowSizes) {
+        if (size == "none") {
+            return String::emptyString;
+        }
+    }
+    StringBuilder builder;
+    for (size_t i = 0; i < areaRows.size(); i++) {
+        if (i) {
+            builder.appendString(" ");
+        }
+        builder.appendString(
+            String::fromUTF8(areaRows[i].data(), areaRows[i].length()));
+        if (rowSizes[i] != "auto") {
+            builder.appendString(" ");
+            builder.appendString(
+                String::fromUTF8(rowSizes[i].data(), rowSizes[i].length()));
+        }
+    }
+    if (!gridTemplateColumns->equals("none")) {
+        builder.appendString(" / ");
+        builder.appendString(gridTemplateColumns);
+    }
+    return builder.finalize();
 }
 
 void CSSStyleDeclaration::setGridTemplate(const char* value, size_t len,
