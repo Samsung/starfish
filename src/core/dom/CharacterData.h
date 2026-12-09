@@ -105,7 +105,13 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(CharacterData, m_data));
     }
 
+    // Sets data, already built by the spec's replace data with offset and
+    // count (UTF-16 code units), and updates live ranges for that change.
+    void setDataByReplacing(unsigned offset, unsigned count, String* data);
+
 private:
+    void setDataInternal(String* data);
+
     String* m_data;
 };
 } // namespace Starfish

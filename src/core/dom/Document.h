@@ -676,6 +676,20 @@ public:
     void attachNodeIterator(NodeIterator* ni);
     void willNodeBeRemoved(Node* parent, Node* oldChild);
 
+    // https://dom.spec.whatwg.org/#live-range
+    void attachRange(Range* range);
+    bool hasLiveRanges() const
+    {
+        return !m_liveRanges.empty();
+    }
+    void detachRange(Range* range);
+    void updateRangesForInsertedChild(Node* parent, Node* child);
+    void updateRangesForReplacedData(Node* node, unsigned offset,
+                                     unsigned count, unsigned dataLength);
+    void updateRangesForSplitText(Node* node, unsigned offset, Node* newNode);
+    void updateRangesForMergedText(Node* node, Node* mergedNode,
+                                   unsigned length);
+
     bool onLoadFired() const
     {
         return m_onLoadFired;
@@ -906,6 +920,7 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_focusRingCache));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_dialogsInShowModal));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_nodeIterators));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_liveRanges));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_contentLanguage));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_mediaQueryListMatcher));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_body));
@@ -984,6 +999,11 @@ protected:
         m_focusRingCache; // using atomic vector is not accident
     GCVector<Element*> m_dialogsInShowModal;
     GCVector<NodeIterator*> m_nodeIterators;
+    // Disappearing links with hidden pointers: a Range that script no longer
+    // references is still collected.
+    GCVector<void**> m_liveRanges;
+    template <typename F>
+    void forEachLiveRange(F f);
     // each element has strong reference by DOM tree already
     size_t m_pendingDocumentParsingIdlerHandle;
     String* m_contentLanguage;

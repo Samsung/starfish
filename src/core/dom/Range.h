@@ -128,10 +128,20 @@ public:
     Node* firstNode();
     Node* pastLastNode();
 
+    // Live range steps (https://dom.spec.whatwg.org/#live-range); the
+    // Document calls these for every node tree and data mutation.
+    void willRemoveChild(Node* parent, Node* child);
+    void didInsertChild(Node* parent, Node* child);
+    void didReplaceData(Node* node, unsigned offset, unsigned count,
+                        unsigned dataLength);
+    void didSplitText(Node* node, unsigned offset, Node* newNode);
+    void didMergeText(Node* node, Node* mergedNode, unsigned length);
+
     enum ProcessingType { Extract, Clone, Delete };
     enum ContentsProcessDirection { ProcessForward, ProcessBackward };
 
 private:
+    void setDocument(Document* document);
     bool isValidOffset(Node* node, unsigned offset);
     bool compareRoots(const BoundaryPoint& bpA, const BoundaryPoint& bpB);
     short compareBoundaryPoints(const BoundaryPoint& bpA,

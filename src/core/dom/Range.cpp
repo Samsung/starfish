@@ -49,6 +49,7 @@ Range::Range(Document* document)
     , m_start(document)
     , m_end(document)
 {
+    document->attachRange(this);
 }
 
 Range::Range(Document* document, Node* startContainer, unsigned startOffset,
@@ -58,6 +59,7 @@ Range::Range(Document* document, Node* startContainer, unsigned startOffset,
     , m_start(document)
     , m_end(document)
 {
+    document->attachRange(this);
     setStart(startContainer, startOffset);
     setEnd(endContainer, endOffset);
 }
@@ -110,6 +112,18 @@ Node* Range::commonAncestorContainer()
     return Traverse::commonAncestor(startContainer(), endContainer());
 }
 
+void Range::setDocument(Document* document)
+{
+    if (document == m_document) {
+        return;
+    }
+    // shortcut: a range is tracked by one document, so a detached subtree
+    // holding it that is adopted into another document stops updating it.
+    m_document->detachRange(this);
+    m_document = document;
+    m_document->attachRange(this);
+}
+
 void Range::setStart(Node* node, unsigned offset)
 {
     if (!isValidOffset(node, offset)) {
@@ -119,7 +133,7 @@ void Range::setStart(Node* node, unsigned offset)
     BoundaryPoint newStart(node, offset);
 
     if (!compareRoots(m_start, newStart)) {
-        m_document = node->document();
+        setDocument(node->document());
         m_end = newStart;
     } else if (compareBoundaryPoints(newStart, m_end) > 0) {
         m_end = newStart;
@@ -137,7 +151,7 @@ void Range::setEnd(Node* node, unsigned offset)
     BoundaryPoint newEnd(node, offset);
 
     if (!compareRoots(m_start, newEnd)) {
-        m_document = node->document();
+        setDocument(node->document());
         m_start = newEnd;
     } else if (compareBoundaryPoints(m_start, newEnd) > 0) {
         m_start = newEnd;
@@ -722,6 +736,95 @@ short Range::compareBoundaryPoints(const BoundaryPoint& bp1,
     }
 }
 
+static void removeChildStep(BoundaryPoint& bp, Node* parent, Node* child)
+{
+    if (bp.m_node == child || bp.m_node->isDescendantOf(child)) {
+        bp.m_node = parent;
+        bp.m_offset = child->index();
+    } else if (bp.m_node == parent && bp.m_offset > child->index()) {
+        bp.m_offset--;
+    }
+}
+
+void Range::willRemoveChild(Node* parent, Node* child)
+{
+    // https://dom.spec.whatwg.org/#concept-node-remove
+    removeChildStep(m_start, parent, child);
+    removeChildStep(m_end, parent, child);
+}
+
+void Range::didInsertChild(Node* parent, Node* child)
+{
+    // https://dom.spec.whatwg.org/#concept-node-insert; child is
+    // already linked, so its index is the reference child's former index.
+    if (m_start.m_node == parent && m_start.m_offset > child->index()) {
+        m_start.m_offset++;
+    }
+    if (m_end.m_node == parent && m_end.m_offset > child->index()) {
+        m_end.m_offset++;
+    }
+}
+
+static void replaceDataStep(BoundaryPoint& bp, Node* node, unsigned offset,
+                            unsigned count, unsigned dataLength)
+{
+    if (bp.m_node != node) {
+        return;
+    }
+    if (bp.m_offset > offset + count) {
+        bp.m_offset = bp.m_offset + dataLength - count;
+    } else if (bp.m_offset > offset) {
+        bp.m_offset = offset;
+    }
+}
+
+void Range::didReplaceData(Node* node, unsigned offset, unsigned count,
+                           unsigned dataLength)
+{
+    // https://dom.spec.whatwg.org/#concept-cd-replace
+    replaceDataStep(m_start, node, offset, count, dataLength);
+    replaceDataStep(m_end, node, offset, count, dataLength);
+}
+
+static void splitTextStep(BoundaryPoint& bp, Node* node, unsigned offset,
+                          Node* newNode)
+{
+    if (bp.m_node == node && bp.m_offset > offset) {
+        bp.m_node = newNode;
+        bp.m_offset -= offset;
+    } else if (bp.m_node == node->parentNode() &&
+               bp.m_offset == node->index() + 1) {
+        bp.m_offset++;
+    }
+}
+
+void Range::didSplitText(Node* node, unsigned offset, Node* newNode)
+{
+    // https://dom.spec.whatwg.org/#concept-text-split
+    splitTextStep(m_start, node, offset, newNode);
+    splitTextStep(m_end, node, offset, newNode);
+}
+
+static void mergeTextStep(BoundaryPoint& bp, Node* node, Node* mergedNode,
+                          unsigned length)
+{
+    if (bp.m_node == mergedNode) {
+        bp.m_node = node;
+        bp.m_offset += length;
+    } else if (bp.m_node == mergedNode->parentNode() &&
+               bp.m_offset == mergedNode->index()) {
+        bp.m_node = node;
+        bp.m_offset = length;
+    }
+}
+
+void Range::didMergeText(Node* node, Node* mergedNode, unsigned length)
+{
+    // https://dom.spec.whatwg.org/#dom-node-normalize
+    mergeTextStep(m_start, node, mergedNode, length);
+    mergeTextStep(m_end, node, mergedNode, length);
+}
+
 Node* Range::root()
 {
     return Traverse::root(startContainer());
@@ -1005,35 +1108,39 @@ DocumentFragment* Range::processContents(ProcessingType type)
         return fragment;
     }
 
-    Node* rootNode = Traverse::commonAncestor(startContainer(), endContainer());
-    Node* partialStart =
-        highestAncestorUnderCommonRoot(m_start.m_node, rootNode);
-    Node* partialEnd = highestAncestorUnderCommonRoot(m_end.m_node, rootNode);
+    // The steps below mutate the tree, and this range follows those
+    // mutations; the spec works from the original boundary points.
+    BoundaryPoint start(m_start);
+    BoundaryPoint end(m_end);
+
+    Node* rootNode = Traverse::commonAncestor(start.m_node, end.m_node);
+    Node* partialStart = highestAncestorUnderCommonRoot(start.m_node, rootNode);
+    Node* partialEnd = highestAncestorUnderCommonRoot(end.m_node, rootNode);
     Node* leftContents = nullptr;
-    if (m_start.m_node != rootNode && rootNode->contains(m_start.m_node)) {
+    if (start.m_node != rootNode && rootNode->contains(start.m_node)) {
         auto firstResult = processContentsBetweenOffsets(
-            type, nullptr, m_start.m_node, m_start.m_offset,
-            lengthOfContentsInNode(m_start.m_node));
-        leftContents = processAncestorsAndTheirSiblings(
-            type, m_start.m_node, ProcessForward, std::move(firstResult),
-            rootNode);
+            type, nullptr, start.m_node, start.m_offset,
+            lengthOfContentsInNode(start.m_node));
+        leftContents =
+            processAncestorsAndTheirSiblings(type, start.m_node, ProcessForward,
+                                             std::move(firstResult), rootNode);
     }
 
     Node* rightContents = nullptr;
-    if (endContainer() != rootNode && rootNode->contains(m_end.m_node)) {
+    if (end.m_node != rootNode && rootNode->contains(end.m_node)) {
         auto firstResult = processContentsBetweenOffsets(
-            type, nullptr, m_end.m_node, 0, m_end.m_offset);
-        rightContents = processAncestorsAndTheirSiblings(
-            type, m_end.m_node, ProcessBackward, std::move(firstResult),
-            rootNode);
+            type, nullptr, end.m_node, 0, end.m_offset);
+        rightContents =
+            processAncestorsAndTheirSiblings(type, end.m_node, ProcessBackward,
+                                             std::move(firstResult), rootNode);
     }
 
-    Node* processStart = childOfCommonRootBeforeOffset(
-        m_start.m_node, m_start.m_offset, rootNode);
-    if (processStart && m_start.m_node != rootNode)
+    Node* processStart =
+        childOfCommonRootBeforeOffset(start.m_node, start.m_offset, rootNode);
+    if (processStart && start.m_node != rootNode)
         processStart = processStart->nextSibling();
     Node* processEnd =
-        childOfCommonRootBeforeOffset(m_end.m_node, m_end.m_offset, rootNode);
+        childOfCommonRootBeforeOffset(end.m_node, end.m_offset, rootNode);
 
     if (type == Extract || type == Delete) {
         if (partialStart && rootNode->contains(partialStart)) {
@@ -1041,6 +1148,8 @@ DocumentFragment* Range::processContents(ProcessingType type)
                      computeNodeIdx(partialStart) + 1);
         } else if (partialEnd && rootNode->contains(partialEnd)) {
             setStart(partialEnd->parentNode(), computeNodeIdx(partialEnd));
+        } else {
+            m_start = start;
         }
         m_end = m_start;
     }

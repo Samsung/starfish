@@ -716,6 +716,7 @@ tests/assertion/dom/Range12.html
 tests/assertion/dom/range_create_contextual_fragment_svg_script.html
 tests/assertion/dom/Range13.html
 tests/assertion/dom/selection-api.html
+tests/assertion/dom/range-live-mutations.html
 tests/assertion/dom/xml_serializer_and_contextual_fragment.html
 tests/assertion/dom/slot_assign_cross_shadow.html
 tests/assertion/dom/slot_assign_invalid_arg.html

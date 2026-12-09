@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Live range updates on removal and normalize()</title>
+<link rel="help" href="https://dom.spec.whatwg.org/#live-range">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[range-live-mutations] " + document.title);
+  };
+}
+</script>
+<div id="host"></div>
+<script>
+var host = document.getElementById("host");
+
+function at(container, offset) {
+  var r = document.createRange();
+  r.setStart(container, offset);
+  return r;
+}
+
+function is(r, container, offset, message) {
+  console.assert(r.startContainer === container && r.startOffset === offset &&
+                 r.endContainer === container && r.endOffset === offset, message);
+}
+
+// Removing a subtree moves a boundary inside it to the removal point.
+host.innerHTML = "<span>a</span><span>bc</span>";
+var span = host.lastChild;
+var inside = document.createRange();
+inside.setStart(span.firstChild, 1);
+inside.setEnd(span.firstChild, 2);
+host.removeChild(span);
+console.assert(inside.startContainer === host && inside.startOffset === 1 &&
+               inside.endContainer === host && inside.endOffset === 1,
+               "a range inside a removed subtree collapses to the removal point");
+
+// A range whose end was in a removed table section stays comparable.
+var table = document.createElement("table");
+host.appendChild(table);
+var row = table.createTHead().insertRow();
+var range = new Range();
+range.setEndBefore(row.insertCell());
+table.tHead = null;
+console.assert(range.endContainer === table && range.endOffset === 0,
+               "the end follows the removed thead out of the table");
+console.assert(range.compareBoundaryPoints(Range.START_TO_END, range) === 1,
+               "compareBoundaryPoints works after the removal");
+
+// normalize() moves boundaries from merged Text nodes into the first one.
+host.textContent = "";
+var t1 = host.appendChild(document.createTextNode("ab"));
+var t2 = host.appendChild(document.createTextNode("cd"));
+host.appendChild(document.createTextNode(""));
+var t4 = host.appendChild(document.createTextNode("ef"));
+var inMerged = at(t2, 1);
+var beforeMerged = at(host, 1);
+var beforeEmpty = at(host, 2);
+var inLast = at(t4, 2);
+var atEnd = at(host, 4);
+host.normalize();
+console.assert(host.childNodes.length === 1 && t1.data === "abcdef", "normalize merges the Text nodes");
+is(inMerged, t1, 3, "a boundary in a merged node moves into the first node");
+is(beforeMerged, t1, 2, "a boundary before a merged node moves to its join point");
+is(beforeEmpty, t1, 4, "a boundary before an empty merged node moves to its join point");
+is(inLast, t1, 6, "a boundary in the last merged node keeps its text position");
+is(atEnd, host, 1, "a boundary after the merged nodes follows their removal");
+
+testEnd();
+</script>

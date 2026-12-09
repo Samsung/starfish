@@ -63,7 +63,6 @@ Text* Text::splitText(unsigned long offset)
         newA = oldValue->substring(aBegin, aCount);
         newB = oldValue->substring(bBegin, bCount);
     }
-    setData(newA);
     Text* result = new Text(document(), newB);
     if (parentNode()) {
         if (nextSibling()) {
@@ -71,7 +70,11 @@ Text* Text::splitText(unsigned long offset)
         } else {
             parentNode()->appendChild(result);
         }
+        document()->updateRangesForSplitText(this, offset, result);
     }
+    // https://dom.spec.whatwg.org/#concept-text-split: the data is cut only
+    // after the new node is inserted and live ranges are moved into it.
+    setDataByReplacing(offset, bCount, newA);
     return result;
 }
 
@@ -126,12 +129,12 @@ Node* Text::mergeWithTextSiblings()
         }
 
         Text* nextText = next->asText();
-        if (!nextText->length()) {
-            nextText->remove();
-            continue;
+        unsigned mergeOffset = length();
+        if (nextText->length()) {
+            appendData(nextText->data());
         }
-
-        appendData(nextText->data());
+        // https://dom.spec.whatwg.org/#dom-node-normalize
+        document()->updateRangesForMergedText(this, nextText, mergeOffset);
         nextText->remove();
     }
 

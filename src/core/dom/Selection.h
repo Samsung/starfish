@@ -29,8 +29,7 @@ class Node;
 class Range;
 
 // https://w3c.github.io/selection-api/#selection-interface
-// The selection's range is not live: like every Range here it keeps its
-// boundary points when the DOM changes, and no selection is painted.
+// No selection is painted.
 class Selection : public ScriptWrappable {
 public:
     explicit Selection(Document* document);

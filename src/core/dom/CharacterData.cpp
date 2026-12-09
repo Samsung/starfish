@@ -100,6 +100,30 @@ String* CharacterData::substringData(unsigned long offset, unsigned long count)
 
 void CharacterData::setData(String* data)
 {
+    if (!document()->hasLiveRanges()) {
+        setDataInternal(data);
+        return;
+    }
+    // https://dom.spec.whatwg.org/#dom-characterdata-data
+    setDataByReplacing(0, length(), data);
+}
+
+void CharacterData::setDataByReplacing(unsigned offset, unsigned count,
+                                       String* data)
+{
+    if (!document()->hasLiveRanges()) {
+        setDataInternal(data);
+        return;
+    }
+    unsigned keptLength = length() - count;
+    setDataInternal(data);
+    // https://dom.spec.whatwg.org/#concept-cd-replace
+    document()->updateRangesForReplacedData(this, offset, count,
+                                            length() - keptLength);
+}
+
+void CharacterData::setDataInternal(String* data)
+{
     STARFISH_ASSERT(data);
     String* oldData = m_data;
     m_data = data;
@@ -135,7 +159,7 @@ void CharacterData::appendData(String* d)
 {
     // TODO Queue a mutation record of "characterData" for node with oldValue
     // node’s data.
-    setData(data()->concat(d));
+    setDataByReplacing(length(), 0, data()->concat(d));
 }
 
 void CharacterData::insertData(unsigned long offset, String* newData)
@@ -159,13 +183,14 @@ void CharacterData::insertData(unsigned long offset, String* newData)
         sb.appendSubString(oldValue, 0, offset);
         sb.appendString(newData);
         sb.appendSubString(oldValue, offset, length);
-        setData(sb.finalize());
+        setDataByReplacing(offset, 0, sb.finalize());
     } else {
         auto u16String = oldValue->toUTF16NonGCString();
         auto u16NewString = newData->toUTF16NonGCString();
         auto newString = u16String.substr(0, offset) + u16NewString +
                          u16String.substr(offset);
-        setData(String::fromUTF16(newString.data(), newString.length()));
+        setDataByReplacing(
+            offset, 0, String::fromUTF16(newString.data(), newString.length()));
     }
 }
 
@@ -193,12 +218,14 @@ void CharacterData::deleteData(unsigned long offset, unsigned long count)
         StringBuilder sb;
         sb.appendSubString(oldValue, 0, offset);
         sb.appendSubString(oldValue, offset + count, length);
-        setData(sb.finalize());
+        setDataByReplacing(offset, count, sb.finalize());
     } else {
         auto u16String = data()->toUTF16NonGCString();
         auto newString =
             u16String.substr(0, offset) + u16String.substr(offset + count);
-        setData(String::fromUTF16(newString.data(), newString.length()));
+        setDataByReplacing(
+            offset, count,
+            String::fromUTF16(newString.data(), newString.length()));
     }
 }
 
@@ -231,13 +258,15 @@ void CharacterData::replaceData(unsigned long offset, unsigned long count,
         sb.appendSubString(oldValue, 0, offset);
         sb.appendString(newData);
         sb.appendSubString(oldValue, offset + count, length);
-        setData(sb.finalize());
+        setDataByReplacing(offset, count, sb.finalize());
     } else {
         auto u16String = data()->toUTF16NonGCString();
         auto newString = u16String.substr(0, offset) +
                          newData->toUTF16NonGCString() +
                          u16String.substr(offset + count);
-        setData(String::fromUTF16(newString.data(), newString.length()));
+        setDataByReplacing(
+            offset, count,
+            String::fromUTF16(newString.data(), newString.length()));
     }
 }
 } // namespace Starfish

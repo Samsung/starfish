@@ -1713,6 +1713,27 @@ void Document::attachNodeIterator(NodeIterator* ni)
     m_nodeIterators.push_back(ni);
 }
 
+static Range* liveRangeOf(void** link)
+{
+    return static_cast<Range*>(
+        GC_REVEAL_POINTER(reinterpret_cast<GC_hidden_pointer>(*link)));
+}
+
+template <typename F>
+void Document::forEachLiveRange(F f)
+{
+    size_t alive = 0;
+    for (size_t i = 0; i < m_liveRanges.size(); i++) {
+        void** link = m_liveRanges[i];
+        if (!*link) {
+            continue;
+        }
+        m_liveRanges[alive++] = link;
+        f(liveRangeOf(link));
+    }
+    m_liveRanges.resize(alive);
+}
+
 void Document::willNodeBeRemoved(Node* parent, Node* oldChild)
 {
     if (m_nodeIterators.size()) {
@@ -1720,6 +1741,62 @@ void Document::willNodeBeRemoved(Node* parent, Node* oldChild)
             ni->willNodeBeRemoved(oldChild);
         }
     }
+    forEachLiveRange(
+        [&](Range* range) { range->willRemoveChild(parent, oldChild); });
+}
+
+void Document::attachRange(Range* range)
+{
+    STARFISH_ASSERT(GC_base(range) != 0);
+    if (m_liveRanges.size() == m_liveRanges.capacity()) {
+        // Drop collected ranges before growing, so a page that keeps
+        // creating ranges without mutating the DOM does not grow this.
+        forEachLiveRange([](Range*) {});
+    }
+    void** link = reinterpret_cast<void**>(GC_MALLOC_ATOMIC(sizeof(void*)));
+    *link = reinterpret_cast<void*>(GC_HIDE_POINTER(range));
+    GC_GENERAL_REGISTER_DISAPPEARING_LINK(link, range);
+    m_liveRanges.push_back(link);
+}
+
+void Document::detachRange(Range* range)
+{
+    for (size_t i = 0; i < m_liveRanges.size(); i++) {
+        void** link = m_liveRanges[i];
+        if (*link && liveRangeOf(link) == range) {
+            GC_unregister_disappearing_link(link);
+            m_liveRanges.erase(m_liveRanges.begin() + i);
+            return;
+        }
+    }
+}
+
+void Document::updateRangesForInsertedChild(Node* parent, Node* child)
+{
+    forEachLiveRange(
+        [&](Range* range) { range->didInsertChild(parent, child); });
+}
+
+void Document::updateRangesForReplacedData(Node* node, unsigned offset,
+                                           unsigned count, unsigned dataLength)
+{
+    forEachLiveRange([&](Range* range) {
+        range->didReplaceData(node, offset, count, dataLength);
+    });
+}
+
+void Document::updateRangesForSplitText(Node* node, unsigned offset,
+                                        Node* newNode)
+{
+    forEachLiveRange(
+        [&](Range* range) { range->didSplitText(node, offset, newNode); });
+}
+
+void Document::updateRangesForMergedText(Node* node, Node* mergedNode,
+                                         unsigned length)
+{
+    forEachLiveRange(
+        [&](Range* range) { range->didMergeText(node, mergedNode, length); });
 }
 
 void Document::didNodeInserted(Node* parent, Node* newChild)

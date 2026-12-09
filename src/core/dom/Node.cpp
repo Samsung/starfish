@@ -1673,6 +1673,7 @@ static void didInsertNode(Node* self, Node* child)
     scope.enqueueChildListMutationRecordIfNeeds();
 
     child->setParentNode(self);
+    self->document()->updateRangesForInsertedChild(self, child);
 
     Node* parent = self;
     while (parent) {
@@ -2100,6 +2101,8 @@ Node* Node::parserAppendChild(Node* child)
 
 void Node::parserRemoveChild(Node* child)
 {
+    document()->willNodeBeRemoved(this, child);
+
     Node* prevChild = child->previousSibling();
     Node* nextChild = child->nextSibling();
 
@@ -2175,6 +2178,7 @@ void Node::parserInsertBefore(Node* child, Node* childRef)
     child->setParentNode(this);
     child->setPreviousSibling(prev);
     child->setNextSibling(childRef);
+    document()->updateRangesForInsertedChild(this, child);
 
     ChildListMutationObservationScope scope;
     scope.startChildListMutationScope(this);

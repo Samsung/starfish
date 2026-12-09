@@ -1231,7 +1231,7 @@ section are supported.
 |  | attribute | anchorNode / anchorOffset / focusNode / focusOffset / isCollapsed / rangeCount / type / direction | Anchor and focus follow the direction; a selection made by `addRange`/`collapse` reads like a forwards one. |
 |  | method | getRangeAt / addRange / removeRange / removeAllRanges / empty / collapse / setPosition / collapseToStart / collapseToEnd / extend / setBaseAndExtent / selectAllChildren / deleteFromDocument / containsNode | Implemented. Changes fire `selectionchange` at the document. |
 |  | stringifier |  | The selected range's text. |
-|  | misc | **Limits** | `getComposedRanges` and `modify` are `[Unimplemented]`. The range is not live (like every `Range` here, it does not follow DOM mutations), user selection gestures do not create a selection, and nothing is painted. |
+|  | misc | **Limits** | `getComposedRanges` and `modify` are `[Unimplemented]`. User selection gestures do not create a selection, and nothing is painted. |
 | [NodeIterator](https://dom.spec.whatwg.org/#interface-nodeiterator) | interface | NodeIterator | **Use `TreeWalker` instead.** The interface and `createNodeIterator` factory are exposed and configuration attributes (`root`, `referenceNode`, `pointerBeforeReferenceNode`, `whatToShow`, `filter`) report correct values, but `nextNode()` returns null immediately on the first call. Iteration is not actually wired up. |
 | [TreeWalker](https://dom.spec.whatwg.org/#interface-treewalker) | interface | TreeWalker | Created via `document.createTreeWalker(root, whatToShow=SHOW_ALL, filter=null)`. Fully functional — supports custom `acceptNode` filter callbacks (callable or `{acceptNode}` object). |
 |  | attribute | root / whatToShow / filter / currentNode | Configuration; `currentNode` is writable. |
@@ -2619,7 +2619,7 @@ The HTML form-control IDLs in `src/core/dom/HTMLFormElement.idl`, `HTMLInputElem
 
 ### Selection API and editing
 
-`Selection` and the text control selection APIs are implemented (see the DOM tables above); the editing pipeline is not. No selection is painted, user gestures do not select text, and the selection's range does not follow DOM mutations.
+`Selection` and the text control selection APIs are implemented (see the DOM tables above); the editing pipeline is not. No selection is painted and user gestures do not select text.
 
 | Surface | Status |
 |---------|--------|
