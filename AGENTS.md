@@ -132,7 +132,8 @@ Conventions:
 - `.res` list discipline (details in `docs/wpt.md`): a `#`-commented line
   is a tracked known-failure — never delete or uncomment one just to make a
   run green; `wpt_annotate.py` markers are write-once — a fixed test stays
-  commented until manually uncommented; `wpt_manifest_lists.py` rewrites
+  commented until manually uncommented or reactivated by `--refresh` on a
+  `--force` re-measurement; `wpt_manifest_lists.py` rewrites
   every list under `--out-dir` — diff before committing.
 - If something couldn't be verified (no display, submodule not initialized,
   no build), report that explicitly instead of reporting it as done.

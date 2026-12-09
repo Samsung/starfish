@@ -28,6 +28,7 @@
 #include <stdarg.h>
 #include <assert.h>
 
+#include <algorithm>
 #include <vector>
 
 #define PNG_DEBUG 3
@@ -262,8 +263,15 @@ int main(int argc, char *argv[])
     setbuf(stdout, NULL);
     setbuf(stderr, NULL);
 
-    if (argc != 3 && argc != 4) {
+    // --stats: exact RGB comparison as WPT reftest fuzzy metadata defines it
+    // (wptrunner drops alpha), with no tolerance or noise filter.
+    bool stats = argc == 4 && !strcmp(argv[1], "--stats");
+    if (stats) {
+        argv++;
+        argc--;
+    } else if (argc != 3 && argc != 4) {
         puts("usage: imgdiff <result.png> <expected.png> [<diff.png to write on failure>]");
+        puts("       imgdiff --stats <a.png> <b.png>");
         return -1;
     }
 
@@ -281,6 +289,23 @@ int main(int argc, char *argv[])
     int height = i1->height();
     int width = i1->width();
     int diffCount = 0;
+
+    if (stats) {
+        int maxDifference = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Color a = i1->colorAt(x, y);
+                Color b = i2->colorAt(x, y);
+                int d = std::max(abs(a.r - b.r), std::max(abs(a.g - b.g), abs(a.b - b.b)));
+                if (d) {
+                    diffCount++;
+                    maxDifference = std::max(maxDifference, d);
+                }
+            }
+        }
+        printf("maxDifference: %d totalPixels: %d\n", maxDifference, diffCount);
+        return 0;
+    }
 
     // 0 same
     // > 0 not same

@@ -30,7 +30,7 @@ Runner coverage is defined by `wpt_status.py`, `wpt_runner.py`,
 | Area | Current behavior |
 |---|---|
 | Test types | The runners accept testharness, reftest, and crashtest. They do not execute wdspec, print-reftest, manual, or visual tests. |
-| Browser automation | `wpt_server.py` serves `tool/wpt/testdriver-vendor.js` as `/resources/testdriver-vendor.js`. It implements only `test_driver.click()` (and so `bless()`), as a script click without user activation; there is no WebDriver endpoint. Tests requiring other automated input, permission changes, or other testdriver commands cannot be assumed to run correctly. Merely loading `testdriver.js` is not an exclusion criterion. |
+| Browser automation | `wpt_server.py` serves `tool/wpt/testdriver-vendor.js` as `/resources/testdriver-vendor.js`; there is no WebDriver endpoint. `test_driver.click()` (and so `bless()`) is a script click without user activation. `send_keys()` and `action_sequence()` (key and pointer sources: mouse and pen with the primary button, touch) go through the engine's input path via the `simulate*` hooks that `STARFISH_ENABLE_TEST` builds expose; wheel input, other buttons and modifier keys are not supported. Tests requiring permission changes or other testdriver commands cannot be assumed to run correctly. Merely loading `testdriver.js` is not an exclusion criterion. |
 | Dedicated Worker | Nightly builds with `WORKER=1`. Worker support must not be classified as generally absent. |
 | SharedWorker / ServiceWorker | `worker.yml` builds the daemon executables and runs the dedicated suites through `test_runner.py`. Nightly does not build/start those peers or use that suite's shared storage setup. This is an execution-setup gap in nightly. |
 | URL selection | `wpt_manifest_inventory.py` uses `wpt_urls.test_url()` to select HTTP (8000), HTTPS (8443), or HTTP/2 over TLS (9000) from the pinned WPT filename flags and `wpt_flags` query values; HTTP/2 takes priority. URL selection does not verify browser protocol support. |
@@ -41,16 +41,21 @@ Runner coverage is defined by `wpt_status.py`, `wpt_runner.py`,
 ### Reftest limits
 
 `resolve_references()` reads reference URLs, relations, and fuzzy metadata
-from MANIFEST at run time. `run_reftest()` applies the relations but does
-**not** apply fuzzy tolerances or recursively resolve reference chains.
+from MANIFEST at run time. `run_reftest()` applies the relations and the
+fuzzy allowance, but does not recursively resolve reference chains.
 
-The comparison is also not byte-exact: `imgdiff.cpp`'s `Color::operator==`
+The base comparison is not byte-exact: `imgdiff.cpp`'s `Color::operator==`
 tolerates small channel differences, and its printed difference percentage
 is rounded to two decimals. The runner treats a nonzero printed percentage
-as a difference, ignoring imgdiff's own golden-image pass/fail marker.
-Consequently both missed differences and failures on fuzzy-allowed
-differences are possible. Exact comparison and WPT fuzzy support need to be
-considered together because imgdiff is shared with the golden-image suites.
+as a difference, ignoring imgdiff's own golden-image pass/fail marker, so
+small differences can still be missed. When the reference has a fuzzy
+allowance (a keyed `[test, ref, relation]` entry first, then the unkeyed
+one, as wptrunner's `get_fuzzy()` picks it), that comparison is not used:
+`imgdiff --stats` measures the exact RGB `maxDifference`/`totalPixels`, and
+the images count as equal only when both fall in the allowed ranges
+(wptrunner's `check_pass()` rule), so a difference above the allowed
+maximum is not hidden by imgdiff's tolerance. imgdiff's default mode, which
+the golden-image suites use, is unchanged.
 
 In test builds, `ResourceLoader.cpp` waits for either `reftest-wait` or
 `test-wait` to clear before capture. It also dispatches `TestRendered` at
@@ -68,10 +73,13 @@ The runner reports `OK`, `SIGNAL_CRASH`, `TIMEOUT`, `SHELL_ERROR`, or
 
 A timeout alone does not identify an engine defect. Check the following:
 
-- **Script delivery:** the pinned WPT `serve.py` injector only rewrites
-  `text/html` responses and returns the document unchanged on certain
-  tokenizer errors. A crashtest without the bridge cannot emit its completion
-  marker. The `testharnessreport.js` alias provides another delivery path
+- **Script delivery:** the pinned WPT `serve.py` injector returns an HTML
+  document unchanged on any tokenizer error (an invalid code point in the
+  first chunk is enough); `wpt_serve_main.py` then inserts the script after
+  the doctype of a crashtest page. It covers XHTML/XML/SVG pages only when
+  their root start tag is found, and the engine does not load a top-level
+  `image/svg+xml` response as a document, so SVG crashtests still time out. A
+  crashtest without the bridge cannot emit its completion marker. The `testharnessreport.js` alias provides another delivery path
   for testharness pages, but crashtests need not load that script.
 - **Wait completion:** after load, the observer watches the initial root's
   class attribute, not document-root replacement. A class that never clears
@@ -257,7 +265,7 @@ Default WPT checkout is `third_party/wpt` (override with `--wpt-root` or
     tool/wpt/
     ├── scripts/            wpt_runner.py, wpt_reftest.py, wpt_audit.py, ...
     ├── inject_report.js    HTML injection / testharnessreport.js alias
-    ├── testdriver-vendor.js  testdriver vendor adapter (click only)
+    ├── testdriver-vendor.js  testdriver vendor adapter (click, send_keys, action_sequence)
     ├── testharness_lists/  curated .res lists (the CI gate)
     ├── reftest_lists/      generated from MANIFEST.json
     ├── crashtest_lists/    generated from MANIFEST.json
@@ -318,14 +326,16 @@ Responsibilities:
   instead of failing them with a 500; the alias file mapping
   `/resources/testharnessreport.js` to a temp dir holding a copy of
   `inject_report.js` under that name (a file alias looks the file up by
-  name inside `local-dir`). Reftest runs start it
-  without injection (`inject_script_for("reftest")`): the injector inserts
-  the tag at a character offset into the raw bytes, so a page that starts
-  with a UTF-8 BOM gets a broken doctype and shows the script source as
-  text, and its test and reference then match without testing anything.
-  Testharness and crashtest pages still go through the injector, so a
-  BOM-prefixed one of those can be served corrupted; such list entries are
-  tagged `# [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE]`;
+  name inside `local-dir`). Only crashtest runs enable `--inject-script`
+  (`inject_html`); testharness pages get the bridge through the alias and
+  reftest runs need none. The upstream injector inserts the tag at a
+  character offset into the raw bytes, so `wpt_serve_main.py` sets a
+  leading UTF-8 BOM aside while injecting, and it rewrites only
+  `text/html`, so `wpt_serve_main.py` also inserts the script into an
+  XHTML/XML/SVG page requested with the crashtest query marker: after an
+  `<html>` root's start tag, or before any other root, because the engine
+  parses XML MIME types with its HTML parser and would treat a script
+  inside an `<svg>`/`<math>` root as foreign content;
 - consider it healthy only after several consecutive successful HTTP and HTTPS
   probes, and fail fast if it dies during boot. The HTTPS probe accepts WPT's
   fixture certificate; it does not change browser TLS settings;
@@ -425,15 +435,15 @@ silently clobbered. Diff the directory before committing.
 Lists carry only test URLs, no reference/relation/fuzzy metadata — that is
 read from MANIFEST.json at run time (`tool/wpt/scripts/wpt_reftest.py`).
 Reference changes need no list regeneration if the test URL is unchanged,
-but the MANIFEST must be refreshed after a pin bump. Fuzzy metadata is read
-but is not applied by the current comparison code.
+but the MANIFEST must be refreshed after a pin bump.
 
 ### tool/wpt/scripts/wpt_reftest.py — reftest capture + compare
 `resolve_references(manifest, test_path)` reads a reftest's references
 (`[[ref_path, relation], ...]` plus any `fuzzy` extras) out of
 `items["reftest"]`; `run_reftest(url, ...)` captures the test page and each
 reference with `--screen-shot`, diffs with `imgdiff`, and applies the relation
-(`==` must match, `!=` must not). Also runnable standalone against one URL for
+(`==` must match, `!=` must not), allowing the reference's fuzzy range
+(see "Reftest limits"). Also runnable standalone against one URL for
 debugging: `xvfb-run -s '-screen 0 1920x1080x24' -a python3
 tool/wpt/scripts/wpt_reftest.py <url>` (run inside a `wpt_serve` context, e.g.
 via `python3 tool/wpt/scripts/wpt_server.py` in another shell).
@@ -446,9 +456,21 @@ marker so a known tooling gap stays distinguishable from a real engine bug
 (leaving passes active and existing comments untouched). Re-run after an
 engine fix or pin bump to refresh which tests gate.
 
-The marker is write-once: an already-commented line is never re-verified or
-reactivated by a later run, so a test you just fixed stays commented — and
-invisible to the gate — until someone manually uncomments it and re-runs.
+The marker is write-once by default: an already-commented line is never
+re-verified or reactivated by a later run, so a test you just fixed stays
+commented — and invisible to the gate — until someone uncomments it and
+re-runs. To re-measure the whole list, run `wpt_runner.py --force` (which
+includes the commented lines) and pass `--refresh`: an `auto-fail` or
+`known-fail` line whose URL now passes is uncommented, an `auto-fail` line
+that still fails gets its current reason, and `vacuous-pass` lines stay
+commented. Re-run the reactivated URLs on the CI configuration (Debug)
+before committing, since a single pass can be flaky:
+
+```sh
+xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/wpt/scripts/wpt_runner.py \
+    tool/wpt/reftest_lists --mode reftest --force --results reftest_all.txt
+python3 tool/wpt/scripts/wpt_annotate.py --refresh reftest_all.txt tool/wpt/reftest_lists/
+```
 
 ```sh
 # testharness

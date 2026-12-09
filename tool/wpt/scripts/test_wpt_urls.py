@@ -2,12 +2,13 @@
 
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import patch
 
 from wpt_audit import parse_res, remap_candidate
 from wpt_manifest_inventory import enumerate_tests, manifest_inventory
-from wpt_reftest import resolve_references, run_reftest, url_to_test_path
+from wpt_reftest import _within_fuzzy, resolve_references, run_reftest, url_to_test_path
 from wpt_server import _http_ok
 from wpt_status import build_tree, render_node
 from wpt_urls import (ORIGINS, server_protocol, test_url as wpt_test_url,
@@ -156,6 +157,41 @@ class ReferenceTests(unittest.TestCase):
             self.assertTrue(run_reftest(url, manifest=self.manifest)[0])
         self.assertEqual([call.args[0] for call in capture.call_args_list],
                          [url, ORIGINS["https"] + "/base/dir/ref.html"])
+
+    def test_fuzzy_keyed_allowance_wins_over_unkeyed(self):
+        self.manifest["items"]["reftest"]["dir"]["test.html"] = [
+            "hash", [None, [["/dir/ref.html", "=="], ["/dir/other.html", "=="]],
+                     {"fuzzy": [[None, [[0, 1], [0, 10]]],
+                                [["/base/dir/test.html", "/dir/ref.html", "=="],
+                                 [[0, 5], [0, 99]]]]}]]
+        refs = resolve_references(self.manifest, "dir/test.html", ORIGINS["http"])
+        self.assertEqual([r[2] for r in refs], [[[0, 5], [0, 99]], [[0, 1], [0, 10]]])
+
+    def test_fuzzy_ranges_follow_wptrunner(self):
+        def within(difference, pixels, fuzzy):
+            out = ("maxDifference: %d totalPixels: %d\n" % (difference, pixels)).encode()
+            with patch("wpt_reftest.subprocess.run",
+                       return_value=SimpleNamespace(returncode=0, stdout=out)):
+                return _within_fuzzy("a.png", "b.png", fuzzy, 1)
+        self.assertTrue(within(3, 50, [[1, 4], [10, 100]]))
+        self.assertFalse(within(5, 50, [[1, 4], [10, 100]]))
+        self.assertFalse(within(3, 5, [[1, 4], [10, 100]]))
+        self.assertTrue(within(0, 0, [[0, 4], [0, 100]]))
+        self.assertFalse(within(0, 0, [[1, 4], [1, 100]]))
+
+    def test_fuzzy_verdict_ignores_imgdiff_tolerance(self):
+        # A difference imgdiff's tolerance absorbs, above the allowed maximum.
+        stats = SimpleNamespace(returncode=0, stdout=b"maxDifference: 4 totalPixels: 1600\n")
+        url = ORIGINS["http"] + "/base/dir/test.html"
+        for relation, expected in (("==", False), ("!=", True)):
+            with self.subTest(relation=relation):
+                self.manifest["items"]["reftest"]["dir"]["test.html"] = [
+                    "hash", [None, [["/dir/ref.html", relation]],
+                             {"fuzzy": [[None, [[0, 1], [0, 1600]]]]}]]
+                with patch("wpt_reftest._screenshot", return_value=(True, None, None)), \
+                        patch("wpt_reftest._images_differ", return_value=False), \
+                        patch("wpt_reftest.subprocess.run", return_value=stats):
+                    self.assertEqual(run_reftest(url, manifest=self.manifest)[0], expected)
 
 
 if __name__ == "__main__":

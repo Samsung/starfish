@@ -182,6 +182,9 @@ def _find_node(items, test_path):
 def resolve_references(manifest, test_path, origin=None):
     """Return [(ref_full_url, relation, fuzzy), ...] for a reftest test_path.
 
+    fuzzy is the [[minDifference, maxDifference], [minPixels, maxPixels]]
+    allowance that applies to that reference, or None.
+
     test_path is manifest-relative (e.g. "css/css-flexbox/foo.html", no
     leading slash, no server origin) and may carry a query string for a
     parameterized/generated test (e.g. "foo.html?width=10&height=10"; the
@@ -214,9 +217,20 @@ def resolve_references(manifest, test_path, origin=None):
         references = variant[1]
         extras = variant[2] if len(variant) > 2 else {}
         fuzzy = extras.get("fuzzy") if isinstance(extras, dict) else None
+        test_key = url_base + "/" + test_path
         for ref_path, relation in references:
-            out.append((_ref_to_url(ref_path, url_base, origin), relation, fuzzy))
+            out.append((_ref_to_url(ref_path, url_base, origin), relation,
+                        _fuzzy_for(fuzzy, test_key, ref_path, relation)))
     return out
+
+
+def _fuzzy_for(fuzzy, test_url, ref_url, relation):
+    """Pick the fuzzy allowance for one reference the way wptrunner's
+    get_fuzzy() does: a [test, ref, relation] key wins over the unkeyed one."""
+    if not fuzzy:
+        return None
+    allowed = dict((tuple(k) if k else None, v) for k, v in fuzzy)
+    return allowed.get((test_url, ref_url, relation), allowed.get(None))
 
 
 # A reference can be a server-relative path ("/css/.../ref.html") or an
@@ -272,6 +286,25 @@ def _screenshot(url, out_path, timeout, width=800, height=600, extra_args=()):
 
 
 _DIFF_RE = re.compile(r"diff: ([\d.]+)%")
+_STATS_RE = re.compile(r"maxDifference: (\d+) totalPixels: (\d+)")
+
+
+def _within_fuzzy(png_a, png_b, fuzzy, timeout):
+    """Return True if the exact difference falls inside a WPT fuzzy
+    allowance, with wptrunner's check_pass() rule: a range starting at 0
+    also accepts an identical image on that axis."""
+    r = subprocess.run([IMGDIFF, "--stats", png_a, png_b], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=timeout)
+    out = r.stdout.decode("utf-8", "replace")
+    m = _STATS_RE.search(out)
+    if r.returncode != 0 or not m:
+        raise RuntimeError("imgdiff --stats failed: %s" % out.strip())
+    difference, pixels = int(m.group(1)), int(m.group(2))
+    (min_diff, max_diff), (min_pixels, max_pixels) = fuzzy
+    return ((pixels == 0 and min_pixels == 0) or
+            (difference == 0 and min_diff == 0) or
+            (min_diff <= difference <= max_diff and
+             min_pixels <= pixels <= max_pixels))
 
 
 def _images_differ(png_a, png_b, timeout):
@@ -349,11 +382,6 @@ def run_reftest(url, wpt_root=DEFAULT_WPT_ROOT, manifest=None,
             return False, reason, log
 
         for ref_url, relation, fuzzy in references:
-            # MVP: fuzzy tolerance is not implemented (exact-pixel only), so a
-            # fuzzy-annotated reftest is judged same as an exact one and may
-            # false-FAIL on legitimate sub-threshold antialiasing noise --
-            # expected to be filtered out by wpt_annotate.py until a follow-up
-            # adds tolerance support.
             ref_png = os.path.join(tmp_dir, "reftest_%s_ref.png" % tag)
             try:
                 ok, reason, log = _screenshot(ref_url, ref_png, timeout, width, height)
@@ -365,7 +393,12 @@ def run_reftest(url, wpt_root=DEFAULT_WPT_ROOT, manifest=None,
                 # entire wpt_runner.py invocation) -- convert both into a
                 # normal per-test FAIL instead of letting them propagate.
                 try:
-                    differ = _images_differ(test_png, ref_png, timeout)
+                    # With fuzzy metadata the exact stats decide alone:
+                    # imgdiff's own per-channel tolerance would otherwise
+                    # hide a difference above the allowed maximum.
+                    differ = (not _within_fuzzy(test_png, ref_png, fuzzy, timeout)
+                              if fuzzy else
+                              _images_differ(test_png, ref_png, timeout))
                 except subprocess.TimeoutExpired:
                     return False, "IMGDIFF_TIMEOUT", None
                 except RuntimeError as e:
