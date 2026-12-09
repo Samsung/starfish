@@ -166,4 +166,15 @@ void HTMLDialogElement::didAttributeChanged(QualifiedName name,
         document()->invalidFocusRingCacheIfNeeded();
     }
 }
+
+// https://html.spec.whatwg.org/#the-dialog-element: the removing steps set
+// is modal to false.
+void HTMLDialogElement::didNodeRemovedFromDocumentTree()
+{
+    HTMLElement::didNodeRemovedFromDocumentTree();
+    if (m_isInShowModal) {
+        m_isInShowModal = false;
+        document()->clearDialogsInShowModalCache();
+    }
+}
 } // namespace Starfish

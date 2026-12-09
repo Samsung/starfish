@@ -384,6 +384,7 @@ WebView::WebView(Starfish* starfish, const char* locale, const char* timezoneID,
     , m_needsContinuousRendering(false)
     , m_needsFullPainting(false)
     , m_didCompositeBefore(false)
+    , m_lastInputWasPointer(false)
     , m_isActive(true)
     , m_inIdleMode(false)
     , m_didFirstRenderingAfterWakeup(true)
@@ -2693,6 +2694,10 @@ void WebView::dispatchTouchEvent(TouchEventKind kind, TouchData* touches,
 {
     STARFISH_ASSERT(touches != nullptr);
 
+    if (kind == TouchEventKind::TouchEventStart) {
+        m_lastInputWasPointer = true;
+    }
+
     if (m_globalPointingEventListener.size()) {
         float x, y;
         if (kind == TouchEventKind::TouchEventStart ||
@@ -2759,6 +2764,9 @@ void WebView::dispatchTouchEvent(TouchEventKind kind, TouchData* touches,
 
 void WebView::dispatchMouseEvent(MouseEventKind kind, MouseData data)
 {
+    if (kind == MouseEventKind::MouseEventDown) {
+        m_lastInputWasPointer = true;
+    }
     if (m_globalPointingEventListener.size()) {
         float x, y;
         if (kind == MouseEventKind::MouseEventDown ||
@@ -2829,6 +2837,9 @@ void WebView::dispatchMouseWheelEvent(float screenX, float screenY, int z,
 
 void WebView::dispatchKeyEvent(KeyEventKind kind, PlatformKeyEventData data)
 {
+    if (kind == KeyEventKind::KeyEventDown) {
+        m_lastInputWasPointer = false;
+    }
     if (mainBrowsingContext()) {
         mainBrowsingContext()->dispatchKeyEvent(kind, data);
     }

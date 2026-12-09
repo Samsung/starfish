@@ -509,6 +509,12 @@ public:
         float screenX, float screenY, int z,
         bool isVerticalWheelEvent); // z : -1(up, left) or 1(down, right)
     void dispatchKeyEvent(KeyEventKind kind, PlatformKeyEventData data);
+    // Whether the latest user input came from a pointing device, which
+    // decides whether a newly focused element matches :focus-visible.
+    bool lastInputWasPointer() const
+    {
+        return m_lastInputWasPointer;
+    }
     void dispatchCompositionEvent(CompositionEventKind kind, String* data,
                                   Optional<Node*> node);
     // starting global pointing Intercept must use default event.
@@ -799,6 +805,7 @@ private:
     bool m_needsContinuousRendering;
     bool m_needsFullPainting;
     bool m_didCompositeBefore; // last state of enabling composite
+    bool m_lastInputWasPointer;
     bool m_isActive; // false means that is paused, then rendering callbacks
                      // will be skipped.
     bool m_inIdleMode;

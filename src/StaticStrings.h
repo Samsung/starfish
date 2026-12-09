@@ -254,6 +254,7 @@ namespace Starfish {
     F(LastOfType, lastOfType, "last-of-type")                      \
     F(Link, link, "link")                                          \
     F(LocalLink, localLink, "local-link")                          \
+    F(Modal, modal, "modal")                                       \
     F(Not, not, "not(")                                            \
     F(NthChild, nthChild, "nth-child(")                            \
     F(NthLastChild, nthLastChild, "nth-last-child(")               \

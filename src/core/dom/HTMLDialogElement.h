@@ -54,6 +54,7 @@ public:
     void didAttributeChanged(QualifiedName name, Optional<String*> old,
                              String* value, bool attributeCreated,
                              bool attributeRemoved) override;
+    void didNodeRemovedFromDocumentTree() override;
 
     // Like Chrome, a dialog can always receive script focus.
     bool supportsFocus() override

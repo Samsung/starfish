@@ -988,6 +988,62 @@ Node* BrowsingContext::imageAreaForImage(Frame* cb, float x, float y)
 }
 
 // https://www.w3.org/TR/html5/editing.html#focusing-steps
+// https://drafts.csswg.org/selectors-4/#focus-within-pseudo: the focused
+// element and its shadow-including ancestors.
+static void setFocusWithin(Node* focused)
+{
+    Node* n = focused;
+    while (n && n->isElement()) {
+        n->setState(Node::NodeStateFocusWithin, true);
+        n = n->parentNode();
+        if (n && n->isShadowRoot()) {
+            n = n->asShadowRoot()->host();
+        }
+    }
+}
+
+static Node* childWithFocusWithin(Node* parent)
+{
+    for (Node* c = parent->firstChild(); c; c = c->nextSibling()) {
+        if (c->state() & Node::NodeStateFocusWithin) {
+            return c;
+        }
+    }
+    return nullptr;
+}
+
+// Walks down from the document rather than up from the focused element,
+// which may already be detached from the ancestors that carry the state.
+static void clearFocusWithin(Document* document)
+{
+    Node* n = childWithFocusWithin(document);
+    while (n) {
+        n->setState(Node::NodeStateFocusWithin, false);
+        Node* next = childWithFocusWithin(n);
+        if (!next) {
+            if (auto shadowRoot = n->asElement()->shadowRoot(false)) {
+                next = childWithFocusWithin(shadowRoot.value());
+            }
+        }
+        n = next;
+    }
+}
+
+// https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo: an element
+// that takes keyboard input always indicates focus; otherwise focus moved
+// by a pointing device does not, and focus moved by the keyboard or by
+// script after keyboard input does.
+static bool shouldIndicateFocus(Element* e, WebView* webView)
+{
+    if ((e->isHTMLTextEditable() &&
+         e->asHTMLTextEditable()->isEditableType()) ||
+        (e->isHTMLElement() &&
+         static_cast<HTMLElement*>(e)->isContentEditable())) {
+        return true;
+    }
+    return !webView->lastInputWasPointer();
+}
+
 void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
 {
     // The focusing steps for an object new focus target that is either a
@@ -1084,6 +1140,8 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
     m_activeElement = e;
 
     e->setState(Node::NodeStateFocused, true);
+    e->setState(Node::NodeStateFocusVisible, shouldIndicateFocus(e, webView()));
+    setFocusWithin(e);
 
     // focus event
     String* eventType = starfish()->staticStrings()->m_focus.localName();
@@ -1124,6 +1182,8 @@ void BrowsingContext::releaseFocusedNode(Node* n, bool resetActiveElement)
         }
 
         m_focusedNode->setState(Node::NodeStateFocused, false);
+        m_focusedNode->setState(Node::NodeStateFocusVisible, false);
+        clearFocusWithin(document());
 
         Node* relatedTarget = n == m_focusedNode ? nullptr : n;
 

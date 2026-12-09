@@ -92,6 +92,7 @@
 #include "core/style/CSSVariableSyntaxTreeBuilder.h"
 #include "platform/loader/ResourceLoader.h"
 #include "core/style/LengthUtil.h"
+#include "core/dom/HTMLDialogElement.h"
 
 namespace Starfish {
 
@@ -526,6 +527,7 @@ void CSSPseudoSelector::updatePseudoType(Starfish* starfish, AtomicString name,
     case PseudoLastOfType:
     case PseudoLink:
     case PseudoLocalLink:
+    case PseudoModal:
     /*
         case PseudoListBox:
         case PseudoNoButton:
@@ -1892,6 +1894,28 @@ bool StyleResolver::matchesHas(Element* anchor, CSSPseudoSelector* selector,
     return matched;
 }
 
+// Records that the match depends on an element state bit, so a change of
+// that bit restyles the element (or, past a combinator, its relatives).
+static bool matchesElementState(Element* element,
+                                StyleResolver::MatchResult& result,
+                                Node::NodeState state)
+{
+    if (result.seenCombinator) {
+        result.styleDamageFrom = (StyleResolver::StyleDamageSource)(
+            result.styleDamageFrom |
+            StyleResolver::StyleDamageFromElementStateDOMTree);
+        result.styleDamageSourceNodeStateDOMTreeMap =
+            result.styleDamageSourceNodeStateDOMTreeMap | state;
+    } else {
+        result.styleDamageFrom = (StyleResolver::StyleDamageSource)(
+            result.styleDamageFrom |
+            StyleResolver::StyleDamageFromElementState);
+        result.styleDamageSourceNodeStateMap =
+            result.styleDamageSourceNodeStateMap | state;
+    }
+    return element->state() & state;
+}
+
 bool StyleResolver::checkPseudoClass(Element* element,
                                      CSSPseudoSelector* selector,
                                      MatchResult& result,
@@ -1932,6 +1956,20 @@ bool StyleResolver::checkPseudoClass(Element* element,
         }
     }
     switch (selector->pseudoType()) {
+    case CSSSelector::PseudoType::PseudoFocusVisible:
+        return matchesElementState(element, result,
+                                   Node::NodeStateFocusVisible);
+    case CSSSelector::PseudoType::PseudoFocusWithin:
+        return matchesElementState(element, result, Node::NodeStateFocusWithin);
+    case CSSSelector::PseudoType::PseudoModal:
+        // https://drafts.csswg.org/selectors-4/#modal-state: a dialog opened
+        // with showModal() or the fullscreen element. Both changes restyle
+        // the element (the open attribute, or the fullscreen recalc).
+        result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
+                                                     StyleDamageFromAttribute);
+        return (element->isHTMLDialogElement() &&
+                element->asHTMLDialogElement()->isInShowModal()) ||
+               element == element->document()->fullscreenElement();
     case CSSSelector::PseudoType::PseudoHover:
         if (result.seenCombinator) {
             result.styleDamageFrom =

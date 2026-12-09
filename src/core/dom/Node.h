@@ -504,6 +504,12 @@ public:
         NodeStateHovered = 1 << 2,
         NodeStateTarget = 1 << 3,
         NodeStateLink = 1 << 4,
+        // Set on the shadow-including inclusive ancestors of the focused
+        // element (:focus-within).
+        NodeStateFocusWithin = 1 << 5,
+        // Set with NodeStateFocused when focus should be indicated
+        // (:focus-visible).
+        NodeStateFocusVisible = 1 << 6,
     };
 
     virtual void init(ScriptBindingInstance* instance,
@@ -1069,7 +1075,7 @@ protected:
     bool m_hasStyleDependsOnParent : 1;
     bool m_hasChildDependingOnHasStyle : 1;
 
-    int m_state : 5;
+    int m_state : 7;
 
     RareNodeMembers* m_rareNodeMembers;
 

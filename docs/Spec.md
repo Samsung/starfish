@@ -2007,6 +2007,9 @@ This section describes the complete list of supported selectors by LWE.
 | [User action pseudo-classes](https://www.w3.org/TR/selectors/#useraction-pseudos) | The pointer hover pseudo-class | :hover | a:hover | Selects links on mouse over |
 | | The activation pseudo-class | :active | a:active | Selects the active link |
 | | The input focus pseudo-class | :focus | input:focus | Selects the input element which has focus |
+| | The focus-indicated pseudo-class | :focus-visible | button:focus-visible | Selects the focused element when focus should be indicated: always for text fields and editing hosts, otherwise unless the latest input was a mouse press or touch start |
+| | The focus container pseudo-class | :focus-within | form:focus-within | Selects the focused element and its shadow-including ancestors |
+| [Element display state pseudo-classes](https://drafts.csswg.org/selectors-4/#display-state-pseudos) | The modal pseudo-class | :modal | dialog:modal | Selects a \<dialog\> opened with `showModal()` and the fullscreen element |
 | [The input pseudo-classes](https://www.w3.org/TR/selectors/#input-pseudos) |  The ':enabled' pseudo-classes | :enabled | input:enabled | Selects every enabled \<input\> element |
 | | The ':disabled' pseudo-classes | :disabled | input:disabled | Selects every disabled \<input\> element |
 | | The placeholder-shown pseudo-class | :placeholder-shown | :placeholder-shown | Selects any \<input\> or \<textarea\> element that is currently displaying placeholder text. |
@@ -2039,7 +2042,7 @@ This section describes the complete list of supported selectors by LWE.
 
 The following selectors are **parsed without error but do not actually match anything** at style time (the runtime emits `Style.cpp: checkPseudoClass: Unsupported css pseudo-element: <N>`). They should NOT be relied on:
 
-`:focus-visible`, `:focus-within`, `:in-range`, `:out-of-range`, `:indeterminate`, `:invalid`, `:valid`, `:optional`, `:required`, `:read-only`, `:read-write`, `:target-within`. Use `:focus` instead of `:focus-visible`/`:focus-within`; for form-validation states, query the underlying state in JS.
+`:in-range`, `:out-of-range`, `:indeterminate`, `:invalid`, `:valid`, `:optional`, `:required`, `:read-only`, `:read-write`, `:target-within`. For form-validation states, query the underlying state in JS.
 
 The `::marker` pseudo-element is likewise parsed without error but never styles the list marker; only the pseudo-elements listed in the table above (`::before`, `::after`, `::first-line`, `::first-letter`) actually generate or style boxes.
 
@@ -2814,11 +2817,11 @@ The pseudo-class enum lives in `src/StaticStrings.h:244-308`; the matcher is `St
 
 | Pseudo | Status |
 |--------|--------|
-| `:hover`, `:active`, `:focus`, `:target`, `:link`, `:any-link`, `:checked`, `:disabled`, `:enabled`, `:placeholder-shown`, `:root`, `:empty`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(...)`, `:nth-last-child(...)`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type(...)`, `:nth-last-of-type(...)`, `:scope`, `:lang(...)`, `:dir(ltr|rtl)`, `:defined`, `:host`, `:host(...)`, `:fullscreen` | Implemented. |
+| `:hover`, `:active`, `:focus`, `:target`, `:link`, `:any-link`, `:checked`, `:disabled`, `:enabled`, `:placeholder-shown`, `:root`, `:empty`, `:first-child`, `:last-child`, `:only-child`, `:nth-child(...)`, `:nth-last-child(...)`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type(...)`, `:nth-last-of-type(...)`, `:scope`, `:lang(...)`, `:dir(ltr|rtl)`, `:defined`, `:host`, `:host(...)`, `:fullscreen`, `:focus-visible`, `:focus-within`, `:modal` | Implemented. `:visited` is accepted and never matches, which selectors-4 allows for privacy. |
 | `:not(...)`, `:is(...)`, `:where(...)` | Implemented over a full complex-selector-list. `:not()` matches when no branch matches and is non-forgiving (an invalid branch drops the whole rule); `:is()`/`:where()` match when any branch does and are forgiving. |
-| **Parses but never matches** (silent — always returns `false`; entry exists in the `STARFISH_ENUM_PSEUDO_SELECTORS` list at `src/StaticStrings.h:244` but no `case` in `checkPseudoClass`) | `:focus-visible`, `:focus-within`, `:required`, `:optional`, `:valid`, `:invalid`, `:in-range`, `:out-of-range`, `:read-only`, `:read-write`, `:default`, `:indeterminate`, `:local-link`, `:target-current`, `:target-within`, `:blank`, `:current`, `:drop`, `:future`, `:past`, `:paused`, `:playing`, `:user-invalid`. |
+| **Parses but never matches** (silent — always returns `false`; entry exists in the `STARFISH_ENUM_PSEUDO_SELECTORS` list at `src/StaticStrings.h:244` but no `case` in `checkPseudoClass`) | `:required`, `:optional`, `:valid`, `:invalid`, `:in-range`, `:out-of-range`, `:read-only`, `:read-write`, `:default`, `:indeterminate`, `:local-link`, `:target-current`, `:target-within`, `:blank`, `:current`, `:drop`, `:future`, `:past`, `:paused`, `:playing`, `:user-invalid`. |
 | `:has(...)` | Matches descendants, children and following siblings through relative selectors. Nested `:has()` and pseudo-elements are invalid as direct arguments. |
-| **Hard `SyntaxError`** (entire selector dropped at parse) | `:popover-open`, `:modal`, `:nth-child(An+B of <selector>)`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
+| **Hard `SyntaxError`** (entire selector dropped at parse) | `:popover-open`, `:nth-child(An+B of <selector>)`. Forgiving-selector-list rules don't apply — these break the whole stylesheet rule. |
 | `:scope` | Matches `documentElement` even outside `querySelector(...)` calling context (non-spec). |
 
 ### CSS pseudo-elements — runtime caveats

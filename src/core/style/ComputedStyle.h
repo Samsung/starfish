@@ -5737,8 +5737,8 @@ protected:
     AlignItemValue m_justifySelf : 3;
     PseudoElementType m_pseudoId : 4;
     StyleResolver::StyleDamageSource m_styleDamageSource : 6;
-    int m_styleDamageSourceNodeStateMap : 5;
-    int m_styleDamageSourceNodeStateDOMTreeMap : 5;
+    int m_styleDamageSourceNodeStateMap : 7;
+    int m_styleDamageSourceNodeStateDOMTreeMap : 7;
     bool m_zIndexSpecifiedByUser : 1;
     bool m_hasPendingColors : 1;
     // Layout asks every box for its preferred aspect ratio; this keeps the
