@@ -321,7 +321,7 @@ namespace {
         c.AddMember("httpOnly", e.httpOnly, alloc);
         c.AddMember("secure", e.secure, alloc);
         c.AddMember("session", session, alloc);
-        c.AddMember("sameSite", "None", alloc);
+        // CDP makes sameSite optional. The jar does not retain that policy.
 
         // Chrome-specific fields: look up the side-channel extras stored when
         // the cookie was set via CDP. If not found (cookie came from a real
@@ -1836,8 +1836,11 @@ void NetworkDomain::handleSetCookie(CDPCommand& cmd, const std::string&)
     e.path = path;
     e.secure = paramBool(cmd, "secure", false);
     e.httpOnly = paramBool(cmd, "httpOnly", false);
-    e.expires =
-        hasNumber(cmd, "expires") ? (int64_t)paramNumber(cmd, "expires", 0) : 0;
+    const double expires = paramNumber(cmd, "expires", 0);
+    const bool expireAtEpoch = expires == 0 && hasNumber(cmd, "expires");
+    // CDP's explicit epoch is in the past. The jar reserves zero for
+    // session cookies, so use a nonzero past timestamp for removal.
+    e.expires = expireAtEpoch ? 1 : static_cast<int64_t>(expires);
     // Chrome-specific fields.
     if (hasStringParam(cmd, "priority")) {
         std::string p = (*cmd.params())["priority"].GetString();
@@ -1855,7 +1858,10 @@ void NetworkDomain::handleSetCookie(CDPCommand& cmd, const std::string&)
             e.sourceScheme = sch;
         }
     }
-    bool ok = !e.name.empty() && !e.domain.empty();
+    // The jar cannot address a partitioned cookie. Do not expire its
+    // unpartitioned counterpart instead.
+    const bool ok = !e.name.empty() && !e.domain.empty() &&
+                    !(expireAtEpoch && cmd.params()->HasMember("partitionKey"));
     if (ok) {
         writeCookieLine(e);
     }

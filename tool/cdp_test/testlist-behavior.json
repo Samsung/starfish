@@ -2081,8 +2081,7 @@
       "category": "output-differs"
     },
     "network/cookies-set-cookie-expires.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-httpOnly.js": {
       "expected": "fail",
