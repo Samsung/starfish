@@ -271,13 +271,11 @@ Data flows:
                                                  (serves both)  (results ─▶ # [auto-fail])
 
 ### tool/wpt/inject_report.js
-Injected into every served `text/html` page by `wpt serve --inject-script`,
-and also served as `/resources/testharnessreport.js` (the vendor hook every
-testharness page loads; `wpt_server.py` aliases it) because the injector
-leaves non-HTML responses alone — without the alias an `.xhtml`/`.xml`
-testharness page never reports and shows up as `TIMEOUT`. An HTML page
-therefore receives the script twice; a window flag makes the second copy a
-no-op. The reporter calls `setup({output: false, explicit_timeout: true})`
+Testharness pages load the reporter through the standard
+`/resources/testharnessreport.js` vendor hook. This preserves the bytes and
+headers of the resource under test, including redirects without Content-Type.
+Crashtests load the reporter through `wpt serve --inject-script`.
+The reporter calls `setup({output: false, explicit_timeout: true})`
 when the harness script loads, using a capture `load` listener on
 `document` backed by polling. This gives the Python runner control of the
 process deadline while preserving test timers.

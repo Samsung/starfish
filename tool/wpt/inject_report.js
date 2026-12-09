@@ -1,11 +1,8 @@
 // Bridge between WPT's testharness.js/crashtest pages and the Starfish test
 // shell.
 //
-// Injected into every served text/html page via `wpt serve --inject-script`
-// and also served in place of /resources/testharnessreport.js (the vendor
-// hook testharness.js loads; aliased by tool/wpt/scripts/wpt_server.py) so
-// that testharness pages the injector skips -- it only touches text/html
-// responses, so .xhtml / .xml tests never see it -- still report. On test
+// Served as /resources/testharnessreport.js in testharness mode and
+// injected into HTML pages in crashtest mode by wpt_server.py. On test
 // completion it prints one machine-parseable line per subtest plus a summary,
 // then terminates the shell through the engine's existing wptTestEnd() hook
 // (which exits when HIDE_WINDOW is set). The runner parses the `WPTR ` lines.

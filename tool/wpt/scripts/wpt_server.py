@@ -149,7 +149,7 @@ def inject_script_for(mode):
 
 @contextmanager
 def wpt_serve(wpt_root, inject_script=DEFAULT_INJECT, http2=True,
-              startup_timeout=60, verbose=False):
+              startup_timeout=60, verbose=False, inject_html=False):
     """Run `wpt serve` for the duration of the with-block.
 
     The HTTP/2 server stays on: `--no-h2` leaves `ports.h2` empty, and any
@@ -175,13 +175,12 @@ def wpt_serve(wpt_root, inject_script=DEFAULT_INJECT, http2=True,
         cmd.append("--no-h2")
     alias_dir = None
     if inject_script:
-        cmd += ["--inject-script", inject_script]
-        # --inject-script only rewrites text/html responses, so .xhtml/.xml
-        # testharness pages would never load the bridge and time out. Serve it
-        # as /resources/testharnessreport.js as well -- the vendor hook every
-        # testharness page loads (what wptrunner itself replaces). A file
-        # alias maps the URL's directory onto `local-dir` and looks the file
-        # up by name there, so stage a copy under that name.
+        # Testharness uses its vendor hook. The upstream HTML injector also
+        # wraps non-HTML endpoints and turns redirects without Content-Type
+        # into a 500, changing the response under test. Crashtests need the
+        # inline reporter since they do not load the vendor hook.
+        if inject_html:
+            cmd += ["--inject-script", inject_script]
         alias_dir = tempfile.mkdtemp(prefix="wpt_alias_")
         shutil.copyfile(inject_script,
                         os.path.join(alias_dir, "testharnessreport.js"))

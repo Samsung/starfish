@@ -527,7 +527,7 @@ def _wpt_manifest_run(list_dir, mode, jobs=8, timeout=DEFAULT_TEST_TIMEOUT):
         manifest = wpt_runner.load_manifest(DEFAULT_WPT_ROOT)
     try:
         with wpt_serve(DEFAULT_WPT_ROOT, inject_script=inject_script_for(mode),
-                       verbose=True):
+                       inject_html=mode == "crashtest", verbose=True):
             # verbose=True: this suite gates CI, so a crash here means a
             # crash on the CI machine -- surface the captured backtrace
             # in the (only) log we get, the CI job's own live stdout.

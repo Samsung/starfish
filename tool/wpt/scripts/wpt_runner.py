@@ -490,7 +490,7 @@ def main(argv):
         npass, reasons, per_list = go()
     else:
         with wpt_serve(args.wpt_root, inject_script=inject_script_for(args.mode),
-                       verbose=True):
+                       inject_html=args.mode == "crashtest", verbose=True):
             npass, reasons, per_list = go()
 
     total = len(items)
