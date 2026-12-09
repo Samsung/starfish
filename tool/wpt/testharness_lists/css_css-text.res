@@ -228,7 +228,7 @@ http://web-platform.test:8000/css/css-text/overflow-wrap/word-wrap-alias.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphens-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/hyphens-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphens-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-computed.html
+http://web-platform.test:8000/css/css-text/parsing/letter-spacing-computed.html
 # [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-inherited-computed.html
 http://web-platform.test:8000/css/css-text/parsing/letter-spacing-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/letter-spacing-valid.html
@@ -297,7 +297,7 @@ http://web-platform.test:8000/css/css-text/parsing/white-space-shorthand-text-wr
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/word-space-transform-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/word-space-transform-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/word-space-transform-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/parsing/word-spacing-computed.html
+http://web-platform.test:8000/css/css-text/parsing/word-spacing-computed.html
 http://web-platform.test:8000/css/css-text/parsing/word-spacing-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/word-spacing-valid.html
 http://web-platform.test:8000/css/css-text/parsing/word-wrap-computed.html
