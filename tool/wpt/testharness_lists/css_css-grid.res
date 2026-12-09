@@ -597,9 +597,9 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-areas-valid.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-repeat-intrinsic-valid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-areas-valid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-areas-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-composition.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-invalid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/placement/grid-auto-flow-sparse-001.html

@@ -5858,14 +5858,38 @@ void CSSStyleDeclaration::setGridTemplate(const char* value, size_t len,
           tokensForGridTemplateRows.size())) {
         return;
     }
+    CSSTokenVector tokensForGridTemplateColumns;
+    for (size_t i = beforeSlash + 1; i < tokens.size(); i++) {
+        tokensForGridTemplateColumns.push_back(tokens[i]);
+    }
+    // css-grid-1 grid-template:
+    //   none | <'grid-template-rows'> / <'grid-template-columns'> |
+    //   [ <line-names>? <string> <track-size>? <line-names>? ]+
+    //   [ / <explicit-track-list> ]?
+    if (tokensForGridTemplateAreas.size()) {
+        // Neither a row size nor the column list of the string form can
+        // be `none`.
+        for (const auto& token : tokensForGridTemplateRows) {
+            if (token.equals("none")) {
+                return;
+            }
+        }
+        if (tokensForGridTemplateColumns.size() == 1 &&
+            tokensForGridTemplateColumns[0].equals("none")) {
+            return;
+        }
+    } else if (!seenSlash &&
+               !(tokens.size() == 1 && tokens[0].equals("none"))) {
+        // Rows alone are not a valid shorthand value.
+        return;
+    }
     if (!tokensForGridTemplateAreas.size()) {
         // Set default value.
         tokensForGridTemplateAreas.push_back(CSSTokenValue("none"));
     }
-
-    CSSTokenVector tokensForGridTemplateColumns;
-    for (size_t i = beforeSlash + 1; i < tokens.size(); i++) {
-        tokensForGridTemplateColumns.push_back(tokens[i]);
+    if (seenSlash && !tokensForGridTemplateColumns.size()) {
+        // The column list after `/` cannot be empty.
+        return;
     }
     if (!tokensForGridTemplateColumns.size()) {
         // Set default value.

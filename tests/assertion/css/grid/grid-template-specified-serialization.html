@@ -72,5 +72,29 @@ a.style.gridTemplateRows = '10px';
 console.assert(a.style.gridTemplate === '',
                'a keyword on only some longhands has no shorthand, got ' + a.style.gridTemplate);
 
+// The string form: each area row is followed by its row size unless `auto`.
+[
+  ['"a b" 10px "c d" / 1fr 2fr', '"a b" 10px "c d" / 1fr 2fr'],
+  ['"a" auto', '"a"'],
+  ['"a" minmax(10px, 1fr) / 1fr', '"a" minmax(10px, 1fr) / 1fr'],
+].forEach(function (pair) {
+  a.style.cssText = '';
+  a.style.gridTemplate = pair[0];
+  console.assert(a.style.gridTemplate === pair[1],
+                 'grid-template: ' + pair[0] + ', got ' + a.style.gridTemplate);
+});
+
+['10px', '"a" none', '"a" / none', '"a" /', '10px /'].forEach(function (value) {
+  a.style.cssText = '';
+  a.style.gridTemplate = value;
+  console.assert(a.style.gridTemplate === '' && a.style.gridTemplateRows === '',
+                 'invalid grid-template: ' + value + ', got ' + a.style.gridTemplate);
+});
+
+// A longhand that still holds a var() reference has no shorthand form.
+a.style.cssText = 'grid-template-areas: "a"; grid-template-rows: var(--r); grid-template-columns: 1fr';
+console.assert(a.style.gridTemplate === '',
+               'var() row beside named areas, got ' + a.style.gridTemplate);
+
 testEnd();
 </script>
