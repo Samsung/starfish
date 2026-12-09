@@ -38,7 +38,6 @@
 #include "core/extra/MimeType.h"
 #include "core/dom/WebOrigin.h"
 #include "core/csp/ContentSecurityPolicy.h"
-#include "core/csp/SecurityPolicyViolationEvent.h"
 #include "platform/loader/ResourceURL.h"
 #include "platform/loader/ResourceLoader.h"
 #include "core/page/WebView.h"
@@ -501,26 +500,19 @@ public:
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
         auto request = m_resource->resourceRequest();
         if (request->isRedirected()) {
-            auto csp = browsingContext->document()->contentSecurityPolicy();
-            auto resourceURL = new ResourceURL(request->lastLocation().data(),
-                                               request->lastLocation().size());
-            auto f = [](SecurityPolicyViolationEvent* event,
-                        ExecutionContext* executionContext) {
-                STARFISH_ASSERT(event != nullptr);
-                STARFISH_ASSERT(executionContext != nullptr);
-
-                auto parentBrowsingContext = executionContext->document()
-                                                 ->browsingContext()
-                                                 ->parentBrowsingContext();
-                if (parentBrowsingContext) {
-                    parentBrowsingContext->document()->dispatchEventByUA(event);
-                } else {
-                    executionContext->document()->dispatchEventByUA(event);
-                }
-            };
-
-            if (csp->allowSource(CSPDirectives::FrameSrc, resourceURL, f) ==
-                false) {
+            // The embedder's fetch directive also governs the redirected URL.
+            auto csp = browsingContext->sourceElement()
+                           ->document()
+                           ->contentSecurityPolicy();
+            const auto location = request->lastLocation();
+            const auto baseURL = request->lastEffectiveURL();
+            auto resourceURL = new ResourceURL(
+                String::fromUTF8(location.data(), location.size()),
+                String::fromUTF8(baseURL.data(), baseURL.size()));
+            auto directive = browsingContext->isInSVGImage()
+                                 ? CSPDirectives::ImgSrc
+                                 : CSPDirectives::FrameSrc;
+            if (!csp->allowSource(directive, resourceURL)) {
                 m_isAllowedResponse = false;
                 browsingContext->sourceElement()->markContentDocumentDisabled();
             }

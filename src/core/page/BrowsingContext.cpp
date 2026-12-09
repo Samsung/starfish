@@ -198,8 +198,13 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
             m_window = Window::create(this, url, STARFISH_DEFAULT_IFRAME_WIDTH,
                                       STARFISH_DEFAULT_IFRAME_HEIGHT);
         }
-        m_window->document()->executionContext()->initContentSecurityPolicy(
-            m_sourceElement->document()->contentSecurityPolicy());
+        // An HTTP(S) document takes its policy container from the response.
+        // Keep the embedding policy for local documents and SVG image contexts.
+        // https://html.spec.whatwg.org/#determining-navigation-params-policy-container
+        if (!url->isHTTPFamilyURL() || m_isSVGImage) {
+            m_window->document()->executionContext()->initContentSecurityPolicy(
+                m_sourceElement->document()->contentSecurityPolicy());
+        }
     }
 
     if (pendingEngine) {

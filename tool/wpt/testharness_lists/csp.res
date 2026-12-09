@@ -35,12 +35,14 @@ http://web-platform.test:8000/content-security-policy/generic/duplicate-directiv
 http://web-platform.test:8000/content-security-policy/generic/generic-0_1-img-src.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/generic/generic-0_2_2.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/generic/generic-0_2_3.html
+http://web-platform.test:8000/content-security-policy/generic/policy-does-not-affect-child.sub.html
 http://web-platform.test:8000/content-security-policy/img-src/img-src-4_1.sub.html
 http://web-platform.test:8000/content-security-policy/img-src/img-src-full-host-wildcard-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/img-src/img-src-host-partial-wildcard-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/img-src/img-src-none-blocks.html
 http://web-platform.test:8000/content-security-policy/img-src/img-src-port-wildcard-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/img-src/report-blocked-data-uri.sub.html
+http://web-platform.test:8000/content-security-policy/inheritance/iframe-srcdoc-inheritance.html
 http://web-platform.test:8000/content-security-policy/meta/meta-img-src.html
 http://web-platform.test:8000/content-security-policy/meta/meta-modified.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/meta/meta-outside-head.sub.html

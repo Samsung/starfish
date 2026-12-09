@@ -2,7 +2,7 @@
 
 import http.server
 import threading
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from . import Case, Suite
 
@@ -36,6 +36,15 @@ def cases(context):
         handler.send_header("Content-Length", str(len(body)))
         handler.end_headers()
         handler.wfile.write(body)
+
+    def frame_policy(handler):
+        page = context.read("assertion/security/file-origin-policy.html")
+        reply(handler, page.encode(), headers=(
+            ("Content-Type", "text/html"),
+            ("Content-Security-Policy", "child-src 'none'; frame-src 'self'"),
+        ))
+
+    context.add_route("/web-origin/frame-policy", frame_policy)
 
     # OPTIONS refuses a preflight (no CORS headers), DELETE records that it
     # arrived, GET reports whether it did.
@@ -159,6 +168,18 @@ def cases(context):
         "assertion/security/stylesheet-mime-quirks.html?cross=" + cross))
     yield Case("cors-redirect-hop", context.http(
         "assertion/security/cors-redirect-hop.html?cross=" + cross))
+    yield Case("csp-frame-src-precedence", context.http(
+        "web-origin/frame-policy?action=frame&file=/fixtures/security/file-origin-target.html"))
+    frame_target = "/fixtures/security/file-origin-target.html"
+    for name, destination, allowed in (
+        ("relative", frame_target, "true"),
+        ("cross-origin", cross + frame_target, "false"),
+    ):
+        redirect_url = "/web-origin/redirect?" + urlencode({"to": destination})
+        query = urlencode({"action": "frame", "file": redirect_url,
+                           "allowed": allowed})
+        yield Case("csp-frame-redirect-" + name,
+                   context.http("web-origin/frame-policy?" + query))
     yield Case("csp-connect-src", context.http(
         "assertion/security/csp-connect-src.html?cross=" + cross))
     yield Case("csp-connect-src-redirect-path", context.http(
