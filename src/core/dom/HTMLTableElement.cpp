@@ -597,14 +597,14 @@ HTMLTableRowElement* HTMLTableElement::insertRow(int32_t index)
         tBody->appendChild(row);
         appendChild(tBody);
     } else if (rowsLength == 0) {
-        Element* lastTBody = tBodies->item(tBodiesLength - 1);
+        Element* lastTBody = tBodies->item(tBodiesLength - 1).value();
         lastTBody->appendChild(row);
     } else if (index == -1 || static_cast<size_t>(index) == rowsLength) {
-        Element* lastRow = rows->item(rowsLength - 1);
+        Element* lastRow = rows->item(rowsLength - 1).value();
         STARFISH_ASSERT(lastRow && lastRow->parentNode());
         lastRow->parentNode()->appendChild(row);
     } else {
-        Element* indexedRow = rows->item(index);
+        Element* indexedRow = rows->item(index).value();
         STARFISH_ASSERT(indexedRow && indexedRow->parentNode());
         indexedRow->parentNode()->insertBefore(row, indexedRow);
     }
@@ -626,7 +626,7 @@ void HTMLTableElement::deleteRow(int32_t index)
                                DOMException::INDEX_SIZE_ERR);
     }
 
-    Element* row = rows->item(index);
+    Element* row = rows->item(index).value();
     STARFISH_ASSERT(row && row->parentNode());
     row->parentNode()->removeChild(row);
 }

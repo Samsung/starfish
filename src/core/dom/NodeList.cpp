@@ -55,7 +55,7 @@ uint32_t NodeList::length() const
     return m_nodeListImpl.length();
 }
 
-Node* NodeList::item(uint32_t index)
+Optional<Node*> NodeList::item(uint32_t index)
 {
     return m_nodeListImpl.item(index);
 }

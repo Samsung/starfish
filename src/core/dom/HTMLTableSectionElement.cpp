@@ -94,7 +94,7 @@ HTMLElement* HTMLTableSectionElement::insertRow(long index)
     if (index == -1 || static_cast<size_t>(index) == rows->length()) {
         appendChild(row);
     } else {
-        insertBefore(row, rows->item(index));
+        insertBefore(row, rows->item(index).value());
     }
     return row;
 }
@@ -113,7 +113,7 @@ void HTMLTableSectionElement::deleteRow(long index)
                                DOMException::INDEX_SIZE_ERR);
     }
 
-    removeChild(rows->item(index));
+    removeChild(rows->item(index).value());
 }
 
 String* HTMLTableSectionElement::ch()

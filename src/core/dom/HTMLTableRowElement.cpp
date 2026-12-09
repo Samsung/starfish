@@ -118,7 +118,7 @@ int32_t HTMLTableRowElement::rowIndex()
     HTMLCollection* rows = table->rows();
     size_t length = rows->length();
     for (size_t i = 0; i < length; i++) {
-        if (rows->item(i) == this) {
+        if (rows->item(i).value() == this) {
             return i;
         }
     }
@@ -145,7 +145,7 @@ int32_t HTMLTableRowElement::sectionRowIndex()
 
     size_t length = rows->length();
     for (size_t i = 0; i < length; i++) {
-        if (rows->item(i) == this) {
+        if (rows->item(i).value() == this) {
             return i;
         }
     }
@@ -182,7 +182,7 @@ HTMLTableCellElement* HTMLTableRowElement::insertCell(int32_t index)
     if (index == -1 || static_cast<size_t>(index) == cells->length()) {
         appendChild(cell);
     } else {
-        insertBefore(cell, cells->item(index));
+        insertBefore(cell, cells->item(index).value());
     }
     return cell;
 }
@@ -201,6 +201,6 @@ void HTMLTableRowElement::deleteCell(long index)
                                DOMException::INDEX_SIZE_ERR);
     }
 
-    removeChild(cells->item(index));
+    removeChild(cells->item(index).value());
 }
 } // namespace Starfish

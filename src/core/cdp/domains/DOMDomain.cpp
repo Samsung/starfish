@@ -309,10 +309,10 @@ void DOMDomain::handleQuerySelectorAll(CDPCommand& cmd, const std::string&)
     GCVector<int> matched;
     if (list) {
         for (size_t i = 0; i < list->length(); i++) {
-            Node* n = list->item(i);
+            auto n = list->item(i);
             if (n) {
                 matched.push_back(
-                    pushNodePathToFrontend(m_dispatcher, cmd, reg, n));
+                    pushNodePathToFrontend(m_dispatcher, cmd, reg, n.value()));
             }
         }
     }
@@ -765,9 +765,9 @@ void DOMDomain::handlePerformSearch(CDPCommand& cmd, const std::string&)
         NodeList* list = doc->querySelectorAll(query);
         if (list) {
             for (size_t i = 0; i < list->length(); i++) {
-                Node* n = list->item(i);
+                auto n = list->item(i);
                 if (n) {
-                    matches.push_back(n);
+                    matches.push_back(n.value());
                 }
             }
             selectorOk = true;

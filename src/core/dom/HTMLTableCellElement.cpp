@@ -242,7 +242,7 @@ int32_t HTMLTableCellElement::cellIndex()
         HTMLCollection* cells = row->cells();
         size_t length = cells->length();
         for (size_t i = 0; i < length; i++) {
-            if (cells->item(i) == this) {
+            if (cells->item(i).value() == this) {
                 return i;
             }
         }

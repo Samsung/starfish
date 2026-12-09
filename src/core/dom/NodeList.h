@@ -43,7 +43,7 @@ public:
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     uint32_t length() const;
-    Node* item(uint32_t index);
+    Optional<Node*> item(uint32_t index);
     NodeListImpl& getNodeListImpl()
     {
         return m_nodeListImpl;

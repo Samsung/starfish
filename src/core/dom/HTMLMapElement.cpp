@@ -96,7 +96,7 @@ HTMLImageElement* HTMLMapElement::imageElement()
 {
     NodeList* images = document()->querySelectorAll(
         starfish()->staticStrings()->m_imageTagName.localName());
-    for (unsigned i = 0; Node* cur = images->item(i); ++i) {
+    for (unsigned i = 0; auto cur = images->item(i); ++i) {
         HTMLImageElement* image = cur->asHTMLImageElement();
         String* usemap = image->usemap();
         if (!usemap->isEmpty() &&

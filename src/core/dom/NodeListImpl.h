@@ -152,7 +152,7 @@ public:
     Optional<Element*> findFormItem(
         const std::function<bool(Element*)>& match) const;
     size_t length() const;
-    Node* item(size_t index) const;
+    Optional<Node*> item(size_t index) const;
     void invalidateCache() const
     {
         STARFISH_ASSERT(m_canCache);

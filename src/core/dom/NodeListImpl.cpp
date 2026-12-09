@@ -322,7 +322,7 @@ Optional<Element*> NodeListImpl::findFormItem(
             return element;
         }
     }
-    return nullptr;
+    return {};
 }
 
 bool isSelectedOption(Node* node, void* data, GCVector<Node*>* collection)
@@ -408,13 +408,16 @@ size_t NodeListImpl::length() const
     return collection.size();
 }
 
-Node* NodeListImpl::item(size_t index) const
+Optional<Node*> NodeListImpl::item(size_t index) const
 {
     if (m_formItemFilter != None) {
         size_t position = 0;
         auto match =
             findFormItem([&](Element*) { return position++ == index; });
-        return match.valueOrNull();
+        if (!match) {
+            return {};
+        }
+        return match.value();
     }
     if (m_canCache) {
         fillCacheIfNeed();
@@ -432,7 +435,7 @@ Node* NodeListImpl::item(size_t index) const
             return collection[index];
         }
     }
-    return nullptr;
+    return {};
 }
 
 void NodeListImpl::fillCacheIfNeed() const

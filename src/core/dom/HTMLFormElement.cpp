@@ -1058,7 +1058,7 @@ GCVector<FormDataSetItem*>* HTMLFormElement::createFormDataSet(
             continue;
         }
         auto* field = node->asHTMLFormControl();
-        auto owner = field->formOwner();
+        auto owner = field->form();
         if (!owner || owner.value() != this) {
             continue;
         }

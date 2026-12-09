@@ -1284,7 +1284,7 @@ Optional<WindowProxy*> Window::namedChildWindow(String* name)
     }
     auto* frames = ensureFrames();
     for (uint32_t i = 0, length = frames->length(); i < length; ++i) {
-        auto* node = frames->item(i);
+        auto node = frames->item(i);
         if (!node->isHTMLIFrameElement()) {
             continue;
         }
@@ -1330,7 +1330,7 @@ Optional<ScriptObject> Window::defaultNamedGetter(String* name)
 
 Window* Window::defaultIndexedGetter(uint32_t idx)
 {
-    Node* item = ensureFrames()->item(idx);
+    auto item = ensureFrames()->item(idx);
     if (item) {
         if (item->isHTMLIFrameElement()) {
             STARFISH_ASSERT(item->asHTMLIFrameElement()->contentWindow());

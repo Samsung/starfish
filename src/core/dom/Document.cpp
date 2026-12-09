@@ -1025,7 +1025,7 @@ HTMLMapElement* Document::imageMapElement(String* url)
     String* usemap = url->substring(hashPos + 1, url->length() - 1);
     NodeList* maps =
         querySelectorAll(starfish()->staticStrings()->m_mapTagName.localName());
-    for (size_t i = 0; Node* node = maps->item(i); ++i) {
+    for (size_t i = 0; auto node = maps->item(i); ++i) {
         HTMLMapElement* map = node->asHTMLMapElement();
         String* name = map->nameAttr();
         if (!name->isEmpty() && name->equals(usemap)) {
@@ -1888,7 +1888,7 @@ ScriptWrappable* Document::defaultNamedGetter(String* name)
     if (list) {
         size_t len = list->length();
         if (len == 1) {
-            return list->item(0);
+            return list->item(0).value();
         } else if (len > 1) {
             return list;
         }
