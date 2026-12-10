@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A second failed MSE append does not repeat the end of stream steps</title>
+<link rel="help" href="https://w3c.github.io/media-source/#end-of-stream-algorithm">
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-append-error">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-double-append-error] ' + document.title);
+  };
+}
+</script>
+<body>
+<video id="v"></video>
+<script>
+var v = document.getElementById('v');
+var mediaSource = new MediaSource();
+var sourceEndedCount = 0;
+var updateEndCount = 0;
+var errorCount = 0;
+var done = false;
+
+function finish() {
+  if (done) return;
+  done = true;
+  // The spec runs the end of stream algorithm again for the second failed
+  // append without checking the readyState, which taken literally would
+  // queue sourceended again. The first decode error has already ended the
+  // source and aborted the element's resource fetch, so engines run these
+  // steps once.
+  console.assert(sourceEndedCount === 1,
+                 'sourceended fired exactly once; got ' + sourceEndedCount);
+  console.assert(errorCount === 1,
+                 'the element fired error exactly once; got ' + errorCount);
+  // 'ended', or 'closed' once an engine detaches the failed source.
+  console.assert(mediaSource.readyState !== 'open',
+                 'the source is no longer open; got ' + mediaSource.readyState);
+  // Both appends end with updateend: events queued at a SourceBuffer stay
+  // queued across the abort an append error runs (MSE append error steps).
+  console.assert(updateEndCount === 2,
+                 'both appends fired updateend; got ' + updateEndCount);
+  testEnd();
+}
+
+v.addEventListener('error', function () { errorCount++; });
+v.src = URL.createObjectURL(mediaSource);
+mediaSource.addEventListener('sourceended', function () { sourceEndedCount++; });
+mediaSource.addEventListener('sourceopen', function () {
+  // A moof box before any initialization segment is an append error for
+  // each SourceBuffer (ISO BMFF segment parser), so both appends run the
+  // end of stream algorithm with a decode error.
+  var box = new Uint8Array(24);
+  box.set([0, 0, 0, 24, 0x6d, 0x6f, 0x6f, 0x66]);
+  for (var i = 0; i < 2; i++) {
+    var sb = mediaSource.addSourceBuffer('video/mp4; codecs="avc1.42E01E"');
+    sb.addEventListener('updateend', function () {
+      updateEndCount++;
+      if (updateEndCount === 2) setTimeout(finish, 100);
+    });
+    sb.appendBuffer(box);
+  }
+});
+setTimeout(finish, 5000);
+</script>

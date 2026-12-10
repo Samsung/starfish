@@ -262,6 +262,18 @@ void MediaSource::endOfStream(EndOfStreamError error)
 
 void MediaSource::endOfStreamInternal(EndOfStreamError error)
 {
+    // Deviation: the spec runs the end of stream algorithm without checking
+    // the readyState, so taken literally a second SourceBuffer append error
+    // would queue sourceended again and repeat the element's failure steps.
+    // endOfStream() requires "open" and no updating SourceBuffer, and an
+    // append on an ended source reopens it, so an "ended" readyState here
+    // means an earlier decode error already ran these steps and aborted the
+    // element's resource fetch algorithm; running them again would only
+    // fire duplicate sourceended and error events.
+    if (m_readyState != Open) {
+        return;
+    }
+
     // Run the end of stream algorithm with the error parameter set to error.
     if (error == None) {
         // Run the duration change algorithm with new duration set to the
