@@ -455,8 +455,16 @@ bool SVGAnimationElement::parseValue(CSSStyleValuePair::KeyKind keyKind,
             Args* p = static_cast<Args*>(data);
             CSSStyleValuePair::KeyKind keyKind = p->keyKind;
             CSSStyleDeclaration* declarations = p->declarations;
-            p->ret =
-                declarations->setPropertyInternal(keyKind, buffer, len, false);
+            // setPropertyInternal() reports success for every shorthand and
+            // sticky property, even when it rejected the value or stored
+            // only longhands. An animation value is usable only when
+            // a declaration of the animated property came out of this call,
+            // so drop what an earlier value left behind and look for the new
+            // one.
+            declarations->removeCSSValuePair(keyKind);
+            p->ret = declarations->setPropertyInternal(keyKind, buffer, len,
+                                                       false) &&
+                     declarations->hasCSSValuePair(keyKind);
             if (p->ret) {
                 *p->pair = declarations->getCSSValuePair(keyKind);
             }

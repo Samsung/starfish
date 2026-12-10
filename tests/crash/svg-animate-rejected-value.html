@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An SVG animation value the property parser rejects is ignored without a crash</title>
+<svg width="100" height="100">
+  <!-- SVG path data is not the CSS path() syntax of the d property. -->
+  <path d="M0 0L10 10"><animate attributeName="d" dur="1s" from="M0 0L10 10" to="M0 0L50 50"/></path>
+  <path d="M0 0L10 10"><animate attributeName="d" dur="1s" values="path('M0 0L10 10');M0 0L50 50"/></path>
+  <!-- A shorthand, with a valid and with an invalid value. -->
+  <rect width="10" height="10"><animate attributeName="margin" dur="1s" from="1px" to="bogus"/></rect>
+  <rect width="10" height="10"><animate attributeName="font-family" dur="1s" values="serif;;"/></rect>
+  <rect id="target" width="10" height="10"><animate id="animate" attributeName="transition-duration" dur="1s" to="bogus"/></rect>
+</svg>
+<script>
+// SMIL animation values are parsed "using the rules for parsing the attribute
+// identified by attributeName" (SVG Animations #ValuesAttribute); a value
+// that fails to parse leaves the animation without effect. The test passes
+// if parsing and a few animation frames complete without crashing.
+var animate = document.getElementById("animate");
+[["d", "M0 0"], ["margin", "bogus"], ["margin", "1px 2px"], ["border", "x"],
+ ["animation-name", ""], ["width", "bogus"], ["width", "20"]].forEach(function (c) {
+  animate.setAttribute("attributeName", c[0]);
+  animate.setAttribute("from", c[1]);
+  animate.setAttribute("to", c[1]);
+  animate.setAttribute("values", c[1] + ";" + c[1]);
+  getComputedStyle(document.getElementById("target")).width;
+});
+var frames = 0;
+requestAnimationFrame(function step() {
+  if (++frames < 5) {
+    requestAnimationFrame(step);
+  } else if (typeof testEnd === "function") {
+    testEnd();
+  }
+});
+</script>
