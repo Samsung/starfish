@@ -1932,6 +1932,8 @@ String* CSSStyleValuePair::toString() const
         break;
     case CSSStyleValuePair::ValueKind::LineBreakValueKind:
         switch (lineBreakValue()) {
+        case AutoLineBreakValue:
+            return String::fromUTF8("auto");
         case LooseLineBreakValue:
             return String::fromUTF8("loose");
         case NormalLineBreakValue:

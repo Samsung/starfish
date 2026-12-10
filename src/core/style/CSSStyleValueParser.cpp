@@ -7871,13 +7871,10 @@ bool CSSStyleValuePair::updateValueLineBreak(Document* document,
     }
 
     const CSSTokenValue& value = tokens[0];
-    if (value.equals("auto")) {
-        m_valueKind = CSSStyleValuePair::ValueKind::Auto;
-        return true;
-    }
-
     m_valueKind = CSSStyleValuePair::ValueKind::LineBreakValueKind;
-    if (value.equals("loose")) {
+    if (value.equals("auto")) {
+        m_value.m_lineBreak = LineBreakValue::AutoLineBreakValue;
+    } else if (value.equals("loose")) {
         m_value.m_lineBreak = LineBreakValue::LooseLineBreakValue;
     } else if (value.equals("normal")) {
         m_value.m_lineBreak = LineBreakValue::NormalLineBreakValue;

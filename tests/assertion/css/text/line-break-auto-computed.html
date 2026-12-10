@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>line-break: auto is the initial and computed value, and inherits</title>
+</head>
+<body>
+<div id="parent"><div id="child"></div></div>
+<script>
+  var parent = document.getElementById("parent");
+  var child = document.getElementById("child");
+  function computed(el) { return getComputedStyle(el).lineBreak; }
+
+  console.assert(computed(parent) === "auto", "initial value is auto");
+  parent.style.lineBreak = "strict";
+  console.assert(computed(child) === "strict", "a changed value reaches the child");
+  child.style.lineBreak = "auto";
+  console.assert(child.style.lineBreak === "auto", "specified auto");
+  console.assert(computed(child) === "auto", "computed auto is kept");
+  parent.style.lineBreak = "normal";
+  child.style.lineBreak = "inherit";
+  console.assert(computed(child) === "normal", "inherit");
+
+  testEnd();
+</script>
+</body>
+</html>

@@ -677,6 +677,9 @@ enum HyphensValue ENSURE_ENUM_UNSIGNED {
 };
 
 enum LineBreakValue ENSURE_ENUM_UNSIGNED {
+    // Lays out as normal, but is kept apart as the computed value
+    // (css-text-3 §5.2).
+    AutoLineBreakValue,
     LooseLineBreakValue,
     NormalLineBreakValue,
     StrictLineBreakValue,

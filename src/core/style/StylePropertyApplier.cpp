@@ -5271,8 +5271,7 @@ void StyleResolver::applyProperty(Element* element,
             style->setLineBreak(parentStyle->lineBreak());
             break;
         case CSSStyleValuePair::ValueKind::Initial:
-        case CSSStyleValuePair::ValueKind::Auto:
-            style->setLineBreak(LineBreakValue::NormalLineBreakValue);
+            style->setLineBreak(LineBreakValue::AutoLineBreakValue);
             break;
         default:
             STARFISH_ASSERT(CSSStyleValuePair::ValueKind::LineBreakValueKind ==

@@ -3161,7 +3161,9 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
 
     if (newStyle->lineBreak() != oldStyle->lineBreak()) {
         damagedKeys[CSSStyleValuePair::KeyKind::LineBreak] = true;
+        // Inherited, so descendants are restyled too.
         damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageInherited |
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 

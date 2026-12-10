@@ -929,7 +929,7 @@ class ComputedStyle : public gc {
         TextUnderlinePositionValue m_textUnderlinePosition : 3;
         PointerEventsValue m_pointerEventsValue : 4;
         CursorValue m_cursorValue : 3;
-        LineBreakValue m_lineBreak : 2;
+        LineBreakValue m_lineBreak : 3;
         TextAlignLastValue m_textAlignLast : 3;
         TextJustifyValue m_textJustify : 2;
 
@@ -997,7 +997,7 @@ class ComputedStyle : public gc {
                 TextUnderlinePositionValue::AutoTextUnderlinePositionValue;
             m_pointerEventsValue = PointerEventsValue::PointerEventsAutoValue;
             m_cursorValue = CursorValue::CursorAutoValue;
-            m_lineBreak = LineBreakValue::NormalLineBreakValue;
+            m_lineBreak = LineBreakValue::AutoLineBreakValue;
             m_textAlignLast = TextAlignLastValue::AutoTextAlignLastValue;
             m_textJustify = TextJustifyValue::AutoTextJustifyValue;
             m_extendedColor = nullptr;
@@ -5700,7 +5700,7 @@ public:
         if (m_inheritedStyles.m_rareData) {
             return m_inheritedStyles.m_rareData->m_lineBreak;
         }
-        return LineBreakValue::NormalLineBreakValue;
+        return LineBreakValue::AutoLineBreakValue;
     }
 
     void setLineBreak(LineBreakValue v)
