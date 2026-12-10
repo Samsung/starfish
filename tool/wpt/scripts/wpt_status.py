@@ -633,14 +633,21 @@ def main(argv):
         print("No tests to run.")
         return 1
 
-    def go():
-        return run_all(tasks, args.jobs, args.timeout, reftest_manifest)
+    def go(group):
+        return run_all(group, args.jobs, args.timeout, reftest_manifest)
 
     if args.no_serve:
-        results = go()
+        results = go(tasks)
     else:
-        with wpt_serve(args.wpt_root, verbose=True):
-            results = go()
+        # Crashtests do not load the testharness vendor hook and report only
+        # through the HTML injector, which alters the responses testharness
+        # pages test (see wpt_server.py). Serve each group on its own.
+        results = []
+        for inject_html in (False, True):
+            group = [t for t in tasks if (t[2] == "crashtest") == inject_html]
+            if group:
+                with wpt_serve(args.wpt_root, inject_html=inject_html, verbose=True):
+                    results += go(group)
 
     revision = wpt_revision(args.wpt_root)
     generated_at_dt = datetime.now()
