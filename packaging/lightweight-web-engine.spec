@@ -578,6 +578,17 @@ CXXFLAGS="$CXXFLAGS -fno-lto "
 %endif
 
 ##############################################
+# Drop debug info (build-only CI runs)
+##############################################
+# config.cmake puts env CXXFLAGS after its -g3, so -g0 wins there. The
+# debuginfo packages stay: gbs's _build_create_debug runs find-debuginfo
+# regardless, and they just come out nearly empty.
+%if 0%{?disable_debuginfo:1}
+CFLAGS="$CFLAGS -g0 "
+CXXFLAGS="$CXXFLAGS -g0 "
+%endif
+
+##############################################
 # Disable userfaultfd write-protect VDB on prod_tv
 # (Tizen x86_64 build env kernel headers lack UFFDIO_WRITEPROTECT support)
 ##############################################

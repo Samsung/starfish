@@ -15,6 +15,10 @@ name: Weekly submodule cache cleanup + rebuild
 # on the runner pool its own submodule remotes actually need (proxied vs.
 # direct internet), so this workflow doesn't duplicate that logic, just
 # re-invokes it.
+#
+# The flutter port's GBS build-root RPM caches (gbs-rpm-*, see
+# tool/ci/gbs_rpm_cache.sh) live in the same folder and are wiped too, but
+# not rebuilt here: the first GBS build after the wipe republishes them.
 
 on:
   schedule:

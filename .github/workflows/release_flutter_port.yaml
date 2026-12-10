@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   # Called from pr_ci.yml (pull_request_target) so fork PRs get secrets.
   workflow_call:
+    inputs:
+      thirdparty_key:
+        description: prepare_source's BART thirdparty cache id
+        type: string
+        required: false
+        default: ''
 
 # One build per PR: superseded PR runs cancel, manual runs (run_id) never do.
 # Workflow-level so the two profile jobs share one group; per-job groups with
@@ -12,10 +18,15 @@ concurrency:
   group: flutter-port-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+# Steps use bash (source, arrays); the gbs container defaults to sh.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Emulator: x86_64 on PRs. Manual releases also build i586.
   build_tizen_60_emulator:
-    runs-on: [ code-extra-2xlarge ]
+    runs-on: [ code-extra-xlarge ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:gbs
       credentials:
@@ -27,10 +38,13 @@ jobs:
     timeout-minutes: 180
 
     steps:
+      # Submodules come from the BART thirdparty tarball below, not git:
+      # a recursive checkout also pulls the test-only wpt/vendor suites and
+      # took ~5 minutes of every run.
       - name: Checkout source..
         uses: CODE-Actions/checkout@v2
         with:
-          submodules: "recursive"
+          submodules: false
           # PR runs come through pr_ci.yml's workflow_call: check out the PR
           # head, not the base. Empty on workflow_dispatch -> default ref.
           allow-unsafe-pr-checkout: true
@@ -42,13 +56,45 @@ jobs:
           sudo systemctl enable binfmt-support.service
           sudo /usr/sbin/update-binfmts --enable
           sudo sh -c "echo -1 > /proc/sys/fs/binfmt_misc/status"
-      - name: Reset Submodule
-        run: git submodule foreach --recursive git reset --hard
+      - name: Add safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Clean workspace
+        run: git clean -xdf
+      # Only needed when cache_starfish_thirdparty.sh misses and clones the
+      # SSH-only submodule remotes (manual runs; PR runs reuse
+      # prepare_source's tarball). ssh reads /root/.ssh, not $HOME.
+      - name: Setup deploy key
+        if: inputs.thirdparty_key == ''
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d /root/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > /root/.ssh/id_rsa
+          chmod 600 /root/.ssh/id_rsa
+      - name: Fetch thirdparty submodules
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+          THIRDPARTY_KEY: ${{ inputs.thirdparty_key }}
+        run: |
+          if [ -n "$THIRDPARTY_KEY" ]; then
+            source tool/ci/lib_submodule_cache.sh
+            submodule_cache_fetch "$THIRDPARTY_KEY" cache.tar.gz "$RUNNER_TEMP/thirdparty.tar.gz"
+            tar xzf "$RUNNER_TEMP/thirdparty.tar.gz"
+            rm -f "$RUNNER_TEMP/thirdparty.tar.gz"
+          else
+            id=$(./tool/ci/cache_starfish_thirdparty.sh)
+            echo "Using $id"
+          fi
 
       - name: Build flutter_i586
         if: github.event_name == 'workflow_dispatch'
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: |
-          gbs -c .github/gbs-configuration/sr/tizen_6.0.conf build -A i586 -P profile.tizen_6.0_emulator --define 'build_profile flutter' --include-all --incremental
+          conf=.github/gbs-configuration/sr/tizen_6.0.conf
+          ./tool/ci/gbs_rpm_cache.sh restore "$conf" profile.tizen_6.0_emulator i586
+          gbs -c "$conf" build -A i586 -P profile.tizen_6.0_emulator --define 'build_profile flutter' --include-all --incremental
+          ./tool/ci/gbs_rpm_cache.sh save "$conf" profile.tizen_6.0_emulator i586
           mkdir -p i586_so && cd i586_so
           mkdir -p release
           find ~/GBS-ROOT/local/repos/tizen_6.0_emulator/i586/RPMS -name '*.rpm' | xargs -I {} sh -c "cp {} ./"
@@ -71,8 +117,20 @@ jobs:
           sudo rm -rf ~/GBS-ROOT/
 
       - name: Build flutter_x86_64
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: |
-          gbs -c .github/gbs-configuration/sr/tizen_6.0.conf build -A x86_64 -P profile.tizen_6.0_emulator --define 'build_profile flutter' --include-all --incremental
+          conf=.github/gbs-configuration/sr/tizen_6.0.conf
+          ./tool/ci/gbs_rpm_cache.sh restore "$conf" profile.tizen_6.0_emulator x86_64
+          # PR runs only prove the build: skip LTO's serial final link (~2
+          # minutes) and compile without the -g3 debug info.
+          # Releases keep both.
+          ci=()
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            ci=(--define 'disable_lto 1' --define 'disable_debuginfo 1')
+          fi
+          gbs -c "$conf" build -A x86_64 -P profile.tizen_6.0_emulator --define 'build_profile flutter' "${ci[@]}" --include-all --incremental
+          ./tool/ci/gbs_rpm_cache.sh save "$conf" profile.tizen_6.0_emulator x86_64
           mkdir -p x86_64_so && cd x86_64_so
           mkdir -p release
           find ~/GBS-ROOT/local/repos/tizen_6.0_emulator/x86_64/RPMS -name '*.rpm' | xargs -I {} sh -c "cp {} ./"
@@ -94,7 +152,7 @@ jobs:
 
   # Device: armv7l on PRs. Manual releases also build aarch64.
   build_tizen_60_standard:
-    runs-on: [ code-extra-2xlarge ]
+    runs-on: [ code-extra-xlarge ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:gbs
       credentials:
@@ -106,10 +164,13 @@ jobs:
     timeout-minutes: 180
 
     steps:
+      # Submodules come from the BART thirdparty tarball below, not git:
+      # a recursive checkout also pulls the test-only wpt/vendor suites and
+      # took ~5 minutes of every run.
       - name: Checkout source..
         uses: CODE-Actions/checkout@v2
         with:
-          submodules: "recursive"
+          submodules: false
           # PR runs come through pr_ci.yml's workflow_call: check out the PR
           # head, not the base. Empty on workflow_dispatch -> default ref.
           allow-unsafe-pr-checkout: true
@@ -121,12 +182,51 @@ jobs:
           sudo systemctl enable binfmt-support.service
           sudo /usr/sbin/update-binfmts --enable
           sudo sh -c "echo -1 > /proc/sys/fs/binfmt_misc/status"
-      - name: Reset Submodule
-        run: git submodule foreach --recursive git reset --hard
+      - name: Add safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Clean workspace
+        run: git clean -xdf
+      # Only needed when cache_starfish_thirdparty.sh misses and clones the
+      # SSH-only submodule remotes (manual runs; PR runs reuse
+      # prepare_source's tarball). ssh reads /root/.ssh, not $HOME.
+      - name: Setup deploy key
+        if: inputs.thirdparty_key == ''
+        env:
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d /root/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > /root/.ssh/id_rsa
+          chmod 600 /root/.ssh/id_rsa
+      - name: Fetch thirdparty submodules
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+          THIRDPARTY_KEY: ${{ inputs.thirdparty_key }}
+        run: |
+          if [ -n "$THIRDPARTY_KEY" ]; then
+            source tool/ci/lib_submodule_cache.sh
+            submodule_cache_fetch "$THIRDPARTY_KEY" cache.tar.gz "$RUNNER_TEMP/thirdparty.tar.gz"
+            tar xzf "$RUNNER_TEMP/thirdparty.tar.gz"
+            rm -f "$RUNNER_TEMP/thirdparty.tar.gz"
+          else
+            id=$(./tool/ci/cache_starfish_thirdparty.sh)
+            echo "Using $id"
+          fi
 
       - name: Build flutter_arm
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: |
-          gbs -c .github/gbs-configuration/sr/tizen_6.0.conf build -A armv7l -P profile.tizen_6.0_standard --define 'build_profile flutter' --include-all --incremental
+          conf=.github/gbs-configuration/sr/tizen_6.0.conf
+          ./tool/ci/gbs_rpm_cache.sh restore "$conf" profile.tizen_6.0_standard armv7l
+          # PR runs only prove the build: skip LTO's serial final link (~2
+          # minutes) and compile without the -g3 debug info.
+          # Releases keep both.
+          ci=()
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            ci=(--define 'disable_lto 1' --define 'disable_debuginfo 1')
+          fi
+          gbs -c "$conf" build -A armv7l -P profile.tizen_6.0_standard --define 'build_profile flutter' "${ci[@]}" --include-all --incremental
+          ./tool/ci/gbs_rpm_cache.sh save "$conf" profile.tizen_6.0_standard armv7l
           mkdir -p arm_so && cd arm_so
           mkdir -p release
           find ~/GBS-ROOT/local/repos/tizen_6.0_standard/armv7l/RPMS -name '*.rpm' | xargs -I {} sh -c "cp {} ./"
@@ -148,8 +248,13 @@ jobs:
 
       - name: Build flutter_arm64
         if: github.event_name == 'workflow_dispatch'
+        env:
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: |
-          gbs -c .github/gbs-configuration/sr/tizen_6.0.conf build -A aarch64 -P profile.tizen_6.0_standard --define 'build_profile flutter' --include-all --incremental
+          conf=.github/gbs-configuration/sr/tizen_6.0.conf
+          ./tool/ci/gbs_rpm_cache.sh restore "$conf" profile.tizen_6.0_standard aarch64
+          gbs -c "$conf" build -A aarch64 -P profile.tizen_6.0_standard --define 'build_profile flutter' --include-all --incremental
+          ./tool/ci/gbs_rpm_cache.sh save "$conf" profile.tizen_6.0_standard aarch64
           mkdir -p arm64_so && cd arm64_so
           mkdir -p release
           find ~/GBS-ROOT/local/repos/tizen_6.0_standard/aarch64/RPMS -name '*.rpm' | xargs -I {} sh -c "cp {} ./"
