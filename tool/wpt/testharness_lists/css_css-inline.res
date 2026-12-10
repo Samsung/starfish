@@ -1,7 +1,7 @@
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/alignment-baseline-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/animation/alignment-baseline-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/animation/baseline-shift-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/dominant-baseline-no-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/initial-letter-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/animation/dominant-baseline-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/animation/initial-letter-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super-svg.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-computed.html
@@ -15,13 +15,13 @@
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-vertical-align.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/inheritance.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-sign-function.html
@@ -39,7 +39,7 @@ http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-computed.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/text-box-trim/parsing/inheritance.html

@@ -1,5 +1,5 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/all-prop-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/all-prop-002.html
+http://web-platform.test:8000/css/css-cascade/all-prop-002.html
 http://web-platform.test:8000/css/css-cascade/all-prop-inherit-color.html
 http://web-platform.test:8000/css/css-cascade/all-prop-initial-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/all-prop-initial-visited.html
@@ -7,10 +7,10 @@ http://web-platform.test:8000/css/css-cascade/all-prop-revert-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/all-prop-revert-visited.html
 http://web-platform.test:8000/css/css-cascade/all-prop-unset-color.html
 http://web-platform.test:8000/css/css-cascade/all-prop-unset-visited.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/import-conditional-001.html
+http://web-platform.test:8000/css/css-cascade/import-conditional-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/import-conditional-002.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-cascade/import-removal.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-cascade/important-prop.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/important-prop.html
 http://web-platform.test:8000/css/css-cascade/initial-background-color.html
 http://web-platform.test:8000/css/css-cascade/initial-color-background-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/layer-media-toggle.html
@@ -39,5 +39,5 @@ http://web-platform.test:8000/css/css-cascade/scope-featureless.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/scope-shadow-sharing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/scope-ua-shadow-host.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/scope-visited.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/unset-val-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/unset-val-002.html
+http://web-platform.test:8000/css/css-cascade/unset-val-001.html
+http://web-platform.test:8000/css/css-cascade/unset-val-002.html

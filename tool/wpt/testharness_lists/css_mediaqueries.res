@@ -7,12 +7,12 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/dynamic-range.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/forced-colors.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/inverted-colors.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/mediaqueries/match-media-parsing.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/match-media-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/media-query-matches-in-iframe.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-dynamic-empty-children.html
+http://web-platform.test:8000/css/mediaqueries/mq-dynamic-empty-children.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-invalid-media-type-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-invalid-media-type-layer-002.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/mediaqueries/mq-non-matching-lazy-load.tentative.html
+http://web-platform.test:8000/css/mediaqueries/mq-non-matching-lazy-load.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-unknown-feature-custom-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/navigation-controls.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/overflow-media-features.html

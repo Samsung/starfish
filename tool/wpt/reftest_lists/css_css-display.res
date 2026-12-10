@@ -1,5 +1,5 @@
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/display-change-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/display-change-object-iframe.html
+http://web-platform.test:8000/css/css-display/display-change-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-display/display-change-object-iframe.html
 http://web-platform.test:8000/css/css-display/display-contents-alignment-001.html
 http://web-platform.test:8000/css/css-display/display-contents-alignment-002.html
 http://web-platform.test:8000/css/css-display/display-contents-before-after-001.html
@@ -94,7 +94,7 @@ http://web-platform.test:8000/css/css-display/run-in/min-width-applies-to-011.xh
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/quotes-applies-to-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-abspos-between-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-abspos-between-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-abspos-between-003.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-abspos-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-basic-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-basic-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-basic-003.xht
@@ -159,28 +159,28 @@ http://web-platform.test:8000/css/css-display/run-in/run-in-contains-table-insid
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-contains-table-row-group-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-display-none-between-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-display-none-between-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-display-none-between-003.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-display-none-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-fixedpos-between-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-fixedpos-between-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-fixedpos-between-003.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-fixedpos-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-float-between-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-float-between-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-float-between-003.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-float-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inherit-001.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-inline-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-inline-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-inline-block-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-block-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-inline-block-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-block-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-inline-table-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-table-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-inline-table-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-inline-table-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-listitem-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-listitem-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-listitem-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-listitem-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-relpos-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-relpos-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-relpos-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-relpos-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-replaced-001.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-restyle-001.xht
@@ -195,17 +195,17 @@ http://web-platform.test:8000/css/css-display/run-in/run-in-run-in-between-001.x
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-run-in-between-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-run-in-between-008.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-table-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-table-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-table-cell-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-cell-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-table-cell-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-cell-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-table-row-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-row-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-table-row-between-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-table-row-between-003.xht
 http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-003.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-002.xht
+http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-display/run-in/run-in-text-between-005.xht
 http://web-platform.test:8000/css/css-display/run-in/text-decoration-applies-to-004.xht

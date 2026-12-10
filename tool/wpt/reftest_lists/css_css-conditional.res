@@ -1,11 +1,11 @@
 http://web-platform.test:8000/css/css-conditional/at-media-001.html
 http://web-platform.test:8000/css/css-conditional/at-media-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-media-003.html
+http://web-platform.test:8000/css/css-conditional/at-media-003.html
 http://web-platform.test:8000/css/css-conditional/at-media-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-media-content-002.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-conditional/at-media-content-003.html
+http://web-platform.test:8000/css/css-conditional/at-media-content-002.html
+http://web-platform.test:8000/css/css-conditional/at-media-content-003.html
 http://web-platform.test:8000/css/css-conditional/at-media-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-media-dynamic-001.html
+http://web-platform.test:8000/css/css-conditional/at-media-dynamic-001.html
 http://web-platform.test:8000/css/css-conditional/at-media-whitespace-optional-001.html
 http://web-platform.test:8000/css/css-conditional/at-media-whitespace-optional-002.html
 http://web-platform.test:8000/css/css-conditional/at-supports-001.html
@@ -49,12 +49,12 @@ http://web-platform.test:8000/css/css-conditional/at-supports-038.html
 http://web-platform.test:8000/css/css-conditional/at-supports-039.html
 http://web-platform.test:8000/css/css-conditional/at-supports-043.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-044.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-045.html
+http://web-platform.test:8000/css/css-conditional/at-supports-045.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-046.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-048.html
 http://web-platform.test:8000/css/css-conditional/at-supports-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-content-002.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-conditional/at-supports-content-003.html
+http://web-platform.test:8000/css/css-conditional/at-supports-content-002.html
+http://web-platform.test:8000/css/css-conditional/at-supports-content-003.html
 http://web-platform.test:8000/css/css-conditional/at-supports-content-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-font-format-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-font-tech-001.html
@@ -104,9 +104,9 @@ http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-co
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-010.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-012.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/query-style-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/resize-while-content-visibility-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/scrollbar-container-units-block.html

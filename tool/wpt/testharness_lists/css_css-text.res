@@ -1,13 +1,13 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/hyphen-limit-chars-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/hyphen-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/hyphen-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/letter-spacing-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/letter-spacing-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/line-break-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/letter-spacing-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/line-break-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/tab-size-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/text-indent-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/text-indent-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/text-indent-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/word-spacing-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-text/animations/word-spacing-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/animations/word-spacing-interpolation.html
 http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-003.html

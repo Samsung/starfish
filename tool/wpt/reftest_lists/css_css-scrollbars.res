@@ -27,5 +27,5 @@ http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-005.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-006.html
 http://web-platform.test:8000/css/css-scrollbars/textarea-scrollbar-width-none.html
 http://web-platform.test:8000/css/css-scrollbars/transparent-on-root.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-scrollbars/viewport-scrollbar-body.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-scrollbars/viewport-scrollbar.html
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-scrollbars/viewport-scrollbar-body.html
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-scrollbars/viewport-scrollbar.html

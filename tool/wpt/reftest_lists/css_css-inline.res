@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseli
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=hanging
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=ideographic
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=mathematical
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=middle
+http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=middle
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=text-bottom
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=text-top
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-nested-001.html
@@ -51,7 +51,7 @@ http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseli
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=hanging
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=ideographic
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=mathematical
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=middle
+http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=middle
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=text-bottom
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-vertical-rl-003.html?class=text-top
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-bottom-svg.html
@@ -205,7 +205,7 @@ http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-le
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-height-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-initial-letter-end-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-initial-letter-start-001.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-initial-letter-start-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-line-clamp-auto-001.html

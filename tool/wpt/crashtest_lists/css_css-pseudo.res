@@ -19,5 +19,5 @@ http://web-platform.test:8000/css/css-pseudo/highlight-painting-005-crash.html
 http://web-platform.test:8000/css/css-pseudo/highlight-painting-soft-hyphens-002-crash.html
 http://web-platform.test:8000/css/css-pseudo/placeholder-as-multicol-crash.html
 http://web-platform.test:8000/css/css-pseudo/placeholder-input-dynamic-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-pseudo/spelling-error-004-crash.html
+http://web-platform.test:8000/css/css-pseudo/spelling-error-004-crash.html
 http://web-platform.test:8000/css/css-pseudo/spelling-error-005-crash.html

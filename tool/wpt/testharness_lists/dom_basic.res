@@ -1,16 +1,16 @@
 http://web-platform.test:8000/dom/ranges/Range-intersectsNode-binding.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-insertNode.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-selectNode.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-comparePoint.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-insertNode.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-selectNode.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-comparePoint.html
 http://web-platform.test:8000/dom/ranges/Range-detach.html
 http://web-platform.test:8000/dom/ranges/Range-stringifier.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-intersectsNode.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-isPointInRange.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-intersectsNode.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-isPointInRange.html
 http://web-platform.test:8000/dom/ranges/Range-attributes.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-collapse.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-commonAncestorContainer.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-collapse.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-commonAncestorContainer.html
 http://web-platform.test:8000/dom/ranges/Range-constructor.html
-# [auto-fail] http://web-platform.test:8000/dom/ranges/Range-cloneRange.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/ranges/Range-cloneRange.html
 http://web-platform.test:8000/dom/ranges/Range-commonAncestorContainer-2.html
 http://web-platform.test:8000/dom/ranges/Range-comparePoint-2.html
 http://web-platform.test:8000/dom/events/CustomEvent.html
@@ -19,13 +19,13 @@ http://web-platform.test:8000/dom/events/Event-dispatch-order-at-target.html
 http://web-platform.test:8000/dom/events/Event-dispatch-listener-order.window.html
 http://web-platform.test:8000/dom/events/Event-dispatch-multiple-stopPropagation.html
 http://web-platform.test:8000/dom/events/Event-dispatch-throwing.html
-# [auto-fail] http://web-platform.test:8000/dom/events/Event-dispatch-redispatch.html
-# [auto-fail] http://web-platform.test:8000/dom/events/Event-dispatch-bubbles-true.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/Event-dispatch-redispatch.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/Event-dispatch-bubbles-true.html
 http://web-platform.test:8000/dom/events/Event-dispatch-omitted-capture.html
-# [auto-fail] http://web-platform.test:8000/dom/events/Event-defaultPrevented.html
+http://web-platform.test:8000/dom/events/Event-defaultPrevented.html
 http://web-platform.test:8000/dom/events/Event-returnValue.html
 http://web-platform.test:8000/dom/events/Event-initEvent.html
-# [auto-fail] http://web-platform.test:8000/dom/events/EventListener-handleEvent.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/EventListener-handleEvent.html
 http://web-platform.test:8000/dom/events/Event-dispatch-propagation-stopped.html
 http://web-platform.test:8000/dom/events/Event-dispatch-target-removed.html
 http://web-platform.test:8000/dom/events/Event-cancelBubble.html
@@ -39,14 +39,14 @@ http://web-platform.test:8000/dom/events/EventTarget-removeEventListener.any.htm
 http://web-platform.test:8000/dom/events/EventTarget-removeEventListener.any.worker.html
 http://web-platform.test:8000/dom/events/AddEventListenerOptions-once.any.html
 http://web-platform.test:8000/dom/events/AddEventListenerOptions-once.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.worker.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.html
+http://web-platform.test:8000/dom/events/AddEventListenerOptions-passive.any.worker.html
 http://web-platform.test:8000/dom/events/AddEventListenerOptions-signal.any.html
 http://web-platform.test:8000/dom/events/AddEventListenerOptions-signal.any.worker.html
 http://web-platform.test:8000/dom/events/remove-all-listeners.html
 http://web-platform.test:8000/dom/events/EventListenerOptions-capture.html
 http://web-platform.test:8000/dom/events/Event-type-empty.html
-# [auto-fail] http://web-platform.test:8000/dom/events/Event-dispatch-handlers-changed.html
+http://web-platform.test:8000/dom/events/Event-dispatch-handlers-changed.html
 http://web-platform.test:8000/dom/events/Event-dispatch-target-moved.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-walking-outside-a-tree.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-traversal-skip.html
@@ -56,8 +56,8 @@ http://web-platform.test:8000/dom/traversal/TreeWalker-traversal-reject.html
 http://web-platform.test:8000/dom/traversal/NodeFilter-constants.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-currentNode.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-basic.html
-# [auto-fail] http://web-platform.test:8000/dom/traversal/TreeWalker.html
-# [auto-fail] http://web-platform.test:8000/dom/traversal/TreeWalker-acceptNode-filter.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/traversal/TreeWalker.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/traversal/TreeWalker-acceptNode-filter.html
 http://web-platform.test:8000/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html
 http://web-platform.test:8000/dom/collections/domstringmap-supported-property-names.html
 http://web-platform.test:8000/dom/collections/HTMLCollection-empty-name.html
@@ -84,15 +84,15 @@ http://web-platform.test:8000/dom/nodes/Element-childElementCount-nochild.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-31.htm
 http://web-platform.test:8000/dom/nodes/DOMImplementation-createHTMLDocument.html
 http://web-platform.test:8000/dom/nodes/Element-childElementCount-dynamic-remove.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/DOMImplementation-createDocument.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/DOMImplementation-createDocument.html
 http://web-platform.test:8000/dom/nodes/CharacterData-insertData.html
 http://web-platform.test:8000/dom/nodes/Element-childElementCount-dynamic-add.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-15.htm
-# [auto-fail] http://web-platform.test:8000/dom/nodes/DOMImplementation-createDocumentType.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Document-createAttribute.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/DOMImplementation-createDocumentType.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/Document-createAttribute.html
 http://web-platform.test:8000/dom/nodes/CharacterData-appendChild.html
 http://web-platform.test:8000/dom/nodes/Element-tagName.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Node-compareDocumentPosition.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/nodes/Node-compareDocumentPosition.html
 http://web-platform.test:8000/dom/nodes/prepend-on-Document.html
 http://web-platform.test:8000/dom/nodes/Element-remove.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-27.htm
@@ -131,11 +131,11 @@ http://web-platform.test:8000/dom/nodes/Element-getElementsByTagNameNS.html
 http://web-platform.test:8000/dom/nodes/case.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-05.htm
 http://web-platform.test:8000/dom/nodes/CharacterData-data.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Node-contains.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/nodes/Node-contains.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-01.htm
-# [auto-fail] http://web-platform.test:8000/dom/nodes/rootNode.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/rootNode.html
 http://web-platform.test:8000/dom/nodes/Element-childElementCount.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Node-lookupNamespaceURI.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/nodes/Node-lookupNamespaceURI.html
 http://web-platform.test:8000/dom/nodes/Text-constructor.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-21.htm
 http://web-platform.test:8000/dom/nodes/Element-hasAttributes.html
@@ -161,7 +161,7 @@ http://web-platform.test:8000/dom/nodes/getElementsByClassName-29.htm
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-16.htm
 http://web-platform.test:8000/dom/nodes/MutationObserver-attributes.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-03.htm
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Node-properties.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/nodes/Node-properties.html
 http://web-platform.test:8000/dom/nodes/append-on-Document.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-19.htm
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-18.htm
@@ -182,20 +182,20 @@ http://web-platform.test:8000/dom/nodes/Document-contentType/contentType/content
 http://web-platform.test:8000/dom/nodes/Document-contentType/contentType/contenttype_css.html
 http://web-platform.test:8000/dom/nodes/Document-contentType/contentType/contenttype_png.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-22.htm
-# [auto-fail] http://web-platform.test:8000/dom/nodes/Document-createElementNS.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/Document-createElementNS.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-04.htm
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-07.htm
 http://web-platform.test:8000/dom/nodes/Document-createProcessingInstruction.html
 http://web-platform.test:8000/dom/nodes/getElementsByClassName-26.htm
 http://web-platform.test:8000/dom/nodes/Document-getElementById.html
 http://web-platform.test:8000/dom/nodes/Node-nodeValue.html
-# [auto-fail] http://web-platform.test:8000/dom/nodes/CharacterData-remove.html
+http://web-platform.test:8000/dom/nodes/CharacterData-remove.html
 http://web-platform.test:8000/dom/nodes/MutationObserver-disconnect.html
 http://web-platform.test:8000/dom/nodes/Node-appendChild.html
 http://web-platform.test:8000/dom/nodes/Comment-in-doctype.xhtml
 http://web-platform.test:8000/dom/nodes/Document-createCDATASection-xhtml.xhtml
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/dom/nodes/Document-getElementsByTagName-xhtml.xhtml
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/dom/nodes/Document-getElementsByTagName-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/DocumentType-literal-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/Element-childElement-null-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml
@@ -209,8 +209,8 @@ http://web-platform.test:8000/dom/nodes/Element-lastElementChild-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/Element-nextElementSibling-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/Element-previousElementSibling-xhtml.xhtml
 http://web-platform.test:8000/dom/nodes/Element-siblingElement-null-xhtml.xhtml
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/dom/nodes/Node-isEqualNode-xhtml.xhtml
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/dom/nodes/Node-lookupPrefix.xhtml
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/dom/nodes/Node-isEqualNode-xhtml.xhtml
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/Node-lookupPrefix.xhtml
 http://web-platform.test:8000/dom/nodes/Node-nodeName-xhtml.xhtml
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/dom/nodes/ProcessingInstruction-escapes-1.xhtml
 http://web-platform.test:8000/dom/nodes/ProcessingInstruction-in-doctype.xhtml

@@ -1,15 +1,15 @@
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/css-vars-custom-property-case-sensitive-001.html
+http://web-platform.test:8000/css/css-variables/css-vars-custom-property-case-sensitive-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/css-vars-custom-property-inheritance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/registered-property-light-dark.html
+http://web-platform.test:8000/css/css-variables/registered-property-light-dark.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-01.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-02.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-03.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-04.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-05.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-06.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-07.html
+http://web-platform.test:8000/css/css-variables/variable-declaration-07.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-08.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-09.html
+http://web-platform.test:8000/css/css-variables/variable-declaration-09.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-10.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-11.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-12.html
@@ -46,11 +46,11 @@ http://web-platform.test:8000/css/css-variables/variable-declaration-41.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-45.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-46.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-47.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variable-declaration-48.html
+http://web-platform.test:8000/css/css-variables/variable-declaration-48.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-49.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-declaration-50.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-declaration-51.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-declaration-52.html
+http://web-platform.test:8000/css/css-variables/variable-declaration-50.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-51.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-52.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-53.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-54.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-55.html
@@ -60,11 +60,11 @@ http://web-platform.test:8000/css/css-variables/variable-declaration-55.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-declaration-59.html
 http://web-platform.test:8000/css/css-variables/variable-declaration-60.html
 http://web-platform.test:8000/css/css-variables/variable-external-declaration-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-external-font-face-01.html
+http://web-platform.test:8000/css/css-variables/variable-external-font-face-01.html
 http://web-platform.test:8000/css/css-variables/variable-external-reference-01.html
 http://web-platform.test:8000/css/css-variables/variable-external-supports-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-font-face-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-font-face-02.html
+http://web-platform.test:8000/css/css-variables/variable-font-face-01.html
+http://web-platform.test:8000/css/css-variables/variable-font-face-02.html
 http://web-platform.test:8000/css/css-variables/variable-generated-content-dynamic-001.html
 http://web-platform.test:8000/css/css-variables/variable-invalid-recovery.html
 http://web-platform.test:8000/css/css-variables/variable-reference-01.html
@@ -72,12 +72,12 @@ http://web-platform.test:8000/css/css-variables/variable-reference-01.html
 http://web-platform.test:8000/css/css-variables/variable-reference-03.html
 http://web-platform.test:8000/css/css-variables/variable-reference-04.html
 http://web-platform.test:8000/css/css-variables/variable-reference-05.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-06.html
+http://web-platform.test:8000/css/css-variables/variable-reference-06.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-07.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-08.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-reference-09.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-reference-10.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-11.html
+http://web-platform.test:8000/css/css-variables/variable-reference-09.html
+http://web-platform.test:8000/css/css-variables/variable-reference-10.html
+http://web-platform.test:8000/css/css-variables/variable-reference-11.html
 http://web-platform.test:8000/css/css-variables/variable-reference-12.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-13.html
 http://web-platform.test:8000/css/css-variables/variable-reference-14.html
@@ -91,10 +91,10 @@ http://web-platform.test:8000/css/css-variables/variable-reference-21.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-22.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-23.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-24.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-25.html
+http://web-platform.test:8000/css/css-variables/variable-reference-25.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-26.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-27.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-28.html
+http://web-platform.test:8000/css/css-variables/variable-reference-28.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-29.html
 http://web-platform.test:8000/css/css-variables/variable-reference-30.html
 http://web-platform.test:8000/css/css-variables/variable-reference-31.html
@@ -107,7 +107,7 @@ http://web-platform.test:8000/css/css-variables/variable-reference-37.html
 http://web-platform.test:8000/css/css-variables/variable-reference-38.html
 http://web-platform.test:8000/css/css-variables/variable-reference-39.html
 http://web-platform.test:8000/css/css-variables/variable-reference-40.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-reference-visited.html
+http://web-platform.test:8000/css/css-variables/variable-reference-visited.html
 http://web-platform.test:8000/css/css-variables/variable-reference-without-whitespace.html
 http://web-platform.test:8000/css/css-variables/variable-supports-01.html
 http://web-platform.test:8000/css/css-variables/variable-supports-02.html
@@ -132,7 +132,7 @@ http://web-platform.test:8000/css/css-variables/variable-supports-20.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-21.html
 http://web-platform.test:8000/css/css-variables/variable-supports-22.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-23.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-variables/variable-supports-24.html
+http://web-platform.test:8000/css/css-variables/variable-supports-24.html
 http://web-platform.test:8000/css/css-variables/variable-supports-25.html
 http://web-platform.test:8000/css/css-variables/variable-supports-26.html
 http://web-platform.test:8000/css/css-variables/variable-supports-27.html

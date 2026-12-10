@@ -29,7 +29,7 @@ http://web-platform.test:8000/editing/crashtests/delete-to-join-inline-blocks.ht
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/deleteforward-from-before-meta-pre-line-container-containing-audio.html
 http://web-platform.test:8000/editing/crashtests/design-mode-textarea.html
 http://web-platform.test:8000/editing/crashtests/designMode-after-deleting-parent-of-contenteditable.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/designMode-caret-change.html
+# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/editing/crashtests/designMode-caret-change.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/designMode-document-will-be-blurred-by-focus-event-listener.html
 http://web-platform.test:8000/editing/crashtests/designMode-on-of-lazy-loading-iframe.html
 http://web-platform.test:8000/editing/crashtests/editing-on-newline-should-not-crash.html
@@ -67,7 +67,7 @@ http://web-platform.test:8000/editing/crashtests/inserthorizontalrule-with-selec
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/inserthtml-after-temporarily-removing-document-element.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-in-inline-editing-host-at-load-event.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-in-li-in-option.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/inserthtml-in-text-adopted-to-other-document.html
+http://web-platform.test:8000/editing/crashtests/inserthtml-in-text-adopted-to-other-document.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-indent-delete-when-input-element-in-editing-host-has-focus.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-only-non-editable-nodes.html
 http://web-platform.test:8000/editing/crashtests/inserthtml-selecting-across-dialog.html
@@ -78,7 +78,7 @@ http://web-platform.test:8000/editing/crashtests/insertlinebreak-in-map-element-
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/insertorderedlist-in-focused-inline-editing-host.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/insertorderedlist-in-text-adopted-to-other-document.html
 http://web-platform.test:8000/editing/crashtests/insertparagraph-in-editable-dl-outside-body.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/insertparagraph-in-listitem-in-svg-followed-by-collapsible-spaces.html
+# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/editing/crashtests/insertparagraph-in-listitem-in-svg-followed-by-collapsible-spaces.html
 http://web-platform.test:8000/editing/crashtests/insertparagraph-in-map-element-editing-host.html
 http://web-platform.test:8000/editing/crashtests/inserttext-after-selectall-from-area-in-dialog.html
 http://web-platform.test:8000/editing/crashtests/inserttext-at-start-with-different-style.html
@@ -131,7 +131,7 @@ http://web-platform.test:8000/editing/crashtests/selection-modify-around-input-i
 http://web-platform.test:8000/editing/crashtests/selection-modify-extend-backward-character-to-outside-body-in-designMode.html
 http://web-platform.test:8000/editing/crashtests/set-input-value-of-editing-host-after-changing-type.html
 http://web-platform.test:8000/editing/crashtests/set-selection-range-after-updating-textarea-default-value.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/editing/crashtests/textarea-will-be-blurred-by-focus-event-listener.html
+http://web-platform.test:8000/editing/crashtests/textarea-will-be-blurred-by-focus-event-listener.html
 http://web-platform.test:8000/editing/crashtests/unloading-editor-in-subdocument-containing-misspelled-word.html
 http://web-platform.test:8000/editing/crashtests/update-dom-during-undoing-in-textarea.html
 http://web-platform.test:8000/editing/crashtests/white-space-nowrap-to-pre-line.html

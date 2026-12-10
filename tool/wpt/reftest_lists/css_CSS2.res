@@ -18,14 +18,14 @@ http://web-platform.test:8000/css/CSS2/abspos/between-float-and-text.html
 http://web-platform.test:8000/css/CSS2/abspos/hypothetical-box-dynamic.html
 http://web-platform.test:8000/css/CSS2/abspos/hypothetical-inline-alone-on-second-line.html
 http://web-platform.test:8000/css/CSS2/abspos/remove-block-between-inline-and-abspos.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/static-fixed-inside-abspos.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-001.html
+http://web-platform.test:8000/css/CSS2/abspos/static-fixed-inside-abspos.html
+http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-003.html
+http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-003.html
 http://web-platform.test:8000/css/CSS2/abspos/static-inside-inline-block.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/static-inside-table-cell.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/table-caption-is-containing-block-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/abspos/table-caption-passes-abspos-up-001.html
+http://web-platform.test:8000/css/CSS2/abspos/static-inside-table-cell.html
+http://web-platform.test:8000/css/CSS2/abspos/table-caption-is-containing-block-001.html
+http://web-platform.test:8000/css/CSS2/abspos/table-caption-passes-abspos-up-001.html
 http://web-platform.test:8000/css/CSS2/backgrounds/background-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-002.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-003.xht
@@ -45,27 +45,27 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-021.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-022.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-024.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-029.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-026.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-029.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-030.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-031.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-033.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-034.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-036.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-050.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-038.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-041.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-043.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-048.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-050.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-051.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-055.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-053.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-055.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-056.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-058.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-060.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-060.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-061.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-063.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-064.xht
@@ -75,41 +75,41 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-071.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-073.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-075.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-078.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-078.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-081.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-081.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-082.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-083.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-085.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-087.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-093.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-087.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-090.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-093.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-096.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-096.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-097.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-101.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-106.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-104.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-106.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-107.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-117.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-120.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-128.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-130.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-135.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-111.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-114.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-117.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-120.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-128.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-130.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-135.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-137.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-138.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-138.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-139.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-141.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-144.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-141.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-144.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-147.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-150.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-152.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-152.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-153.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-154.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-154.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-156.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-161.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-163.xht
@@ -117,22 +117,22 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-171.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-174.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-177.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-180.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-182.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-184.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-182.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-184.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-185.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-187.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-188.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-190.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-194.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-188.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-190.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-194.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-195.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-196.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-196.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-198.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-201.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-204.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-326.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-327.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-328.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-329.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-326.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-327.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-328.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-329.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-003.xht
@@ -145,26 +145,26 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-009.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-009.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-001.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-002.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-003.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-004.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-005.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-204.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-206.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-208.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-body-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-color-129.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-204.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-206.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-bg-pos-208.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-body-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-color-129.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-color-175.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-color-175.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-color-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-color-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-color-applies-to-003.xht
@@ -179,7 +179,7 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-color-applies-to-0
 http://web-platform.test:8000/css/CSS2/backgrounds/background-color-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-image-003.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-image-003.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-005.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-002.xht
@@ -193,9 +193,9 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-0
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-attachment-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-image-cover-attachment-001.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-image-transparency-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-002.xht
@@ -207,81 +207,81 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-007.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-008.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-009.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-intrinsic-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-115.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-116.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-117.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-118.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-119.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-120.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-121.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-122.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-123.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-124.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-125.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-126.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-127.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-128.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-005.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-006.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-007.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-008.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-016.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-017.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-018.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-028.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-029.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-030.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-040.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-041.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-042.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-052.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-053.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-054.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-064.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-065.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-066.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-076.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-077.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-078.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-088.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-089.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-090.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-100.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-101.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-102.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-109.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-110.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-111.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-112.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-113.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-114.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-115.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-116.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-117.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-118.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-119.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-120.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-121.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-122.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-123.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-124.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-125.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-126.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-127.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-128.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-130.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-131.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-132.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-133.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-134.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-135.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-136.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-137.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-138.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-139.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-140.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-141.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-130.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-131.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-132.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-133.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-134.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-135.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-136.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-137.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-138.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-139.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-140.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-141.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-142.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-143.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-144.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-145.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-146.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-147.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-148.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-149.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-150.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-151.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-152.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-143.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-144.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-145.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-146.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-147.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-148.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-149.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-150.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-151.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-152.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001b.xht
@@ -308,60 +308,60 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-position-142.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005e.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006b.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006c.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006d.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-013d.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-013e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-003.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-repeat-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-reset-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-012b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-013b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-014b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-root-103.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-005.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-006.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-007.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-008.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-009.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-010.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-011.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-012b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-013b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-014b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-015.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-016.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-017.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-018.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-019.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-020.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-023.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-024.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-101.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-102.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-root-103.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-007.xht
@@ -474,11 +474,11 @@ http://web-platform.test:8000/css/CSS2/bidi-text/unicode-bidi-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/unicode-bidi-applies-to-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/unicode-bidi-applies-to-015.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/border-seams-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-003.xht
@@ -486,100 +486,100 @@ http://web-platform.test:8000/css/CSS2/bidi-text/unicode-bidi-applies-to-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-016.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-175.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-129.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-174.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-175.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-color-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-style-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-style-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-style-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-style-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-003.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-004.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-012.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-023.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-017.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-023.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-024.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-025.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-026.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-034.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-028.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-029.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-034.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-035.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-037.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-045.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-039.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-040.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-045.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-046.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-048.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-056.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-050.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-051.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-056.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-057.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-058.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-059.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-067.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-061.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-062.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-067.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-068.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-069.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-070.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-078.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-072.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-073.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-078.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-079.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-080.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-081.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-084.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-083.xht
+http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-084.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-089.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-090.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-091.xht
@@ -596,10 +596,10 @@ http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-applies-to-01
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-010.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-001.xht
@@ -609,114 +609,114 @@ http://web-platform.test:8000/css/CSS2/borders/border-bottom-width-applies-to-01
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-color-shorthand-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-104.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-color-shorthand-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-101.xht
+http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-102.xht
+http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-103.xht
+http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-104.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-105.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-106.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-conflict-style-107.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-dynamic-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-dynamic-002.xht
+http://web-platform.test:8000/css/CSS2/borders/border-dynamic-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-dynamic-002.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-005.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-175.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-129.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-174.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-175.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-color-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-style-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-style-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-style-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-style-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-003.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-004.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-012.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-023.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-017.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-023.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-025.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-025.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-026.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-034.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-028.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-029.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-034.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-035.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-037.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-045.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-039.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-040.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-045.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-046.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-048.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-056.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-050.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-051.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-056.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-058.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-058.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-059.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-067.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-061.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-062.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-067.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-069.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-069.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-070.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-078.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-072.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-073.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-078.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-080.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-080.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-081.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-084.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-083.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-084.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-089.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-090.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-095.xht
+http://web-platform.test:8000/css/CSS2/borders/border-left-width-095.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-003.xht
@@ -729,99 +729,99 @@ http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-012.
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/borders/border-left-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-175.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-129.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-174.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-175.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-color-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-style-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-style-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-style-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-style-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-003.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-004.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-012.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-023.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-017.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-023.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-025.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-025.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-026.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-034.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-028.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-029.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-034.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-035.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-037.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-045.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-039.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-040.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-045.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-046.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-048.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-056.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-050.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-051.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-056.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-058.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-058.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-059.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-067.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-061.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-062.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-067.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-069.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-069.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-070.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-078.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-072.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-073.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-078.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-080.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-080.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-081.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-084.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-083.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-084.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-089.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-090.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-095.xht
+http://web-platform.test:8000/css/CSS2/borders/border-right-width-095.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-003.xht
@@ -834,9 +834,9 @@ http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-012
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/borders/border-right-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-shorthands-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-shorthands-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-shorthands-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-shorthands-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-shorthands-002.xht
+http://web-platform.test:8000/css/CSS2/borders/border-shorthands-003.xht
 http://web-platform.test:8000/css/CSS2/borders/border-style-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/borders/border-style-applies-to-017.xht
 http://web-platform.test:8000/css/CSS2/borders/border-style-applies-to-018.xht
@@ -851,97 +851,97 @@ http://web-platform.test:8000/css/CSS2/borders/border-style-applies-to-026.xht
 http://web-platform.test:8000/css/CSS2/borders/border-style-applies-to-027.xht
 http://web-platform.test:8000/css/CSS2/borders/border-style-initial-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-005.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-175.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-129.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-174.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-175.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-color-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-style-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-style-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-style-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-style-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-001.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-003.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-004.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-012.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-015.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-023.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-017.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-018.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-023.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-024.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-025.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-026.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-034.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-028.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-029.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-034.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-035.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-037.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-045.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-039.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-040.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-045.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-046.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-048.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-056.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-050.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-051.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-056.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-057.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-058.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-059.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-067.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-061.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-062.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-067.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-068.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-069.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-070.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-078.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-072.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-073.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-078.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-079.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-080.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-081.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-084.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-083.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-084.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-089.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-090.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-095.xht
+http://web-platform.test:8000/css/CSS2/borders/border-top-width-095.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-003.xht
@@ -954,31 +954,31 @@ http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-012.x
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/borders/border-top-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-010.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-002.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-003.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-004.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-005.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-006.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-007.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-012.xht
 http://web-platform.test:8000/css/CSS2/borders/border-width-013.xht
 http://web-platform.test:8000/css/CSS2/borders/border-width-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-shorthand-001.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/borders/border-width-shorthand-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-shorthand-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-shorthand-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/border-width-shorthand-004.xht
 http://web-platform.test:8000/css/CSS2/borders/groove-default.html
 http://web-platform.test:8000/css/CSS2/borders/ridge-default.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/borders/shand-border-000.xht
+http://web-platform.test:8000/css/CSS2/borders/shand-border-000.xht
 http://web-platform.test:8000/css/CSS2/borders/shand-border-001.xht
 http://web-platform.test:8000/css/CSS2/box/ltr-basic.xht
 http://web-platform.test:8000/css/CSS2/box/ltr-ib.xht
@@ -989,12 +989,12 @@ http://web-platform.test:8000/css/CSS2/box/rtl-ib.xht
 http://web-platform.test:8000/css/CSS2/box/rtl-linebreak.xht
 http://web-platform.test:8000/css/CSS2/box/rtl-span-only-ib.xht
 http://web-platform.test:8000/css/CSS2/box/rtl-span-only.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/anonymous-box-generation-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/anonymous-boxes-inheritance-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/anonymous-box-generation-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/anonymous-boxes-inheritance-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/anonymous-inline-whitespace-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-007.xht
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-008.xht
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-at-start-with-margin-top-collapses-with-parent.html
@@ -1015,43 +1015,43 @@ http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-margin-with-t
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-negative-margin-bottom-with-trailing-block.html
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-negative-margin-with-intervening-float.html
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-negative-mb-collapses-with-positive-mt.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-relpos-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-relpos-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-relpos-002.xht
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-self-collapsing-only-child.html
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-vertical-margins-on-span-ignored.html
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-with-padded-parent.html
 http://web-platform.test:8000/css/CSS2/box-display/block-in-inline-zero-height-margin-collapse.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/block-in-inlines-in-different-spans-margin-collapse.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/box-generation-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/box-generation-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-019.xht
+http://web-platform.test:8000/css/CSS2/box-display/box-generation-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/box-generation-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-004.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-005.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-006.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-007.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-008.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-009.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-010.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-019.xht
 http://web-platform.test:8000/css/CSS2/box-display/containing-block-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-021.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-021.xht
 http://web-platform.test:8000/css/CSS2/box-display/containing-block-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-026.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-023.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-026.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-028.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-028.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/containing-block-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-beginning-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-beginning-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/containing-block-030.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-beginning-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-block-in-inlines-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-beginning-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/delete-inline-in-blocks-middle-003.xht
 http://web-platform.test:8000/css/CSS2/box-display/descendant-display-none-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/descendant-display-override-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-001.xht
@@ -1063,13 +1063,13 @@ http://web-platform.test:8000/css/CSS2/box-display/display-008.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-009.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-010.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/display-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/display-013.xht
+http://web-platform.test:8000/css/CSS2/box-display/display-012.xht
+http://web-platform.test:8000/css/CSS2/box-display/display-013.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-014.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-015.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-016.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/display-018.xht
+http://web-platform.test:8000/css/CSS2/box-display/display-018.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-change-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-none-001.xht
 http://web-platform.test:8000/css/CSS2/box-display/display-none-002.xht
@@ -1077,31 +1077,31 @@ http://web-platform.test:8000/css/CSS2/box-display/display-none-003.xht
 http://web-platform.test:8000/css/CSS2/box-display/inline-block-after-block-in-inline-with-intervening-float.html
 http://web-platform.test:8000/css/CSS2/box-display/inline-text-after-block-in-inline-margin.html
 http://web-platform.test:8000/css/CSS2/box-display/inline-text-after-block-in-inline-with-intervening-float.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-beginning-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-beginning-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-middle-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-begin-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-end-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-blocks-n-inlines-middle-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-beginning-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-block-in-inlines-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-beginning-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-middle-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-begin-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-end-003.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-001.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-002.xht
+http://web-platform.test:8000/css/CSS2/box-display/insert-inline-in-blocks-n-inlines-middle-003.xht
 http://web-platform.test:8000/css/CSS2/box-display/multiple-block-in-inlines-margins-collapse.html
 http://web-platform.test:8000/css/CSS2/box-display/nested-spans-with-block-in-inline-margin.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/box-display/root-box-002.xht
@@ -1115,14 +1115,14 @@ http://web-platform.test:8000/css/CSS2/cascade/at-import-004.xht
 http://web-platform.test:8000/css/CSS2/cascade/at-import-005.xht
 http://web-platform.test:8000/css/CSS2/cascade/at-import-006.xht
 http://web-platform.test:8000/css/CSS2/cascade/at-import-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/at-import-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/at-import-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/at-import-011.xht
+http://web-platform.test:8000/css/CSS2/cascade/at-import-009.xht
+http://web-platform.test:8000/css/CSS2/cascade/at-import-010.xht
+http://web-platform.test:8000/css/CSS2/cascade/at-import-011.xht
 http://web-platform.test:8000/css/CSS2/cascade/cascade-005.xht
 http://web-platform.test:8000/css/CSS2/cascade/cascade-007.xht
 http://web-platform.test:8000/css/CSS2/cascade/cascade-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/cascade-009a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/cascade-009b.xht
+http://web-platform.test:8000/css/CSS2/cascade/cascade-009a.xht
+http://web-platform.test:8000/css/CSS2/cascade/cascade-009b.xht
 http://web-platform.test:8000/css/CSS2/cascade/cascade-012.xht
 http://web-platform.test:8000/css/CSS2/cascade/html-attribute-009.xht
 http://web-platform.test:8000/css/CSS2/cascade/html-attribute-028.xht
@@ -1138,198 +1138,198 @@ http://web-platform.test:8000/css/CSS2/cascade/specificity-005.xht
 http://web-platform.test:8000/css/CSS2/cascade/specificity-006.xht
 http://web-platform.test:8000/css/CSS2/cascade/specificity-007.xht
 http://web-platform.test:8000/css/CSS2/cascade/specificity-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/specificity-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/specificity-013.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-control.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-129.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-175.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-176.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-177.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/cascade/specificity-011.xht
+http://web-platform.test:8000/css/CSS2/cascade/specificity-013.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-001.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-001.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-002.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-003.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-004.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-005.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-006.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-control.xht
+http://web-platform.test:8000/css/CSS2/colors/color-129.xht
+http://web-platform.test:8000/css/CSS2/colors/color-174.xht
+http://web-platform.test:8000/css/CSS2/colors/color-175.xht
+http://web-platform.test:8000/css/CSS2/colors/color-176.xht
+http://web-platform.test:8000/css/CSS2/colors/color-177.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-004.xht
 http://web-platform.test:8000/css/CSS2/colors/color-applies-to-005.xht
 http://web-platform.test:8000/css/CSS2/colors/color-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/color-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/colors/colors-007.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/colors/color-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/colors/colors-007.xht
 http://web-platform.test:8000/css/CSS2/css-e-notation-test-1.html
 http://web-platform.test:8000/css/CSS2/css-e-notation-test-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c11-import-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c11-import-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c12-grouping-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c13-inheritance-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c14-classes-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c15-ids-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c13-inheritance-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c14-classes-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c15-ids-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c15-ids-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c16-descendant-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c16-descendant-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c16-descendant-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c16-descendant-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c17-comments-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c16-descendant-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c17-comments-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c17-comments-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c25-pseudo-elmnt-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c31-important-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c32-cascading-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c412-blockw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c412-hz-box-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c31-important-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c32-cascading-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c412-blockw-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c412-hz-box-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c414-flt-wrap-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c42-ibx-ht-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c42-ibx-pad-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c43-rpl-bbx-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-005.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-fit-006.xht
+http://web-platform.test:8000/css/CSS2/css1/c414-flt-wrap-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c42-ibx-ht-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c42-ibx-pad-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c43-rpl-bbx-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c43-rpl-ibx-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c45-bg-canvas-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c531-color-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c44-ln-box-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c45-bg-canvas-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c526-font-sz-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c531-color-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c532-bgcolor-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c532-bgcolor-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c533-bgimage-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c533-bgimage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgre-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgre-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c536-bgpos-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c536-bgpos-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c541-word-sp-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c541-word-sp-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c542-letter-sp-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c542-letter-sp-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c544-valgn-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c545-txttrans-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c547-indent-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgre-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgre-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c534-bgreps-005.xht
+http://web-platform.test:8000/css/CSS2/css1/c536-bgpos-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c536-bgpos-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c541-word-sp-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c541-word-sp-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c542-letter-sp-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c542-letter-sp-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c544-valgn-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c545-txttrans-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c547-indent-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c547-indent-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c548-leadin-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c548-leadin-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5501-imrgn-t-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c548-ln-ht-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c5501-imrgn-t-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5501-mrgn-t-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-005.xht
+http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-imrgn-r-006.xht
 http://web-platform.test:8000/css/CSS2/css1/c5502-mrgn-r-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-mrgn-r-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5502-mrgn-r-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5503-imrgn-b-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5503-mrgn-b-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5502-mrgn-r-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5502-mrgn-r-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5503-imrgn-b-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5503-mrgn-b-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-006.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-005.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-imrgn-l-006.xht
 http://web-platform.test:8000/css/CSS2/css1/c5504-mrgn-l-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-mrgn-l-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5504-mrgn-l-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5505-imrgn-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-mrgn-l-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5504-mrgn-l-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5505-imrgn-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5505-mrgn-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5505-mrgn-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5505-mrgn-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5505-mrgn-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5506-padn-t-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5506-ipadn-t-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5506-padn-t-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c5507-ipadn-r-004.xht
 http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5507-padn-r-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5508-ipadn-b-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-004.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-ipadn-l-004.xht
 http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5510-ipadn-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5509-padn-l-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5510-ipadn-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5510-padn-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5510-padn-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5510-padn-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5510-padn-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5510-padn-002.xht
+http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5511-ibrdr-tw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5512-ibrdr-rw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5513-ibrdr-bw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5514-ibrdr-lw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5515-brdr-w-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5515-brdr-w-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5515-brdr-w-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5515-ibrdr-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5516-brdr-c-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5516-brdr-c-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5516-ibrdr-c-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5522-brdr-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltblck-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltinln-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5525-fltblck-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5525-fltinln-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltmrgn-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltmult-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltwidth-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5525-fltwidth-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5526-fltclr-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5525-fltmult-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5525-fltwidth-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5525-fltwidth-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5526-fltclr-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c561-list-displ-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c562-white-sp-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c562-white-sp-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c563-list-type-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c61-ex-len-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c61-rel-len-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c62-percent-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c64-uri-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c61-ex-len-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c61-rel-len-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c62-percent-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c64-uri-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-004.xht
@@ -1345,10 +1345,10 @@ http://web-platform.test:8000/css/CSS2/css21-errata/s-11-1-1b-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/csswg-issues/submitted/css2.1/abspos-non-replaced-width-margin-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/csswg-issues/submitted/css2.1/abspos-replaced-width-margin-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/csswg-issues/submitted/css2.1/anonymous-boxes-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/adjoining-floats-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/block-in-inline-become-float.html
+http://web-platform.test:8000/css/CSS2/floats/adjoining-floats-dynamic.html
+http://web-platform.test:8000/css/CSS2/floats/block-in-inline-become-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-after-block-with-collapsed-margin-inside-inline.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-in-inline-anonymous-block-with-overflow-hidden.html
+http://web-platform.test:8000/css/CSS2/floats/float-in-inline-anonymous-block-with-overflow-hidden.html
 http://web-platform.test:8000/css/CSS2/floats/float-in-nested-multicol-001.html
 http://web-platform.test:8000/css/CSS2/floats/float-no-content-beside-001.html
 http://web-platform.test:8000/css/CSS2/floats/float-nowrap-1.html
@@ -1362,22 +1362,22 @@ http://web-platform.test:8000/css/CSS2/floats/float-nowrap-6.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-nowrap-8.html
 http://web-platform.test:8000/css/CSS2/floats/float-nowrap-9.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-nowrap-hyphen-rewind-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-paint-relayout.html
+http://web-platform.test:8000/css/CSS2/floats/float-paint-relayout.html
 http://web-platform.test:8000/css/CSS2/floats/float-root.html
 http://web-platform.test:8000/css/CSS2/floats/float-table-align-left-quirk.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/float-under-flatten-under-preserve-3d.html
+http://web-platform.test:8000/css/CSS2/floats/float-under-flatten-under-preserve-3d.html
 http://web-platform.test:8000/css/CSS2/floats/float-with-absolutely-positioned-child-with-static-inset.html
 http://web-platform.test:8000/css/CSS2/floats/floated-table-wider-than-specified.html
 http://web-platform.test:8000/css/CSS2/floats/floats-in-table-caption-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-line-wrap-shifted-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-003.html
+http://web-platform.test:8000/css/CSS2/floats/floats-placement-001.html
+http://web-platform.test:8000/css/CSS2/floats/floats-placement-002.html
+http://web-platform.test:8000/css/CSS2/floats/floats-placement-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-004.html
 http://web-platform.test:8000/css/CSS2/floats/floats-placement-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-006.html
+http://web-platform.test:8000/css/CSS2/floats/floats-placement-006.html
 http://web-platform.test:8000/css/CSS2/floats/floats-placement-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-placement-008.html
+http://web-platform.test:8000/css/CSS2/floats/floats-placement-008.html
 http://web-platform.test:8000/css/CSS2/floats/floats-placement-vertical-001a.xht
 http://web-platform.test:8000/css/CSS2/floats/floats-placement-vertical-001b.xht
 http://web-platform.test:8000/css/CSS2/floats/floats-placement-vertical-001c.xht
@@ -1407,7 +1407,7 @@ http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-006.xht
 http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-008.html
+http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-008.html
 http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-outside-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-with-margin-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/floats-wrap-bfc-with-margin-001a.tentative.html
@@ -1440,11 +1440,11 @@ http://web-platform.test:8000/css/CSS2/floats/negative-block-margin-pushing-floa
 http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-adjoining-float-2.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-adjoining-float.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-float-with-margin-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-float-with-margin.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-float-with-min-width.html
+http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-float-with-margin.html
+http://web-platform.test:8000/css/CSS2/floats/new-fc-beside-float-with-min-width.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-relayout.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-separates-from-float-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/new-fc-separates-from-float-3.html
+http://web-platform.test:8000/css/CSS2/floats/new-fc-separates-from-float-3.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-separates-from-float-4.html
 http://web-platform.test:8000/css/CSS2/floats/new-fc-separates-from-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats/overflow-scroll-float-paint-order.html
@@ -1455,172 +1455,172 @@ http://web-platform.test:8000/css/CSS2/floats/zero-available-space-float-positio
 http://web-platform.test:8000/css/CSS2/floats/zero-width-floats-positioning.tentative.html
 http://web-platform.test:8000/css/CSS2/floats/zero-width-floats.html
 http://web-platform.test:8000/css/CSS2/floats-clear/adjacent-floats-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-before-clearance.html
+http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-before-clearance.html
 http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance-003.html
+http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance-003.html
 http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-new-fc.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-nested-forced-clearance.html
+http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-new-fc.html
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-001.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-005.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-after-top-margin.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-007.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-003.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-004.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-clearance-calculation-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-default-inheritance-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-default-inheritance-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-006.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-007.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-008.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-float-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-initial-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-inline-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-initial-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-inline-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-child-with-margins-2.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-child-with-margins.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-parent-and-child.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-parent-with-margins-no-clearance.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-parent-with-margins.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-replaced-element.html
+http://web-platform.test:8000/css/CSS2/floats-clear/clear-on-replaced-element.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clear-with-top-margin-after-cleared-empty-block.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/clearance-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/clearance-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-001a.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-001a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-004a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-008a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-004a.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-008a.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-height-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-010.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-012.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-width-011.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-002.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-005.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-004.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-005.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-008.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-007.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-008.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-019.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-014.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-015.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-019.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-031.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-023.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-024.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-025.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-026.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-027.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-028.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-029.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-030.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-031.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-036.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-115.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-116.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-117.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-038.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-039.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-040.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-041.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-043.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-101.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-111.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-112.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-113.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-114.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-115.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-116.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-117.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-118.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-119.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-120.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-121.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-122.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-123.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-124.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-125.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-132.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-133.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-134.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-135.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-136.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-138.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-121.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-122.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-123.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-124.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-125.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-132.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-133.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-134.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-135.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-136.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-138.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-139.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-141.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-142.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-141.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-142.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-143.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-144.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-145.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-146.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-144.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-145.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-146.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-147.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-149.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-150.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-152.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-153.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-154.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-003.html
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-149.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-150.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-152.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-153.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-154.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-001.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/floats-bfc-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-001.html
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-002.html
@@ -1629,42 +1629,42 @@ http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-003.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-balancing-001.html
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-balancing-002.html
 http://web-platform.test:8000/css/CSS2/floats-clear/floats-clear-multicol-balancing-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-033.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-035.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-018.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-023.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-024.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-027.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-031.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-033.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-034.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-035.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-121.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-122.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-123.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-125.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-134.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-135.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-134.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-135.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-142.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-157.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-158.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-165.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-166.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-016.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-157.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-158.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-165.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-166.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-002.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-003.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-008.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-009.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-012.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-013.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-014.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-015.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-016.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/margin-collapse-clear-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/negative-clearance-after-adjoining-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/negative-clearance-after-bottom-margin.html
 http://web-platform.test:8000/css/CSS2/floats-clear/nested-clearance-new-formatting-context.html
 http://web-platform.test:8000/css/CSS2/floats-clear/no-clearance-adjoining-opposite-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/no-clearance-due-to-large-margin-after-left-right.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/no-clearance-due-to-large-margin.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/remove-block-before-self-collapsing-sibling-with-clearance.html
+http://web-platform.test:8000/css/CSS2/floats-clear/no-clearance-due-to-large-margin.html
+http://web-platform.test:8000/css/CSS2/floats-clear/remove-block-before-self-collapsing-sibling-with-clearance.html
 http://web-platform.test:8000/css/CSS2/floats-clear/second-float-inside-empty-cleared-block-after-margin.html
 http://web-platform.test:8000/css/CSS2/floats-clear/second-float-inside-empty-cleared-block.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/table-among-floats-001.html
@@ -1681,8 +1681,8 @@ http://web-platform.test:8000/css/CSS2/fonts/font-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-032.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-042.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-146.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-051.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-146.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-148.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-applies-to-002.xht
@@ -1698,10 +1698,10 @@ http://web-platform.test:8000/css/CSS2/fonts/font-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-applies-to-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-014.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-009.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-011.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-013.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-family-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-family-applies-to-005.xht
@@ -1766,12 +1766,12 @@ http://web-platform.test:8000/css/CSS2/fonts/font-size-093.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-100.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-101.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-119.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-120.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-size-119.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-size-120.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-121.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-122.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-123.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-size-124.xht
+http://web-platform.test:8000/css/CSS2/fonts/font-size-124.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-size-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-style-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-style-applies-to-002.xht
@@ -1819,32 +1819,32 @@ http://web-platform.test:8000/css/CSS2/fonts/font-weight-rule-005.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-weight-rule-006.xht
 http://web-platform.test:8000/css/CSS2/fonts/font-weight-rule-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/font-weight-rule-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/fonts-010.xht
+http://web-platform.test:8000/css/CSS2/fonts/fonts-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/fonts-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/fonts-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/fonts-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/fonts/fonts-014.xht
+http://web-platform.test:8000/css/CSS2/fonts/fonts-013.xht
+http://web-platform.test:8000/css/CSS2/fonts/fonts-014.xht
 http://web-platform.test:8000/css/CSS2/fonts/shand-font-000.xht
 http://web-platform.test:8000/css/CSS2/fonts/shand-font-001.xht
 http://web-platform.test:8000/css/CSS2/fonts/shand-font-002.xht
 http://web-platform.test:8000/css/CSS2/fonts/shand-font-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-011.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-001.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-002.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-003.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-005.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-006.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-007.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-008.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-009.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-010.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-011.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-012.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-015.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-014.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-015.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-018.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-017.xht
+http://web-platform.test:8000/css/CSS2/generated-content/after-content-display-018.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-inheritable-001.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-inheritable-002.xht
 http://web-platform.test:8000/css/CSS2/generated-content/after-location-001.xht
@@ -1862,23 +1862,23 @@ http://web-platform.test:8000/css/CSS2/generated-content/before-after-positioned
 http://web-platform.test:8000/css/CSS2/generated-content/before-after-positioned-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-after-table-parts-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-after-table-whitespace-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-011.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-001.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-002.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-003.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-005.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-006.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-007.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-008.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-009.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-010.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-011.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-012.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-015.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-014.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-015.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-018.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-017.xht
+http://web-platform.test:8000/css/CSS2/generated-content/before-content-display-018.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-inheritable-001.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-inheritable-002.xht
 http://web-platform.test:8000/css/CSS2/generated-content/before-location-001.xht
@@ -1998,15 +1998,15 @@ http://web-platform.test:8000/css/CSS2/generated-content/content-155.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-157.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-158.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-159.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-171.xht
+http://web-platform.test:8000/css/CSS2/generated-content/content-171.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-172.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-173.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-175.xht
+http://web-platform.test:8000/css/CSS2/generated-content/content-174.xht
+http://web-platform.test:8000/css/CSS2/generated-content/content-175.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-177.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-attr-001.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-attr-case-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-attr-case-002.xht
+http://web-platform.test:8000/css/CSS2/generated-content/content-attr-case-002.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-auto-reset-001.xht
 http://web-platform.test:8000/css/CSS2/generated-content/content-counter-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/generated-content/content-counter-001.xht
@@ -2060,96 +2060,96 @@ http://web-platform.test:8000/css/CSS2/inline-svg-intrinsic-size-100-percent-2.h
 http://web-platform.test:8000/css/CSS2/inline-svg-margin-padding-border.html
 http://web-platform.test:8000/css/CSS2/linebox/anonymous-inline-inherit-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/baseline-block-with-overflow-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-003.xht
+http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-001.xht
+http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-003.xht
 http://web-platform.test:8000/css/CSS2/linebox/empty-inline-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/empty-inline-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/empty-inline-003.xht
+http://web-platform.test:8000/css/CSS2/linebox/empty-inline-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/empty-inline-003.xht
 http://web-platform.test:8000/css/CSS2/linebox/fractional-line-height.html
 http://web-platform.test:8000/css/CSS2/linebox/iframe-in-block-in-inline.html
 http://web-platform.test:8000/css/CSS2/linebox/iframe-in-wrapped-span.html
 http://web-platform.test:8000/css/CSS2/linebox/inline-box-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-box-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-004.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-box-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-001.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-003.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-004.xht
 http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-009.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-006.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-007.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-008.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-009.xht
 http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-011.xht
 http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-013.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-013.xht
 http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-022.xht
+http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-022.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/inline-formatting-context-023.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/leading-001.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-box-height-002.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-breaking-font-size-zero-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-035.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-046.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-058.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-084.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-105.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-106.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-112.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-004.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-005.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-006.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-007.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-013.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-015.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-016.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-017.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-018.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-024.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-025.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-026.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-027.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-028.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-029.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-035.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-037.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-038.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-039.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-040.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-046.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-048.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-049.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-050.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-051.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-057.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-058.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-059.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-060.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-061.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-062.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-068.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-069.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-070.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-071.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-072.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-073.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-079.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-080.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-081.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-082.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-083.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-084.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-090.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-092.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-093.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-094.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-095.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-101.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-102.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-103.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-104.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-105.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-106.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-112.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-121.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-125.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-125.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-126.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-127.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-128.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-127.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-128.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-129.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-002.xht
@@ -2164,85 +2164,85 @@ http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-bleed-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/line-height-bleed-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-applies-to-016.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-bleed-001.xht
+http://web-platform.test:8000/css/CSS2/linebox/line-height-bleed-002.xht
 http://web-platform.test:8000/css/CSS2/linebox/line-height-oof-descendants-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-117a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-118a.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-004.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-005.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-006.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-007.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-008.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-016.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-017.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-018.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-019.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-020.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-028.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-029.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-030.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-031.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-032.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-040.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-041.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-042.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-043.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-044.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-052.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-053.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-054.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-055.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-056.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-064.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-065.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-066.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-067.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-068.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-076.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-077.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-078.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-079.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-080.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-088.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-089.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-090.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-091.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-092.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-100.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-101.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-102.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-103.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-104.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-109.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-110.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-111.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-117a.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-118a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-121.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-122.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-122.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-001.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-003.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-004a.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-005a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-010.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-006.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-007.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-008.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-009.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-negative-leading-001.html
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-nested-top-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-sub-001.xht
@@ -2336,7 +2336,7 @@ http://web-platform.test:8000/css/CSS2/lists/increment-counter-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-item-dynamic-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-019.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-021.xht
+http://web-platform.test:8000/css/CSS2/lists/list-style-021.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-003.xht
@@ -2352,7 +2352,7 @@ http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-016.html
 http://web-platform.test:8000/css/CSS2/lists/list-style-applies-to-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-image-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-image-005.xht
+http://web-platform.test:8000/css/CSS2/lists/list-style-image-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-image-007.html
 http://web-platform.test:8000/css/CSS2/lists/list-style-image-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-image-applies-to-002.xht
@@ -2371,7 +2371,7 @@ http://web-platform.test:8000/css/CSS2/lists/list-style-image-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-image-applies-to-016.html
 http://web-platform.test:8000/css/CSS2/lists/list-style-image-applies-to-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-position-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-position-023.xht
+http://web-platform.test:8000/css/CSS2/lists/list-style-position-023.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-position-024.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-position-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/lists/list-style-position-applies-to-002.xht
@@ -2404,15 +2404,15 @@ http://web-platform.test:8000/css/CSS2/lists/list-style-position-applies-to-017.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-type-applies-to-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/lists/list-style-type-applies-to-017.html
 http://web-platform.test:8000/css/CSS2/lists/reset-counter-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-003.xht
@@ -2420,238 +2420,238 @@ http://web-platform.test:8000/css/CSS2/lists/reset-counter-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-013.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-auto-on-block-box.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-backgrounds-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-backgrounds-002.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-backgrounds-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-border-padding-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-019.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-020.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-030.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-031.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-032.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-041.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-042.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-043.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-044.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-052.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-053.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-054.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-055.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-064.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-065.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-066.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-076.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-077.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-088.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-104.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-109.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-110.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-111.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-112.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-113.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-013.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-bottom-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-008.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-015a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-015a.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-019.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-020.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-021.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-022.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-025.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-026.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-028.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-037.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-105.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-106.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-115.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-116.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-130.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-039.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-041.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-104.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-105.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-106.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-110.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-111.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-112.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-113.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-114.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-115.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-116.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-130.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-131.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-137.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-138.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-155.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-156.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-159.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-clear-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-clear-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-137.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-138.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-155.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-156.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-159.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-clear-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-clear-007.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-clear-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-min-height-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-collapse-min-height-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-em-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-inline-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-inline-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-inline-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-inline-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-019.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-020.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-030.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-031.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-032.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-041.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-042.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-043.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-044.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-052.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-053.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-054.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-055.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-064.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-065.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-066.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-076.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-077.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-088.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-104.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-109.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-110.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-111.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-112.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-113.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-007.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-left-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-percentage-inherit-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-007.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-018.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-019.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-030.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-030.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-031.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-042.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-041.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-042.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-043.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-054.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-052.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-053.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-054.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-055.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-066.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-064.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-065.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-066.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-067.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-076.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-077.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-078.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-079.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-088.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-090.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-091.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-092.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-100.xht
@@ -2659,433 +2659,433 @@ http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-101.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-102.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-103.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-112.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-109.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-110.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-111.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-112.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-113.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-114.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-right-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-shorthand-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-019.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-020.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-030.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-031.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-032.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-041.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-042.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-043.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-044.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-052.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-053.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-054.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-055.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-064.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-065.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-066.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-076.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-077.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-088.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-104.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-109.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-110.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-111.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-112.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-113.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/margin-top-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-008.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-applies-to-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-background-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-035.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-045.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-046.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-058.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-084.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-background-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-023.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-024.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-025.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-026.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-027.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-034.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-035.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-037.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-038.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-039.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-045.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-046.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-048.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-049.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-050.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-051.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-057.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-058.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-059.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-060.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-061.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-062.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-069.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-070.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-071.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-072.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-073.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-081.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-082.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-083.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-084.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-093.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-094.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-095.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-bottom-applies-to-015.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-em-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-035.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-023.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-024.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-025.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-026.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-027.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-034.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-035.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-036.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-045.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-046.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-037.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-038.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-039.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-045.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-046.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-047.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-058.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-084.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-048.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-049.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-050.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-051.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-057.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-058.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-059.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-060.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-061.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-062.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-069.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-070.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-071.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-072.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-073.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-081.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-082.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-083.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-084.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-093.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-094.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-095.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-007.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-left-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-percentage-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-035.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-023.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-024.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-025.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-026.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-027.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-034.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-035.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-036.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-045.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-046.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-037.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-038.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-039.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-045.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-046.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-047.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-058.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-060.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-048.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-049.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-050.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-051.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-057.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-058.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-059.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-060.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-061.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-072.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-069.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-070.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-071.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-072.xht
 http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-084.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-026.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-035.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-037.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-045.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-046.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-051.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-058.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-059.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-084.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-095.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-081.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-082.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-083.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-084.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-093.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-094.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-095.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-right-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-shorthand-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-015.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-016.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-017.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-018.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-023.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-024.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-025.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-026.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-027.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-028.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-029.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-034.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-035.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-037.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-038.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-039.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-040.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-045.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-046.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-048.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-049.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-050.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-051.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-056.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-057.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-058.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-059.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-060.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-061.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-062.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-067.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-068.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-069.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-070.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-071.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-072.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-073.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-078.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-079.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-080.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-081.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-082.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-083.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-084.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-089.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-090.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-091.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-092.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-093.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-094.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-095.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-100.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-101.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-102.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-103.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/margin-padding-clear/padding-top-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/media/media-dependency-001.xht
 http://web-platform.test:8000/css/CSS2/media/media-dependency-002.xht
 http://web-platform.test:8000/css/CSS2/media/media-dependency-003.xht
@@ -3105,20 +3105,20 @@ http://web-platform.test:8000/css/CSS2/media/media-dependency-016.xht
 http://web-platform.test:8000/css/CSS2/media/media-dependency-017.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-context-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-context-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-context-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-context-height-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-012.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-008.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-009.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-010.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-011.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-formatting-contexts-016.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-after-block-in-inline-with-margin-collapse.html
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-001.html
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-align-justify-001.html
@@ -3233,112 +3233,112 @@ http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-remove-006-re
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-remove-006.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-whitespace-001a.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-in-inline-whitespace-001b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-height-005.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-height-011.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-height-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-non-replaced-width-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-height-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-022.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/block-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-011.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-012.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-013.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-015.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-019.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-020.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-021.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-022.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/blocks-026.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/blocks-026.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/canvas-paint-order.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/child-bottom-margin-in-unresolvable-percentage-height.html
+http://web-platform.test:8000/css/CSS2/normal-flow/child-bottom-margin-in-unresolvable-percentage-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html
 http://web-platform.test:8000/css/CSS2/normal-flow/dynamic-percentage-height.html
 http://web-platform.test:8000/css/CSS2/normal-flow/float-percentage-resolution-quirks-mode.html
 http://web-platform.test:8000/css/CSS2/normal-flow/height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-025.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-058.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-067.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-068.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-070.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-071.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-078.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-079.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-080.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-081.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-082.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-102.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-113.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-104.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-111.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-112.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-113.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-114.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-005.xht
@@ -3351,10 +3351,10 @@ http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-inherit-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-inherit-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-percentage-005.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-000.xht
@@ -3363,21 +3363,21 @@ http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-valign-001.xht
@@ -3395,31 +3395,31 @@ http://web-platform.test:8000/css/CSS2/normal-flow/inline-box-border-line-break.
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-box-padding-line-break.html
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-width-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-non-replaced-width-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-010.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-010.xht
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-height-011.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-016.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-011.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-012.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-013.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-015.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-016.xht
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-replaced-width-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-002a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-002b.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-003.xht
@@ -3435,11 +3435,11 @@ http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-zorder-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-zorder-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-zorder-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-table-zorder-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inlines-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inlines-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inlines-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inlines-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inlines-020.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inlines-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inlines-013.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inlines-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inlines-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inlines-020.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/intrinsic-size-with-anonymous-block.html
 http://web-platform.test:8000/css/CSS2/normal-flow/intrinsic-size-with-negative-margins.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapse-min-height-001.html
@@ -3449,87 +3449,87 @@ http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapse-min-height-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapse-through-percentage-height-block.html
 http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapse-through-percentage-padding.html
 http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapse-through-zero-height-block.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapsing-dynamic.html
+http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapsing-dynamic.html
 http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapsing-in-table-caption-001.html
 http://web-platform.test:8000/css/CSS2/normal-flow/margin-collapsing-in-table-caption-002.html
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-025.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-036.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-047.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-058.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-062.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-068.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-070.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-071.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-073.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-079.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-080.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-081.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-082.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-102.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-107.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-110.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-104.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-107.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-110.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-005.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-016.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-017.html
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-applies-to-018.html
 http://web-platform.test:8000/css/CSS2/normal-flow/max-height-percentage-001.xht
@@ -3538,76 +3538,76 @@ http://web-platform.test:8000/css/CSS2/normal-flow/max-height-percentage-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-height-separates-margin.html
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-024.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-036.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-047.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-057.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-062.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-067.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-069.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-070.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-073.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-078.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-079.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-080.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-081.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-102.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-105.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-106.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-107.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-110.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-104.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-105.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-106.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-107.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-110.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-003.xht
@@ -3615,87 +3615,87 @@ http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-applies-to-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/max-width-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/max-width-percentage-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/max-width-percentage-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-025.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-036.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-047.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-057.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-058.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-069.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-070.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-073.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-081.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-067.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-068.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-070.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-071.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-078.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-079.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-080.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-081.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-082.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-105.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-106.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-112.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-103.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-104.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-105.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-106.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-111.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-112.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-applies-to-005.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-applies-to-006.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-applies-to-008.xht
@@ -3706,75 +3706,75 @@ http://web-platform.test:8000/css/CSS2/normal-flow/min-height-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-percentage-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-height-percentage-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-percentage-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-height-percentage-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-height-separates-margin.html
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-024.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-036.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-047.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-057.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-062.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-067.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-069.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-070.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-073.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-078.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-079.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-080.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-081.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-103.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-103.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-003.xht
@@ -3782,97 +3782,97 @@ http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-006.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/min-width-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-applies-to-016.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/min-width-percentage-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/min-width-percentage-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/negative-margin-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/negative-margin-shrinking-container-size-001.html
 http://web-platform.test:8000/css/CSS2/normal-flow/negative-margin-shrinking-container-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/overflow-scroll-paint-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/replaced-intrinsic-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/resizable-iframe-paint-order.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/root-box-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/root-box-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/table-in-inline-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/video-controls-paint-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/video-paint-order.html
 http://web-platform.test:8000/css/CSS2/normal-flow/width-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-003.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-007.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-006.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-007.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-012.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-014.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-018.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-017.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-018.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-023.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-024.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-025.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-026.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-029.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-028.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-029.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-034.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-035.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-036.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-037.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-040.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-039.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-040.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-045.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-046.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-047.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-048.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-049.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-050.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-051.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-050.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-051.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-056.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-057.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-058.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-059.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-060.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-061.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-062.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-061.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-062.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-067.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-069.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-069.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-070.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-071.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-072.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-073.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-072.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-073.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-078.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-079.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-080.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-081.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-082.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-083.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-084.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-083.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-084.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-089.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-091.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-091.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-092.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-093.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-094.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-095.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-094.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-095.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-100.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-101.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-104.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-103.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-104.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-003.xht
@@ -3887,52 +3887,52 @@ http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/width-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-inherit-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-non-replaced-inline-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-percentage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/width-percentage-002.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-inherit-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-non-replaced-inline-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/width-percentage-002.xht
 http://web-platform.test:8000/css/CSS2/other-formats/xml/background-19.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-013.html
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-011.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-height-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-011.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-max-height-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-min-001.html
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-min-max-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-006.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-011.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-011.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-016.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-019.xht
@@ -3944,339 +3944,339 @@ http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-0
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-025.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-026.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-011.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-019.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-023.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-026.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-021.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-022.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-023.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-024.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-025.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-026.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-033.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-028.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-029.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-030.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-031.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-032.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-033.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-035.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-035.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-height-036.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003c.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003a.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003b.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-003c.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-013.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-015.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-020.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-022.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-023.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-024.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-027.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-027.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-029.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-030.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-031.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-032.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-034.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-036.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-036.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-037.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-038.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-039.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-041.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-041.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-043.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-048.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-050.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-050.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-051.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-052.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-055.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-055.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-057.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-064.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-064.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-065.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-066.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-069.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-069.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-071.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-replaced-width-076.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-022.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-020.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-022.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-024.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-025.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-026.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-025.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-026.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-027.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-029.html
+http://web-platform.test:8000/css/CSS2/positioning/abspos-028.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-029.html
 http://web-platform.test:8000/css/CSS2/positioning/abspos-block-level-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-float-with-inline-container.html
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-containing-block-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-float-with-inline-container.html
 http://web-platform.test:8000/css/CSS2/positioning/abspos-inline-007.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-inline-008.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-negative-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-003.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-010.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-011.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-overflow-012.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-width-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-width-002.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-width-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/abspos-width-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-width-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/abspos-width-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/abspos-width-change-inline-container-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/anonymous-block-change.html
+http://web-platform.test:8000/css/CSS2/positioning/anonymous-block-change.html
 http://web-platform.test:8000/css/CSS2/positioning/auto-position-rtl-child-viewport-scrollbar.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-020.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-028.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-029.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-030.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-031.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-032.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-040.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-041.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-042.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-043.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-044.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-052.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-053.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-054.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-055.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-056.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-064.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-065.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-066.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-067.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-068.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-076.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-077.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-078.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-079.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-080.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-088.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-089.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-090.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-091.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-092.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-100.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-101.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-102.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-103.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-104.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-109.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-110.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-111.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-112.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-113.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-percentage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/bottom-offset-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/dynamic-top-change-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-008.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-016.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-017.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-020.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-020.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-028.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-029.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-032.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-031.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-032.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-040.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-041.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-044.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-043.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-044.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-052.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-053.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-056.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-055.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-056.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-064.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-065.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-068.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-067.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-068.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-076.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-077.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-080.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-079.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-080.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-088.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-089.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-092.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-091.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-092.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-100.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-101.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-104.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-103.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-104.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-109.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-110.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-111.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-113.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-offset-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/left-offset-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-offset-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-offset-percentage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/left-offset-percentage-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-offset-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-offset-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/left-offset-percentage-002.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-absolute-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-absolute-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-fixed-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-fixed-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-fixed-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-fixed-007.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-006.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-007.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-009.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-019.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-027.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-028.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-029.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-030.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-033.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-035.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-037.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-032.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-033.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-035.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-037.xht
 http://web-platform.test:8000/css/CSS2/positioning/position-relative-038.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-relative-nested-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/position-static-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-relative-nested-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/position-static-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/positioning-float-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/positioning-float-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/positioning-float-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-003.xht
 http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/relpos-calcs-007.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-004.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-005.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-006.xht
@@ -4331,87 +4331,87 @@ http://web-platform.test:8000/css/CSS2/positioning/right-113.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-offset-001.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-offset-002.xht
 http://web-platform.test:8000/css/CSS2/positioning/right-offset-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-offset-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/right-offset-percentage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/toogle-abspos-on-relpos-inline-child.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-067.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-101.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-102.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-103.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-104.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-109.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-110.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-111.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-112.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-113.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-offset-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/right-offset-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/toogle-abspos-on-relpos-inline-child.html
+http://web-platform.test:8000/css/CSS2/positioning/top-004.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-008.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-016.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-019.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-020.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-028.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-029.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-030.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-031.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-032.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-040.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-041.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-042.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-043.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-044.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-052.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-053.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-054.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-055.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-056.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-064.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-065.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-066.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-067.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-068.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-076.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-077.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-078.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-079.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-080.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-088.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-089.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-090.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-091.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-092.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-100.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-101.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-102.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-103.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-104.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-109.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-110.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-111.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-112.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-113.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-offset-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-offset-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-offset-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-offset-percentage-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/top-offset-percentage-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-007.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-009.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-012.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-applies-to-015.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-offset-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-offset-002.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-offset-003.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-offset-percentage-001.xht
+http://web-platform.test:8000/css/CSS2/positioning/top-offset-percentage-002.xht
 http://web-platform.test:8000/css/CSS2/sec5/adjacent-000.xht
 http://web-platform.test:8000/css/CSS2/sec5/adjacent-001.xht
 http://web-platform.test:8000/css/CSS2/sec5/adjacent-002.xht
@@ -4436,8 +4436,8 @@ http://web-platform.test:8000/css/CSS2/sec5/grouping-001.xht
 http://web-platform.test:8000/css/CSS2/sec5/id-000.xht
 http://web-platform.test:8000/css/CSS2/sec5/id-001.xht
 http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-009.xht
+http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-008.xht
+http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-009.xht
 http://web-platform.test:8000/css/CSS2/selector/attribute-value-selector-010.html
 http://web-platform.test:8000/css/CSS2/selector/lang-pseudoclass-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selector/lang-pseudoclass-002.xht
@@ -4462,7 +4462,7 @@ http://web-platform.test:8000/css/CSS2/selectors/class-selector-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-005.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-006.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/class-selector-008.xht
+http://web-platform.test:8000/css/CSS2/selectors/class-selector-008.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-009.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-010.xht
 http://web-platform.test:8000/css/CSS2/selectors/class-selector-011.xht
@@ -4471,10 +4471,10 @@ http://web-platform.test:8000/css/CSS2/selectors/combinator-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/combinator-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/combinator-003.xht
 http://web-platform.test:8000/css/CSS2/selectors/combinator-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-004.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-001.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-002.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-003.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-003.xht
@@ -4486,7 +4486,7 @@ http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-008.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-009.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-010.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/dynamic-sibling-combinator-001.xht
+http://web-platform.test:8000/css/CSS2/selectors/dynamic-sibling-combinator-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-child-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-child-selector-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-child-selector-003.xht
@@ -4915,7 +4915,7 @@ http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-000.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-000.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-003.xht
@@ -4924,7 +4924,7 @@ http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-005.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-007.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-008.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-028.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-028.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-floats-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-floats-002.xht
@@ -4933,17 +4933,17 @@ http://web-platform.test:8000/css/CSS2/selectors/first-line-floats-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-inherit-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-inherit-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-inherit-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-008.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-007.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-015.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-014.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-015.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-021.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-018.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-019.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-020.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-line-pseudo-021.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-selector-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-selector-010.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-line-selector-013.xht
@@ -4979,7 +4979,7 @@ http://web-platform.test:8000/css/CSS2/selectors/universal-selector-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/universal-selector-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/universal-selector-003.xht
 http://web-platform.test:8000/css/CSS2/selectors/universal-selector-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/universal-selector-005.xht
+http://web-platform.test:8000/css/CSS2/selectors/universal-selector-005.xht
 http://web-platform.test:8000/css/CSS2/stacking-context/composite-change-after-scroll-preserves-stacking-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/stacking-context/opacity-affects-block-in-inline.html
 http://web-platform.test:8000/css/CSS2/stacking-context/opacity-change-parent-stacking-context.html
@@ -5057,9 +5057,9 @@ http://web-platform.test:8000/css/CSS2/syntax/at-charset-utf16-be-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-charset-utf16-le-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-charset-utf16-le-002.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-charset-utf16-le-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-keywords-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-keywords-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-keywords-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-keywords-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-keywords-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-keywords-002.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-rule-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-rule-002.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-rule-003.xht
@@ -5073,11 +5073,11 @@ http://web-platform.test:8000/css/CSS2/syntax/at-rule-010.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-rule-011.xht
 http://web-platform.test:8000/css/CSS2/syntax/at-rule-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rule-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rules-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rules-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rules-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rules-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/at-rules-004.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-rules-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-rules-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-rules-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-rules-003.xht
+http://web-platform.test:8000/css/CSS2/syntax/at-rules-004.xht
 http://web-platform.test:8000/css/CSS2/syntax/bad-selector-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/blocks-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/blocks-002.xht
@@ -5092,7 +5092,7 @@ http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-005.xht
 http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-007.xht
+http://web-platform.test:8000/css/CSS2/syntax/case-sensitive-007.xht
 http://web-platform.test:8000/css/CSS2/syntax/character-encoding-031.xht
 http://web-platform.test:8000/css/CSS2/syntax/character-encoding-032.xht
 http://web-platform.test:8000/css/CSS2/syntax/character-encoding-033.xht
@@ -5111,20 +5111,20 @@ http://web-platform.test:8000/css/CSS2/syntax/colors-005.xht
 http://web-platform.test:8000/css/CSS2/syntax/colors-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/comments-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/comments-003.xht
+http://web-platform.test:8000/css/CSS2/syntax/comments-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/comments-004.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-005.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-007.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-008.xht
 http://web-platform.test:8000/css/CSS2/syntax/comments-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/content-type-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/content-type-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/content-type-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/content-type-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/core-syntax-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/core-syntax-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/core-syntax-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/core-syntax-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/core-syntax-009.xht
+http://web-platform.test:8000/css/CSS2/syntax/core-syntax-008.xht
+http://web-platform.test:8000/css/CSS2/syntax/core-syntax-009.xht
 http://web-platform.test:8000/css/CSS2/syntax/counters-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/counters-002.xht
 http://web-platform.test:8000/css/CSS2/syntax/counters-003.xht
@@ -5135,16 +5135,16 @@ http://web-platform.test:8000/css/CSS2/syntax/counters-007.xht
 http://web-platform.test:8000/css/CSS2/syntax/counters-008.xht
 http://web-platform.test:8000/css/CSS2/syntax/counters-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/counters-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/declaration-006.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-003.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-004.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-005.xht
+http://web-platform.test:8000/css/CSS2/syntax/declaration-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/declaration-whitespace-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/declarations-009.xht
 http://web-platform.test:8000/css/CSS2/syntax/eof-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/eof-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/eof-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/eof-003.xht
 http://web-platform.test:8000/css/CSS2/syntax/eof-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/eof-005.xht
@@ -5173,10 +5173,10 @@ http://web-platform.test:8000/css/CSS2/syntax/escapes-005.xht
 http://web-platform.test:8000/css/CSS2/syntax/escapes-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/escapes-007.xht
 http://web-platform.test:8000/css/CSS2/syntax/escapes-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-012.xht
+http://web-platform.test:8000/css/CSS2/syntax/escapes-009.xht
+http://web-platform.test:8000/css/CSS2/syntax/escapes-010.xht
+http://web-platform.test:8000/css/CSS2/syntax/escapes-011.xht
+http://web-platform.test:8000/css/CSS2/syntax/escapes-012.xht
 http://web-platform.test:8000/css/CSS2/syntax/escapes-013.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/escapes-015.xht
@@ -5208,8 +5208,8 @@ http://web-platform.test:8000/css/CSS2/syntax/ignored-rules-004.xht
 http://web-platform.test:8000/css/CSS2/syntax/ignored-rules-005.xht
 http://web-platform.test:8000/css/CSS2/syntax/ignored-rules-006.xht
 http://web-platform.test:8000/css/CSS2/syntax/ignored-rules-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/import-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/import-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/import-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/import-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/invalid-at-rule-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/invalid-decl-at-rule-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/invalid-decl-at-rule-002.xht
@@ -5226,21 +5226,21 @@ http://web-platform.test:8000/css/CSS2/syntax/malformed-decl-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/malformed-decl-block-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/matching-brackets-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/matching-brackets-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/matching-brackets-003.xht
+http://web-platform.test:8000/css/CSS2/syntax/matching-brackets-003.xht
 http://web-platform.test:8000/css/CSS2/syntax/quoted-keywords-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/quoted-keywords-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/quoted-string-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/quoted-string-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-004.xht
 http://web-platform.test:8000/css/CSS2/syntax/scientific-notation-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-002.xht
+http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/signed-numbers-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/signed-numbers-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/square-brackets-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/strings-000.xht
+http://web-platform.test:8000/css/CSS2/syntax/square-brackets-001.xht
+http://web-platform.test:8000/css/CSS2/syntax/strings-000.xht
 http://web-platform.test:8000/css/CSS2/syntax/unterminated-string-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/uri-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/uri-002.xht
@@ -5255,14 +5255,14 @@ http://web-platform.test:8000/css/CSS2/syntax/uri-010.xht
 http://web-platform.test:8000/css/CSS2/syntax/uri-011.xht
 http://web-platform.test:8000/css/CSS2/syntax/uri-012.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/uri-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/uri-014.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/uri-015.xht
+http://web-platform.test:8000/css/CSS2/syntax/uri-014.xht
+http://web-platform.test:8000/css/CSS2/syntax/uri-015.xht
 http://web-platform.test:8000/css/CSS2/syntax/uri-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/uri-017.xht
+http://web-platform.test:8000/css/CSS2/syntax/uri-017.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/uri-018.xht
 http://web-platform.test:8000/css/CSS2/syntax/whitespace-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/whitespace-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/anonymous-table-box-width-001.xht
+http://web-platform.test:8000/css/CSS2/tables/anonymous-table-box-width-001.xht
 http://web-platform.test:8000/css/CSS2/tables/border-collapse-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/border-collapse-006.html
 http://web-platform.test:8000/css/CSS2/tables/border-collapse-applies-to-016.xht
@@ -5296,7 +5296,7 @@ http://web-platform.test:8000/css/CSS2/tables/border-collapse-offset-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/border-conflict-element-001c.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/border-conflict-element-001d.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/border-conflict-element-001e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/border-spacing-095.html
+http://web-platform.test:8000/css/CSS2/tables/border-spacing-095.html
 http://web-platform.test:8000/css/CSS2/tables/border-spacing-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/tables/border-spacing-percentage-001.xht
 http://web-platform.test:8000/css/CSS2/tables/caption-position-001.xht
@@ -5338,37 +5338,37 @@ http://web-platform.test:8000/css/CSS2/tables/empty-cells-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/tables/empty-cells-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/tables/empty-cells-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/tables/empty-cells-applies-to-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-002a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a01.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a02.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a03.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a04.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a05.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a06.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b01.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b02.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b03.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b04.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b05.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b06.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b07.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b08.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b09.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b10.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b11.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b12.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c01.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c02.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c03.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c04.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c05.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c06.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c07.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c08.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-002a.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a01.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a02.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a03.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a04.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a05.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003a06.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b01.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b02.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b03.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b04.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b05.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b06.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b07.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b08.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b09.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b10.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b11.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003b12.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c01.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c02.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c03.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c04.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c05.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c06.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c07.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003c08.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d01.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d02.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d03.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d04.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d04.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d05.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003d06.xht
 http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003e01.xht
@@ -5391,13 +5391,13 @@ http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003f02.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003f06.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003f07.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003f08.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-022.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-023.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-017.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-018.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-019.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-020.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-021.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-022.xht
+http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-023.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-025.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-026.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-027.xht
@@ -5405,39 +5405,39 @@ http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-003f02.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-029.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-030.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/fixed-table-layout-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-table-cell-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/height-width-table-001e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/padding-applies-to-013a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/row-visibility-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/row-visibility-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-003a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-003b.xht
+http://web-platform.test:8000/css/CSS2/tables/height-table-cell-001.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001a.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001b.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001c.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001d.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-inline-table-001e.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001a.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001b.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001c.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001d.xht
+http://web-platform.test:8000/css/CSS2/tables/height-width-table-001e.xht
+http://web-platform.test:8000/css/CSS2/tables/padding-applies-to-013a.xht
+http://web-platform.test:8000/css/CSS2/tables/row-visibility-001.xht
+http://web-platform.test:8000/css/CSS2/tables/row-visibility-002.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-003a.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-003b.xht
 http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004a.xht
 http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004b.xht
 http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004c.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/separated-border-model-009.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-004e.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-007.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-008.xht
+http://web-platform.test:8000/css/CSS2/tables/separated-border-model-009.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-border-spacing.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-010.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-009.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-010.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-011.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-015.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-016.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-015.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-016.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-017.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-018.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-019.xht
@@ -5552,14 +5552,14 @@ http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-082.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-166.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-167.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-168.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-169.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-170.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-169.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-170.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-171.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-172.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-173.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-174.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-175.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-176.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-173.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-174.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-175.xht
+http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-176.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-177.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-178.xht
 http://web-platform.test:8000/css/CSS2/tables/table-anonymous-objects-179.xht
@@ -5613,11 +5613,11 @@ http://web-platform.test:8000/css/CSS2/tables/table-column-rendering-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-column-rendering-002.xht
 http://web-platform.test:8000/css/CSS2/tables/table-footer-group-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-header-group-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008c.xht
+http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008a.xht
+http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008b.xht
+http://web-platform.test:8000/css/CSS2/tables/table-height-algorithm-008c.xht
 http://web-platform.test:8000/css/CSS2/tables/table-layout-applies-to-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-margin-004.xht
+http://web-platform.test:8000/css/CSS2/tables/table-margin-004.xht
 http://web-platform.test:8000/css/CSS2/tables/table-row-group-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-vertical-align-baseline-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-vertical-align-baseline-002.xht
@@ -5630,60 +5630,60 @@ http://web-platform.test:8000/css/CSS2/tables/table-vertical-align-baseline-007.
 http://web-platform.test:8000/css/CSS2/tables/table-vertical-align-baseline-009.xht
 http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-017.xht
 http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026d.xht
+http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026a.xht
+http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026b.xht
+http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026c.xht
+http://web-platform.test:8000/css/CSS2/tables/table-visual-layout-026d.xht
 http://web-platform.test:8000/css/CSS2/text/bidi-flag-emoji-02.html
 http://web-platform.test:8000/css/CSS2/text/bidi-flag-emoji.html
 http://web-platform.test:8000/css/CSS2/text/bidi-span-001.html
 http://web-platform.test:8000/css/CSS2/text/bidi-span-002.html
 http://web-platform.test:8000/css/CSS2/text/bidi-span-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-006.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-004.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-005.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-006.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-007.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-018.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-016.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-017.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-018.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-019.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-028.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-029.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-030.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-028.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-029.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-030.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-031.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-032.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-040.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-041.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-042.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-040.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-041.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-042.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-043.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-044.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-052.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-053.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-054.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-052.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-053.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-054.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-055.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-056.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-064.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-065.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-066.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-064.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-065.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-066.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-067.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-068.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-076.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-077.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-078.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-076.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-077.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-078.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-079.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-080.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-088.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-089.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-090.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-088.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-089.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-090.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-091.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-092.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-097.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-098.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-099.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-100.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/letter-spacing-101.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-097.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-098.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-099.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-100.xht
+http://web-platform.test:8000/css/CSS2/text/letter-spacing-101.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-102.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/text/letter-spacing-applies-to-002.xht
@@ -5703,9 +5703,9 @@ http://web-platform.test:8000/css/CSS2/text/letter-spacing-justify-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/painting-order-underline-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-align-bidi-011.xht
 http://web-platform.test:8000/css/CSS2/text/text-align-justify-with-overflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-align-white-space-001.xht
+http://web-platform.test:8000/css/CSS2/text/text-align-white-space-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-align-white-space-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-align-white-space-004.xht
+http://web-platform.test:8000/css/CSS2/text/text-align-white-space-004.xht
 http://web-platform.test:8000/css/CSS2/text/text-align-white-space-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-align-white-space-006.xht
 http://web-platform.test:8000/css/CSS2/text/text-align-white-space-008.xht
@@ -5730,9 +5730,9 @@ http://web-platform.test:8000/css/CSS2/text/text-indent-007.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-008.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-010.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-indent-011.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-indent-012.xht
+http://web-platform.test:8000/css/CSS2/text/text-indent-012.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-indent-014.xht
+http://web-platform.test:8000/css/CSS2/text/text-indent-014.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-016.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-017.xht
 http://web-platform.test:8000/css/CSS2/text/text-indent-018.xht
@@ -5841,7 +5841,7 @@ http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-004.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-005.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-007.xht
+http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-008.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-009.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-010.xht
@@ -5851,8 +5851,8 @@ http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-013.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-015.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-018.xht
+http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-017.xht
+http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-018.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-019.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-020.xht
 http://web-platform.test:8000/css/CSS2/text/text-transform-bicameral-021.xht
@@ -5871,7 +5871,7 @@ http://web-platform.test:8000/css/CSS2/text/white-space-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-008.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-002.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-003.xht
@@ -5887,11 +5887,11 @@ http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-014.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-bidirectionality-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-002.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-004.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-bidi-001.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-bidi-002.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-bidi-003.xht
@@ -5899,25 +5899,25 @@ http://web-platform.test:8000/css/CSS2/text/white-space-collapsing-breaks-001.xh
 http://web-platform.test:8000/css/CSS2/text/white-space-generated-content-before-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-mixed-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-mixed-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-mixed-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-normal-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-attribute-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-mixed-003.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-003.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-004.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-006.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-007.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-008.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-normal-009.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-001.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-006.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-nowrap-attribute-001.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-p-element-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-pre-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-pre-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-pre-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-pre-006.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-pre-002.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-pre-005.xht
+http://web-platform.test:8000/css/CSS2/text/white-space-pre-006.xht
 http://web-platform.test:8000/css/CSS2/text/white-space-pre-element-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/text/white-space-processing-002.xht
@@ -6080,17 +6080,17 @@ http://web-platform.test:8000/css/CSS2/ui/outline-width-082.xht
 http://web-platform.test:8000/css/CSS2/ui/outline-width-089.xht
 http://web-platform.test:8000/css/CSS2/ui/outline-width-090.xht
 http://web-platform.test:8000/css/CSS2/ui/outline-width-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/outline-width-096.xht
+http://web-platform.test:8000/css/CSS2/ui/outline-width-096.xht
 http://web-platform.test:8000/css/CSS2/ui/outline-width-applies-to-005.xht
 http://web-platform.test:8000/css/CSS2/ui/outline-width-applies-to-006.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-006.xht
 http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-008.xht
+http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-012.xht
 http://web-platform.test:8000/css/CSS2/ui/overflow-applies-to-013.xht
@@ -6115,21 +6115,21 @@ http://web-platform.test:8000/css/CSS2/values/numbers-units-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/numbers-units-021.xht
 http://web-platform.test:8000/css/CSS2/values/units-001.xht
 http://web-platform.test:8000/css/CSS2/values/units-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/units-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/units-004.xht
+http://web-platform.test:8000/css/CSS2/values/units-003.xht
+http://web-platform.test:8000/css/CSS2/values/units-004.xht
 http://web-platform.test:8000/css/CSS2/values/units-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/units-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/units-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/values/units-009.xht
+http://web-platform.test:8000/css/CSS2/values/units-006.xht
+http://web-platform.test:8000/css/CSS2/values/units-008.xht
+http://web-platform.test:8000/css/CSS2/values/units-009.xht
 http://web-platform.test:8000/css/CSS2/visudet/content-height-001.html
 http://web-platform.test:8000/css/CSS2/visudet/content-height-002.html
 http://web-platform.test:8000/css/CSS2/visudet/content-height-003.html
 http://web-platform.test:8000/css/CSS2/visudet/content-height-004.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/CSS2/visudet/content-height-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/height-applies-to-010a.xht
+http://web-platform.test:8000/css/CSS2/visudet/content-height-005.html
+http://web-platform.test:8000/css/CSS2/visudet/height-applies-to-010a.xht
 http://web-platform.test:8000/css/CSS2/visudet/height-computed-001.xht
 http://web-platform.test:8000/css/CSS2/visudet/height-computed-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/height-percentage-003a.xht
+http://web-platform.test:8000/css/CSS2/visudet/height-percentage-003a.xht
 http://web-platform.test:8000/css/CSS2/visudet/height-percentage-004.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-001.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-002.xht
@@ -6145,74 +6145,74 @@ http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-013.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-015.html
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-016.html
 http://web-platform.test:8000/css/CSS2/visudet/line-height-201.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/line-height-202.html
+http://web-platform.test:8000/css/CSS2/visudet/line-height-202.html
 http://web-platform.test:8000/css/CSS2/visudet/line-height-203.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/line-height-204.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/line-height-205.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/CSS2/visudet/line-height-206.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-all-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-height-20.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-max-height-20.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-max-width-40.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-height-20.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-height-40.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-width-40.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-width-80.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-width-40.html
+http://web-platform.test:8000/css/CSS2/visudet/line-height-206.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-all-auto.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-height-20.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-max-height-20.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-max-width-40.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-height-20.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-height-40.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-width-40.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-min-width-80.html
+http://web-platform.test:8000/css/CSS2/visudet/replaced-elements-width-40.html
 http://web-platform.test:8000/css/CSS2/visufx/clip-001.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-004.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-005.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-008.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-007.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-008.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-016.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-017.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-018.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-019.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-020.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-019.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-020.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-028.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-029.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-030.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-031.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-032.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-031.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-032.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-040.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-041.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-042.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-043.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-044.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-043.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-044.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-052.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-053.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-054.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-055.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-056.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-055.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-056.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-064.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-065.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-066.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-067.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-067.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-068.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-076.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-077.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-078.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-079.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-080.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-079.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-080.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-088.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-089.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-090.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-091.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/clip-092.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-091.xht
+http://web-platform.test:8000/css/CSS2/visufx/clip-092.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-097.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-098.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-099.xht
 http://web-platform.test:8000/css/CSS2/visufx/clip-102.xht
 http://web-platform.test:8000/css/CSS2/visufx/overflow-applies-to-001.xht
 http://web-platform.test:8000/css/CSS2/visufx/overflow-propagation-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/overflow-propagation-001b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/overflow-propagation-001c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visufx/visibility-005.xht
+http://web-platform.test:8000/css/CSS2/visufx/overflow-propagation-001b.html
+http://web-platform.test:8000/css/CSS2/visufx/overflow-propagation-001c.html
+http://web-platform.test:8000/css/CSS2/visufx/visibility-005.xht
 http://web-platform.test:8000/css/CSS2/visufx/visibility-block-001.xht
 http://web-platform.test:8000/css/CSS2/visuren/anonymous-boxes-001a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/anonymous-boxes-001b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/box-offsets-rel-pos-002.xht
+http://web-platform.test:8000/css/CSS2/visuren/anonymous-boxes-001b.xht
+http://web-platform.test:8000/css/CSS2/visuren/box-offsets-rel-pos-002.xht
 http://web-platform.test:8000/css/CSS2/visuren/clear-applies-to-016.xht
 http://web-platform.test:8000/css/CSS2/visuren/clear-applies-to-017.xht
 http://web-platform.test:8000/css/CSS2/visuren/emptyspan-1.html
@@ -6221,9 +6221,9 @@ http://web-platform.test:8000/css/CSS2/visuren/emptyspan-3.html
 http://web-platform.test:8000/css/CSS2/visuren/emptyspan-4.html
 http://web-platform.test:8000/css/CSS2/visuren/fixed-pos-stacking-001.xht
 http://web-platform.test:8000/css/CSS2/visuren/float-inside-inline-between-blocks-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-003.xht
+http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-001.xht
+http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-002.xht
+http://web-platform.test:8000/css/CSS2/visuren/inherit-static-offset-003.xht
 http://web-platform.test:8000/css/CSS2/visuren/inline-formatting-context-001.xht
 http://web-platform.test:8000/css/CSS2/visuren/left-offset-position-fixed-001.xht
 http://web-platform.test:8000/css/CSS2/visuren/percent-height-1.html
@@ -6245,39 +6245,39 @@ http://web-platform.test:8000/css/CSS2/visuren/right-offset-position-fixed-001.x
 http://web-platform.test:8000/css/CSS2/visuren/split-inner-inline-1.html
 http://web-platform.test:8000/css/CSS2/visuren/split-inner-inline-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/table-pseudo-in-part3-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/top-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visuren/top-115.xht
+http://web-platform.test:8000/css/CSS2/visuren/top-114.xht
+http://web-platform.test:8000/css/CSS2/visuren/top-115.xht
 http://web-platform.test:8000/css/CSS2/visuren/whitespace-present-1a.html
 http://web-platform.test:8000/css/CSS2/visuren/whitespace-present-1b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/stack-floats-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/stack-floats-002.xht
+http://web-platform.test:8000/css/CSS2/zindex/stack-floats-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/stack-floats-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/stack-floats-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-008.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-009.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-011.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-002.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-003.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-004.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-005.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-006.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-007.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-008.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-009.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-010.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-011.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-014.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-013.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-014.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-015.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-016.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-017.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-018.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-019.xht
 http://web-platform.test:8000/css/CSS2/zindex/z-index-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zindex/z-index-dynamic-001.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-001.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-002.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-003.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-004.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-005.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-abspos-007.xht
+http://web-platform.test:8000/css/CSS2/zindex/z-index-dynamic-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/zorder/z-index-020.xht

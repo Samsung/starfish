@@ -24,7 +24,7 @@ http://web-platform.test:8000/svg/crashtests/firefox-bug-1703592.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1719483.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1723249.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1724237.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/crashtests/firefox-bug-1753105.html
+http://web-platform.test:8000/svg/crashtests/firefox-bug-1753105.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1883804.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1966754.html
 http://web-platform.test:8000/svg/crashtests/firefox-bug-1980267.html

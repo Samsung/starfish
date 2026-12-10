@@ -1,9 +1,9 @@
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-001.html
+http://web-platform.test:8000/css/css-tables/absolute-tables-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-003.html
 http://web-platform.test:8000/css/css-tables/absolute-tables-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-005.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-tables/animations/border-spacing-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-tables/animations/border-spacing-interpolation.html
 http://web-platform.test:8000/css/css-tables/auto-layout-calc-width-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/border-spacing-included-in-sizes-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/border-writing-mode-dynamic-001.html
@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/css-tables/table-cell-scroll-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/table-cell-writing-mode-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/table-model-fixup-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/table-model-fixup.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/table-position-sticky-computed.html
+http://web-platform.test:8000/css/css-tables/table-position-sticky-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/baseline-table.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/baseline-td.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/caption.html
@@ -75,8 +75,8 @@ http://web-platform.test:8000/css/css-tables/tentative/col-collapse-table-size.h
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/element-sizing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/position-sticky-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/rowspan-height-redistribution.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-tables/tentative/table-fixed-minmax.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-tables/tentative/table-height-redistribution.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-fixed-minmax.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-height-redistribution.html
 http://web-platform.test:8000/css/css-tables/tentative/table-limited-quirks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-minmax.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-quirks.html

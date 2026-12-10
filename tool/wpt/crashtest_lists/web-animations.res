@@ -7,7 +7,7 @@ http://web-platform.test:8000/web-animations/crashtests/get-keyframe-fontsize-cr
 http://web-platform.test:8000/web-animations/crashtests/get-timing-bad-pseudo-crash.html
 http://web-platform.test:8000/web-animations/crashtests/infinite-active-duration.html
 http://web-platform.test:8000/web-animations/crashtests/iteration-composite-incompatible-length.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/web-animations/crashtests/iteration-composite-non-additive-crash.html
+http://web-platform.test:8000/web-animations/crashtests/iteration-composite-non-additive-crash.html
 http://web-platform.test:8000/web-animations/crashtests/iteration-composite-unsupported-propery.html
 http://web-platform.test:8000/web-animations/crashtests/non-interpolable-transition.html
 http://web-platform.test:8000/web-animations/crashtests/partially-overlapping-animations-one-not-current-001.html

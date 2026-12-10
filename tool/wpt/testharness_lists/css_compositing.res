@@ -1,6 +1,6 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/compositing/canvas-composite-modes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/compositing/inheritance.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/compositing/isolation/animation/isolation-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/compositing/isolation/animation/isolation-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-creates-stacking-context.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/compositing/parsing/background-blend-mode-computed-multiple.html

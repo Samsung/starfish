@@ -18,6 +18,6 @@ http://web-platform.test:8000/css/css-namespaces/syntax-007.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-namespaces/syntax-010.xml
 http://web-platform.test:8000/css/css-namespaces/syntax-011.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-namespaces/syntax-012.xml
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-namespaces/syntax-013.xml
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-namespaces/syntax-013.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-namespaces/syntax-014.xml
 http://web-platform.test:8000/css/css-namespaces/syntax-015.xml

@@ -1,4 +1,4 @@
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/Document-open.html
+http://web-platform.test:8000/selection/Document-open.html
 http://web-platform.test:8000/selection/addRange-00.html
 http://web-platform.test:8000/selection/addRange-04.html
 http://web-platform.test:8000/selection/addRange-08.html
@@ -17,13 +17,13 @@ http://web-platform.test:8000/selection/addRange-56.html
 http://web-platform.test:8000/selection/addRange.htm
 http://web-platform.test:8000/selection/addRange.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/anchor-removal.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/anonymous/details-ancestor.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/anonymous/details-mutate.html
+http://web-platform.test:8000/selection/anonymous/details-ancestor.html
+http://web-platform.test:8000/selection/anonymous/details-mutate.html
 http://web-platform.test:8000/selection/anonymous/setBaseAndExtent-start-or-end-in-anonymous-shadow-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/bidi/modify.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/bidi/move-by-character.html
 http://web-platform.test:8000/selection/canvas-click.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/canvas-drag.html
+http://web-platform.test:8000/selection/canvas-drag.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/caret-position-should-be-correct-while-moveup-movedown.html
 http://web-platform.test:8000/selection/caret/empty-elements.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/caret/move-around-contenteditable-false.html
@@ -40,11 +40,11 @@ http://web-platform.test:8000/selection/contenteditable/cefalse-on-boundaries.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify-around-inline-element-boundary.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify-around-non-editable-span.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-primary-mouse-button.tentative.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-primary-mouse-button.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument-HTMLDetails.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/drag-out-of-floated-content.html
+http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html
+http://web-platform.test:8000/selection/drag-out-of-floated-content.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/drag-selection-extend-to-user-select-none.html
 http://web-platform.test:8000/selection/extend-00.html
 http://web-platform.test:8000/selection/extend-20.html
@@ -55,7 +55,7 @@ http://web-platform.test:8000/selection/extend-exception.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-deleting-single-character-inside-inline-element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-document-if-textcontrol-element-is-in-shadow-tree.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html
+http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html
 http://web-platform.test:8000/selection/getRangeAt.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/getSelection.html
 http://web-platform.test:8000/selection/isCollapsed.html
@@ -80,10 +80,10 @@ http://web-platform.test:8000/selection/selectAllChildren.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-direction-on-double-click.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-direction-on-single-click.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-direction-on-triple-click.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-focused-element-becomes-nonfocusable.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/selection-focused-element-becomes-nonfocusable.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-modify-extend-word-generated-content.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/selection-nested-video.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-range-after-editinghost-removed.html
+http://web-platform.test:8000/selection/selection-range-after-editinghost-removed.html
 http://web-platform.test:8000/selection/setBaseAndExtent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Range-isPointInRange.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-collapse-and-extend.html
@@ -110,8 +110,8 @@ http://web-platform.test:8000/selection/type.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-non-primary-mouse-button.tentative.html?middle
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-non-primary-mouse-button.tentative.html?secondary
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/idlharness.window.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=no
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=yes
+# [known-fail:TESTDRIVER_CONTROL_KEY] http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=no
+# [known-fail:TESTDRIVER_CONTROL_KEY] http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=yes
 http://web-platform.test:8000/selection/selection-range-after-textcontrol-removed.html?textControl=number
 http://web-platform.test:8000/selection/selection-range-after-textcontrol-removed.html?textControl=password
 http://web-platform.test:8000/selection/selection-range-after-textcontrol-removed.html?textControl=text

@@ -17,7 +17,7 @@ http://web-platform.test:8000/css/css-text/hyphens/hyphens-auto-wordbreak-breaka
 http://web-platform.test:8000/css/css-text/overflow-wrap/crashtests/overflow-wrap-leading-floats-crash.html
 http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-word-long-crash.html
 http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-word-white-space-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-text/removing-collapsible-crash.html
+http://web-platform.test:8000/css/css-text/removing-collapsible-crash.html
 http://web-platform.test:8000/css/css-text/removing-collapsible-spaces-before-float-crash.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-inline-end-crash.html
 http://web-platform.test:8000/css/css-text/text-autospace/crashtests/text-autospace-shape-cache-crash.html

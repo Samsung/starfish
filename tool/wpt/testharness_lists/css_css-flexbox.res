@@ -29,13 +29,13 @@ http://web-platform.test:8000/css/css-flexbox/abspos/abspos-descendent-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-content-vertWM-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-content-vertWM-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-002.html
+http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-003.html
 http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-012.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-013.html
 http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-015.html
+http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/align-content-horiz-001a.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/align-content-horiz-001b.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/align-content-horiz-002.html
@@ -103,10 +103,10 @@ http://web-platform.test:8000/css/css-flexbox/alignment/flex-content-alignment-w
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/multiline-align-self.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/discrete-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/flex-basis-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/animation/flex-basis-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/animation/flex-grow-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/animation/flex-shrink-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/animation/order-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/flex-basis-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/flex-grow-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/flex-shrink-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-flexbox/animation/order-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/balance-negative-margin-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-flexbox/balance/flex-line-count-invalid.html
@@ -114,7 +114,7 @@ http://web-platform.test:8000/css/css-flexbox/alignment/flex-content-alignment-w
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/balance/flex-wrap-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/box-sizing-001.html
+http://web-platform.test:8000/css/css-flexbox/box-sizing-001.html
 http://web-platform.test:8000/css/css-flexbox/box-sizing-min-max-sizes-001.html
 http://web-platform.test:8000/css/css-flexbox/canvas-dynamic-change-001.html
 http://web-platform.test:8000/css/css-flexbox/change-column-flex-width.html
@@ -152,10 +152,10 @@ http://web-platform.test:8000/css/css-flexbox/flex-minimum-size-001.html
 http://web-platform.test:8000/css/css-flexbox/flex-minimum-size-002.html
 http://web-platform.test:8000/css/css-flexbox/flex-minimum-size-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-minimum-size-single-axis-scroll-container.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-014.html
+http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-014.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-one-sets-flex-basis-to-zero-px.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-outer-flexbox-column-recalculate-height-on-resize-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-rounding.html
+http://web-platform.test:8000/css/css-flexbox/flex-rounding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-shorthand-calc.html
 http://web-platform.test:8000/css/css-flexbox/flex-shorthand-flex-basis-middle.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/flex-wrap-column-grow.html
@@ -210,18 +210,18 @@ http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-018.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-019.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-008.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-compat-001.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-compat-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-use-cases-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-wrap-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/intrinsic-width-orthogonal-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/justify-content-006.html
+http://web-platform.test:8000/css/css-flexbox/justify-content-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/justify-content-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/justify-content-rounding.html
 http://web-platform.test:8000/css/css-flexbox/justify-content_space-between-002.html
 http://web-platform.test:8000/css/css-flexbox/layout-with-inline-svg-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/main-axis-margin-rounding.html
 http://web-platform.test:8000/css/css-flexbox/max-width-violation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/multiline-min-max.html
+http://web-platform.test:8000/css/css-flexbox/multiline-min-max.html
 http://web-platform.test:8000/css/css-flexbox/multiline-min-preferred-width.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/negative-overflow-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/negative-overflow-003.html
@@ -269,7 +269,7 @@ http://web-platform.test:8000/css/css-flexbox/percentage-heights-011.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-013.html
 http://web-platform.test:8000/css/css-flexbox/percentage-margins-001.html
 http://web-platform.test:8000/css/css-flexbox/percentage-max-width-cross-axis.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/percentage-padding-001.html
+http://web-platform.test:8000/css/css-flexbox/percentage-padding-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-004.html
 # [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-005.html
@@ -292,6 +292,6 @@ http://web-platform.test:8000/css/css-flexbox/stretch-after-sibling-size-change.
 http://web-platform.test:8000/css/css-flexbox/stretched-child-shrink-on-relayout.html
 http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-006.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-cross-size.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/table-with-percent-intrinsic-width.html
+http://web-platform.test:8000/css/css-flexbox/table-with-percent-intrinsic-width.html
 http://web-platform.test:8000/css/css-flexbox/text-as-flexitem-size-001.html
 http://web-platform.test:8000/css/css-flexbox/total-min-max-violation-zero.html

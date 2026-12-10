@@ -26,11 +26,11 @@ http://web-platform.test:8000/css/css-lists/counter-increment-inside-display-con
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-invalid.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-list-item-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-list-item-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-list-item-slot-order.html
+http://web-platform.test:8000/css/css-lists/counter-list-item-slot-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-list-item.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-order-display-contents.html
+http://web-platform.test:8000/css/css-lists/counter-order-display-contents.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-increment-overflow-underflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-contents.html
+http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-contents.html
 http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-none.html
 http://web-platform.test:8000/css/css-lists/counter-reset-inside-display-contents.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-display-none.html
@@ -50,14 +50,14 @@ http://web-platform.test:8000/css/css-lists/counter-reset-inside-display-content
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-with-regular.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-set-001.html
 http://web-platform.test:8000/css/css-lists/counter-set-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-slot-order-scoping.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-slot-order.html
+http://web-platform.test:8000/css/css-lists/counter-slot-order-scoping.html
+http://web-platform.test:8000/css/css-lists/counter-slot-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-004.html
 http://web-platform.test:8000/css/css-lists/counters-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-006.html
+http://web-platform.test:8000/css/css-lists/counters-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-003.html
@@ -130,8 +130,8 @@ http://web-platform.test:8000/css/css-lists/li-value-reversed-029.html
 http://web-platform.test:8000/css/css-lists/li-with-overflow-hidden-change-list-style-position-001.html
 http://web-platform.test:8000/css/css-lists/list-and-block-in-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-and-flex-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-and-grid-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-lists/list-item-definition.html
+http://web-platform.test:8000/css/css-lists/list-and-grid-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-item-definition.html
 http://web-platform.test:8000/css/css-lists/list-item-dynamic-padding.html
 http://web-platform.test:8000/css/css-lists/list-marker-alignment.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-marker-symbol-bidi.html
@@ -152,15 +152,15 @@ http://web-platform.test:8000/css/css-lists/list-style-type-string-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-005b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-type-none-style-image.html
+http://web-platform.test:8000/css/css-lists/list-type-none-style-image.html
 http://web-platform.test:8000/css/css-lists/list-with-image-display-changed-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/marker-counter.html
 http://web-platform.test:8000/css/css-lists/marker-dynamic-content-change.html
 http://web-platform.test:8000/css/css-lists/marker-quotes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/marker-webkit-text-fill-color.html
+http://web-platform.test:8000/css/css-lists/marker-webkit-text-fill-color.html
 http://web-platform.test:8000/css/css-lists/nested-marker-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/nested-marker-styling.html
 http://web-platform.test:8000/css/css-lists/nested-marker.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-lists/ol-change-display-type.html
+http://web-platform.test:8000/css/css-lists/ol-change-display-type.html
 http://web-platform.test:8000/css/css-lists/outside-marker-covered-by-relpos-block-link.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/pseudo-element-remove-update.html

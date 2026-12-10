@@ -23,7 +23,7 @@ http://web-platform.test:8000/url/urlsearchparams-stringifier.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/a-element.html?include=file
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/a-element.html?include=javascript
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/a-element.html?include=mailto
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/data-uri-fragment.html
+http://web-platform.test:8000/url/data-uri-fragment.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/failure.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/historical.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/historical.any.worker.html
@@ -43,17 +43,17 @@ http://web-platform.test:8000/url/urlsearchparams-stringifier.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-origin.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-origin.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-searchparams.any.worker.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/url/url-setters-a-area.window.html?exclude=(file|javascript|mailto)
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-a-area.window.html?exclude=(file|javascript|mailto)
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-a-area.window.html?include=file
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-a-area.window.html?include=javascript
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-a-area.window.html?include=mailto
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-stripping.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters-stripping.any.worker.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/url/url-setters.any.html?exclude=(file|javascript|mailto)
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.html?exclude=(file|javascript|mailto)
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.html?include=file
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.html?include=javascript
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.html?include=mailto
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/url/url-setters.any.worker.html?exclude=(file|javascript|mailto)
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.worker.html?exclude=(file|javascript|mailto)
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.worker.html?include=file
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.worker.html?include=javascript
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/url-setters.any.worker.html?include=mailto
@@ -74,4 +74,4 @@ http://web-platform.test:8000/url/urlsearchparams-getall.any.worker.html
 http://web-platform.test:8000/url/urlsearchparams-set.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/urlsearchparams-size.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/urlsearchparams-sort.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/url/urlsearchparams-stringifier.any.worker.html
+http://web-platform.test:8000/url/urlsearchparams-stringifier.any.worker.html

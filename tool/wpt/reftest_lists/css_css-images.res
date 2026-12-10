@@ -173,7 +173,7 @@ http://web-platform.test:8000/css/css-images/image-set/image-set-repeating-linea
 http://web-platform.test:8000/css/css-images/image-set/image-set-repeating-radial-gradient-rendering.html
 http://web-platform.test:8000/css/css-images/image-set/image-set-resolution-001.html
 http://web-platform.test:8000/css/css-images/image-set/image-set-resolution-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/image-set/image-set-resolution-003.html
+http://web-platform.test:8000/css/css-images/image-set/image-set-resolution-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/image-set/image-set-type-first-match-rendering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/image-set/image-set-type-rendering-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/image-set/image-set-type-rendering-3.html
@@ -188,7 +188,7 @@ http://web-platform.test:8000/css/css-images/image-set/image-set-resolution-002.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/linear-gradient-1.html
 http://web-platform.test:8000/css/css-images/linear-gradient-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/linear-gradient-body-sibling-index.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/linear-gradient-calc-em-units.html
+http://web-platform.test:8000/css/css-images/linear-gradient-calc-em-units.html
 http://web-platform.test:8000/css/css-images/linear-gradient-non-square.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/linear-gradient-sibling-index.html
 http://web-platform.test:8000/css/css-images/multiple-position-color-stop-conic-2.html
@@ -388,7 +388,7 @@ http://web-platform.test:8000/css/css-images/object-fit-containsize-png-001i.ten
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-fit-scale-down-svg-006i.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-fit-scale-down-svg-006o.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-fit-scale-down-svg-006p.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-fit-stale-image-while-revalidating.html
+http://web-platform.test:8000/css/css-images/object-fit-stale-image-while-revalidating.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-position-png-001c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/object-position-png-001e.html
 http://web-platform.test:8000/css/css-images/object-position-png-001i.html

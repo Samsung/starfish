@@ -12,7 +12,7 @@ http://web-platform.test:8000/css/css-transforms/3d-rendering-context-and-z-orde
 http://web-platform.test:8000/css/css-transforms/3dtransform-and-position-sticky-001.html
 http://web-platform.test:8000/css/css-transforms/3dtransform-and-position-sticky-002.html
 http://web-platform.test:8000/css/css-transforms/add-child-in-empty-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/canvas-webgl-translate-in-animation.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/canvas-webgl-translate-in-animation.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/rotate-animation-on-svg.html
 http://web-platform.test:8000/css/css-transforms/animation/rotate-animation-with-will-change-transform-001.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/rotate-explicit-and-implicit-keyframes.html
@@ -22,8 +22,8 @@ http://web-platform.test:8000/css/css-transforms/animation/rotate-animation-with
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/scale-explicit-and-implicit-keyframes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/singular-scale-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-additive-animation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-box-will-change-transform-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-box.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-box-will-change-transform-layer.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-box.html
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-matrix.html
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-perspective.html
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-rotate-slerp.html
@@ -32,10 +32,10 @@ http://web-platform.test:8000/css/css-transforms/animation/transform-interpolati
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-skew.html
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-translate-em.html
 http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-translate.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-non-invertible-discrete-interpolation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-percent-with-width-and-height-separate.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-percent-with-width-and-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/translate-animation-on-svg.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-non-invertible-discrete-interpolation.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-percent-with-width-and-height-separate.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-percent-with-width-and-height.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/translate-animation-on-svg.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/translate-explicit-and-implicit-keyframes.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/translate-percent-with-width-and-height-separate.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/translate-percent-with-width-and-height.html
@@ -68,14 +68,14 @@ http://web-platform.test:8000/css/css-transforms/css-skew-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-X-positive.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Y-negative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Y-positive.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Z-negative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Z-positive.html
+http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Z-negative.html
+http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotate3d-Z-positive.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateX-negative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateX-positive.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateY-negative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateY-positive.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateZ-negative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateZ-positive.html
+http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateZ-negative.html
+http://web-platform.test:8000/css/css-transforms/css-transform-3d-rotateZ-positive.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-3d-transform-style.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/css-transform-animate-translate-implied-y.html
 http://web-platform.test:8000/css/css-transforms/css-transform-inherit-scale.html
@@ -355,7 +355,7 @@ http://web-platform.test:8000/css/css-transforms/scaley.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/scrollable-hidden-3d-transform-z.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/scrollable-scroll-3d-transform-z.html
 http://web-platform.test:8000/css/css-transforms/size-change-under-backface-visibility-hidden.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/skew-test1.html
+http://web-platform.test:8000/css/css-transforms/skew-test1.html
 http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-001.html
 http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-006.html
 http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-011.html
@@ -390,7 +390,7 @@ http://web-platform.test:8000/css/css-transforms/transform-abspos-007.html
 http://web-platform.test:8000/css/css-transforms/transform-applies-to-001.xht
 http://web-platform.test:8000/css/css-transforms/transform-applies-to-002.xht
 http://web-platform.test:8000/css/css-transforms/transform-background-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-background-002.html
+http://web-platform.test:8000/css/css-transforms/transform-background-002.html
 http://web-platform.test:8000/css/css-transforms/transform-background-003.html
 http://web-platform.test:8000/css/css-transforms/transform-background-004.html
 http://web-platform.test:8000/css/css-transforms/transform-background-005.html
@@ -444,7 +444,7 @@ http://web-platform.test:8000/css/css-transforms/transform-display-004.html
 http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-001.html
 http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-002.html
 http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-003.html
-http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-004.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-007.html
@@ -588,11 +588,11 @@ http://web-platform.test:8000/css/css-transforms/transform-origin-004.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-005.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-006.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin-008.html
+http://web-platform.test:8000/css/css-transforms/transform-origin-008.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-009.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-origin-011.html
+http://web-platform.test:8000/css/css-transforms/transform-origin-010.html
+http://web-platform.test:8000/css/css-transforms/transform-origin-011.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-012.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-013.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-name-001.html
@@ -612,7 +612,7 @@ http://web-platform.test:8000/css/css-transforms/transform-percent-004.html
 http://web-platform.test:8000/css/css-transforms/transform-percent-005.html
 http://web-platform.test:8000/css/css-transforms/transform-percent-006.html
 http://web-platform.test:8000/css/css-transforms/transform-percent-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-percent-008.html
+http://web-platform.test:8000/css/css-transforms/transform-percent-008.html
 http://web-platform.test:8000/css/css-transforms/transform-percent-010.html
 http://web-platform.test:8000/css/css-transforms/transform-propagate-inherit-boolean-001.html
 http://web-platform.test:8000/css/css-transforms/transform-root-bg-001.html
@@ -662,11 +662,11 @@ http://web-platform.test:8000/css/css-transforms/transform-transformable-table-r
 http://web-platform.test:8000/css/css-transforms/transform-transformable-table-row.html
 http://web-platform.test:8000/css/css-transforms/transform-transformable-table.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-caption-contains-fixed-position.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tbody-contains-fixed-position.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tbody-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-td-contains-fixed-position.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tfoot-contains-fixed-position.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tfoot-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-th-contains-fixed-position.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-transforms/transform-transformed-thead-contains-fixed-position.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-thead-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-tr-contains-fixed-position.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tr-percent-height-child.html
 http://web-platform.test:8000/css/css-transforms/transform-translate-001.html
@@ -694,7 +694,7 @@ http://web-platform.test:8000/css/css-transforms/transform-translatey-005.html
 http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-008.html
+http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-image-scale-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-image-scale-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-matrix3d-001.html

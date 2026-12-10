@@ -1,17 +1,17 @@
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-fonts/animations/font-palette-animation-not-specified-endpoints.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/animations/font-palette-animation-not-specified-endpoints.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-palette-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-adjust-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-adjust-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-fonts/animations/font-size-interpolation-001.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-interpolation-001.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-interpolation-002.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-size-interpolation-003.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-stretch-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-fonts/animations/font-style-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-style-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-variation-settings-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-variation-settings-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-weight-composition.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-fonts/animations/multiple-elements-font-palette-animation.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/animations/multiple-elements-font-palette-animation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/system-fonts.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/calc-in-font-variation-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/cjk-kerning.html
@@ -33,7 +33,7 @@ http://web-platform.test:8000/css/css-fonts/font-family-src-quoted.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-prevention.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-subproperties-reset.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/font-size-adjust-interpolation-math-functions.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-size-relative-across-calc-ff-bug-001.html
+http://web-platform.test:8000/css/css-fonts/font-size-relative-across-calc-ff-bug-001.html
 # [vacuous-pass:SIGN_FUNCTION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-fonts/font-size-sign-function.html
 http://web-platform.test:8000/css/css-fonts/font-size-zero-ligatures.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/font-stretch-interpolation-math-functions.html
@@ -48,7 +48,7 @@ http://web-platform.test:8000/css/css-fonts/font-size-zero-ligatures.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/format-specifiers-variations.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/generic-family-keywords-001.html
 http://web-platform.test:8000/css/css-fonts/generic-family-keywords-002.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/generic-family-keywords-003.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/generic-family-keywords-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/inheritance.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/matching/font-unicode-PUA.html
@@ -141,12 +141,12 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-size-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-width-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-width-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/system-fonts-serialization.tentative.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-fonts/test_datafont_same_origin.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/test_datafont_same_origin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/test_font_family_parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/test_font_feature_values_parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variable-in-font-variation-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-descriptors.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-font-matching.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-font-matching.html
 http://web-platform.test:8000/css/css-fonts/variations/font-opentype-collections.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-parse-numeric-stretch-style-weight.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-shorthand.html
@@ -154,7 +154,7 @@ http://web-platform.test:8000/css/css-fonts/variations/font-opentype-collections
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/variations/font-style-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-style-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-variation-settings-inherit.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-fonts/variations/font-weight-interpolation.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/variations/font-weight-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-weight-lighter-bolder.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/variations/font-weight-matching-installed-fonts.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-weight-matching.html

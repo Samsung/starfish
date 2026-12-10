@@ -1,7 +1,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animation-001.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-logical/animation-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-logical/animation-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animation-003.tentative.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-logical/animation-004.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-logical/animation-004.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/caption-side-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/float-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animations/logical-shorthand-relative-prioritization-by-number-of-components.tentative.html
@@ -13,7 +13,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-color.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-radius.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-logical/logical-box-border-shorthands.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-shorthands.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-width.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-inset.html

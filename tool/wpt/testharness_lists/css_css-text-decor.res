@@ -6,7 +6,7 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-c
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-invalid.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-computed.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-computed.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-invalid.html

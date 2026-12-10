@@ -40,7 +40,7 @@ http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-003.html
 http://web-platform.test:8000/css/css-shadow/host-defined.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-descendant-001.html
+http://web-platform.test:8000/css/css-shadow/host-descendant-001.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-002.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-001.tentative.html
@@ -55,7 +55,7 @@ http://web-platform.test:8000/css/css-shadow/host-descendant-003.html
 http://web-platform.test:8000/css/css-shadow/host-is-003.html
 http://web-platform.test:8000/css/css-shadow/host-is-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-006.html
+http://web-platform.test:8000/css/css-shadow/host-is-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-003.html
@@ -71,7 +71,7 @@ http://web-platform.test:8000/css/css-shadow/host-specificity.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/animation-part.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-different-scope.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-layered.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/interaction-with-nested-pseudo-class.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-shadow/part/interaction-with-nested-pseudo-class.html
 http://web-platform.test:8000/css/css-shadow/part/interaction-with-placeholder.html
 http://web-platform.test:8000/css/css-shadow/part/part-after-combinator-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/part-nested-pseudo.html

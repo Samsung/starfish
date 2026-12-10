@@ -7,7 +7,7 @@ http://web-platform.test:8000/css/css-view-transitions/get-computed-style-crash.
 http://web-platform.test:8000/css/css-view-transitions/navigation/opt-in-without-frame-crash.html
 http://web-platform.test:8000/css/css-view-transitions/remove-root-element-firefox-bug-1982469-crash.html
 http://web-platform.test:8000/css/css-view-transitions/root-element-cv-hidden-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/root-element-display-none-crash.html
+http://web-platform.test:8000/css/css-view-transitions/root-element-display-none-crash.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/root-element-display-none-during-transition-crash.html
 http://web-platform.test:8000/css/css-view-transitions/root-preserve3d-crash.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/root-reconstruct-frame-tree-crash.html

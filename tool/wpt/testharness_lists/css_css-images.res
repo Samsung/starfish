@@ -1,7 +1,7 @@
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-images/animation/image-no-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-images/animation/image-slice-interpolation-math-functions-tentative.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-images/animation/image-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-images/animation/image-slice-interpolation-math-functions-tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-images/animation/object-position-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-images/animation/object-position-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-images/animation/object-position-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-images/animation/object-view-box-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/cross-fade-computed-value.html
 # [vacuous-pass:RESOURCE_TIMING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-images/empty-background-image.html
@@ -16,10 +16,10 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/object-view-box-transition-mutation.html
 # [vacuous-pass:ANGLE_PERCENTAGE_CALC_UNIMPLEMENTED] http://web-platform.test:8000/css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-images/parsing/gradient-interpolation-method-computed.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/gradient-interpolation-method-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/gradient-interpolation-method-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/gradient-interpolation-method-valid.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-images/parsing/gradient-position-computed.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/gradient-position-computed.html
 http://web-platform.test:8000/css/css-images/parsing/gradient-position-invalid.html
 http://web-platform.test:8000/css/css-images/parsing/gradient-position-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-images/parsing/image-function-computed.html

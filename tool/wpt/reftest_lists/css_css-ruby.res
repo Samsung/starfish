@@ -14,7 +14,7 @@ http://web-platform.test:8000/css/css-ruby/block-ruby-004.html
 http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container-abs.html
 http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container-float.html
 http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/improperly-contained-annotation-001.html
+http://web-platform.test:8000/css/css-ruby/improperly-contained-annotation-001.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ruby/interlinear-block-margin-box.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/intra-base-white-space-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/nested-ruby-pairing-001.html
@@ -126,14 +126,14 @@ http://web-platform.test:8000/css/css-ruby/ruby-reflow-001-opaqueruby.html
 http://web-platform.test:8000/css/css-ruby/ruby-reflow-001-transparentruby.html
 http://web-platform.test:8000/css/css-ruby/ruby-span-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-text-collapse.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-001a.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-001b.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-002a.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-002b.html
+http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-001a.html
+http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-001b.html
+http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-002a.html
+http://web-platform.test:8000/css/css-ruby/ruby-text-combine-upright-002b.html
 http://web-platform.test:8000/css/css-ruby/ruby-text-dynamic-style.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-whitespace-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-whitespace-002.html
 http://web-platform.test:8000/css/css-ruby/ruby-with-floats-001.html
 http://web-platform.test:8000/css/css-ruby/ruby-with-floats-002.html
 http://web-platform.test:8000/css/css-ruby/ruby-with-floats-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/whitespace-ruby-beside-float.html
+http://web-platform.test:8000/css/css-ruby/whitespace-ruby-beside-float.html

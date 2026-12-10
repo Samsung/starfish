@@ -1,5 +1,5 @@
-# [auto-fail] http://web-platform.test:8000/IndexedDB/idbfactory_open.any.html
-# [auto-fail] http://web-platform.test:8000/IndexedDB/idbobjectstore_get.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbfactory_open.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbobjectstore_get.any.html
 http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.html
 http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbtransaction-oncomplete.any.html

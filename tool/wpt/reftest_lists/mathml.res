@@ -7,8 +7,8 @@ http://web-platform.test:8000/mathml/presentation-markup/direction/direction-ove
 http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-token.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-003.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-color-002.html
@@ -30,12 +30,12 @@ http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethic
 http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethickness-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-mrow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-numalign-denomalign-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-006.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-003.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-004.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-005.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-parameters-gap-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-rendering-from-in-flow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-visibility-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/menclose/legacy-menclose-radical-notation.html
@@ -78,7 +78,7 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/mo-dynamic-mo
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-fallback.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-minus-plus.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators-2.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-2.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-3.html
@@ -90,10 +90,10 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rsp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-from-in-flow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-lspace-rspace.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-lspace-rspace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-movablelimits.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-paint-lspace-rspace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-single-char-and-children.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-single-char-and-children.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accent-dynamic-001.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accentunder-dynamic-001.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/non-spacing-accent-1.xhtml
@@ -111,12 +111,12 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-8.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-empty-and-three-chars.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-002.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/stretchy-underbar-1.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/radicals/dynamic-radical-paint-invalidation-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/radicals/empty-msqrt.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/radicals/radical-rendering-from-in-flow.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/radicals/dynamic-radical-paint-invalidation-001.html
+http://web-platform.test:8000/mathml/presentation-markup/radicals/empty-msqrt.html
+http://web-platform.test:8000/mathml/presentation-markup/radicals/radical-rendering-from-in-flow.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-001.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-002.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-003.html
@@ -189,15 +189,15 @@ http://web-platform.test:8000/mathml/presentation-markup/tokens/mi-mathvariant-2
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/clip.html
 http://web-platform.test:8000/mathml/relations/css-styling/color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/color-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/color-003.html
+http://web-platform.test:8000/mathml/relations/css-styling/color-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/color-004.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/color-005.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/relations/css-styling/color-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/display-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/display-with-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-014.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-013.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/dynamic-dir-1.html
 http://web-platform.test:8000/mathml/relations/css-styling/first-line-first-letter-pseudo-elements-001.html
@@ -245,9 +245,9 @@ http://web-platform.test:8000/mathml/relations/css-styling/table-width-4.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/transform.html
 http://web-platform.test:8000/mathml/relations/css-styling/visibility-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/visibility-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/visibility-003.html
+http://web-platform.test:8000/mathml/relations/css-styling/visibility-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/visibility-004.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/visibility-005.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/relations/css-styling/visibility-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/width-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/width-height-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/writing-mode/reset-and-logicial-property.html
@@ -258,7 +258,7 @@ http://web-platform.test:8000/mathml/relations/html5-tree/class-1.html
 http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-1.html
 http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-2.html
 http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-href-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-mozilla-162063.xhtml
+http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-mozilla-162063.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/href-click-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/href-click-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-1.html
@@ -272,6 +272,6 @@ http://web-platform.test:8000/mathml/relations/html5-tree/maction-click.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/unique-identifier-1.html
 http://web-platform.test:8000/mathml/relations/html5-tree/unique-identifier-3.html
 http://web-platform.test:8000/mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/text-and-math/mo-glyph-height-with-default-font.html
+http://web-platform.test:8000/mathml/relations/text-and-math/mo-glyph-height-with-default-font.html
 http://web-platform.test:8000/mathml/relations/text-and-math/non-mathml-children-in-annotation.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/text-and-math/use-typo-metrics-1.html

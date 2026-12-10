@@ -8,7 +8,7 @@ http://web-platform.test:8000/css/css-fonts/first-available-font-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/first-available-font-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/first-available-font-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/first-available-font-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-colorization.html
+http://web-platform.test:8000/css/css-fonts/font-colorization.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-default-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-default-02.html
 http://web-platform.test:8000/css/css-fonts/font-default-03.html
@@ -68,8 +68,8 @@ http://web-platform.test:8000/css/css-fonts/font-feature-settings-descriptor-bin
 http://web-platform.test:8000/css/css-fonts/font-kerning-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-kerning-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-kerning-03.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-kerning-04.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-kerning-05.html
+http://web-platform.test:8000/css/css-fonts/font-kerning-04.html
+http://web-platform.test:8000/css/css-fonts/font-kerning-05.html
 http://web-platform.test:8000/css/css-fonts/font-language-override-01.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-language-override-02.html
 http://web-platform.test:8000/css/css-fonts/font-language-override-03.html
@@ -110,27 +110,27 @@ http://web-platform.test:8000/css/css-fonts/font-palette-35.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-palette-8.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-palette-9.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-add-2.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-palette-add.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-add.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-palette-empty-font-family.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-modify-2.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-palette-modify.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-modify.html
 http://web-platform.test:8000/css/css-fonts/font-palette-non-ident-font-family.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-remove-2.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-palette-remove.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/font-palette-remove.html
 http://web-platform.test:8000/css/css-fonts/font-palette-values-relative-colors.html
 http://web-platform.test:8000/css/css-fonts/font-palette.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-007.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-008.xht
+http://web-platform.test:8000/css/css-fonts/font-size-adjust-006.xht
+http://web-platform.test:8000/css/css-fonts/font-size-adjust-007.xht
+http://web-platform.test:8000/css/css-fonts/font-size-adjust-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-014.html
+http://web-platform.test:8000/css/css-fonts/font-size-adjust-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-ic-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-metrics-override.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-order-001.html
@@ -140,7 +140,7 @@ http://web-platform.test:8000/css/css-fonts/font-size-adjust-text-orientation.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-zero-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-adjust-zero-2.html
 http://web-platform.test:8000/css/css-fonts/font-size-monospace-adjust.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-xxx-large.html
+http://web-platform.test:8000/css/css-fonts/font-size-xxx-large.html
 http://web-platform.test:8000/css/css-fonts/font-size-zero-1-ref.html
 http://web-platform.test:8000/css/css-fonts/font-size-zero-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-size-zero-2.html
@@ -168,7 +168,7 @@ http://web-platform.test:8000/css/css-fonts/font-stretch-18.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-04.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-05.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-06.html
+http://web-platform.test:8000/css/css-fonts/font-synthesis-06.html
 http://web-platform.test:8000/css/css-fonts/font-synthesis-07.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-08.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-position-001.html
@@ -184,13 +184,13 @@ http://web-platform.test:8000/css/css-fonts/font-synthesis-07.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-weight-binary.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-weight-first-letter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-weight-first-line.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-weight-webfont-bold.html
+http://web-platform.test:8000/css/css-fonts/font-synthesis-weight-webfont-bold.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-synthesis-weight.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-04.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-01.html
+http://web-platform.test:8000/css/css-fonts/font-variant-alternates-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-04.html
@@ -210,7 +210,7 @@ http://web-platform.test:8000/css/css-fonts/font-synthesis-07.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-18.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-19.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-layers.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps-01.html
+http://web-platform.test:8000/css/css-fonts/font-variant-caps-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps-04.html
@@ -219,7 +219,7 @@ http://web-platform.test:8000/css/css-fonts/font-synthesis-07.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps-07.html
 http://web-platform.test:8000/css/css-fonts/font-variant-caps-invalidation-container-sizing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-caps.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-east-asian-01.html
+http://web-platform.test:8000/css/css-fonts/font-variant-east-asian-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-east-asian-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-east-asian-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-east-asian-04.html
@@ -236,18 +236,18 @@ http://web-platform.test:8000/css/css-fonts/font-variant-caps-invalidation-conta
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-variant-emoji-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-emoji-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-02.html
+http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-03.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-04.html
+http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-04.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-05.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-06.html
+http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-06.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-07.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-08.html
+http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-08.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-09.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-10.html
+http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-10.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures-11.optional.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-ligatures.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-01.html
+http://web-platform.test:8000/css/css-fonts/font-variant-numeric-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-04.html
@@ -257,7 +257,7 @@ http://web-platform.test:8000/css/css-fonts/font-variant-caps-invalidation-conta
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-08.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric-09.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-numeric.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-position-01.html
+http://web-platform.test:8000/css/css-fonts/font-variant-position-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-position-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/font-variant-position-03.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/font-variant-position-04.html
@@ -291,12 +291,12 @@ http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/mat
 http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-auto-and-math-style-004.tentative.html
 http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-auto-and-math-style-005.tentative.html
 http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-font-size-clamping-001.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/metrics-override-normal-keyword.html
+http://web-platform.test:8000/css/css-fonts/metrics-override-normal-keyword.html
 http://web-platform.test:8000/css/css-fonts/oblique-last-resort-weight-selection.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/palette-values-rule-add-2.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/palette-values-rule-add.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/palette-values-rule-add.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/palette-values-rule-delete-2.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/palette-values-rule-delete.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/palette-values-rule-delete.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/quoted-generic-ignored.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rcap-in-monospace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rch-in-monospace.html
@@ -306,7 +306,7 @@ http://web-platform.test:8000/css/css-fonts/rem-in-monospace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/rlh-in-monospace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/separators.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-02.html
+# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-fonts/size-adjust-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-text-decoration.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-unicode-range-system-fallback.html
@@ -360,7 +360,7 @@ http://web-platform.test:8000/css/css-fonts/variations/slnt-variable.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-avar2-warp.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-box-font.html
 http://web-platform.test:8000/css/css-fonts/variations/variable-gpos-avar2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-gpos-m2b.html
+http://web-platform.test:8000/css/css-fonts/variations/variable-gpos-m2b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-gsub.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-opsz-size-adjust.html
 http://web-platform.test:8000/css/css-fonts/variations/variable-opsz.html

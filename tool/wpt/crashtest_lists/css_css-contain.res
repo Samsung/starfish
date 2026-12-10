@@ -24,10 +24,10 @@ http://web-platform.test:8000/css/css-contain/content-visibility/hidden-pseudo-e
 http://web-platform.test:8000/css/css-contain/content-visibility/locked-frame-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/meter-selection-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-1-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-10-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-11-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-12-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-13-crash.html
+http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-10-crash.html
+http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-11-crash.html
+http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-12-crash.html
+http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-13-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-14-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-15-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-16-crash.html
@@ -44,7 +44,7 @@ http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-vi
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-6-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-7-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-8-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-9-crash.html
+http://web-platform.test:8000/css/css-contain/content-visibility/slot-content-visibility-9-crash.html
 http://web-platform.test:8000/css/css-contain/content-visibility/touch-action-beside-display-locked-fixedpos-iframe-crash.html
 http://web-platform.test:8000/css/css-contain/crashtests/contain-dynamic-change-crash.html
 http://web-platform.test:8000/css/css-contain/crashtests/contain-nested-crash-001.html

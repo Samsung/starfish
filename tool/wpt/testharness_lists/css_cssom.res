@@ -56,18 +56,18 @@ http://web-platform.test:8000/css/cssom/StyleSheetList.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/caretRangeFromPoint-textarea-transform.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/caretRangeFromPoint.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom/computed-style-001.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/computed-style-002.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/computed-style-003.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/computed-style-004.html
+http://web-platform.test:8000/css/cssom/computed-style-002.html
+http://web-platform.test:8000/css/cssom/computed-style-003.html
+http://web-platform.test:8000/css/cssom/computed-style-004.html
 http://web-platform.test:8000/css/cssom/computed-style-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/computed-style-set-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/css-style-attr-decl-block.html
 http://web-platform.test:8000/css/cssom/css-style-attribute-modifications.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/css-style-declaration-modifications.html
 http://web-platform.test:8000/css/cssom/css-style-reparse.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/cssimportrule-parent.html
+http://web-platform.test:8000/css/cssom/cssimportrule-parent.html
 http://web-platform.test:8000/css/cssom/cssimportrule-sheet-identity.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom/cssimportrule.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/cssimportrule.html
 http://web-platform.test:8000/css/cssom/cssom-cssText-serialize.html
 http://web-platform.test:8000/css/cssom/cssom-cssstyledeclaration-set.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/cssom-fontfacerule-constructors.html
@@ -104,21 +104,21 @@ http://web-platform.test:8000/css/cssom/cssstyledeclaration-setter-logical.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/font-shorthand-serialization.html
 # [vacuous-pass:FONT_VARIANT_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom/font-variant-shorthand-serialization.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-animations-replaced-into-ib-split.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/getComputedStyle-dynamic-subdoc.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-dynamic-subdoc.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-getter-v-properties.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-absolute-roundtrip.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-absolute.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-fixed.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-insets-absolute-roundtrip.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-absolute.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-fixed.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-insets-grid.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-nobox.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-relative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-relpos-inline.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-static.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-sticky-container-for-abspos.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-sticky.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-insets-nobox.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-insets-relative.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-insets-relpos-inline.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-insets-static.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-sticky-container-for-abspos.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-insets-sticky.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-layout-dependent-removed-ib-sibling.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-layout-dependent-replaced-into-ib-split.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-line-height.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-line-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-logical-enumeration.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-margins-roundtrip.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-property-order.html
@@ -130,7 +130,7 @@ http://web-platform.test:8000/css/cssom/getComputedStyle-margins-roundtrip.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-resolved-colors.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-resolved-min-max-clamping.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-resolved-min-size-auto.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/getComputedStyle-sticky-pos-percent.html
+http://web-platform.test:8000/css/cssom/getComputedStyle-sticky-pos-percent.html
 http://web-platform.test:8000/css/cssom/getComputedStyle-width-scroll.tentative.html
 http://web-platform.test:8000/css/cssom/historical.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/idlharness.html
@@ -167,12 +167,12 @@ http://web-platform.test:8000/css/cssom/setproperty-null-undefined.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/shorthand-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/shorthand-values.html
 http://web-platform.test:8000/css/cssom/style-attr-update-across-documents.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom/style-sheet-interfaces-001.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/style-sheet-interfaces-001.html
 http://web-platform.test:8000/css/cssom/style-sheet-interfaces-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/stylesheet-cross-origin-redirect-quirks.sub.html
+http://web-platform.test:8000/css/cssom/stylesheet-cross-origin-redirect-quirks.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/stylesheet-same-origin.sub.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/stylesheet-title.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-count.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-count.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-tree-order.html
 http://web-platform.test:8000/css/cssom/ttwf-cssom-document-extension.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/variable-names.html

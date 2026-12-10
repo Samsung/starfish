@@ -2,18 +2,18 @@
 # The implicit body allows this module to run and expose the unsupported blend.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/background-blending/background-blend-mode-plus-lighter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/isolation/isolation-establishes-stacking-context.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-animation.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-animation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-interposed.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-overflow-hidden-and-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-overflow-scroll.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-overflow-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-with-transparent-pixels.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-with-3D-transform.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-with-transform-and-perspective.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blending-with-sibling.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-border-image.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-both-parent-and-blended-with-3D-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-canvas-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-canvas-sibling.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-canvas-parent.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-canvas-sibling.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-filter.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html
@@ -25,8 +25,8 @@ http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-mask
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph-background-image.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-hidden-and-border-radius-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-hidden-and-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll-blended-position-fixed.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-hidden-and-border-radius.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll-blended-position-fixed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-element-overflow-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-with-border-radius.html

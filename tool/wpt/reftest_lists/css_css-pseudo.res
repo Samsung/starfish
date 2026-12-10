@@ -104,8 +104,8 @@ http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-properties-002.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-001.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-painting-text-shadow-002.html
 http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-implicit-default-001.html
@@ -129,9 +129,9 @@ http://web-platform.test:8000/css/css-pseudo/highlight-custom-properties-dynamic
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-003a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-003b.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004a.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004b.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004a.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-004b.html
 http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-shadows-horizontal.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-painting-shadows-vertical.html
@@ -140,7 +140,7 @@ http://web-platform.test:8000/css/css-pseudo/highlight-styling-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-styling-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-styling-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/highlight-styling-004.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-pseudo/highlight-styling-005.html
+http://web-platform.test:8000/css/css-pseudo/highlight-styling-005.html
 http://web-platform.test:8000/css/css-pseudo/highlight-z-index-001.html
 http://web-platform.test:8000/css/css-pseudo/highlight-z-index-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-and-other-pseudo-elements.html
@@ -162,7 +162,7 @@ http://web-platform.test:8000/css/css-pseudo/marker-content-013.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-016.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-pseudo/marker-content-017.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-pseudo/marker-content-019.html
 http://web-platform.test:8000/css/css-pseudo/marker-content-020.html

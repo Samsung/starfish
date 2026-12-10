@@ -1,14 +1,14 @@
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.copy.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-atop.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-in.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-out.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-over.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.lighter.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-atop.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-in.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-out.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-over.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.xor.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.copy.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-atop.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-in.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-out.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.destination-over.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.lighter.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-atop.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-in.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-out.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.source-over.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.canvas.xor.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.clip.copy.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.clip.destination-atop.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.clip.destination-in.html
@@ -23,20 +23,20 @@ http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.clip.
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.canvas.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.default.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.fill.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.image.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.image.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.invalid.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.globalAlpha.range.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.copy.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-atop.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-in.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-out.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-over.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.lighter.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-atop.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-in.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-out.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-over.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.xor.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.copy.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-atop.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-in.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-out.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.destination-over.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.lighter.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-atop.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-in.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-out.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.source-over.html
+http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.image.xor.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.operation.casesensitive.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.operation.clear.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.operation.darker.html
@@ -73,34 +73,34 @@ http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.uncov
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.uncovered.fill.destination-in.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.uncovered.fill.source-in.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.uncovered.fill.source-out.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.3arg.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.5arg.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.basic.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destpos.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destsize.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcepos.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcesize.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.alpha.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.3arg.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.5arg.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.basic.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destpos.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.destsize.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcepos.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.9arg.sourcesize.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.alpha.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.broken.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.canvas.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.clip.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.composite.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.clip.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.composite.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.emptysrc.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.immediate.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.nosrc.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.reload.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.removedsrc.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonfinite.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nowrap.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonfinite.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nowrap.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.null.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.path.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.path.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.self.1.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.self.2.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.svg.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.transform.html
+http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.transform.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.wrongtype.html
 http://web-platform.test:8000/html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.zerocanvas.html
 http://web-platform.test:8000/html/canvas/element/drawing-rectangles-to-the-canvas/2d.clearRect.basic.html
@@ -361,7 +361,7 @@ http://web-platform.test:8000/html/canvas/element/line-styles/2d.line.width.inva
 http://web-platform.test:8000/html/canvas/element/line-styles/2d.line.width.scaledefault.html
 http://web-platform.test:8000/html/canvas/element/line-styles/2d.line.width.transformed.html
 http://web-platform.test:8000/html/canvas/element/line-styles/2d.line.width.valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_crossorigin.sub.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_crossorigin.sub.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_html_image.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_svg_image_1.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_svg_image_with_foreign_object_does_not_taint.html
@@ -374,7 +374,7 @@ http://web-platform.test:8000/html/canvas/element/manual/image-smoothing/imagesm
 http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-blob-invalidtype.html
 http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-bounds.html
 # [auto-fail:HARNESS_STATUS_1] the data: URL video that common.sub.js loads fires error, an unhandled rejection that sets the harness status to ERROR; the HTMLVideoElement source fires neither canplaythrough nor error, so its first subtest times out and the subtests after it do not run; OffscreenCanvas is not implemented: http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-invalid-args.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-origin.sub.html
 http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-sizeOverflow.html
 http://web-platform.test:8000/html/canvas/element/manual/line-styles/setLineDash.html
 http://web-platform.test:8000/html/canvas/element/manual/the-canvas-state/2d.state.saverestore.imageSmoothingEnabled.html
@@ -539,7 +539,7 @@ http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageDat
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.bounds.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.ctor.size.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.nan.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.properties.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.readonly.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.set.html
 http://web-platform.test:8000/html/canvas/element/pixel-manipulation/2d.imageData.object.string.html
@@ -618,32 +618,32 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.baseline.valid.ht
 http://web-platform.test:8000/html/canvas/element/text/2d.text.direction.default.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.direction.invalid.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.direction.valid.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.center.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.ltr.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.rtl.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.left.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.right.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.ltr.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.rtl.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.center.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.ltr.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.end.rtl.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.left.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.right.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.ltr.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.align.start.rtl.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.basic-manual.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.NaN.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.fontface.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.NaN.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.fontface.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.large-manual.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.negative.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.small.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.zero.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.negative.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.small.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.maxWidth.zero.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fill.unaffected.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fontface.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fontface.repeat.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fontface.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.fontface.repeat.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.kern.consistent-manual.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.basic.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.basic.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.basic-manual.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.unaffected.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.direction.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.basic.html
-# [auto-fail] http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.empty.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.basic.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.empty.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.bitmap.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.clip.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.fillStyle.html

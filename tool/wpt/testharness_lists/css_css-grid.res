@@ -54,7 +54,7 @@ http://web-platform.test:8000/css/css-grid/abspos/empty-grid-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-016.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-create-implicit-tracks-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-003.html
@@ -312,7 +312,7 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-baseline-not-applied-if-sizing-cyclic-dependency-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-baseline-not-applied-if-sizing-cyclic-dependency-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-two-dimensional.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-grid/animation/grid-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/animation/grid-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/animation/grid-template-columns-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/animation/grid-template-columns-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/animation/grid-template-columns-neutral-keyframe-001.html
@@ -377,7 +377,7 @@ http://web-platform.test:8000/css/css-grid/chrome-crash-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-automatic-minimum-intrinsic-aspect-ratio-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-dynamic-min-contribution-001.html
 # [vacuous-pass:GRID_MINMAX_INTRINSIC_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-flex-container-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-min-auto-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-item-min-auto-size-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-minimum-size-single-axis-scroll-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-height-orthogonal-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-001.html
@@ -471,7 +471,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-item-dynamic-min-cont
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-016.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-020.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-021.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-027.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-027.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-010.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-015.html

@@ -3,7 +3,7 @@ http://web-platform.test:8000/css/filter-effects/backdrop-filter-root-toggle-cra
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-transform-popover-crash.html
 http://web-platform.test:8000/css/filter-effects/crashtests/broken-reference-crash-001.html
 http://web-platform.test:8000/css/filter-effects/crashtests/external-reference-in-interleaved-oof-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/filter-effects/crashtests/fecomponenttransfer-tablevalues-crash.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/crashtests/fecomponenttransfer-tablevalues-crash.html
 http://web-platform.test:8000/css/filter-effects/crashtests/felighting-display-none-mutation-crash.html
 http://web-platform.test:8000/css/filter-effects/crashtests/filter-primitive-crash.html
 http://web-platform.test:8000/css/filter-effects/crashtests/kernelUnitLength-crash.html

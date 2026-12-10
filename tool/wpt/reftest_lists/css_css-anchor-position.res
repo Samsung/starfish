@@ -10,7 +10,7 @@ http://web-platform.test:8000/css/css-anchor-position/anchor-center-no-default.h
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-center-scroll-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-center-visibility-change.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/anchor-center-visibility-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-css-zoom.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/anchor-fieldset-001.html
 http://web-platform.test:8000/css/css-anchor-position/anchor-fixed-pos-descendant.html
@@ -117,7 +117,7 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-inline-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-inset-one-side-auto.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-justify-self-safe-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html
+http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-003.html
@@ -127,9 +127,9 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-pseudo-element-implicit-anchor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-scroll-adjust.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-scrolling-004.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-visibility-change.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/position-area-visibility-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html
+http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-order-logical.html
@@ -150,7 +150,7 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-change-css-visibility.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-css-visibility.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-dynamic-anchor-toggle.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-dynamic-anchor-toggle.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-in-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-non-intervening-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-visibility-anchors-visible-position-fixed.html
@@ -170,7 +170,7 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/pseudo-element-implicit-anchor-center.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/pseudo-element-implicit-anchor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/pseudo-element-with-slotted-anchor.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-000.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-000.html
 http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-001.html
 http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-002.html
 # http://web-platform.test:8000/css/css-anchor-position/scroll-to-anchored-fixed-003.html

@@ -43,7 +43,7 @@ http://web-platform.test:8000/css/css-ui/box-sizing-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/box-sizing-026.html
+http://web-platform.test:8000/css/css-ui/box-sizing-026.html
 http://web-platform.test:8000/css/css-ui/caret-color-bar-shape-text-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/caret-color-block-shape-text-color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/caret-color-block-shape-text-color-002.html
@@ -51,10 +51,10 @@ http://web-platform.test:8000/css/css-ui/caret-color-bar-shape-text-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/caret-color-block-shape-text-color-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/caret-color-block-shape-text-color-005.html
 http://web-platform.test:8000/css/css-ui/caret-color-underscore-shape-text-color.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ui/caret-eol-001.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ui/caret-eol-002.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ui/caret-eol-003.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-ui/caret-eol-004.tentative.html
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-001.html
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-002.html
+http://web-platform.test:8000/css/css-ui/caret-eol-003.html
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-004.tentative.html
 # [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-ui/caret-shape-block-001-rtl-sideways-lr.html
 # [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-ui/caret-shape-block-001-rtl-sideways-rl.html
 # [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-ui/caret-shape-block-001-rtl-vlr.html
@@ -885,17 +885,17 @@ http://web-platform.test:8000/css/css-ui/input-security-non-sensitive-elements.h
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/input-security-none-sensitive-text-input.html
 http://web-platform.test:8000/css/css-ui/native-appearance-disabled-for-value-unset.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/negative-outline-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-004.html
+http://web-platform.test:8000/css/css-ui/outline-001.html
+http://web-platform.test:8000/css/css-ui/outline-002.html
+http://web-platform.test:8000/css/css-ui/outline-003.html
+http://web-platform.test:8000/css/css-ui/outline-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-005.html
 http://web-platform.test:8000/css/css-ui/outline-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-008.html
+http://web-platform.test:8000/css/css-ui/outline-008.html
 http://web-platform.test:8000/css/css-ui/outline-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-010.html
+http://web-platform.test:8000/css/css-ui/outline-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-012.html
+http://web-platform.test:8000/css/css-ui/outline-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-015.html
@@ -912,13 +912,13 @@ http://web-platform.test:8000/css/css-ui/outline-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-028.html
 http://web-platform.test:8000/css/css-ui/outline-auto-dynamic-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-auto-width-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-color-001.html
+http://web-platform.test:8000/css/css-ui/outline-color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-color-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-color-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-color-004.html
 http://web-platform.test:8000/css/css-ui/outline-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-negative-offset-composited-scroll.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-offset-001.html
+http://web-platform.test:8000/css/css-ui/outline-negative-offset-composited-scroll.html
+http://web-platform.test:8000/css/css-ui/outline-offset-001.html
 http://web-platform.test:8000/css/css-ui/outline-offset-table-001.html
 http://web-platform.test:8000/css/css-ui/outline-offset.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/outline-style-011.html
@@ -971,7 +971,7 @@ http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-multiline-001.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-string-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/text-overflow-string-007.html
 http://web-platform.test:8000/css/css-ui/text-overflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ui/translucent-outline.html
+http://web-platform.test:8000/css/css-ui/translucent-outline.html
 http://web-platform.test:8000/css/css-ui/transparent-accent-color-001.html
 http://web-platform.test:8000/css/css-ui/transparent-accent-color-002.html
 http://web-platform.test:8000/css/css-ui/webkit-appearance-auto-001.html

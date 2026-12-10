@@ -1,15 +1,15 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-after-spanner-static-pos.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-after-spanner.html
+http://web-platform.test:8000/css/css-multicol/abspos-after-spanner.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-autopos-contained-by-viewport-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-autopos-contained-by-viewport-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-containing-block-outside-spanner.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/abspos-multicol-in-second-outer-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/always-balancing-before-column-span.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/ancestor-toggle-spanner-001.html
+http://web-platform.test:8000/css/css-multicol/ancestor-toggle-spanner-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/ancestor-toggle-spanner-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/as-column-flex-item.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-001.html
+http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-000.html
+http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-002.html
 http://web-platform.test:8000/css/css-multicol/balance-grid-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/balance-orphans-widows-000.html
@@ -23,15 +23,15 @@ http://web-platform.test:8000/css/css-multicol/baseline-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/baseline-007.html
 http://web-platform.test:8000/css/css-multicol/baseline-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/broken-column-rule-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-000.html
+http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-intrinsic-width.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-transform-in-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-transform-in-second-column.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-transform-in-spanner.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/change-transform.html
+http://web-platform.test:8000/css/css-multicol/change-transform-in-spanner.html
+http://web-platform.test:8000/css/css-multicol/change-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oof-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oof-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-count-used-001.html
@@ -54,7 +54,7 @@ http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-019.html
+http://web-platform.test:8000/css/css-multicol/column-height-019.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-020.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/column-height-022.html
@@ -79,7 +79,7 @@ http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixed-in-multicol-with-transform-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixed-in-nested-multicol-with-transform-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixed-in-nested-multicol-with-viewport-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixed-in-nested-multicol.html
+http://web-platform.test:8000/css/css-multicol/fixed-in-nested-multicol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixed-size-child-with-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixedpos-static-pos-with-viewport-cb-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/fixedpos-static-pos-with-viewport-cb-002.html
@@ -89,8 +89,8 @@ http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-
 http://web-platform.test:8000/css/css-multicol/increase-prev-sibling-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/inline-block-and-column-span-all.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/intrinsic-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/intrinsic-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/intrinsic-size-003.html
+http://web-platform.test:8000/css/css-multicol/intrinsic-size-002.html
+http://web-platform.test:8000/css/css-multicol/intrinsic-size-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/intrinsic-size-004.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-multicol/intrinsic-size-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/intrinsic-width-change-column-count.html
@@ -144,7 +144,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-contained-absolute.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-computed-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-computed-004.xht
+http://web-platform.test:8000/css/css-multicol/multicol-count-computed-004.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-computed-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-negative-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-negative-002.xht
@@ -153,8 +153,8 @@ http://web-platform.test:8000/css/css-multicol/multicol-contained-absolute.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-count-non-integer-003.xht
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-001.html
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-004.html
+http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-003.html
+http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-004.html
 http://web-platform.test:8000/css/css-multicol/multicol-dynamic-change-inside-break-inside-avoid-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-000.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-001.xht
@@ -177,8 +177,8 @@ http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-block-children
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-029.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-031.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-032.html
+http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-031.html
+http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-032.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-034.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-035.html
@@ -381,21 +381,21 @@ http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-under-vertical-rl-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-003.xht
+http://web-platform.test:8000/css/css-multicol/multicol-width-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-ch-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-count-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-count-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-invalid-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-large-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-large-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-negative-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-width-invalid-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-width-large-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-width-large-002.xht
+http://web-platform.test:8000/css/css-multicol/multicol-width-negative-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-width-small-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-zero-height-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-zero-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-zero-height-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/named-page.html
+http://web-platform.test:8000/css/css-multicol/named-page.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-after-float-clearance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-at-outer-boundary-as-fieldset.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-at-outer-boundary-as-float.html
@@ -403,13 +403,13 @@ http://web-platform.test:8000/css/css-multicol/multicol-zero-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-floated-multicol-with-monolithic-child.html
 http://web-platform.test:8000/css/css-multicol/nested-oofs-in-relative-multicol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-past-fragmentation-line.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/nested-with-padding-and-spanner.html
+http://web-platform.test:8000/css/css-multicol/nested-with-padding-and-spanner.html
 http://web-platform.test:8000/css/css-multicol/nested-with-too-tall-line.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/no-balancing-after-column-span.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/non-adjacent-spanners-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/non-adjacent-spanners-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/oof-nested-in-single-column.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/orthogonal-writing-mode-shrink-to-fit.html
+http://web-platform.test:8000/css/css-multicol/oof-nested-in-single-column.html
+http://web-platform.test:8000/css/css-multicol/orthogonal-writing-mode-shrink-to-fit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/orthogonal-writing-mode-spanner.html
 http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-001.html
 http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-002.html
@@ -422,8 +422,8 @@ http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/relative-child-overflowing-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/remove-child-in-strict-containment-also-spanner.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/remove-inline-with-block-beside-spanners.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/remove-transform-descendant-becomes-spanner.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/replaced-content-spanner-auto-width.html
+http://web-platform.test:8000/css/css-multicol/remove-transform-descendant-becomes-spanner.html
+http://web-platform.test:8000/css/css-multicol/replaced-content-spanner-auto-width.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/resize-in-strict-containment-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/resize-multicol-with-fixed-size-children-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/resize-multicol-with-fixed-size-children.html
@@ -457,5 +457,5 @@ http://web-platform.test:8000/css/css-multicol/subpixel-column-rule-width.tentat
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-003.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-multicol/with-custom-layout-on-same-element.https.html
+https://web-platform.test:8443/css/css-multicol/with-custom-layout-on-same-element.https.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/zero-column-width-layout.html

@@ -25,7 +25,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-base-response-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-base-response-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-base-response-004.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-animations/animation-before-initial-box-construction-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-animations/animation-before-initial-box-construction-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-change-underlying-value-changed-in-flight.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-composition-keyframes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-composition.html
@@ -41,7 +41,7 @@ http://web-platform.test:8000/css/css-animations/animation-name-inline-style.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-restarted-after-changing-iteration-count-after-completion.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animation-style-element-replaced-with-keyframes-rule-of-same-name.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-animations/animationevent-interface.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-animations/animationevent-marker-pseudoelement.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-animations/animationevent-marker-pseudoelement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/animationevent-pseudoelement.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-animations/animationevent-types.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/computed-style-animation-parsing.html

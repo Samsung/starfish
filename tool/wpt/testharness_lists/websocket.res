@@ -106,7 +106,7 @@ http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/005.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/005.html?wss
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/006.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/006.html?wss
-# [auto-fail] http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-basic.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-basic.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-multiple.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-multiple.html?wss
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-replace.html
@@ -136,12 +136,12 @@ http://web-platform.test:8000/websockets/interfaces/WebSocket/bufferedAmount/buf
 http://web-platform.test:8000/websockets/interfaces/CloseEvent/constructor.html
 http://web-platform.test:8000/websockets/interfaces/CloseEvent/historical.html
 http://web-platform.test:8000/websockets/multi-globals/message-received.html
-# [auto-fail] http://web-platform.test:8000/websockets/security/002.html
+http://web-platform.test:8000/websockets/security/002.html
 http://web-platform.test:8000/websockets/opening-handshake/001.html
 http://web-platform.test:8000/websockets/opening-handshake/001.html?wss
 http://web-platform.test:8000/websockets/opening-handshake/002.html
 http://web-platform.test:8000/websockets/opening-handshake/002.html?wss
-# [auto-fail] http://web-platform.test:8000/websockets/keeping-connection-open/001.html
+http://web-platform.test:8000/websockets/keeping-connection-open/001.html
 http://web-platform.test:8000/websockets/constructor/001.html
 http://web-platform.test:8000/websockets/constructor/001.html?wss
 http://web-platform.test:8000/websockets/constructor/004.html
@@ -182,7 +182,7 @@ http://web-platform.test:8000/websockets/Create-asciiSep-protocol-string.any.wor
 # event only comes from the TCP connect failing, so the result depends on
 # how fast the host refuses closed ports (instant pass vs harness timeout).
 # http://web-platform.test:8000/websockets/Create-blocked-port.any.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/websockets/Create-blocked-port.any.worker.html
+http://web-platform.test:8000/websockets/Create-blocked-port.any.worker.html
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.html
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.html?wss
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.worker.html
@@ -190,7 +190,7 @@ http://web-platform.test:8000/websockets/Create-extensions-empty.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-http-urls.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-http-urls.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-invalid-urls.any.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/websockets/Create-invalid-urls.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-invalid-urls.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-non-absolute-url.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-non-absolute-url.any.worker.html
 http://web-platform.test:8000/websockets/Create-nonAscii-protocol-string.any.html
@@ -273,7 +273,7 @@ http://web-platform.test:8000/websockets/Send-unicode-data.any.html
 http://web-platform.test:8000/websockets/Send-unicode-data.any.html?wss
 http://web-platform.test:8000/websockets/Send-unicode-data.any.worker.html
 http://web-platform.test:8000/websockets/Send-unicode-data.any.worker.html?wss
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/constructor/006.html
+http://web-platform.test:8000/websockets/constructor/006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/constructor/014.html
 http://web-platform.test:8000/websockets/constructor/022.html
 http://web-platform.test:8000/websockets/constructor/022.html?wss

@@ -15,6 +15,6 @@ http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/c
 http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-light-cross-origin.sub.html
 http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred-page-light.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-iframe-preferred.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-rule-cache.html
+http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-rule-cache.html
 http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-table-border-currentcolor-responsive.html
 http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-visited-link-initial.html

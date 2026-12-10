@@ -1,10 +1,10 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-bottom-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-box/animation/margin-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-left-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-right-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-top-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-bottom-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-box/animation/padding-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-left-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-right-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-top-composition.html

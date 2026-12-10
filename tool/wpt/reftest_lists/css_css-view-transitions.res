@@ -57,13 +57,13 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/fragmented-during-transition-skips.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/hit-test-unpainted-element.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/hit-test-unrelated-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/html-becomes-fixed.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-new-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-old-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-new-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-old-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-with-name-on-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/html-becomes-fixed.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-new-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-new-main-old-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-new-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main-old-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-with-name-on-iframe.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-new-has-scrollbar.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-old-has-scrollbar.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/iframe-transition.sub.html
@@ -100,9 +100,9 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/named-element-with-fix-pos-child-old.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/names-are-tree-scoped.html
 http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint-holding-timeout.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe-cross-origin.sub.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe-with-startVT-on-main.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe-cross-origin.sub.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe-with-startVT-on-main.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/navigation/root-element-transition-iframe.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/adjust-transform-with-scale.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/adjust-transform.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/compute-explicit-name-direct.tentative.html
@@ -127,15 +127,15 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/nested-group-in-pseudo-basic.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/nested-parent-changes-transform-twice.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/nested-parent-changes-transform.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/nested-position-with-border.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/nested-root-capture-with-clip.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/nested/nested-position-with-border.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/nested/nested-root-capture-with-clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/normal-goes-up.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/render-element.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/rotated-container.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/nested/rotated-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested/rounded-border-clipper.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/nested-elements-in-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-and-old-sizes-match.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-ancestor-clipped-2.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/new-content-ancestor-clipped-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-ancestor-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-captures-clip-path.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-captures-different-size.html
@@ -143,15 +143,15 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-captures-positioned-spans.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-captures-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-captures-spans.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-changes-overflow-left.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/new-content-changes-overflow-left.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-changes-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-container-writing-modes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-element-writing-modes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-escapes-clip-with-abspos-child.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/new-content-escapes-clip-with-abspos-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-flat-transform-ancestor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-from-root-display-none.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-has-scrollbars.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-inline-with-offset-from-containing-block-clipped.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/new-content-inline-with-offset-from-containing-block-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-intrinsic-aspect-ratio.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-is-empty-div.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-is-inline.html
@@ -164,7 +164,7 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-preserve-3d-ancestor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-root-scrollbar-with-fixed-background.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-scaling.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-transform-change-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/new-content-transform-change-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-transform-position-fixed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-with-object-view-box.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/new-content-with-overflow-zoomed.html
@@ -185,7 +185,7 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-captures-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-container-writing-modes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-element-writing-modes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-escapes-clip-with-abspos-child.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/old-content-escapes-clip-with-abspos-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-has-scrollbars.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-inline-with-offset-from-containing-block-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-intrinsic-aspect-ratio.html
@@ -202,7 +202,7 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-content-with-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/old-root-vertical-writing-mode.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/outer-padding-inner-background.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/paint-holding-in-iframe.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/paint-holding-in-iframe.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/pseudo-element-overflow-clip-with-border-radius.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/pseudo-element-overflow-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/pseudo-element-preserve-3d.html
@@ -232,13 +232,13 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/rtl-with-scrollbar.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/active-pseudo.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/ancestor-display-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/auto-nesting.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/auto-nesting.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/box-decoration-painting.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/centered-paint-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/clip-on-target-in-callback-2.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/clip-on-target-in-callback-2.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/clip-on-target-in-callback.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/clipper-non-containing-block.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/display-change-during-transition.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/display-change-during-transition.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/display-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/fractional-border-shift.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/from-scale-zero.html
@@ -251,19 +251,19 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/paint-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/pause-rendering-resize.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/pause-rendering.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/rotation-on-scoped-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/scope-during-transition-2.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/rotation-on-scoped-element.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/scope-during-transition-2.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position-rtl.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/scroller-with-child.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/shadow-dom.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/shadow-dom.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/target-in-scrolled-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/to-scale-zero.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scoped/transform-clip.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/scoped/transform-clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scroller-child-abspos.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scroller-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/scroller.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/set-current-time-transform.html
+# [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-view-transitions/set-current-time-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/set-current-time.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/set-universal-specificity.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-class-inside-shadow-important.html
@@ -272,8 +272,8 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name-overridden-by-important.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/shadow-part-with-name.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/sibling-frames-transition.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/small-scale.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/sibling-frames-transition.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/small-scale.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-absolute.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-includes-scrollbar-gutter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/snapshot-containing-block-static-iframe.html
@@ -281,11 +281,11 @@ http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text-and-box-decorations.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/span-with-overflowing-text.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/table-caption.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/table-caption.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/transform-origin-view-transition-group.html
 http://web-platform.test:8000/css/css-view-transitions/transformed-element-scroll-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/transition-in-empty-iframe.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-view-transitions/update-callback-called-once.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-view-transitions/update-callback-called-once.html
 http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-backdrop-filter-root.html
 http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-grouping.html
 http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-document-root.html

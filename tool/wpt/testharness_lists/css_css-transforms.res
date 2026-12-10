@@ -8,7 +8,7 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-coplanar.html
 http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/3d-point-mapping.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/3d-rendering-context-behavior.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transforms/animation/backface-visibility-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/backface-visibility-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/animation/composited-transform.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/list-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/matrix-interpolation.html
@@ -22,13 +22,13 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.ht
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/scale-animation-math-functions-tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/scale-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/scale-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transforms/animation/transform-composition.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-001.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-002.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-003.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-004.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-005.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-006.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-006.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-computed-value.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-inline-value.html
@@ -36,7 +36,7 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.ht
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-matrix-composition.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/animation/transform-non-invertible-no-transition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-origin-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transforms/animation/transform-origin-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-origin-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-perspective-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-rotate-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/transform-scale-composition.html
@@ -46,8 +46,8 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.ht
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-transforms/animation/translate-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/css-transform-property-existence.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/css-transform-style-evaluation-validation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d-2.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d-2.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/inheritance.html
 # [vacuous-pass:BACKFACE_VISIBILITY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transforms/inline-with-filter-and-hidden-backface.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-computed.html

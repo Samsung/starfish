@@ -5,12 +5,12 @@ http://web-platform.test:8000/css/selectors/dir-pseudo-in-has.html
 http://web-platform.test:8000/css/selectors/dir-pseudo-update-document-element.html
 http://web-platform.test:8000/css/selectors/dir-selector-auto-direction-change-001.html
 http://web-platform.test:8000/css/selectors/dir-selector-change-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-change-002.html
+http://web-platform.test:8000/css/selectors/dir-selector-change-002.html
 http://web-platform.test:8000/css/selectors/dir-selector-change-003.html
 http://web-platform.test:8000/css/selectors/dir-selector-change-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/dir-selector-ltr-003.html
+http://web-platform.test:8000/css/selectors/dir-selector-ltr-001.html
+http://web-platform.test:8000/css/selectors/dir-selector-ltr-002.html
+http://web-platform.test:8000/css/selectors/dir-selector-ltr-003.html
 http://web-platform.test:8000/css/selectors/dir-selector-rtl-001.html
 http://web-platform.test:8000/css/selectors/dir-selector-white-space-001.html
 http://web-platform.test:8000/css/selectors/dir-style-01a.html
@@ -40,7 +40,7 @@ http://web-platform.test:8000/css/selectors/featureless-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-012.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/selectors/focus-within-012.html
 http://web-platform.test:8000/css/selectors/focus-within-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-002.html
@@ -74,22 +74,22 @@ http://web-platform.test:8000/css/selectors/invalidation/has-append-first-node.h
 http://web-platform.test:8000/css/selectors/invalidation/has-pseudo-element.html
 http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child-sibling-remove.html
 http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml
 http://web-platform.test:8000/css/selectors/invalidation/lang-pseudo-class-in-has.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-has-in-nonsubject-position.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-has-in-nonsubject-position.html
 http://web-platform.test:8000/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html
 http://web-platform.test:8000/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-last-of-type-invalidation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-first-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-last-of-type-invalidation.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-first-of-type-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-nth-last-child-when-ancestor-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-containing-ancestor.html
@@ -130,7 +130,7 @@ http://web-platform.test:8000/css/selectors/invalidation/sheet-going-away-002.ht
 http://web-platform.test:8000/css/selectors/is-default-ns-001.html
 http://web-platform.test:8000/css/selectors/is-default-ns-002.html
 http://web-platform.test:8000/css/selectors/is-default-ns-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/is-where-pseudo-elements.html
+http://web-platform.test:8000/css/selectors/is-where-pseudo-elements.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/is-where-visited.html
 http://web-platform.test:8000/css/selectors/not-default-ns-001.html
 http://web-platform.test:8000/css/selectors/not-default-ns-002.html
@@ -168,7 +168,7 @@ http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-c
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-4.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-of-invalid.html
+http://web-platform.test:8000/css/selectors/nth-of-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/of-type-selectors.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-101.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-101b.xml
@@ -217,47 +217,47 @@ http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-c
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-143.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-143b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-148.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-149.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-149b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-14b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-151.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-152.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-149.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-149b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-14b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-151.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-152.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-154.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155a.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155c.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155d.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155d.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156c.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156c.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-157.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-158.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-15b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-15b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-160.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-168.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-168a.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-169.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-169a.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170a.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170c.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170d.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-172a.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170a.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170c.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-170d.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-172a.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-172b.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-173a.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-173b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-175a.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-175b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-175c.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-175c.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-176.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-177b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-178.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-179.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184a.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184c.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184a.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184c.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184d.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184e.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184f.xml
@@ -269,17 +269,17 @@ http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-56.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-59.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-60.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-7b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-83.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-83.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-87.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-87b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-87b.xml
 http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-90.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-90b.xml
+http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-90b.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-99.xml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-99b.xml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/popover-open-with-has-sibling-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/remove-hovered-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/root-siblings.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/scope-without-scoping.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/selectors/popover-open-with-has-sibling-selector.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/selectors/remove-hovered-element.html
+http://web-platform.test:8000/css/selectors/root-siblings.html
+http://web-platform.test:8000/css/selectors/scope-without-scoping.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/selectors/selection-image-001.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/selectors/selection-image-002.html
 http://web-platform.test:8000/css/selectors/selector-placeholder-shown-type-change-001.html
@@ -293,7 +293,7 @@ http://web-platform.test:8000/css/selectors/selector-required-type-change-001.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/selector-structural-pseudo-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/selectors-4/details-open-pseudo-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/selectors-4/details-open-pseudo-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/selectors-4/details-open-pseudo-003.html
+http://web-platform.test:8000/css/selectors/selectors-4/details-open-pseudo-003.html
 http://web-platform.test:8000/css/selectors/selectors-4/lang-000.html
 http://web-platform.test:8000/css/selectors/selectors-4/lang-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/selectors-4/lang-002.html

@@ -1,6 +1,6 @@
 http://web-platform.test:8000/css/filter-effects/azimuth-and-elevation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-3d-transform-perspective.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-backdrop-root-animation-in-effect.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/backdrop-filter-backdrop-root-animation-in-effect.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-backdrop-root-backdrop-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-backdrop-root-clip-path-2.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-backdrop-root-clip-path.html
@@ -24,7 +24,7 @@ http://web-platform.test:8000/css/filter-effects/backdrop-filter-clip-rect.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-containing-block.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-corner-shape-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-behavior.html
+http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-behavior.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-clipping-2.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-clipping.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-mirror.html
@@ -93,7 +93,7 @@ http://web-platform.test:8000/css/filter-effects/css-backdrop-filters-animation-
 http://web-platform.test:8000/css/filter-effects/css-backdrop-filters-animation-opacity.html
 http://web-platform.test:8000/css/filter-effects/css-backdrop-filters-animation-saturate.html
 http://web-platform.test:8000/css/filter-effects/css-backdrop-filters-animation-sepia.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/css-filters-animation-blur.html
+http://web-platform.test:8000/css/filter-effects/css-filters-animation-blur.html
 http://web-platform.test:8000/css/filter-effects/css-filters-animation-brightness.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/css-filters-animation-combined-001.html
 http://web-platform.test:8000/css/filter-effects/css-filters-animation-contrast.html
@@ -144,7 +144,7 @@ http://web-platform.test:8000/css/filter-effects/feImage-orientation.tentative.h
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/feImage-with-hidden-container-pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/feImage-with-hidden-container-radialGradient.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/feImage-with-text-viewport-dependence.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-display-p3.html
+http://web-platform.test:8000/css/filter-effects/fecolormatrix-display-p3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-negative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-special-value.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/fecolormatrix-type.html
@@ -170,11 +170,11 @@ http://web-platform.test:8000/css/filter-effects/filter-effect-remove-unattached
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-004.html
+http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-008.html
+http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-conic-gradient.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-linear-gradient.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/filter-function/filter-function-radial-gradient.html
@@ -254,7 +254,7 @@ http://web-platform.test:8000/css/filter-effects/svg-image-root-filter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-multiple-filter-functions.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-mutation-drop-shadow-color.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-mutation-drop-shadow-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-mutation-filter-used-by-mask.html
+http://web-platform.test:8000/css/filter-effects/svg-mutation-filter-used-by-mask.html
 http://web-platform.test:8000/css/filter-effects/svg-mutation-function-to-url.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-mutation-group-position-changed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/svg-mutation-group-size-changed.html
@@ -279,27 +279,27 @@ http://web-platform.test:8000/css/filter-effects/svg-visibility-hidden-element-w
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-css-dropshadow-001.html
 http://web-platform.test:8000/css/filter-effects/tainting-css-dropshadow-currentcolor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feblend-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-feblend-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feblend-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fecomponenttransfer-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fecomponenttransfer-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fecomponenttransfer-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fecomposite-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fecomposite-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fecomposite-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feconvolvematrix-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-feconvolvematrix-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feconvolvematrix-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-002.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fediffuselighting-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedisplacementmap-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fedisplacementmap-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedisplacementmap-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedropshadow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedropshadow-002.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fedropshadow-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedropshadow-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fedropshadow-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-005.html
@@ -310,16 +310,16 @@ http://web-platform.test:8000/css/filter-effects/tainting-css-dropshadow-current
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feflood-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fegaussianblur-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fegaussianblur-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fegaussianblur-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-femorphology-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-femorphology-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-femorphology-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feoffset-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-feoffset-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-feoffset-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fespecularlighting-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fespecularlighting-002.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fespecularlighting-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fespecularlighting-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fespecularlighting-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fetile-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/filter-effects/tainting-fetile-002.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/tainting-fetile-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/visibility-hidden-element-with-filter-001.html
 http://web-platform.test:8000/css/filter-effects/will-change-blur-filter-under-clip.html

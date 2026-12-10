@@ -16,7 +16,7 @@ http://web-platform.test:8000/custom-elements/CustomElementRegistry-constructor-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/adopted-callback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/attribute-changed-callback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/builtin-coverage.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/connected-callbacks-html-fragment-parsing.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/connected-callbacks-html-fragment-parsing.html
 http://web-platform.test:8000/custom-elements/connected-callbacks-template.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/connected-callbacks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/cross-realm-callback-report-exception.html
@@ -57,11 +57,11 @@ http://web-platform.test:8000/custom-elements/parser/parser-constructs-custom-el
 http://web-platform.test:8000/custom-elements/parser/parser-custom-element-in-foreign-content.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-fallsback-to-unknown-element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-sets-attributes-and-children.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-uses-constructed-element.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/parser/parser-uses-constructed-element.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/parser/parser-uses-create-an-element-for-a-token-svg.svg
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-uses-registry-of-owner-document.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/serializing-html-fragments-customized-builtins.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/perform-microtask-checkpoint-before-construction-xml-parser.xhtml
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/perform-microtask-checkpoint-before-construction-xml-parser.xhtml
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/perform-microtask-checkpoint-before-construction.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/pseudo-class-defined-customized-builtins.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/pseudo-class-defined.html
@@ -75,7 +75,7 @@ http://web-platform.test:8000/custom-elements/reactions/Attr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/CSSStyleDeclaration.html
 http://web-platform.test:8000/custom-elements/reactions/ChildNode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/DOMStringMap.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/DOMTokenList.html
+http://web-platform.test:8000/custom-elements/reactions/DOMTokenList.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/Document.html
 http://web-platform.test:8000/custom-elements/reactions/Element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/ElementContentEditable.html
@@ -85,7 +85,7 @@ http://web-platform.test:8000/custom-elements/reactions/HTMLAnchorElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/HTMLOptionsCollection.html
 http://web-platform.test:8000/custom-elements/reactions/HTMLOutputElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/HTMLSelectElement.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/HTMLTableElement.html
+http://web-platform.test:8000/custom-elements/reactions/HTMLTableElement.html
 http://web-platform.test:8000/custom-elements/reactions/HTMLTableRowElement.html
 http://web-platform.test:8000/custom-elements/reactions/HTMLTableSectionElement.html
 http://web-platform.test:8000/custom-elements/reactions/HTMLTitleElement.html
@@ -93,14 +93,14 @@ http://web-platform.test:8000/custom-elements/reactions/NamedNodeMap.html
 http://web-platform.test:8000/custom-elements/reactions/Node.html
 http://web-platform.test:8000/custom-elements/reactions/ParentNode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/Range.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/Selection.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/ShadowRoot.html
+http://web-platform.test:8000/custom-elements/reactions/Selection.html
+http://web-platform.test:8000/custom-elements/reactions/ShadowRoot.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLAreaElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLBaseElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLButtonElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLCanvasElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLDataElement.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLDetailsElement.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLDetailsElement.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLEmbedElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLFieldSetElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLImageElement.html
@@ -123,7 +123,7 @@ http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTML
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLTableCellElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLTableColElement.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTMLTimeElement.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/custom-elements/reactions/with-exceptions.html
+http://web-platform.test:8000/custom-elements/reactions/with-exceptions.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Construct.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/CustomElementRegistry-define.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/CustomElementRegistry-initialize.html
@@ -134,7 +134,7 @@ http://web-platform.test:8000/custom-elements/reactions/customized-builtins/HTML
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Document-customElementRegistry.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Document-importNode-cross-document.window.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/registries/Document-importNode.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/custom-elements/registries/Element-customElementRegistry-exceptions.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Element-customElementRegistry-exceptions.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Element-customElementRegistry.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/Element-innerHTML.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/ShadowRoot-init-customElementRegistry.html
@@ -150,7 +150,7 @@ http://web-platform.test:8000/custom-elements/registries/define-customized-built
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/initial-about-blank.window.html
 http://web-platform.test:8000/custom-elements/registries/per-document.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/pseudo-class-defined.window.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute-in-xhtml.xhtml
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute-in-xhtml.xhtml
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/scoped-custom-element-registry-customelementregistry-attribute.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/scoped-registry-append-does-not-upgrade.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/registries/scoped-registry-define-upgrade-criteria.html
@@ -167,15 +167,15 @@ http://web-platform.test:8000/custom-elements/registries/per-document.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/state/state-css-selector-shadow-dom.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/state/state-css-selector.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/state/state-pseudo-class.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-construct-xml-parser.xhtml
+# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-construct-xml-parser.xhtml
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-construct.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-reactions-xml-parser.xhtml
+# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-reactions-xml-parser.xhtml
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/custom-elements/throw-on-dynamic-markup-insertion-counter-reactions.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/Document-importNode-customized-builtins.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/Document-importNode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/Node-cloneNode-customized-builtins.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/Node-cloneNode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/upgrade-custom-element-error-event.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/upgrading/upgrade-custom-element-error-event.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/upgrading-enqueue-reactions.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/upgrading/upgrading-parser-created-element.html

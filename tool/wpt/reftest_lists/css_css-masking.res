@@ -32,7 +32,7 @@ http://web-platform.test:8000/css/css-masking/clip/clip-transform-order.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-property.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function-reverse.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse-mixed-change.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse-mixed-change.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ensure-keyframe-update.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-filter.html
@@ -44,14 +44,14 @@ http://web-platform.test:8000/css/css-masking/clip/clip-transform-order.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-forward-fill-positive-delay.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-forward-fill.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-fragmented.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-geometry-box-delay.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-geometry-box-delay.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-incompatible-shapes1.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-incompatible-shapes2.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-inherit.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-initial.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-inset-50-percent.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-missing-0-percent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-mixed-calc.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-mixed-calc.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-mixed-interpolation.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-no-inherit-clip-after-remove.html?force-repaint
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-no-inherit-clip-after-remove.html?skip-repaint
@@ -61,9 +61,9 @@ http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-ani
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-offset-position-not-stuck.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-overflow.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-path.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-polygon-mixed-change.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-polygon-mixed-change.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-polygon.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-reference-delay.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-reference-delay.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-retarget.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-revert-layer.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-revert.html
@@ -90,7 +90,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-sha
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-002.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-003.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-transition-with-zoom.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-transition-with-zoom.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-custom-timing-function.html
@@ -115,7 +115,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-006.htm
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-007.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-008.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-closest-corner.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-closest-corner.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-farthest-corner.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-002.html
@@ -147,7 +147,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-filter-radius-
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-fixed-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-fixed-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-foreignobject-non-zero-xy.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-geometryBox-2.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-geometryBox-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-003.html
@@ -225,7 +225,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-stacking-conte
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-invalidate.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-backdrop-filter.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-css.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-font-loading.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-font-loading.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-002.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-change-from-empty.html
@@ -352,13 +352,13 @@ http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspa
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-bad-mask-image.html
+http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-bad-mask-image.html
 http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-good-and-bad-mask-image.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-mask-image-while-loading.html
+http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-mask-image-while-loading.html
 http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-2.html
 http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image.html
+http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-clip-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-clip-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-clip-3.html
@@ -389,13 +389,13 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-image-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-3g.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-3h.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-3i.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4b.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4a.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4b.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-image-5.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-6.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-image-6.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-image-after-backdrop-filter-removal.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-image-backdrop-filter-with-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-clip-exclude.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-image-clip-exclude.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-cors-001.sub.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-image-data-url-image.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-image-ib-split-2.html
@@ -413,7 +413,7 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-image-svg-viewport
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-c.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-d.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-d.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-e.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-luminance-with-mask-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-mode-to-mask-type-svg.html
@@ -422,7 +422,7 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1a.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1b.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1e.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1e.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-origin-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-origin-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-position-1a-svg.html
@@ -436,8 +436,8 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-position-3b.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4a.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4b.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4d.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-masking/mask-image/mask-position-5.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4d.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-position-5.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-position-6.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-position-7.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-position-8.html
@@ -452,10 +452,10 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-length.h
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-percent.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-border.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-padding.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-padding.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-position-fifty-fifty.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-cover.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-size-cover.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-auto.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-length.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-percent.html
@@ -465,7 +465,7 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-lengt
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-percent-stretch.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-percent.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-under-border-radius.html
+http://web-platform.test:8000/css/css-masking/mask-image/mask-under-border-radius.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-empty-container-with-filter.svg
 http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-invalid-reference.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-negative-scale.svg

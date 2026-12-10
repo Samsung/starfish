@@ -1,5 +1,5 @@
 http://web-platform.test:8000/css/css-text-decor/decorating-box/text-decoration-decorating-box-thickness-001.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-001.html
+http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-002.html
 http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-dashed.html
 http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-double.html
@@ -7,13 +7,13 @@ http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-in
 http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-wavy.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-thickness.html
 http://web-platform.test:8000/css/css-text-decor/line-through-vertical.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/ruby-text-decoration-01.html
+http://web-platform.test:8000/css/css-text-decor/ruby-text-decoration-01.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text-decor/text-combine-emphasis.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-color-recalc-002.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-color-recalc.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-color-selection-pseudo-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-decorating-box-001.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-decorating-box-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-001.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-001.html
@@ -32,13 +32,13 @@ http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-019.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-017.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-018.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-019.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-020.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-023.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-022.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-024.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-025.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-orthogonal-block-001.html
@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/css-text-decor/text-decoration-lines-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-04.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-05.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-display-contents.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-display-contents.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-dynamic-001.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-shadow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-shorthands-001.html
@@ -189,7 +189,7 @@ http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-004a.html
 http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-2.html
+http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-ruby-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-ruby-002.html
@@ -259,7 +259,7 @@ http://web-platform.test:8000/css/css-text-decor/text-shadow/color-inherit.html
 http://web-platform.test:8000/css/css-text-decor/text-shadow/color-parserorder.html
 http://web-platform.test:8000/css/css-text-decor/text-shadow/currentcolor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-shadow/decorations-multiple-zorder.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-shadow/dynamic-blur.html
+http://web-platform.test:8000/css/css-text-decor/text-shadow/dynamic-blur.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-shadow/lineoverflow.html
 http://web-platform.test:8000/css/css-text-decor/text-shadow/multiple-noblur.html
 http://web-platform.test:8000/css/css-text-decor/text-shadow/overflow-not-scrollable-1.html
@@ -293,4 +293,4 @@ http://web-platform.test:8000/css/css-text-decor/text-underline-position-auto-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-position-from-font-variable.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-position-horizontal.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical-ja.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical.html
+http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical.html

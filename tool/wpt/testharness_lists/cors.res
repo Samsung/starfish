@@ -11,4 +11,4 @@ http://web-platform.test:8000/cors/status-async.htm
 http://web-platform.test:8000/cors/origin.htm
 http://web-platform.test:8000/cors/status.htm
 http://web-platform.test:8000/cors/image-tainting-in-cross-origin-iframe.sub.html
-# [auto-fail] http://web-platform.test:8000/xhr/status-async.htm
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/status-async.htm

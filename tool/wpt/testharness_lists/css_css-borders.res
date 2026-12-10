@@ -1,10 +1,10 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-borders/border-image-width-interpolation-math-functions.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-animation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip-margin.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip-margin.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-siblings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-hit-test-overflow.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-hit-test-overflow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-ignore-radius-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test-ref-boxes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test.html

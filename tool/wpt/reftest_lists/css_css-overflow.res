@@ -1,6 +1,6 @@
 http://web-platform.test:8000/css/css-overflow/abspos-shrink-to-fit-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/add-scroller-then-scroll-content-into-view.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/before-after-pseudo-element-scrolling.html
+http://web-platform.test:8000/css/css-overflow/before-after-pseudo-element-scrolling.html
 http://web-platform.test:8000/css/css-overflow/button-with-scrollable-descendant.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-002.html
@@ -9,8 +9,8 @@ http://web-platform.test:8000/css/css-overflow/button-with-scrollable-descendant
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-005.html
 http://web-platform.test:8000/css/css-overflow/clip-006.html
 http://web-platform.test:8000/css/css-overflow/clip-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clipped-scroller-add-content.html
+http://web-platform.test:8000/css/css-overflow/clip-008.html
+http://web-platform.test:8000/css/css-overflow/clipped-scroller-add-content.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/column-style-change-triggers-relayout.html
 http://web-platform.test:8000/css/css-overflow/content-change-then-scroll-into-view.html
 http://web-platform.test:8000/css/css-overflow/display-flex-svg-overflow-default.html
@@ -19,8 +19,8 @@ http://web-platform.test:8000/css/css-overflow/document-element-overflow-hidden-
 http://web-platform.test:8000/css/css-overflow/dynamic-visible-to-clip-002.html
 http://web-platform.test:8000/css/css-overflow/float-with-relpos-and-transform.html
 http://web-platform.test:8000/css/css-overflow/float-with-scrollable-descendant.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/incremental-scroll-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/incremental-scroll.html
+http://web-platform.test:8000/css/css-overflow/incremental-scroll-002.html
+http://web-platform.test:8000/css/css-overflow/incremental-scroll.html
 http://web-platform.test:8000/css/css-overflow/inline-block-with-scrollable-descendant.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/input-scrollable-region-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-001.html
@@ -279,8 +279,8 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with
 http://web-platform.test:8000/css/css-overflow/max-content-with-float-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/max-content-with-multiple-scrollable-descendants.html
 http://web-platform.test:8000/css/css-overflow/max-width-container-with-scrollable-descendant.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl.html
+http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl-2.html
+http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/orthogonal-writing-mode-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-002.html
@@ -297,19 +297,19 @@ http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-009.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-010.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-011.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-015.html
+http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-013.html
+http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-014.html
+http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-015.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-canvas.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-cant-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-content-visual-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-004.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-006.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-006.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-007.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-008.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-009.html
@@ -343,7 +343,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-transform-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-x-visible-y-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-y-visible-x-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clipped-transparent-border-clip.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-does-not-apply-to-inline-box.html
+http://web-platform.test:8000/css/css-overflow/overflow-does-not-apply-to-inline-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-ellipsis-dynamic-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-hidden-resize-with-stacking-context-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-border-radius.html
@@ -353,7 +353,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-hidden-resize-with-stack
 http://web-platform.test:8000/css/css-overflow/overflow-img-scroll-replaced.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-inline-block-with-opacity.html
+http://web-platform.test:8000/css/css-overflow/overflow-inline-block-with-opacity.html
 http://web-platform.test:8000/css/css-overflow/overflow-negative-margin-dynamic.html
 http://web-platform.test:8000/css/css-overflow/overflow-negative-margin.html
 http://web-platform.test:8000/css/css-overflow/overflow-no-frameset-propagation.html
@@ -369,7 +369,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-video-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/rounded-overflow-clip-visible.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/rounded-overflow-visible-clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-007.html
@@ -395,7 +395,7 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-on-o
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-disabled-snapping.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-disabled-vertical-ltr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-disabled.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-dynamic-create-remove.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-dynamic-create-remove.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-enabled-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-enabled-vertical-ltr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-enabled.html
@@ -434,7 +434,7 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-grou
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-add-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-add-dynamic-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-add-dynamic-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-keeps-active-in-view.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-keeps-active-in-view.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-layout-parent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-snap-aligns-to-active.tentative.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-style-remove.html
@@ -455,14 +455,14 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-target-grou
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-target-group-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-target-group-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-target-group-inline-targets.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-004.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-001.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-003.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-column-scroll-marker-selection-004.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-empty-newline-span.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-input-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-input-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-011.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-011.html
 http://web-platform.test:8000/css/css-overflow/scrollbar-empty-001.html
 http://web-platform.test:8000/css/css-overflow/scrollbar-empty-002.html
 http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-002.html
@@ -499,7 +499,7 @@ http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-rtl-001.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-textarea-with-caret.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-vertical-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-001.html
+http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-rtl-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-vertical-lr-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-vertical-lr-rtl-001.html

@@ -9,23 +9,23 @@ http://web-platform.test:8000/svg/animations/animate-fill-underlying-value-chang
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/scripted/clear-mapped-animation.svg
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/set-animation-end-1.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/set-animation-end-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/stop-animation-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/switch-animation-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/switch-animation-02.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/stop-animation-01.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/switch-animation-01.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/switch-animation-02.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/as-image/external-resource-inline-sheet.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/abspos.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/out-of-flow-svg-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-003.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-004.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-005.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-004.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-005.html
 http://web-platform.test:8000/svg/coordinate-systems/view-invalid-viewBox.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/view-transform-viewBox.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/viewBox-baseVal-change-invalid.html
 http://web-platform.test:8000/svg/coordinate-systems/viewBox-change-repaint-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/viewBox-scaling-text-001.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/coordinate-systems/viewBox-synthesized-in-img-001.tentative.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/coordinate-systems/viewBox-synthesized-in-img-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-embedding-nested-data-url-from-canvas-post-window-load.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-embedding-nested-data-url-from-canvas-window-load.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-embedding-nested-data-url-from-canvas.html
@@ -51,7 +51,7 @@ http://web-platform.test:8000/svg/embedded/image-large-bitmap.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-remove-href-2.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-remove-href-3.svg
 http://web-platform.test:8000/svg/extensibility/foreignObject/composited-inside-object.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/extensibility/foreignObject/compositing-backface-visibility.html
+http://web-platform.test:8000/svg/extensibility/foreignObject/compositing-backface-visibility.html
 http://web-platform.test:8000/svg/extensibility/foreignObject/filter-repaint.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/extensibility/foreignObject/foreign-object-containing-svg-in-svg-in-object.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/extensibility/foreignObject/foreign-object-margin-collapsing.html
@@ -71,7 +71,7 @@ http://web-platform.test:8000/svg/extensibility/foreignObject/stacking-context.h
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/fonts/font-size-adjust-scale-text.svg
 http://web-platform.test:8000/svg/geometry/reftests/circle-001.svg
 http://web-platform.test:8000/svg/geometry/reftests/circle-002.svg
-http://web-platform.test:8000/svg/geometry/reftests/circle-003.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/geometry/reftests/circle-003.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/geometry/reftests/circle-004.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/geometry/reftests/circle-005.svg
 http://web-platform.test:8000/svg/geometry/reftests/circle-calc-dynamic-viewport.html
@@ -89,21 +89,21 @@ http://web-platform.test:8000/svg/geometry/reftests/rect-002.svg
 http://web-platform.test:8000/svg/geometry/reftests/rect-003.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/geometry/reftests/rect-004.svg
 http://web-platform.test:8000/svg/geometry/reftests/rect-calc-dynamic-viewport.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/interact/use-instance-hover.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/interact/use-instance-hover.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-embed-intrinsic-size-min-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-foreign-relayout-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-foreign-relayout-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-intrinsic-size-invalidation.html
 http://web-platform.test:8000/svg/layout/svg-intrinsic-size-min-size.html
 http://web-platform.test:8000/svg/layout/svg-with-precent-dimensions-relayout.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/href-a-element-attr-change.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/linking/reftests/href-a-element-attr-change.html
 http://web-platform.test:8000/svg/linking/reftests/href-feImage-element.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/href-filter-element.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/linking/reftests/href-gradient-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/href-image-element.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/href-gradient-element.html
+http://web-platform.test:8000/svg/linking/reftests/href-image-element.html
 http://web-platform.test:8000/svg/linking/reftests/href-pattern-element.html
 http://web-platform.test:8000/svg/linking/reftests/href-textPath-element.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/href-use-element.html
+http://web-platform.test:8000/svg/linking/reftests/href-use-element.html
 http://web-platform.test:8000/svg/linking/reftests/media-fragment-override-multiple.html
 http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-decimal-values.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-img-element.html
@@ -122,12 +122,12 @@ http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-percen
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-viewbox-only.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-viewbox-width.html
 http://web-platform.test:8000/svg/linking/reftests/svgview-and-xywh.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/svgview-viewbox-override-multiple.html
+http://web-platform.test:8000/svg/linking/reftests/svgview-viewbox-override-multiple.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/url-processing-fetch-properties-001.sub.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/url-processing-fetch-properties-002.sub.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-001.svg
 http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-002.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-003.svg
+http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-003.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/url-reference-local-textpath.svg
 http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-001.html
 http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-002.html
@@ -138,13 +138,13 @@ http://web-platform.test:8000/svg/linking/reftests/use-hidden-attr-change.html
 http://web-platform.test:8000/svg/linking/reftests/use-symbol-rendered-001.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/linking/reftests/use-template.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/linking/reftests/view-viewbox-override.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/animated-dashoffset-odd-dasharray.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/animated-dashoffset-odd-dasharray.html
 http://web-platform.test:8000/svg/painting/color-interpolation-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/color-mix-currentcolor-fill-stroke-repaint.html
+http://web-platform.test:8000/svg/painting/color-mix-currentcolor-fill-stroke-repaint.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/currentColor-override-pserver-fallback.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/currentColor-override-pserver-fill.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/currentColor-override-pserver-stroke.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/currentcolor-fill-stroke-repaint.html
+http://web-platform.test:8000/svg/painting/currentcolor-fill-stroke-repaint.html
 http://web-platform.test:8000/svg/painting/foreignObject-overflow.html
 http://web-platform.test:8000/svg/painting/inner-outer-svg-overflow-auto.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/marker-001.svg
@@ -178,25 +178,25 @@ http://web-platform.test:8000/svg/painting/reftests/marker-path-022.svg
 http://web-platform.test:8000/svg/painting/reftests/marker-path-023.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/marker-units-strokewidth-non-scaling-stroke.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/marker-units-userspaceonuse-non-scaling-stroke.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/reftests/markers-orient-001.svg
+# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/painting/reftests/markers-orient-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/markers-orient-002.svg
 http://web-platform.test:8000/svg/painting/reftests/mask-percentage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-002.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-007.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-precision-loss.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/reftests/paint-context-001.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/reftests/paint-context-002.svg
+http://web-platform.test:8000/svg/painting/reftests/paint-context-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-002.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-003.svg
 http://web-platform.test:8000/svg/painting/reftests/paint-context-004.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-006.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-007.svg
 http://web-platform.test:8000/svg/painting/reftests/paint-context-008.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/painting/reftests/paint-order-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-order-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-order-002.svg
 http://web-platform.test:8000/svg/painting/reftests/paint-order-003.svg
 http://web-platform.test:8000/svg/painting/reftests/paint-order-text-decorations.svg
@@ -249,9 +249,9 @@ http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-1.svg
 http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-2.svg
 http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-3.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/gradient-color-interpolation.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/gradient-objectBoundingBox-absolute-units.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/pservers/reftests/gradient-transform-01.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/pservers/reftests/gradient-transform-02.svg
+http://web-platform.test:8000/svg/pservers/reftests/gradient-objectBoundingBox-absolute-units.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/gradient-transform-01.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/gradient-transform-02.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/gradient-transform-03.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/pattern-inheritance-template-pattern-removed.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/pattern-opacity-01.svg
@@ -261,9 +261,9 @@ http://web-platform.test:8000/svg/pservers/reftests/pattern-transform-01.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/pattern-transform-03.svg
 http://web-platform.test:8000/svg/pservers/reftests/pattern-viewbox-01.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/percent-encoded-fragment-fill-stroke.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/pservers/reftests/radialgradient-basic-002.svg
+http://web-platform.test:8000/svg/pservers/reftests/radialgradient-basic-002.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/radialgradient-fully-overlapping.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/pservers/reftests/stop-color-currentcolor-dynamic-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/reftests/stop-color-currentcolor-dynamic-001.svg
 http://web-platform.test:8000/svg/pservers/reftests/stroke-fallback-invalid-uri.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/scripted/pattern-transform-clear.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/order/clip-path-filter-order.svg
@@ -272,11 +272,11 @@ http://web-platform.test:8000/svg/pservers/reftests/stroke-fallback-invalid-uri.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/blending-002.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/blending-svg-foreign-object.html
 http://web-platform.test:8000/svg/render/reftests/blending-svg-root.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/change-sync-for-nested-use.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/render/reftests/change-sync-for-nested-use.html
 http://web-platform.test:8000/svg/render/reftests/filter-effects-on-pattern.html
 http://web-platform.test:8000/svg/render/reftests/nested-svg-overflow-clip.html
 http://web-platform.test:8000/svg/render/reftests/overflow-clip.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/render-sync-with-font-size.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/render/reftests/render-sync-with-font-size.html
 http://web-platform.test:8000/svg/scripted/script-style-attribute-csp.html
 http://web-platform.test:8000/svg/shapes/circle-01.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/ellipse-01.svg
@@ -295,10 +295,10 @@ http://web-platform.test:8000/svg/shapes/line-dasharray.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/rect-04.svg
 http://web-platform.test:8000/svg/shapes/rect-05.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/rect-rx-set-by-css.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/reftests/disabled-shapes-01.svg
+http://web-platform.test:8000/svg/shapes/reftests/disabled-shapes-01.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/reftests/pathlength-002.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/shapes/reftests/pathlength-003.svg
+http://web-platform.test:8000/svg/shapes/reftests/pathlength-003.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-004a.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-004b.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/reftests/pathlength-005.html
@@ -323,7 +323,7 @@ http://web-platform.test:8000/svg/struct/reftests/use-data-url-set-attributeName
 http://web-platform.test:8000/svg/struct/reftests/use-data-url-setAttribute.tentative.html
 http://web-platform.test:8000/svg/struct/reftests/use-data-url.tentative.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-encoding.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-event-handler-no-loss-of-events.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/struct/reftests/use-event-handler-no-loss-of-events.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-html-resource-with-content-type-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-html-resource-with-doctype.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-html-resource.html
@@ -332,7 +332,7 @@ http://web-platform.test:8000/svg/struct/reftests/use-data-url.tentative.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-resource-no-svg-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-resource-target-pseudo-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-resource-target-pseudo-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-resource-with-revalidation.tentative.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/struct/reftests/use-external-resource-with-revalidation.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-svg-resource-no-fragment-id.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-foreignObject.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-inheritance-001.svg
@@ -366,7 +366,7 @@ http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-01.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-02.svg
 http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-03.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-04.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-05.svg
+http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-05.svg
 http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-06.html
 http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-quirk.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/styling/image-sizing-min-content.tentative.svg
@@ -426,7 +426,7 @@ http://web-platform.test:8000/svg/text/reftests/first-letter.svg
 http://web-platform.test:8000/svg/text/reftests/font-size-scaling.html
 http://web-platform.test:8000/svg/text/reftests/gradient-after-reposition.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/text/reftests/lang-attribute-dynamic.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/text/reftests/lang-attribute.svg
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/svg/text/reftests/lang-attribute.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/lengthAdjust-large-font-vertical.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/lengthAdjust-large-font.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/lengthAdjust-vertical.svg
@@ -439,23 +439,23 @@ http://web-platform.test:8000/svg/text/reftests/no-margin-border-padding.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-bidi-controls-anchors-2.svg
 http://web-platform.test:8000/svg/text/reftests/text-clipped-offscreen-move-onscreen.html
 # [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-complex-001.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-complex-002.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-complex-002.svg
 http://web-platform.test:8000/svg/text/reftests/text-context-fill.svg
 http://web-platform.test:8000/svg/text/reftests/text-font-face-load-image.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-001.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-002.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-003.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-005.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-006.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-007.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-101.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-inline-size-201.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-multiline-001.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-multiline-002.svg
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-multiline-003.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-002.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-003.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-005.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-006.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-007.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-101.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-inline-size-201.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-multiline-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-multiline-002.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-multiline-003.svg
 http://web-platform.test:8000/svg/text/reftests/text-path-transformed-002.html
 http://web-platform.test:8000/svg/text/reftests/text-path-transformed.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-shape-inside-001.svg
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-shape-inside-001.svg
 # [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/svg/text/reftests/text-shape-inside-002.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-transform-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/text-transform-002.html
@@ -478,5 +478,5 @@ http://web-platform.test:8000/svg/text/reftests/transform-dynamic-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/text/reftests/tspan-opacity-mixed-direction.svg
 http://web-platform.test:8000/svg/text/reftests/writing-mode-dynamic-change.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/text/reftests/xml-lang-attribute-dynamic.svg
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/svg/text/reftests/xml-lang-attribute.svg
+# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/svg/text/reftests/xml-lang-attribute.svg
 http://web-platform.test:8000/svg/top-level-document/svg-image-document-svg-xml-mime-type.tentative.html

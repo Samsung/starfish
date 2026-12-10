@@ -190,7 +190,7 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-unset-on-root.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-container-name-custom-change.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-unknown-width.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-range-dynamic.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/style-range-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-child-container.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/svg-root-size-container.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-container.html
@@ -204,7 +204,7 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/idlharness.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-conditional/js/001.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-CSSStyleDeclaration.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L3.html
 http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L4.html

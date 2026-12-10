@@ -2,7 +2,7 @@
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/background-image-multiple.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/background-image-tiled.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/background-repeat-x.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/color-custom-property-animation.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/color-custom-property-animation.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/dynamic-import.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/geometry-background-image-001.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/geometry-background-image-002.https.html
@@ -23,8 +23,8 @@
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/invalid-image-pending-script.https.html
 # [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/no-op-animation.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/non-registered-property-value.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/one-custom-property-animation-half-opaque.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/one-custom-property-animation.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/one-custom-property-animation-half-opaque.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/one-custom-property-animation.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/overdraw.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/paint-arguments.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/paint-function-arguments-var.https.html
@@ -77,8 +77,8 @@ https://web-platform.test:8443/css/css-paint-api/paint2d-roundRect.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-interpolation-008.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-interpolation-009.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-interpolation-010.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-invalidation-001.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-invalidation-002.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/registered-property-invalidation-001.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/registered-property-invalidation-002.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-stylemap.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-utf8-animation.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/registered-property-value-001.https.html
@@ -108,8 +108,8 @@ https://web-platform.test:8443/css/css-paint-api/roundrect.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/style-before-pseudo.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/style-first-letter-pseudo.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/top-level-await.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/two-custom-property-animation.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/two-element-custom-property-animation.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/two-element-one-custom-property-animation.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/valid-image-after-load.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-paint-api/valid-image-before-load.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/two-custom-property-animation.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/two-element-custom-property-animation.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/two-element-one-custom-property-animation.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/valid-image-after-load.https.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/css/css-paint-api/valid-image-before-load.https.html

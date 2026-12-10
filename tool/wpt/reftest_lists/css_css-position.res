@@ -34,26 +34,26 @@ http://web-platform.test:8000/css/css-position/overlay/author-overlay-top-layer-
 http://web-platform.test:8000/css/css-position/overlay/overlay-transition-backdrop-entry.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-backdrop.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-dialog.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-finished.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-finished.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-in-rendering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/overlay/overlay-transition-out-rendering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-004.html
+http://web-platform.test:8000/css/css-position/position-absolute-center-003.html
+http://web-platform.test:8000/css/css-position/position-absolute-center-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-center-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-auto-overflow.html
+http://web-platform.test:8000/css/css-position/position-absolute-center-007.html
+http://web-platform.test:8000/css/css-position/position-absolute-dynamic-auto-overflow.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-list-marker.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-overflow-001.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-overflow-002.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-002.html
+http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-004.html
+http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-flex.html
+http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-flex.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-001.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-002.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-003.html
@@ -63,19 +63,19 @@ http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-margin-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-table-cell.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-fieldset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-fit-content.html
+http://web-platform.test:8000/css/css-position/position-absolute-fieldset.html
+http://web-platform.test:8000/css/css-position/position-absolute-fit-content.html
 http://web-platform.test:8000/css/css-position/position-absolute-iframe-print-001.sub.html
 http://web-platform.test:8000/css/css-position/position-absolute-iframe-print-002.sub.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-margin-top.html
+http://web-platform.test:8000/css/css-position/position-absolute-in-inline-margin-top.html
 http://web-platform.test:8000/css/css-position/position-absolute-large-negative-inset.html
 http://web-platform.test:8000/css/css-position/position-absolute-multicol-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-replaced-intrinsic-size.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-replaced-no-intrinsic-size.tentative.html
+http://web-platform.test:8000/css/css-position/position-absolute-replaced-intrinsic-size.tentative.html
+http://web-platform.test:8000/css/css-position/position-absolute-replaced-no-intrinsic-size.tentative.html
 http://web-platform.test:8000/css/css-position/position-absolute-replaced-with-display-table.html
 http://web-platform.test:8000/css/css-position/position-absolute-root-element-flex.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-root-element-grid.html
@@ -92,11 +92,11 @@ http://web-platform.test:8000/css/css-position/position-fixed-scroll-nested-fixe
 http://web-platform.test:8000/css/css-position/position-fixed-scroll-overlap.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-007.html
+http://web-platform.test:8000/css/css-position/position-relative-003.html
+http://web-platform.test:8000/css/css-position/position-relative-004.html
+http://web-platform.test:8000/css/css-position/position-relative-005.html
+http://web-platform.test:8000/css/css-position/position-relative-006.html
+http://web-platform.test:8000/css/css-position/position-relative-007.html
 http://web-platform.test:8000/css/css-position/position-relative-008.html
 http://web-platform.test:8000/css/css-position/position-relative-009.html
 http://web-platform.test:8000/css/css-position/position-relative-010.html
@@ -105,19 +105,19 @@ http://web-platform.test:8000/css/css-position/position-relative-010.html
 http://web-platform.test:8000/css/css-position/position-relative-013.html
 http://web-platform.test:8000/css/css-position/position-relative-014.html
 http://web-platform.test:8000/css/css-position/position-relative-table-caption.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-left-absolute-child.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-left-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-left.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-top-absolute-child.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-top-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tbody-top.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-td-left.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-td-top.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-left-absolute-child.html
+http://web-platform.test:8000/css/css-position/position-relative-table-td-left.html
+http://web-platform.test:8000/css/css-position/position-relative-table-td-top.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-left-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-left.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-top-absolute-child.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-top-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tfoot-top.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-left-absolute-child.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-left-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-left.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-top-absolute-child.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-top-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-thead-top.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tr-left-absolute-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-relative-table-tr-left.html
@@ -141,18 +141,18 @@ http://web-platform.test:8000/css/css-position/static-position/inline-level-abso
 http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-010.html
 http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-011.html
 http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-htb-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-htb-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-slr-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-slr-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-srl-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-srl-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vlr-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vlr-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-rtl.html
+http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-013.html
+http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-014.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-htb-ltr.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-htb-rtl.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-slr-ltr.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-slr-rtl.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-srl-ltr.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-srl-rtl.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vlr-ltr.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vlr-rtl.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-ltr.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-position/static-position/top-layer-box-uses-icb-vrl-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-ltr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-ltr-rtl.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/static-position/vlr-rtl-ltr.tentative.html
@@ -183,7 +183,7 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-002.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-003.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flexbox.html
+# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-flexbox.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html

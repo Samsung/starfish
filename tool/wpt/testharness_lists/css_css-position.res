@@ -1,12 +1,12 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/bottom-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-position/animations/bottom-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/bottom-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/left-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-position/animations/left-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/left-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/position-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/right-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-position/animations/right-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/right-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/top-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-position/animations/top-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-position/animations/top-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/backdrop-inherit-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/backdrop-tree-abiding-slotted.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/backdrop-ua-style.html
@@ -68,9 +68,9 @@ http://web-platform.test:8000/css/css-position/position-absolute-dynamic-margin-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-percentage-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-replaced-minmax.html
 http://web-platform.test:8000/css/css-position/position-absolute-scrollable-overflow-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-table-001.html
+http://web-platform.test:8000/css/css-position/position-absolute-table-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-with-negative-sized-imcb.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-fixed-at-bottom-right-on-viewport.html
+http://web-platform.test:8000/css/css-position/position-fixed-at-bottom-right-on-viewport.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-relative-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-relative-016.html
 http://web-platform.test:8000/css/css-position/position-relative-aspect-ratio-001.html

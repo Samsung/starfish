@@ -11,12 +11,12 @@ http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-008.html
 http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins-aspect-ratio.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins.html
+http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins.html
 http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-size.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-with-flex-grid-parent.html
+http://web-platform.test:8000/css/css-align/abspos/align-self-with-flex-grid-parent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/justify-self-static-position-001.html
 http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins-aspect-ratio.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins.html
+http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1b.html
 http://web-platform.test:8000/css/css-align/baseline-of-scrollable-2.html
@@ -39,18 +39,18 @@ http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-items-anonymous.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-1.html
+http://web-platform.test:8000/css/css-align/blocks/justify-items-anonymous.html
+http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-2.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-block-in-inline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-normal-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-text-align.html
+http://web-platform.test:8000/css/css-align/blocks/justify-self-normal-1.html
+http://web-platform.test:8000/css/css-align/blocks/justify-self-text-align.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-widgets.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-text-align-1.html
+http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-text-align-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/distribution-values/space-evenly-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-002.html
+http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-001.html
+http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/block-justify-self.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-normal-flex.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-safe-unsafe-flex-001.html

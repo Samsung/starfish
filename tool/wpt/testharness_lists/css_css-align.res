@@ -62,15 +62,15 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/stretch-intrinsic-size-vrl-vrl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/table-align-self-stretch.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/table-justify-self-stretch.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/align-no-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/align-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/column-gap-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/column-gap-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/column-gap-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/justify-no-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/row-gap-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/row-gap-interpolation.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/row-gap-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-flexbox-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-grid-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
+http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-004.html

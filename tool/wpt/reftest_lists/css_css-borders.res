@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-replaced-iframe.html
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-replaced-img.html
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-replaced-self.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-solid-background.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-solid-background.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-polygon-miter-limit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow-blur.html
