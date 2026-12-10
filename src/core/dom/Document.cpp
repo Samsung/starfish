@@ -966,6 +966,12 @@ void Document::onIdle()
             v[i]->fontFace()->clearCache();
         }
     }
+    // Faces script added to document.fonts are not in that list.
+    for (auto& font : m_webFontList) {
+        if (!font.fromLocal() && font.fontResource()->fontFace()) {
+            font.fontResource()->fontFace()->clearCache();
+        }
+    }
 
     clearNativeGradientCacheIfNeeds();
     m_svgPaintClientElements.clear();

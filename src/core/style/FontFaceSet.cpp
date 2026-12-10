@@ -520,6 +520,9 @@ bool FontFaceSet::deleteFace(FontFace* face)
     if (face->isValid()) {
         auto& fonts = m_document->webFontList();
         fonts.erase(std::find(fonts.begin(), fonts.end(), face->font()));
+        // An @font-face rule equal to the face shared its entry; put the
+        // rule's back.
+        m_document->styleResolver().recalcWebFonts();
         didChangeAddedFaces(face);
     }
     return true;
@@ -538,6 +541,7 @@ void FontFaceSet::didChangeAddedFaces(FontFace* face)
     m_document->fontSelector()->clearCache(face->family());
     m_document->browsingContext()->setWholeDocumentNeedsStyleRecalc();
     m_document->setNeedsFrameTreeBuildWithoutSelf();
+    m_document->updateCanvasWebFontState();
     // The face may be loading, which the set's loading state follows.
     didChangeFontLoadingState();
 }

@@ -11775,6 +11775,9 @@ public:
     virtual void didLoadFailed()
     {
         ResourceClient::didLoadFailed();
+        if (!isInUse()) {
+            return;
+        }
         resource()
             ->loader()
             ->document()
@@ -11790,6 +11793,9 @@ public:
     virtual void didLoadFinished()
     {
         ResourceClient::didLoadFinished();
+        if (!isInUse()) {
+            return;
+        }
         resource()
             ->loader()
             ->document()
@@ -11807,7 +11813,27 @@ public:
     virtual void didLoadCanceled()
     {
         ResourceClient::didLoadCanceled();
-        notifyFontFaceSet(false);
+        if (isInUse()) {
+            notifyFontFaceSet(false);
+        }
+    }
+
+    // A script face outside document.fonts changes nothing the document
+    // renders or reports.
+    bool isInUse()
+    {
+        auto* document = resource()->loader()->document();
+        const auto& tracked = document->loadedWebFontList();
+        if (std::find(tracked.begin(), tracked.end(), resource()) !=
+            tracked.end()) {
+            return true;
+        }
+        for (auto& font : document->webFontList()) {
+            if (!font.fromLocal() && font.fontResource() == resource()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // A url() download is shared by every face naming it, whatever the
