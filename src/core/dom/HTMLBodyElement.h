@@ -60,8 +60,8 @@ public:
     DECLARE_EVENT_LISTENER(messageerror);
     // DECLARE_EVENT_LISTENER(offline);
     // DECLARE_EVENT_LISTENER(online);
-    // DECLARE_EVENT_LISTENER(pagehide);
-    // DECLARE_EVENT_LISTENER(pageshow);
+    DECLARE_EVENT_LISTENER(pagehide);
+    DECLARE_EVENT_LISTENER(pageshow);
     // DECLARE_EVENT_LISTENER(popstate);
     DECLARE_EVENT_LISTENER(rejectionhandled);
     DECLARE_EVENT_LISTENER(storage);

@@ -51,6 +51,7 @@
 #include "core/page/BrowsingContext.h"
 #include "core/page/History.h"
 #include "core/page/Navigator.h"
+#include "core/page/PageTransitionEvent.h"
 #include "core/page/Location.h"
 #include "core/page/Screen.h"
 #include "core/page/BarProp.h"
@@ -256,6 +257,16 @@ void Window::unregisterAudioContext(AudioContext* context)
 
 void Window::dispose()
 {
+    // https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document
+    // pagehide goes first, while the window's listeners are still attached.
+    if (m_document->pageShowing()) {
+        m_document->setPageShowing(false);
+        dispatchEventByUA(new PageTransitionEvent(
+            m_document->executionContext(),
+            starfish()->staticStrings()->m_pagehide.localName(),
+            PageTransitionEventInit(true, true)));
+    }
+
     webView()->localStorageNamespace()->removeWindow(this);
     webView()->sessionStorageNamespace()->removeWindow(this);
 #if defined(STARFISH_ENABLE_CDP)
@@ -1214,6 +1225,8 @@ DEFINE_EVENT_LISTENER(Window, messageerror);
 DEFINE_EVENT_LISTENER(Window, rejectionhandled);
 DEFINE_EVENT_LISTENER(Window, unhandledrejection);
 DEFINE_EVENT_LISTENER(Window, unload);
+DEFINE_EVENT_LISTENER(Window, pageshow);
+DEFINE_EVENT_LISTENER(Window, pagehide);
 DEFINE_EVENT_LISTENER(Window, scroll);
 DEFINE_EVENT_LISTENER(Window, wheel);
 DEFINE_EVENT_LISTENER(Window, ttsstart);

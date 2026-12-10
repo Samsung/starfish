@@ -680,6 +680,10 @@ public:
     QualifiedName m_onerror;
     QualifiedName m_unload;
     QualifiedName m_onunload;
+    QualifiedName m_pageshow;
+    QualifiedName m_onpageshow;
+    QualifiedName m_pagehide;
+    QualifiedName m_onpagehide;
     QualifiedName m_visibilitychange;
     QualifiedName m_DOMContentLoaded;
     QualifiedName m_readystatechange;

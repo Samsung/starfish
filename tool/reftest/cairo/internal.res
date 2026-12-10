@@ -1301,6 +1301,7 @@ tests/assertion/event/touch-page-coordinates.html
 tests/assertion/event/pointer-type-by-input.html
 tests/assertion/event/pointer-capture-lifecycle.html
 tests/assertion/event/promise-rejection-events.html
+tests/assertion/event/page-transition-events.html
 tests/assertion/dom/DOMRect01.html
 tests/assertion/dom/details-toggle-across-iframes.html
 tests/assertion/document/document-fonts-ready.html

@@ -716,6 +716,16 @@ public:
         return m_onLoadFired;
     }
 
+    // https://html.spec.whatwg.org/multipage/document-lifecycle.html#page-showing
+    bool pageShowing() const
+    {
+        return m_pageShowing;
+    }
+    void setPageShowing(bool pageShowing)
+    {
+        m_pageShowing = pageShowing;
+    }
+
     String* contentLanguage()
     {
         return m_contentLanguage;
@@ -987,6 +997,7 @@ protected:
     bool m_openFunctionExplicitCalled : 1;
     bool m_domContentLoadedFired : 1;
     bool m_onLoadFired : 1;
+    bool m_pageShowing : 1;
     bool m_isFocusRingCacheValid : 1;
     bool m_isDialogsInShowModalCacheValid : 1;
     bool m_isMutationObserverMicroTaskQueued : 1;

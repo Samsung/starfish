@@ -12,8 +12,8 @@ interface WindowEventHandlers {
   attribute EventHandler onmessageerror;
   [Unimplemented] attribute EventHandler onoffline;
   [Unimplemented] attribute EventHandler ononline;
-  [Unimplemented] attribute EventHandler onpagehide;
-  [Unimplemented] attribute EventHandler onpageshow;
+  attribute EventHandler onpagehide;
+  attribute EventHandler onpageshow;
   [Unimplemented] attribute EventHandler onpopstate;
   attribute EventHandler onrejectionhandled;
   attribute EventHandler onstorage;

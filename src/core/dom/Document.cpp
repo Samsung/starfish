@@ -148,6 +148,7 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
     , m_salvageable(true)
     , m_domContentLoadedFired(false)
     , m_onLoadFired(false)
+    , m_pageShowing(false)
     , m_isFocusRingCacheValid(false)
     , m_isDialogsInShowModalCacheValid(false)
     , m_isMutationObserverMicroTaskQueued(false)

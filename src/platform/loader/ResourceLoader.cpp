@@ -36,6 +36,7 @@
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
 #include "core/page/WebView.h"
+#include "core/page/PageTransitionEvent.h"
 #include "core/style/FontFaceSet.h"
 #include "core/modules/canvas/image/BufferedNativeImageData.h"
 #if defined(STARFISH_ENABLE_CDP)
@@ -669,6 +670,19 @@ void ResourceLoader::fireDocumentOnLoadEventIfNeeded()
                         doc->window()->dispatchEventByUA(e);
                         doc->window()->performance()->timing()->m_loadEventEnd =
                             timestamp();
+                        // https://html.spec.whatwg.org/multipage/parsing.html#the-end
+                        // pageshow follows load. The legacy target override,
+                        // which retargets it to the document, is not applied.
+                        if (!doc->pageShowing()) {
+                            doc->setPageShowing(true);
+                            doc->window()->dispatchEventByUA(
+                                new PageTransitionEvent(
+                                    doc->executionContext(),
+                                    doc->starfish()
+                                        ->staticStrings()
+                                        ->m_pageshow.localName(),
+                                    PageTransitionEventInit(true, true)));
+                        }
                         if (!doc->browsingContext()
                                  ->isTopLevelBrowsingContext()) {
                             doc->browsingContext()

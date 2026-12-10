@@ -1620,6 +1620,8 @@ supported.
 | | constructor | PromiseRejectionEvent(DOMString type, PromiseRejectionEventInit eventInitDict) | Creates a new PromiseRejectionEvent object. |
 | | attribute | promise | The Promise that was rejected. |
 | | attribute | reason | The reason the Promise was rejected. |
+| [PageTransitionEvent](https://html.spec.whatwg.org/multipage/nav-history-apis.html#the-pagetransitionevent-interface) | interface | PageTransitionEvent | The event class of `pageshow` and `pagehide`; constructible with a `PageTransitionEventInit`. |
+| | attribute | persisted | Always false for events the engine fires (no back/forward cache). |
 | [PromiseRejectionEventInit](https://html.spec.whatwg.org/multipage/webappapis.html#the-promiserejectionevent-interface) | dictionary | PromiseRejectionEventInit | Dictionary that is used to create PromiseRejectionEvent. |
 | | attribute | promise | Required. The Promise that was rejected. |
 | | attribute | reason | The reason the Promise was rejected. |
@@ -1630,7 +1632,9 @@ supported.
 | | attribute | onrejectionhandled | Fired when a rejected JavaScript Promise is handled. |
 | | attribute | onunhandledrejection | Fired when a JavaScript Promise is rejected without a handler. |
 | | attribute | onunload | Fired at the Window object when the page is going away. |
-| | misc | **Unsupported in LWE** (`[Unimplemented]` — never fire) | `onafterprint`, `onbeforeprint`, `onbeforeunload`, `onlanguagechange`, `onoffline`, `ononline`, `onpagehide`, `onpageshow`, `onpopstate`, `onstorage`. |
+| | attribute | onpageshow | Fired at the `Window` as a `PageTransitionEvent` (`persisted` false) right after `load`. Its target is the `Window`, not the `Document` (the legacy target override is not applied). |
+| | attribute | onpagehide | Fired at the `Window` as a `PageTransitionEvent` (`persisted` false) when a shown page is unloaded, before `unload`. |
+| | misc | **Unsupported in LWE** (`[Unimplemented]` — never fire) | `onafterprint`, `onbeforeprint`, `onbeforeunload`, `onlanguagechange`, `onoffline`, `ononline`, `onpopstate`, `onstorage`. |
 | [SecurityPolicyViolationEventInit](https://www.w3.org/TR/CSP2/#securitypolicyviolationeventinit-interface) | dictionary | SecurityPolicyViolationEventInit | Dictionary that is used to create SecurityPolicyViolationEvent. |
 | | attribute | blockedURI | Returns the requested URL of the resource that was prevented from loading. |
 | | attribute | violatedDirective | Returns the policy directive that was violated. |

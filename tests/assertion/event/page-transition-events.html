@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<body onpageshow="window.bodyPageshow = event.type">
+<script>
+if (typeof testEnd !== "function") {
+    let passed = 0;
+    let failed = 0;
+    const assert = console.assert.bind(console);
+    console.assert = (condition, message) => {
+        if (condition) {
+            ++passed;
+        } else {
+            ++failed;
+            assert(false, message);
+        }
+    };
+    window.testEnd = () => {
+        document.title = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+        console.log("[page-transition-events] " + document.title);
+    };
+}
+
+const order = [];
+window.addEventListener("load", () => order.push("load"));
+
+// Strict and module scripts assign these as plain properties.
+window.onpageshow = null;
+console.assert(window.onpageshow === null, "onpageshow must be a handler attribute");
+console.assert(window.onpagehide === null, "onpagehide must be a handler attribute");
+
+const constructed = new PageTransitionEvent("pageshow", { persisted: true });
+console.assert(constructed instanceof Event && constructed.persisted === true,
+    "constructor must take persisted");
+console.assert(!constructed.bubbles && !constructed.cancelable,
+    "constructed event keeps its init flags");
+
+window.onpageshow = event => {
+    order.push("pageshow");
+    console.assert(event instanceof PageTransitionEvent, "pageshow event class");
+    console.assert(event.isTrusted, "pageshow must be trusted");
+    console.assert(event.persisted === false, "a fresh load is not persisted");
+    console.assert(event.bubbles && event.cancelable, "page transition events bubble and cancel");
+    console.assert(order.join() === "load,pageshow", "order: " + order.join());
+    // The body attribute handler was replaced by this window handler.
+    console.assert(window.bodyPageshow === undefined, "body handler shares window's slot");
+
+    const frame = document.createElement("iframe");
+    const hidden = [];
+    frame.onload = () => {
+        frame.contentWindow.addEventListener("pagehide",
+            e => hidden.push("navigated:" + e.persisted));
+        frame.onload = () => {
+            console.assert(hidden.join() === "navigated:false",
+                "navigating away must fire pagehide: " + hidden.join());
+            frame.contentWindow.addEventListener("pagehide", () => hidden.push("removed"));
+            frame.remove();
+            setTimeout(() => {
+                console.assert(hidden.join() === "navigated:false,removed",
+                    "removing the frame must fire pagehide: " + hidden.join());
+                testEnd();
+            }, 0);
+        };
+        frame.srcdoc = "<p>next</p>";
+    };
+    frame.srcdoc = "<p>first</p>";
+    document.body.appendChild(frame);
+};
+</script>
+</body>

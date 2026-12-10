@@ -43,6 +43,8 @@ DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, rejectionhandled);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, unhandledrejection);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, unload);
 DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, hashchange);
+DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, pageshow);
+DEFINE_GLOBAL_EVENT_LISTENER(HTMLBodyElement, pagehide);
 
 void HTMLBodyElement::didComputedStyleChanged(
     ComputedStyle* oldStyle, ComputedStyle* newStyle,
@@ -85,6 +87,10 @@ void HTMLBodyElement::didAttributeChanged(QualifiedName name,
         window()->setAttributeEventListener(ss->m_messageerror, value, this);
     } else if (name == ss->m_onunload) {
         window()->setAttributeEventListener(ss->m_unload, value, this);
+    } else if (name == ss->m_onpageshow) {
+        window()->setAttributeEventListener(ss->m_pageshow, value, this);
+    } else if (name == ss->m_onpagehide) {
+        window()->setAttributeEventListener(ss->m_pagehide, value, this);
     } else if (name == ss->m_alink) {
         setNeedsStyleRecalc(StyleChangeReason::JustNeedsRecalcSelf);
     } else if (name == ss->m_background) {
