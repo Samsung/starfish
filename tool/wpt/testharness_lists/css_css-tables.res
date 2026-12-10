@@ -77,7 +77,7 @@ http://web-platform.test:8000/css/css-tables/tentative/col-collapse-table-size.h
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/rowspan-height-redistribution.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-tables/tentative/table-fixed-minmax.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-tables/tentative/table-height-redistribution.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-limited-quirks.html
+http://web-platform.test:8000/css/css-tables/tentative/table-limited-quirks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-minmax.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-quirks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-rows-with-zero-columns.html

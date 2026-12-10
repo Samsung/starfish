@@ -533,24 +533,28 @@ Font* FontSelector::loadFont(String* familyNameArray[],
 }
 
 template <typename T>
-void cacheDeleter(T& cache, const UTF8StringDataNonGCStd& str)
+bool cacheDeleter(T& cache, const UTF8StringDataNonGCStd& str)
 {
+    bool erased = false;
     auto iter = cache.begin();
     while (iter != cache.end()) {
         if (iter->first.find(str) != std::string::npos) {
             iter = cache.erase(iter);
+            erased = true;
         } else {
             iter++;
         }
     }
+    return erased;
 }
 
-void FontSelector::clearCache(String* relatedFamilyName)
+bool FontSelector::clearCache(String* relatedFamilyName)
 {
     auto fm = relatedFamilyName->toUTF8NonGCString();
     std::transform(fm.begin(), fm.end(), fm.begin(), tolower);
-    cacheDeleter(m_fontFaceListCache, fm);
-    cacheDeleter(m_fontCache, fm);
-    cacheDeleter(m_webFontLocalSrcCache, fm);
+    bool erased = cacheDeleter(m_fontFaceListCache, fm);
+    erased |= cacheDeleter(m_fontCache, fm);
+    erased |= cacheDeleter(m_webFontLocalSrcCache, fm);
+    return erased;
 }
 }; // namespace Starfish

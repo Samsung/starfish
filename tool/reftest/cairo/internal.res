@@ -465,6 +465,8 @@ tests/crash/css-variable-cycle-blowup.html
 tests/assertion/css/cssom/cssfontfacerule-style.html
 tests/assertion/css/text/font-face-set-load.html
 tests/assertion/css/text/font-face-constructor.html
+tests/assertion/css/text/font-face-rule-added-after-layout.html
+tests/assertion/css/text/font-face-import-only-sheet.html
 tests/assertion/css/cssom/rule-csstext-custom-properties.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html

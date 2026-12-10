@@ -285,22 +285,23 @@ Document* BrowsingContext::document()
 
 void BrowsingContext::resolveStyleIfNeeds()
 {
+    // Not gated on dirty style: a sheet holding only @font-face rules, e.g.
+    // an @import, invalidates no element, yet its faces must join font
+    // matching (https://drafts.csswg.org/css-fonts-4/#font-face-rule).
+    if (m_needsStyleSheetsRecalc) {
+        INSTALL_PROFILE_TIMER("parse sheet & collect rules");
+
+        m_needsStyleSheetsRecalc = false;
+        document()->styleResolver().recalcRuleSetIfNeeds();
+
+        Traverse::traverseIncludingShadowDOM(document(), [](Node* node) {
+            if (node->isShadowRoot()) {
+                node->asShadowRoot()->styleResolver().recalcRuleSetIfNeeds();
+            }
+        });
+    }
+
     if (m_needsStyleRecalc || m_needsStyleRecalcForWholeDocument) {
-        if (m_needsStyleSheetsRecalc) {
-            INSTALL_PROFILE_TIMER("parse sheet & collect rules");
-
-            m_needsStyleSheetsRecalc = false;
-            document()->styleResolver().recalcRuleSetIfNeeds();
-
-            Traverse::traverseIncludingShadowDOM(document(), [](Node* node) {
-                if (node->isShadowRoot()) {
-                    node->asShadowRoot()
-                        ->styleResolver()
-                        .recalcRuleSetIfNeeds();
-                }
-            });
-        }
-
         // execute pending svg animation
         {
             auto s(std::move(

@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>@font-face rule added after the text was laid out</title>
+    <link rel="help" href="https://drafts.csswg.org/css-fonts-4/#font-matching-algorithm">
+    <style>
+        #sample {
+            display: inline-block;
+            font-size: 20px;
+            /* Ahem names retain web font selection in Starfish regression mode. */
+            font-family: AhemLateRule, serif;
+        }
+    </style>
+</head>
+<body>
+<div><span id="sample">XXXXX</span></div>
+<script>
+(function () {
+    'use strict';
+
+    var sample = document.getElementById('sample');
+
+    window.addEventListener('load', function () {
+        // Lay the text out with the fallback before the rule exists.
+        var fallbackWidth = sample.offsetWidth;
+        console.assert(fallbackWidth !== 100,
+            'Fallback font must differ from Ahem, got ' + fallbackWidth);
+
+        var style = document.createElement('style');
+        style.textContent = '@font-face { font-family: AhemLateRule; ' +
+            'src: url("../../../fixtures/resources/webkit/Ahem.ttf"); }';
+        document.head.appendChild(style);
+
+        // Ahem's five glyphs at 20px occupy exactly 100px once the new face
+        // is matched and loaded.
+        var tries = 0;
+        (function poll() {
+            var width = sample.offsetWidth;
+            if (width === 100 || ++tries > 100) {
+                console.assert(width === 100,
+                    'expected the added face (width 100), got ' + width);
+                if (typeof testEnd === 'function') {
+                    testEnd();
+                }
+                return;
+            }
+            setTimeout(poll, 50);
+        }());
+    });
+}());
+</script>
+</body>
+</html>

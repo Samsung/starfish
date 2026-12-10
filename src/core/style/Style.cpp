@@ -12262,6 +12262,7 @@ Optional<WebFont> StyleResolver::resolveWebFont(CSSStyleDeclaration* decl,
 
 void StyleResolver::recalcWebFonts()
 {
+    bool hadStaleSelection = false;
     for (const auto& rule : m_webFonts) {
         auto resolvedFont = resolveWebFont(rule.first, rule.second);
         if (!resolvedFont) {
@@ -12271,10 +12272,21 @@ void StyleResolver::recalcWebFonts()
         auto& fonts = document()->m_webFontList;
         if (std::find(fonts.begin(), fonts.end(), webFont) == fonts.end()) {
             fonts.push_back(webFont);
+            // Font matching has to see the new face
+            // (https://drafts.csswg.org/css-fonts-4/#font-matching-algorithm),
+            // but text styled before this rule arrived, e.g. from a late
+            // <link> sheet, cached its family's selection without it.
+            hadStaleSelection |=
+                document()->fontSelector()->clearCache(webFont.familyName());
         }
         if (!webFont.fromLocal() && webView()->needsDownloadWebFontsEarly()) {
             webFont.fontResource()->requestIfNeeded();
         }
+    }
+    if (hadStaleSelection) {
+        document()->browsingContext()->setWholeDocumentNeedsStyleRecalc();
+        document()->setNeedsFrameTreeBuildWithoutSelf();
+        document()->updateCanvasWebFontState();
     }
 }
 

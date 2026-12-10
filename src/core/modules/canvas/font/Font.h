@@ -351,7 +351,8 @@ public:
     // available join the face list at their place.
     void loadPendingRangedFonts(FontFaceList* list, char32_t ch);
 
-    void clearCache(String* relatedFamilyName);
+    // Returns whether any cached selection for the family was dropped.
+    bool clearCache(String* relatedFamilyName);
     void clearWholeCache()
     {
         m_fontFaceListCache.clear();

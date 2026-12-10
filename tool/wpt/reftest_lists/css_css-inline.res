@@ -192,7 +192,7 @@ http://web-platform.test:8000/css/css-inline/empty-text-node-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,auto
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,text
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-empty-line-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-start-001.html
