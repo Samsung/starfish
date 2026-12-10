@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An inherited calc() spacing value survives garbage collection</title>
+<style>
+.spaced { font-size: 20px; letter-spacing: calc(0.1em + 5%); word-spacing: calc(0.5em + 50%); }
+table { border-spacing: calc(0.5em + 2px) calc(1em + 1px); }
+small { font-size: 50%; }
+</style>
+<div id="host"></div>
+<script>
+// css-values-4 #calc-computed-value: a calc() mixing font-relative lengths
+// and percentages computes to a calc() with those lengths in px, which is
+// a new value that only the computed style refers to. Descendants inherit
+// it (css-cascade-4 #inheriting) and read it again whenever their style is
+// resolved. The test passes if restyling after collections does not crash.
+var host = document.getElementById("host");
+for (var i = 0; i < 40; i++) {
+  var div = document.createElement("div");
+  div.className = "spaced";
+  div.innerHTML = "a b c <small>d e f <span>g h</span></small>" +
+                  "<table><tr><td>x</td><td>y</td></tr></table>";
+  host.appendChild(div);
+}
+function churn() {
+  var garbage = [];
+  for (var i = 0; i < 20000; i++) {
+    garbage.push({ a: [i, i + 1, i + 2], b: "s" + i });
+  }
+  return garbage.length;
+}
+var frames = 0;
+requestAnimationFrame(function step() {
+  churn();
+  var smalls = document.querySelectorAll("small, span, td");
+  for (var i = 0; i < smalls.length; i++) {
+    smalls[i].style.color = frames % 2 ? "blue" : "green";
+    getComputedStyle(smalls[i]).wordSpacing;
+  }
+  host.getBoundingClientRect();
+  if (++frames < 10) {
+    requestAnimationFrame(step);
+  } else if (typeof testEnd === "function") {
+    testEnd();
+  }
+});
+</script>

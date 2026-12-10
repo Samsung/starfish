@@ -441,6 +441,7 @@ tests/assertion/css/values/integer-math-function-z-index.html
 tests/assertion/css/cssom/supports-value-open-block.html
 tests/assertion/css/values/line-height-percent-recomputed.html
 tests/crash/calc-empty-comparison-function.html
+tests/crash/inherited-calc-spacing-survives-gc.html
 tests/crash/style-currentcolor-and-calc.html
 tests/crash/currentcolor-outside-css-properties.html
 tests/crash/filter-function-arguments.html
