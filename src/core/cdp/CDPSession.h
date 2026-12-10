@@ -143,12 +143,19 @@ public:
     bool documentFetchAmbiguousAttachment = false;
 
     static constexpr size_t maxDocumentFetchBodyBytes = 1024 * 1024;
+    static constexpr size_t maxDocumentFetchTotalBytes = 8 * 1024 * 1024;
+    static constexpr size_t maxDocumentFetchEntries = 128;
     struct DocumentFetchBody {
         std::string bytes;
+        uint64_t sequence;
         CDPResponseBodyEncoding encoding;
+        bool evicted;
     };
     std::map<uint32_t, DocumentFetchBody> documentFetchBodies;
     size_t documentFetchBodyBytes = 0;
+    size_t documentFetchResourceLimit = maxDocumentFetchBodyBytes;
+    size_t documentFetchTotalLimit = maxDocumentFetchTotalBytes;
+    uint64_t documentFetchBodySequence = 0;
     // Use the same hard ceilings as the bounded document Fetch response
     // store, but keep request data and its budget separate from responses.
     static constexpr size_t maxDocumentRequestBytes = 1024 * 1024;
@@ -171,6 +178,9 @@ public:
     {
         documentFetchBodies.clear();
         documentFetchBodyBytes = 0;
+        documentFetchBodySequence = 0;
+        documentFetchResourceLimit = maxDocumentFetchBodyBytes;
+        documentFetchTotalLimit = maxDocumentFetchTotalBytes;
         documentRequestBodies.clear();
         documentRequestBodyBytes = 0;
     }

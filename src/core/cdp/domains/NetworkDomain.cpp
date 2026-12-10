@@ -613,6 +613,34 @@ namespace {
                session.documentRequestTotalLimit - bytes;
     }
 
+    static void evictDocumentFetchBody(CDPSession& session,
+                                       CDPSession::DocumentFetchBody& body)
+    {
+        session.documentFetchBodyBytes -= body.bytes.size();
+        std::string().swap(body.bytes);
+        body.evicted = true;
+    }
+
+    static void makeDocumentFetchRoom(CDPSession& session, size_t incoming)
+    {
+        while (session.documentFetchBodyBytes >
+               session.documentFetchTotalLimit - incoming) {
+            auto oldest = session.documentFetchBodies.end();
+            for (auto it = session.documentFetchBodies.begin();
+                 it != session.documentFetchBodies.end(); ++it) {
+                if (!it->second.evicted && !it->second.bytes.empty() &&
+                    (oldest == session.documentFetchBodies.end() ||
+                     it->second.sequence < oldest->second.sequence)) {
+                    oldest = it;
+                }
+            }
+            if (oldest == session.documentFetchBodies.end()) {
+                break;
+            }
+            evictDocumentFetchBody(session, oldest->second);
+        }
+    }
+
     static size_t documentRequestLimit(CDPCommand& cmd, const char* name,
                                        size_t hardLimit,
                                        bool zeroIsUnlimited = false)
@@ -1212,28 +1240,40 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
     } else {
         auto& body = request->response();
         if (observation && observation->reported) {
-            constexpr size_t maxTotalBytes = 8 * 1024 * 1024;
-            constexpr size_t maxEntries = 128;
-            if (body.size() <= CDPSession::maxDocumentFetchBodyBytes) {
-                auto& saved = session->documentFetchBodies;
-                auto& bytes = session->documentFetchBodyBytes;
-                while (saved.size() >= maxEntries ||
-                       bytes + body.size() > maxTotalBytes) {
-                    bytes -= saved.begin()->second.bytes.size();
-                    saved.erase(saved.begin());
-                }
-                // A text MIME type does not guarantee that the raw bytes
-                // can be represented losslessly as a CDP JSON string.
-                auto encoding = observation->encoding;
-                if (encoding == CDPResponseBodyEncoding::UTF8 &&
-                    !isValidResponseUTF8(body)) {
-                    encoding = CDPResponseBodyEncoding::Base64;
-                }
-                saved.emplace(
-                    token->requestNumber,
-                    CDPSession::DocumentFetchBody{
-                        std::string(body.begin(), body.end()), encoding });
-                bytes += body.size();
+            auto& saved = session->documentFetchBodies;
+            if (saved.size() >= CDPSession::maxDocumentFetchEntries) {
+                auto oldest = std::min_element(
+                    saved.begin(), saved.end(),
+                    [](const std::pair<const uint32_t,
+                                       CDPSession::DocumentFetchBody>& a,
+                       const std::pair<const uint32_t,
+                                       CDPSession::DocumentFetchBody>& b) {
+                        return a.second.sequence < b.second.sequence;
+                    });
+                session->documentFetchBodyBytes -= oldest->second.bytes.size();
+                saved.erase(oldest);
+            }
+            const bool evicted =
+                body.size() > session->documentFetchResourceLimit ||
+                body.size() > session->documentFetchTotalLimit;
+            if (!evicted) {
+                makeDocumentFetchRoom(*session, body.size());
+            }
+            // A text MIME type does not guarantee that the raw bytes
+            // can be represented losslessly as a CDP JSON string.
+            auto encoding = observation->encoding;
+            if (!evicted && encoding == CDPResponseBodyEncoding::UTF8 &&
+                !isValidResponseUTF8(body)) {
+                encoding = CDPResponseBodyEncoding::Base64;
+            }
+            auto inserted = saved.emplace(
+                token->requestNumber,
+                CDPSession::DocumentFetchBody{
+                    evicted ? std::string()
+                            : std::string(body.begin(), body.end()),
+                    ++session->documentFetchBodySequence, encoding, evicted });
+            if (inserted.second && !evicted) {
+                session->documentFetchBodyBytes += body.size();
             }
         }
         params.AddMember("encodedDataLength", (double)body.size(), alloc);
@@ -1854,6 +1894,23 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
         }
         makeDocumentRequestRoom(*s, 0);
     }
+    if (s->documentFetchEnabled && s->attached &&
+        !s->documentFetchAmbiguousAttachment && connection &&
+        s->documentFetchConnection == connection.value() &&
+        !cmd.sessionId().empty() && cmd.sessionId() == s->sessionId &&
+        m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        s->documentFetchResourceLimit =
+            documentRequestLimit(cmd, "maxResourceBufferSize",
+                                 CDPSession::maxDocumentFetchBodyBytes);
+        s->documentFetchTotalLimit = documentRequestLimit(
+            cmd, "maxTotalBufferSize", CDPSession::maxDocumentFetchTotalBytes);
+        for (auto& entry : s->documentFetchBodies) {
+            if (entry.second.bytes.size() > s->documentFetchResourceLimit) {
+                evictDocumentFetchBody(*s, entry.second);
+            }
+        }
+        makeDocumentFetchRoom(*s, 0);
+    }
     cmd.sendResultEmpty();
 }
 
@@ -2089,6 +2146,12 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
                     return;
                 }
                 const auto& record = body->second;
+                if (record.evicted) {
+                    cmd.sendError(
+                        -32000,
+                        "Request content was evicted from inspector cache");
+                    return;
+                }
                 rapidjson::Document doc;
                 auto& alloc = doc.GetAllocator();
                 rapidjson::Value result(rapidjson::kObjectType);
@@ -2141,6 +2204,16 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
         result.AddMember("base64Encoded", b64, alloc);
         cmd.sendResult(result, doc);
         return;
+    }
+
+    if (requestId.compare(0, 4, "REQ-") == 0) {
+        const unsigned long number =
+            std::strtoul(requestId.c_str() + 4, nullptr, 10);
+        if (number <= std::numeric_limits<uint32_t>::max() &&
+            requestId == "REQ-" + std::to_string(number)) {
+            cmd.sendError(-32000, "No resource with given identifier found");
+            return;
+        }
     }
 
     // Fallback: no captured bytes (e.g. data: navigation, which has no real

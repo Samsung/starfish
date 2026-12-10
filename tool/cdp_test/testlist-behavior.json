@@ -2273,12 +2273,10 @@
       "expected": "pass"
     },
     "network/get-response-body-eviction.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/get-response-body-eviction2.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/get-response-body-fetch-blob-abort.js": {
       "expected": "fail",
