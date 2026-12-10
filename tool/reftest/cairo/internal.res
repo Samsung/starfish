@@ -752,6 +752,7 @@ tests/assertion/dom/range-live-mutations.html
 tests/assertion/dom/xml_serializer_and_contextual_fragment.html
 tests/assertion/dom/slot_assign_cross_shadow.html
 tests/assertion/dom/slot_assign_invalid_arg.html
+tests/pixel/dom/input-appearance-none.html
 tests/pixel/dom/Range14.html
 tests/assertion/dom/HTMLScriptElement01.html
 tests/assertion/dom/HTMLScriptElement02.html

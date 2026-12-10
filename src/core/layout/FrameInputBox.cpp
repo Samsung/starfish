@@ -312,6 +312,20 @@ void FrameInputBox::paintCaret(Canvas* canvas)
     canvas->restore();
 }
 
+// appearance: none suppresses the native widget painting of checkbox/radio
+// inputs (see the comment in paintBackgroundAndBorders), but it must not
+// suppress the content of the other input types: their value text,
+// placeholder and caret are content, not native decoration, and browsers
+// keep painting them with appearance: none (a common CSS-reset pattern).
+static bool paintsNativeWidgetAppearance(Node* node)
+{
+    if (!node->isHTMLInputElement()) {
+        return false;
+    }
+    String* type = node->asHTMLInputElement()->type();
+    return type->equals("checkbox") || type->equals("radio");
+}
+
 void FrameInputBox::paintBackgroundAndBorders(Canvas* canvas)
 {
     // https://www.w3.org/TR/css-ui-4/#appearance-switching
@@ -320,7 +334,8 @@ void FrameInputBox::paintBackgroundAndBorders(Canvas* canvas)
     // Chrome does not draw a checkbox when appearance: none
     // (Chrome draws a checkbox when appearance: checkbox, where the
     // value checkbox is webkit-specific, and not in W3C spec)
-    if (style()->appearance() == NoneAppearanceValue) {
+    if (style()->appearance() == NoneAppearanceValue &&
+        paintsNativeWidgetAppearance(node())) {
         return;
     }
 
@@ -330,7 +345,8 @@ void FrameInputBox::paintBackgroundAndBorders(Canvas* canvas)
 void FrameInputBox::paintInlineContentBlock(Canvas* canvas,
                                             PaintPassMemos* memos)
 {
-    if (style()->appearance() == NoneAppearanceValue) {
+    if (style()->appearance() == NoneAppearanceValue &&
+        paintsNativeWidgetAppearance(node())) {
         return;
     }
 
@@ -340,7 +356,8 @@ void FrameInputBox::paintInlineContentBlock(Canvas* canvas,
 
 void FrameInputBox::paintContent(PaintingContext& ctx)
 {
-    if (style()->appearance() == NoneAppearanceValue) {
+    if (style()->appearance() == NoneAppearanceValue &&
+        paintsNativeWidgetAppearance(node())) {
         return;
     }
 
