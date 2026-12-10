@@ -181,9 +181,8 @@ void Fetch::start()
     const char* binaryData = nullptr;
     size_t binarySize = 0;
     if (m_request->requestBody()->extractBinary(&binaryData, &binarySize)) {
-        // A buffer-source body (ArrayBuffer / ArrayBufferView) is not
-        // necessarily valid UTF-8, so it has to travel as a binary entity
-        // body instead of going through String.
+        // Blob and buffer-source bodies are bytes, not necessarily UTF-8;
+        // https://fetch.spec.whatwg.org/#concept-bodyinit-extract
         m_resourceRequest->setBinaryRequestBody(binaryData, binarySize);
 #if defined(STARFISH_ENABLE_CDP)
         startCDPRequest();

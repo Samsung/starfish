@@ -470,7 +470,7 @@ bool Body::extractBinary(const char** data, size_t* size)
         return false;
     }
     BodyInit body = m_bodyInit.getValue();
-    if (!body.isArrayBufferViewOrArrayBufferValue()) {
+    if (!body.isArrayBufferViewOrArrayBufferValue() && !body.isBlobValue()) {
         return false;
     }
 
@@ -481,15 +481,21 @@ bool Body::extractBinary(const char** data, size_t* size)
     }
     m_readableStream->lock();
 
-    auto byteBuffer = body.getArrayBufferViewOrArrayBufferValue();
-    if (byteBuffer.isArrayBufferValue()) {
-        auto arrayBuffer = byteBuffer.getArrayBufferValue();
-        *data = (const char*)arrayBufferRawData(arrayBuffer);
-        *size = arrayBufferByteSize(arrayBuffer);
+    if (body.isBlobValue()) {
+        auto* blob = body.getBlobValue();
+        *data = static_cast<const char*>(blob->data());
+        *size = blob->size();
     } else {
-        auto arrayBufferView = byteBuffer.getArrayBufferViewValue();
-        *data = (const char*)arrayBufferViewRawData(arrayBufferView);
-        *size = arrayBufferViewByteSize(arrayBufferView);
+        auto byteBuffer = body.getArrayBufferViewOrArrayBufferValue();
+        if (byteBuffer.isArrayBufferValue()) {
+            auto arrayBuffer = byteBuffer.getArrayBufferValue();
+            *data = (const char*)arrayBufferRawData(arrayBuffer);
+            *size = arrayBufferByteSize(arrayBuffer);
+        } else {
+            auto arrayBufferView = byteBuffer.getArrayBufferViewValue();
+            *data = (const char*)arrayBufferViewRawData(arrayBufferView);
+            *size = arrayBufferViewByteSize(arrayBufferView);
+        }
     }
 
     m_readableStream->close();

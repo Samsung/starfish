@@ -226,6 +226,37 @@
         'percent-decoded data URL bytes arrive intact, got ' + received.bodyHex);
     }
 
+    // A Blob's bytes and media type are sent independently of its contents.
+    // An explicit Content-Type takes precedence over the Blob type.
+    function blobBodies() {
+      var cases = [
+        { name: 'untyped Blob', body: new Blob([bytes()]),
+          hex: RAW_HEX, type: null },
+        { name: 'typed Blob', body: new Blob([bytes()], { type: 'text/plain' }),
+          hex: RAW_HEX, type: 'text/plain' },
+        { name: 'explicit Content-Type',
+          body: new Blob([bytes()], { type: 'text/plain' }),
+          headers: { 'Content-Type': 'application/octet-stream' },
+          hex: RAW_HEX, type: 'application/octet-stream' },
+        { name: 'empty Blob', body: new Blob([], { type: 'text/plain' }),
+          hex: '', type: 'text/plain' }
+      ];
+      return cases.reduce(function (chain, item) {
+        return chain.then(function () {
+          return echo(item.name, ECHO, {
+            method: 'POST', body: item.body, headers: item.headers
+          }).then(function (r) {
+            console.assert(r.method === 'POST', item.name + ' uses POST');
+            console.assert(r.bodyHex === item.hex,
+              item.name + ' sends exact bytes, got ' + r.bodyHex);
+            console.assert(r.contentType === item.type,
+              item.name + ' Content-Type expected ' + item.type +
+              ', got ' + r.contentType);
+          });
+        });
+      }, Promise.resolve());
+    }
+
     var TESTS = [
       typedArrayBody,
       arrayBufferBody,
@@ -237,7 +268,8 @@
       stringBody,
       putBufferBody,
       getHasNoBody,
-      dataURLBufferBody
+      dataURLBufferBody,
+      blobBodies
     ];
 
     // One at a time, so a stall or a crash names the step it happened in.
