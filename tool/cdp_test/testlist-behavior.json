@@ -2061,12 +2061,10 @@
       "category": "output-differs"
     },
     "network/cookies-deleteCookie-byDomainAndPath.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-deleteCookie-byURL.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-protocol-test.js": {
       "expected": "fail",
@@ -2235,8 +2233,7 @@
       "category": "timeout"
     },
     "network/get-durable-crossdomain-navigation-body.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-durable-redirected-resource.js": {
       "expected": "fail",
@@ -2247,8 +2244,7 @@
       "category": "timeout"
     },
     "network/get-durable-response-body.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-durable-response-chunked-body.js": {
       "expected": "fail",
