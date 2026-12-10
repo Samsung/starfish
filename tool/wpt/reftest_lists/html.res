@@ -7,13 +7,13 @@ http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.full.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.no_shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.drawImage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.pattern.html
+# [auto-fail:TC_CRASH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.drawImage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.fillRect.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.no_shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.drawImage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.fillRect.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.pattern.html
+# [auto-fail:TC_CRASH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.no_filter.shadow.pattern.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.gradient.colorInterpolationMethod.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/fill-and-stroke-styles/2d.gradient.hueInterpolationMethod.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/filters/2d.filter.canvasFilterObject.componentTransfer.discrete.tentative.html

@@ -19,7 +19,7 @@ http://web-platform.test:8000/css/css-shadow/host-functional-descendant-invalida
 http://web-platform.test:8000/css/css-shadow/host-in-host-context-selector.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/host-in-host-selector.html
 http://web-platform.test:8000/css/css-shadow/host-is-featureless.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/host-parsing.html
+http://web-platform.test:8000/css/css-shadow/host-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/keyframes-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/keyframes-002.html

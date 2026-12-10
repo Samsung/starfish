@@ -59,7 +59,7 @@ http://web-platform.test:8000/css/css-conditional/at-supports-content-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-font-format-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-font-tech-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-namespace-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-namespace-002.html
+http://web-platform.test:8000/css/css-conditional/at-supports-namespace-002.html
 http://web-platform.test:8000/css/css-conditional/at-supports-selector-001.html
 http://web-platform.test:8000/css/css-conditional/at-supports-selector-002.html
 http://web-platform.test:8000/css/css-conditional/at-supports-selector-003.html
@@ -70,7 +70,7 @@ http://web-platform.test:8000/css/css-conditional/at-supports-selector-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-file-selector-button.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-picker-icon.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-picker.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-placeholder.html
+http://web-platform.test:8000/css/css-conditional/at-supports-selector-placeholder.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-002.html

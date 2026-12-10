@@ -30,23 +30,23 @@ http://web-platform.test:8000/css/selectors/featureless-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/first-line-bidi-002.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/selectors/floating-first-letter-05d0.html
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/selectors/floating-first-letter-feff.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-003.html
+http://web-platform.test:8000/css/selectors/focus-within-001.html
+http://web-platform.test:8000/css/selectors/focus-within-002.html
+http://web-platform.test:8000/css/selectors/focus-within-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-011.html
+http://web-platform.test:8000/css/selectors/focus-within-005.html
+http://web-platform.test:8000/css/selectors/focus-within-006.html
+http://web-platform.test:8000/css/selectors/focus-within-007.html
+http://web-platform.test:8000/css/selectors/focus-within-008.html
+http://web-platform.test:8000/css/selectors/focus-within-010.html
+http://web-platform.test:8000/css/selectors/focus-within-011.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/selectors/focus-within-012.html
 http://web-platform.test:8000/css/selectors/focus-within-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-005.html
+http://web-platform.test:8000/css/selectors/focus-within-shadow-001.html
+http://web-platform.test:8000/css/selectors/focus-within-shadow-002.html
+http://web-platform.test:8000/css/selectors/focus-within-shadow-003.html
+http://web-platform.test:8000/css/selectors/focus-within-shadow-004.html
+http://web-platform.test:8000/css/selectors/focus-within-shadow-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/focus-within-shadow-006.html
 http://web-platform.test:8000/css/selectors/has-display-none-checked.html
 http://web-platform.test:8000/css/selectors/has-style-sharing-001.html
@@ -90,26 +90,26 @@ http://web-platform.test:8000/css/selectors/invalidation/negated-negated-first-o
 http://web-platform.test:8000/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html
 http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-first-of-type-when-ancestor-changes.html
 http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/negated-nth-last-child-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-containing-ancestor.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/negated-nth-last-child-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-containing-ancestor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-in-shadow-root.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-attr-largedom.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-attr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-class-prefix.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-class.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-attr-largedom.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-attr.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-class-prefix.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-class.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-has.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-id-prefix.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-ids.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-id-prefix.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-ids.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-in-ancestor.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-in-is.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-in-is.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-in-shadow-root.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-is.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-pseudo-class.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-sibling.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-child-when-sibling-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-containing-ancestor.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-is.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-pseudo-class.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-of-sibling.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-when-sibling-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-containing-ancestor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-in-shadow-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-of-attr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-of-class-prefix.html
@@ -123,8 +123,8 @@ http://web-platform.test:8000/css/selectors/invalidation/negated-never-matches-n
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-of-is.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-of-pseudo-class.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-of-sibling.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-when-sibling-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-last-child-when-sibling-changes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/invalidation/part-pseudo.html
 http://web-platform.test:8000/css/selectors/invalidation/sheet-going-away-002.html
 http://web-platform.test:8000/css/selectors/is-default-ns-001.html
@@ -136,38 +136,38 @@ http://web-platform.test:8000/css/selectors/not-default-ns-001.html
 http://web-platform.test:8000/css/selectors/not-default-ns-002.html
 http://web-platform.test:8000/css/selectors/not-default-ns-003.html
 http://web-platform.test:8000/css/selectors/not-links.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-and-nth-last-child.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-attribute.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-classname-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-classname.html
+http://web-platform.test:8000/css/selectors/nth-child-and-nth-last-child.html
+http://web-platform.test:8000/css/selectors/nth-child-of-attribute.html
+http://web-platform.test:8000/css/selectors/nth-child-of-classname-002.html
+http://web-platform.test:8000/css/selectors/nth-child-of-classname.html
 http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-children-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-children.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-compound-selector.html
+http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-children.html
+http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector.html
+http://web-platform.test:8000/css/selectors/nth-child-of-compound-selector.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-has.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-nesting.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-no-space-after-of.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-not.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-nth-child.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-pseudo.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-tagname.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-universal-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-specificity-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-specificity-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-specificity-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-specificity-4.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-classname.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-complex-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-compound-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-nesting.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-no-space-after-of.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-style-sharing-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-style-sharing-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-of-tagname.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-last-child-specificity-4.html
+http://web-platform.test:8000/css/selectors/nth-child-of-nesting.html
+http://web-platform.test:8000/css/selectors/nth-child-of-no-space-after-of.html
+http://web-platform.test:8000/css/selectors/nth-child-of-not.html
+http://web-platform.test:8000/css/selectors/nth-child-of-nth-child.html
+http://web-platform.test:8000/css/selectors/nth-child-of-pseudo.html
+http://web-platform.test:8000/css/selectors/nth-child-of-tagname.html
+http://web-platform.test:8000/css/selectors/nth-child-of-universal-selector.html
+http://web-platform.test:8000/css/selectors/nth-child-specificity-1.html
+http://web-platform.test:8000/css/selectors/nth-child-specificity-2.html
+http://web-platform.test:8000/css/selectors/nth-child-specificity-3.html
+http://web-platform.test:8000/css/selectors/nth-child-specificity-4.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-classname.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-complex-selector.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-compound-selector.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-nesting.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-no-space-after-of.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-style-sharing-1.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-style-sharing-2.html
+http://web-platform.test:8000/css/selectors/nth-last-child-of-tagname.html
+http://web-platform.test:8000/css/selectors/nth-last-child-specificity-1.html
+http://web-platform.test:8000/css/selectors/nth-last-child-specificity-2.html
+http://web-platform.test:8000/css/selectors/nth-last-child-specificity-3.html
+http://web-platform.test:8000/css/selectors/nth-last-child-specificity-4.html
 http://web-platform.test:8000/css/selectors/nth-of-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/of-type-selectors.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-101.xml
