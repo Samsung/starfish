@@ -21,6 +21,7 @@
 #define __StarfishStyleRule__
 
 #include "core/style/CSSRule.h"
+#include "core/style/CounterStyle.h"
 
 namespace Starfish {
 
@@ -428,11 +429,75 @@ private:
     bool m_isSupported;
 };
 
+// An @counter-style rule (css-counter-styles-3). The descriptors live in a
+// CounterStyle that starts at the initial values; names it refers to are
+// resolved per document by StyleResolver::counterStyle().
 class StyleRuleCounterStyle : public StyleRuleBase {
-    friend class StyleResolver;
-
 public:
-    StyleRuleCounterStyle(CSSStyleDeclaration* decl);
+    enum SpecifiedDescriptor : uint8_t {
+        NegativeDescriptor = 1 << 0,
+        PrefixDescriptor = 1 << 1,
+        SuffixDescriptor = 1 << 2,
+        RangeDescriptor = 1 << 3,
+        PadDescriptor = 1 << 4,
+        SymbolsDescriptor = 1 << 5,
+    };
+
+    StyleRuleCounterStyle(String* name);
+
+    String* name() const
+    {
+        return m_descriptors->name();
+    }
+
+    CounterStyle* descriptors() const
+    {
+        return m_descriptors;
+    }
+
+    Optional<String*> extendsName() const
+    {
+        return m_extendsName;
+    }
+
+    void setExtendsName(Optional<String*> name)
+    {
+        m_extendsName = name;
+    }
+
+    Optional<String*> fallbackName() const
+    {
+        return m_fallbackName;
+    }
+
+    void setFallbackName(String* name)
+    {
+        m_fallbackName = name;
+    }
+
+    bool isSpecified(SpecifiedDescriptor d) const
+    {
+        return m_specified & d;
+    }
+
+    void setSpecified(SpecifiedDescriptor d)
+    {
+        m_specified |= d;
+    }
+
+    // Whether the descriptors define a counter style at all; a rule that
+    // does not is still valid but has no effect.
+    bool definesCounterStyle() const;
+
+    // The style before its fallback is resolved; |extended| is the style
+    // named by "system: extends", if any.
+    CounterStyle* createCounterStyle(const CounterStyle* extended) const;
+
+private:
+    CounterStyle* m_descriptors;
+    Optional<String*> m_extendsName;
+    Optional<String*> m_fallbackName;
+    uint8_t m_specified;
 };
 
 class StyleRuleNamespace : public StyleRuleBase {

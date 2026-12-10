@@ -61,14 +61,13 @@ const CounterStyle* FrameCounterText::counterStyle() const
         return counterContentData()->counterStyle();
     }
     STARFISH_ASSERT(isListType());
-    STARFISH_ASSERT(node()->style()->listStyleData().typeData());
-    STARFISH_ASSERT(node()->style()->listStyleData().typeData()->system() !=
-                    CounterStyle::NoneSystem);
-    return node()->style()->listStyleData().typeData();
+    STARFISH_ASSERT(node()->style()->listStyleData().hasVisibleCounter());
+    return node()->style()->listStyleData().typeData(node()->starfish());
 }
 
 static String* generateCounterText(const CounterContentData* counterData,
-                                   std::vector<int32_t>& indice)
+                                   std::vector<int32_t>& indice,
+                                   Starfish* starfish)
 {
     STARFISH_ASSERT(counterData);
     STARFISH_ASSERT(indice.size());
@@ -79,32 +78,35 @@ static String* generateCounterText(const CounterContentData* counterData,
         StringBuilder sb;
         size_t indiceSize = indice.size();
         for (size_t i = 0; i < indiceSize; i++) {
-            sb.appendString(
-                counter->generateLabelForCSSContentProperty(indice[i]));
+            sb.appendString(counter->generateLabelForCSSContentProperty(
+                indice[i], starfish));
             if (i + 1 != indiceSize) {
                 sb.appendString(sp.getValue());
             }
         }
         return sb.finalize();
     }
-    return counter->generateLabelForCSSContentProperty(indice.back());
+    return counter->generateLabelForCSSContentProperty(indice.back(), starfish);
 }
 
 void FrameCounterText::updateCounterText(int32_t index)
 {
     if (m_type == CounterTypePseudoContent) {
-        setText(counterStyle()->generateLabelForCSSContentProperty(index));
+        setText(counterStyle()->generateLabelForCSSContentProperty(
+            index, node()->starfish()));
     } else {
-        setText(counterStyle()->generateLabel(index));
+        setText(counterStyle()->generateLabel(index, node()->starfish()));
     }
 }
 
 void FrameCounterText::updateCounterText(std::vector<int32_t>& indice)
 {
     if (m_type == CounterTypePseudoContent) {
-        setText(generateCounterText(counterContentData(), indice));
+        setText(generateCounterText(counterContentData(), indice,
+                                    node()->starfish()));
     } else {
-        setText(counterStyle()->generateLabel(indice.back()));
+        setText(
+            counterStyle()->generateLabel(indice.back(), node()->starfish()));
     }
 }
 } /* namespace Starfish */

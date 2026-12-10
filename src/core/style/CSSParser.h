@@ -2152,6 +2152,7 @@ class StyleRuleImport;
 class StyleRuleFontFace;
 class StyleRuleSupports;
 class StyleRuleCounterStyle;
+class CounterStyle;
 class StyleRuleNamespace;
 class StyleRuleKeyframes;
 
@@ -2283,6 +2284,10 @@ public:
     StyleRuleSupports* parseSupportsRule();
     StyleRuleCounterStyle* parseCounterStyleRule();
     StyleRuleProperty* parsePropertyRule();
+    // The anonymous counter style of a symbols() function in |text|.
+    Optional<CounterStyle*> parseSymbolsFunction(String* text);
+    // Parses |text| holding a single @counter-style rule.
+    StyleRuleCounterStyle* parseCounterStyleRule(String* text);
     StyleRuleNamespace* parseNamespaceRule();
     ParseResult parseKeyframeStyleRule(RefPtr<CSSToken>& token,
                                        GCVector<StyleRuleBase*>& rootRule,

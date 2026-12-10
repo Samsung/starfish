@@ -63,6 +63,8 @@ class Node;
 class RuleSet;
 class StyleRuleKeyframes;
 class StyleRuleProperty;
+class StyleRuleCounterStyle;
+class CounterStyle;
 class MutablePropertyValue;
 class CSSCounterFunction;
 class CSSGradientValue;
@@ -3921,6 +3923,9 @@ public:
     // are document-wide.
     Optional<StyleRuleProperty*> registeredProperty(
         const AtomicString& name) const;
+    // css-counter-styles-3: the counter style a <counter-style-name> refers
+    // to in this tree; an unknown name acts as decimal.
+    const CounterStyle* counterStyle(String* name);
 
     bool usesFirstLineRule() const
     {
@@ -4074,6 +4079,8 @@ protected:
     void registerAttrFilterFromSelectorArguments(
         CSSPseudoSelector* pseudoSelector);
     void addToKeyframesRule(StyleRuleKeyframes* rule);
+    Optional<const CounterStyle*> authorCounterStyle(String* name);
+    bool extendsLoopsBack(StyleRuleCounterStyle* rule);
     void removeAllRules();
     size_t nextRuleSetOrder();
     void resetNextRuleSetOrder();

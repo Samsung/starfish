@@ -2269,6 +2269,34 @@ bool CSSStyleValuePair::updateValueColorScheme(Document* document,
     return true;
 }
 
+// The <counter-style> argument that closes counter()/counters(): a name, or a
+// symbols() function kept as its source text.
+static Optional<AtomicString> parseCounterStyleArgument(
+    Document* document, CSSPropertyParser& parser, const CSSTokenValue& s)
+{
+    size_t start = parser.curPos() - s.data();
+    if (s.substring(start, 8) == "symbols(") {
+        CSSTokenValue text = s.substring(start, s.length() - 1 - start).trim();
+        String* function = String::fromUTF8(text.data(), text.length());
+        if (s.back() != ')' ||
+            !CSSParser(document).parseSymbolsFunction(function)) {
+            return NullOption;
+        }
+        return AtomicString::createAtomicString(document->starfish(), function);
+    }
+    parser.consumeString(CSSPropertyParser::AllowNegative |
+                         CSSPropertyParser::AllowUnderline);
+    String* style = parser.parsedStringToGCString();
+    if (!CSSPropertyParser::stringIsIdent(style)) {
+        return NullOption;
+    }
+    parser.consumeWhitespaces();
+    if (!parser.consumeIfNext(')') || !parser.isEnd()) {
+        return NullOption;
+    }
+    return AtomicString::createAtomicString(document->starfish(), style);
+}
+
 static bool parseCounter(Document* document, const CSSTokenValue& s,
                          CSSStyleValuePair* pair)
 {
@@ -2303,20 +2331,13 @@ static bool parseCounter(Document* document, const CSSTokenValue& s,
         return false;
     }
     parser.consumeWhitespaces();
-    parser.consumeString(CSSPropertyParser::AllowNegative |
-                         CSSPropertyParser::AllowUnderline);
-    String* style = parser.parsedStringToGCString();
-    if (!CSSPropertyParser::stringIsIdent(style)) {
-        return false;
-    }
-    AtomicString astyle =
-        AtomicString::createAtomicString(document->starfish(), style);
-    parser.consumeWhitespaces();
-    if (!parser.consumeIfNext(')') || !parser.isEnd()) {
+    Optional<AtomicString> astyle =
+        parseCounterStyleArgument(document, parser, ss);
+    if (!astyle) {
         return false;
     }
     auto value = new CSSCounterFunction(aname);
-    value->setStyle(astyle);
+    value->setStyle(astyle.value());
     pair->setCounterFunctionValue(value);
     return true;
 }
@@ -2366,21 +2387,14 @@ static bool parseCounters(Document* document, const CSSTokenValue& s,
         return false;
     }
     parser.consumeWhitespaces();
-    parser.consumeString(CSSPropertyParser::AllowNegative |
-                         CSSPropertyParser::AllowUnderline);
-    String* style = parser.parsedStringToGCString();
-    if (!CSSPropertyParser::stringIsIdent(style)) {
-        return false;
-    }
-    AtomicString astyle =
-        AtomicString::createAtomicString(document->starfish(), style);
-    parser.consumeWhitespaces();
-    if (!parser.consumeIfNext(')') || !parser.isEnd()) {
+    Optional<AtomicString> astyle =
+        parseCounterStyleArgument(document, parser, ss);
+    if (!astyle) {
         return false;
     }
     auto value = new CSSCounterFunction(aname);
     value->setSeparator(separator);
-    value->setStyle(astyle);
+    value->setStyle(astyle.value());
     pair->setCounterFunctionValue(value);
     return true;
 }
@@ -7434,7 +7448,11 @@ bool CSSStyleValuePair::updateValueUnitListStyleType(Document* document,
         setValue(parsed);
     } else {
         String* customIdent = String::fromUTF8(value.data(), value.length());
-        if (!CSSPropertyParser::stringIsIdent(customIdent)) {
+        // A symbols() style is kept as its source text, which no
+        // <counter-style-name> can collide with.
+        if (!CSSPropertyParser::stringIsIdent(customIdent) &&
+            !(value.startsWith("symbols(") &&
+              CSSParser(document).parseSymbolsFunction(customIdent))) {
             return false;
         }
         AtomicString aCustomIdent =

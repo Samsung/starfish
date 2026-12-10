@@ -25,6 +25,9 @@ namespace Starfish {
 
 String* ListStyleData::type() const
 {
+    if (!m_counterStyle) {
+        return String::createASCIIString("disc");
+    }
     return m_counterStyle->name();
 }
 

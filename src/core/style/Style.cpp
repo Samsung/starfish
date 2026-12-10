@@ -2361,6 +2361,11 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
         }
     }
 
+    for (StyleRuleCounterStyle* rule : sheet->counterStyleRules()) {
+        m_ruleSet->counterStyleRules().push_back(rule);
+        m_ruleSet->counterStyles().push_back(nullptr);
+    }
+
     return addedCrossScopeRule;
 }
 
@@ -2572,6 +2577,88 @@ void StyleResolver::addToKeyframesRule(StyleRuleKeyframes* rule)
     STARFISH_ASSERT(rule != nullptr);
     STARFISH_ASSERT(rule->isKeyframesRule() == true);
     m_ruleSet->keyframes().push_back(rule);
+}
+
+const CounterStyle* StyleResolver::counterStyle(String* name)
+{
+    if (name->startsWith("symbols(")) {
+        // shortcut: a symbols() style is rebuilt on every lookup; cache it if
+        // symbols() shows up in hot paths.
+        return CSSParser(document()).parseSymbolsFunction(name).value();
+    }
+    Optional<const CounterStyle*> predefined =
+        CounterStyle::predefined(name, document());
+    if (predefined) {
+        name = predefined->name();
+    }
+    if (Optional<const CounterStyle*> style = authorCounterStyle(name)) {
+        return style.value();
+    }
+    // Rules of the document tree also reach into shadow trees.
+    if (isShadowResolver()) {
+        if (Optional<const CounterStyle*> style =
+                document()->styleResolver().authorCounterStyle(name)) {
+            return style.value();
+        }
+    }
+    return predefined ? predefined.value()
+                      : CounterStyle::getDecimalCounter(document()->starfish());
+}
+
+// The last @counter-style rule with |name| wins the cascade.
+Optional<const CounterStyle*> StyleResolver::authorCounterStyle(String* name)
+{
+    GCVector<StyleRuleCounterStyle*>& rules = m_ruleSet->counterStyleRules();
+    for (size_t i = rules.size(); i-- > 0;) {
+        if (!rules[i]->name()->equals(name)) {
+            continue;
+        }
+        if (!m_ruleSet->counterStyles()[i]) {
+            StyleRuleCounterStyle* rule = rules[i];
+            const CounterStyle* extended =
+                CounterStyle::getDecimalCounter(document()->starfish());
+            Optional<String*> extendsName = rule->extendsName();
+            if (extendsName && !extendsLoopsBack(rule)) {
+                extended = counterStyle(extendsName.value());
+            }
+            CounterStyle* style = rule->createCounterStyle(extended);
+            // Stored before resolving the fallback, which may lead back here.
+            m_ruleSet->counterStyles()[i] = style;
+            if (Optional<String*> fallbackName = rule->fallbackName()) {
+                style->setFallback(counterStyle(fallbackName.value()));
+            }
+        }
+        return m_ruleSet->counterStyles()[i];
+    }
+    return NullOption;
+}
+
+// css-counter-styles-3: styles whose "extends" chain forms a cycle extend
+// decimal instead.
+bool StyleResolver::extendsLoopsBack(StyleRuleCounterStyle* start)
+{
+    GCVector<StyleRuleCounterStyle*>& rules = m_ruleSet->counterStyleRules();
+    StyleRuleCounterStyle* rule = start;
+    for (size_t step = 0; step < rules.size(); step++) {
+        Optional<String*> extendsName = rule->extendsName();
+        if (!extendsName) {
+            return false;
+        }
+        Optional<StyleRuleCounterStyle*> next;
+        for (size_t i = rules.size(); i-- > 0 && !next;) {
+            if (rules[i]->name()->equals(extendsName.value())) {
+                next = rules[i];
+            }
+        }
+        if (!next) {
+            return false;
+        }
+        if (next.value() == start) {
+            return true;
+        }
+        rule = next.value();
+    }
+    return false;
 }
 
 const MediaQueryEvaluator& StyleResolver::mediaQueryEvaluator()

@@ -3526,10 +3526,479 @@ bool CSSParser::parseGeneralEnclosed()
     return false;
 }
 
+// css-counter-styles-3 <counter-style-name>: a <custom-ident> other than
+// "none"; predefined names are ASCII-lowercased on parse.
+static Optional<String*> parseCounterStyleName(RefPtr<CSSToken>& token)
+{
+    if (!token->isIdent() || token->isIdent("none") ||
+        token->isIdent("initial") || token->isIdent("inherit") ||
+        token->isIdent("unset") || token->isIdent("revert") ||
+        token->isIdent("revert-layer") || token->isIdent("default")) {
+        return NullOption;
+    }
+    return CounterStyle::canonicalName(token->value()->toString());
+}
+
+// <symbol> = <string> | <image> | <custom-ident>; images are not supported.
+static Optional<String*> parseCounterSymbol(RefPtr<CSSToken>& token)
+{
+    if (token->isString()) {
+        String* value = token->value()->toString();
+        return value->substring(1, value->length() - 2);
+    }
+    if (!token->isIdent() || token->isIdent("initial") ||
+        token->isIdent("inherit") || token->isIdent("unset") ||
+        token->isIdent("revert") || token->isIdent("revert-layer") ||
+        token->isIdent("default")) {
+        return NullOption;
+    }
+    return token->value()->toString();
+}
+
+typedef GCVector<RefPtr<CSSToken>> CounterTokens;
+
+// A calc() operand: a number, or a length in px. Counter-style descriptors
+// have no element, so font-relative lengths use the initial 16px font size.
+struct CounterCalcValue {
+    double m_value;
+    bool m_isLength;
+};
+
+static Optional<CounterCalcValue> parseCounterCalcSum(CounterTokens& v,
+                                                      size_t& i);
+
+static Optional<CounterCalcValue> parseCounterCalcTerm(CounterTokens& v,
+                                                       size_t& i)
+{
+    if (i >= v.size()) {
+        return NullOption;
+    }
+    RefPtr<CSSToken> token = v[i++];
+    if (token->isNumber()) {
+        return CounterCalcValue{ token->numericValue(), false };
+    }
+    if (token->isDimension()) {
+        double px;
+        switch (token->unitType()) {
+        case UnitType::Pixels:
+            px = 1;
+            break;
+        case UnitType::Ems:
+        case UnitType::Rems:
+            px = 16;
+            break;
+        case UnitType::Inches:
+            px = 96;
+            break;
+        case UnitType::Centimeters:
+            px = 96 / 2.54;
+            break;
+        case UnitType::Millimeters:
+            px = 96 / 25.4;
+            break;
+        case UnitType::Points:
+            px = 96.0 / 72;
+            break;
+        case UnitType::Picas:
+            px = 16;
+            break;
+        default:
+            return NullOption;
+        }
+        return CounterCalcValue{ token->numericValue() * px, true };
+    }
+    bool isSign = token->isFunction("sign(");
+    if (!isSign && !token->isFunction("calc(") && !token->isSymbol('(')) {
+        return NullOption;
+    }
+    Optional<CounterCalcValue> inner = parseCounterCalcSum(v, i);
+    if (!inner || i >= v.size() || !v[i++]->isSymbol(')')) {
+        return NullOption;
+    }
+    if (isSign) {
+        double x = inner.value().m_value;
+        return CounterCalcValue{ (double)((x > 0) - (x < 0)), false };
+    }
+    return inner;
+}
+
+static Optional<CounterCalcValue> parseCounterCalcProduct(CounterTokens& v,
+                                                          size_t& i)
+{
+    Optional<CounterCalcValue> left = parseCounterCalcTerm(v, i);
+    while (left && i < v.size() &&
+           (v[i]->isSymbol('*') || v[i]->isSymbol('/'))) {
+        bool multiply = v[i++]->isSymbol('*');
+        Optional<CounterCalcValue> right = parseCounterCalcTerm(v, i);
+        if (!right || right.value().m_isLength ||
+            (left.value().m_isLength && multiply && right.value().m_isLength)) {
+            return NullOption;
+        }
+        if (!multiply && !right.value().m_value) {
+            return NullOption;
+        }
+        left = CounterCalcValue{
+            multiply ? left.value().m_value * right.value().m_value
+                     : left.value().m_value / right.value().m_value,
+            left.value().m_isLength
+        };
+    }
+    return left;
+}
+
+static Optional<CounterCalcValue> parseCounterCalcSum(CounterTokens& v,
+                                                      size_t& i)
+{
+    Optional<CounterCalcValue> left = parseCounterCalcProduct(v, i);
+    while (left && i < v.size() &&
+           (v[i]->isSymbol('+') || v[i]->isSymbol('-'))) {
+        bool add = v[i++]->isSymbol('+');
+        Optional<CounterCalcValue> right = parseCounterCalcProduct(v, i);
+        if (!right || right.value().m_isLength != left.value().m_isLength) {
+            return NullOption;
+        }
+        left.value().m_value +=
+            add ? right.value().m_value : -right.value().m_value;
+    }
+    return left;
+}
+
+static bool startsCounterInteger(RefPtr<CSSToken>& token)
+{
+    return token->isNumber() || token->isFunction("calc(") ||
+           token->isFunction("sign(");
+}
+
+// <integer [minimum,inf]>, possibly as a calc()/sign() expression, starting
+// at v[i]. css-values-4 10.12: a literal below |minimum| is invalid, but a
+// math function result outside the range is clamped to it.
+static Optional<int32_t> parseCounterInteger(CounterTokens& v, size_t& i,
+                                             int32_t minimum = INT32_MIN)
+{
+    if (i >= v.size()) {
+        return NullOption;
+    }
+    if (v[i]->isNumber()) {
+        RefPtr<CSSToken> token = v[i++];
+        if (token->hasSourceOfNumberValueDot() ||
+            token->numericValue() != std::floor(token->numericValue())) {
+            return NullOption;
+        }
+    } else if (!startsCounterInteger(v[i])) {
+        return NullOption;
+    } else {
+        Optional<CounterCalcValue> value = parseCounterCalcTerm(v, i);
+        if (!value || value.value().m_isLength) {
+            return NullOption;
+        }
+        // calc() resolving to <integer> rounds to the nearest integer.
+        return (int32_t)std::max(
+            std::min(std::round(value.value().m_value), (double)INT32_MAX),
+            (double)minimum);
+    }
+    double value =
+        std::max(std::min((double)v[i - 1]->numericValue(), (double)INT32_MAX),
+                 (double)INT32_MIN);
+    if (value < minimum) {
+        return NullOption;
+    }
+    return (int32_t)value;
+}
+
+// Splits |v| at top-level commas.
+static GCVector<CounterTokens> splitCounterDescriptorList(CounterTokens& v)
+{
+    GCVector<CounterTokens> list;
+    list.emplace_back();
+    unsigned depth = 0;
+    for (size_t i = 0; i < v.size(); i++) {
+        if (v[i]->isFunction() || v[i]->isSymbol('(')) {
+            depth++;
+        } else if (depth && v[i]->isSymbol(')')) {
+            depth--;
+        }
+        if (!depth && v[i]->isSymbol(',')) {
+            list.emplace_back();
+        } else {
+            list.back().push_back(v[i]);
+        }
+    }
+    return list;
+}
+
+// "<integer> && <symbol>" in either order, filling the whole of |v|.
+static bool parseCounterIntegerAndSymbol(CounterTokens& v, int32_t& integer,
+                                         String*& symbol, int32_t minimum)
+{
+    size_t i = 0;
+    bool integerFirst = v.size() && startsCounterInteger(v[0]);
+    Optional<int32_t> parsedInteger;
+    Optional<String*> parsedSymbol;
+    if (integerFirst) {
+        parsedInteger = parseCounterInteger(v, i, minimum);
+    }
+    if (i < v.size()) {
+        parsedSymbol = parseCounterSymbol(v[i++]);
+    }
+    if (!integerFirst) {
+        parsedInteger = parseCounterInteger(v, i, minimum);
+    }
+    if (!parsedInteger || !parsedSymbol || i != v.size()) {
+        return false;
+    }
+    integer = parsedInteger.value();
+    symbol = parsedSymbol.value();
+    return true;
+}
+
+// Applies one descriptor; an invalid value leaves the rule unchanged.
+static void parseCounterStyleDescriptor(StyleRuleCounterStyle* rule,
+                                        String* name, CounterTokens& v)
+{
+    CounterStyle* style = rule->descriptors();
+    if (!v.size()) {
+        return;
+    }
+    if (name->equalsIgnoreCase("system")) {
+        RefPtr<CSSToken>& first = v[0];
+        if (v.size() == 1 && first->isIdent("cyclic")) {
+            style->setSystem(CounterStyle::CyclicSystem);
+        } else if (v.size() == 1 && first->isIdent("numeric")) {
+            style->setSystem(CounterStyle::NumericSystem);
+        } else if (v.size() == 1 && first->isIdent("alphabetic")) {
+            style->setSystem(CounterStyle::AlphabeticSystem);
+        } else if (v.size() == 1 && first->isIdent("symbolic")) {
+            style->setSystem(CounterStyle::SymbolicSystem);
+        } else if (v.size() == 1 && first->isIdent("additive")) {
+            style->setSystem(CounterStyle::AdditiveSystem);
+        } else if (first->isIdent("fixed")) {
+            size_t i = 1;
+            Optional<int32_t> start = 1;
+            if (v.size() > 1) {
+                start = parseCounterInteger(v, i);
+            }
+            if (!start || i != v.size()) {
+                return;
+            }
+            style->setSystem(CounterStyle::FixedSystem);
+            style->setFirstSymbolValue(start.value());
+        } else if (first->isIdent("extends") && v.size() == 2) {
+            Optional<String*> extended = parseCounterStyleName(v[1]);
+            if (extended) {
+                rule->setExtendsName(extended);
+            }
+            return;
+        } else {
+            return;
+        }
+        rule->setExtendsName(NullOption);
+    } else if (name->equalsIgnoreCase("symbols")) {
+        GCVector<String*> symbols;
+        for (size_t i = 0; i < v.size(); i++) {
+            Optional<String*> symbol = parseCounterSymbol(v[i]);
+            if (!symbol) {
+                return;
+            }
+            symbols.push_back(symbol.value());
+        }
+        style->setSymbols(symbols);
+        rule->setSpecified(StyleRuleCounterStyle::SymbolsDescriptor);
+    } else if (name->equalsIgnoreCase("additive-symbols")) {
+        GCVector<CounterStyle::AdditiveTuple> tuples;
+        GCVector<CounterTokens> list = splitCounterDescriptorList(v);
+        for (size_t i = 0; i < list.size(); i++) {
+            int32_t weight;
+            String* symbol;
+            // Weights must be non-negative and strictly descending.
+            if (!parseCounterIntegerAndSymbol(list[i], weight, symbol, 0) ||
+                (tuples.size() && (uint32_t)weight >= tuples.back().m_weight)) {
+                return;
+            }
+            tuples.emplace_back(weight, symbol);
+        }
+        style->setAdditiveSymbols(tuples);
+        rule->setSpecified(StyleRuleCounterStyle::SymbolsDescriptor);
+    } else if (name->equalsIgnoreCase("negative")) {
+        if (v.size() > 2) {
+            return;
+        }
+        Optional<String*> prefix = parseCounterSymbol(v[0]);
+        Optional<String*> suffix = String::emptyString;
+        if (v.size() == 2) {
+            suffix = parseCounterSymbol(v[1]);
+        }
+        if (!prefix || !suffix) {
+            return;
+        }
+        style->setNegativePrefix(prefix.value());
+        style->setNegativeSuffix(suffix.value());
+        rule->setSpecified(StyleRuleCounterStyle::NegativeDescriptor);
+    } else if (name->equalsIgnoreCase("prefix") ||
+               name->equalsIgnoreCase("suffix")) {
+        Optional<String*> symbol = parseCounterSymbol(v[0]);
+        if (v.size() != 1 || !symbol) {
+            return;
+        }
+        if (name->equalsIgnoreCase("prefix")) {
+            style->setPrefix(symbol.value());
+            rule->setSpecified(StyleRuleCounterStyle::PrefixDescriptor);
+        } else {
+            style->setSuffix(symbol.value());
+            rule->setSpecified(StyleRuleCounterStyle::SuffixDescriptor);
+        }
+    } else if (name->equalsIgnoreCase("range")) {
+        std::vector<std::pair<int32_t, int32_t>> ranges;
+        if (v.size() != 1 || !v[0]->isIdent("auto")) {
+            GCVector<CounterTokens> list = splitCounterDescriptorList(v);
+            for (size_t i = 0; i < list.size(); i++) {
+                Optional<int32_t> bounds[2];
+                size_t k = 0;
+                for (size_t j = 0; j < 2; j++) {
+                    if (k < list[i].size() && list[i][k]->isIdent("infinite")) {
+                        k++;
+                        bounds[j] =
+                            j ? int32_t(
+                                    CounterStyle::kPositiveInfiniteRangeValue)
+                              : int32_t(
+                                    CounterStyle::kNegativeInfiniteRangeValue);
+                    } else {
+                        bounds[j] = parseCounterInteger(list[i], k);
+                    }
+                }
+                if (!bounds[0] || !bounds[1] || k != list[i].size() ||
+                    bounds[0].value() > bounds[1].value()) {
+                    return;
+                }
+                ranges.emplace_back(bounds[0].value(), bounds[1].value());
+            }
+        }
+        style->clearRanges();
+        for (auto& range : ranges) {
+            style->addRange(range.first, range.second);
+        }
+        rule->setSpecified(StyleRuleCounterStyle::RangeDescriptor);
+    } else if (name->equalsIgnoreCase("pad")) {
+        int32_t width;
+        String* symbol;
+        if (!parseCounterIntegerAndSymbol(v, width, symbol, 0)) {
+            return;
+        }
+        style->setPadWidth(width);
+        style->setPadSymbol(symbol);
+        rule->setSpecified(StyleRuleCounterStyle::PadDescriptor);
+    } else if (name->equalsIgnoreCase("fallback")) {
+        Optional<String*> fallback = parseCounterStyleName(v[0]);
+        if (v.size() == 1 && fallback) {
+            rule->setFallbackName(fallback.value());
+        }
+    }
+}
+
+Optional<CounterStyle*> CSSParser::parseSymbolsFunction(String* text)
+{
+    // https://drafts.csswg.org/css-counter-styles-3/#symbols-function
+    if (!makeToken(text)->isFunction("symbols(")) {
+        return NullOption;
+    }
+    RefPtr<CSSToken> token = getToken(true, true);
+    CounterStyle::System system = CounterStyle::SymbolicSystem;
+    if (token->isIdent("cyclic")) {
+        system = CounterStyle::CyclicSystem;
+    } else if (token->isIdent("numeric")) {
+        system = CounterStyle::NumericSystem;
+    } else if (token->isIdent("alphabetic")) {
+        system = CounterStyle::AlphabeticSystem;
+    } else if (token->isIdent("fixed")) {
+        system = CounterStyle::FixedSystem;
+    } else if (!token->isIdent("symbolic")) {
+        ungetToken();
+    }
+    token = getToken(true, true);
+    GCVector<String*> symbols;
+    // Only <string> symbols; <image> is not supported.
+    while (token->isString()) {
+        symbols.push_back(parseCounterSymbol(token).value());
+        token = getToken(true, true);
+    }
+    size_t minimum = system == CounterStyle::NumericSystem ||
+                             system == CounterStyle::AlphabeticSystem
+                         ? 2
+                         : 1;
+    if (!token->isSymbol(')') || getToken(true, true)->isNotNull() ||
+        symbols.size() < minimum) {
+        return NullOption;
+    }
+    CounterStyle* style = new CounterStyle(text, system);
+    style->setSymbols(symbols);
+    style->setSuffix(String::spaceString);
+    return style;
+}
+
+StyleRuleCounterStyle* CSSParser::parseCounterStyleRule(String* text)
+{
+    makeToken(text);
+    return parseCounterStyleRule();
+}
+
 StyleRuleCounterStyle* CSSParser::parseCounterStyleRule()
 {
-    // TODO: Parse @counter-style rules
-    return nullptr;
+    // https://drafts.csswg.org/css-counter-styles-3/#the-counter-style-rule
+    preserveState();
+    RefPtr<CSSToken> token = getToken(true, true);
+    Optional<String*> name = parseCounterStyleName(token);
+    // The non-overridable styles cannot be redefined.
+    if (!name || name->equals("decimal") || name->equals("disc") ||
+        name->equals("circle") || name->equals("square") ||
+        name->equals("disclosure-open") || name->equals("disclosure-closed") ||
+        !getToken(true, true)->isSymbol('{')) {
+        restoreState();
+        return nullptr;
+    }
+
+    StyleRuleCounterStyle* rule = new StyleRuleCounterStyle(name.value());
+    CounterTokens value;
+    token = getToken(true, true);
+    while (token->isNotNull() && !token->isSymbol('}')) {
+        Optional<String*> descriptor;
+        if (token->isIdent()) {
+            descriptor = token->value()->toString();
+            token = getToken(true, true);
+        }
+        bool hasColon = token->isSymbol(':');
+        if (hasColon) {
+            token = getToken(true, true);
+        }
+        value.clear();
+        unsigned depth = 0;
+        while (token->isNotNull()) {
+            if (!depth && (token->isSymbol(';') || token->isSymbol('}'))) {
+                break;
+            }
+            if (token->isFunction() || token->isSymbol('(') ||
+                token->isSymbol('[') || token->isSymbol('{')) {
+                depth++;
+            } else if (depth && (token->isSymbol(')') || token->isSymbol(']') ||
+                                 token->isSymbol('}'))) {
+                depth--;
+            }
+            value.push_back(token);
+            token = getToken(true, true);
+        }
+        if (descriptor && hasColon) {
+            parseCounterStyleDescriptor(rule, descriptor.value(), value);
+        }
+        if (token->isSymbol(';')) {
+            token = getToken(true, true);
+        }
+    }
+
+    if (!rule->definesCounterStyle()) {
+        // Still a valid rule, but it has no effect; let the caller skip it.
+        restoreState();
+        return nullptr;
+    }
+    forgetState();
+    return rule;
 }
 
 // https://drafts.css-houdini.org/css-properties-values-api/#at-property-rule

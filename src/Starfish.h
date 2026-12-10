@@ -32,6 +32,7 @@ class Mutex;
 class WorkerManager;
 class Profiler;
 class StorageNamespace;
+class CounterStyle;
 
 #if defined(STARFISH_ENABLE_HTTPCACHE)
 class HTTPCache;
@@ -97,6 +98,13 @@ public:
     // map"), so writes are seen at once and one writer owns the file.
     StorageNamespace* localStorageNamespace();
 
+    // The counter styles the engine defines, built on first use and shared
+    // by every document of this instance.
+    GCVector<const CounterStyle*>& counterStyles()
+    {
+        return m_counterStyles;
+    }
+
 #ifdef STARFISH_ENABLE_HTTPCACHE
     Optional<HTTPCache*> httpCache();
 #endif
@@ -160,6 +168,7 @@ protected:
     AtomicStringMap m_atomicStringMap;
     GCUnorderedMap<String*, size_t> m_caseInsensitiveAttrSet;
     StorageNamespace* m_localStorageNamespace = nullptr;
+    GCVector<const CounterStyle*> m_counterStyles;
 
 #ifdef STARFISH_ENABLE_HTTPCACHE
     HTTPCache* m_httpCache = nullptr;

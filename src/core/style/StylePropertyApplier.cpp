@@ -4088,14 +4088,11 @@ void StyleResolver::applyProperty(Element* element,
                     CSSCounterFunction* v = item.counterFunctionValue();
                     Optional<String*> sp = v->separator();
                     Optional<AtomicString> counterName = v->style();
-                    const CounterStyle* counter = nullptr;
-                    if (counterName.hasValue()) {
-                        counter = CounterStyle::getKnownCounter(
-                            counterName.getValue().string());
-                    }
-                    if (!counter) {
-                        counter = CounterStyle::getDecimalCounter();
-                    }
+                    const CounterStyle* counter =
+                        counterName ? element->styleResolver().counterStyle(
+                                          counterName.getValue().string())
+                                    : CounterStyle::getDecimalCounter(
+                                          element->starfish());
                     if (sp.hasValue()) {
                         style->setContentCounters(v->name(), sp.getValue(),
                                                   counter);
@@ -5119,21 +5116,19 @@ void StyleResolver::applyProperty(Element* element,
     case CSSStyleValuePair::KeyKind::ListStyleType:
         if (newCssValue.valueKind() == CSSStyleValuePair::Inherit ||
             newCssValue.valueKind() == CSSStyleValuePair::Unset) {
-            style->setListStyleType(parentStyle->listStyleData().typeData());
+            style->setListStyleType(
+                parentStyle->listStyleData().typeData(element->starfish()));
         } else if (newCssValue.valueKind() == CSSStyleValuePair::None) {
-            style->setListStyleType(CounterStyle::getNoneCounter());
+            style->setListStyleType(
+                CounterStyle::getNoneCounter(element->starfish()));
         } else if (newCssValue.valueKind() == CSSStyleValuePair::Initial) {
-            style->setListStyleType(CounterStyle::getDiscCounter());
+            style->setListStyleType(
+                CounterStyle::getDiscCounter(element->starfish()));
         } else if (newCssValue.valueKind() ==
                    CSSStyleValuePair::AtomicStringValueKind) {
             const AtomicString& counterName = newCssValue.atomicStringValue();
-            auto counterStyle =
-                CounterStyle::getKnownCounter(counterName.string());
-            if (counterStyle) {
-                style->setListStyleType(counterStyle);
-            } else {
-                style->setListStyleType(CounterStyle::getDecimalCounter());
-            }
+            style->setListStyleType(
+                element->styleResolver().counterStyle(counterName.string()));
         } else {
             style->setListStyleType(newCssValue.stringValue());
         }

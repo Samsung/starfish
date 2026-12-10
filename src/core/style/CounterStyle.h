@@ -23,6 +23,7 @@
 namespace Starfish {
 
 class Document;
+class Starfish;
 
 class CounterStyle : public gc {
 public:
@@ -34,13 +35,21 @@ public:
         AlphabeticSystem,
         NumericSystem,
         AdditiveSystem,
-        ExtendsSystem
+        // css-counter-styles-3 7.1.1.3: the Chinese longhand algorithm,
+        // predefined styles only. Symbols are digits 0-9, then the tens,
+        // hundreds and thousands markers.
+        ChineseInformalSystem,
+        ChineseFormalSystem
     };
 
     static const int32_t kMaxRangeValue = (1 << 15) - 1;
     static const int32_t kMinRangeValue = -1 * kMaxRangeValue - 1;
     static const int32_t kPositiveInfiniteRangeValue = kMaxRangeValue + 1;
     static const int32_t kNegativeInfiniteRangeValue = kMinRangeValue - 1;
+    // css-counter-styles-3 lets UAs bound representations that grow with the
+    // value; beyond this many symbols the symbolic and additive systems fall
+    // back, so a large counter value cannot request a huge string.
+    static const size_t kMaxSymbolRepetitions = 60;
 
     struct AdditiveTuple {
         AdditiveTuple(uint32_t weight, String* symbol)
@@ -64,20 +73,6 @@ public:
     };
 
 protected:
-    union SystemExtra {
-        int32_t m_firstSymbolValue;
-        const CounterStyle* m_extends;
-
-        SystemExtra(int32_t v)
-            : m_firstSymbolValue(v)
-        {
-        }
-        SystemExtra(const CounterStyle* v)
-            : m_extends(v)
-        {
-        }
-    };
-
     struct Range {
         Range(int32_t min, int32_t max)
             : m_min(min)
@@ -104,7 +99,7 @@ public:
     CounterStyle(String* v, System s)
         : m_name(v)
         , m_system(s)
-        , m_systemExtra(1)
+        , m_firstSymbolValue(1)
         , m_negativePrefix(getDefaultNegative())
         , m_negativeSuffix(String::emptyString)
         , m_prefix(String::emptyString)
@@ -113,48 +108,42 @@ public:
         , m_padSymbol(String::emptyString)
         , m_fallback()
     {
-        STARFISH_ASSERT(s != ExtendsSystem);
     }
 
+    // css-counter-styles-3 "extends": unspecified descriptors come from the
+    // extended style, so start from a copy of it under the new name.
     CounterStyle(String* v, const CounterStyle* parent)
-        : m_name(v)
-        , m_system(ExtendsSystem)
-        , m_systemExtra(parent)
-        , m_negativePrefix(parent->negativePrefix())
-        , m_negativeSuffix(parent->negativeSuffix())
-        , m_prefix(parent->prefix())
-        , m_suffix(parent->suffix())
-        , m_ranges(parent->m_ranges)
-        , m_padWidth(parent->padWidth())
-        , m_padSymbol(parent->padSymbol())
-        , m_fallback(parent->fallback())
-        , m_symbols(parent->m_symbols)
-        , m_additiveSymbols(parent->m_additiveSymbols)
+        : CounterStyle(*parent)
     {
-        STARFISH_ASSERT(parent);
+        m_name = v;
     }
 
-    static const CounterStyle* getKnownCounter(String* name);
-    static const CounterStyle* getNoneCounter();
-    static const CounterStyle* getDiscCounter();
-    static const CounterStyle* getDisclosureCounter(bool open);
-    static const CounterStyle* getDecimalCounter();
-    static const CounterStyle* getCircleCounter();
-    static const CounterStyle* getSquareCounter();
-    static const CounterStyle* getDecimalLeadingZeroCounter();
-    static const CounterStyle* getLowerRomanCounter();
-    static const CounterStyle* getUpperRomanCounter();
-    static const CounterStyle* getLowerGreekCounter();
-    static const CounterStyle* getLowerLatinCounter();
-    static const CounterStyle* getUpperLatinCounter();
-    static const CounterStyle* getArmenianCounter();
-    static const CounterStyle* getGeorgianCounter();
-    static const CounterStyle* getLowerAlphaCounter();
-    static const CounterStyle* getUpperAlphaCounter();
+    static const CounterStyle* getKnownCounter(String* name,
+                                               Starfish* starfish);
+    // css-counter-styles-3: predefined names are ASCII-lowercased on parse.
+    static String* canonicalName(String* name);
+    // A predefined counter style, matched ASCII case-insensitively.
+    static Optional<const CounterStyle*> predefined(String* name,
+                                                    Document* document);
+    static const CounterStyle* getNoneCounter(Starfish* starfish);
+    static const CounterStyle* getDiscCounter(Starfish* starfish);
+    static const CounterStyle* getDisclosureCounter(bool open,
+                                                    Starfish* starfish);
+    static const CounterStyle* getDecimalCounter(Starfish* starfish);
+    static const CounterStyle* getCircleCounter(Starfish* starfish);
+    static const CounterStyle* getSquareCounter(Starfish* starfish);
+    static const CounterStyle* getDecimalLeadingZeroCounter(Starfish* starfish);
+    static const CounterStyle* getLowerRomanCounter(Starfish* starfish);
+    static const CounterStyle* getUpperRomanCounter(Starfish* starfish);
+    static const CounterStyle* getLowerGreekCounter(Starfish* starfish);
+    static const CounterStyle* getLowerLatinCounter(Starfish* starfish);
+    static const CounterStyle* getUpperLatinCounter(Starfish* starfish);
+    static const CounterStyle* getArmenianCounter(Starfish* starfish);
+    static const CounterStyle* getGeorgianCounter(Starfish* starfish);
+    static const CounterStyle* getLowerAlphaCounter(Starfish* starfish);
+    static const CounterStyle* getUpperAlphaCounter(Starfish* starfish);
     static String* getDefaultNegative();
     static String* getDefaultSuffix();
-
-    bool valid() const;
 
     String* name() const
     {
@@ -169,25 +158,16 @@ public:
         return m_system;
     }
 
-    int32_t firstSymbolValue() const
+    void setSystem(System s)
     {
-        STARFISH_ASSERT(m_system == FixedSystem);
-        return m_systemExtra.m_firstSymbolValue;
+        m_system = s;
     }
 
     void setFirstSymbolValue(int32_t v)
     {
         STARFISH_ASSERT(m_system == FixedSystem);
-        m_systemExtra.m_firstSymbolValue = v;
+        m_firstSymbolValue = v;
     }
-
-    const CounterStyle* extends() const
-    {
-        STARFISH_ASSERT(m_system == ExtendsSystem);
-        STARFISH_ASSERT(m_systemExtra.m_extends);
-        return m_systemExtra.m_extends;
-    }
-    // NOTE Do not provide public setExtends() method to prevent cycle
 
     String* negativePrefix() const
     {
@@ -231,20 +211,36 @@ public:
 
     void addRange(int32_t min, int32_t max)
     {
-        min = min < kMinRangeValue ? kMinRangeValue : min;
-        max = max > kMaxRangeValue ? kMaxRangeValue : max;
+        // "infinite" bounds stay unbounded; finite ones clamp to the
+        // supported range.
+        if (min != kNegativeInfiniteRangeValue) {
+            min = min < kMinRangeValue ? kMinRangeValue : min;
+        }
+        if (max != kPositiveInfiniteRangeValue) {
+            max = max > kMaxRangeValue ? kMaxRangeValue : max;
+        }
         m_ranges.emplace_back(min, max);
     }
 
-    const CounterStyle* fallback() const
+    void clearRanges()
+    {
+        m_ranges.clear();
+    }
+
+    void setRanges(const CounterStyle* from)
+    {
+        m_ranges = from->m_ranges;
+    }
+
+    const CounterStyle* fallback(Starfish* starfish) const
     {
         if (!m_fallback) {
-            return getDecimalCounter();
+            return getDecimalCounter(starfish);
         }
         return m_fallback;
     }
 
-    void setFallback(CounterStyle* v)
+    void setFallback(const CounterStyle* v)
     {
         STARFISH_ASSERT(v);
         if (v != this) {
@@ -254,16 +250,22 @@ public:
 
     void setSymbols(const GCVector<String*>& ref)
     {
-        STARFISH_ASSERT(m_system != AdditiveSystem);
-        STARFISH_ASSERT(m_system != ExtendsSystem);
         m_symbols = ref;
     }
 
-    void setSortedAddictiveSymbols(const GCVector<AdditiveTuple>& ref)
+    const GCVector<String*>& symbols() const
     {
-        STARFISH_ASSERT(m_system == AdditiveSystem);
-        STARFISH_ASSERT(m_system != ExtendsSystem);
+        return m_symbols;
+    }
+
+    void setAdditiveSymbols(const GCVector<AdditiveTuple>& ref)
+    {
         m_additiveSymbols = ref;
+    }
+
+    const GCVector<AdditiveTuple>& additiveSymbols() const
+    {
+        return m_additiveSymbols;
     }
 
     uint32_t padWidth() const
@@ -286,15 +288,11 @@ public:
         m_padSymbol = v;
     }
 
-    size_t symbolCount()
-    {
-        return m_symbols.size();
-    }
-
     bool equals(const CounterStyle* other) const;
 
-    String* generateLabel(int32_t index) const;
-    String* generateLabelForCSSContentProperty(int32_t index) const;
+    String* generateLabel(int32_t index, Starfish* starfish) const;
+    String* generateLabelForCSSContentProperty(int32_t index,
+                                               Starfish* starfish) const;
 
 protected:
     Range getDefaultRange() const
@@ -307,7 +305,7 @@ protected:
             min = 1;
             break;
         case AdditiveSystem:
-            max = 0;
+            min = 0;
             break;
         default:
             break;
@@ -318,8 +316,6 @@ protected:
     bool ignoreNegativeSign() const
     {
         switch (m_system) {
-        case ExtendsSystem:
-            return extends()->ignoreNegativeSign();
         case NoneSystem:
         case CyclicSystem:
         case FixedSystem:
@@ -339,7 +335,6 @@ protected:
     void addSymbol(String* s)
     {
         STARFISH_ASSERT(m_system != AdditiveSystem);
-        STARFISH_ASSERT(m_system != ExtendsSystem);
         if (m_symbols.size() < kMaxRangeValue) {
             m_symbols.push_back(s);
         }
@@ -351,31 +346,23 @@ protected:
         return m_additiveSymbols;
     }
 
-    void addAdditiveSymbol(uint32_t weight, String* s)
-    {
-        STARFISH_ASSERT(m_system == AdditiveSystem);
-        if (m_additiveSymbols.size() < kMaxRangeValue) {
-            m_additiveSymbols.emplace_back(weight, s);
-        }
-    }
-
     bool exceedBound(int32_t index) const;
-    String* getSymbolAt(int32_t index) const;
-    String* getSymbolAt(int32_t index,
-                        GCVector<const CounterStyle*>& failedCounters) const;
-    String* getFallbackSymbol(
-        int32_t index, GCVector<const CounterStyle*>& failedCounters) const;
+    String* representation(int32_t index, Starfish* starfish) const;
+    String* representation(int32_t index,
+                           GCVector<const CounterStyle*>& failedCounters,
+                           Starfish* starfish) const;
     Optional<String*> getCyclicSymbol(int32_t index) const;
     Optional<String*> getFixedSymbol(int32_t index) const;
     Optional<String*> getSymbolicSymbol(int32_t index) const;
     Optional<String*> getAlphabeticSymbol(int32_t index) const;
     Optional<String*> getNumericSymbol(int32_t index) const;
     Optional<String*> getAdditiveSymbol(int32_t index) const;
+    Optional<String*> getChineseSymbol(int32_t index) const;
 
 protected:
     String* m_name;
     System m_system;
-    SystemExtra m_systemExtra;
+    int32_t m_firstSymbolValue;
     String* m_negativePrefix;
     String* m_negativeSuffix;
     String* m_prefix;

@@ -39,6 +39,8 @@ class StyleRuleBase;
 class StyleRuleImport;
 class StyleRuleKeyframes;
 class StyleRuleProperty;
+class StyleRuleCounterStyle;
+class CounterStyle;
 class URL;
 
 class RuleSetData
@@ -95,6 +97,17 @@ public:
         return m_propertyRules;
     }
 
+    GCVector<StyleRuleCounterStyle*>& counterStyleRules()
+    {
+        return m_counterStyleRules;
+    }
+
+    // The style built from each entry of counterStyleRules(), on first use.
+    GCVector<const CounterStyle*>& counterStyles()
+    {
+        return m_counterStyles;
+    }
+
     void clear()
     {
         m_idRules.clear();
@@ -102,6 +115,8 @@ public:
         m_tagRules.clear();
         m_universalRules.clear();
         m_propertyRules.clear();
+        m_counterStyleRules.clear();
+        m_counterStyles.clear();
     }
 
 private:
@@ -111,6 +126,8 @@ private:
     GCVector<std::pair<StyleRule*, ResourceURL*>> m_universalRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
     GCVector<StyleRuleProperty*> m_propertyRules;
+    GCVector<StyleRuleCounterStyle*> m_counterStyleRules;
+    GCVector<const CounterStyle*> m_counterStyles;
 };
 
 class CSSStyleSheet : public StyleSheet {
@@ -159,6 +176,11 @@ public:
         return m_propertyRules;
     }
 
+    GCVector<StyleRuleCounterStyle*>& counterStyleRules()
+    {
+        return m_counterStyleRules;
+    }
+
     GCVector<StyleRuleBase*>& childRules()
     {
         return m_childRules;
@@ -204,6 +226,7 @@ public:
         m_styleRules.shrink_to_fit();
         m_propertyRules.clear();
         m_propertyRules.shrink_to_fit();
+        m_counterStyleRules.clear();
     }
 
     void clearKeyframesRules()
@@ -323,6 +346,7 @@ protected:
     GCVector<std::pair<StyleRule*, ResourceURL*>> m_styleRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
     GCVector<StyleRuleProperty*> m_propertyRules;
+    GCVector<StyleRuleCounterStyle*> m_counterStyleRules;
     GCVector<CSSRule*> m_childRuleWrappers;
 
     // @namespace prefix -> URI, scoped to this stylesheet. See

@@ -401,6 +401,8 @@ void CSSStyleSheet::collectStyleRules(
             m_keyframes.push_back(rule->asStyleRuleKeyframes());
         } else if (rule->isPropertyRule()) {
             m_propertyRules.push_back(rule->asStyleRuleProperty());
+        } else if (rule->isCounterStyleRule()) {
+            m_counterStyleRules.push_back(rule->asStyleRuleCounterStyle());
         }
         iter++;
     }

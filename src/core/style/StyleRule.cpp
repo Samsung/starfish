@@ -424,6 +424,57 @@ StyleRuleFontFace::StyleRuleFontFace(CSSStyleDeclaration* decl)
 {
 }
 
+StyleRuleCounterStyle::StyleRuleCounterStyle(String* name)
+    : StyleRuleBase(CSSRule::Type::COUNTER_STYLE_RULE)
+    , m_descriptors(new CounterStyle(name, CounterStyle::SymbolicSystem))
+    , m_specified(0)
+{
+}
+
+bool StyleRuleCounterStyle::definesCounterStyle() const
+{
+    const CounterStyle* descriptors = m_descriptors;
+    if (m_extendsName) {
+        return !isSpecified(SymbolsDescriptor);
+    }
+    switch (descriptors->system()) {
+    case CounterStyle::AlphabeticSystem:
+    case CounterStyle::NumericSystem:
+        return descriptors->symbols().size() >= 2;
+    case CounterStyle::AdditiveSystem:
+        return descriptors->additiveSymbols().size();
+    default:
+        return descriptors->symbols().size();
+    }
+}
+
+CounterStyle* StyleRuleCounterStyle::createCounterStyle(
+    const CounterStyle* extended) const
+{
+    if (!m_extendsName) {
+        return new CounterStyle(*m_descriptors);
+    }
+    CounterStyle* style = new CounterStyle(name(), extended);
+    if (isSpecified(NegativeDescriptor)) {
+        style->setNegativePrefix(m_descriptors->negativePrefix());
+        style->setNegativeSuffix(m_descriptors->negativeSuffix());
+    }
+    if (isSpecified(PrefixDescriptor)) {
+        style->setPrefix(m_descriptors->prefix());
+    }
+    if (isSpecified(SuffixDescriptor)) {
+        style->setSuffix(m_descriptors->suffix());
+    }
+    if (isSpecified(RangeDescriptor)) {
+        style->setRanges(m_descriptors);
+    }
+    if (isSpecified(PadDescriptor)) {
+        style->setPadWidth(m_descriptors->padWidth());
+        style->setPadSymbol(m_descriptors->padSymbol());
+    }
+    return style;
+}
+
 StyleRuleNamespace::StyleRuleNamespace(String* namespaceURI, String* prefix)
     : StyleRuleBase(CSSRule::Type::NAMESPACE_RULE)
     , m_namespaceURI(namespaceURI)

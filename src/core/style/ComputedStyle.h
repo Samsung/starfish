@@ -5384,7 +5384,7 @@ public:
 
     bool hasVisibleListCounter()
     {
-        return listStyleData().typeData()->system() != CounterStyle::NoneSystem;
+        return listStyleData().hasVisibleCounter();
     }
 
     String* listStyleType()
