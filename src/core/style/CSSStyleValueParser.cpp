@@ -5242,6 +5242,8 @@ bool CSSStyleValuePair::updateValueUnitOverflowX(const CSSTokenValue& value)
 
     if (value.equals("visible")) {
         m_value.m_overflow = OverflowValue::VisibleOverflow;
+    } else if (value.equals("clip")) {
+        m_value.m_overflow = OverflowValue::ClipOverflow;
     } else if (value.equals("hidden")) {
         m_value.m_overflow = OverflowValue::HiddenOverflow;
     } else if (value.equals("auto")) {
@@ -5272,6 +5274,8 @@ bool CSSStyleValuePair::updateValueUnitOverflowY(const CSSTokenValue& value)
 
     if (value.equals("visible")) {
         m_value.m_overflow = OverflowValue::VisibleOverflow;
+    } else if (value.equals("clip")) {
+        m_value.m_overflow = OverflowValue::ClipOverflow;
     } else if (value.equals("hidden")) {
         m_value.m_overflow = OverflowValue::HiddenOverflow;
     } else if (value.equals("auto")) {
@@ -7788,6 +7792,59 @@ bool CSSStyleValuePair::updateValueRowGap(Document* document,
     }
 
     return updateValueUnitLengthOrCalc(value, CSSPropertyParser::AllowPercent);
+}
+
+// css-overflow-3: <visual-box> || <length [0,inf]>. Kept as its shortest
+// serialization: padding-box and a 0px beside another box are dropped,
+// and the rest is ordered [box, length].
+bool CSSStyleValuePair::updateValueOverflowClipMargin(
+    Document* document, const CSSTokenVector& tokens)
+{
+    if (tokens.size() == 0 || tokens.size() > 2) {
+        return false;
+    }
+
+    CSSStyleValuePair box, length;
+    bool hasBox = false, hasLength = false;
+    for (size_t i = 0; i < tokens.size(); i++) {
+        const CSSTokenValue& token = tokens[i];
+        if (!hasBox &&
+            (token.equals("content-box") || token.equals("padding-box") ||
+             token.equals("border-box"))) {
+            box.setBoxValue(token.equals("content-box")  ? ContentBoxBoxValue
+                            : token.equals("border-box") ? BorderBoxBoxValue
+                                                         : PaddingBoxBoxValue);
+            hasBox = true;
+        } else if (!hasLength && length.updateValueUnitLengthOrCalc(token, 0)) {
+            hasLength = true;
+        } else {
+            return false;
+        }
+    }
+
+    if (hasBox && box.boxValue() == PaddingBoxBoxValue) {
+        hasBox = false;
+    }
+    if (hasBox && hasLength && length.valueKind() == ValueKind::Length &&
+        length.lengthValue().isFixed() && !length.lengthValue().fixed()) {
+        hasLength = false;
+    }
+    if (!hasBox && !hasLength) {
+        length.setLengthValue(CSSLength(0));
+        hasLength = true;
+    }
+
+    if (hasBox && hasLength) {
+        ValueList* list = new ValueList(Separator::SpaceSeparator);
+        list->push_back(box);
+        list->push_back(length);
+        setValueList(list);
+    } else {
+        const CSSStyleValuePair& value = hasBox ? box : length;
+        m_valueKind = value.m_valueKind;
+        m_value = value.m_value;
+    }
+    return true;
 }
 
 bool CSSStyleValuePair::updateValueColumnGap(Document* document,

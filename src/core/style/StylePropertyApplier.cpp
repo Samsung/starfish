@@ -2130,6 +2130,26 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
     } break;
+    case CSSStyleValuePair::KeyKind::OverflowClipMargin: {
+        CSSStyleValuePair::ValueKind valueKind = newCssValue.valueKind();
+        BoxValue box = PaddingBoxBoxValue;
+        Length margin(Length::Fixed, 0);
+        if (valueKind == CSSStyleValuePair::ValueKind::Inherit) {
+            box = parentStyle->overflowClipMarginBox();
+            margin = parentStyle->overflowClipMargin();
+        } else if (valueKind == CSSStyleValuePair::ValueKind::BoxValueKind) {
+            box = newCssValue.boxValue();
+        } else if (valueKind == CSSStyleValuePair::ValueKind::ValueListKind) {
+            // The parser keeps the list as [box, length].
+            ValueList* list = newCssValue.multiValue();
+            box = list->at(0).boxValue();
+            margin = list->at(1).lengthValue();
+        } else if (valueKind == CSSStyleValuePair::ValueKind::Length ||
+                   valueKind == CSSStyleValuePair::ValueKind::CalcValueKind) {
+            margin = newCssValue.lengthValue();
+        }
+        style->setOverflowClipMargin(box, margin);
+    } break;
     case CSSStyleValuePair::KeyKind::RowGap: {
         CSSStyleValuePair::ValueKind valueKind = newCssValue.valueKind();
         if (valueKind == CSSStyleValuePair::ValueKind::Inherit) {

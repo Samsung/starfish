@@ -57,9 +57,9 @@ http://web-platform.test:8000/css/css-break/border-image-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
+http://web-platform.test:8000/css/css-break/box-decoration-break-clone-011.html
+http://web-platform.test:8000/css/css-break/box-decoration-break-clone-012.html
+http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-016.html
@@ -690,7 +690,7 @@ http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-102.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-103.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-104.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-105.html
+http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-105.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-106.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-107.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-109.html
@@ -720,7 +720,7 @@ http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-004.html
+http://web-platform.test:8000/css/css-break/overflow-clip-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-008.html
@@ -728,7 +728,7 @@ http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-013.html
+http://web-platform.test:8000/css/css-break/overflow-clip-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/overflow-clip-016.html

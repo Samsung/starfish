@@ -359,6 +359,36 @@ public:
 
     // FrameRect including outline, box-shadow
     LayoutRect frameVisibleRect();
+
+    // Whether overflow is clip in either axis; the other axis is then clip
+    // or visible (see Node::appliedOverflow()).
+    bool hasClipOverflowAxis()
+    {
+        auto ao = appliedOverflow();
+        return ao.first == ClipOverflow || ao.second == ClipOverflow;
+    }
+    // The rect content is clipped to when shouldApplyOverflow(), in box
+    // coordinates: the padding box, or for overflow:clip the overflow clip
+    // edge (css-overflow-3 #overflow-clip-margin), unbounded along a visible
+    // axis.
+    LayoutRect overflowClipEdgeRect();
+    // Whether the border-radius curves shape that clip: only when it is the
+    // padding box in both axes.
+    bool overflowClipFollowsBorderRadius();
+    // Clips to overflowClipEdgeRect() and its border-radius curves.
+    void applyOverflowClip(Canvas* canvas);
+    // Whether the overflow clip hides the point (box coordinates) from the
+    // hit test of this box's content.
+    bool overflowClipExcludes(LayoutUnit x, LayoutUnit y)
+    {
+        if (!shouldApplyOverflow()) {
+            return false;
+        }
+        if (hasClipOverflowAxis()) {
+            return !overflowClipEdgeRect().contains(x, y);
+        }
+        return FrameBox::hitTest(x, y, HitTestStageEnd) == nullptr;
+    }
     LayoutRect frameVisibleOutlineRect(OutlineData* outline);
     LayoutRect frameVisibleShadowsRect(ShadowDataList* boxShadow);
     LayoutRect frameVisibleFilterRect(FilterFunctions* filter);
@@ -1035,10 +1065,8 @@ public:
     virtual Frame* hitTestChildrenWith(LayoutUnit x, LayoutUnit y,
                                        HitTestStage stage)
     {
-        if (shouldApplyOverflow()) {
-            if (FrameBox::hitTest(x, y, HitTestStageEnd) == nullptr) {
-                return nullptr;
-            }
+        if (overflowClipExcludes(x, y)) {
+            return nullptr;
         }
 
         Frame* child = lastChild();

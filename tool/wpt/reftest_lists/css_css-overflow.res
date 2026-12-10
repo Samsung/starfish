@@ -2,11 +2,11 @@ http://web-platform.test:8000/css/css-overflow/abspos-shrink-to-fit-with-scrolla
 http://web-platform.test:8000/css/css-overflow/add-scroller-then-scroll-content-into-view.html
 # [vacuous-pass:TESTDRIVER_WHEEL_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/before-after-pseudo-element-scrolling.html
 http://web-platform.test:8000/css/css-overflow/button-with-scrollable-descendant.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-005.html
+http://web-platform.test:8000/css/css-overflow/clip-001.html
+http://web-platform.test:8000/css/css-overflow/clip-002.html
+http://web-platform.test:8000/css/css-overflow/clip-003.html
+http://web-platform.test:8000/css/css-overflow/clip-004.html
+http://web-platform.test:8000/css/css-overflow/clip-005.html
 http://web-platform.test:8000/css/css-overflow/clip-006.html
 http://web-platform.test:8000/css/css-overflow/clip-007.html
 http://web-platform.test:8000/css/css-overflow/clip-008.html
@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/css-overflow/clipped-scroller-add-content.html
 http://web-platform.test:8000/css/css-overflow/content-change-then-scroll-into-view.html
 http://web-platform.test:8000/css/css-overflow/display-flex-svg-overflow-default.html
 http://web-platform.test:8000/css/css-overflow/document-element-overflow-hidden-scroll.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/dynamic-visible-to-clip-001.html
+http://web-platform.test:8000/css/css-overflow/dynamic-visible-to-clip-001.html
 http://web-platform.test:8000/css/css-overflow/dynamic-visible-to-clip-002.html
 http://web-platform.test:8000/css/css-overflow/float-with-relpos-and-transform.html
 http://web-platform.test:8000/css/css-overflow/float-with-scrollable-descendant.html
@@ -302,9 +302,9 @@ http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-014.htm
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-015.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-canvas.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-cant-scroll.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-content-visual-overflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-001.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-cant-scroll.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-content-visual-overflow.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-002.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-004.html
@@ -316,9 +316,9 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-010.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-011.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-015.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-013.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-014.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-018.html
@@ -328,26 +328,26 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-021.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-border-radius-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-invalidation.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-invalidation.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-border-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-content-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-padding-box.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box-and-value-with-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box-and-value.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box-and-value.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box.html
 # overflow: clip is unsupported; visible overflow used to be clipped by the
 # compositor, making this match the overflow: hidden reference by accident.
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-rounded-table.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-rounded-table.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-transform-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-x-visible-y-svg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-y-visible-x-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clipped-transparent-border-clip.html
+http://web-platform.test:8000/css/css-overflow/overflow-clipped-transparent-border-clip.html
 http://web-platform.test:8000/css/css-overflow/overflow-does-not-apply-to-inline-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-ellipsis-dynamic-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-hidden-resize-with-stacking-context-child.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-border-radius.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-display-table.html
+http://web-platform.test:8000/css/css-overflow/overflow-img-display-table.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-object-position.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-img-scroll-non-replaced.html
 http://web-platform.test:8000/css/css-overflow/overflow-img-scroll-replaced.html

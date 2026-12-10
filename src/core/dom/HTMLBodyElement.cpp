@@ -309,10 +309,10 @@ bool HTMLBodyElement::isPotentiallyScrollable()
     // https://drafts.csswg.org/cssom-view/#potentially-scrollable
     auto pao = parentElement()->appliedOverflow();
     auto ao = appliedOverflow();
-    if (pao.first > OverflowValue::VisibleOverflow &&
-        pao.second > OverflowValue::VisibleOverflow &&
-        ao.first > OverflowValue::VisibleOverflow &&
-        ao.second > OverflowValue::VisibleOverflow) {
+    if (pao.first >= OverflowValue::HiddenOverflow &&
+        pao.second >= OverflowValue::HiddenOverflow &&
+        ao.first >= OverflowValue::HiddenOverflow &&
+        ao.second >= OverflowValue::HiddenOverflow) {
         return true;
     }
     return false;

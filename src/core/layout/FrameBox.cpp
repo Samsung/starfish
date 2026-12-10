@@ -944,6 +944,61 @@ template void FrameBox::applyBorderRadiusClippingIfNeeds<Canvas*>(
 template void FrameBox::applyBorderRadiusClippingIfNeeds<Compositor*>(
     Compositor*, const LayoutRect& rect, float spreadDistance, bool inset);
 
+LayoutRect FrameBox::overflowClipEdgeRect()
+{
+    auto ao = appliedOverflow();
+    BoxValue box = PaddingBoxBoxValue;
+    LayoutUnit margin;
+    if (ao.first == ClipOverflow || ao.second == ClipOverflow) {
+        box = style()->overflowClipMarginBox();
+        Length length = style()->overflowClipMargin();
+        margin = std::max(LayoutUnit(length.isFixed() ? length.fixed() : 0),
+                          LayoutUnit());
+    }
+    Unit::Rect r = makeRect(box);
+    LayoutRect rect(LayoutUnit(r.x()) - margin, LayoutUnit(r.y()) - margin,
+                    LayoutUnit(r.width()) + margin * 2,
+                    LayoutUnit(r.height()) + margin * 2);
+    // Along a visible axis nothing is clipped: stretch the rect far enough
+    // for any content, yet inside every backend's fixed-point range.
+    const int far = 1 << 20;
+    if (ao.first == VisibleOverflow) {
+        rect.setX(-far);
+        rect.setWidth(2 * far);
+    }
+    if (ao.second == VisibleOverflow) {
+        rect.setY(-far);
+        rect.setHeight(2 * far);
+    }
+    return rect;
+}
+
+bool FrameBox::overflowClipFollowsBorderRadius()
+{
+    if (!hasClipOverflowAxis()) {
+        return true;
+    }
+    // shortcut: the curves are not adjusted to an overflow clip edge other
+    // than the padding box, so such an edge clips square; upgrade once
+    // css-overflow-3's adjusted corner radii are needed.
+    auto ao = appliedOverflow();
+    Length margin = style()->overflowClipMargin();
+    return ao.first != VisibleOverflow && ao.second != VisibleOverflow &&
+           style()->overflowClipMarginBox() == PaddingBoxBoxValue &&
+           margin.isFixed() && !margin.fixed();
+}
+
+void FrameBox::applyOverflowClip(Canvas* canvas)
+{
+    LayoutRect edge = overflowClipEdgeRect();
+    canvas->clip(canvas->snapRectToDevicePixels(
+        Unit::Rect(edge.x(), edge.y(), edge.width(), edge.height())));
+    if (overflowClipFollowsBorderRadius()) {
+        const LayoutRect rect(0, 0, width(), height());
+        applyBorderRadiusClippingIfNeeds(canvas, rect);
+    }
+}
+
 // The path calls a compositor goes without: its clipPath() takes the points
 // since the last one, closed.
 static void beginPath(Canvas* canvas)
@@ -4059,7 +4114,10 @@ LayoutRect FrameBox::paintExtent(PaintPassMemos* memos)
     LayoutRect r = frameVisibleRect();
     // When overflow clipping applies, descendants are clipped to the padding
     // box, which frameVisibleRect() already covers.
-    bool childrenClipped = isFrameBlockBox() && shouldApplyOverflow();
+    // overflow:clip may paint past the padding box (overflow-clip-margin,
+    // a visible axis): its descendants are measured instead.
+    bool childrenClipped =
+        isFrameBlockBox() && shouldApplyOverflow() && !hasClipOverflowAxis();
     if (!childrenClipped) {
         auto iter = childFrameBoxIterator(alloca(maxChildFrameBoxIteratorSize));
         while (iter->hasNext()) {
@@ -4565,7 +4623,9 @@ bool FrameBox::tryUniteVisibleRect(Frame::ComputeVisibleRectContext& ctx)
         return false;
     }
 
-    bool ret = !shouldApplyOverflow();
+    // overflow:clip content may reach past the box (overflow-clip-margin, a
+    // visible axis); the overflow clip bound cuts it at the clip edge.
+    bool ret = !shouldApplyOverflow() || hasClipOverflowAxis();
     // we need to return true when `true ==
     // StackingContext->inScrollWithGraphicsBufferActive()` since we need to
     // test children boxes for scrolling
@@ -4778,7 +4838,7 @@ LayoutUnit FrameBox::widthAfterApplyingMinMaxWidths(
 
         if (!underComputingPreferredWidth &&
             layoutParent()->asFrameFlexibleBox()->isMainAxisInInlineAxis() &&
-            appliedOverflowX() == VisibleOverflow) {
+            appliedOverflowX() < HiddenOverflow) {
             Optional<LayoutUnit> replacedMinimum;
             if (isFrameReplaced()) {
                 replacedMinimum =
@@ -4906,7 +4966,7 @@ LayoutUnit FrameBox::heightAfterApplyingMinMaxHeights(
 
         Optional<LayoutUnit> replacedMinimum;
         if (isFrameReplaced() && !flexibleBox->isMainAxisInInlineAxis() &&
-            appliedOverflowY() == VisibleOverflow) {
+            appliedOverflowY() < HiddenOverflow) {
             replacedMinimum = asFrameReplaced()->flexContentBasedMinimumSize(
                 ctx, false, parentHeight, parentHasFixedValue);
         }
@@ -4914,7 +4974,7 @@ LayoutUnit FrameBox::heightAfterApplyingMinMaxHeights(
             minHeight = replacedMinimum.value();
         } else if (!flexibleBox->shouldApplyLineClamp(this) &&
                    !flexibleBox->isMainAxisInInlineAxis() &&
-                   appliedOverflowY() == VisibleOverflow) {
+                   appliedOverflowY() < HiddenOverflow) {
             // lookupFirstLineOrDefiniteHeight() scans the item's whole
             // subtree; reuse the previous scan while the subtree is clean and
             // the item's width is unchanged. A full layoutFlexItem() run
@@ -5096,7 +5156,7 @@ LayoutUnit FrameBox::widthAfterApplyingAspectRatioConstraints(
     }
 
     if (widthIsFromRatio && style()->minWidth().isAuto() &&
-        appliedOverflowX() == OverflowValue::VisibleOverflow) {
+        appliedOverflowX() < OverflowValue::HiddenOverflow) {
         PreferredWidthContext p(ctx, nullptr, this, this, availableWidth);
         p.setIgnoresOwnerAspectRatio(true);
         p.computePreferredWidth();

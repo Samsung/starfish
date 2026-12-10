@@ -1266,7 +1266,9 @@ Frame::ComputeVisibleRectContext::ComputeVisibleRectContext(
 {
     if (sourceStackingContext->owner()->shouldApplyOverflow()) {
         if (!sourceStackingContext->inScrollWithGraphicsBufferActive()) {
-            LayoutRect rt = sourceStackingContext->owner()->frameVisibleRect();
+            FrameBox* owner = sourceStackingContext->owner();
+            LayoutRect rt = owner->frameVisibleRect();
+            rt.unite(owner->overflowClipEdgeRect());
             boundMaxExtentDueToOverflow.push_back(
                 std::make_tuple(computeBoxExtent(rt, SkMatrix::I()),
                                 sourceStackingContext->owner()));
@@ -1446,10 +1448,10 @@ Frame::ComputeVisibleRectContextFragment::ComputeVisibleRectContextFragment(
 
     if (fragmentBox->shouldApplyOverflow()) {
         overflowWasApplyed = true;
-        ctx.boundMaxExtentDueToOverflow.push_back(
-            std::make_tuple(computeBoxExtent(fragmentBox->frameVisibleRect(),
-                                             ctx.tranformMatrix),
-                            fragmentBox));
+        LayoutRect bound = fragmentBox->frameVisibleRect();
+        bound.unite(fragmentBox->overflowClipEdgeRect());
+        ctx.boundMaxExtentDueToOverflow.push_back(std::make_tuple(
+            computeBoxExtent(bound, ctx.tranformMatrix), fragmentBox));
     }
 }
 Frame::ComputeVisibleRectContextFragment::~ComputeVisibleRectContextFragment()
@@ -1741,7 +1743,10 @@ void Frame::computeStyleFlags()
     bool isFloating = (style->floating() != FloatValue::NoneFloatValue);
 
     // TODO add condition
-    m_flags.m_needToEstablishBlockFormattingContext |= (shouldApplyOverflow());
+    // css-overflow-3: a scroll container establishes a BFC; overflow:clip
+    // alone does not.
+    m_flags.m_needToEstablishBlockFormattingContext |=
+        shouldApplyOverflow() && appliedOverflowX() >= HiddenOverflow;
     m_flags.m_needToEstablishBlockFormattingContext |= isFlexItem();
     m_flags.m_needToEstablishBlockFormattingContext |= isGridItem();
     m_flags.m_needToEstablishBlockFormattingContext |= isAbsolutePositioned;

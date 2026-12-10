@@ -1432,6 +1432,8 @@ String* CSSStyleValuePair::toString() const
         switch (overflowValue()) {
         case OverflowValue::VisibleOverflow:
             return String::fromUTF8("visible");
+        case OverflowValue::ClipOverflow:
+            return String::fromUTF8("clip");
         case OverflowValue::HiddenOverflow:
             return String::fromUTF8("hidden");
         case OverflowValue::AutoOverflow:

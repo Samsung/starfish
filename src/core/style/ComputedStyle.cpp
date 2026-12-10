@@ -1066,13 +1066,13 @@ void ComputedStyle::arrangeStyleValues(ComputedStyle* parentStyle,
     blockify(current, false);
 
     // https://www.w3.org/TR/css-overflow-3/#overflow-properties
-    // visible is computed to 'auto' if either one of 'overflow-x' or
-    // 'overflow-y'
+    // visible computes to auto when the other axis scrolls (is neither
+    // visible nor clip); visible paired with clip stays as it is.
     if (m_overflowX == OverflowValue::VisibleOverflow &&
-        m_overflowY != OverflowValue::VisibleOverflow) {
+        m_overflowY >= OverflowValue::HiddenOverflow) {
         m_overflowX = OverflowValue::AutoOverflow;
     } else if (m_overflowY == OverflowValue::VisibleOverflow &&
-               m_overflowX != OverflowValue::VisibleOverflow) {
+               m_overflowX >= OverflowValue::HiddenOverflow) {
         m_overflowY = OverflowValue::AutoOverflow;
     }
 
@@ -1534,6 +1534,7 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
         TO_FIXED(rx, RX);
         TO_FIXED(ry, RY);
         TO_FIXED(rowGap, RowGap);
+        TO_FIXED(overflowClipMargin, OverflowClipMargin);
         TO_FIXED(columnGap, ColumnGap);
 
 #undef TO_FIXED
@@ -2490,7 +2491,7 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
     } else if (newStyle->m_overflowX != oldStyle->m_overflowX) {
         if (oldStyle->m_overflowX == OverflowValue::AutoOverflow &&
             newStyle->m_overflowX == OverflowValue::VisibleOverflow &&
-            oldStyle->m_overflowY != OverflowValue::VisibleOverflow) {
+            oldStyle->m_overflowY >= OverflowValue::HiddenOverflow) {
         } else {
             damagedKeys[CSSStyleValuePair::KeyKind::OverflowX] = true;
             damage = static_cast<ComputedStyleDamage>(
@@ -2499,7 +2500,7 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
     } else if (newStyle->m_overflowY != oldStyle->m_overflowY) {
         if (oldStyle->m_overflowY == OverflowValue::AutoOverflow &&
             newStyle->m_overflowY == OverflowValue::VisibleOverflow &&
-            oldStyle->m_overflowX != OverflowValue::VisibleOverflow) {
+            oldStyle->m_overflowX >= OverflowValue::HiddenOverflow) {
         } else {
             damagedKeys[CSSStyleValuePair::KeyKind::OverflowY] = true;
             damage = static_cast<ComputedStyleDamage>(
@@ -3074,6 +3075,14 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
 
     if (newStyle->wordBreak() != oldStyle->wordBreak()) {
         damagedKeys[CSSStyleValuePair::KeyKind::WordBreak] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
+    if (newStyle->overflowClipMargin() != oldStyle->overflowClipMargin() ||
+        newStyle->overflowClipMarginBox() !=
+            oldStyle->overflowClipMarginBox()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::OverflowClipMargin] = true;
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }

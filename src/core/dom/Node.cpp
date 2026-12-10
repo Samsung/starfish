@@ -783,6 +783,11 @@ unsigned Node::index()
     return index;
 }
 
+static OverflowValue viewportOverflow(OverflowValue v)
+{
+    return v == ClipOverflow ? HiddenOverflow : v;
+}
+
 std::pair<OverflowValue, OverflowValue> Node::appliedOverflow()
 {
     if (isDocument()) {
@@ -799,6 +804,10 @@ std::pair<OverflowValue, OverflowValue> Node::appliedOverflow()
         if (bodyElement && bodyElement->style()) {
             bodyOverflowX = bodyElement->style()->overflowX();
         }
+        // css-overflow-3 #overflow-propagation: clip applied to the viewport
+        // is interpreted as hidden.
+        htmlOverflowX = viewportOverflow(htmlOverflowX);
+        bodyOverflowX = viewportOverflow(bodyOverflowX);
 
         if (htmlOverflowX == HiddenOverflow) {
             if (bodyOverflowX == VisibleOverflow ||
@@ -822,6 +831,8 @@ std::pair<OverflowValue, OverflowValue> Node::appliedOverflow()
         if (bodyElement && bodyElement->style()) {
             bodyOverflowY = bodyElement->style()->overflowY();
         }
+        htmlOverflowY = viewportOverflow(htmlOverflowY);
+        bodyOverflowY = viewportOverflow(bodyOverflowY);
 
         if (htmlOverflowY == HiddenOverflow) {
             appliedOverflowY = HiddenOverflow;
@@ -842,7 +853,16 @@ std::pair<OverflowValue, OverflowValue> Node::appliedOverflow()
     if (!s) {
         return std::make_pair(VisibleOverflow, VisibleOverflow);
     }
-    return std::make_pair(s->overflowX(), s->overflowY());
+    OverflowValue x = s->overflowX();
+    OverflowValue y = s->overflowY();
+    // css-overflow-3: a box is a scroll container in both axes or in
+    // neither, so clip paired with a scrolling axis is used as hidden.
+    if (x == ClipOverflow && y >= HiddenOverflow) {
+        x = HiddenOverflow;
+    } else if (y == ClipOverflow && x >= HiddenOverflow) {
+        y = HiddenOverflow;
+    }
+    return std::make_pair(x, y);
 }
 
 Element* Node::firstElementChild()

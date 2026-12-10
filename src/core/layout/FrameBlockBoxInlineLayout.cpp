@@ -1196,7 +1196,7 @@ void InlineBoxLayoutParentBox::quickInlineLayout(LineFormattingContext* ctx)
                         ctx->m_layoutContext.lineBoxAscender(
                             box->asFrameBlockBox());
                     if (p.hasValue() &&
-                        box->appliedOverflowX() == VisibleOverflow) {
+                        box->appliedOverflowX() < HiddenOverflow) {
                         ascender = p.getValue();
                     } else {
                         ascender = box->height();
@@ -2014,11 +2014,7 @@ void InlineBoxLayoutParentBox::paintInlineContent(Canvas* canvas,
 
                 if (overflowApplied) {
                     canvas->save();
-                    canvas->clip(canvas->snapRectToDevicePixels(
-                        childBox->makeRect(BoxValue::PaddingBoxBoxValue)));
-                    const LayoutRect rect(0, 0, childBox->width(),
-                                          childBox->height());
-                    childBox->applyBorderRadiusClippingIfNeeds(canvas, rect);
+                    childBox->applyOverflowClip(canvas);
                     canvas->translate(
                         -childBox->asFrameBlockBox()->scrollLeft(),
                         -childBox->asFrameBlockBox()->scrollTop());
@@ -3915,7 +3911,7 @@ void FrameBlockBox::layoutInline(LineFormattingContext& ctx)
             ascender = asFrameTableBox()->calBaseline(ctx.m_layoutContext);
         } else {
             Optional<LayoutUnit> p = ctx.m_layoutContext.lineBoxAscender(this);
-            if (p.hasValue() && appliedOverflowX() == VisibleOverflow) {
+            if (p.hasValue() && appliedOverflowX() < HiddenOverflow) {
                 ascender = p.getValue();
             } else {
                 ascender = height();
@@ -5759,10 +5755,7 @@ void FrameBlockBox::paintContent(PaintingContext& ctx)
 
     if (overflowApplied) {
         ctx.m_canvas->save();
-        ctx.m_canvas->clip(ctx.m_canvas->snapRectToDevicePixels(
-            makeRect(BoxValue::PaddingBoxBoxValue)));
-        const LayoutRect rect(0, 0, width(), height());
-        applyBorderRadiusClippingIfNeeds(ctx.m_canvas, rect);
+        applyOverflowClip(ctx.m_canvas);
         ctx.m_canvas->translate(-scrollLeft(), -scrollTop());
     }
 

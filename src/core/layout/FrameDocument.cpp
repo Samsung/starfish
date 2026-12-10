@@ -130,8 +130,8 @@ LayoutLocation FrameDocument::stickyOffset(FrameBox* box)
 
 static bool isScrollContainer(Frame* f, Document* document)
 {
-    if (!f->isFrameBlockBox() || (f->appliedOverflowX() == VisibleOverflow &&
-                                  f->appliedOverflowY() == VisibleOverflow)) {
+    if (!f->isFrameBlockBox() || (f->appliedOverflowX() < HiddenOverflow &&
+                                  f->appliedOverflowY() < HiddenOverflow)) {
         return false;
     }
     // css-overflow-3 #overflow-propagation: under a root with visible

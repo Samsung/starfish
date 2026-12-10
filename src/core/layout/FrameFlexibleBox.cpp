@@ -231,14 +231,14 @@ LayoutUnit FlexFormattingContext::automaticMinimumMainSize(FrameBox* flexItem)
 {
     if (m_isMainAxisInInlineAxis) {
         if (!flexItem->style()->minWidth().isAuto() ||
-            flexItem->appliedOverflowX() != OverflowValue::VisibleOverflow) {
+            flexItem->appliedOverflowX() >= OverflowValue::HiddenOverflow) {
             return 0;
         }
     } else {
         // In the block axis the content-based keywords keep the automatic
         // minimum: only the caller knowing the auto height resolves them.
         if (!flexItem->style()->minHeight().isIntrinsicOrAuto() ||
-            flexItem->appliedOverflowY() != OverflowValue::VisibleOverflow) {
+            flexItem->appliedOverflowY() >= OverflowValue::HiddenOverflow) {
             return 0;
         }
     }
@@ -632,7 +632,7 @@ void FlexFormattingContext::applyFlexFactor()
                 } else {
                     of = flexItems[j]->appliedOverflowY();
                 }
-                if (of != OverflowValue::VisibleOverflow) {
+                if (of >= OverflowValue::HiddenOverflow) {
                     hasNonOverflowVisibleItem = true;
                 }
                 everyItemHaveNonLengthFlexBasis &=
@@ -646,7 +646,7 @@ void FlexFormattingContext::applyFlexFactor()
                     } else {
                         of = flexItems[j]->appliedOverflowY();
                     }
-                    if (of == OverflowValue::VisibleOverflow) {
+                    if (of < OverflowValue::HiddenOverflow) {
                         isFrozens[j] = true;
                         isAllFrozen &= isFrozens[j];
                     }

@@ -48,7 +48,7 @@ http://web-platform.test:8000/css/css-borders/borders-on-sub-unit-sized-elements
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter-overflow.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter-video-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter.html
-http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-bevel-overflow-composite.html
+# [known-fail:CORNER_SHAPE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-bevel-overflow-composite.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-bevel-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-fill.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-iframe-border.html

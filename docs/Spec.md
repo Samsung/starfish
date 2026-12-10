@@ -1782,7 +1782,8 @@ section are supported.
 | [Box Model](https://www.w3.org/TR/css-ui-3/#box-model) | box-sizing | content-box &#124; border-box | Tells the padding and border is included to actual width&#124;height of an element's box. | |
 | [Line height](https://www.w3.org/TR/2011/REC-CSS2-20110607/visudet.html#line-height) | line-height | normal &#124; &lt;number&gt; &#124; &lt;length&gt; &#124; &lt;percentage&gt; | Sets the line height. | |
 | | vertical-align | baseline &#124; sub &#124; super &#124; top &#124; text-top &#124; middle &#124; bottom &#124; text-bottom &#124; &lt;length&gt; &#124; &lt;percentage&gt; | Sets the vertical alignment of an element. | |
-| [Overflow](https://www.w3.org/TR/2011/REC-CSS2-20110607/visufx.html#overflow) | overflow | [ visible &#124; hidden &#124; auto &#124; scroll ]{1,2} | Specifies what happens if content overflows an element's box. With two keywords the first is `overflow-x` and the second `overflow-y`. | |
+| [Overflow](https://www.w3.org/TR/css-overflow-3/#propdef-overflow) | overflow | [ visible &#124; hidden &#124; clip &#124; auto &#124; scroll ]{1,2} | Specifies what happens if content overflows an element's box. With two keywords the first is `overflow-x` and the second `overflow-y`. `clip` clips the content at the padding box like `hidden`, but the box is not a scroll container: it does not scroll, even programmatically, and does not establish a block formatting context. Paired with `visible` only the `clip` axis is clipped (without the border-radius curves); paired with a scrolling value it is used as `hidden`. | |
+| [Overflow clip margin](https://www.w3.org/TR/css-overflow-3/#propdef-overflow-clip-margin) | overflow-clip-margin | &lt;visual-box&gt; &#124;&#124; &lt;length [0,∞]&gt; | Moves the overflow clip edge of an `overflow: clip` box from the padding box to the given box (`content-box`, `padding-box`, `border-box`) outset by the length. No effect on other overflow values. | The border-radius curves do not follow an edge other than the padding box: such an edge clips square. Replaced elements and paint containment ignore it. |
 | [Scroll markers](https://drafts.csswg.org/css-overflow-5/#scroll-marker-group-property) | scroll-marker-group | none &#124; before &#124; after | Names the element's scroll-marker group position. Parsing and `getComputedStyle` round-trip only; `::scroll-marker-group`/`::scroll-marker` boxes, the implicit `tablist`/`tab`/`tabpanel` roles, and scroll tracking are not implemented yet. The newer `after tabs` syntax (tentative tests) is not accepted. | |
 | [Visibility](https://www.w3.org/TR/2011/REC-CSS2-20110607/visufx.html#visibility) | visibility | visible &#124; hidden &#124; collapse | Specifies whether or not an element should be visible | |
 | [Content visibility](https://drafts.csswg.org/css-contain-2/#content-visibility) | content-visibility | visible &#124; auto &#124; hidden | Controls whether the contents of an element are rendered. | See the containment runtime caveats below. |
@@ -1894,9 +1895,9 @@ The following properties are also implemented but were missing from earlier revi
 | Text          | text-underline-position | auto &#124; under | Sets the position of the underline created by `text-decoration-line: underline`. `from-font`, `left`, `right` not recognized. | |
 | Layout        | grid-area | &lt;grid-line&gt;{1,4} | Shorthand for `grid-row-start` / `grid-column-start` / `grid-row-end` / `grid-column-end`. | |
 | Layout        | grid-template | &lt;grid-template-rows&gt; / &lt;grid-template-columns&gt; | Shorthand combining `grid-template-rows`, `grid-template-columns`, and `grid-template-areas`. | |
-| Overflow      | overflow-x, overflow-y | visible &#124; hidden &#124; auto &#124; scroll | Single-axis variants of `overflow`. | |
+| Overflow      | overflow-x, overflow-y | visible &#124; hidden &#124; clip &#124; auto &#124; scroll | Single-axis variants of `overflow`. | |
 | Text          | letter-spacing | normal &#124; &lt;length-percentage&gt; | Specifies the spacing between adjacent text characters. | |
-| Text          | text-overflow | clip &#124; ellipsis | Specifies how overflowed inline-axis text is signalled. Applies to a box whose `overflow-x` is not `visible` (`hidden`, `scroll` or `auto`) when its text overflows on a line, as with `white-space:nowrap`. The ellipsis follows the scroll position and goes away once the end of the content is scrolled into view. | |
+| Text          | text-overflow | clip &#124; ellipsis | Specifies how overflowed inline-axis text is signalled. Applies to a box whose `overflow-x` is not `visible` (`hidden`, `clip`, `scroll` or `auto`) when its text overflows on a line, as with `white-space:nowrap`. The ellipsis follows the scroll position and goes away once the end of the content is scrolled into view. | |
 | UI            | pointer-events | auto &#124; none &#124; visible &#124; visiblepainted &#124; visiblefill &#124; visiblestroke &#124; painted &#124; fill &#124; stroke &#124; all | Whether the element can be the target of pointer events. **All 10 SVG-style values parse and round-trip via `getComputedStyle`, but hit-testing currently does NOT consult the computed value** — see the runtime caveat below. | |
 | UI            | appearance | auto &#124; none | Reset native form-control rendering. | |
 | UI            | image-rendering | auto &#124; crisp-edges &#124; pixelated | Hint for image scaling algorithm. | |
@@ -1918,16 +1919,15 @@ The following properties are also implemented but were missing from earlier revi
 
 Verified against `src/core/style/CSSStyleLookupTrie.cpp`, `src/core/style/Style.cpp::updateValueOverflowX/Y`, `src/core/dom/Element.cpp` (programmatic scroll APIs), and runtime probes (`getComputedStyle` + `scrollTo`/`scrollIntoView` round-trip).
 
-**Supported overflow keywords.** `overflow`, `overflow-x`, `overflow-y` accept `visible`, `hidden`, `auto`, `scroll`. Per-axis values round-trip through inline style and `getComputedStyle`. When one axis is set to `visible` while the other is non-`visible`, the non-`visible` axis correctly remaps the `visible` axis to `auto` at computed-style time (per CSS Overflow 3 §3).
+**Supported overflow keywords.** `overflow`, `overflow-x`, `overflow-y` accept `visible`, `hidden`, `clip`, `auto`, `scroll`. Per-axis values round-trip through inline style and `getComputedStyle`. When one axis is `visible` and the other scrolls (`hidden`, `auto` or `scroll`), the `visible` axis computes to `auto` (per CSS Overflow 3 §3); `visible` paired with `clip` stays as it is.
 
-**`overflow: clip` is unsupported.** The declaration is dropped, leaving the previous overflow value (initially `visible`) in effect. `overflow-clip-margin` is fully unsupported — the declaration is dropped and `Unsupported css property: overflow-clip-margin` is logged.
+**`overflow: clip`.** Clips painting and hit testing like `hidden`, at the overflow clip edge set by `overflow-clip-margin`, but the box is not a scroll container: `scrollTop`/`scrollLeft` stay 0, it shows no scrollbar and it does not establish a block formatting context. See the `overflow` and `overflow-clip-margin` rows above for the remaining limits.
 
 **Two-value `overflow` shorthand.** `overflow: hidden auto` sets `overflow-x` to the first keyword and `overflow-y` to the second; the shorthand serializes both keywords when they differ. More than two keywords make the declaration invalid.
 
 **Scroll module CSS properties are entirely unsupported.** Each of the following parses-fail at `CSSStyleDeclaration::operator()(129)` with `Unsupported css property: <name>`; the inline-style string is empty after assignment and `getComputedStyle` returns the empty string:
 
 - `overflow-anchor` (`auto`/`none`)
-- `overflow-clip-margin`
 - `scroll-behavior` (`auto`/`smooth`)
 - `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`
 - `scroll-padding`, `scroll-padding-{top,right,bottom,left,block,inline}`

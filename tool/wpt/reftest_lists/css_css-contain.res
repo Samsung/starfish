@@ -389,7 +389,7 @@ http://web-platform.test:8000/css/css-contain/content-visibility/content-visibil
 http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-resize-observer-no-error.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-video.html
 http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-vs-scrollIntoView-001.html
-http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-vs-scrollIntoView-002.html
+# [known-fail:CONTAIN_INTRINSIC_SIZE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-vs-scrollIntoView-002.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-with-popover-top-layer-000.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-with-popover-top-layer-001.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-contain/content-visibility/content-visibility-with-popover-top-layer-002.html

@@ -2216,10 +2216,7 @@ void StackingContext::fillGraphicsBufferContents(
     }
     if (needsComputeOverflow && canApplyScroll) {
         canvas->save();
-        canvas->clip(canvas->snapRectToDevicePixels(
-            m_owner->makeRect(BoxValue::PaddingBoxBoxValue)));
-        const LayoutRect rect(0, 0, m_owner->width(), m_owner->height());
-        m_owner->applyBorderRadiusClippingIfNeeds(canvas, rect);
+        m_owner->applyOverflowClip(canvas);
         if (canApplyScroll) {
             ctx.layerScrollX = m_owner->asFrameBlockBox()->scrollLeft();
             ctx.layerScrollY = m_owner->asFrameBlockBox()->scrollTop();
@@ -3584,10 +3581,7 @@ void StackingContext::paintStackingContext(Canvas* canvas,
 
     bool wasTranslateAppliedDueToScroll = false;
     if (owner()->shouldApplyOverflow()) {
-        canvas->clip(canvas->snapRectToDevicePixels(
-            owner()->makeRect(BoxValue::PaddingBoxBoxValue)));
-        const LayoutRect rect(0, 0, m_owner->width(), m_owner->height());
-        m_owner->applyBorderRadiusClippingIfNeeds(canvas, rect);
+        m_owner->applyOverflowClip(canvas);
         if (m_owner->isFrameBlockBox()) {
             wasTranslateAppliedDueToScroll = true;
             canvas->save();
@@ -4067,7 +4061,9 @@ void StackingContext::compositeStackingContext(
                 if (needsRepaintingWhenScrolling()) {
                     fullRect = m_owner->makeRect(BoxValue::BorderBoxBoxValue);
                 } else {
-                    fullRect = m_owner->makeRect(BoxValue::PaddingBoxBoxValue);
+                    LayoutRect edge = m_owner->overflowClipEdgeRect();
+                    fullRect = Unit::Rect(edge.x(), edge.y(), edge.width(),
+                                          edge.height());
                 }
 
                 if (scrollBackgroundDrawnByCompositor()) {
@@ -4133,7 +4129,8 @@ void StackingContext::compositeStackingContext(
                 }
 
                 compositor->clip(fullRect);
-                if (!needsRepaintingWhenScrolling()) {
+                if (!needsRepaintingWhenScrolling() &&
+                    m_owner->overflowClipFollowsBorderRadius()) {
                     // The buffer holds unclipped content; a rounded overflow
                     // clip has to be cut by the compositor, like the padding
                     // box above. A box that repaints on scroll already clipped
@@ -4385,6 +4382,10 @@ Frame* StackingContext::hitTestStackingContext(LayoutUnit x, LayoutUnit y,
         }
         if (owner()->style()->overflowY() == OverflowValue::HiddenOverflow &&
             (y < 0 || y >= fr.height())) {
+            return nullptr;
+        }
+        if (owner()->hasClipOverflowAxis() &&
+            !owner()->overflowClipEdgeRect().contains(x, y)) {
             return nullptr;
         }
         if (owner()->isFrameReplaced()) {

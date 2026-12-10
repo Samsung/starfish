@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>overflow: clip clips without making a scroll container</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#valdef-overflow-clip">
+<style>
+  body { margin: 0; }
+  .box { width: 100px; height: 100px; }
+  .tall { width: 300px; height: 300px; }
+  .margin { margin-top: 20px; height: 10px; }
+</style>
+<div id="clip" class="box" style="overflow: clip"><div class="tall"></div></div>
+<div id="hidden" class="box" style="overflow: hidden"><div class="tall"></div></div>
+<div id="clipParent" style="overflow: clip"><div id="clipChild" class="margin"></div></div>
+<div id="hiddenParent" style="overflow: hidden"><div id="hiddenChild" class="margin"></div></div>
+<div id="computed"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  let pass = 0, fail = 0;
+  const nativeAssert = console.assert.bind(console);
+  console.assert = (condition, message) => {
+    if (condition) {
+      ++pass;
+    } else {
+      ++fail;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = () => {
+    const verdict = (fail ? 'FAIL' : 'PASS') + ' (' + pass + ' passed, ' + fail + ' failed)';
+    document.title = verdict;
+  };
+}
+
+// visible computes to auto only next to a scrolling axis, never next to clip.
+const computed = document.getElementById('computed');
+for (const [specified, expected] of [['clip', 'clip'],
+                                     ['clip visible', 'clip visible'],
+                                     ['visible clip', 'visible clip'],
+                                     ['visible hidden', 'auto hidden'],
+                                     ['clip scroll', 'clip scroll']]) {
+  computed.style.overflow = specified;
+  const actual = getComputedStyle(computed).overflow;
+  console.assert(actual === expected, specified + ': ' + actual);
+}
+
+// A clip box cannot be scrolled, not even programmatically.
+const clip = document.getElementById('clip');
+clip.scrollTop = 50;
+clip.scrollLeft = 50;
+console.assert(clip.scrollTop === 0, 'clip scrollTop: ' + clip.scrollTop);
+console.assert(clip.scrollLeft === 0, 'clip scrollLeft: ' + clip.scrollLeft);
+const hidden = document.getElementById('hidden');
+hidden.scrollTop = 50;
+console.assert(hidden.scrollTop === 50, 'hidden scrollTop: ' + hidden.scrollTop);
+
+// Not a block formatting context: the child's top margin collapses through.
+const topOf = (id) => document.getElementById(id).getBoundingClientRect().top;
+console.assert(topOf('clipChild') === topOf('clipParent'),
+               'clip: child margin collapses through the parent');
+console.assert(topOf('hiddenChild') - topOf('hiddenParent') === 20,
+               'hidden: child margin stays inside the parent');
+testEnd();
+</script>

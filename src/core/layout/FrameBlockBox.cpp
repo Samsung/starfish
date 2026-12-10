@@ -492,7 +492,7 @@ LayoutUnit FrameBlockBox::contentHeightWithAspectRatio(LayoutContext& ctx,
     bool minHeightIsAuto = style()->minHeight().isAuto() ||
                            ctx.basisItemWithAutoMinHeight() == this;
     if (!minHeightIsAuto ||
-        appliedOverflowY() != OverflowValue::VisibleOverflow) {
+        appliedOverflowY() >= OverflowValue::HiddenOverflow) {
         return ratioHeight;
     }
     return std::max(ratioHeight, contentHeight);
@@ -1212,10 +1212,13 @@ void FrameBlockBox::computeVisibleRect(Frame::ComputeVisibleRectContext& ctx)
     // the content's extent in this box's own space is therefore reusable as
     // a whole: keep it on the boxes the layout pass can skip (formatting
     // context roots and out-of-flow boxes), and rebuild it only after the box
-    // has been laid out again. Table parts keep the per-leaf walk.
+    // has been laid out again. Table parts keep the per-leaf walk, and so
+    // does an overflow:clip box, the one clipping box the walk enters: its
+    // clip bound lives in the outer context only.
     if (ctx.purpose == Frame::ComputeVisibleRectContext::Scrolling &&
         !(ctx.tranformMatrix.getType() & ~SkMatrix::kTranslate_Mask) &&
         !isFrameTableObjectBox() && !isFrameDocument() &&
+        !shouldApplyOverflow() &&
         (needToEstablishKindsOfFormattingContext() || isAbsolutePositioned())) {
         if (!hasCachedScrollExtentOfContent()) {
             LayoutRect extent;
@@ -1304,10 +1307,8 @@ bool FrameBlockBox::isSelfCollapsingBlock(LayoutContext& ctx)
 Frame* FrameBlockBox::hitTestChildrenWith(LayoutUnit x, LayoutUnit y,
                                           HitTestStage s)
 {
-    if (shouldApplyOverflow()) {
-        if (FrameBox::hitTest(x, y, HitTestStageEnd) == nullptr) {
-            return nullptr;
-        }
+    if (overflowClipExcludes(x, y)) {
+        return nullptr;
     }
 
     Frame* result = nullptr;
@@ -1398,10 +1399,8 @@ Frame* FrameBlockBox::hitTest(LayoutUnit x, LayoutUnit y, HitTestStage stage)
         }
     } else {
         if (stage == HitTestNormalFlowBlock) {
-            if (shouldApplyOverflow()) {
-                if (FrameBox::hitTest(x, y, HitTestStageEnd) == nullptr) {
-                    return nullptr;
-                }
+            if (overflowClipExcludes(x, y)) {
+                return nullptr;
             }
             if (hasBlockFlow()) {
                 Frame* result = nullptr;

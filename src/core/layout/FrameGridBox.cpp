@@ -1223,7 +1223,7 @@ void GridFormattingContext::initializePreferredWidths()
             // growth limit, so the grid would report a zero max-content width
             // and collapse instead of shrinking to fit its content.
             if (m_availableWidth > 0 && style->minWidth().isAuto() &&
-                style->overflowX() != OverflowValue::VisibleOverflow) {
+                style->overflowX() >= OverflowValue::HiddenOverflow) {
                 preferredMinWidth = mbp.width();
             }
         }

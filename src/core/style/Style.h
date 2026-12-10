@@ -367,6 +367,9 @@ enum TextWrapStyleValue ENSURE_ENUM_UNSIGNED {
 
 enum OverflowValue ENSURE_ENUM_UNSIGNED {
     VisibleOverflow,
+    // css-overflow-3: clips like hidden but is not a scroll container, so it
+    // sorts below HiddenOverflow: `>= HiddenOverflow` means scroll container.
+    ClipOverflow,
     HiddenOverflow,
     AutoOverflow,
     ScrollOverflow,
@@ -969,7 +972,8 @@ class CSSFilterFunction;
     F(WillChange, willChange, "will-change")                                   \
     F(LineClamp, lineClamp, "line-clamp")                                      \
     F(MixBlendMode, mixBlendMode, "mix-blend-mode")                            \
-    F(ScrollMarkerGroup, scrollMarkerGroup, "scroll-marker-group")
+    F(ScrollMarkerGroup, scrollMarkerGroup, "scroll-marker-group")             \
+    F(OverflowClipMargin, overflowClipMargin, "overflow-clip-margin")
 
 // font related properties must be followed end of this
 // define(FOR_EACH_STYLE_ATTRIBUTE)

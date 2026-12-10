@@ -1631,6 +1631,25 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         }
         addValuePair(p);
     } break;
+    case CSSStyleValuePair::KeyKind::OverflowClipMargin: {
+        CSSStyleValuePair box, length;
+        box.setBoxValue(style->overflowClipMarginBox());
+        Length margin = style->overflowClipMargin();
+        length.setLengthValue(CSSLength(margin.isFixed() ? margin.fixed() : 0));
+        CSSStyleValuePair p;
+        if (box.boxValue() == PaddingBoxBoxValue) {
+            p = length;
+        } else if (!margin.isFixed() || !margin.fixed()) {
+            p = box;
+        } else {
+            ValueList* list = new ValueList(Separator::SpaceSeparator);
+            list->push_back(box);
+            list->push_back(length);
+            p.setValueList(list);
+        }
+        p.setKeyKind(CSSStyleValuePair::KeyKind::OverflowClipMargin);
+        addValuePair(p);
+    } break;
     case CSSStyleValuePair::KeyKind::RowGap: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::KeyKind::RowGap);

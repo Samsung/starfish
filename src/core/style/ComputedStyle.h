@@ -212,7 +212,9 @@ public:
         MixBlendMode,
 
         ScrollMarkerGroup,
-        AspectRatio
+        AspectRatio,
+        OverflowClipMargin,
+        OverflowClipMarginBox
     };
 
     union RareComputedStyleValue {
@@ -668,6 +670,9 @@ public:
     GETTER_VALUE(ClipPathShape*, clipPathShape, clipShape, ClipShape, nullptr);
     GETTER_VALUE(Length, length, columnGap, ColumnGap, 0);
     GETTER_VALUE(Length, length, rowGap, RowGap, 0);
+    GETTER_VALUE(Length, length, overflowClipMargin, OverflowClipMargin, 0);
+    GETTER_VALUE(int32_t, int32Value, overflowClipMarginBox,
+                 OverflowClipMarginBox, PaddingBoxBoxValue);
     GETTER_VALUE(BlendMode, blendMode, mixBlendMode, MixBlendMode,
                  BlendMode::Normal);
     GETTER_VALUE(ScrollMarkerGroupValue, scrollMarkerGroup, scrollMarkerGroup,
@@ -2378,6 +2383,31 @@ public:
     void setRowGap(const Length& length)
     {
         *m_rareComputedStyleData.ensureRowGap() = length;
+    }
+
+    // css-overflow-3 overflow-clip-margin: the reference box and the outset
+    // of the overflow clip edge. Not inherited.
+    Length overflowClipMargin()
+    {
+        Optional<Length> margin = m_rareComputedStyleData.overflowClipMargin();
+        return margin ? margin.value() : Length(Length::Fixed, 0);
+    }
+
+    BoxValue overflowClipMarginBox()
+    {
+        Optional<int32_t> box = m_rareComputedStyleData.overflowClipMarginBox();
+        return box ? static_cast<BoxValue>(box.value()) : PaddingBoxBoxValue;
+    }
+
+    void setOverflowClipMargin(BoxValue box, const Length& margin)
+    {
+        // Nearly every box keeps the initial value: no rare data for it.
+        if (box == PaddingBoxBoxValue && margin.isFixed() && !margin.fixed() &&
+            !m_rareComputedStyleData.overflowClipMargin()) {
+            return;
+        }
+        *m_rareComputedStyleData.ensureOverflowClipMargin() = margin;
+        *m_rareComputedStyleData.ensureOverflowClipMarginBox() = box;
     }
 
     StylePaintData* stopColor()
@@ -5719,8 +5749,8 @@ protected:
     DisplayValue m_originalDisplay : 5;
     PositionValue m_position : 3;
     VerticalAlignValue m_verticalAlign : 4;
-    OverflowValue m_overflowX : 2;
-    OverflowValue m_overflowY : 2;
+    OverflowValue m_overflowX : 3;
+    OverflowValue m_overflowY : 3;
     UnicodeBidiValue m_unicodeBidi : 2;
     BoxSizingValue m_boxSizing : 1;
     BoxOrientValue m_boxOrient : 1;

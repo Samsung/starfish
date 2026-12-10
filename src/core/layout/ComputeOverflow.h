@@ -295,9 +295,8 @@ private:
 
     void clipFrameBoxRect(FrameBox* frameBox)
     {
-        Unit::Rect rect(frameBox->borderLeft(), frameBox->borderTop(),
-                        frameBox->width() - frameBox->borderWidth(),
-                        frameBox->height() - frameBox->borderHeight());
+        LayoutRect edge = frameBox->overflowClipEdgeRect();
+        Unit::Rect rect(edge.x(), edge.y(), edge.width(), edge.height());
         m_canvasOrCompositor->clip(snapClipRect(m_canvasOrCompositor, rect));
     }
 
@@ -316,7 +315,8 @@ private:
 
     void clipBorderRadiusIfNeeds(FrameBox* frameBox)
     {
-        if (frameBox->hasFrameBorderRadius()) {
+        if (frameBox->hasFrameBorderRadius() &&
+            frameBox->overflowClipFollowsBorderRadius()) {
             const LayoutRect rect(0, 0, frameBox->width(), frameBox->height());
             frameBox->applyBorderRadiusClippingIfNeeds(m_canvasOrCompositor,
                                                        rect);

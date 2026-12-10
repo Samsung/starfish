@@ -431,7 +431,7 @@ http://web-platform.test:8000/css/css-transforms/transform-box/view-box-nested.h
 http://web-platform.test:8000/css/css-transforms/transform-box/view-box-viewbox-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-box/view-box-viewbox.html
 http://web-platform.test:8000/css/css-transforms/transform-box/view-box.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-clip-001.html
+http://web-platform.test:8000/css/css-transforms/transform-clip-001.html
 http://web-platform.test:8000/css/css-transforms/transform-compound-001.html
 http://web-platform.test:8000/css/css-transforms/transform-containing-block-and-scrolling-area-for-fixed.html
 http://web-platform.test:8000/css/css-transforms/transform-containing-block-dynamic-1a.html

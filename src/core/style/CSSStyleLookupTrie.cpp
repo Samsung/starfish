@@ -1392,6 +1392,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
                 return CSSStyleValuePair::KeyKind::PaddingInlineStart;
             }
             break;
+        case 'o':
+            if (memcmp(data, "overflow-clip-margin", 20) == 0) {
+                return CSSStyleValuePair::KeyKind::OverflowClipMargin;
+            }
+            break;
         case 't':
             if (memcmp(data, "text-decoration-line", 20) == 0) {
                 return CSSStyleValuePair::KeyKind::TextDecorationLine;
@@ -2708,6 +2713,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             if (memcmp(data, "boxDecorationBreak", 18) == 0) {
                 return CSSStyleValuePair::KeyKind::BoxDecorationBreak;
+            }
+            break;
+        case 'o':
+            if (memcmp(data, "overflowClipMargin", 18) == 0) {
+                return CSSStyleValuePair::KeyKind::OverflowClipMargin;
             }
             break;
         case 't':
