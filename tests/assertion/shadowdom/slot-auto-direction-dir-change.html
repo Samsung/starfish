@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Slot auto directionality updates when an assigned element's dir changes</title>
+<div id="host" dir="ltr"><span>אבג</span></div>
+<script>
+    const host = document.getElementById("host");
+    const assigned = host.querySelector("span");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = '<slot dir="auto"></slot>';
+    const slot = shadow.querySelector("slot");
+
+    console.assert(getComputedStyle(slot).direction === "rtl", "Assigned text makes the slot RTL");
+    assigned.dir = "ltr";
+    console.assert(getComputedStyle(slot).direction === "ltr", "Explicit dir excludes the text");
+    assigned.removeAttribute("dir");
+    console.assert(getComputedStyle(slot).direction === "rtl", "Removing dir includes the text again");
+
+    if (typeof testEnd === "function") {
+        testEnd();
+    }
+</script>

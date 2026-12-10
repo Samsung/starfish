@@ -1353,6 +1353,7 @@ tests/assertion/shadowdom/nested_host_promotion.html
 tests/assertion/css/var-calc-four-sided-shorthand.html
 tests/assertion/css/dynamic-viewport-height.html
 tests/assertion/shadowdom/slot_outside_shadow_tree.html
+tests/assertion/shadowdom/slot-auto-direction-dir-change.html
 tests/assertion/shadowdom/slot_in_rendering_tree.html
 #tests/assertion/web-animations/element_animate_01.html // please update this test after add an AnimationPlaybackEvent.
 tests/assertion/forms/input-checkbox-click.html

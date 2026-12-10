@@ -157,11 +157,10 @@ void HTMLElement::didAttributeChanged(QualifiedName name, Optional<String*> old,
         // content attribute keeps the original spelling, including "auto".
         m_hasDirAttribute = !attributeRemoved;
         setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
-        // An explicit dir state excludes this subtree from an ancestor's
-        // contained-text directionality calculation.
-        notifyDOMEventToParentTree(parentNode(), [](Node* ancestor) {
-            ancestor->invalidateAutoDirectionality();
-        });
+        // An explicit dir state changes which text contributes to the auto
+        // direction of ancestors and the assigned slot.
+        notifyDOMEventToParentTree(
+            this, [](Node* node) { node->invalidateAutoDirectionality(); });
     } else if (name == ss->m_onfocus) {
         setAttributeEventListener(ss->m_focus, value, this);
     } else if (name == ss->m_onblur) {
