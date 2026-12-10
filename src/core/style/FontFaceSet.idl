@@ -4,6 +4,11 @@ enum FontFaceSetLoadStatus { "loading", "loaded" };
 
 [Exposed=Window]
 interface FontFaceSet : EventTarget {
+  // setlike<FontFace> is not supported; only its explicitly declared members.
+  [RaisesException] FontFaceSet add(FontFace font);
+  [Rename=deleteFace] boolean delete(FontFace font);
+  undefined clear();
+
   readonly attribute FontFaceSetLoadStatus status;
   readonly attribute Promise<FontFaceSet> ready;
 

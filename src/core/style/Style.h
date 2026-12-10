@@ -3811,6 +3811,7 @@ enum PseudoElementType ENSURE_ENUM_UNSIGNED {
 class WebFont;
 
 class StyleResolver : public DocumentHoldable, public gc {
+    friend class FontFace;
     friend class FontFaceSet;
     friend void computeCSSCombinatorSelectorCache(
         StyleResolver* resolver, Element* element,

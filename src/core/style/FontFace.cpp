@@ -21,9 +21,57 @@
 #include "Starfish.h"
 #include "core/style/FontFace.h"
 #include "core/dom/Document.h"
+#include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/style/CSSStyleDeclaration.h"
+#include "core/style/FontFaceSet.h"
 
 namespace Starfish {
+
+// The arguments stand for an @font-face block, resolved as the document's
+// own rules are. A descriptor left at its initial value is left out, as in
+// such a block; one that does not parse is ignored rather than failing the
+// face, so a face using a descriptor value this engine lacks (a weight
+// range, say) still renders.
+FontFace::FontFace(Document* document, String* family, String* source,
+                   const FontFaceDescriptors& descriptors)
+    : ScriptWrappable(this)
+    , m_document(document)
+    , m_family(family)
+    , m_isCSSConnected(false)
+    , m_isValid(false)
+{
+    auto* decl = new CSSStyleDeclaration(document);
+    CSSStyleValuePair familyValue;
+    familyValue.setKeyKind(CSSStyleValuePair::KeyKind::FontFamily);
+    familyValue.setKeywordValue(family);
+    decl->addCSSValuePair(CSSStyleValuePair::KeyKind::FontFamily, familyValue);
+    decl->setProperty(String::createASCIIString("src"), source, false, true);
+    if (!descriptors.style()->equals("normal")) {
+        decl->setProperty(String::createASCIIString("font-style"),
+                          descriptors.style(), false, false);
+    }
+    if (!descriptors.weight()->equals("normal")) {
+        decl->setProperty(String::createASCIIString("font-weight"),
+                          descriptors.weight(), false, false);
+    }
+    if (!descriptors.unicodeRange()->equals("U+0-10FFFF")) {
+        auto range = descriptors.unicodeRange()->toUTF8NonGCString();
+        decl->setUnicodeRange(range.data(), range.length(), false);
+    }
+
+    // A source that does not parse is a syntax error: the face is "error".
+    if (!decl->hasCSSValuePair(CSSStyleValuePair::KeyKind::Src) ||
+        decl->getCSSValuePair(CSSStyleValuePair::KeyKind::Src).valueKind() !=
+            CSSStyleValuePair::ValueKind::FontFaceSrcDataValueKind) {
+        return;
+    }
+    if (auto font = document->styleResolver().resolveWebFont(
+            decl, document->baseURL())) {
+        m_font = font.value();
+        m_isValid = true;
+    }
+}
 
 ScriptBindingInstance* FontFace::scriptBindingInstance()
 {
@@ -32,6 +80,9 @@ ScriptBindingInstance* FontFace::scriptBindingInstance()
 
 String* FontFace::status()
 {
+    if (!m_isValid) {
+        return String::createASCIIString("error");
+    }
     if (m_font.fromLocal()) {
         switch (m_localStatus) {
         case LocalStatus::Loaded:
@@ -54,6 +105,37 @@ String* FontFace::status()
         return resource->isRequested() ? String::createASCIIString("loading")
                                        : String::createASCIIString("unloaded");
     }
+}
+
+// https://drafts.csswg.org/css-font-loading/#dom-fontface-loaded
+// The promise settles with whichever load finishes the face, its own or the
+// renderer's. A local() face is looked up as soon as the promise exists.
+Promise* FontFace::loaded()
+{
+    if (!m_loaded) {
+        m_loaded = new Promise(scriptBindingInstance());
+        if (!m_isValid) {
+            auto* error = new DOMException(m_document->executionContext(),
+                                           DOMException::SYNTAX_ERR);
+            m_loaded->reject(error->scriptValue());
+        } else {
+            GCVector<FontFace*> faces;
+            faces.push_back(this);
+            FontFaceSet::loadFaces(m_document, m_loaded, std::move(faces), true,
+                                   false);
+        }
+    }
+    return m_loaded;
+}
+
+// https://drafts.csswg.org/css-font-loading/#dom-fontface-load
+Promise* FontFace::load()
+{
+    auto* promise = loaded();
+    if (m_isValid && !m_font.fromLocal()) {
+        m_font.fontResource()->requestIfNeeded();
+    }
+    return promise;
 }
 
 bool FontFace::loadLocal()

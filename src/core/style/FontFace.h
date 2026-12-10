@@ -26,35 +26,96 @@
 namespace Starfish {
 
 class Document;
+class Promise;
 
-// A CSS-connected face exposed by FontFaceSet.load(). Script-created faces
-// and descriptor mutation are outside the CSS-connected loading path.
+// https://drafts.csswg.org/css-font-loading/#dictdef-fontfacedescriptors
+struct FontFaceDescriptors {
+    void setStyle(String* style)
+    {
+        m_style = style;
+    }
+    String* style() const
+    {
+        return m_style;
+    }
+    void setWeight(String* weight)
+    {
+        m_weight = weight;
+    }
+    String* weight() const
+    {
+        return m_weight;
+    }
+    void setUnicodeRange(String* unicodeRange)
+    {
+        m_unicodeRange = unicodeRange;
+    }
+    String* unicodeRange() const
+    {
+        return m_unicodeRange;
+    }
+
+    String* m_style = String::createASCIIString("normal");
+    String* m_weight = String::createASCIIString("normal");
+    String* m_unicodeRange = String::createASCIIString("U+0-10FFFF");
+};
+
+// https://drafts.csswg.org/css-font-loading/#fontface-interface
+// Descriptor mutation is not supported.
 class FontFace : public ScriptWrappable {
 public:
+    // A CSS-connected face, exposed by FontFaceSet.load().
     FontFace(Document* document, const WebFont& font)
         : ScriptWrappable(this)
         , m_document(document)
         , m_font(font)
+        , m_isCSSConnected(true)
+        , m_isValid(true)
     {
+        m_family = m_font.familyName();
     }
+
+    // https://drafts.csswg.org/css-font-loading/#dom-fontface-fontface
+    FontFace(Document* document, String* family, String* source,
+             const FontFaceDescriptors& descriptors = {});
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual bool isFontFace() const override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
+    String* family() const
+    {
+        return m_family;
+    }
     String* status();
+    Promise* load();
+    Promise* loaded();
+
     WebFont& font()
     {
         return m_font;
+    }
+    // False when the constructor arguments failed to parse.
+    bool isValid() const
+    {
+        return m_isValid;
+    }
+    bool isCSSConnected() const
+    {
+        return m_isCSSConnected;
     }
     bool loadLocal();
 
 private:
     Document* m_document;
+    String* m_family;
     WebFont m_font;
+    Promise* m_loaded{ nullptr };
     enum class LocalStatus { Unloaded, Loaded, Error };
     LocalStatus m_localStatus{ LocalStatus::Unloaded };
+    bool m_isCSSConnected : 1;
+    bool m_isValid : 1;
 };
 
 } // namespace Starfish

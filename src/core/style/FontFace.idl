@@ -1,8 +1,24 @@
 // https://drafts.csswg.org/css-font-loading/#fontface-interface
+// Only CSS source strings are taken (no BinaryData), only the descriptors
+// the font matcher uses are honored, and of the descriptor attributes only
+// family is exposed, read-only.
 
-[Exposed=Window]
+dictionary FontFaceDescriptors {
+  CSSOMString style = "normal";
+  CSSOMString weight = "normal";
+  CSSOMString unicodeRange = "U+0-10FFFF";
+};
+
+[ Exposed=Window,
+  Constructor(CSSOMString family, CSSOMString source, optional FontFaceDescriptors descriptors),
+  ConstructorCallWith=Document ]
 interface FontFace {
+    // constructor(CSSOMString family, (CSSOMString or BinaryData) source,
+    //             optional FontFaceDescriptors descriptors = {});
+    readonly attribute CSSOMString family;
     readonly attribute FontFaceLoadStatus status;
+    Promise<FontFace> load();
+    readonly attribute Promise<FontFace> loaded;
 };
 
 enum FontFaceLoadStatus { "unloaded", "loading", "loaded", "error" };

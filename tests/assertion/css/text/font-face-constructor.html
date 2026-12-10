@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face {
+    font-family: "CSS Ahem";
+    src: url("../../../fixtures/resources/webkit/Ahem.woff");
+}
+span {
+    font-size: 20px;
+}
+</style>
+<span id="probe" style='font-family: ScriptAhem, serif'>iiii</span>
+<script>
+if (typeof testEnd !== "function") {
+    let passed = 0;
+    let failed = 0;
+    const assert = console.assert.bind(console);
+    console.assert = (condition, message) => {
+        if (condition) {
+            ++passed;
+        } else {
+            ++failed;
+            assert(false, message);
+        }
+    };
+    window.testEnd = () => {
+        document.title = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+        console.log("[font-face-constructor] " + document.title);
+    };
+}
+
+async function rejection(promise) {
+    try {
+        await promise;
+    } catch (error) {
+        return error.name;
+    }
+    return "fulfilled";
+}
+
+(async () => {
+    const probe = document.getElementById("probe");
+    const fallbackWidth = probe.getBoundingClientRect().width;
+
+    // A weight range and a display value must not stop the face.
+    const face = new FontFace("ScriptAhem",
+        'url("../../../fixtures/resources/webkit/Ahem.woff")',
+        { weight: "100 900", display: "swap" });
+    console.assert(face.family === "ScriptAhem", "family: " + face.family);
+    console.assert(face.status === "unloaded", "initial status: " + face.status);
+    console.assert(face.loaded === face.loaded, "loaded must be the same promise");
+
+    console.assert(document.fonts.add(face) === document.fonts,
+        "add() must return the set");
+    console.assert(document.fonts.add(face) === document.fonts,
+        "adding a face twice must be a no-op");
+
+    const result = await face.load();
+    console.assert(result === face, "load() must resolve with the face");
+    console.assert(face.status === "loaded", "status after load: " + face.status);
+    console.assert(face.load() === face.loaded, "load() must return loaded");
+
+    // Ahem draws each glyph as a 1em square.
+    const width = probe.getBoundingClientRect().width;
+    console.assert(width === 80, "added face must render, width " + width);
+
+    console.assert(document.fonts.delete(face) === true, "delete() of an added face");
+    console.assert(document.fonts.delete(face) === false, "second delete()");
+    const deletedWidth = probe.getBoundingClientRect().width;
+    console.assert(deletedWidth === fallbackWidth,
+        "deleted face must stop rendering, width " + deletedWidth);
+
+    document.fonts.add(face);
+    document.fonts.clear();
+    console.assert(document.fonts.delete(face) === false, "clear() must remove added faces");
+
+    const invalid = new FontFace("Invalid", "not a source(");
+    console.assert(invalid.status === "error", "invalid source status: " + invalid.status);
+    console.assert(await rejection(invalid.load()) === "SyntaxError",
+        "invalid source must reject with SyntaxError");
+
+    const broken = new FontFace("Broken", 'url("data:font/woff,invalid-font")');
+    console.assert(await rejection(broken.load()) === "NetworkError",
+        "undecodable font must reject with NetworkError");
+    console.assert(broken.status === "error", "broken status: " + broken.status);
+
+    // https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-add step 2;
+    // Chrome does not throw here.
+    const [connected] = await document.fonts.load('16px "CSS Ahem"');
+    let addError;
+    try {
+        document.fonts.add(connected);
+    } catch (error) {
+        addError = error.name;
+    }
+    console.assert(addError === "InvalidModificationError",
+        "adding a CSS-connected face must throw, got " + addError);
+    console.assert(document.fonts.delete(connected) === false,
+        "a CSS-connected face cannot be deleted");
+})().catch(error => console.assert(false, error.name + ": " + error.message)).then(() => testEnd());
+</script>

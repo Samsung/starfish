@@ -11780,8 +11780,7 @@ public:
             ->document()
             ->browsingContext()
             ->setWholeDocumentNeedsStyleRecalc();
-        resource()->loader()->document()->fontSelector()->clearCache(
-            m_familyName);
+        clearFontCaches();
         resource()->loader()->document()->setNeedsFrameTreeBuildWithoutSelf();
         STARFISH_LOG_INFO("WebFont %s is failed to load..",
                           m_familyName->toUTF8NonGCString().data());
@@ -11796,8 +11795,7 @@ public:
             ->document()
             ->browsingContext()
             ->setWholeDocumentNeedsStyleRecalc();
-        resource()->loader()->document()->fontSelector()->clearCache(
-            m_familyName);
+        clearFontCaches();
         // we needs to rebuild frame tree due to considering pseudo-elements
         resource()->loader()->document()->setNeedsFrameTreeBuildWithoutSelf();
         STARFISH_LOG_INFO("WebFont %s is downloaded",
@@ -11810,6 +11808,20 @@ public:
     {
         ResourceClient::didLoadCanceled();
         notifyFontFaceSet(false);
+    }
+
+    // A url() download is shared by every face naming it, whatever the
+    // family, so each of those families can have cached a fallback.
+    void clearFontCaches()
+    {
+        auto* document = resource()->loader()->document();
+        auto* selector = document->fontSelector();
+        selector->clearCache(m_familyName);
+        for (auto& font : document->webFontList()) {
+            if (!font.fromLocal() && font.fontResource() == resource()) {
+                selector->clearCache(font.familyName());
+            }
+        }
     }
 
     void notifyFontFaceSet(bool failed)

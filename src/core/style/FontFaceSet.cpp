@@ -284,10 +284,13 @@ private:
 class FontFaceSetLoad : public gc {
 public:
     FontFaceSetLoad(Document* document, Promise* promise,
-                    GCVector<FontFace*>&& faces)
+                    GCVector<FontFace*>&& faces, bool resolveWithFace,
+                    bool request)
         : m_document(document)
         , m_promise(promise)
         , m_faces(std::move(faces))
+        , m_resolveWithFace(resolveWithFace)
+        , m_request(request)
     {
     }
 
@@ -311,7 +314,9 @@ public:
                 ++m_pending;
                 resource->addResourceClient(
                     new FontFaceSetLoadClient(resource, this));
-                resource->requestIfNeeded();
+                if (m_request) {
+                    resource->requestIfNeeded();
+                }
                 break;
             }
         }
@@ -347,6 +352,10 @@ private:
             m_promise->reject(error->scriptValue());
             return;
         }
+        if (m_resolveWithFace) {
+            m_promise->fulfill(m_faces[0]->scriptValue());
+            return;
+        }
 
         const auto result = Escargot::Evaluator::execute(
             context->scriptBindingInstance()->scriptContext(),
@@ -370,6 +379,8 @@ private:
     size_t m_pending{ 1 };
     bool m_failed{ false };
     bool m_scheduled{ false };
+    bool m_resolveWithFace;
+    bool m_request;
 };
 
 void FontFaceSetLoadClient::didLoadFinished()
@@ -453,15 +464,72 @@ Promise* FontFaceSet::load(String* font, String* text)
     }
 
     auto* promise = new Promise(executionContext()->scriptBindingInstance());
-    auto* pending =
-        new FontFaceSetLoad(m_document, promise, std::move(matches));
-    m_document->webView()->messageLoop()->addIdler(
-        m_document->window(),
+    loadFaces(m_document, promise, std::move(matches), false);
+    return promise;
+}
+
+void FontFaceSet::loadFaces(Document* document, Promise* promise,
+                            GCVector<FontFace*>&& faces, bool resolveWithFace,
+                            bool request)
+{
+    auto* pending = new FontFaceSetLoad(document, promise, std::move(faces),
+                                        resolveWithFace, request);
+    document->webView()->messageLoop()->addIdler(
+        document->window(),
         [](size_t, void* data) {
             static_cast<FontFaceSetLoad*>(data)->start();
         },
         pending);
-    return promise;
+}
+
+// https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-add
+FontFaceSet* FontFaceSet::add(FontFace* face)
+{
+    if (std::find(m_addedFaces.begin(), m_addedFaces.end(), face) !=
+        m_addedFaces.end()) {
+        return this;
+    }
+    if (face->isCSSConnected()) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_MODIFICATION_ERR);
+    }
+    m_addedFaces.push_back(face);
+    if (face->isValid()) {
+        m_document->webFontList().push_back(face->font());
+        didChangeAddedFaces(face);
+    }
+    return this;
+}
+
+// https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-delete
+bool FontFaceSet::deleteFace(FontFace* face)
+{
+    auto it = std::find(m_addedFaces.begin(), m_addedFaces.end(), face);
+    if (it == m_addedFaces.end()) {
+        return false;
+    }
+    m_addedFaces.erase(it);
+    if (face->isValid()) {
+        auto& fonts = m_document->webFontList();
+        fonts.erase(std::find(fonts.begin(), fonts.end(), face->font()));
+        didChangeAddedFaces(face);
+    }
+    return true;
+}
+
+// https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-clear
+void FontFaceSet::clear()
+{
+    while (!m_addedFaces.empty()) {
+        deleteFace(m_addedFaces.back());
+    }
+}
+
+void FontFaceSet::didChangeAddedFaces(FontFace* face)
+{
+    m_document->fontSelector()->clearCache(face->family());
+    m_document->browsingContext()->setWholeDocumentNeedsStyleRecalc();
+    m_document->setNeedsFrameTreeBuildWithoutSelf();
 }
 
 // https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-check

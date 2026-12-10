@@ -30,9 +30,10 @@ class FontFace;
 class Promise;
 
 // https://drafts.csswg.org/css-font-loading/#fontfaceset-interface
-// Only the CSS-connected fonts of the document are tracked; the setlike
-// FontFace members are not implemented, so loadingdone/loadingerror are plain
-// Events rather than FontFaceSetLoadEvent carrying the font faces.
+// The CSS-connected fonts of the document plus the faces script added are
+// tracked; the setlike FontFace members are not implemented, so
+// loadingdone/loadingerror are plain Events rather than FontFaceSetLoadEvent
+// carrying the font faces.
 class FontFaceSet : public EventTarget {
 public:
     FontFaceSet(Document* document);
@@ -41,6 +42,10 @@ public:
                       void* domObjectPointer) override;
     virtual bool isFontFaceSet() const;
     virtual ExecutionContext* executionContext() const override;
+
+    FontFaceSet* add(FontFace* face);
+    bool deleteFace(FontFace* face);
+    void clear();
 
     String* status() const;
     Promise* ready();
@@ -57,6 +62,13 @@ public:
     // creating the (lazily created) FontFaceSet.
     static bool isLoadingWebFonts(Document* document);
 
+    // Settles promise once faces have loaded, with them or, when
+    // resolveWithFace is set, with the only face; rejects it if any fails.
+    // Without request, only waits for loads started elsewhere.
+    static void loadFaces(Document* document, Promise* promise,
+                          GCVector<FontFace*>&& faces, bool resolveWithFace,
+                          bool request = true);
+
 #define VIRTUAL
 #define OVERRIDE
     DECLARE_EVENT_LISTENER(loading);
@@ -69,10 +81,13 @@ private:
     bool hasLoadingFonts() const;
     bool isPendingOnTheEnvironment() const;
     void fireEvent(String* type);
+    void didChangeAddedFaces(FontFace* face);
 
     Document* m_document;
     Promise* m_readyPromise{ nullptr };
     GCUnorderedMap<CSSStyleDeclaration*, FontFace*> m_faces;
+    // Faces script added, not CSS-connected.
+    GCVector<FontFace*> m_addedFaces;
     bool m_isLoading : 1;
     bool m_isReadyPromiseFulfilled : 1;
     bool m_hasFailedFonts : 1;
