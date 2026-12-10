@@ -76,6 +76,12 @@
     "capture_seconds": [90]
   },
   {
+    "name": "YouTubeEmbed",
+    "fixture": "youtube_embed",
+    "video": "MWlKfaxROd0",
+    "capture_seconds": [90]
+  },
+  {
     "name": "YouTubeWatch",
     "url": "https://www.youtube.com/watch?v=fQ4DG0SBH-0&list=RDfQ4DG0SBH-0&start_radio=1",
     "capture_seconds": [90]

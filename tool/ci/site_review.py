@@ -10,9 +10,11 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlencode, urlsplit
 
 from PIL import ImageGrab
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
@@ -25,9 +27,10 @@ PARALLEL_SITES = 3
 
 # The gateway serves its notice at a path on the requested site's origin.
 # Identify its one-use control by the gateway artwork and same-origin link.
-NOTICE = """(allowClick) => {
+NOTICE = """([allowClick, loopbackUrl]) => {
     if (location.pathname !== '/notify-Notify_1' || document.title !== 'Notice')
-        return document.body && location.protocol === 'https:' ? 'ready' : 'loading';
+        return document.body && (location.protocol === 'https:' || location.href === loopbackUrl)
+            ? 'ready' : 'loading';
     const img = document.querySelector('a img[src="https://srnd.sec.samsung.net/exception/block/https_link_1.jpg"]');
     const link = img && img.parentNode;
     if (!link || link.tagName !== 'A' || link.href.split('?')[0] !== location.origin + '/accepted-Notify_1')
@@ -58,25 +61,21 @@ class ShellConsole:
         self.process.stdin.flush()
         return self.responses.get(timeout=8)
 
-    def notice(self, allow):
-        return self.evaluate(NOTICE, allow)
-
-
-def wait_for_sites(page, console):
+def wait_for_sites(page, console, loopback_url=None):
     pending = {"Chrome", "Starfish"}
     clicked = set()
     deadline = time.monotonic() + 120
     while pending and time.monotonic() < deadline:
         for engine in sorted(pending):
-            allow = engine not in clicked
+            arguments = [engine not in clicked, loopback_url]
             if engine == "Starfish":
                 try:
-                    state = console.notice(allow)
+                    state = console.evaluate(NOTICE, arguments)
                 except queue.Empty:
                     state = "loading"
             else:
                 try:
-                    state = page.evaluate(NOTICE, allow)
+                    state = page.evaluate(NOTICE, arguments)
                 except PlaywrightError:
                     if page.is_closed():
                         raise
@@ -249,7 +248,7 @@ def capture_recaptcha_demo(site):
     print(f"{site['name']} PASS ({outcome})", flush=True)
 
 
-def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
+def capture(browser, user_agent, storage_dir, name, url, delays, actions=(), *, loopback=False):
     events = [(delay, 1, "capture", None) for delay in delays]
     for action in actions:
         kind = action_kind(action, max(delays))
@@ -263,7 +262,7 @@ def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
         navigation_error = None
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            wait_for_sites(page, console)
+            wait_for_sites(page, console, url if loopback else None)
         except (PlaywrightError, RuntimeError, OSError, queue.Empty) as error:
             # Preserve the warning, error or partially loaded page for review.
             navigation_error = error
@@ -296,20 +295,55 @@ def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
                 f"Navigation incomplete: {reason.splitlines()[0]}") from navigation_error
 
 
+@contextmanager
+def youtube_embed_page(video):
+    # Serving the reusable test page over HTTP gives the iframe a Referer.
+    page = Path(__file__).with_name("youtube_playback.html").read_bytes()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *unused):
+            pass
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == "/":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(page)))
+                self.end_headers()
+                self.wfile.write(page)
+            elif path == "/yt-status":
+                self.send_response(204)
+                self.end_headers()
+            else:
+                self.send_error(404)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/?{urlencode({'video': video})}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 def capture_site(site):
     fixture = site.get("fixture")
     if fixture == "recaptcha_demo":
         capture_recaptcha_demo(site)
         return
-    if fixture is not None:
+    if fixture not in (None, "youtube_embed"):
         raise ValueError(f"Unknown site fixture {fixture!r}")
+    embed = fixture == "youtube_embed"
+    page = youtube_embed_page(site["video"]) if embed else nullcontext(site["url"])
     with TemporaryDirectory(prefix="starfish-site-") as storage_dir, sync_playwright() as playwright:
         ua = starfish_user_agent(storage_dir)
         with playwright.chromium.launch(channel="chrome", args=[
             "--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader",
-        ]) as browser:
-            capture(browser, ua, storage_dir, site["name"], site["url"], site["capture_seconds"],
-                    site.get("actions", []))
+        ]) as browser, page as url:
+            capture(browser, ua, storage_dir, site["name"], url, site["capture_seconds"],
+                    site.get("actions", []), loopback=embed)
 
 
 def capture_in_display(index):

@@ -891,6 +891,9 @@ checkbox on Google's official demo. The test passes when the checkbox is
 accepted or the challenge opens. The CI log includes the click coordinates
 and outcome, and the report links to the Starfish screenshots.
 
+The YouTubeEmbed entry serves the existing YouTube playback test page on
+loopback and captures the embedded video in Chrome and Starfish.
+
 All Linux capture runners use the SHA-256-pinned Ubuntu 24.04 amd64 runtime
 bundle in BART under `starfish-site-review/`. It contains Chrome
 158.0.8127.88-1, Playwright 1.55.0, Pillow 11.3.0 and their Python 3.12 wheels.
