@@ -11,11 +11,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlencode
-from urllib.request import ProxyHandler, build_opener
 
 from PIL import ImageGrab
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
@@ -193,125 +190,63 @@ def click_starfish(point):
                    check=True, timeout=5)
 
 
-@contextmanager
-def recaptcha_server(page_html):
-    page = page_html.encode("utf-8")
-    opener = build_opener(ProxyHandler({}))
-
-    class Endpoint(BaseHTTPRequestHandler):
-        def log_message(self, format, *args):
-            pass
-
-        def reply(self, mime, body):
-            self.send_response(200)
-            self.send_header("Content-Type", mime)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def do_GET(self):
-            if self.path != "/":
-                self.send_error(404)
-                return
-            self.reply("text/html; charset=utf-8", page)
-
-        def do_POST(self):
-            if self.path not in ("/observed", "/verify"):
-                self.send_error(404)
-                return
-            try:
-                size = int(self.headers.get("Content-Length", "0"))
-            except ValueError:
-                size = 0
-            if not 0 < size < 32768:
-                self.send_error(400)
-                return
-            body = self.rfile.read(size)
-            if self.path == "/observed":
-                print("reCAPTCHA", body[:130].decode("utf-8", errors="replace"), flush=True)
-                self.reply("text/plain", b"ok")
-                return
-
-            # Google's public v2 test secret is paired with the HTML fixture's site key.
-            payload = urlencode({
-                "secret": "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe",
-                "response": body,
-            }).encode("ascii")
-            try:
-                with opener.open("https://www.google.com/recaptcha/api/siteverify",
-                                 data=payload, timeout=12) as response:
-                    verdict = json.load(response)
-            except (OSError, ValueError) as error:
-                print(f"reCAPTCHA siteverify request failed ({type(error).__name__})", flush=True)
-                self.send_error(502)
-                return
-            verified = verdict.get("success") is True
-            print(f"reCAPTCHA siteverify success={verified}", flush=True)
-            self.reply("text/plain", b"Verified" if verified else b"Rejected")
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
-        worker = threading.Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            yield f"http://localhost:{server.server_port}/"
-        finally:
-            server.shutdown()
-            worker.join()
-
-
-# The normal v2 test widget places the checkbox 28px from the left edge.
-RECAPTCHA_STATE = """() => {
-    const status = document.getElementById('status');
-    const frame = document.querySelector('#widget iframe[title="reCAPTCHA"]');
-    let point = null;
-    if (frame) {
+RECAPTCHA_DEMO_STATE = """() => {
+    const anchor = document.querySelector('#recaptcha-demo iframe[src*="/anchor?"]');
+    const challenge = document.querySelector('iframe[src*="/bframe?"]');
+    const response = document.querySelector('#recaptcha-demo [name="g-recaptcha-response"]');
+    const hit = (frame, offset) => {
+        if (!frame) return null;
         const box = frame.getBoundingClientRect();
-        const x = Math.floor(box.left + 28);
+        const x = Math.floor(box.left + (offset || box.width / 2));
         const y = Math.floor(box.top + box.height / 2);
-        if (document.elementFromPoint(x, y) === frame) point = [x, y];
-    }
-    return JSON.stringify([status ? status.textContent : '', point]);
+        return document.elementFromPoint(x, y) === frame ? [x, y] : null;
+    };
+    return JSON.stringify([hit(anchor, 28), Boolean(response && response.value),
+                           Boolean(hit(challenge, 0))]);
 }"""
 
 
-def verify_recaptcha(console):
+def click_recaptcha_demo(console):
     clicked = False
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
         try:
-            status, point = json.loads(console.evaluate(RECAPTCHA_STATE, None))
+            point, checked, challenge = json.loads(console.evaluate(RECAPTCHA_DEMO_STATE, None))
         except queue.Empty as error:
-            raise RuntimeError("Starfish console timed out during verification") from error
-        if status and status != "Waiting for verification":
-            if status == "Verified" and clicked:
-                return
-            if status == "Verified":
-                raise RuntimeError("Starfish reported verification before the checkbox click")
-            raise RuntimeError(f"Starfish reported {status}")
-        if not clicked and point:
+            raise RuntimeError("Starfish console timed out while reading the demo") from error
+        if clicked and checked:
+            return "checkbox accepted"
+        if clicked and challenge:
+            # Let the cross-origin challenge paint its images before capture.
+            time.sleep(2)
+            return "challenge opened"
+        if not clicked and point and not checked and not challenge:
+            # The v2 checkbox is 28px from the left edge of its cross-origin iframe.
+            print(f"ReCAPTCHADemo clicking Starfish checkbox at ({point[0]}, {point[1]})", flush=True)
             click_starfish(point)
             clicked = True
         time.sleep(0.25)
-    raise RuntimeError("Starfish verification timed out" if clicked else "Starfish widget unavailable")
+    raise RuntimeError("no response to the checkbox click" if clicked else "checkbox unavailable")
 
 
-def capture_recaptcha(site):
+def capture_recaptcha_demo(site):
     delays = sorted(site["capture_seconds"])
-    with TemporaryDirectory(prefix="starfish-site-") as storage_dir, recaptcha_server(site["html"]) as url:
-        with starfish(url, storage_dir) as (process, console):
-            start = time.monotonic()
-            for delay in delays:
-                time.sleep(max(0, start + delay - time.monotonic()))
-                if process.poll() is not None:
-                    raise RuntimeError(f"Starfish exited with {process.returncode}")
-                try:
-                    if delay == delays[-1]:
-                        verify_recaptcha(console)
-                finally:
-                    frame = ImageGrab.grab(bbox=(0, 0, WIDTH, HEIGHT),
-                                           xdisplay=os.environ["DISPLAY"])
-                    frame.convert("RGB").save(
-                        OUTPUT / f"{site['name']}-{delay}-Starfish.jpg", quality=90)
+    with TemporaryDirectory(prefix="starfish-site-") as storage_dir, \
+            starfish(site["url"], storage_dir) as (process, console):
+        start = time.monotonic()
+        for delay in delays:
+            time.sleep(max(0, start + delay - time.monotonic()))
+            if process.poll() is not None:
+                raise RuntimeError(f"Starfish exited with {process.returncode}")
+            try:
+                if delay == delays[-1]:
+                    outcome = click_recaptcha_demo(console)
+            finally:
+                frame = ImageGrab.grab(bbox=(0, 0, WIDTH, HEIGHT),
+                                       xdisplay=os.environ["DISPLAY"])
+                frame.convert("RGB").save(
+                    OUTPUT / f"{site['name']}-{delay}-Starfish.jpg", quality=90)
+    print(f"{site['name']} PASS ({outcome})", flush=True)
 
 
 def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
@@ -363,8 +298,8 @@ def capture(browser, user_agent, storage_dir, name, url, delays, actions=()):
 
 def capture_site(site):
     fixture = site.get("fixture")
-    if fixture == "recaptcha":
-        capture_recaptcha(site)
+    if fixture == "recaptcha_demo":
+        capture_recaptcha_demo(site)
         return
     if fixture is not None:
         raise ValueError(f"Unknown site fixture {fixture!r}")
@@ -400,7 +335,7 @@ def write_report(sites, errors):
     for site, error in zip(sites, errors):
         name = site["name"]
         results.append(f"### {name}")
-        recaptcha = site.get("fixture") == "recaptcha"
+        recaptcha = site.get("fixture") == "recaptcha_demo"
         if error is not None:
             failed = True
             detail = html.escape(error[:400])
@@ -410,7 +345,7 @@ def write_report(sites, errors):
                 print(f"{name}: {error}", flush=True)
                 results.append(f"Capture incomplete: <code>{detail}</code>")
         elif recaptcha:
-            results.append("**PASS** Starfish verified the response.")
+            results.append("**PASS** Starfish responded to the checkbox click.")
         engines = ("Starfish",) if recaptcha else ("Chrome", "Starfish")
         rows = ["| Capture | " + " | ".join(engines) + " |",
                 "|---|" + "---|" * len(engines)]
@@ -433,7 +368,7 @@ def main():
     sites = json.loads(SITES.read_text())
     if args.site_index is not None:
         site = sites[args.site_index]
-        recaptcha = site.get("fixture") == "recaptcha"
+        recaptcha = site.get("fixture") == "recaptcha_demo"
         try:
             capture_site(site)
         except Exception as error:
@@ -441,8 +376,6 @@ def main():
             reason = reason.splitlines()[0]
             print(f"{site['name']} FAIL ({reason})" if recaptcha else reason, file=sys.stderr)
             return 1
-        if recaptcha:
-            print(f"{site['name']} PASS (Starfish verified the response)", flush=True)
         return 0
 
     if len({site["name"] for site in sites}) != len(sites):

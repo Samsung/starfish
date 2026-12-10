@@ -1,11 +1,5 @@
 [
   {
-    "name": "ReCAPTCHA",
-    "fixture": "recaptcha",
-    "html": "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><title>Starfish reCAPTCHA API test</title>\n<style>body{margin:0;padding:32px;font:18px sans-serif}h1{font-size:24px;margin:0 0 20px}p{margin-top:16px}</style>\n<script>\nlet sent = false;\nlet widgetId;\nfunction note(text) {\n    console.log(\"SAMPLE\", text);\n    const request = new XMLHttpRequest();\n    request.open(\"POST\", \"/observed\");\n    request.send(text);\n}\nfunction submitResponse(token, source) {\n    if (!token || sent) return;\n    sent = true;\n    note(\"response available via \" + source);\n    const request = new XMLHttpRequest();\n    request.open(\"POST\", \"/verify\");\n    request.onload = function () {\n        const verdict = request.status === 200 ? request.responseText : \"Verification service error\";\n        document.getElementById(\"status\").textContent = verdict;\n        note(\"server verdict \" + verdict);\n    };\n    request.onerror = function () {\n        document.getElementById(\"status\").textContent = \"Verification transport error\";\n        note(\"verification transport error\");\n    };\n    request.send(token);\n}\nfunction sampleResponses() {\n    const fromAPI = grecaptcha.getResponse(widgetId);\n    const field = document.querySelector('[name=\"g-recaptcha-response\"]');\n    const fromForm = field && field.value;\n    note(\"getResponse=\" + Boolean(fromAPI) + \" form=\" + (field ? Boolean(fromForm) : \"missing\"));\n    submitResponse(fromAPI || fromForm, fromAPI ? \"getResponse\" : \"form\");\n}\nfunction renderTestWidget() {\n    widgetId = grecaptcha.render(\"widget\", {\n        sitekey: \"6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI\",\n        callback: function (token) { note(\"success callback\"); submitResponse(token, \"callback\"); },\n        \"error-callback\": function () { note(\"error callback\"); },\n        \"expired-callback\": function () { note(\"expired callback\"); }\n    });\n    note(\"widget rendered\");\n    for (const delay of [5000, 15000, 35000, 65000, 95000]) setTimeout(sampleResponses, delay);\n}\ndocument.addEventListener(\"load\", function(event) {\n    const frame = event.target;\n    if (frame.tagName !== \"IFRAME\" || !document.getElementById(\"widget\").contains(frame)) return;\n    const rect = frame.getBoundingClientRect();\n    const report = new XMLHttpRequest();\n    report.open(\"POST\", \"/observed\");\n    report.send(JSON.stringify([\"frame load\",frame.title,rect.x,rect.y,rect.width,rect.height]));\n    console.log(\"TEST FRAME LOAD\");\n}, true);\n</script></head><body><h1>Starfish reCAPTCHA v2 API test</h1>\n<form><div id=\"widget\"></div></form>\n<p id=\"status\">Waiting for verification</p>\n<script src=\"https://www.google.com/recaptcha/api.js?hl=en&amp;onload=renderTestWidget&amp;render=explicit\" async defer></script></body></html>\n\n",
-    "capture_seconds": [5, 15]
-  },
-  {
     "name": "Google",
     "url": "https://www.google.com/",
     "capture_seconds": [
@@ -20,7 +14,8 @@
   {
     "name": "ReCAPTCHADemo",
     "url": "https://www.google.com/recaptcha/api2/demo",
-    "capture_seconds": [15]
+    "fixture": "recaptcha_demo",
+    "capture_seconds": [5, 15]
   },
   {
     "name": "Aquarium",

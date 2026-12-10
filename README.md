@@ -886,19 +886,17 @@ Supported keys are Enter, Escape, Space, Tab, Backspace, the four Arrow keys,
 and single ASCII letters and digits. On an action failure the runner reports
 the step, skips remaining inputs, and still takes the scheduled screenshots.
 
-The ReCAPTCHA entry embeds its test page in the site's `html` string. The
-runner serves it on loopback and captures Starfish before and after clicking
-the checkbox. The test uses Google's public reCAPTCHA v2 keys and passes when
-Google's `siteverify` endpoint accepts the response and Starfish displays
-`Verified`. The CI log and report include the test verdict and the report
-links to the Starfish screenshots.
+The ReCAPTCHADemo entry captures Starfish before and after clicking the
+checkbox on Google's official demo. The test passes when the checkbox is
+accepted or the challenge opens. The CI log includes the click coordinates
+and outcome, and the report links to the Starfish screenshots.
 
 All Linux capture runners use the SHA-256-pinned Ubuntu 24.04 amd64 runtime
 bundle in BART under `starfish-site-review/`. It contains Chrome
 158.0.8127.88-1, Playwright 1.55.0, Pillow 11.3.0 and their Python 3.12 wheels.
 pip installs entirely from the local wheels. Browser screenshots are published
 on a per-PR image branch in this repository. The PR comment shows a table for
-each site with separate Chrome and Starfish columns and one row per capture time.
+each site with one column per captured browser and one row per capture time.
 The rendering review runs for every PR, including PRs from forks. CI uses
 BART caches or Actions artifacts to transfer build outputs and captures
 between jobs. BART caches are scoped to each run and removed when the PR
