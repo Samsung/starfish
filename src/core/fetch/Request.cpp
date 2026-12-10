@@ -174,14 +174,10 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
         }
 
     } else {
-        if (input->isUSVStringValue()) {
-            m_data->m_url =
-                new ResourceURL(input->getUSVStringValue(),
-                                executionContext()->baseURL()->baseURI());
-            fallbackMode = String::createASCIIString("cors");
-        } else {
-            return; // ignore or read the result of toString
-        }
+        m_data->m_url =
+            new ResourceURL(input->getUSVStringValue(),
+                            executionContext()->baseURL()->baseURI());
+        fallbackMode = String::createASCIIString("cors");
     }
 
     if (init) {

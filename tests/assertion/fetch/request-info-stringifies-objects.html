@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fetch() and new Request() stringify an input that is not a Request</title>
+<body>
+<script>
+// RequestInfo is (Request or USVString), so any other value is converted
+// with ToString; https://webidl.spec.whatwg.org/#es-union
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+var errors = [];
+function check(condition, message) {
+  if (!condition) errors.push(message);
+}
+
+check(new Request(new URL('data:,a')).url === 'data:,a', 'Request from a URL object');
+check(new Request({ toString: function () { return 'data:,b'; } }).url === 'data:,b',
+      'Request from an object with toString');
+try {
+  new Request(Symbol());
+  errors.push('Request from a Symbol did not throw');
+} catch (e) {
+  check(e instanceof TypeError, 'Request from a Symbol threw ' + e);
+}
+
+Promise.all([
+  fetch(new URL('data:,hello')).then(function (r) { return r.text(); }),
+  fetch(Symbol()).then(function () { return 'resolved'; },
+                       function (e) { return e instanceof TypeError ? 'TypeError' : String(e); })
+]).then(function (results) {
+  check(results[0] === 'hello', 'fetch(URL) body was ' + results[0]);
+  check(results[1] === 'TypeError', 'fetch(Symbol) settled with ' + results[1]);
+  finish(errors.length === 0, errors.join('; ') || 'RequestInfo stringifies objects');
+}, function (e) {
+  finish(false, 'fetch(URL) rejected with ' + e);
+});
+</script>

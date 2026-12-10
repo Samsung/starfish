@@ -1346,6 +1346,7 @@ tests/assertion/fetch/readablestreamdefaultreader_read.html
 tests/crash/readable-stream-reentrant-close.html
 tests/assertion/fetch/response-json-invalid.html
 tests/assertion/fetch/fetch-request-init.html
+tests/assertion/fetch/request-info-stringifies-objects.html
 tests/assertion/fetch/response-string-body-utf8.html
 tests/assertion/fetch/data-url-six-char-type.html
 tests/assertion/intl/hangle_NFD_to_NFC.html
