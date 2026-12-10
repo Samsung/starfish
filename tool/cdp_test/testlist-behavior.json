@@ -2236,8 +2236,7 @@
       "expected": "pass"
     },
     "network/get-durable-redirected-resource.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-durable-response-binary-body.js": {
       "expected": "fail",

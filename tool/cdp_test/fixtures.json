@@ -118,6 +118,29 @@
       "body": {"text": ""}
     }
   ],
+  "network/get-durable-redirected-resource.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/redirect1.pl",
+      "status": 307,
+      "headers": {"Content-Type": "text/x-perl", "Location": "redirect2.pl"},
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/redirect2.pl",
+      "status": 302,
+      "headers": {"Content-Type": "text/x-perl", "Location": "redirect3.pl"},
+      "body": {"text": ""}
+    },
+    {
+      "method": "GET",
+      "target": "/inspector-protocol/network/resources/redirect3.pl",
+      "status": 301,
+      "headers": {"Content-Type": "text/x-perl", "Location": "final.js"},
+      "body": {"text": ""}
+    }
+  ],
   "network/redirect-resource-type.js": [
     {
       "method": "GET",
