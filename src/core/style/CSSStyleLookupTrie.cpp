@@ -2371,7 +2371,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
         case 'm':
-            if (memcmp(data, "marginBlockEnd", 15) == 0) {
+            if (memcmp(data, "marginBlockEnd", 14) == 0) {
                 return CSSStyleValuePair::KeyKind::MarginBlockEnd;
             }
             break;
@@ -2620,7 +2620,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "animationDuration", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::AnimationDuration;
             }
-            if (memcmp(data, "animationFillMode", 18) == 0) {
+            if (memcmp(data, "animationFillMode", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::AnimationFillMode;
             }
 #endif
@@ -2683,6 +2683,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
                 return CSSStyleValuePair::KeyKind::GridTemplateAreas;
             }
             break;
+        case 's':
+            if (memcmp(data, "scrollMarkerGroup", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::ScrollMarkerGroup;
+            }
+            break;
         }
         break;
     case 18:
@@ -2742,11 +2747,6 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
                 return CSSStyleValuePair::KeyKind::FlexDirection;
             }
 #endif
-            break;
-        case 's':
-            if (memcmp(data, "scrollMarkerGroup", 19) == 0) {
-                return CSSStyleValuePair::KeyKind::ScrollMarkerGroup;
-            }
             break;
         case 'b':
             if (memcmp(data, "backgroundPositionX", 19) == 0) {
