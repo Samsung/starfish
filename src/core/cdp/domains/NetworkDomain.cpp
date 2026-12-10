@@ -2301,12 +2301,62 @@ void NetworkDomain::handleSearchInResponseBody(CDPCommand& cmd,
     rapidjson::Value result(rapidjson::kObjectType);
     rapidjson::Value matches(rapidjson::kArrayType);
 
-    // Look up the captured response body for this requestId. If none was
-    // recorded (e.g. a synthetic data: navigation, or an unknown id), the
-    // search yields no matches (empty result), matching Chrome.
-    auto bit = s->networkBodies.find(requestId);
-    if (bit != s->networkBodies.end() && !query.empty()) {
-        const std::string& body = bit->second;
+    Optional<const std::string*> bodyPtr;
+    Optional<std::string> convertedBody;
+    if (requestId.compare(0, 4, "REQ-") == 0) {
+        const unsigned long number =
+            std::strtoul(requestId.c_str() + 4, nullptr, 10);
+        if (number <= std::numeric_limits<uint32_t>::max() &&
+            requestId == "REQ-" + std::to_string(number)) {
+            auto entry = s->documentFetchBodies.find(number);
+            if (entry != s->documentFetchBodies.end()) {
+                auto connection = cmd.connectionId();
+                if (!connection ||
+                    s->documentFetchConnection != connection.value() ||
+                    !s->documentFetchEnabled || !s->attached ||
+                    s->documentFetchAmbiguousAttachment ||
+                    cmd.sessionId().empty() ||
+                    cmd.sessionId() != s->sessionId ||
+                    !m_dispatcher->server()->isConnectionReadyForFetch(
+                        connection)) {
+                    cmd.sendError(
+                        -32000,
+                        "No data found for resource with given identifier");
+                    return;
+                }
+                const auto& record = entry->second;
+                if (record.evicted) {
+                    cmd.sendError(
+                        -32000,
+                        "Request content was evicted from inspector cache");
+                    return;
+                }
+                using Encoding = CDPResponseBodyEncoding;
+                if (record.encoding == Encoding::UTF16LE ||
+                    record.encoding == Encoding::UTF16BE) {
+                    convertedBody = decodeUTF16Response(
+                        record.bytes, record.encoding == Encoding::UTF16LE);
+                }
+                if (!convertedBody && record.encoding != Encoding::UTF8) {
+                    // Search the same base64 representation returned by
+                    // getResponseBody, not the raw bytes as decoded text.
+                    convertedBody = cdpBase64Encode(
+                        reinterpret_cast<const uint8_t*>(record.bytes.data()),
+                        record.bytes.size());
+                }
+                bodyPtr =
+                    convertedBody ? &convertedBody.value() : &record.bytes;
+            }
+        }
+    }
+    if (!bodyPtr) {
+        auto bit = s->networkBodies.find(requestId);
+        if (bit != s->networkBodies.end()) {
+            bodyPtr = &bit->second;
+        }
+    }
+    if (bodyPtr && !query.empty()) {
+        const std::string& body = *bodyPtr.value();
 
         // Build the matcher: regex when isRegex, otherwise a literal
         // substring search. caseSensitive=false (default) lowercases both
