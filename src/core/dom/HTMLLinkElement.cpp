@@ -217,12 +217,14 @@ public:
         sheet->setOriginClean(!resource->responseIsCrossOrigin());
         sheet->parseSheetIfneeds();
         m_element->m_generatedSheet = sheet;
-        m_element->styleResolver().addSheet(sheet);
 
         CSSParser parser(m_element);
         parser.makeToken(m_element->media());
         MediaQuerySet* mediaQuerySet = parser.parseMediaQuery();
         sheet->setMediaQuerySet(mediaQuerySet);
+        // addSheet() may collect the rules at once; the media query must gate
+        // them from the start.
+        m_element->styleResolver().addSheet(sheet);
         const MediaQueryEvaluator& evaluator =
             m_element->styleResolver().mediaQueryEvaluator();
         if (evaluator.eval(mediaQuerySet)) {

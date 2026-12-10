@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>A sheet added after layout applies only if its media query matches</title>
+    <link rel="help" href="https://html.spec.whatwg.org/multipage/semantics.html#attr-link-media">
+    <link rel="help" href="https://html.spec.whatwg.org/multipage/semantics.html#attr-style-media">
+    <link rel="help" href="https://svgwg.org/svg2-draft/styling.html#StyleElementMediaAttribute">
+</head>
+<body>
+<p id="link-target">link</p>
+<p id="style-target">style</p>
+<svg id="svg"><text id="svg-target" y="20">svg</text></svg>
+<script>
+(function () {
+    'use strict';
+
+    var RED = 'rgb(255, 0, 0)';
+    var ids = ['link-target', 'style-target', 'svg-target'];
+
+    function done() {
+        if (typeof testEnd === 'function') {
+            testEnd();
+        }
+    }
+
+    function check() {
+        ids.forEach(function (id) {
+            var target = document.getElementById(id);
+            // Restyle the target against the current rules.
+            target.style.fontSize = '17px';
+            console.assert(getComputedStyle(target).color !== RED,
+                'a "print" sheet must not style #' + id);
+        });
+        done();
+    }
+
+    window.addEventListener('load', function () {
+        // The rules are collected, so a sheet added now joins them at once.
+        document.body.offsetWidth;
+
+        var style = document.createElement('style');
+        style.media = 'print';
+        style.textContent = '#style-target { color: ' + RED + '; }';
+        document.head.appendChild(style);
+
+        var svgStyle =
+            document.createElementNS('http://www.w3.org/2000/svg', 'style');
+        svgStyle.setAttribute('media', 'print');
+        svgStyle.textContent = '#svg-target { color: ' + RED + '; }';
+        document.getElementById('svg').appendChild(svgStyle);
+
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.media = 'print';
+        link.href = 'resources/color-red.css';
+        link.onload = check;
+        link.onerror = function () {
+            console.assert(false, 'resources/color-red.css failed to load');
+            done();
+        };
+        document.head.appendChild(link);
+    });
+}());
+</script>
+</body>
+</html>

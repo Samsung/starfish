@@ -161,12 +161,14 @@ void HTMLStyleElement::generateStyleSheet()
     CSSStyleSheet* sheet = new CSSStyleSheet(this, str);
     sheet->parseSheetIfneeds();
     m_generatedSheet = sheet;
-    styleResolver.addSheet(sheet);
 
     CSSParser parser(this);
     parser.makeToken(getAttributeOrEmpty(starfish()->staticStrings()->m_media));
     MediaQuerySet* mediaQuerySet = parser.parseMediaQuery();
     sheet->setMediaQuerySet(mediaQuerySet);
+    // addSheet() may collect the rules at once; the media query must gate
+    // them from the start.
+    styleResolver.addSheet(sheet);
     const MediaQueryEvaluator& evaluator = styleResolver.mediaQueryEvaluator();
     if (evaluator.eval(mediaQuerySet)) {
         window()->browsingContext()->setNeedsStyleSheetsRecalc();
