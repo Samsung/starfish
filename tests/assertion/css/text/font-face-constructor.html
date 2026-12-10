@@ -75,6 +75,14 @@ async function rejection(promise) {
     document.fonts.clear();
     console.assert(document.fonts.delete(face) === false, "clear() must remove added faces");
 
+    // Only faces in the set count toward its loading state.
+    await document.fonts.ready;
+    const lone = new FontFace("Lone", 'url("../../../fixtures/resources/webkit/Ahem.ttf")');
+    const loneLoad = lone.load();
+    console.assert(document.fonts.status === "loaded",
+        "a face outside the set must not make it load: " + document.fonts.status);
+    await loneLoad;
+
     const invalid = new FontFace("Invalid", "not a source(");
     console.assert(invalid.status === "error", "invalid source status: " + invalid.status);
     console.assert(await rejection(invalid.load()) === "SyntaxError",

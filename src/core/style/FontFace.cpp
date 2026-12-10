@@ -66,8 +66,10 @@ FontFace::FontFace(Document* document, String* family, String* source,
             CSSStyleValuePair::ValueKind::FontFaceSrcDataValueKind) {
         return;
     }
+    // Untracked: the download lives only as long as the face, and counts
+    // toward document.fonts only while the face is in it.
     if (auto font = document->styleResolver().resolveWebFont(
-            decl, document->baseURL())) {
+            decl, document->baseURL(), false)) {
         m_font = font.value();
         m_isValid = true;
     }

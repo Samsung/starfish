@@ -11902,7 +11902,8 @@ static void extractValuesforSelector(const CSSSelector* selector,
 }
 
 Optional<WebFont> StyleResolver::resolveWebFont(CSSStyleDeclaration* decl,
-                                                ResourceURL* baseURL)
+                                                ResourceURL* baseURL,
+                                                bool track)
 {
 #if defined(PORT_FONT_BACKEND_FREETYPE)
     if (!decl->hasCSSValuePair(CSSStyleValuePair::KeyKind::FontFamily) ||
@@ -12017,6 +12018,10 @@ Optional<WebFont> StyleResolver::resolveWebFont(CSSStyleDeclaration* decl,
                                                       fontFamily, style, weight)
                      : loader.fetchFont(resolved);
     res->addResourceClient(new WebFontLoadChecker(res, fontFamily));
+    if (!track) {
+        return WebFont(isFontStyleSpecified, isFontWeightSpecified, fontFamily,
+                       style, weight, res, unicodeRanges);
+    }
     document()->m_loadedWebFontList.push_back(res);
     if (auto fonts = document()->fontsIfCreated()) {
         fonts.value()->didChangeFontLoadingState();

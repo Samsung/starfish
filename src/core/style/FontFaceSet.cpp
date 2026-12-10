@@ -71,6 +71,14 @@ bool FontFaceSet::isLoadingWebFonts(Document* document)
             return true;
         }
     }
+    if (auto set = document->fontsIfCreated()) {
+        for (auto* face : set.value()->m_addedFaces) {
+            if (face->isValid() && !face->font().fromLocal() &&
+                isLoadingState(face->font().fontResource())) {
+                return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -530,6 +538,8 @@ void FontFaceSet::didChangeAddedFaces(FontFace* face)
     m_document->fontSelector()->clearCache(face->family());
     m_document->browsingContext()->setWholeDocumentNeedsStyleRecalc();
     m_document->setNeedsFrameTreeBuildWithoutSelf();
+    // The face may be loading, which the set's loading state follows.
+    didChangeFontLoadingState();
 }
 
 // https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-check

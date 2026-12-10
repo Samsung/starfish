@@ -4062,8 +4062,10 @@ protected:
         const CSSTokenValue& text);
 
     void recalcWebFonts();
+    // Without track, a new download is neither shared with later rules nor
+    // counted in the document's font loading state.
     Optional<WebFont> resolveWebFont(CSSStyleDeclaration* decl,
-                                     ResourceURL* baseURL);
+                                     ResourceURL* baseURL, bool track = true);
     bool addToRuleSet(CSSStyleSheet* sheet);
     void addToRuleSet(std::pair<StyleRule*, ResourceURL*> rule);
     void registerAttrFilterFromSelectorArguments(

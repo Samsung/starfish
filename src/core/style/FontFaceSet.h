@@ -57,9 +57,9 @@ public:
     void didChangeFontLoadingState(bool fontLoadFailed = false);
     void didFinishLayout();
 
-    // Whether any CSS-connected font of the document has been requested and
-    // not yet arrived: the "loading" half of fonts.ready, answerable without
-    // creating the (lazily created) FontFaceSet.
+    // Whether any CSS-connected or added font of the document has been
+    // requested and not yet arrived: the "loading" half of fonts.ready,
+    // answerable without creating the (lazily created) FontFaceSet.
     static bool isLoadingWebFonts(Document* document);
 
     // Settles promise once faces have loaded, with them or, when
