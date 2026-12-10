@@ -2530,6 +2530,28 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         }
         addValuePair(p);
     } break;
+    case CSSStyleValuePair::KeyKind::GridAutoColumns:
+    case CSSStyleValuePair::KeyKind::GridAutoRows: {
+        GCVector<GridTrackSize*>* sizes =
+            keyKind == CSSStyleValuePair::KeyKind::GridAutoColumns
+                ? style->gridAutoColumns()
+                : style->gridAutoRows();
+        CSSStyleValuePair p;
+        p.setKeyKind(keyKind);
+        if (sizes) {
+            p.setGridTemplateUnits(sizes);
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+        }
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::GridAutoFlow: {
+        CSSStyleValuePair p;
+        p.setKeyKind(CSSStyleValuePair::KeyKind::GridAutoFlow);
+        p.setKeywordValue(
+            style->gridAutoFlow().valueOr(String::fromUTF8("row")));
+        addValuePair(p);
+    } break;
     case CSSStyleValuePair::KeyKind::GridTemplateAreas: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::KeyKind::GridTemplateAreas);
@@ -2656,9 +2678,9 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
     } break;
     case CSSStyleValuePair::KeyKind::GridColumnEnd: {
         CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::GridColumnStart);
+        p.setKeyKind(CSSStyleValuePair::KeyKind::GridColumnEnd);
         p.setValueKind(CSSStyleValuePair::ValueKind::StringValueKind);
-        p.setStringValue(style->gridColumnStart());
+        p.setStringValue(style->gridColumnEnd());
         addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::WillChange: {

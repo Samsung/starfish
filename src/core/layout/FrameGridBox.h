@@ -22,7 +22,7 @@
 
 #include "core/layout/FrameBlockBox.h"
 
-#include <bitset>
+#include <vector>
 
 namespace Starfish {
 
@@ -247,6 +247,7 @@ enum class GridTrackType {
     kMinMax,
     kMinContent,
     kMaxContent,
+    kFitContent,
 };
 
 class GridTrack : public gc {
@@ -339,6 +340,12 @@ public:
         return m_type == GridTrackType::kMaxContent;
     }
 
+    // fit-content(limit) keeps its limit in max().
+    bool isFitContent() const
+    {
+        return m_type == GridTrackType::kFitContent;
+    }
+
     GridTrack()
         : m_implicitLine(true)
     {
@@ -385,17 +392,18 @@ private:
     GridTrackType m_type{ GridTrackType::kAuto };
 };
 
+// The occupied cells of the grid while items are placed; it grows with the
+// implicit grid, which auto-placement extends without bound.
 class GridCellTable {
 public:
+    // Definite lines and spans are clamped to this many lines.
     static const int kMaxTrack = 64;
 
-    GridCellTable();
     bool hasFreeSlot(size_t row, size_t col);
     void setOccupied(size_t row, size_t col);
-    std::string toString();
 
 private:
-    std::bitset<kMaxTrack * kMaxTrack> m_gridCellTable;
+    std::vector<std::vector<bool>> m_rows;
 };
 
 class GridFormattingContext {
@@ -418,6 +426,8 @@ public:
     }
 
     GridArea* getNamedGridArea(String* name);
+    size_t resolveNamedGridLine(String* name, bool isColumn, bool isStart,
+                                size_t nth);
 
     const GCVector<GridTrack>& gridTemplateColumns() const;
 
@@ -442,6 +452,8 @@ private:
                                             const GCVector<GridArea*>& areas);
     GridTrack gridTrackSizeToGridTrack(GridTrackSize* gridTrackSize,
                                        bool isColumnDirection);
+    void appendGridTrack(GCVector<GridTrack>& gridTracks,
+                         GridTrackSize* gridTrackSize, bool isColumnDirection);
 
     void placeGridItemsIntoCells();
     void placeGridAreasWithDefinitePositions(
@@ -449,12 +461,11 @@ private:
     bool addImplicitGridLineRows(GridArea* gridArea);
     bool addImplicitGridLineColumns(GridArea* gridArea);
 
-    void placeGridAreasLockedToRows(GCVector<GridArea*>& gridAreasAuto);
-    void placeRemainingGridAreas(GCVector<GridArea*>& gridAreasAuto);
-    bool hasAvailableGridCells(GridArea* gridArea, size_t row, size_t col);
+    void ensureGridLines(bool isColumn, size_t endLine);
+    void autoPlaceGridAreas(const GCVector<GridArea*>& autoAreas);
+    bool hasAvailableGridCells(size_t row, size_t col, size_t rowSpan,
+                               size_t columnSpan);
     void placeGridArea(GridArea* gridArea);
-    void rearrangeGridArea(GCVector<GridArea*>& gridAreasAuto,
-                           GridArea* gridArea, size_t* row, size_t* col);
 
     void initializePreferredWidths();
     void resolveIntrinsicColumnTrackSizes();
@@ -502,6 +513,12 @@ private:
     LayoutUnit m_availableWidth;
     GCVector<GridTrack> m_gridTemplateColumns;
     GCVector<GridTrack> m_gridTemplateRows;
+    // The number of tracks grid-template-* define; implicit tracks follow.
+    size_t m_explicitColumnCount{ 0 };
+    size_t m_explicitRowCount{ 0 };
+    // Explicit [name] lines: each name with its line number.
+    GCVector<std::pair<String*, size_t>> m_columnLineNames;
+    GCVector<std::pair<String*, size_t>> m_rowLineNames;
     GCVector<GridArea> m_orderedGridArea;
     GCUnorderedMap<String*, GCVector<GridArea>> m_namedAreaMap;
 

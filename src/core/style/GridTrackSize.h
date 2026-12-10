@@ -29,6 +29,8 @@ enum class GridTrackSizeType {
     kMinMax,
     kMinContent,
     kMaxContent,
+    kFitContent,
+    kLineNames,
     kFixedRepeat,
     kAutoRepeat,
 };
@@ -79,6 +81,45 @@ public:
 
 private:
     GridLength m_length;
+};
+
+// fit-content( <length-percentage [0,∞]> )
+class GridTrackSizeFitContent : public GridTrackSize {
+public:
+    GridTrackSizeFitContent(const Length& limit);
+
+    const Length& limit() const
+    {
+        return m_limit.length();
+    }
+
+    virtual void checkComputed(Length curFontSize, Length rootFontSize,
+                               Font* font, LayoutSize windowSize,
+                               ComputedStyle* cs);
+
+private:
+    GridLength m_limit;
+};
+
+// The <line-names> between two tracks of a track list; it names the line
+// after the tracks that come before it.
+class GridTrackSizeLineNames : public GridTrackSize {
+public:
+    GridTrackSizeLineNames(const GCVector<String*>& names);
+
+    const GCVector<String*>& names() const
+    {
+        return m_names;
+    }
+
+    virtual void checkComputed(Length curFontSize, Length rootFontSize,
+                               Font* font, LayoutSize windowSize,
+                               ComputedStyle* cs)
+    {
+    }
+
+private:
+    GCVector<String*> m_names;
 };
 
 class GridTrackSizeMinMax : public GridTrackSize {

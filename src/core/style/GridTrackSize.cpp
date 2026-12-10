@@ -73,6 +73,23 @@ bool GridTrackSize::equals(GridTrackSize* other)
     case GridTrackSizeType::kMinContent:
     case GridTrackSizeType::kMaxContent:
         return true;
+    case GridTrackSizeType::kFitContent:
+        return as<GridTrackSizeFitContent>()->limit() ==
+               other->as<GridTrackSizeFitContent>()->limit();
+    case GridTrackSizeType::kLineNames: {
+        const GCVector<String*>& names = as<GridTrackSizeLineNames>()->names();
+        const GCVector<String*>& otherNames =
+            other->as<GridTrackSizeLineNames>()->names();
+        if (names.size() != otherNames.size()) {
+            return false;
+        }
+        for (size_t i = 0; i < names.size(); i++) {
+            if (!names[i]->equals(otherNames[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
     case GridTrackSizeType::kFixedRepeat:
         return as<GridTrackSizeFixedRepeat>()->repeatCount() ==
                    other->as<GridTrackSizeFixedRepeat>()->repeatCount() &&
@@ -103,6 +120,21 @@ String* GridTrackSize::toString()
         builder.appendString("min-content");
     } else if (m_type == GridTrackSizeType::kMaxContent) {
         builder.appendString("max-content");
+    } else if (m_type == GridTrackSizeType::kLineNames) {
+        builder.appendString("[");
+        const GCVector<String*>& names = as<GridTrackSizeLineNames>()->names();
+        for (size_t i = 0; i < names.size(); i++) {
+            if (i) {
+                builder.appendString(" ");
+            }
+            builder.appendString(names[i]);
+        }
+        builder.appendString("]");
+    } else if (m_type == GridTrackSizeType::kFitContent) {
+        builder.appendString("fit-content(");
+        builder.appendString(
+            GridLength(as<GridTrackSizeFitContent>()->limit()).toString());
+        builder.appendString(")");
     } else {
         // css-grid-1 <track-repeat> / <auto-repeat>:
         // repeat( [ <integer> | auto-fill | auto-fit ], <track-size>+ )
@@ -138,6 +170,26 @@ void GridTrackSizeLength::checkComputed(Length curFontSize, Length rootFontSize,
                                         ComputedStyle* cs)
 {
     m_length.checkComputed(curFontSize, rootFontSize, font, windowSize, cs);
+}
+
+GridTrackSizeFitContent::GridTrackSizeFitContent(const Length& limit)
+    : GridTrackSize(GridTrackSizeType::kFitContent)
+    , m_limit(limit)
+{
+}
+
+void GridTrackSizeFitContent::checkComputed(Length curFontSize,
+                                            Length rootFontSize, Font* font,
+                                            LayoutSize windowSize,
+                                            ComputedStyle* cs)
+{
+    m_limit.checkComputed(curFontSize, rootFontSize, font, windowSize, cs);
+}
+
+GridTrackSizeLineNames::GridTrackSizeLineNames(const GCVector<String*>& names)
+    : GridTrackSize(GridTrackSizeType::kLineNames)
+    , m_names(names)
+{
 }
 
 GridTrackSizeMinMax::GridTrackSizeMinMax(const GridLength& min,

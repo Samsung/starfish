@@ -103,7 +103,8 @@ static bool compareCString(const char* keyword, const char* value)
 static bool parseGridTemplateRowsAndColumns(const CSSTokenVector& tokens,
                                             GCVector<GridTrackSize*>* v,
                                             uint8_t option, bool allowRepeat,
-                                            bool allowFlexible);
+                                            bool allowFlexible,
+                                            bool allowLineNames);
 
 static bool needsToFindVarFunction(const CSSTokenValue& token, int startPos,
                                    int* varFunctionStartPos,
@@ -4138,7 +4139,7 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
                 tokens, &gridTrackSizes,
                 CSSPropertyParser::AllowNegative |
                     CSSPropertyParser::AllowPercent,
-                false, false)) {
+                false, false, false)) {
             return false;
         }
         GridTrackSizeAutoRepeat* autoRepeat =
@@ -4172,7 +4173,7 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
                         CSSPropertyParser::AllowNegative |
                             CSSPropertyParser::AllowPercent |
                             CSSPropertyParser::AllowAuto,
-                        false, true)) {
+                        false, true, true)) {
                     return false;
                 }
                 GridTrackSizeFixedRepeat* fixedRepeat =
@@ -4185,15 +4186,81 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
     return false;
 }
 
+// A <custom-ident> usable as a grid line name.
+static bool isValidGridLineName(const CSSTokenValue& name)
+{
+    if (!name.length() || (name[0] >= '0' && name[0] <= '9') ||
+        (name[0] == '-' && name.length() > 1 && name[1] >= '0' &&
+         name[1] <= '9')) {
+        return false;
+    }
+    for (size_t i = 0; i < name.length(); i++) {
+        char c = name[i];
+        if (!(isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' ||
+              static_cast<unsigned char>(c) >= 0x80)) {
+            return false;
+        }
+    }
+    String* str = String::fromUTF8(name.data(), name.length());
+    for (const char* reserved : { "span", "auto", "initial", "inherit", "unset",
+                                  "revert", "revert-layer", "default" }) {
+        if (str->equalsIgnoreCase(reserved, strlen(reserved))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool parseGridTemplateRowsAndColumns(const CSSTokenVector& tokens,
                                             GCVector<GridTrackSize*>* v,
                                             uint8_t option, bool allowRepeat,
-                                            bool allowFlexible)
+                                            bool allowFlexible,
+                                            bool allowLineNames)
 {
     STARFISH_ASSERT(v != nullptr);
+    // [ <line-names>? <track-size> ]+ <line-names>?: two <line-names> are
+    // never adjacent, and there is at least one track.
+    bool afterLineNames = false;
+    bool hasTrack = false;
     for (size_t i = 0; i < tokens.size(); i++) {
         // Trim token.
         CSSTokenValue token = tokens[i].trim();
+
+        if (token.length() && token[0] == '[') {
+            if (!allowLineNames || afterLineNames) {
+                return false;
+            }
+            // The tokenizer splits "[a b]" at the white space.
+            GCVector<String*> names;
+            token = token.substring(1, token.length() - 1);
+            while (true) {
+                bool last = token.length() && token[token.length() - 1] == ']';
+                CSSTokenValue name =
+                    last ? token.substring(0, token.length() - 1) : token;
+                if (name.length()) {
+                    if (!isValidGridLineName(name)) {
+                        return false;
+                    }
+                    names.push_back(
+                        String::fromUTF8(name.data(), name.length()));
+                }
+                if (last) {
+                    break;
+                }
+                if (++i == tokens.size()) {
+                    return false;
+                }
+                token = tokens[i].trim();
+            }
+            // An empty [] names nothing and does not serialize.
+            if (names.size()) {
+                v->push_back(new GridTrackSizeLineNames(names));
+            }
+            afterLineNames = true;
+            continue;
+        }
+        afterLineNames = false;
+        hasTrack = true;
 
         // Try to parse length, calc, auto.
         CSSStyleValuePair legnthOrCalc;
@@ -4226,6 +4293,24 @@ static bool parseGridTemplateRowsAndColumns(const CSSTokenVector& tokens,
                 return false;
             }
             v->push_back(new GridTrackSizeMinMax(min, max));
+        } else if (allowFlexible && token.startsWith("fit-content(") &&
+                   token[token.length() - 1] == ')') {
+            // Not in repeat(auto-fill | auto-fit, ...), whose tracks must
+            // have a fixed size (the only caller without allowFlexible).
+            // fit-content( <length-percentage [0,∞]> )
+            CSSTokenValue limit =
+                token.substring(12, token.length() - 13).trim();
+            CSSStyleValuePair limitValue;
+            if (!limitValue.updateValueUnitLengthOrCalc(
+                    limit, CSSPropertyParser::AllowPercent)) {
+                return false;
+            }
+            Optional<Length> maybeLength = LengthUtil::convertValueToLength(
+                limitValue.valueKind(), limitValue.value());
+            if (!maybeLength.hasValue()) {
+                return false;
+            }
+            v->push_back(new GridTrackSizeFitContent(maybeLength.value()));
         } else if (allowRepeat && token.startsWith("repeat(") &&
                    token[token.length() - 1] == ')') {
             // repeat().
@@ -4253,7 +4338,7 @@ static bool parseGridTemplateRowsAndColumns(const CSSTokenVector& tokens,
         }
     }
 
-    return true;
+    return hasTrack;
 }
 
 bool CSSStyleValuePair::updateValueGridTemplateColumns(
@@ -4277,7 +4362,7 @@ bool CSSStyleValuePair::updateValueGridTemplateColumns(
                                          CSSPropertyParser::AllowNegative |
                                              CSSPropertyParser::AllowPercent |
                                              CSSPropertyParser::AllowAuto,
-                                         true, true)) {
+                                         true, true, true)) {
         return false;
     }
     setGridTemplateUnits(v);
@@ -4304,12 +4389,75 @@ bool CSSStyleValuePair::updateValueGridTemplateRows(
                                          CSSPropertyParser::AllowNegative |
                                              CSSPropertyParser::AllowPercent |
                                              CSSPropertyParser::AllowAuto,
-                                         true, true)) {
+                                         true, true, true)) {
         return false;
     }
 
     setGridTemplateUnits(v);
 
+    return true;
+}
+
+// <track-size>+, shared by grid-auto-columns and grid-auto-rows.
+static GCVector<GridTrackSize*>* parseGridAutoTrackSizes(
+    const CSSTokenVector& tokens)
+{
+    GCVector<GridTrackSize*>* v = new GCVector<GridTrackSize*>();
+    if (!tokens.size() ||
+        !parseGridTemplateRowsAndColumns(tokens, v,
+                                         CSSPropertyParser::AllowPercent |
+                                             CSSPropertyParser::AllowAuto,
+                                         false, true, false)) {
+        return nullptr;
+    }
+    return v;
+}
+
+bool CSSStyleValuePair::updateValueGridAutoColumns(Document* document,
+                                                   const CSSTokenVector& tokens)
+{
+    GCVector<GridTrackSize*>* v = parseGridAutoTrackSizes(tokens);
+    if (!v) {
+        return false;
+    }
+    setGridTemplateUnits(v);
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueGridAutoRows(Document* document,
+                                                const CSSTokenVector& tokens)
+{
+    GCVector<GridTrackSize*>* v = parseGridAutoTrackSizes(tokens);
+    if (!v) {
+        return false;
+    }
+    setGridTemplateUnits(v);
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueGridAutoFlow(Document* document,
+                                                const CSSTokenVector& tokens)
+{
+    // [ row | column ] || dense
+    bool hasDirection = false, column = false, dense = false;
+    for (size_t i = 0; i < tokens.size(); i++) {
+        const CSSTokenValue& token = tokens[i];
+        if (!hasDirection && (token.equals("row") || token.equals("column"))) {
+            hasDirection = true;
+            column = token.equals("column");
+        } else if (!dense && token.equals("dense")) {
+            dense = true;
+        } else {
+            return false;
+        }
+    }
+    if (!tokens.size()) {
+        return false;
+    }
+    // Serialize in the shortest canonical form, as CSSOM requires.
+    const char* value = column ? (dense ? "column dense" : "column")
+                               : (dense ? "dense" : "row");
+    setKeywordValue(String::fromUTF8(value, strlen(value)));
     return true;
 }
 

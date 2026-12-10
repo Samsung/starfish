@@ -1634,6 +1634,16 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
                                this);
         }
     }
+
+    for (auto* sizes : { m_rareComputedStyleData.gridAutoColumns(),
+                         m_rareComputedStyleData.gridAutoRows() }) {
+        if (sizes) {
+            for (auto* size : *sizes) {
+                size->checkComputed(curFontSize, rootFontSize, font, windowSize,
+                                    this);
+            }
+        }
+    }
 }
 
 void ComputedStyle::markSomeNonInheritMemberExplicitlyInherited(
@@ -3053,6 +3063,29 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
             damage = static_cast<ComputedStyleDamage>(
                 ComputedStyleDamage::ComputedStyleDamageLayout | damage);
         }
+    }
+
+    auto sameTrackSizes = [](GCVector<GridTrackSize*>* a,
+                             GCVector<GridTrackSize*>* b) {
+        return a == b || (a && b && GridTrackSize::equals(*a, *b));
+    };
+    if (!sameTrackSizes(newStyle->gridAutoColumns(),
+                        oldStyle->gridAutoColumns())) {
+        damagedKeys[CSSStyleValuePair::KeyKind::GridAutoColumns] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+    if (!sameTrackSizes(newStyle->gridAutoRows(), oldStyle->gridAutoRows())) {
+        damagedKeys[CSSStyleValuePair::KeyKind::GridAutoRows] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+    if (!newStyle->gridAutoFlow()
+             .valueOr(String::emptyString)
+             ->equals(oldStyle->gridAutoFlow().valueOr(String::emptyString))) {
+        damagedKeys[CSSStyleValuePair::KeyKind::GridAutoFlow] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 
     if (newStyle->caretColor() != oldStyle->caretColor()) {

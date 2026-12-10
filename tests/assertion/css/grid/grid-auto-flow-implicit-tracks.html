@@ -1,0 +1,148 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>grid-auto-flow, grid-auto-rows/columns, fit-content() and line names</title>
+<link rel="help" href="https://drafts.csswg.org/css-grid/#grid-auto-flow-property">
+<link rel="help" href="https://drafts.csswg.org/css-grid/#auto-tracks">
+<link rel="help" href="https://drafts.csswg.org/css-grid/#valdef-grid-template-columns-fit-content">
+<link rel="help" href="https://drafts.csswg.org/css-grid/#line-placement">
+<style>
+.grid { display: grid; width: 500px; }
+#column { grid-template-rows: 50px 50px; grid-auto-flow: column; grid-auto-columns: 40px; }
+#rows { grid-template-columns: 100px; grid-auto-rows: 10px 20px; }
+#sparse, #dense { grid-template-columns: 50px 50px 50px; grid-auto-rows: 10px; }
+#dense { grid-auto-flow: dense; }
+.span2 { grid-column: span 2; }
+#implicit { grid-template-columns: 50px; grid-auto-columns: 20px; }
+#implicit > div { grid-row: 1; }
+#fit { grid-template-columns: fit-content(45px) fit-content(100px) fit-content(10px); font-size: 0; }
+#fit span { display: inline-block; width: 30px; height: 10px; }
+#named { grid-template-columns: [a] 50px [b c] 60px [d]; grid-template-rows: 10px [r] 20px; }
+#areas { grid-template-columns: 30px 40px; grid-template-areas: "x y"; }
+#areas > div { height: 10px; }
+</style>
+<div class="grid" id="column"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div>
+<div class="grid" id="rows"><div id="r1"></div><div id="r2"></div><div id="r3"></div></div>
+<div class="grid" id="sparse"><div class="span2" id="s1"></div><div class="span2"></div><div id="s3"></div></div>
+<div class="grid" id="dense"><div class="span2" id="d1"></div><div class="span2"></div><div id="d3"></div></div>
+<div class="grid" id="implicit"><div id="i1"></div><div style="grid-column: 3" id="i3"></div></div>
+<div class="grid" id="fit">
+  <div id="f1"><span></span> <span></span></div>
+  <div id="f2"><span></span> <span></span></div>
+  <div id="f3"><span></span> <span></span></div>
+</div>
+<div class="grid" id="named">
+  <div id="n1" style="grid-column: b / d; grid-row: r"></div>
+  <div id="n2" style="grid-column: c"></div>
+  <div id="n3" style="grid-column: nowhere; grid-row: 1"></div>
+</div>
+<div class="grid" id="areas">
+  <div id="a1" style="grid-column: y-start; grid-row: 1"></div>
+  <div id="a2" style="grid-column: x-start / y-end; grid-row: 2"></div>
+</div>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('Test complete'); };
+}
+function box(id) {
+  var r = document.getElementById(id).getBoundingClientRect();
+  var g = document.getElementById(id).parentNode.getBoundingClientRect();
+  return { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height };
+}
+function check(id, x, y, w, h) {
+  var b = box(id);
+  console.assert(b.x === x && b.y === y && (w === undefined || b.w === w) &&
+                 (h === undefined || b.h === h),
+    id + ' expected ' + [x, y, w, h].join(',') + ', got ' +
+    [b.x, b.y, b.w, b.h].join(','));
+}
+
+// Column flow fills the rows of a column before starting the next one, and
+// the implicit columns take grid-auto-columns.
+check('c1', 0, 0, 40, 50);
+check('c2', 0, 50, 40, 50);
+check('c3', 40, 0, 40, 50);
+
+// Implicit rows repeat the grid-auto-rows list.
+check('r1', 0, 0, 100, 10);
+check('r2', 0, 10, 100, 20);
+check('r3', 0, 30, 100, 10);
+console.assert(document.getElementById('rows').getBoundingClientRect().height === 40,
+  'the grid is as tall as its implicit rows');
+
+// Sparse packing never goes back to an earlier hole; dense fills it.
+check('s3', 100, 10);
+check('d3', 100, 0);
+
+// Tracks a definite position creates past the explicit grid are implicit.
+check('i1', 0, 0, 50);
+check('i3', 70, 0, 20);
+
+// fit-content(limit) clamps the max-content size to the limit, but never
+// below the min-content size.
+check('f1', 0, 0, 45);
+check('f2', 45, 0, 60);
+check('f3', 105, 0, 30);
+
+// Lines are found by their [name], an area's <name>-start/-end lines, or,
+// for an unknown name, as the first implicit line: track 4 here, after an
+// empty implicit track.
+check('n1', 50, 10, 60, 20);
+check('n2', 50, 0, 60);
+check('n3', 305, 0, 195);
+check('a1', 30, 0, 40);
+check('a2', 0, 10, 70);
+
+// Computed and specified values.
+var target = document.getElementById('target');
+var cs = getComputedStyle(target);
+console.assert(cs.gridAutoFlow === 'row', 'initial grid-auto-flow, got ' + cs.gridAutoFlow);
+console.assert(cs.gridAutoRows === 'auto', 'initial grid-auto-rows, got ' + cs.gridAutoRows);
+console.assert(cs.gridAutoColumns === 'auto', 'initial grid-auto-columns, got ' + cs.gridAutoColumns);
+[['row', 'row'], ['column', 'column'], ['dense', 'dense'], ['row dense', 'dense'],
+ ['dense column', 'column dense']].forEach(function (v) {
+  target.style.gridAutoFlow = v[0];
+  console.assert(target.style.gridAutoFlow === v[1] && cs.gridAutoFlow === v[1],
+    v[0] + ' serializes as ' + v[1] + ', got ' + target.style.gridAutoFlow +
+    ' / ' + cs.gridAutoFlow);
+});
+['row column', 'dense dense', 'auto', ''].forEach(function (v) {
+  target.style.gridAutoFlow = 'column';
+  target.style.gridAutoFlow = v;
+  console.assert(target.style.gridAutoFlow === (v === '' ? '' : 'column'),
+    v + ' is invalid, got ' + target.style.gridAutoFlow);
+});
+['10px 20px', 'min-content', '1fr', 'fit-content(30px)', 'fit-content(10%)',
+ 'minmax(10px, 1fr) auto'].forEach(function (v) {
+  target.style.gridAutoRows = v;
+  target.style.gridAutoColumns = v;
+  console.assert(target.style.gridAutoRows === v && cs.gridAutoRows === v &&
+                 cs.gridAutoColumns === v,
+    v + ' round-trips, got ' + target.style.gridAutoRows + ' / ' +
+    cs.gridAutoRows + ' / ' + cs.gridAutoColumns);
+});
+['none', '-1px', '1px [a] 1px', 'repeat(2, 10px)', 'fit-content(-1px)',
+ 'fit-content(1px, 2px)', 'fit-content(1fr)'].forEach(function (v) {
+  target.style.gridAutoRows = '5px';
+  target.style.gridAutoRows = v;
+  console.assert(target.style.gridAutoRows === '5px', v + ' is invalid, got ' +
+    target.style.gridAutoRows);
+});
+target.style.gridTemplateColumns = 'fit-content(20px) 1fr';
+console.assert(target.style.gridTemplateColumns === 'fit-content(20px) 1fr',
+  'grid-template-columns accepts fit-content(), got ' +
+  target.style.gridTemplateColumns);
+[['[a] 10px [b c] repeat(2, [d] 1fr)', '[a] 10px [b c] repeat(2, [d] 1fr)'],
+ ['[] 10px', '10px'], ['10px [a]', '10px [a]']].forEach(function (v) {
+  target.style.gridTemplateColumns = v[0];
+  console.assert(target.style.gridTemplateColumns === v[1],
+    v[0] + ' serializes as ' + v[1] + ', got ' + target.style.gridTemplateColumns);
+});
+['[a] [b] 10px', '[span] 10px', '[a]', '10px [1a]', '[a 10px'].forEach(function (v) {
+  target.style.gridTemplateColumns = '5px';
+  target.style.gridTemplateColumns = v;
+  console.assert(target.style.gridTemplateColumns === '5px',
+    v + ' is invalid, got ' + target.style.gridTemplateColumns);
+});
+testEnd();
+</script>

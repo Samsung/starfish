@@ -200,6 +200,9 @@ public:
         // Grid
         GridTemplateColumns,
         GridTemplateRows,
+        GridAutoColumns,
+        GridAutoRows,
+        GridAutoFlow,
         GridRowStart,
         GridRowEnd,
         GridColumnStart,
@@ -600,6 +603,7 @@ public:
     GETTER_VALUE(String*, stringValue, gridColumnStart, GridColumnStart,
                  nullptr);
     GETTER_VALUE(String*, stringValue, gridColumnEnd, GridColumnEnd, nullptr);
+    GETTER_VALUE(String*, stringValue, gridAutoFlow, GridAutoFlow, nullptr);
 
     LengthData* ensureOffset()
     {
@@ -752,6 +756,10 @@ public:
                GridTemplateColumns);
     GETTER_PTR(GCVector<GridTrackSize*>, gridTemplateUnits, gridTemplateRows,
                GridTemplateRows);
+    GETTER_PTR(GCVector<GridTrackSize*>, gridTemplateUnits, gridAutoColumns,
+               GridAutoColumns);
+    GETTER_PTR(GCVector<GridTrackSize*>, gridTemplateUnits, gridAutoRows,
+               GridAutoRows);
     GETTER_PTR(NamedGridAreaDataMap, gridTemplateAreas, gridTemplateAreas,
                GridTemplateAreas);
     GETTER_PTR(TextOverflowData, textOverflow, textOverflow, TextOverflow);
@@ -1185,6 +1193,21 @@ public:
     void setGridTemplateRows(GCVector<GridTrackSize*>* gridTemplate)
     {
         *m_rareComputedStyleData.ensureGridTemplateRows() = *gridTemplate;
+    }
+
+    void setGridAutoColumns(GCVector<GridTrackSize*>* sizes)
+    {
+        *m_rareComputedStyleData.ensureGridAutoColumns() = *sizes;
+    }
+
+    void setGridAutoRows(GCVector<GridTrackSize*>* sizes)
+    {
+        *m_rareComputedStyleData.ensureGridAutoRows() = *sizes;
+    }
+
+    void setGridAutoFlow(String* v)
+    {
+        *m_rareComputedStyleData.ensureGridAutoFlow() = v;
     }
 
     void setGridTemplateAreas(NamedGridAreaDataMap* gridTemplateAreas)
@@ -4721,6 +4744,24 @@ public:
     GCVector<GridTrackSize*>* gridTemplateRows()
     {
         return m_rareComputedStyleData.gridTemplateRows();
+    }
+
+    // nullptr means the initial value, a single auto track.
+    GCVector<GridTrackSize*>* gridAutoColumns()
+    {
+        return m_rareComputedStyleData.gridAutoColumns();
+    }
+
+    GCVector<GridTrackSize*>* gridAutoRows()
+    {
+        return m_rareComputedStyleData.gridAutoRows();
+    }
+
+    // The canonical serialization: column, dense or column dense. Absent
+    // means the initial value, row.
+    Optional<String*> gridAutoFlow()
+    {
+        return m_rareComputedStyleData.gridAutoFlow();
     }
 
     NamedGridAreaDataMap* gridTemplateAreas()

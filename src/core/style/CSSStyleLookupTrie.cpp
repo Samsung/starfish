@@ -887,6 +887,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "grid-row-start", 14) == 0) {
                 return CSSStyleValuePair::KeyKind::GridRowStart;
             }
+            if (memcmp(data, "grid-auto-flow", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoFlow;
+            }
+            if (memcmp(data, "grid-auto-rows", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoRows;
+            }
             break;
         case 's':
             if (memcmp(data, "stroke-linecap", 14) == 0) {
@@ -1103,6 +1109,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         case 'g':
             if (memcmp(data, "grid-column-start", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::GridColumnStart;
+            }
+            if (memcmp(data, "grid-auto-columns", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoColumns;
             }
             break;
         case 'm':
@@ -2266,6 +2275,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "gridTemplate", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::GridTemplate;
             }
+            if (memcmp(data, "gridAutoFlow", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoFlow;
+            }
+            if (memcmp(data, "gridAutoRows", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoRows;
+            }
             break;
         }
         break;
@@ -2485,6 +2500,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 'g':
             if (memcmp(data, "gridColumnStart", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::GridColumnStart;
+            }
+            if (memcmp(data, "gridAutoColumns", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::GridAutoColumns;
             }
             break;
         case 'm':

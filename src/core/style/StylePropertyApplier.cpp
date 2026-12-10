@@ -5271,6 +5271,40 @@ void StyleResolver::applyProperty(Element* element,
             style->setGridTemplateRows(newCssValue.gridTemplateUnits());
         }
         break;
+    case CSSStyleValuePair::KeyKind::GridAutoColumns:
+        if (newCssValue.valueKind() ==
+            CSSStyleValuePair::ValueKind::GridTemplateUnits) {
+            style->setGridAutoColumns(newCssValue.gridTemplateUnits());
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            if (auto* sizes = parentStyle->gridAutoColumns()) {
+                style->setGridAutoColumns(sizes);
+            }
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::GridAutoRows:
+        if (newCssValue.valueKind() ==
+            CSSStyleValuePair::ValueKind::GridTemplateUnits) {
+            style->setGridAutoRows(newCssValue.gridTemplateUnits());
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            if (auto* sizes = parentStyle->gridAutoRows()) {
+                style->setGridAutoRows(sizes);
+            }
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::GridAutoFlow:
+        if (newCssValue.valueKind() ==
+            CSSStyleValuePair::ValueKind::KeywordValueKind) {
+            style->setGridAutoFlow(newCssValue.keywordValue());
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setGridAutoFlow(parentStyle->gridAutoFlow().valueOrNull());
+        }
+        break;
     case CSSStyleValuePair::KeyKind::CaretColor:
         switch (newCssValue.valueKind()) {
         case CSSStyleValuePair::ValueKind::Inherit:

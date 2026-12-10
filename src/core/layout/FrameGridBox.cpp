@@ -193,6 +193,57 @@ GridArea* GridFormattingContext::getNamedGridArea(String* name)
     return nullptr;
 }
 
+// The nth line named |name| for a start or end edge.
+// https://drafts.csswg.org/css-grid/#line-placement
+size_t GridFormattingContext::resolveNamedGridLine(String* name, bool isColumn,
+                                                   bool isStart, size_t nth)
+{
+    const auto& explicitNames = isColumn ? m_columnLineNames : m_rowLineNames;
+    std::vector<size_t> lines;
+    auto collect = [&](String* lineName) {
+        for (const auto& pair : explicitNames) {
+            if (pair.first->equals(lineName)) {
+                lines.push_back(pair.second);
+            }
+        }
+        // A grid area names the lines at its edges <area>-start and
+        // <area>-end.
+        for (bool start : { true, false }) {
+            const char* suffix = start ? "-start" : "-end";
+            size_t suffixLength = strlen(suffix);
+            if (lineName->length() <= suffixLength ||
+                !lineName->endsWith(suffix, suffixLength)) {
+                continue;
+            }
+            GridArea* area = getNamedGridArea(
+                lineName->substring(0, lineName->length() - suffixLength));
+            if (area) {
+                lines.push_back(
+                    isColumn ? (start ? area->columnStart() : area->columnEnd())
+                             : (start ? area->rowStart() : area->rowEnd()));
+            }
+        }
+    };
+    // A start edge looks for <name>-start before <name>, an end edge for
+    // <name>-end.
+    collect(name->concat(isStart ? String::fromUTF8("-start")
+                                 : String::fromUTF8("-end")));
+    if (lines.empty()) {
+        collect(name);
+    }
+    std::sort(lines.begin(), lines.end());
+    lines.erase(std::unique(lines.begin(), lines.end()), lines.end());
+
+    nth = std::max<size_t>(nth, 1);
+    if (nth <= lines.size()) {
+        return lines[nth - 1];
+    }
+    // Every implicit line after the explicit grid counts as having the name.
+    size_t lastExplicitLine =
+        (isColumn ? m_explicitColumnCount : m_explicitRowCount) + 1;
+    return lastExplicitLine + nth - lines.size();
+}
+
 const GCVector<GridTrack>& GridFormattingContext::gridTemplateColumns() const
 {
     return m_gridTemplateColumns;
@@ -207,6 +258,12 @@ void GridFormattingContext::placeGridItemsIntoCells()
     // Initialize grid track from grid-template-columns and rows.
     initializeGridTracksFromGridTemplateColumnsAndRows(areas);
 
+    // Line names resolve against the explicit grid.
+    for (auto gridArea : areas) {
+        gridArea->parseGridRowAndColumnValues(*this);
+        gridArea->resolveDefinitePositionValues();
+    }
+
     GCVector<GridArea*> definiteAreas, autoAreas;
     // Classify grid areas into definite areas and auto areas.
     classifyGridAreas(areas, definiteAreas, autoAreas);
@@ -214,11 +271,8 @@ void GridFormattingContext::placeGridItemsIntoCells()
     // 1. Position anything that’s not auto-positioned.
     placeGridAreasWithDefinitePositions(definiteAreas);
 
-    // 2. Process the items locked to a given row.
-    placeGridAreasLockedToRows(autoAreas);
-
-    // 4. Position the remaining grid items.
-    placeRemainingGridAreas(autoAreas);
+    // 2-4. Auto-place the rest.
+    autoPlaceGridAreas(autoAreas);
 
     for (auto gridArea : definiteAreas) {
         m_orderedGridArea.push_back(*gridArea);
@@ -259,11 +313,7 @@ GCVector<GridArea*> GridFormattingContext::createGridAreas()
             continue;
         }
 
-        GridArea* gridArea = new GridArea(gridItem, documentOrder);
-        gridArea->parseGridRowAndColumnValues(*this);
-        gridArea->resolveDefinitePositionValues();
-
-        gridAreas.push_back(gridArea);
+        gridAreas.push_back(new GridArea(gridItem, documentOrder));
         documentOrder++;
     }
     return gridAreas;
@@ -292,86 +342,30 @@ void GridArea::parseGridRowAndColumnValues(GridFormattingContext& ctx)
     // NOTE: When `grid-row: n` is given, both gridRowStart() and gridRowEnd()
     // returns n. The value for `grid-row-end` will be correctly adjusted in the
     // later step. The same applies to `grid-column: n`.
-    {
-        String* gridRowStart = box()->style()->gridRowStart();
-        String* gridRowEnd = box()->style()->gridRowEnd();
-
-        m_rowStartLine = parseGridLine(gridRowStart);
-        m_rowEndLine = parseGridLine(gridRowEnd);
-
-        if (m_rowStartLine->hasSpan()) {
-            if (m_rowStartLine->spanValue() < 1) {
-                STARFISH_LOG_WARN("invalid value given");
-            }
-        } else if (m_rowStartLine->hasCustomIdent()) {
-            GridArea* namedArea =
-                ctx.getNamedGridArea(m_rowStartLine->customIdent());
-            if (namedArea) {
-                m_rowStartLine->setValue(namedArea->rowStart());
+    auto parseLines = [&](GridLine*& startLine, GridLine*& endLine,
+                          String* start, String* end, bool isColumn) {
+        startLine = parseGridLine(start);
+        endLine = parseGridLine(end);
+        for (bool isStart : { true, false }) {
+            GridLine* line = isStart ? startLine : endLine;
+            if (!line->hasSpan() && line->hasCustomIdent()) {
+                // An integer next to the name picks the nth such line.
+                line->setValue(ctx.resolveNamedGridLine(
+                    line->customIdent(), isColumn, isStart, line->value()));
             }
         }
 
-        if (m_rowEndLine->hasSpan()) {
-            if (m_rowEndLine->spanValue() < 1) {
-                STARFISH_LOG_WARN("invalid value given");
-            }
-        } else if (m_rowEndLine->hasCustomIdent()) {
-            GridArea* namedArea =
-                ctx.getNamedGridArea(m_rowEndLine->customIdent());
-            if (namedArea) {
-                m_rowEndLine->setValue(namedArea->rowEnd());
-            }
+        if (startLine->value() > 0 && endLine->isAuto()) {
+            endLine->setValue(startLine->value() + startLine->spanValue());
+        } else if (startLine->isAuto() && endLine->value() > 0) {
+            startLine->setValue(endLine->value() - endLine->spanValue());
         }
-
-        if (m_rowStartLine->value() > 0 && m_rowEndLine->isAuto()) {
-            m_rowEndLine->setValue(m_rowStartLine->value() +
-                                   m_rowStartLine->spanValue());
-        } else if (m_rowStartLine->isAuto() && m_rowEndLine->value() > 0) {
-            m_rowStartLine->setValue(m_rowEndLine->value() -
-                                     m_rowEndLine->spanValue());
-        }
-    }
-
-    {
-        String* gridColumnStart = box()->style()->gridColumnStart();
-        String* gridColumnEnd = box()->style()->gridColumnEnd();
-
-        m_columnStartLine = parseGridLine(gridColumnStart);
-        m_columnEndLine = parseGridLine(gridColumnEnd);
-
-        if (m_columnStartLine->hasSpan()) {
-            if (m_columnStartLine->spanValue() < 1) {
-                STARFISH_LOG_WARN("invalid span value given");
-            }
-        } else if (m_columnStartLine->hasCustomIdent()) {
-            GridArea* namedArea =
-                ctx.getNamedGridArea(m_columnStartLine->customIdent());
-            if (namedArea) {
-                m_columnStartLine->setValue(namedArea->columnStart());
-            }
-        }
-
-        if (m_columnEndLine->hasSpan()) {
-            if (m_columnEndLine->spanValue() < 1) {
-                STARFISH_LOG_WARN("invalid value given");
-            }
-        } else if (m_columnEndLine->hasCustomIdent()) {
-            GridArea* namedArea =
-                ctx.getNamedGridArea(m_columnEndLine->customIdent());
-            if (namedArea) {
-                m_columnEndLine->setValue(namedArea->columnEnd());
-            }
-        }
-
-        if (m_columnStartLine->value() > 0 && m_columnEndLine->isAuto()) {
-            m_columnEndLine->setValue(m_columnStartLine->value() +
-                                      m_columnStartLine->spanValue());
-        } else if (m_columnStartLine->isAuto() &&
-                   m_columnEndLine->value() > 0) {
-            m_columnStartLine->setValue(m_columnEndLine->value() -
-                                        m_columnEndLine->spanValue());
-        }
-    }
+    };
+    ComputedStyle* style = box()->style();
+    parseLines(m_rowStartLine, m_rowEndLine, style->gridRowStart(),
+               style->gridRowEnd(), false);
+    parseLines(m_columnStartLine, m_columnEndLine, style->gridColumnStart(),
+               style->gridColumnEnd(), true);
 }
 
 void GridArea::resolveDefinitePositionValues()
@@ -443,17 +437,16 @@ GridLine* GridArea::parseGridLine(String* gridLineValue)
                 String* nextTokenStr =
                     String::fromUTF8(nextToken.data(), nextToken.length());
                 if (String::validDouble(nextTokenStr)) {
-                    // The grid never grows past kMaxTrack lines, so a span
-                    // beyond that would only allocate implicit tracks the
-                    // cell table cannot address.
+                    // Clamped so that a huge span cannot allocate as many
+                    // implicit tracks.
                     double span = String::parseDouble(nextTokenStr);
                     gridLine->setSpanValue(
                         span < 1
                             ? 1
                             : std::min<double>(span, GridCellTable::kMaxTrack));
-                } else {
-                    gridLine->setCustomIdent(nextTokenStr);
                 }
+                // shortcut: span <custom-ident> spans one track instead of
+                // up to the named line; resolve it once spans by name land.
                 i++;
             } else {
                 STARFISH_LOG_WARN("missing a value after span");
@@ -514,6 +507,29 @@ void GridFormattingContext::placeGridAreasWithDefinitePositions(
     }
 }
 
+// Implicit tracks take their sizes from grid-auto-columns/grid-auto-rows,
+// repeating the list from the first track after the explicit grid.
+void GridFormattingContext::ensureGridLines(bool isColumn, size_t endLine)
+{
+    GCVector<GridTrack>& tracks =
+        isColumn ? m_gridTemplateColumns : m_gridTemplateRows;
+    GCVector<GridTrackSize*>* autoSizes =
+        isColumn ? m_container->style()->gridAutoColumns()
+                 : m_container->style()->gridAutoRows();
+    size_t explicitCount =
+        isColumn ? m_explicitColumnCount : m_explicitRowCount;
+    // tracks[0] is a placeholder, so track n ends at line n + 1.
+    while (tracks.size() < endLine) {
+        if (!autoSizes) {
+            tracks.push_back(GridTrack());
+            continue;
+        }
+        size_t implicitIndex = tracks.size() - 1 - explicitCount;
+        tracks.push_back(gridTrackSizeToGridTrack(
+            (*autoSizes)[implicitIndex % autoSizes->size()], isColumn));
+    }
+}
+
 bool GridFormattingContext::addImplicitGridLineRows(GridArea* gridArea)
 {
     if (GridCellTable::kMaxTrack < gridArea->rowStart() ||
@@ -522,21 +538,7 @@ bool GridFormattingContext::addImplicitGridLineRows(GridArea* gridArea)
         return false;
     }
 
-    if (gridArea->rowStart() == 0 && gridArea->rowEnd() == 0) {
-        return true;
-    }
-
-    size_t numOfRows = m_gridTemplateRows.size();
-    if (gridArea->rowStart() < numOfRows && gridArea->rowEnd() <= numOfRows) {
-        return true;
-    }
-
-    size_t numOfTracksToAdd = gridArea->rowEnd() - m_gridTemplateRows.size();
-    for (size_t i = 0; i < numOfTracksToAdd; i++) {
-        GridTrack track = GridTrack();
-        m_gridTemplateRows.push_back(track);
-    }
-
+    ensureGridLines(false, gridArea->rowEnd());
     return true;
 }
 
@@ -548,190 +550,141 @@ bool GridFormattingContext::addImplicitGridLineColumns(GridArea* gridArea)
         return false;
     }
 
-    if (gridArea->columnStart() == 0 && gridArea->columnEnd() == 0) {
-        return true;
-    }
-
-    size_t numOfColumns = m_gridTemplateColumns.size();
-    if (gridArea->columnStart() < numOfColumns &&
-        gridArea->columnEnd() <= numOfColumns) {
-        return true;
-    }
-
-    size_t numOfTracksToAdd =
-        gridArea->columnEnd() - m_gridTemplateColumns.size();
-    for (size_t i = 0; i < numOfTracksToAdd; i++) {
-        m_gridTemplateColumns.push_back(GridTrack());
-    }
-
+    ensureGridLines(true, gridArea->columnEnd());
     return true;
 }
 
-void GridFormattingContext::placeGridAreasLockedToRows(
-    GCVector<GridArea*>& gridAreasAuto)
+// Steps 2-4 of the placement algorithm. In terms of row flow: items locked
+// to a row are placed first, the implicit grid gets its columns, and then
+// the auto-placement cursor walks the rest across the columns and down the
+// rows. Column flow swaps the axes.
+// https://drafts.csswg.org/css-grid/#auto-placement-algo
+void GridFormattingContext::autoPlaceGridAreas(
+    const GCVector<GridArea*>& autoAreas)
 {
-    // Impl "sparse" packing
-    std::stable_sort(gridAreasAuto.begin(), gridAreasAuto.end(),
-                     [](const GridArea* a, const GridArea* b) {
-                         return a->rowStart() < b->rowStart();
-                     });
+    Optional<String*> flow = m_container->style()->gridAutoFlow();
+    bool columnFlow = flow && flow->startsWith("column");
+    bool dense = flow && flow->endsWith("dense");
 
-    for (auto gridArea : gridAreasAuto) {
-        if (gridArea->rowStart() == 0) {
-            continue;
+    // "major" is the axis the cursor advances to find room (rows in row
+    // flow), "minor" the axis it walks along (columns in row flow).
+    auto majorStart = [&](GridArea* a) {
+        return columnFlow ? a->columnStart() : a->rowStart();
+    };
+    auto minorStart = [&](GridArea* a) {
+        return columnFlow ? a->rowStart() : a->columnStart();
+    };
+    auto majorSpan = [&](GridArea* a) {
+        return columnFlow ? a->columnSpanValue() : a->rowSpanValue();
+    };
+    auto minorSpan = [&](GridArea* a) {
+        return columnFlow ? a->rowSpanValue() : a->columnSpanValue();
+    };
+    auto fits = [&](size_t major, size_t mSpan, size_t minor, size_t sSpan) {
+        return columnFlow ? hasAvailableGridCells(minor, major, sSpan, mSpan)
+                          : hasAvailableGridCells(major, minor, mSpan, sSpan);
+    };
+    auto place = [&](GridArea* a, size_t major, size_t mSpan, size_t minor,
+                     size_t sSpan) {
+        size_t row = columnFlow ? minor : major;
+        size_t rowSpan = columnFlow ? sSpan : mSpan;
+        size_t column = columnFlow ? major : minor;
+        size_t columnSpan = columnFlow ? mSpan : sSpan;
+        a->setRowStart(row);
+        a->setRowEnd(row + rowSpan);
+        a->setColumnStart(column);
+        a->setColumnEnd(column + columnSpan);
+        ensureGridLines(false, row + rowSpan);
+        ensureGridLines(true, column + columnSpan);
+        placeGridArea(a);
+    };
+
+    // Items locked to a row are placed before the others, which keep their
+    // order-modified document order.
+    GCVector<GridArea*> lockedAreas, remainingAreas;
+    for (auto gridArea : autoAreas) {
+        (majorStart(gridArea) ? lockedAreas : remainingAreas)
+            .push_back(gridArea);
+    }
+
+    // 2. Process the items locked to a given row. In sparse packing each
+    // goes past the items this step already put in its row.
+    std::vector<size_t> rowCursors;
+    for (auto gridArea : lockedAreas) {
+        size_t major = majorStart(gridArea);
+        size_t mSpan = majorSpan(gridArea);
+        size_t sSpan = minorSpan(gridArea);
+        if (rowCursors.size() <= major) {
+            rowCursors.resize(major + 1, 1);
         }
-
-        if (GridCellTable::kMaxTrack < gridArea->rowStart()) {
-            continue;
+        size_t minor = dense ? 1 : rowCursors[major];
+        while (!fits(major, mSpan, minor, sSpan)) {
+            minor++;
         }
+        place(gridArea, major, mSpan, minor, sSpan);
+        rowCursors[major] = minor + sSpan;
+    }
 
-        size_t firstEmptyColumn = 1;
-        bool found = false;
-        for (size_t c = 1; c < m_gridTemplateColumns.size(); c++) {
-            if (hasAvailableGridCells(gridArea, gridArea->rowStart(), c)) {
-                firstEmptyColumn = c;
-                found = true;
-                break;
+    // 3. Determine the columns in the implicit grid: at least one, and
+    // enough for the widest auto-positioned span.
+    GCVector<GridTrack>& minorTracks =
+        columnFlow ? m_gridTemplateRows : m_gridTemplateColumns;
+    size_t minorLines = std::max<size_t>(minorTracks.size(), 2);
+    for (auto gridArea : remainingAreas) {
+        if (!minorStart(gridArea)) {
+            minorLines = std::max(minorLines, minorSpan(gridArea) + 1);
+        }
+    }
+    ensureGridLines(!columnFlow, minorLines);
+
+    // 4. Position the remaining grid items.
+    size_t cursorMajor = 1, cursorMinor = 1;
+    for (auto gridArea : remainingAreas) {
+        size_t mSpan = majorSpan(gridArea);
+        size_t sSpan = minorSpan(gridArea);
+        if (size_t minor = minorStart(gridArea)) {
+            // A definite column position: only the row is searched.
+            if (dense) {
+                cursorMajor = 1;
+            } else if (minor < cursorMinor) {
+                cursorMajor++;
             }
-        }
-
-        if (found) {
-            gridArea->setColumnStart(firstEmptyColumn);
+            cursorMinor = minor;
+            while (!fits(cursorMajor, mSpan, cursorMinor, sSpan)) {
+                cursorMajor++;
+            }
         } else {
-            gridArea->setColumnStart(m_gridTemplateColumns.size());
-        }
-        gridArea->setColumnEnd(gridArea->columnStart() + 1);
-
-        if (gridArea->columnEnd() > m_gridTemplateColumns.size()) {
-            m_gridTemplateColumns.push_back(GridTrack());
-        }
-
-        placeGridArea(gridArea);
-    }
-}
-
-void GridFormattingContext::placeRemainingGridAreas(
-    GCVector<GridArea*>& gridAreasAuto)
-{
-    size_t firstImplicitRow = 1;
-    size_t firstImplicitColumn = 1;
-    bool startPosFound = false;
-    for (size_t r = 1; r < m_gridTemplateRows.size() && !startPosFound; r++) {
-        for (size_t c = 1; c < m_gridTemplateColumns.size() && !startPosFound;
-             c++) {
-            if (m_gridTemplateRows[r].isImplicitLine() &&
-                m_gridTemplateColumns[c].isImplicitLine()) {
-                firstImplicitRow = r;
-                firstImplicitColumn = c;
-                startPosFound = true;
+            if (dense) {
+                cursorMajor = cursorMinor = 1;
             }
-        }
-    }
-
-    size_t curRow = firstImplicitRow;
-    size_t curCol = firstImplicitColumn;
-
-    GridArea* prevGridArea = nullptr;
-    for (auto gridArea : gridAreasAuto) {
-        if (gridArea->hasRowAndColumnValues()) {
-            continue;
-        }
-
-        if (gridArea->columnStart() != 0) {
-            curCol = gridArea->columnStart();
-            if (prevGridArea &&
-                (prevGridArea->columnStart() > gridArea->columnStart())) {
-                curRow++;
-            }
-        }
-
-        bool found = false;
-        for (size_t r = curRow; r < m_gridTemplateRows.size(); r++) {
-            for (size_t c = curCol; c < m_gridTemplateColumns.size(); c++) {
-                if (hasAvailableGridCells(gridArea, r, c)) {
-                    curRow = r;
-                    curCol = c;
-                    found = true;
+            while (true) {
+                while (cursorMinor + sSpan <= minorLines &&
+                       !fits(cursorMajor, mSpan, cursorMinor, sSpan)) {
+                    cursorMinor++;
+                }
+                if (cursorMinor + sSpan <= minorLines) {
                     break;
                 }
-            }
-            if (found) {
-                break;
-            }
-            curCol = 1;
-        }
-
-        if (!found) {
-            m_gridTemplateRows.push_back(GridTrack());
-            if (prevGridArea &&
-                prevGridArea->columnEnd() + gridArea->columnSpanValue() <=
-                    m_gridTemplateColumns.size()) {
-                curCol = prevGridArea->columnEnd();
-            } else {
-                curCol = 1;
-                curRow = m_gridTemplateRows.size() - 1;
+                cursorMajor++;
+                cursorMinor = 1;
             }
         }
-
-        bool needRearrange = false;
-        gridArea->setRowStart(curRow);
-        gridArea->setRowEnd(gridArea->rowStart() + gridArea->rowSpanValue());
-        while (m_gridTemplateRows.size() < gridArea->rowEnd()) {
-            m_gridTemplateRows.push_back(GridTrack());
-        }
-        while (m_gridTemplateColumns.size() <
-               curCol + gridArea->columnSpanValue()) {
-            m_gridTemplateColumns.push_back(GridTrack());
-            needRearrange = true;
-        }
-
-        if (needRearrange) {
-            rearrangeGridArea(gridAreasAuto, gridArea, &curRow, &curCol);
-        }
-
-        if (gridArea->columnStart() == 0) {
-            gridArea->setColumnStart(curCol);
-        }
-        if (gridArea->columnEnd() == 0) {
-            gridArea->setColumnEnd(gridArea->columnStart() +
-                                   gridArea->columnSpanValue());
-        }
-
-        placeGridArea(gridArea);
-        prevGridArea = gridArea;
+        place(gridArea, cursorMajor, mSpan, cursorMinor, sSpan);
     }
 }
 
-bool GridFormattingContext::hasAvailableGridCells(GridArea* gridArea,
-                                                  size_t row, size_t col)
+bool GridFormattingContext::hasAvailableGridCells(size_t row, size_t col,
+                                                  size_t rowSpan,
+                                                  size_t columnSpan)
 {
-    size_t width = gridArea->columnEnd() - gridArea->columnStart();
-    if (width <= 0) {
-        width = 1;
-    }
-    if (gridArea->columnSpanValue() > 0) {
-        width = gridArea->columnSpanValue();
-    }
-    size_t height = gridArea->rowEnd() - gridArea->rowStart();
-    if (height <= 0) {
-        height = 1;
-    }
-    if (gridArea->rowSpanValue() > 0) {
-        height = gridArea->rowSpanValue();
-    }
-
-    size_t availableCells = 0;
-    for (size_t r = row; r < std::min(row + height, m_gridTemplateRows.size());
-         r++) {
-        for (size_t c = col;
-             c < std::min(col + width, m_gridTemplateColumns.size()); c++) {
-            if (m_gridCellTable.hasFreeSlot(r, c)) {
-                availableCells++;
+    for (size_t r = row; r < row + rowSpan; r++) {
+        for (size_t c = col; c < col + columnSpan; c++) {
+            if (!m_gridCellTable.hasFreeSlot(r, c)) {
+                return false;
             }
         }
     }
-
-    return availableCells == (width * height);
+    return true;
 }
 
 void GridFormattingContext::placeGridArea(GridArea* gridArea)
@@ -744,84 +697,21 @@ void GridFormattingContext::placeGridArea(GridArea* gridArea)
     }
 }
 
-void GridFormattingContext::rearrangeGridArea(
-    GCVector<GridArea*>& gridAreasAuto, GridArea* currentGridArea, size_t* row,
-    size_t* col)
-{
-    m_gridCellTable = GridCellTable();
-
-    size_t curRow = 1;
-    size_t curCol = 1;
-    for (auto& gridArea : gridAreasAuto) {
-        bool found = false;
-        for (size_t r = curRow; r < m_gridTemplateRows.size(); r++) {
-            for (size_t c = curCol; c < m_gridTemplateColumns.size(); c++) {
-                if (hasAvailableGridCells(gridArea, r, c)) {
-                    if (currentGridArea == gridArea) {
-                        *row = r;
-                        *col = c;
-                        while (m_gridTemplateRows.size() >
-                               r + gridArea->rowSpanValue()) {
-                            m_gridTemplateRows.pop_back();
-                        }
-                        gridArea->moveRow(r);
-                        return;
-                    }
-                    gridArea->moveRow(r);
-                    gridArea->moveColumn(c);
-                    placeGridArea(gridArea);
-                    found = true;
-                    curRow = r;
-                    curCol = c;
-                    break;
-                }
-            }
-            if (found) {
-                break;
-            }
-            curCol = 1;
-        }
-    }
-}
-
-GridCellTable::GridCellTable()
-{
-    m_gridCellTable.reset();
-}
-
 bool GridCellTable::hasFreeSlot(size_t row, size_t col)
 {
-    if (GridCellTable::kMaxTrack <= row || GridCellTable::kMaxTrack <= col) {
-        return false;
-    }
-
-    return !m_gridCellTable[(row * GridCellTable::kMaxTrack) + col];
+    return row >= m_rows.size() || col >= m_rows[row].size() ||
+           !m_rows[row][col];
 }
 
 void GridCellTable::setOccupied(size_t row, size_t col)
 {
-    if (GridCellTable::kMaxTrack <= row || GridCellTable::kMaxTrack <= col) {
-        return;
+    if (m_rows.size() <= row) {
+        m_rows.resize(row + 1);
     }
-
-    m_gridCellTable[(row * GridCellTable::kMaxTrack) + col] = true;
-}
-
-std::string GridCellTable::toString()
-{
-    std::string str;
-    for (size_t row = 1; row < kMaxTrack; row++) {
-        for (size_t col = 1; col < kMaxTrack; col++) {
-            if (hasFreeSlot(row, col)) {
-                str += '.';
-            } else {
-                str += '*';
-            }
-        }
-        str += '\n';
+    if (m_rows[row].size() <= col) {
+        m_rows[row].resize(col + 1);
     }
-
-    return str;
+    m_rows[row][col] = true;
 }
 
 void GridFormattingContext::initializeGridTemplateAreas()
@@ -892,6 +782,13 @@ GridTrack GridFormattingContext::gridTrackSizeToGridTrack(
         return GridTrack(GridTrackType::kMinContent);
     case GridTrackSizeType::kMaxContent:
         return GridTrack(GridTrackType::kMaxContent);
+    case GridTrackSizeType::kFitContent: {
+        GridTrack track(GridTrackType::kFitContent);
+        track.setMinMax(
+            GridLength(),
+            GridLength(gridTrackSize->as<GridTrackSizeFitContent>()->limit()));
+        return track;
+    }
     case GridTrackSizeType::kFixedRepeat:
         STARFISH_ASSERT_NOT_REACHED();
         break;
@@ -911,9 +808,10 @@ void GridFormattingContext::initializeGridTracksFromGridTemplateColumnsAndRows(
         m_container->style()->gridTemplateColumns();
     if (columns) {
         initializeGridTracks(m_gridTemplateColumns, columns, true, areas);
-    } else {
-        m_gridTemplateColumns.push_back(GridTrack());
     }
+    m_explicitColumnCount = m_gridTemplateColumns.size() - 1;
+    // The grid always has a column, implicit if none is explicit.
+    ensureGridLines(true, 2);
 
     m_gridTemplateRows.push_back(dummyPlaceholder);
     const GCVector<GridTrackSize*>* rows =
@@ -921,6 +819,7 @@ void GridFormattingContext::initializeGridTracksFromGridTemplateColumnsAndRows(
     if (rows) {
         initializeGridTracks(m_gridTemplateRows, rows, false, areas);
     }
+    m_explicitRowCount = m_gridTemplateRows.size() - 1;
 }
 
 void GridFormattingContext::initializeGridTracks(
@@ -941,11 +840,27 @@ void GridFormattingContext::initializeGridTracks(
             initializeGridTracksWithAutoRepeat(gridTracks, autoRepeat,
                                                isColumnDirection, areas);
         } else {
-            GridTrack gridTrack =
-                gridTrackSizeToGridTrack(gridTrackSize, isColumnDirection);
-            gridTracks.push_back(gridTrack);
+            appendGridTrack(gridTracks, gridTrackSize, isColumnDirection);
         }
     }
+}
+
+void GridFormattingContext::appendGridTrack(GCVector<GridTrack>& gridTracks,
+                                            GridTrackSize* gridTrackSize,
+                                            bool isColumnDirection)
+{
+    if (gridTrackSize->type() == GridTrackSizeType::kLineNames) {
+        // The names go to the line after the tracks so far.
+        auto& lineNames =
+            isColumnDirection ? m_columnLineNames : m_rowLineNames;
+        for (String* name :
+             gridTrackSize->as<GridTrackSizeLineNames>()->names()) {
+            lineNames.push_back(std::make_pair(name, gridTracks.size()));
+        }
+        return;
+    }
+    gridTracks.push_back(
+        gridTrackSizeToGridTrack(gridTrackSize, isColumnDirection));
 }
 
 void GridFormattingContext::initializeGridTracksWithFixedRepeat(
@@ -956,9 +871,7 @@ void GridFormattingContext::initializeGridTracksWithFixedRepeat(
                        gridTracks.size() < kGridMaxRepeatTracks;
          i++) {
         for (auto* repeatGridTrackSize : fixedRepeat->gridTrackSizes()) {
-            GridTrack gridTrack = gridTrackSizeToGridTrack(repeatGridTrackSize,
-                                                           isColumnDirection);
-            gridTracks.push_back(gridTrack);
+            appendGridTrack(gridTracks, repeatGridTrackSize, isColumnDirection);
         }
     }
 }
@@ -1257,6 +1170,17 @@ void GridFormattingContext::resolveIntrinsicColumnTrackSizes()
             track.setSize(minContent);
         } else if (track.isMaxContent()) {
             track.setSize(maxContent);
+        } else if (track.isFitContent()) {
+            // fit-content(limit) is max(auto, min(limit, max-content)).
+            // https://drafts.csswg.org/css-grid/#valdef-grid-template-columns-fit-content
+            LayoutUnit limit = maxContent;
+            const Length& length = track.max().length();
+            if (length.isDefinite(m_availableWidth != intMaxForLayoutUnit)) {
+                limit = std::min(limit, LayoutUnit(length.specifiedValue(
+                                            m_availableWidth, m_container)));
+            }
+            track.setSize(minContent);
+            track.setGrowthLimit(std::max(minContent, limit));
         } else if (track.isMinMax()) {
             // TODO: min- and max-content
             GridLength minGridLength = track.min();
@@ -1387,7 +1311,7 @@ void GridFormattingContext::maximizeColumnTracks()
     for (size_t i = 1; i < m_gridTemplateColumns.size(); i++) {
         GridTrack& track = m_gridTemplateColumns[i];
         sumOfColumnWidths += track.size();
-        if (track.isAuto()) {
+        if (track.isAuto() || track.isFitContent()) {
             growableTracks.push_back(&track);
         } else if (track.isMinMax()) {
             if (track.max().isLength() && track.max().length().isFixed()) {
@@ -1627,7 +1551,11 @@ void GridFormattingContext::resolveIntrinsicRowTrackSizes()
         if (track.isAuto() || track.isImplicitLine()) {
             track.setSize(maxContent);
             track.setGrowthLimit(maxContent);
-        } else if (track.isFlexibleLength()) {
+        } else if (track.isFlexibleLength() || track.isMinContent() ||
+                   track.isMaxContent() || track.isFitContent()) {
+            // A row's min- and max-content contributions are both the
+            // item's height, and fit-content() never goes below its auto
+            // minimum, so all of these size to the content.
             track.setSize(maxContent);
         }
     }

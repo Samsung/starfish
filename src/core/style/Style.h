@@ -951,6 +951,9 @@ class CSSFilterFunction;
     F(UserSelect, userSelect, "user-select")                                   \
     F(GridTemplateColumns, gridTemplateColumns, "grid-template-columns")       \
     F(GridTemplateRows, gridTemplateRows, "grid-template-rows")                \
+    F(GridAutoFlow, gridAutoFlow, "grid-auto-flow")                            \
+    F(GridAutoColumns, gridAutoColumns, "grid-auto-columns")                   \
+    F(GridAutoRows, gridAutoRows, "grid-auto-rows")                            \
     F(GridRowStart, gridRowStart, "grid-row-start")                            \
     F(GridRowEnd, gridRowEnd, "grid-row-end")                                  \
     F(GridColumnStart, gridColumnStart, "grid-column-start")                   \
