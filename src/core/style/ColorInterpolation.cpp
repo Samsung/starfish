@@ -914,6 +914,15 @@ void ColorInterpolation::hwbToSrgb(const double hwb[3], double rgb[3])
     hwbToRgb(hwb, rgb);
 }
 
+void ColorInterpolation::convertRgb(Space from, Space to, const double in[3],
+                                    double out[3])
+{
+    STARFISH_ASSERT(rgbSpaceMatrices(from) && rgbSpaceMatrices(to));
+    double xyz[3];
+    rgbToXyzD65(from, in, xyz);
+    xyzD65ToRgb(to, xyz, out);
+}
+
 Unit::Color ExtendedColor::toSrgb8() const
 {
     double in[3];

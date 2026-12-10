@@ -1,0 +1,301 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL unpackColorSpace conversion of texture sources</title>
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/1.0/#DOM-WebGLRenderingContext-unpackColorSpace">
+<canvas id="canvas1" width="2" height="1"></canvas>
+<canvas id="canvas2" width="2" height="1"></canvas>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-unpack-color-space] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// Every TexImageSource is converted from its color space to unpackColorSpace
+// before it is uploaded, unless UNPACK_COLORSPACE_CONVERSION_WEBGL is NONE,
+// which an ImageBitmap ignores (WebGL 1.0 texImage2D). A WebGL canvas holds
+// colors of its drawingBufferColorSpace, the other sources sRGB ones.
+// The values of sRGB red and green in display-p3 are those the Khronos suite
+// expects (namedColorInColorSpace in webgl-test-utils.js); back in sRGB
+// the rounding of that green shows in its red channel. A conversion takes
+// straight colors, so half-transparent red becomes display-p3 red with its
+// alpha, multiplied by that alpha when the upload premultiplies.
+var RED = [255, 0, 0, 255];
+var GREEN = [0, 255, 0, 255];
+var P3_RED = [234, 51, 35, 255];
+var P3_GREEN = [117, 251, 76, 255];
+var GREEN_FROM_P3 = [3, 255, 0, 255];
+var HALF_RED = [255, 0, 0, 128];
+var HALF_RED_PREMULTIPLIED = [128, 0, 0, 128];
+var P3_HALF_RED = [234, 51, 35, 128];
+var P3_HALF_RED_PREMULTIPLIED = [117, 25, 17, 128];
+
+function near(pixels, offset, expected, tolerance) {
+  for (var i = 0; i < 4; i++) {
+    if (Math.abs(pixels[offset + i] - expected[i]) > tolerance) return false;
+  }
+  return true;
+}
+
+function show(pixels, offset) {
+  return Array.prototype.slice.call(pixels, offset, offset + 4).join(',');
+}
+
+// Uploads source to a new texture with the given unpack state and reads
+// the texture back through a framebuffer.
+function upload(gl, source, width, height, state) {
+  var texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!state.premultiply);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,
+                 state.noConversion ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+  gl.unpackColorSpace = state.space || 'srgb';
+  if (state.sub) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA,
+                  gl.UNSIGNED_BYTE, null);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                     source);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE,
+                  source);
+  }
+  var error = gl.getError();
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,
+                 gl.BROWSER_DEFAULT_WEBGL);
+  gl.unpackColorSpace = 'srgb';
+  var pixels = new Uint8Array(width * height * 4);
+  var framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0,
+                          gl.TEXTURE_2D, texture, 0);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(framebuffer);
+  gl.deleteTexture(texture);
+  return { error: error, pixels: pixels };
+}
+
+function check(gl, label, source, width, height, state, expected,
+               tolerance) {
+  var result = upload(gl, source, width, height, state);
+  console.assert(result.error === gl.NO_ERROR,
+                 label + ': upload error ' + result.error);
+  for (var i = 0; i < expected.length; i++) {
+    console.assert(near(result.pixels, i * 4, expected[i], tolerance),
+                   label + ' pixel ' + i + ': ' + show(result.pixels, i * 4) +
+                   ', expected ' + expected[i].join(','));
+  }
+}
+
+function imageData(colors) {
+  return new ImageData(new Uint8ClampedArray([].concat.apply([], colors)),
+                       colors.length, 1);
+}
+
+function canvas2D(colors) {
+  var canvas = document.createElement('canvas');
+  canvas.width = colors.length;
+  canvas.height = 1;
+  canvas.getContext('2d').putImageData(imageData(colors), 0, 0);
+  return canvas;
+}
+
+function offscreen2D(colors) {
+  var canvas = new OffscreenCanvas(colors.length, 1);
+  canvas.getContext('2d').putImageData(imageData(colors), 0, 0);
+  return canvas;
+}
+
+// A WebGL canvas, or OffscreenCanvas, cleared to the colors, one pixel each,
+// premultiplied when its drawing buffer is, in the given color space.
+function canvasWebGL(colors, premultipliedAlpha, colorSpace, offscreen) {
+  var canvas;
+  if (offscreen) {
+    canvas = new OffscreenCanvas(colors.length, 1);
+  } else {
+    canvas = document.createElement('canvas');
+    canvas.width = colors.length;
+    canvas.height = 1;
+  }
+  var gl = canvas.getContext('webgl', {
+    preserveDrawingBuffer: true,
+    premultipliedAlpha: premultipliedAlpha,
+  });
+  if (colorSpace) gl.drawingBufferColorSpace = colorSpace;
+  gl.enable(gl.SCISSOR_TEST);
+  for (var i = 0; i < colors.length; i++) {
+    var alpha = colors[i][3] / 255;
+    var scale = premultipliedAlpha ? alpha : 1;
+    gl.scissor(i, 0, 1, 1);
+    gl.clearColor(colors[i][0] / 255 * scale, colors[i][1] / 255 * scale,
+                  colors[i][2] / 255 * scale, alpha);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  return canvas;
+}
+
+function loadImage(colors) {
+  return new Promise(function (resolve) {
+    var image = new Image();
+    image.onload = function () { resolve(image); };
+    image.onerror = function () { resolve(null); };
+    image.src = canvas2D(colors).toDataURL('image/png');
+  });
+}
+
+async function makeSources() {
+  var opaque = [RED, GREEN];
+  var half = [HALF_RED];
+  var sources = [
+    { name: 'ImageData', opaque: imageData(opaque), half: imageData(half) },
+    { name: '2D canvas', opaque: canvas2D(opaque), half: canvas2D(half) },
+    { name: 'image', opaque: await loadImage(opaque),
+      half: await loadImage(half) },
+    { name: 'WebGL canvas', opaque: canvasWebGL(opaque, true),
+      half: canvasWebGL(half, true) },
+    { name: 'straight WebGL canvas', opaque: canvasWebGL(opaque, false),
+      half: canvasWebGL(half, false) },
+  ];
+  if (typeof OffscreenCanvas === 'function') {
+    sources.push({ name: 'OffscreenCanvas', opaque: offscreen2D(opaque),
+                   half: offscreen2D(half) });
+  }
+  sources.push({ name: 'ImageBitmap', bitmap: true,
+                 opaque: await createImageBitmap(imageData(opaque)),
+                 half: await createImageBitmap(imageData(half),
+                                               { premultiplyAlpha: 'none' }) });
+  sources.push({ name: 'premultiplied ImageBitmap', bitmap: true,
+                 premultiplied: true,
+                 opaque: await createImageBitmap(imageData(opaque)),
+                 half: await createImageBitmap(
+                     imageData(half), { premultiplyAlpha: 'premultiply' }) });
+  return sources;
+}
+
+function run(gl, name, sources) {
+  console.assert(gl.unpackColorSpace === 'srgb',
+                 name + ': unpackColorSpace starts as srgb');
+  for (var i = 0; i < sources.length; i++) {
+    var source = sources[i];
+    var label = name + ' ' + source.name;
+    console.assert(!!source.opaque && !!source.half, label + ' is made');
+    if (!source.opaque || !source.half) continue;
+
+    check(gl, label + ' srgb', source.opaque, 2, 1, {}, [RED, GREEN], 1);
+    check(gl, label + ' display-p3', source.opaque, 2, 1,
+          { space: 'display-p3' }, [P3_RED, P3_GREEN], 2);
+    check(gl, label + ' display-p3 texSubImage2D', source.opaque, 2, 1,
+          { space: 'display-p3', sub: true }, [P3_RED, P3_GREEN], 2);
+    // An ImageBitmap ignores UNPACK_COLORSPACE_CONVERSION_WEBGL.
+    check(gl, label + ' display-p3 with NONE', source.opaque, 2, 1,
+          { space: 'display-p3', noConversion: true },
+          source.bitmap ? [P3_RED, P3_GREEN] : [RED, GREEN],
+          source.bitmap ? 2 : 1);
+
+    // An ImageBitmap keeps its own alpha mode; other sources follow
+    // UNPACK_PREMULTIPLY_ALPHA_WEBGL.
+    if (source.bitmap) {
+      check(gl, label + ' half srgb', source.half, 1, 1, {},
+            [source.premultiplied ? HALF_RED_PREMULTIPLIED : HALF_RED], 1);
+      check(gl, label + ' half display-p3', source.half, 1, 1,
+            { space: 'display-p3' },
+            [source.premultiplied ? P3_HALF_RED_PREMULTIPLIED : P3_HALF_RED],
+            2);
+      continue;
+    }
+    check(gl, label + ' half srgb', source.half, 1, 1, {}, [HALF_RED], 1);
+    check(gl, label + ' half srgb premultiplied', source.half, 1, 1,
+          { premultiply: true }, [HALF_RED_PREMULTIPLIED], 1);
+    check(gl, label + ' half display-p3', source.half, 1, 1,
+          { space: 'display-p3' }, [P3_HALF_RED], 2);
+    check(gl, label + ' half display-p3 premultiplied', source.half, 1, 1,
+          { space: 'display-p3', premultiply: true },
+          [P3_HALF_RED_PREMULTIPLIED], 2);
+  }
+}
+
+// WebGL canvases whose drawingBufferColorSpace is display-p3, holding sRGB
+// red and green as display-p3 colors. A premultiplied one is checked opaque
+// only: half-transparent premultiplied 8-bit colors are too coarse for
+// the conversion.
+function makeDisplayP3Sources() {
+  var opaque = [P3_RED, P3_GREEN];
+  var sources = [
+    { name: 'display-p3 WebGL canvas',
+      opaque: canvasWebGL(opaque, true, 'display-p3') },
+    { name: 'straight display-p3 WebGL canvas',
+      opaque: canvasWebGL(opaque, false, 'display-p3'),
+      half: canvasWebGL([P3_HALF_RED], false, 'display-p3') },
+  ];
+  if (typeof OffscreenCanvas === 'function') {
+    sources.push({ name: 'display-p3 WebGL OffscreenCanvas',
+                   opaque: canvasWebGL(opaque, true, 'display-p3', true) });
+  }
+  return sources;
+}
+
+// A display-p3 source is converted to sRGB for an srgb upload and kept for
+// a display-p3 one.
+function runDisplayP3(gl, name, sources) {
+  for (var i = 0; i < sources.length; i++) {
+    var source = sources[i];
+    var label = name + ' ' + source.name;
+    console.assert(!!source.opaque, label + ' is made');
+    if (!source.opaque) continue;
+
+    check(gl, label + ' srgb', source.opaque, 2, 1, {}, [RED, GREEN_FROM_P3],
+          2);
+    check(gl, label + ' srgb texSubImage2D', source.opaque, 2, 1,
+          { sub: true }, [RED, GREEN_FROM_P3], 2);
+    check(gl, label + ' display-p3', source.opaque, 2, 1,
+          { space: 'display-p3' }, [P3_RED, P3_GREEN], 1);
+    check(gl, label + ' srgb with NONE', source.opaque, 2, 1,
+          { noConversion: true }, [P3_RED, P3_GREEN], 1);
+
+    if (!source.half) continue;
+    check(gl, label + ' half srgb', source.half, 1, 1, {}, [HALF_RED], 2);
+    check(gl, label + ' half srgb premultiplied', source.half, 1, 1,
+          { premultiply: true }, [HALF_RED_PREMULTIPLIED], 2);
+    check(gl, label + ' half display-p3', source.half, 1, 1,
+          { space: 'display-p3' }, [P3_HALF_RED], 1);
+    check(gl, label + ' half display-p3 premultiplied', source.half, 1, 1,
+          { space: 'display-p3', premultiply: true },
+          [P3_HALF_RED_PREMULTIPLIED], 2);
+  }
+}
+
+async function main() {
+  try {
+    var sources = await makeSources();
+    var p3Sources = makeDisplayP3Sources();
+    var contexts = [['webgl', document.getElementById('canvas1')],
+                    ['webgl2', document.getElementById('canvas2')]];
+    for (var i = 0; i < contexts.length; i++) {
+      var gl = contexts[i][1].getContext(contexts[i][0]);
+      console.assert(!!gl, contexts[i][0] + ' context is required');
+      if (!gl) continue;
+      run(gl, contexts[i][0], sources);
+      runDisplayP3(gl, contexts[i][0], p3Sources);
+    }
+  } catch (error) {
+    console.assert(false, 'threw ' + error);
+  }
+  testEnd();
+}
+main();
+</script>

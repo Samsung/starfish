@@ -81,12 +81,21 @@ public:
     GLenum draw(const bool needsFlipY, const bool needsPremultiplyAlpha,
                 const GLenum type, const size_t bytesPerPixel);
 
+    // From the color space of a source to unpackColorSpace.
+    enum class ColorSpaceConversion : uint8_t {
+        None,
+        SrgbToDisplayP3,
+        DisplayP3ToSrgb,
+    };
+
     // Converts the RGBA8 image of a TexImageSource to format/type, its colors
-    // premultiplied or un-multiplied as asked. Returns the GL error to report
-    // when the conversion is not possible.
+    // un-multiplied, converted to another color space and premultiplied as
+    // asked, in that order. Returns the GL error to report when the conversion
+    // is not possible.
     GLenum drawSubRectangle(const bool needsFlipY,
                             const bool needsPremultiplyAlpha,
                             const bool needsUnpremultiplyAlpha,
+                            const ColorSpaceConversion colorSpaceConversion,
                             const GLenum type, size_t skipPixels,
                             size_t skipRows, size_t destWidth,
                             size_t destHeight, size_t depth,
@@ -598,11 +607,14 @@ private:
     bool readClearedDrawingBuffer(uint8_t* pixels, size_t stride);
     // Reads the drawing buffer of `source`, a canvas given as a texture
     // source, into pixels as an upload takes them: RGBA rows of width texels,
-    // straight colors unless the upload premultiplies. Returns false when
-    // there is nothing to upload.
+    // a premultipliedAlpha buffer taken back to straight colors unless
+    // the upload premultiplies. isPremultiplied tells whether the pixels are,
+    // and isDisplayP3 whether their drawingBufferColorSpace is display-p3.
+    // Returns false when there is nothing to upload.
     bool readSourceDrawingBuffer(WebGLRenderingContext* source,
                                  std::vector<uint8_t>& pixels, GLsizei& width,
-                                 GLsizei& height, bool& premultiplyAlpha);
+                                 GLsizei& height, bool premultiplyAlpha,
+                                 bool& isPremultiplied, bool& isDisplayP3);
     // Clears every image of a drawing buffer just made, the page's state
     // left as it was. The context must be current.
     void clearNewDrawingBuffer();

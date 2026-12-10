@@ -66,6 +66,10 @@ public:
     // hsl()/hwb() arguments (hue in degrees, others in percent) to sRGB
     static void hslToSrgb(const double hsl[3], double rgb[3]);
     static void hwbToSrgb(const double hwb[3], double rgb[3]);
+
+    // components of a predefined RGB space (srgb, display-p3, ...) to another
+    static void convertRgb(Space from, Space to, const double in[3],
+                           double out[3]);
 };
 
 // A <color> kept in a color space with unclipped float components

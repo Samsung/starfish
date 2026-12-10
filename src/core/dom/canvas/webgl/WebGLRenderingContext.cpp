@@ -36,6 +36,7 @@
 #include "core/modules/canvas/image/SVGNativeImageData.h"
 #include "core/util/debug/Trace.h"
 #include "core/util/String.h"
+#include "core/style/ColorInterpolation.h"
 #include "core/dom/canvas/webgl/gl/GLContext.h"
 #include "core/dom/canvas/webgl/WebGLActiveInfo.h"
 #include "core/dom/canvas/webgl/WebGLBuffer.h"
@@ -59,6 +60,7 @@
 #include <limits>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <vector>
 #include <unordered_map>
@@ -9014,13 +9016,77 @@ GLenum TexImageHelper::draw(const bool needsFlipY,
     return GL_NO_ERROR;
 }
 
-GLenum TexImageHelper::drawSubRectangle(const bool needsFlipY,
-                                        const bool needsPremultiplyAlpha,
-                                        const bool needsUnpremultiplyAlpha,
-                                        const GLenum type, size_t skipPixels,
-                                        size_t skipRows, size_t destWidth,
-                                        size_t destHeight, size_t depth,
-                                        size_t imageHeight)
+// A straight color, 8 bits a channel, from sRGB to display-p3 or back:
+// the css-color-4 conversion (decoding, the linear-light matrix, encoding) by
+// tables made on first use. Both spaces have sRGB's transfer function.
+static void convertColorSpace(TexImageHelper::ColorSpaceConversion conversion,
+                              uint8_t* rgb)
+{
+    static constexpr size_t kEncodeSteps = 1 << 14;
+    struct Tables {
+        float linear[256];
+        float toDisplayP3[3][3];
+        float toSrgb[3][3];
+        uint8_t encode[kEncodeSteps];
+    };
+    static const Tables tables = [] {
+        Tables t;
+        for (int i = 0; i < 256; i++) {
+            const double gray[3] = { i / 255.0, i / 255.0, i / 255.0 };
+            double linear[3];
+            ColorInterpolation::convertRgb(ColorInterpolation::Srgb,
+                                           ColorInterpolation::SrgbLinear, gray,
+                                           linear);
+            t.linear[i] = linear[0];
+        }
+        for (int j = 0; j < 3; j++) {
+            double primary[3] = { 0, 0, 0 };
+            primary[j] = 1;
+            double toDisplayP3[3];
+            double toSrgb[3];
+            ColorInterpolation::convertRgb(ColorInterpolation::SrgbLinear,
+                                           ColorInterpolation::DisplayP3Linear,
+                                           primary, toDisplayP3);
+            ColorInterpolation::convertRgb(ColorInterpolation::DisplayP3Linear,
+                                           ColorInterpolation::SrgbLinear,
+                                           primary, toSrgb);
+            for (int i = 0; i < 3; i++) {
+                t.toDisplayP3[i][j] = toDisplayP3[i];
+                t.toSrgb[i][j] = toSrgb[i];
+            }
+        }
+        for (size_t k = 0; k < kEncodeSteps; k++) {
+            const double v = double(k) / (kEncodeSteps - 1);
+            const double linear[3] = { v, v, v };
+            double encoded[3];
+            ColorInterpolation::convertRgb(ColorInterpolation::SrgbLinear,
+                                           ColorInterpolation::Srgb, linear,
+                                           encoded);
+            t.encode[k] = static_cast<uint8_t>(
+                std::lround(std::min(std::max(encoded[0], 0.0), 1.0) * 255));
+        }
+        return t;
+    }();
+    const float(*matrix)[3] =
+        conversion == TexImageHelper::ColorSpaceConversion::SrgbToDisplayP3
+            ? tables.toDisplayP3
+            : tables.toSrgb;
+    const float linear[3] = { tables.linear[rgb[0]], tables.linear[rgb[1]],
+                              tables.linear[rgb[2]] };
+    for (int i = 0; i < 3; i++) {
+        const float v = matrix[i][0] * linear[0] + matrix[i][1] * linear[1] +
+                        matrix[i][2] * linear[2];
+        rgb[i] = tables.encode[static_cast<size_t>(
+            std::min(std::max(v, 0.f), 1.f) * (kEncodeSteps - 1) + 0.5f)];
+    }
+}
+
+GLenum TexImageHelper::drawSubRectangle(
+    const bool needsFlipY, const bool needsPremultiplyAlpha,
+    const bool needsUnpremultiplyAlpha,
+    const ColorSpaceConversion colorSpaceConversion, const GLenum type,
+    size_t skipPixels, size_t skipRows, size_t destWidth, size_t destHeight,
+    size_t depth, size_t imageHeight)
 {
     const size_t srcWidth = m_sourceImage.width;
     const size_t srcHeight = m_sourceImage.height;
@@ -9113,6 +9179,7 @@ GLenum TexImageHelper::drawSubRectangle(const bool needsFlipY,
     m_width = destWidth;
     m_height = destHeight;
     if (!needsFlipY && !needsPremultiplyAlpha && !needsUnpremultiplyAlpha &&
+        colorSpaceConversion == ColorSpaceConversion::None &&
         !needsColorConversion && (format == GL_RGBA || format == GL_BGRA_EXT) &&
         type == GL_UNSIGNED_BYTE && skipPixels == 0 && skipRows == 0 &&
         destWidth == srcWidth && destHeight == srcHeight && depth == 1 &&
@@ -9175,6 +9242,9 @@ GLenum TexImageHelper::drawSubRectangle(const bool needsFlipY,
                         rgba[i] =
                             unpremultipliedComponentByte(rgba[i], rgba[3]);
                     }
+                }
+                if (colorSpaceConversion != ColorSpaceConversion::None) {
+                    convertColorSpace(colorSpaceConversion, rgba);
                 }
                 writePixel(m_data.get() + dstRowOffset + c * dstBytesPerPixel,
                            rgba, channels, count, type, needsPremultiplyAlpha);
@@ -9796,7 +9866,8 @@ void WebGLRenderingContext::throwConversionError()
 // A WebGL canvas uploads its drawing buffer (WebGL 1.0 §5.14.8).
 bool WebGLRenderingContext::readSourceDrawingBuffer(
     WebGLRenderingContext* source, std::vector<uint8_t>& pixels, GLsizei& width,
-    GLsizei& height, bool& premultiplyAlpha)
+    GLsizei& height, bool premultiplyAlpha, bool& isPremultiplied,
+    bool& isDisplayP3)
 {
     // A context whose document is gone has no drawing buffer left.
     if (!source->m_canvasSurface) {
@@ -9821,12 +9892,13 @@ bool WebGLRenderingContext::readSourceDrawingBuffer(
     // A premultipliedAlpha drawing buffer holds premultiplied colors; they go
     // back to straight ones unless the upload premultiplies (WebGL 1.0,
     // "Pixel Storage Parameters").
-    const bool isPremultiplied = source->hasPremultipliedDrawingBuffer();
-    if (isPremultiplied && !premultiplyAlpha) {
+    const bool isPremultipliedBuffer = source->hasPremultipliedDrawingBuffer();
+    if (isPremultipliedBuffer && !premultiplyAlpha) {
         convertImageBufferAsUnmultipliedAlphaIfNeeds(pixels.data(), width,
                                                      size_t(width) * 4, height);
     }
-    premultiplyAlpha = premultiplyAlpha && !isPremultiplied;
+    isPremultiplied = isPremultipliedBuffer && premultiplyAlpha;
+    isDisplayP3 = source->m_drawingBufferColorSpace->equals("display-p3");
     return true;
 }
 
@@ -9884,6 +9956,8 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
     // A 2D canvas, an SVG raster and a decoded image hold cairo's
     // premultiplied colors.
     bool isSourcePremultiplied = false;
+    // A WebGL canvas may hold display-p3 colors (drawingBufferColorSpace).
+    bool isSourceDisplayP3 = false;
     bool flipY = m_unpackFlipY;
     bool premultiplyAlpha = m_unpackPremultiplyAlpha;
 
@@ -9906,7 +9980,8 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
         // An ImageBitmap uploads as it was created; the unpack flags do not
         // apply to it (WebGL 1.0, "Pixel Storage Parameters").
         flipY = false;
-        premultiplyAlpha = false;
+        isSourcePremultiplied = imageBitmap->isPremultiplied();
+        premultiplyAlpha = isSourcePremultiplied;
     } else if (source.isImageDataValue()) {
         sourceImageData = source.getImageDataValue();
         ScriptUint8ClampedArray pixels = sourceImageData->data();
@@ -10001,7 +10076,8 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
                    context->isWebGL2RenderingContext()) {
             if (!readSourceDrawingBuffer(
                     static_cast<WebGLRenderingContext*>(context), canvasPixels,
-                    width, height, premultiplyAlpha)) {
+                    width, height, premultiplyAlpha, isSourcePremultiplied,
+                    isSourceDisplayP3)) {
                 return;
             }
         } else {
@@ -10022,7 +10098,9 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
                               !context || context.value()->originCleanFlag());
         if (sourceContext) {
             if (!readSourceDrawingBuffer(sourceContext.value(), canvasPixels,
-                                         width, height, premultiplyAlpha)) {
+                                         width, height, premultiplyAlpha,
+                                         isSourcePremultiplied,
+                                         isSourceDisplayP3)) {
                 return;
             }
         } else {
@@ -10100,14 +10178,34 @@ void WebGLRenderingContext::handleTexImageWithImageSource(
         : imageData      ? TexImageHelper(imageData, format)
                          : TexImageHelper(width, height, stride, format,
                                           canvasPixels.data());
+    // WebGL 1.0 §5.14.8: unless UNPACK_COLORSPACE_CONVERSION_WEBGL is NONE,
+    // which an ImageBitmap ignores, a source is converted from its color
+    // space to unpackColorSpace. A WebGL canvas holds colors of its
+    // drawingBufferColorSpace.
+    // shortcut: every other source is taken as sRGB.
+    const bool isTargetDisplayP3 = m_unpackColorSpace->equals("display-p3");
+    TexImageHelper::ColorSpaceConversion colorSpaceConversion =
+        TexImageHelper::ColorSpaceConversion::None;
+    if (isSourceDisplayP3 != isTargetDisplayP3 &&
+        (source.isImageBitmapValue() ||
+         m_unpackColorspaceConversion != GL_NONE)) {
+        colorSpaceConversion =
+            isTargetDisplayP3
+                ? TexImageHelper::ColorSpaceConversion::SrgbToDisplayP3
+                : TexImageHelper::ColorSpaceConversion::DisplayP3ToSrgb;
+    }
+    const bool convertsColors =
+        colorSpaceConversion != TexImageHelper::ColorSpaceConversion::None;
     // A premultiplied source is not multiplied again, and is un-multiplied
     // when the upload does not premultiply (WebGL 1.0, "Pixel Storage
-    // Parameters").
+    // Parameters"). A color conversion takes straight colors: a premultiplied
+    // source is un-multiplied before it and multiplied again after it when
+    // the upload premultiplies.
     GLenum error = image.drawSubRectangle(
-        flipY, premultiplyAlpha && !isSourcePremultiplied,
-        isSourcePremultiplied && !premultiplyAlpha, type,
-        hasSubRectangle ? skipPixels : 0, hasSubRectangle ? skipRows : 0,
-        hasSubRectangle ? destWidth : width,
+        flipY, premultiplyAlpha && (!isSourcePremultiplied || convertsColors),
+        isSourcePremultiplied && (!premultiplyAlpha || convertsColors),
+        colorSpaceConversion, type, hasSubRectangle ? skipPixels : 0,
+        hasSubRectangle ? skipRows : 0, hasSubRectangle ? destWidth : width,
         hasSubRectangle ? destHeight : height, hasSubRectangle ? depth : 1,
         imageHeight);
 
@@ -10583,8 +10681,9 @@ void WebGLRenderingContext::texImageVideo(GLenum target, GLint level,
                                "The video element contains cross-origin data.");
     }
     // The GPU copy renders the frame into the level, so it takes only 8-bit
-    // RGB(A); a player that keeps its frame in memory is converted on the
-    // CPU instead (handleTexImageWithImageSource).
+    // RGB(A) and keeps the frame's colors whatever unpackColorSpace says;
+    // a player that keeps its frame in memory is converted on the CPU instead
+    // (handleTexImageWithImageSource).
     if ((format != GL_RGBA && format != GL_RGB) || type != GL_UNSIGNED_BYTE) {
         setGLError(GL_INVALID_OPERATION,
                    "Unsupported format or type for a video source.");
