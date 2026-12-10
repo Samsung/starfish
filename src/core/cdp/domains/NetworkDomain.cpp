@@ -1804,6 +1804,14 @@ void NetworkDomain::scheduleNetworkIdleCheck(WebView* wv)
 
 void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
 {
+    if (paramBool(cmd, "enableDurableMessages", false) &&
+        (!cmd.params() || !cmd.params()->HasMember("maxTotalBufferSize"))) {
+        cmd.sendError(
+            -32602,
+            "maxTotalBufferSize is required with enableDurableMessages");
+        return;
+    }
+
     CDPSession* s = m_dispatcher->session();
 
     auto connection = cmd.connectionId();

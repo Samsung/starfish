@@ -2195,8 +2195,7 @@
       "category": "output-differs"
     },
     "network/durable-messages-enable-errors.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/durable-messages-enable-reconfigure.js": {
       "expected": "fail",
