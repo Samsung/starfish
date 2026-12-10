@@ -116,7 +116,8 @@ public:
     void processMessage(CDPCommand& cmd, const std::string& method) override;
 
     Optional<DocumentRequestToken*> onDocumentFetchWillBeSent(
-        Document* document, ResourceRequest* request);
+        Document* document, ResourceRequest* request, bool hasBlobBody,
+        Optional<String*> clonedText);
     Optional<DocumentRequestToken*> onDocumentXHRWillBeSent(
         Document* document, ResourceRequest* request,
         const std::string& postData);
@@ -234,10 +235,10 @@ public:
     static void clearCookiesForHost(const std::string& host);
 
 private:
-    // A supplied body selects the XHR path, even when its body is empty.
     Optional<DocumentRequestToken*> emitDocumentRequestStart(
-        Document* document, ResourceRequest* request,
-        Optional<const std::string*> xhrPostData);
+        Document* document, ResourceRequest* request, bool isXHR,
+        Optional<const std::string*> postData, bool inlineEligible,
+        Optional<String*> clonedText);
     Optional<CDPSession*> documentRequestOwner(
         Document* document, const DocumentRequestToken& token);
 

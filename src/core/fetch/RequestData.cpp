@@ -37,6 +37,9 @@ RequestData::RequestData()
     , m_responseTainting(ResponseTainting::Basic)
     , m_integrity(String::emptyString)
     , m_keepalive(false)
+#if defined(STARFISH_ENABLE_CDP)
+    , m_cdpClonedBody(false)
+#endif
     , m_url(nullptr)
 {
 }

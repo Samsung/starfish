@@ -68,7 +68,8 @@ private:
     Promise* m_promise;
 #if defined(STARFISH_ENABLE_CDP)
     Optional<DocumentRequestToken*> m_cdpFetchToken;
-    void startCDPRequest();
+    void startCDPRequest(bool hasBlobBody = false,
+                         Optional<String*> clonedText = {});
 #endif
 
     void* operator new(size_t size);

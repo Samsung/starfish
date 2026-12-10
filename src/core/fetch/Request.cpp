@@ -168,6 +168,9 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
                                        "Request input is disturbed or locked");
             }
             m_body->copyBody(inputBody);
+#if defined(STARFISH_ENABLE_CDP)
+            m_data->m_cdpClonedBody = request->m_data->m_cdpClonedBody;
+#endif
         }
 
     } else {
@@ -286,6 +289,9 @@ void Request::buildRequestInit(RequestInit* init, String* fallbackMode)
         checkMethodCanHaveBody();
 
         m_body->setBodyInit(init->body().value());
+#if defined(STARFISH_ENABLE_CDP)
+        m_data->m_cdpClonedBody = false;
+#endif
     } else if (m_body->bodyInit().hasValue()) {
         // The body taken from the input still rules out GET and HEAD.
         checkMethodCanHaveBody();
@@ -323,6 +329,14 @@ Request* Request::clone()
     Request* request = new Request(executionContext(), m_data);
     request->m_headers->copyHeaders(m_headers);
     request->m_body->copyBody(m_body);
+#if defined(STARFISH_ENABLE_CDP)
+    // Cloning a request tees its body into both branches.
+    // https://fetch.spec.whatwg.org/#concept-request-clone
+    if (m_body->bodyInit().hasValue()) {
+        m_data->m_cdpClonedBody = true;
+        request->m_data->m_cdpClonedBody = true;
+    }
+#endif
     return request;
 }
 

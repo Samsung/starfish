@@ -132,6 +132,9 @@ public:
 
     String* m_integrity;
     bool m_keepalive;
+#if defined(STARFISH_ENABLE_CDP)
+    bool m_cdpClonedBody;
+#endif
     ResourceURL* m_url;
 
     bool isSubresourceRequest();

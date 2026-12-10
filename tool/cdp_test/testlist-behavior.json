@@ -2259,8 +2259,7 @@
       "category": "timeout"
     },
     "network/get-request-blob-data.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-request-file-data.js": {
       "expected": "fail",

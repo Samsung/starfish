@@ -573,6 +573,27 @@ namespace {
         return true;
     }
 
+    static bool utf8FitsLimit(String* text, size_t limit)
+    {
+        auto data = text->bufferAccessData();
+        if (data.length > limit) {
+            return false;
+        }
+        if (data.hasASCIIData()) {
+            return true;
+        }
+        size_t bytes = 0;
+        for (size_t i = 0; i < data.length; ++i) {
+            char buffer[16];
+            size_t length = utf32ToUtf8(data[i], buffer);
+            if (length > limit - bytes) {
+                return false;
+            }
+            bytes += length;
+        }
+        return true;
+    }
+
     static std::string latin1ToUTF8(const std::string& bytes)
     {
         std::string text;
@@ -739,20 +760,28 @@ void NetworkDomain::sendResourceEvent(CDPCommand& event,
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
-    Document* document, ResourceRequest* request)
+    Document* document, ResourceRequest* request, bool hasBlobBody,
+    Optional<String*> clonedText)
 {
-    return emitDocumentRequestStart(document, request, {});
+    Optional<const std::string*> postData;
+    if (hasBlobBody) {
+        postData = &request->binaryRequestBody();
+    }
+    return emitDocumentRequestStart(document, request, false, postData, false,
+                                    clonedText);
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentXHRWillBeSent(
     Document* document, ResourceRequest* request, const std::string& postData)
 {
-    return emitDocumentRequestStart(document, request, &postData);
+    return emitDocumentRequestStart(document, request, true, &postData, true,
+                                    {});
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
-    Document* document, ResourceRequest* request,
-    Optional<const std::string*> xhrPostData)
+    Document* document, ResourceRequest* request, bool isXHR,
+    Optional<const std::string*> postData, bool inlineEligible,
+    Optional<String*> clonedText)
 {
     CDPDispatcher* dispatcher = nullptr;
     TargetContext* target = cdpTargetForDocument(document, dispatcher);
@@ -794,20 +823,30 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     addStringMember(details, "method", request->method()->toUTF8NonGCString(),
                     alloc);
     rapidjson::Value headers(rapidjson::kObjectType);
-    const size_t postSize = xhrPostData ? xhrPostData.value()->size() : 0;
-    const bool inlinePostData =
-        postSize && postSize <= session->documentRequestInlineLimit;
+    std::string encodedText;
+    if (clonedText &&
+        utf8FitsLimit(clonedText.value(),
+                      std::min(session->documentRequestResourceLimit,
+                               session->documentRequestTotalLimit))) {
+        // Use the same conversion as the network transport, after the
+        // session checks and a byte-length check that allocates nothing.
+        encodedText = clonedText->toUTF8NonGCString();
+        postData = &encodedText;
+    }
+    const size_t postSize = postData ? postData.value()->size() : 0;
+    const bool inlinePostData = inlineEligible && postSize &&
+                                postSize <= session->documentRequestInlineLimit;
     const bool retainPostData =
         postSize && postSize <= session->documentRequestResourceLimit &&
         postSize <= session->documentRequestTotalLimit;
     const bool utf8 =
-        !(inlinePostData || retainPostData) || isUTF8(*xhrPostData.value());
-    if (xhrPostData) {
-        if (postSize) {
-            details.AddMember("hasPostData", true, alloc);
-        }
+        !(inlinePostData || retainPostData) || isUTF8(*postData.value());
+    if (postSize || (clonedText && !clonedText->isEmpty())) {
+        details.AddMember("hasPostData", true, alloc);
+    }
+    if (postData) {
         if (inlinePostData) {
-            const auto& bytes = *xhrPostData.value();
+            const auto& bytes = *postData.value();
             if (utf8) {
                 addStringMember(details, "postData", bytes, alloc);
             } else {
@@ -817,8 +856,8 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
         }
     }
     for (const auto& kv : request->resquestHeaderMap()) {
-        if (xhrPostData && !StringUtils::equalsIgnoreCase(
-                               kv.first, HTTPHeaderMap::kContentType)) {
+        if (isXHR && !StringUtils::equalsIgnoreCase(
+                         kv.first, HTTPHeaderMap::kContentType)) {
             continue;
         }
         headers.AddMember(
@@ -838,7 +877,7 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     rapidjson::Value initiator(rapidjson::kObjectType);
     initiator.AddMember("type", "script", alloc);
     params.AddMember("initiator", initiator, alloc);
-    if (xhrPostData) {
+    if (isXHR) {
         params.AddMember("type", "XHR", alloc);
     } else {
         params.AddMember("type", "Fetch", alloc);
@@ -859,7 +898,7 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     token->connectionId = connection.value();
     token->generation = session->documentFetchGeneration;
     token->requestNumber = number;
-    if (xhrPostData) {
+    if (postData || clonedText) {
         auto& bodies = session->documentRequestBodies;
         if (bodies.size() == CDPSession::maxDocumentRequestEntries) {
             auto oldest = bodies.begin();
@@ -868,13 +907,12 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
         }
         auto& record = bodies[number];
         if (retainPostData && makeDocumentRequestRoom(*session, postSize)) {
-            record.bytes = *xhrPostData.value();
+            record.bytes = *postData.value();
             record.isUTF8 = utf8;
             session->documentRequestBodyBytes += postSize;
         }
     }
-    observeDocumentResponse(request, token, session, frameId,
-                            static_cast<bool>(xhrPostData));
+    observeDocumentResponse(request, token, session, frameId, isXHR);
     return token;
 }
 

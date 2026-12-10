@@ -118,7 +118,7 @@ static RequestData* requestDataWithReferrer(ExecutionContext* executionContext,
 }
 
 #if defined(STARFISH_ENABLE_CDP)
-void Fetch::startCDPRequest()
+void Fetch::startCDPRequest(bool hasBlobBody, Optional<String*> clonedText)
 {
     if (!executionContext()->hasDocument()) {
         return;
@@ -126,7 +126,7 @@ void Fetch::startCDPRequest()
     Document* document = executionContext()->document();
     if (CDPDispatcher* dispatcher = cdpDispatcherForDocument(document)) {
         m_cdpFetchToken = dispatcher->network()->onDocumentFetchWillBeSent(
-            document, m_resourceRequest);
+            document, m_resourceRequest, hasBlobBody, clonedText);
     }
 }
 
@@ -185,13 +185,18 @@ void Fetch::start()
         // https://fetch.spec.whatwg.org/#concept-bodyinit-extract
         m_resourceRequest->setBinaryRequestBody(binaryData, binarySize);
 #if defined(STARFISH_ENABLE_CDP)
-        startCDPRequest();
+        startCDPRequest(m_request->bodyInit().getValue().isBlobValue());
 #endif
         m_resourceRequest->send();
     } else if (m_request->requestBody()->isTextType()) {
         String* body = m_request->requestBody()->extract();
 #if defined(STARFISH_ENABLE_CDP)
-        startCDPRequest();
+        if (m_request->requestData()->m_cdpClonedBody &&
+            m_request->bodyInit().getValue().isUSVStringValue()) {
+            startCDPRequest(false, body);
+        } else {
+            startCDPRequest();
+        }
 #endif
         m_resourceRequest->send(body);
     } else {
