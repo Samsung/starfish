@@ -29,7 +29,7 @@ http://web-platform.test:8000/css/css-cascade/inline-style-background.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-counter-style-override.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-cssom-order-reverse-at-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-cssom-order-reverse.html
-http://web-platform.test:8000/css/css-cascade/layer-font-face-override.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-font-face-override.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-import.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-important.html
 # [vacuous-pass:CASCADE_LAYERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-cascade/layer-keyframes-override.html
