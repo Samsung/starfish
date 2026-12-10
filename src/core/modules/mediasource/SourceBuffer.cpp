@@ -1240,6 +1240,14 @@ public:
         m_inputBuffer = nullptr;
         SourceBuffer::finishBufferAppend(inputBuffer, m_processedSize);
     }
+    // The element drops its queue when its browsing context goes. No task
+    // will end the append then, and the data, which the GC does not manage,
+    // would keep the SourceBuffer and its document alive.
+    virtual void cancelOperation() override
+    {
+        delete m_inputBuffer;
+        m_inputBuffer = nullptr;
+    }
     SourceBufferData* m_inputBuffer;
     size_t m_processedSize;
 };

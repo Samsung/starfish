@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An iframe removed during a SourceBuffer append</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-buffer-append">
+<body>
+<p>This test should not crash.</p>
+<script>
+// Each round appends a WebM file to a SourceBuffer of an iframe's document
+// and removes the iframe while the append runs: right after appendBuffer(),
+// in a task queued after it, or at updatestart. The append then ends, or is
+// dropped, for a document that is gone. In the "late" rounds the script
+// first keeps the thread busy until the other thread has parsed the data, so
+// that the end of the append is already waiting when the iframe goes.
+var WHEN = ['append', 'task', 'updatestart', 'late task', 'late updatestart'];
+var ROUNDS = 5;
+var LIMIT = 10000;
+
+function round(bytes, when) {
+  return new Promise(function (resolve) {
+    var frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    var win = frame.contentWindow;
+    var doc = frame.contentDocument;
+    var removed = false;
+    function remove() {
+      if (removed) return;
+      removed = true;
+      frame.remove();
+      // Leave time for the other thread and for the tasks it queues.
+      setTimeout(resolve, 30);
+    }
+    var audio = doc.createElement('audio');
+    doc.body.appendChild(audio);
+    var mediaSource = new win.MediaSource();
+    audio.src = win.URL.createObjectURL(mediaSource);
+    mediaSource.addEventListener('sourceopen', function () {
+      var sb = mediaSource.addSourceBuffer('audio/webm; codecs="vorbis"');
+      if (when.endsWith('updatestart')) {
+        sb.addEventListener('updatestart', remove);
+      }
+      sb.appendBuffer(bytes);
+      if (when.startsWith('late')) {
+        var until = performance.now() + 50;
+        while (performance.now() < until) {
+        }
+      }
+      if (when === 'append') {
+        remove();
+      } else if (when.endsWith('task')) {
+        setTimeout(remove, 0);
+      }
+    });
+    // An engine that fires no event here still ends the round.
+    setTimeout(remove, 1000);
+  });
+}
+
+function finish() {
+  if (finish.done) return;
+  finish.done = true;
+  if (typeof testEnd === 'function') {
+    testEnd();
+  }
+}
+
+fetch('mse-webm-track-number.webm').then(function (response) {
+  return response.arrayBuffer();
+}).then(async function (buffer) {
+  for (var i = 0; i < ROUNDS; i++) {
+    for (var j = 0; j < WHEN.length; j++) {
+      await round(buffer.slice(0), WHEN[j]);
+    }
+  }
+}).catch(function () {
+  // A plain browser refuses fetch() from file:.
+}).then(finish);
+setTimeout(finish, LIMIT);
+</script>

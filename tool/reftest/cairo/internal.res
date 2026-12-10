@@ -1417,3 +1417,4 @@ tests/crash/scroller-millions-of-pixels-long.html
 tests/assertion/media/video-first-frame.html
 tests/assertion/document/document-write-external-script-after-load.html
 tests/assertion/document/document-write-module-script-after-load.html
+tests/crash/mse-append-iframe-removed.html

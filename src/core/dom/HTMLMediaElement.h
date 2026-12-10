@@ -459,6 +459,12 @@ public:
     void dispose()
     {
         m_operationQueueAbortGeneration++;
+        // A media source task may own what the GC does not manage.
+        for (auto* op : m_operationQueue) {
+            if (op->isMediaSourceTask()) {
+                op->cancelOperation();
+            }
+        }
         m_operationQueue.clear();
         m_playOperationQueue.clear();
         m_currentOperation = nullptr;
