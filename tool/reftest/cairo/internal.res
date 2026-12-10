@@ -442,6 +442,7 @@ tests/assertion/css/cssom/supports-value-open-block.html
 tests/assertion/css/values/line-height-percent-recomputed.html
 tests/crash/calc-empty-comparison-function.html
 tests/crash/inherited-calc-spacing-survives-gc.html
+tests/crash/font-unicode-range-load-during-layout.html
 tests/crash/svg-animate-rejected-value.html
 tests/crash/style-currentcolor-and-calc.html
 tests/crash/currentcolor-outside-css-properties.html

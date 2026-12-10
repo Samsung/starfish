@@ -28,6 +28,7 @@
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/page/Window.h"
 #include "core/page/BrowsingContext.h"
+#include "core/page/WebView.h"
 
 namespace Starfish {
 
@@ -163,6 +164,24 @@ void FontResource::requestIfNeeded()
     if (auto fonts = document->fontsIfCreated()) {
         fonts.value()->didChangeFontLoadingState();
     }
+}
+
+void FontResource::requestIfNeededLater()
+{
+    if (isRequested() || m_isRequestScheduled) {
+        return;
+    }
+    m_isRequestScheduled = true;
+    size_t handle = loader()->webView()->messageLoop()->addIdler(
+        loader()->window(),
+        [](size_t handle, void* data) {
+            FontResource* self = static_cast<FontResource*>(data);
+            self->removeIdlerHandle(handle);
+            self->m_isRequestScheduled = false;
+            self->requestIfNeeded();
+        },
+        this);
+    pushIdlerHandle(handle);
 }
 
 void FontResource::didLoadFinished()

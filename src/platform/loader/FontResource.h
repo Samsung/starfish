@@ -81,6 +81,12 @@ public:
     }
 
     void requestIfNeeded();
+    // Requests from a later task. A request can complete inside
+    // requestIfNeeded() (a cache hit, a refused request, a src list with no
+    // usable source), and the resource's clients answer completion by
+    // restyling the document and dropping its frame tree, which must not
+    // happen under a caller that is laying out or painting that tree.
+    void requestIfNeededLater();
     virtual void didLoadFinished();
     virtual void didCacheHit(Resource* cache)
     {
@@ -91,6 +97,7 @@ public:
 
 protected:
     PlatformFontFace* m_fontFace;
+    bool m_isRequestScheduled = false;
 };
 } // namespace Starfish
 

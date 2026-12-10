@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A unicode-range font whose load completes at once is requested outside layout</title>
+<style>
+/* Neither src list reaches the network: the first has no usable source and
+   fails at once, the second may find an installed font and finish at once. */
+@font-face { font-family: ranged; src: local("No Such Font A"), local("No Such Font B"); unicode-range: U+2026; }
+@font-face { font-family: ranged; src: local("DejaVu Sans"), local("Arial"), local("sans-serif"); unicode-range: U+2603; }
+.t { font-family: ranged, sans-serif; }
+</style>
+<div style="display: flex"><div class="t" id="a">abc… def</div></div>
+<div style="display: flex"><div class="t" id="b">abc</div></div>
+<script>
+// CSS Fonts 4 #unicode-range-desc: a face is fetched only when a character
+// in its range is used, which the engine first learns while it measures text
+// during layout. A load that completes immediately restyles the document and
+// rebuilds its frame tree, so it has to wait until layout is over. The test
+// passes if these layouts and a few frames complete without crashing.
+document.getElementById("a").getBoundingClientRect();
+document.getElementById("b").textContent = "snow ☃ man…";
+document.getElementById("b").getBoundingClientRect();
+var frames = 0;
+requestAnimationFrame(function step() {
+  document.getElementById("a").getBoundingClientRect();
+  if (++frames < 5) {
+    requestAnimationFrame(step);
+  } else if (typeof testEnd === "function") {
+    testEnd();
+  }
+});
+</script>

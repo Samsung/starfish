@@ -314,8 +314,9 @@ void FontSelector::loadPendingRangedFonts(FontFaceList* list, char32_t ch)
         FontFaceList::PendingRangedFont entry = pending[i];
         pending.erase(pending.begin() + i);
         // Once the download finishes the font lists are rebuilt; until then
-        // the character falls back like any uncovered one.
-        entry.m_resource->requestIfNeeded();
+        // the character falls back like any uncovered one. This runs while
+        // text is measured, so the request must not complete here.
+        entry.m_resource->requestIfNeededLater();
         if (PlatformFontFace* face = entry.m_resource->fontFace()) {
             list->insertRangedFace(entry.m_position, face, entry.m_ranges);
         }
