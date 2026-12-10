@@ -4064,6 +4064,11 @@ protected:
         const CSSTokenValue& text);
 
     void recalcWebFonts();
+    void dropWebFontsOfRemovedRules(
+        const GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>&
+            oldWebFonts);
+    bool isWebFontInUse(WebFont& font);
+    bool hasWebFontRule(WebFont& font);
     // Without track, a new download is neither shared with later rules nor
     // counted in the document's font loading state.
     Optional<WebFont> resolveWebFont(CSSStyleDeclaration* decl,

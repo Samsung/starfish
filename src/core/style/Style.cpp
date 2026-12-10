@@ -12070,7 +12070,8 @@ void StyleResolver::recalcRuleSetIfNeeds()
 
         m_viewportDependentMediaQueryResults.clear();
         m_deviceDependentMediaQueryResults.clear();
-        m_webFonts.clear();
+        GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>> oldWebFonts;
+        oldWebFonts.swap(m_webFonts);
 
         size_t sheets = m_sheets.size();
 
@@ -12091,6 +12092,7 @@ void StyleResolver::recalcRuleSetIfNeeds()
         }
 
         recalcWebFonts();
+        dropWebFontsOfRemovedRules(oldWebFonts);
     }
 }
 
@@ -12288,6 +12290,68 @@ void StyleResolver::recalcWebFonts()
         document()->setNeedsFrameTreeBuildWithoutSelf();
         document()->updateCanvasWebFontState();
     }
+}
+
+void StyleResolver::dropWebFontsOfRemovedRules(
+    const GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& oldWebFonts)
+{
+    auto& fonts = document()->m_webFontList;
+    bool hadStaleSelection = false;
+    for (const auto& rule : oldWebFonts) {
+        if (std::find(m_webFonts.begin(), m_webFonts.end(), rule) !=
+            m_webFonts.end()) {
+            continue;
+        }
+        // The removed rule's download is tracked, so this finds it again
+        // rather than starting a new one.
+        auto removed = resolveWebFont(rule.first, rule.second);
+        if (!removed) {
+            continue;
+        }
+        auto it = std::find(fonts.begin(), fonts.end(), removed.value());
+        // A removed rule's face leaves font matching
+        // (https://drafts.csswg.org/css-font-loading/#font-face-css-connection)
+        // unless another rule or an added face still provides it.
+        if (it == fonts.end() || isWebFontInUse(removed.value())) {
+            continue;
+        }
+        fonts.erase(it);
+        hadStaleSelection |= document()->fontSelector()->clearCache(
+            removed.value().familyName());
+    }
+    if (hadStaleSelection) {
+        document()->browsingContext()->setWholeDocumentNeedsStyleRecalc();
+        document()->setNeedsFrameTreeBuildWithoutSelf();
+        document()->updateCanvasWebFontState();
+    }
+}
+
+bool StyleResolver::isWebFontInUse(WebFont& font)
+{
+    if (auto set = document()->fontsIfCreated()) {
+        if (set.value()->hasAddedFont(font)) {
+            return true;
+        }
+    }
+    // Every tree's resolver adds its faces to the one document list.
+    bool inUse = document()->styleResolver().hasWebFontRule(font);
+    Traverse::traverseIncludingShadowDOM(document(), [&](Node* node) {
+        if (!inUse && node->isShadowRoot()) {
+            inUse = node->asShadowRoot()->styleResolver().hasWebFontRule(font);
+        }
+    });
+    return inUse;
+}
+
+bool StyleResolver::hasWebFontRule(WebFont& font)
+{
+    for (const auto& rule : m_webFonts) {
+        auto face = resolveWebFont(rule.first, rule.second);
+        if (face && face.value() == font) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)

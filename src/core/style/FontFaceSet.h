@@ -28,6 +28,7 @@ class CSSStyleDeclaration;
 class Document;
 class FontFace;
 class Promise;
+class WebFont;
 
 // https://drafts.csswg.org/css-font-loading/#fontfaceset-interface
 // The CSS-connected fonts of the document plus the faces script added are
@@ -56,6 +57,7 @@ public:
     // stops being pending on the environment.
     void didChangeFontLoadingState(bool fontLoadFailed = false);
     void didFinishLayout();
+    bool hasAddedFont(WebFont& font);
 
     // Whether any CSS-connected or added font of the document has been
     // requested and not yet arrived: the "loading" half of fonts.ready,

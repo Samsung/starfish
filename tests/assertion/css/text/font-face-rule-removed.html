@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>A removed @font-face rule's face leaves font matching</title>
+    <link rel="help" href="https://drafts.csswg.org/css-font-loading/#font-face-css-connection">
+    <style>
+        span {
+            display: inline-block;
+            font-size: 20px;
+        }
+        /* Ahem names retain web font selection in Starfish regression mode. */
+        #sample {
+            font-family: AhemRemovedRule, serif;
+        }
+        #fallback {
+            font-family: AhemNoSuchRule, serif;
+        }
+    </style>
+    <style id="first">
+        @font-face {
+            font-family: AhemRemovedRule;
+            src: url("../../../fixtures/resources/webkit/Ahem.ttf");
+        }
+    </style>
+    <style id="second">
+        @font-face {
+            font-family: AhemRemovedRule;
+            src: url("../../../fixtures/resources/webkit/Ahem.ttf");
+        }
+    </style>
+</head>
+<body>
+<div><span id="sample">XXXXX</span></div>
+<div><span id="fallback">XXXXX</span></div>
+<script>
+(function () {
+    'use strict';
+
+    var sample = document.getElementById('sample');
+    var fallback = document.getElementById('fallback');
+
+    function done() {
+        if (typeof testEnd === 'function') {
+            testEnd();
+        }
+    }
+
+    window.addEventListener('load', function () {
+        // Ahem's five glyphs at 20px occupy exactly 100px once the face is
+        // matched and loaded.
+        var tries = 0;
+        (function poll() {
+            var width = sample.offsetWidth;
+            if (width !== 100 && ++tries <= 100) {
+                setTimeout(poll, 50);
+                return;
+            }
+            console.assert(width === 100,
+                'expected the declared face (width 100), got ' + width);
+            console.assert(fallback.offsetWidth !== 100,
+                'Fallback font must differ from Ahem, got ' +
+                fallback.offsetWidth);
+
+            // The second rule still provides the same face.
+            document.getElementById('first').remove();
+            console.assert(sample.offsetWidth === 100,
+                'expected the face of the remaining rule (width 100), got ' +
+                sample.offsetWidth);
+
+            document.getElementById('second').remove();
+            console.assert(sample.offsetWidth === fallback.offsetWidth,
+                'expected the fallback (width ' + fallback.offsetWidth +
+                ') once no rule declares the face, got ' + sample.offsetWidth);
+            done();
+        }());
+    });
+}());
+</script>
+</body>
+</html>

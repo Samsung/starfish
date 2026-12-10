@@ -509,6 +509,14 @@ FontFaceSet* FontFaceSet::add(FontFace* face)
     return this;
 }
 
+bool FontFaceSet::hasAddedFont(WebFont& font)
+{
+    return std::any_of(m_addedFaces.begin(), m_addedFaces.end(),
+                       [&](FontFace* face) {
+                           return face->isValid() && face->font() == font;
+                       });
+}
+
 // https://drafts.csswg.org/css-font-loading/#dom-fontfaceset-delete
 bool FontFaceSet::deleteFace(FontFace* face)
 {
