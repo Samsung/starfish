@@ -1329,8 +1329,10 @@ private:
         return m_inlineBlockAscender[box];
     }
 
-    LayoutUnit offsetApplyingTextAlign();
-    void computeHorizontalProperties();
+    TextAlignValue usedTextAlign(bool isLastLine);
+    bool justifyLine(LineBox* line);
+    LayoutUnit offsetApplyingTextAlign(TextAlignValue textAlign);
+    bool computeHorizontalProperties(bool isLastLine);
     LayoutUnit distanceToNextLineBox(FrameLineBreak* br,
                                      bool hasMoreInlineBoxes);
 
@@ -1587,6 +1589,9 @@ public:
     LayoutContext& m_layoutContext;
     InlineBoxLayoutParentBox* m_currentLayoutParent;
     bool m_isPendingBreakLine;
+    // The current line ends at a preserved segment break, a forced line
+    // break like <br> (css-text-3 §7.2).
+    bool m_endsWithForcedBreak;
     bool m_isWhiteSpaceAtLast;
     // The line ends at a soft wrap opportunity of text that wraps, which
     // allows a break before what follows even if that does not wrap

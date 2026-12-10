@@ -712,6 +712,12 @@ bool CSSStyleValuePair::valueEquals(const CSSStyleValuePair& src) const
     case LineBreakValueKind:
         return m_value.m_lineBreak == src.m_value.m_lineBreak;
 
+    case TextAlignLastValueKind:
+        return m_value.m_textAlignLast == src.m_value.m_textAlignLast;
+
+    case TextJustifyValueKind:
+        return m_value.m_textJustify == src.m_value.m_textJustify;
+
     case WordBreakValueKind:
         return m_value.m_wordBreak == src.m_value.m_wordBreak;
 
@@ -1108,8 +1114,46 @@ String* CSSStyleValuePair::toString() const
             return String::fromUTF8("-webkit-center");
         case TextAlignValue::InternalCenterTextAlignValue:
             return String::fromUTF8("-internal-center");
+        case TextAlignValue::JustifyTextAlignValue:
+            return String::fromUTF8("justify");
+        case TextAlignValue::JustifyAllTextAlignValue:
+            return String::fromUTF8("justify-all");
+        case TextAlignValue::MatchParentTextAlignValue:
+            return String::fromUTF8("match-parent");
         default:
             STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+        }
+        break;
+    case CSSStyleValuePair::ValueKind::TextAlignLastValueKind:
+        switch (textAlignLastValue()) {
+        case AutoTextAlignLastValue:
+            return String::fromUTF8("auto");
+        case StartTextAlignLastValue:
+            return String::fromUTF8("start");
+        case EndTextAlignLastValue:
+            return String::fromUTF8("end");
+        case LeftTextAlignLastValue:
+            return String::fromUTF8("left");
+        case RightTextAlignLastValue:
+            return String::fromUTF8("right");
+        case CenterTextAlignLastValue:
+            return String::fromUTF8("center");
+        case JustifyTextAlignLastValue:
+            return String::fromUTF8("justify");
+        case MatchParentTextAlignLastValue:
+            return String::fromUTF8("match-parent");
+        }
+        break;
+    case CSSStyleValuePair::ValueKind::TextJustifyValueKind:
+        switch (textJustifyValue()) {
+        case AutoTextJustifyValue:
+            return String::fromUTF8("auto");
+        case NoneTextJustifyValue:
+            return String::fromUTF8("none");
+        case InterWordTextJustifyValue:
+            return String::fromUTF8("inter-word");
+        case InterCharacterTextJustifyValue:
+            return String::fromUTF8("inter-character");
         }
         break;
     case CSSStyleValuePair::ValueKind::TextTransformValueKind:

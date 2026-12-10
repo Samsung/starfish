@@ -1822,7 +1822,9 @@ section are supported.
 | | font-size | &lt;absolute-size&gt; &#124; &lt;relative-size&gt; &#124; &lt;length&gt; &#124; &lt;percentage&gt; | Specifies the font size of text. | Possible values of an &lt;absolute-size&gt; keyword: [ xx-small &#124; x-small &#124; small &#124; medium &#124; large &#124; x-large &#124; xx-large &#124; xxx-large ] — the legacy WebKit alias `-webkit-xxx-large` is also accepted. <br> Possible values of an &lt;relative-size&gt; keyword: [ larger &#124; smaller] |
 | | font | [&lt;font-style&gt;? &lt;font-weight&gt;?] &lt;font-size&gt; [/ &lt;line-height&gt;]? &lt;font-family&gt; | Shorthand. **`font-stretch`, `font-variant` are NOT consumed by the shorthand parser.** System fonts (`caption`/`icon`/`menu`/...) are NOT recognized. | |
 | [Text](https://www.w3.org/TR/CSS2/text.html) | text-indent | &lt;length&gt; &#124; &lt;percentage&gt; | Specifies the indentation of the first line of text in a block container.  |
-| | text-align | left &#124; right &#124; center &#124; start &#124; end &#124; -webkit-center &#124; -moz-center | Specifies the horizontal alignment of text in an element. **`justify` is NOT supported.** This CSS3 module defines properties for text manipulation. |
+| | text-align | left &#124; right &#124; center &#124; start &#124; end &#124; justify &#124; justify-all &#124; match-parent &#124; -webkit-center &#124; -moz-center | Specifies the horizontal alignment of text in an element. `justify` widens the word separators (spaces and no-break spaces) of every line but the last one and those ending in a forced break; separators trailing the line are no opportunities. `justify-all` also justifies those lines (unless `text-align-last` says otherwise). `match-parent` computes to the parent's value with `start`/`end` resolved against the parent's direction. `text-align-all` is not a property of its own. | |
+| | text-align-last | auto &#124; start &#124; end &#124; left &#124; right &#124; center &#124; justify &#124; match-parent | Alignment of the last line of a block and of lines ending in a forced break (`<br>` or a preserved newline). Inherited. `match-parent` is kept as the computed value but lays out as `auto`. | |
+| | text-justify | auto &#124; none &#124; inter-word &#124; inter-character | Justification method for `text-align: justify`. Inherited. `none` turns justification off (start alignment); `distribute` is accepted and computes to `inter-character`, which lays out as `inter-word`. | |
 | | text-decoration | none &#124; [ underline &#124;&#124; line-through ] | Specifies the decoration added to the text | |
 | | text-decoration-line | none &#124; [ underline &#124;&#124; line-through ] | Specifies the decoration added to the text | |
 | | text-decoration-style | solid | Sets the style of the lines specified by text-decoration-line. **Only `solid` actually applies at runtime** — `double`, `dotted`, `dashed`, `wavy` are parsed but `updateValueTextDecorationStyle` returns `false` for each (the declaration is rejected and the value is dropped). | |
@@ -3039,8 +3041,6 @@ Of the function set in CSS Images L4, only `linear-gradient(...)`, `radial-gradi
 |----------|--------|
 | `quotes` | NOT recognized — `<q>`/`<blockquote>` use UA defaults; cannot customize quote characters. |
 | `text-emphasis`, `text-emphasis-color`, `text-emphasis-position`, `text-emphasis-style` | NOT recognized. East-Asian emphasis marks unsupported. |
-| `text-justify` | NOT recognized. |
-| `text-align-last` | NOT recognized. |
 | `text-orientation` (`mixed`/`upright`/`sideways`) | NOT recognized. |
 | `text-combine-upright`, `text-spacing-trim`, `text-autospace` | NOT recognized. |
 | `hanging-punctuation` | NOT recognized. |

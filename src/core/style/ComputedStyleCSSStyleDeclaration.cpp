@@ -3024,6 +3024,8 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         ADD_VALUE_PAIR(UserSelect, UserSelectValueKind, userSelect)
         ADD_VALUE_PAIR(Hyphens, HyphensValueKind, hyphens)
         ADD_VALUE_PAIR(LineBreak, LineBreakValueKind, lineBreak)
+        ADD_VALUE_PAIR(TextAlignLast, TextAlignLastValueKind, textAlignLast)
+        ADD_VALUE_PAIR(TextJustify, TextJustifyValueKind, textJustify)
         ADD_VALUE_PAIR(WordBreak, WordBreakValueKind, wordBreak)
         ADD_VALUE_PAIR(ImageRendering, ImageRenderingValueKind, imageRendering)
         ADD_VALUE_PAIR(PointerEvents, PointerEventsValueKind, pointerEvents)

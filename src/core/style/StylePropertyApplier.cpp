@@ -1310,10 +1310,60 @@ void StyleResolver::applyProperty(Element* element,
         } else if (newCssValue.valueKind() ==
                    CSSStyleValuePair::ValueKind::Initial) {
             style->setTextAlign(TextAlignValue::StartTextAlignValue);
+        } else if (newCssValue.textAlignValue() ==
+                       TextAlignValue::MatchParentTextAlignValue &&
+                   element == element->document()->documentElement()) {
+            // css-text-3: computes to start on the root element.
+            style->setTextAlign(TextAlignValue::StartTextAlignValue);
+        } else if (newCssValue.textAlignValue() ==
+                   TextAlignValue::MatchParentTextAlignValue) {
+            // css-text-3: the parent's computed value, except that start and
+            // end are taken relative to the parent's direction.
+            TextAlignValue value = parentStyle->orignalTextAlign();
+            bool ltr = parentStyle->direction() == LtrDirectionValue;
+            if (value == TextAlignValue::StartTextAlignValue) {
+                value = ltr ? TextAlignValue::LeftTextAlignValue
+                            : TextAlignValue::RightTextAlignValue;
+            } else if (value == TextAlignValue::EndTextAlignValue) {
+                value = ltr ? TextAlignValue::RightTextAlignValue
+                            : TextAlignValue::LeftTextAlignValue;
+            }
+            style->setTextAlign(value);
         } else {
             STARFISH_ASSERT(newCssValue.valueKind() ==
                             CSSStyleValuePair::ValueKind::TextAlignValueKind);
             style->setTextAlign(newCssValue.textAlignValue());
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::TextAlignLast:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+        case CSSStyleValuePair::ValueKind::Unset:
+            style->setTextAlignLast(parentStyle->textAlignLast());
+            break;
+        case CSSStyleValuePair::ValueKind::Initial:
+            style->setTextAlignLast(TextAlignLastValue::AutoTextAlignLastValue);
+            break;
+        default:
+            STARFISH_ASSERT(
+                newCssValue.valueKind() ==
+                CSSStyleValuePair::ValueKind::TextAlignLastValueKind);
+            style->setTextAlignLast(newCssValue.textAlignLastValue());
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::TextJustify:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+        case CSSStyleValuePair::ValueKind::Unset:
+            style->setTextJustify(parentStyle->textJustify());
+            break;
+        case CSSStyleValuePair::ValueKind::Initial:
+            style->setTextJustify(TextJustifyValue::AutoTextJustifyValue);
+            break;
+        default:
+            STARFISH_ASSERT(newCssValue.valueKind() ==
+                            CSSStyleValuePair::ValueKind::TextJustifyValueKind);
+            style->setTextJustify(newCssValue.textJustifyValue());
         }
         break;
     case CSSStyleValuePair::KeyKind::TextIndent:

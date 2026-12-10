@@ -564,6 +564,7 @@ tests/assertion/css/text/line-break-anywhere-loose.html
 tests/assertion/css/text/text-overflow-first-atomic-inline.html
 tests/assertion/css/text/break-opportunity-boundary-min-content.html
 tests/assertion/css/text/web-font-arrival-repaints-wider-line.html
+tests/assertion/css/text/text-align-justify.html
 tests/pixel/css/border/starting_unprocessed_mbp_with_pre.html
 tests/pixel/css/length/simple_calc.html
 tests/pixel/css/length/simple_calc2.html

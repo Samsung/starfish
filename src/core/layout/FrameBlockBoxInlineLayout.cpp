@@ -1491,6 +1491,7 @@ LineFormattingContext::LineFormattingContext(FrameBlockBox* block,
     , m_layoutContext(ctx)
     , m_currentLayoutParent(nullptr)
     , m_isPendingBreakLine(false)
+    , m_endsWithForcedBreak(false)
     , m_isWhiteSpaceAtLast(false)
     , m_isSoftWrapOpportunityAtLast(false)
     , m_isSoftHyphenAtLast(false)
@@ -2285,9 +2286,154 @@ void LineFormattingContext::insertFloatingBoxAndReLayoutLineBoxIfNeeds(
     m_layoutContext.registerFloatingBox(box);
 }
 
-LayoutUnit LineFormattingContext::offsetApplyingTextAlign()
+// css-text-3 §7.2: the last line of the block and a line ending in a forced
+// break take text-align-last; `auto` there means the text-align value, with
+// justify falling back to start.
+TextAlignValue LineFormattingContext::usedTextAlign(bool isLastLine)
 {
-    TextAlignValue textAlign = m_block->style()->textAlign();
+    ComputedStyle* style = m_block->style();
+    TextAlignValue textAlign = style->textAlign();
+    if (!isLastLine) {
+        return textAlign == JustifyAllTextAlignValue ? JustifyTextAlignValue
+                                                     : textAlign;
+    }
+    switch (style->textAlignLast()) {
+    case StartTextAlignLastValue:
+        return StartTextAlignValue;
+    case EndTextAlignLastValue:
+        return EndTextAlignValue;
+    case LeftTextAlignLastValue:
+        return LeftTextAlignValue;
+    case RightTextAlignLastValue:
+        return RightTextAlignValue;
+    case CenterTextAlignLastValue:
+        return CenterTextAlignValue;
+    case JustifyTextAlignLastValue:
+        return JustifyTextAlignValue;
+    case AutoTextAlignLastValue:
+    // shortcut: match-parent is laid out as auto rather than as the parent's
+    // text-align-last; resolve it from the parent style if pages need it.
+    case MatchParentTextAlignLastValue:
+        break;
+    }
+    if (textAlign == JustifyTextAlignValue) {
+        return StartTextAlignValue;
+    }
+    return textAlign == JustifyAllTextAlignValue ? JustifyTextAlignValue
+                                                 : textAlign;
+}
+
+// The count of word separators (U+0020, U+00A0) a box shows: the
+// justification opportunities of inter-word justification (css-text-3 §7.4).
+// A word never holds one, as the tokenizer splits words at white space and
+// gives each no-break space a box of its own.
+static size_t wordSeparatorCount(FrameBox* box)
+{
+    if (!box->isInlineTextBox()) {
+        return 0;
+    }
+    StringView text = box->asInlineTextBox()->text();
+    size_t count = 0;
+    for (size_t i = 0; i < text.length(); i++) {
+        char32_t c = text.charAt(i);
+        if (c == ' ' || String::isNonBreakingSpace(c)) {
+            count++;
+        } else if (!String::isSpace(c)) {
+            return 0;
+        }
+    }
+    return count;
+}
+
+// Separators after the last content of the line hang or are removed, so
+// they are no opportunities (css-text-3 §4.1.3, §7.4).
+static void countJustificationOpportunities(InlineBoxLayoutParentBox* parent,
+                                            size_t& count, size_t& trailing,
+                                            LayoutUnit& trailingWidth)
+{
+    for (FrameBox* box : parent->boxes()) {
+        if (!box->isNormalFlow()) {
+            continue;
+        }
+        if (box->isInlineNonReplacedBox()) {
+            countJustificationOpportunities(box->asInlineNonReplacedBox(),
+                                            count, trailing, trailingWidth);
+            continue;
+        }
+        if (size_t n = wordSeparatorCount(box)) {
+            trailing += n;
+            trailingWidth += box->width();
+        } else if (!box->isInlineTextBox() ||
+                   box->asInlineTextBox()->text().length()) {
+            count += trailing;
+            trailing = 0;
+            trailingWidth = 0;
+        }
+    }
+}
+
+// Widens the first `count` separators so that they take `space` in all, and
+// returns the width added to `parent`.
+static LayoutUnit expandJustificationOpportunities(
+    InlineBoxLayoutParentBox* parent, size_t count, LayoutUnit space,
+    size_t& done)
+{
+    LayoutUnit added;
+    for (FrameBox* box : parent->boxes()) {
+        if (done == count) {
+            break;
+        }
+        if (!box->isNormalFlow()) {
+            continue;
+        }
+        LayoutUnit extra;
+        if (box->isInlineNonReplacedBox()) {
+            extra = expandJustificationOpportunities(
+                box->asInlineNonReplacedBox(), count, space, done);
+        } else if (size_t n = wordSeparatorCount(box)) {
+            n = std::min(n, count - done);
+            LayoutUnit before, after;
+            before.setRawValue(static_cast<long long>(space.rawValue()) *
+                               static_cast<long long>(done) /
+                               static_cast<long long>(count));
+            done += n;
+            after.setRawValue(static_cast<long long>(space.rawValue()) *
+                              static_cast<long long>(done) /
+                              static_cast<long long>(count));
+            extra = after - before;
+        }
+        box->setWidth(box->width() + extra);
+        added += extra;
+    }
+    return added;
+}
+
+// Distributes the free space of the line among its justification
+// opportunities; returns whether any was widened.
+bool LineFormattingContext::justifyLine(LineBox* line)
+{
+    // shortcut: inter-character is laid out as inter-word; split text into
+    // typographic character units once pages need it.
+    if (m_block->style()->textJustify() == NoneTextJustifyValue) {
+        return false;
+    }
+    size_t count = 0, trailing = 0;
+    LayoutUnit trailingWidth;
+    countJustificationOpportunities(line, count, trailing, trailingWidth);
+    LayoutUnit space =
+        m_lineBoxWidth - m_currentLineWidth + trailingWidth - m_textIndentWidth;
+    if (!count || space <= 0) {
+        return false;
+    }
+    size_t done = 0;
+    expandJustificationOpportunities(line, count, space, done);
+    m_currentLineWidth += space;
+    return true;
+}
+
+LayoutUnit LineFormattingContext::offsetApplyingTextAlign(
+    TextAlignValue textAlign)
+{
     DirectionValue direction = m_block->style()->direction();
     LayoutUnit offset;
 
@@ -2318,44 +2464,6 @@ LayoutUnit LineFormattingContext::offsetApplyingTextAlign()
         } else {
             offset = (m_lineBoxWidth - m_currentLineWidth - m_textIndentWidth);
         }
-        /*
-         * justify: No supported value
-        } else if (m_block.style()->textAlign() ==
-                   SideValue::JustifySideValue) {
-            // issue #145
-            STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-            if (lineFormattingContext.isBreakedLineWithoutBR(i)) {
-                LayoutUnit remainSpace = (inlineContentWidth - x);
-                if (remainSpace > 0) {
-                    size_t spaceBoxCnt = 0;
-                    for (size_t j = 0; j < back->m_boxes.size(); j++) {
-                        FrameBox* box = back->m_boxes[j];
-                        if (box->isInlineTextBox()) {
-                            String* str = box->asInlineTextBox()->text();
-                            if (str->equals(str)) {
-                                spaceBoxCnt++;
-                            }
-                        }
-                    }
-
-                    if (spaceBoxCnt) {
-                        LayoutUnit moreWidthForSpace = remainSpace /
-                                                       spaceBoxCnt;
-                        LayoutUnit diff = 0;
-                        for (size_t j = 0; j < back->m_boxes.size(); j ++) {
-                            FrameBox* box = back->m_boxes[j];
-                            box->moveX(diff);
-                            if (box->isInlineTextBox()) {
-                                String* str = x->asInlineTextBox()->text();
-                                if (str->equals(str)) {
-                                    diff += moreWidthForSpace;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            */
     } else {
         STARFISH_ASSERT(textAlign == TextAlignValue::CenterTextAlignValue);
         if (direction == LtrDirectionValue) {
@@ -2381,10 +2489,24 @@ LayoutUnit LineFormattingContext::offsetApplyingTextAlign()
     return offset;
 }
 
-void LineFormattingContext::computeHorizontalProperties()
+bool LineFormattingContext::computeHorizontalProperties(bool isLastLine)
 {
     LineBox* back = m_block->m_lineBoxes.back();
     DirectionValue direction = m_block->style()->direction();
+    TextAlignValue textAlign = usedTextAlign(isLastLine);
+    bool justified = false;
+    if (textAlign == JustifyTextAlignValue) {
+        // Before bidi reordering, which copies widths into the split boxes.
+        justified = justifyLine(back);
+        // A justified line is full but for hanging white space, so it is
+        // aligned to start; content that cannot be stretched is aligned as
+        // text-align-all says (css-text-3 §7.4), start if that is justify.
+        TextAlignValue all = m_block->style()->textAlign();
+        textAlign = justified || all == JustifyTextAlignValue ||
+                            all == JustifyAllTextAlignValue
+                        ? StartTextAlignValue
+                        : all;
+    }
 
     if (m_currentLanguageDirection.isMixed()) {
         resolveBidi(direction, back->boxes());
@@ -2394,8 +2516,9 @@ void LineFormattingContext::computeHorizontalProperties()
 
     back->setX(m_lineBoxX);
     back->setWidth(m_lineBoxWidth);
-    LayoutUnit offset = offsetApplyingTextAlign();
+    LayoutUnit offset = offsetApplyingTextAlign(textAlign);
     back->layoutInlineBoxes(this, offset);
+    return justified;
 }
 
 LayoutUnit LineFormattingContext::distanceToNextLineBox(FrameLineBreak* br,
@@ -2662,6 +2785,7 @@ void LineFormattingContext::resetLineBox()
             m_pendingFloatingBoxes.size();
     }
     m_isPendingBreakLine = false;
+    m_endsWithForcedBreak = false;
     m_isSoftHyphenAtLast = false;
     m_isWhiteSpaceAtLast = true;
     m_isSoftWrapOpportunityAtLast = false;
@@ -2751,7 +2875,9 @@ void LineFormattingContext::finishLineForLineBox(FrameLineBreak* br,
     // removing white space from above function `removeDanglingSpaceFromLine`
     insertPendingFloatingBoxes();
     back->coordinateVerticalProperties(this, 0);
-    computeHorizontalProperties();
+    bool justified = computeHorizontalProperties(
+        br || m_endsWithForcedBreak ||
+        (isLastLine && m_pendingInlineBoxes.empty()));
     registerInlineContent(back, br);
 
     if (m_layoutContext.isCollidedWithFloatingBoxes(
@@ -2774,13 +2900,17 @@ void LineFormattingContext::finishLineForLineBox(FrameLineBreak* br,
     }
 
     insertAbsolutePositionedBoxes();
+    // A merged box would draw its text with no room at the widened
+    // separators.
+    if (!justified) {
 #ifdef STARFISH_ENABLE_TEST
-    if (!(getenv("PIXEL_TEST") && strlen(getenv("PIXEL_TEST")))) {
-        back->mergeInlineTextBoxes(this);
-    }
+        if (!(getenv("PIXEL_TEST") && strlen(getenv("PIXEL_TEST")))) {
+            back->mergeInlineTextBoxes(this);
+        }
 #else
-    back->mergeInlineTextBoxes(this);
+        back->mergeInlineTextBoxes(this);
 #endif
+    }
 
     LayoutUnit yDiff = distanceToNextLineBox(
         br, !isLastLine || m_pendingInlineBoxes.size() > 0);
@@ -3179,6 +3309,7 @@ void LineFormattingContext::tryInsertInlineBox(FrameBox* box)
     STARFISH_ASSERT(m_word.isEmpty());
 
     if (isForcedNewLine(box)) {
+        m_endsWithForcedBreak = true;
         if (box->shouldPreserveWhiteSpaces() && box->shouldWrapLines()) {
             if (m_isPendingBreakLine) {
                 breakLine(nullptr);

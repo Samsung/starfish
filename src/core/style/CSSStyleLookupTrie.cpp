@@ -696,6 +696,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "table-layout", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::TableLayout;
             }
+            if (memcmp(data, "text-justify", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::TextJustify;
+            }
             break;
         case 'u':
             if (memcmp(data, "unicode-bidi", 12) == 0) {
@@ -976,6 +979,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             if (memcmp(data, "text-wrap-style", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::TextWrapStyle;
+            }
+            if (memcmp(data, "text-align-last", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::TextAlignLast;
             }
             break;
         case 'b':
@@ -2227,6 +2233,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "tableLayout", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::TableLayout;
             }
+            if (memcmp(data, "textJustify", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::TextJustify;
+            }
             break;
         case 'u':
             if (memcmp(data, "unicodeBidi", 11) == 0) {
@@ -2407,6 +2416,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             if (memcmp(data, "textWrapStyle", 13) == 0) {
                 return CSSStyleValuePair::KeyKind::TextWrapStyle;
+            }
+            if (memcmp(data, "textAlignLast", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::TextAlignLast;
             }
             break;
         case 'l':

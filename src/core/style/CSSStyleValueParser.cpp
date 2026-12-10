@@ -5875,6 +5875,71 @@ bool CSSStyleValuePair::updateValueTextAlign(Document* document,
     } else if (value.equals("-internal-center")) {
         m_valueKind = CSSStyleValuePair::ValueKind::TextAlignValueKind;
         m_value.m_textAlign = TextAlignValue::InternalCenterTextAlignValue;
+    } else if (value.equals("justify")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::TextAlignValueKind;
+        m_value.m_textAlign = TextAlignValue::JustifyTextAlignValue;
+    } else if (value.equals("justify-all")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::TextAlignValueKind;
+        m_value.m_textAlign = TextAlignValue::JustifyAllTextAlignValue;
+    } else if (value.equals("match-parent")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::TextAlignValueKind;
+        m_value.m_textAlign = TextAlignValue::MatchParentTextAlignValue;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueTextAlignLast(Document* document,
+                                                 const CSSTokenVector& tokens)
+{
+    // https://drafts.csswg.org/css-text-3/#text-align-last-property
+    if (tokens.size() != 1) {
+        return false;
+    }
+
+    static const struct {
+        const char* name;
+        TextAlignLastValue value;
+    } keywords[] = {
+        { "auto", AutoTextAlignLastValue },
+        { "start", StartTextAlignLastValue },
+        { "end", EndTextAlignLastValue },
+        { "left", LeftTextAlignLastValue },
+        { "right", RightTextAlignLastValue },
+        { "center", CenterTextAlignLastValue },
+        { "justify", JustifyTextAlignLastValue },
+        { "match-parent", MatchParentTextAlignLastValue },
+    };
+    for (const auto& keyword : keywords) {
+        if (tokens[0].equals(keyword.name)) {
+            m_valueKind = CSSStyleValuePair::ValueKind::TextAlignLastValueKind;
+            m_value.m_textAlignLast = keyword.value;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CSSStyleValuePair::updateValueTextJustify(Document* document,
+                                               const CSSTokenVector& tokens)
+{
+    // https://drafts.csswg.org/css-text-3/#text-justify-property
+    if (tokens.size() != 1) {
+        return false;
+    }
+
+    const CSSTokenValue& value = tokens[0];
+    m_valueKind = CSSStyleValuePair::ValueKind::TextJustifyValueKind;
+    if (value.equals("auto")) {
+        m_value.m_textJustify = AutoTextJustifyValue;
+    } else if (value.equals("none")) {
+        m_value.m_textJustify = NoneTextJustifyValue;
+    } else if (value.equals("inter-word")) {
+        m_value.m_textJustify = InterWordTextJustifyValue;
+    } else if (value.equals("inter-character") || value.equals("distribute")) {
+        // `distribute` is a legacy value computing to `inter-character`.
+        m_value.m_textJustify = InterCharacterTextJustifyValue;
     } else {
         return false;
     }

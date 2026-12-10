@@ -265,7 +265,35 @@ enum TextAlignValue ENSURE_ENUM_UNSIGNED {
     RightTextAlignValue,
     CenterTextAlignValue,
     WebKitCenterTextAlignValue,
-    InternalCenterTextAlignValue
+    InternalCenterTextAlignValue,
+    JustifyTextAlignValue,
+    // https://drafts.csswg.org/css-text-3/#valdef-text-align-justify-all
+    // Kept as one computed value standing for `text-align-all: justify;
+    // text-align-last: justify` (see LineFormattingContext::usedTextAlign()).
+    JustifyAllTextAlignValue,
+    // Only specified: computes to the parent's value with start/end resolved
+    // against the parent's direction.
+    MatchParentTextAlignValue,
+};
+
+// https://drafts.csswg.org/css-text-3/#text-align-last-property
+enum TextAlignLastValue ENSURE_ENUM_UNSIGNED {
+    AutoTextAlignLastValue,
+    StartTextAlignLastValue,
+    EndTextAlignLastValue,
+    LeftTextAlignLastValue,
+    RightTextAlignLastValue,
+    CenterTextAlignLastValue,
+    JustifyTextAlignLastValue,
+    MatchParentTextAlignLastValue,
+};
+
+// https://drafts.csswg.org/css-text-3/#text-justify-property
+enum TextJustifyValue ENSURE_ENUM_UNSIGNED {
+    AutoTextJustifyValue,
+    NoneTextJustifyValue,
+    InterWordTextJustifyValue,
+    InterCharacterTextJustifyValue,
 };
 
 // transform-origin, background-position
@@ -1008,6 +1036,8 @@ class CSSFilterFunction;
     F(TextOverflow, textOverflow, "text-overflow")                             \
     F(Hyphens, hyphens, "hyphens")                                             \
     F(LineBreak, lineBreak, "line-break")                                      \
+    F(TextAlignLast, textAlignLast, "text-align-last")                         \
+    F(TextJustify, textJustify, "text-justify")                                \
     F(WordBreak, wordBreak, "word-break")                                      \
     F(Appearance, appearance, "appearance")                                    \
     F(PointerEvents, pointerEvents, "pointer-events")                          \
@@ -1397,6 +1427,8 @@ public:
 
         HyphensValueKind,
         LineBreakValueKind,
+        TextAlignLastValueKind,
+        TextJustifyValueKind,
         WordBreakValueKind,
         AppearanceValueKind,
         VarFunctionValueKind,
@@ -2074,6 +2106,18 @@ public:
         return m_value.m_lineBreak;
     }
 
+    TextAlignLastValue textAlignLastValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == TextAlignLastValueKind);
+        return m_value.m_textAlignLast;
+    }
+
+    TextJustifyValue textJustifyValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == TextJustifyValueKind);
+        return m_value.m_textJustify;
+    }
+
     WordBreakValue wordBreakValue() const
     {
         STARFISH_ASSERT(m_valueKind == WordBreakValueKind);
@@ -2318,6 +2362,8 @@ public:
         UserSelectValue m_userSelect;
         HyphensValue m_hyphens;
         LineBreakValue m_lineBreak;
+        TextAlignLastValue m_textAlignLast;
+        TextJustifyValue m_textJustify;
         WordBreakValue m_wordBreak;
         AppearanceValue m_appearance;
         RectData* m_rect;
@@ -2635,6 +2681,16 @@ public:
 
         ValueData(LineBreakValue v)
             : m_lineBreak(v)
+        {
+        }
+
+        ValueData(TextAlignLastValue v)
+            : m_textAlignLast(v)
+        {
+        }
+
+        ValueData(TextJustifyValue v)
+            : m_textJustify(v)
         {
         }
 

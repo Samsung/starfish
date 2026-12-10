@@ -930,6 +930,8 @@ class ComputedStyle : public gc {
         PointerEventsValue m_pointerEventsValue : 4;
         CursorValue m_cursorValue : 3;
         LineBreakValue m_lineBreak : 2;
+        TextAlignLastValue m_textAlignLast : 3;
+        TextJustifyValue m_textJustify : 2;
 
         Length m_letterSpacing;
         Length m_textIndent;
@@ -996,6 +998,8 @@ class ComputedStyle : public gc {
             m_pointerEventsValue = PointerEventsValue::PointerEventsAutoValue;
             m_cursorValue = CursorValue::CursorAutoValue;
             m_lineBreak = LineBreakValue::NormalLineBreakValue;
+            m_textAlignLast = TextAlignLastValue::AutoTextAlignLastValue;
+            m_textJustify = TextJustifyValue::AutoTextJustifyValue;
             m_extendedColor = nullptr;
             m_colorScheme = nullptr;
             m_colorSchemeLight = false;
@@ -5704,6 +5708,32 @@ public:
         ensureInheritedRareData()->m_lineBreak = v;
     }
 
+    TextAlignLastValue textAlignLast()
+    {
+        if (m_inheritedStyles.m_rareData) {
+            return m_inheritedStyles.m_rareData->m_textAlignLast;
+        }
+        return TextAlignLastValue::AutoTextAlignLastValue;
+    }
+
+    void setTextAlignLast(TextAlignLastValue v)
+    {
+        ensureInheritedRareData()->m_textAlignLast = v;
+    }
+
+    TextJustifyValue textJustify()
+    {
+        if (m_inheritedStyles.m_rareData) {
+            return m_inheritedStyles.m_rareData->m_textJustify;
+        }
+        return TextJustifyValue::AutoTextJustifyValue;
+    }
+
+    void setTextJustify(TextJustifyValue v)
+    {
+        ensureInheritedRareData()->m_textJustify = v;
+    }
+
     void setLineClamp(int32_t v)
     {
         *m_rareComputedStyleData.ensureLineClamp() = v;
@@ -5866,7 +5896,7 @@ protected:
         FontStyleValue m_fontStyle : 2;
         FontWeightValue m_fontWeight : 4;
         WordWrapValue m_wordWrap : 2;
-        TextAlignValue m_textAlign : 3;
+        TextAlignValue m_textAlign : 4;
         DirectionValue m_direction : 1;
         WhiteSpaceValue m_whiteSpace : 3;
         TextWrapStyleValue m_textWrapStyle : 3;

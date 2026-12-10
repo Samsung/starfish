@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>text-align: justify, justify-all, match-parent; text-align-last; text-justify</title>
+<style>
+  body { margin: 0; font: 20px/20px monospace; }
+  .box { width: 0; }
+  #justify, #br, #none, #nested, #rtl { text-align: justify; }
+  #justify-all { text-align: justify-all; }
+  #last-justify { text-align: justify; text-align-last: justify; }
+  #last-center { text-align-last: center; }
+  #no-opportunity { text-align: center; text-align-last: justify; }
+  #none { text-justify: none; }
+  #rtl { direction: rtl; }
+  #pre-wrap { text-align: justify; white-space: pre-wrap; }
+  #nested span { padding: 0 1px; }
+  #parent-rtl { text-align: start; direction: rtl; }
+  #parent-justify { text-align: justify; text-align-last: end; text-justify: distribute; }
+  #match { text-align: match-parent; direction: ltr; }
+</style>
+</head>
+<body>
+<span id="word">xxxx</span><span id="sp">&nbsp;</span>
+<div class="box" id="justify"><span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span></div>
+<div class="box" id="justify-all"><span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span></div>
+<div class="box" id="last-justify"><span>xxxx</span> <span>xxxx</span></div>
+<div class="box" id="last-center"><span>xxxx</span></div>
+<div class="box" id="no-opportunity"><span>xxxx</span></div>
+<div class="box" id="br"><span>xxxx</span> <span>xxxx</span><br><span>xxxx</span></div>
+<div class="box" id="none"><span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span></div>
+<div class="box" id="rtl"><span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span></div>
+<div class="box" id="pre-wrap"><span>xxxx</span> <span>xxxx </span><span>xxxxxxxxxx</span></div>
+<div class="box" id="nested"><span>xxxx</span> <span>xxxx</span> <span>xxxx</span> <span>xxxx</span></div>
+<div id="parent-rtl"><div id="match">x</div></div>
+<div id="parent-justify"><div id="child">x</div></div>
+<script>
+  function rect(el) { return el.getBoundingClientRect(); }
+  function words(id) {
+    return Array.prototype.map.call(document.getElementById(id).children, rect);
+  }
+  function near(a, b) { return Math.abs(a - b) < 1; }
+  function computed(id, prop) {
+    return getComputedStyle(document.getElementById(id)).getPropertyValue(prop);
+  }
+
+  var w = rect(document.getElementById("word")).width;
+  var s = rect(document.getElementById("sp")).width;
+  console.assert(w > 0 && s > 0, "probe widths");
+  // Three words a line, with room to spare: 3w + 3s fits three words and two
+  // spaces but not a fourth word.
+  var boxWidth = 3 * w + 3 * s;
+  Array.prototype.forEach.call(document.querySelectorAll(".box"), function(box) {
+    box.style.width = boxWidth + "px";
+  });
+
+  // The free space s goes to the two spaces of the first line; the last line
+  // is start-aligned.
+  var r = words("justify");
+  console.assert(near(r[0].left, 0), "justify: first word at the start edge");
+  console.assert(near(r[2].right, boxWidth), "justify: third word at the end edge");
+  console.assert(near(r[1].left - r[0].right, s * 1.5), "justify: space widened by s/2");
+  console.assert(r[3].top > r[0].top && near(r[3].left, 0), "justify: last line at start");
+
+  // justify-all justifies the last line as well.
+  r = words("justify-all");
+  console.assert(near(r[2].right, boxWidth), "justify-all: first line justified");
+  console.assert(near(r[3].left, 0) && near(r[4].right, boxWidth),
+                 "justify-all: last line justified");
+
+  r = words("last-justify");
+  console.assert(near(r[0].left, 0) && near(r[1].right, boxWidth),
+                 "text-align-last: justify justifies a single line");
+
+  r = words("last-center");
+  console.assert(near(r[0].left, (boxWidth - w) / 2),
+                 "text-align-last: center centers the only line");
+
+  // A line that cannot be stretched aligns as text-align-all (here center).
+  r = words("no-opportunity");
+  console.assert(near(r[0].left, (boxWidth - w) / 2),
+                 "justify with no opportunity falls back to text-align");
+
+  // A line ending in <br> takes text-align-last (auto: start).
+  r = words("br");
+  console.assert(near(r[1].left - r[0].right, s), "justify: no expansion before <br>");
+
+  r = words("none");
+  console.assert(near(r[1].left - r[0].right, s), "text-justify: none does not justify");
+  console.assert(r[2].right < boxWidth - 1, "text-justify: none is start-aligned");
+
+  r = words("rtl");
+  // Whatever the visual order of the words, the first line spans the box.
+  console.assert(near(Math.min(r[0].left, r[1].left, r[2].left), 0) &&
+                 near(Math.max(r[0].right, r[1].right, r[2].right), boxWidth),
+                 "justify in rtl fills the line");
+  console.assert(near(r[3].right, boxWidth), "rtl last line at start (right)");
+
+  // A preserved space ending the line hangs and is no opportunity.
+  r = words("pre-wrap");
+  console.assert(near(r[0].left, 0), "pre-wrap: first word at start");
+  console.assert(r[2].top > r[0].top, "pre-wrap: long word on the next line");
+  console.assert(near(r[1].left - r[0].right, s + (boxWidth - 2 * w - s)),
+                 "pre-wrap: the inner space takes all the free space");
+
+  // Spaces between inline boxes with padding are widened as well.
+  r = words("nested");
+  console.assert(near(r[2].right, boxWidth), "nested: third span at the end edge");
+
+  // Computed values.
+  console.assert(computed("justify", "text-align") === "justify", "computed justify");
+  console.assert(computed("justify-all", "text-align") === "justify-all",
+                 "computed justify-all");
+  console.assert(computed("match", "text-align") === "right",
+                 "match-parent resolves start against the parent's direction");
+  console.assert(computed("justify", "text-align-last") === "auto",
+                 "text-align-last initial value");
+  console.assert(computed("child", "text-align-last") === "end", "text-align-last inherits");
+  console.assert(computed("child", "text-justify") === "inter-character",
+                 "distribute computes to inter-character and inherits");
+  console.assert(computed("justify", "text-justify") === "auto", "text-justify initial value");
+
+  var el = document.createElement("div");
+  el.style.textAlign = "match-parent";
+  console.assert(el.style.textAlign === "match-parent", "match-parent specified value");
+  el.style.textAlignLast = "match-parent";
+  console.assert(el.style.textAlignLast === "match-parent", "text-align-last match-parent");
+  el.style.textAlignLast = "none";
+  console.assert(el.style.textAlignLast === "match-parent", "text-align-last none is invalid");
+  el.style.textJustify = "inter-word";
+  console.assert(el.style.textJustify === "inter-word", "text-justify inter-word");
+  el.style.textJustify = "normal";
+  console.assert(el.style.textJustify === "inter-word", "text-justify normal is invalid");
+  console.assert(CSS.supports("text-align", "justify-all"), "CSS.supports justify-all");
+  console.assert(!CSS.supports("text-align", "center justify"), "two values are invalid");
+
+  testEnd();
+</script>
+</body>
+</html>

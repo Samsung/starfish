@@ -3165,6 +3165,20 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 
+    if (newStyle->textAlignLast() != oldStyle->textAlignLast()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::TextAlignLast] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageInherited |
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
+    if (newStyle->textJustify() != oldStyle->textJustify()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::TextJustify] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageInherited |
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
     if (newStyle->wordBreak() != oldStyle->wordBreak()) {
         damagedKeys[CSSStyleValuePair::KeyKind::WordBreak] = true;
         damage = static_cast<ComputedStyleDamage>(
