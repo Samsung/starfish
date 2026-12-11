@@ -205,8 +205,14 @@ Frame* FrameTreeBuilder::buildSVGFrameTree(SVGElement* svgElement,
                 parentFrame->insertBefore(prevElement->frame()->next(),
                                           newFrame.value());
             } else {
-                parentFrame->insertBefore(parentFrame->firstChild(),
-                                          newFrame.value());
+                Frame* before = parentFrame->firstChild();
+                // A text frame keeps the block holding its own text first;
+                // a positioned <tspan> goes after it.
+                if (svgElement->isSVGTSpanElement() && before &&
+                    before->isFrameBlockBox()) {
+                    before = before->next();
+                }
+                parentFrame->insertBefore(before, newFrame.value());
             }
         }
         svgElement->setFrame(newFrame.value());

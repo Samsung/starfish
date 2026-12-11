@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SVG text whose first child is not a block box does not crash on paint</title>
+<svg width="300" height="300">
+  <defs><path id="path" d="M10,170h1000"/></defs>
+  <text><textPath xlink:href="#path" xmlns:xlink="http://www.w3.org/1999/xlink">Some text</textPath></text>
+  <text x="10" y="230">Text under<tspan x="10">Text over</tspan></text>
+  <text></text>
+</svg>
+<script>
+document.body.offsetWidth;
+document.elementsFromPoint(150, 150);
+requestAnimationFrame(function () { requestAnimationFrame(function () { if (typeof testEnd === "function") testEnd(); }); });
+</script>
