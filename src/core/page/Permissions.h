@@ -47,7 +47,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isPermissionStatus() const override;
+    DECLARE_BINDING_TYPE(PermissionStatus);
 
     virtual ExecutionContext* executionContext() const override;
 

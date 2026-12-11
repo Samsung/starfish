@@ -32,7 +32,7 @@ public:
         HTMLFormElement* form, String* name,
         NodeListImpl::FilterFunctionType filter);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isRadioNodeList() const override;
+    DECLARE_BINDING_TYPE(RadioNodeList);
     String* value();
     void setValue(String* value);
 

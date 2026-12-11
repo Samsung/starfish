@@ -30,7 +30,7 @@ public:
     explicit HTMLAllCollection(Document* document);
     void init(ScriptBindingInstance*, void*) override;
     void postInit(ScriptBindingInstance*) override;
-    bool isHTMLAllCollection() const override;
+    DECLARE_BINDING_TYPE(HTMLAllCollection);
     ScriptBindingInstance* scriptBindingInstance() override;
 
     size_t length() const;

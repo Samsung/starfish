@@ -81,7 +81,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isFontFace() const override;
+    DECLARE_BINDING_TYPE(FontFace);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     String* family() const

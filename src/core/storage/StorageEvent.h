@@ -59,7 +59,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isStorageEvent() const override;
+    DECLARE_BINDING_TYPE(StorageEvent);
 
     DEFINE_GETTER(Optional<String*>, key);
     DEFINE_GETTER(Optional<String*>, oldValue);

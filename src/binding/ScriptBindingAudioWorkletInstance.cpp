@@ -53,7 +53,7 @@ void ScriptBindingAudioWorkletInstance::initJavaScriptBinding(
       &ScriptBindingInstance::m_value##name },
     static constexpr GlobalBindingName bindings[] = {
         FOR_EACH_AUDIO_WORKLET_COMMON_INTERFACE(GLOBAL_BINDING)
-        STARFISH_BINDING_GROUPS_AUDIOWORKLET(GLOBAL_BINDING)
+            STARFISH_BINDING_GROUPS_AUDIOWORKLET(GLOBAL_BINDING)
     };
 #undef GLOBAL_BINDING
     for (const auto& binding : bindings) {

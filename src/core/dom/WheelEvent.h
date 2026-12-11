@@ -77,7 +77,7 @@ public:
     }
 
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWheelEvent() const override;
+    DECLARE_BINDING_TYPE(WheelEvent);
 };
 } // namespace Starfish
 

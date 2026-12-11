@@ -521,9 +521,8 @@ STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_FORWARD_DECLARATION)
 #define GENERATE_THIS_AND_CHECK_TYPE(type)                                  \
     type* originalObj = requireBindingReceiver<&ScriptWrappable::is##type>( \
                             state, thisValue, __MODULE__, __LINE__)         \
-                            ->as##type(); \
+                            ->as##type();                                   \
     CHECK_CROSS_ORIGIN_WINDOW_THIS(type)
-
 
 #define GENERATE_WINDOW()                                                 \
     Window* window = nullptr;                                             \

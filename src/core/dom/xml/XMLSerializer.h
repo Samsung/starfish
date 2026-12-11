@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isXMLSerializer() const override;
+    DECLARE_BINDING_TYPE(XMLSerializer);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     // https://w3c.github.io/DOM-Parsing/#dom-xmlserializer-serializetostring
