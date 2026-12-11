@@ -628,6 +628,26 @@ public:
             return 0x8CDD; /* GL_FRAMEBUFFER_UNSUPPORTED */
         }
 
+        // WebGL 2.0 §5.1.5 requires the same image at depth and stencil
+        // when both are attached. Each mip level, cube face, and array
+        // layer identifies a separate texture image.
+        if (isWebGL2 &&
+            (m_attachedDepthTexture || m_attachedDepthRenderbuffer) &&
+            (m_attachedStencilTexture || m_attachedStencilRenderbuffer)) {
+            const bool sameRenderbuffer =
+                m_attachedDepthRenderbuffer &&
+                m_attachedDepthRenderbuffer == m_attachedStencilRenderbuffer;
+            const bool sameTextureImage =
+                m_attachedDepthTexture &&
+                m_attachedDepthTexture == m_attachedStencilTexture &&
+                m_attachedDepthTextarget == m_attachedStencilTextarget &&
+                m_attachedDepthLevel == m_attachedStencilLevel &&
+                m_attachedDepthLayer == m_attachedStencilLayer;
+            if (!sameRenderbuffer && !sameTextureImage) {
+                return 0x8CDD; /* GL_FRAMEBUFFER_UNSUPPORTED */
+            }
+        }
+
         // WebGL2: Check if identical image is attached to more than one color
         // attachment
         for (size_t i = 0; i < 16; ++i) {

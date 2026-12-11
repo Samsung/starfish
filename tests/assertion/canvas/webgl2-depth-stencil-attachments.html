@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 2 depth and stencil framebuffer attachments</title>
+<script>
+var gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  var fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+
+  function checkStatus(expected, label) {
+    var status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    console.assert(gl.getError() === gl.NO_ERROR, label + ' GL error');
+    console.assert(status === expected, label + ' framebuffer status ' + status);
+  }
+
+  var array = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, array);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 2, gl.DEPTH24_STENCIL8, 2, 2, 2);
+  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT,
+                             array, 1, 0);
+  checkStatus(gl.FRAMEBUFFER_COMPLETE, 'shared layer at mip level 1');
+  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT, array, 1, 1);
+  checkStatus(gl.FRAMEBUFFER_UNSUPPORTED, 'different layers');
+  gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  console.assert(gl.getError() === gl.INVALID_FRAMEBUFFER_OPERATION,
+                 'clear with different layers');
+  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT, array, 1, 0);
+  checkStatus(gl.FRAMEBUFFER_COMPLETE, 'restored layer');
+  gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  console.assert(gl.getError() === gl.NO_ERROR, 'clear with restored layer');
+
+  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT, array, 0, 0);
+  var status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  console.assert(gl.getError() === gl.NO_ERROR, 'attach another mip level');
+  console.assert(status === gl.FRAMEBUFFER_UNSUPPORTED ||
+                 status === gl.FRAMEBUFFER_INCOMPLETE_DIMENSIONS,
+                 'different mip levels with different sizes');
+
+  var cube = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
+  gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.DEPTH24_STENCIL8, 1, 1);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT,
+                          gl.TEXTURE_CUBE_MAP_POSITIVE_X, cube, 0);
+  checkStatus(gl.FRAMEBUFFER_COMPLETE, 'shared cube face');
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT,
+                          gl.TEXTURE_CUBE_MAP_NEGATIVE_X, cube, 0);
+  checkStatus(gl.FRAMEBUFFER_UNSUPPORTED, 'different cube faces');
+
+  var rb = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, 1, 1);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT,
+                             gl.RENDERBUFFER, rb);
+  checkStatus(gl.FRAMEBUFFER_UNSUPPORTED, 'texture and renderbuffer');
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT,
+                             gl.RENDERBUFFER, rb);
+  checkStatus(gl.FRAMEBUFFER_COMPLETE, 'shared renderbuffer');
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT,
+                             gl.RENDERBUFFER, null);
+  checkStatus(gl.FRAMEBUFFER_COMPLETE, 'depth only');
+}
+if (typeof testEnd === 'function') testEnd();
+</script>
