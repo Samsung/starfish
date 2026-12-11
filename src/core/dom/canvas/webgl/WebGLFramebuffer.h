@@ -366,12 +366,10 @@ public:
             return m_attachedColorRenderbuffers[index]->internalFormat();
         }
         if (m_attachedColorTextures[index]) {
-            WebGLTexture* tex = m_attachedColorTextures[index];
-            GLenum tgt = m_attachedColorIsLayers[index]
-                             ? 0x806F /* GL_TEXTURE_3D */
-                             : m_attachedColorTextargets[index];
             const auto* info =
-                tex->getImageLevelInfo(tgt, m_attachedColorLevels[index]);
+                m_attachedColorTextures[index]->getImageLevelInfo(
+                    m_attachedColorTextargets[index],
+                    m_attachedColorLevels[index]);
             if (info) {
                 return info->internalFormat;
             }
