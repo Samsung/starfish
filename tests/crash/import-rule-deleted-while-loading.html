@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deleting an @import rule while its sheet is loading does not crash</title>
+<script>
+var style = document.createElement("style");
+document.head.appendChild(style);
+style.sheet.insertRule('@import url("missing-import-target.css");');
+style.sheet.deleteRule(0);
+// A later import finishing shows the event loop went past the deleted one.
+var link = document.createElement("link");
+link.rel = "stylesheet";
+link.href = "missing-import-target-2.css";
+link.onload = link.onerror = function () {
+  setTimeout(function () { if (typeof testEnd === "function") testEnd(); }, 0);
+};
+document.head.appendChild(link);
+</script>

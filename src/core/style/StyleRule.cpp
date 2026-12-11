@@ -351,6 +351,18 @@ protected:
     StyleRuleImport* m_ownerRule;
 };
 
+void StyleRuleImport::clearParentStyleSheet()
+{
+    // The rule is leaving its sheet: a load still in progress has nowhere
+    // to deliver the imported sheet.
+    if (m_styleSheetTextResource) {
+        m_styleSheetTextResource->cancel();
+        m_styleSheetTextResource = nullptr;
+        m_loading = false;
+    }
+    m_parentStyleSheet = nullptr;
+}
+
 bool StyleRuleImport::isLoading() const
 {
     return m_loading || !m_generatedSheet;

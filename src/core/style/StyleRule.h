@@ -356,10 +356,7 @@ public:
         m_parentStyleSheet = sheet;
     }
 
-    void clearParentStyleSheet()
-    {
-        m_parentStyleSheet = nullptr;
-    }
+    void clearParentStyleSheet();
 
     String* href() const
     {
