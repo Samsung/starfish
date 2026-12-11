@@ -416,49 +416,52 @@ FrameBox::calVerticalInfoRelativeToContainingBlock(LayoutContext& ctx,
                                            b);
 }
 
+static NEVER_INLINE LayoutUnit staticFlexOffset(FrameBox* item,
+                                                FrameFlexibleBox* container,
+                                                bool horizontal)
+{
+    bool center = false;
+    if (horizontal == container->isMainAxisInInlineAxis()) {
+        switch (container->style()->justifyContent()) {
+        case JustifyContentValue::CenterJustifyContentValue:
+        case JustifyContentValue::SpaceAroundJustifyContentValue:
+            center = true;
+            break;
+        case JustifyContentValue::EndJustifyContentValue:
+        case JustifyContentValue::FlexEndJustifyContentValue:
+            break;
+        default:
+            return 0;
+        }
+    } else {
+        AlignItemValue align = item->style()->alignSelf();
+        switch (align) {
+        case AlignItemValue::FlexStartAlignItemValue:
+        case AlignItemValue::BaselineAlignItemValue:
+        case AlignItemValue::StretchAlignItemValue:
+            return 0;
+        case AlignItemValue::CenterAlignItemValue:
+            center = true;
+            break;
+        case AlignItemValue::FlexEndAlignItemValue:
+            break;
+        default:
+            STARFISH_UNSUPPORTED("css property (flex): align-items %d", align);
+            return 0;
+        }
+    }
+
+    LayoutUnit space = horizontal
+                           ? container->contentWidth() - item->outerWidth()
+                           : container->contentHeight() - item->outerHeight();
+    return center ? space / 2 : space;
+}
+
 void FrameBox::moveToStaticPositionForAbsolutedPositionedBoxHorizontally(
     FrameBox* flexItem)
 {
     FrameFlexibleBox* flexibleBox = parent()->parent()->asFrameFlexibleBox();
-    LayoutUnit offset;
-    if (flexibleBox->isMainAxisInInlineAxis()) {
-        JustifyContentValue justifyContent =
-            flexibleBox->style()->justifyContent();
-        switch (justifyContent) {
-        case JustifyContentValue::NormalJustifyContentValue:
-        case JustifyContentValue::StartJustifyContentValue:
-        case JustifyContentValue::FlexStartJustifyContentValue:
-        case JustifyContentValue::SpaceBetweenJustifyContentValue:
-        case JustifyContentValue::StretchJustifyContentValue:
-            break;
-        case JustifyContentValue::CenterJustifyContentValue:
-        case JustifyContentValue::SpaceAroundJustifyContentValue:
-            offset = (flexibleBox->contentWidth() - outerWidth()) / 2;
-            break;
-        case JustifyContentValue::EndJustifyContentValue:
-        case JustifyContentValue::FlexEndJustifyContentValue:
-            offset = flexibleBox->contentWidth() - outerWidth();
-            break;
-        }
-    } else {
-        AlignItemValue alignSelf = style()->alignSelf();
-        switch (alignSelf) {
-        case AlignItemValue::FlexStartAlignItemValue:
-        case AlignItemValue::BaselineAlignItemValue:
-        case AlignItemValue::StretchAlignItemValue:
-            break;
-        case AlignItemValue::CenterAlignItemValue:
-            offset = (flexibleBox->contentWidth() - outerWidth()) / 2;
-            break;
-        case AlignItemValue::FlexEndAlignItemValue:
-            offset = flexibleBox->contentWidth() - outerWidth();
-            break;
-        default:
-            STARFISH_UNSUPPORTED("css property (flex): align-items %d",
-                                 alignSelf);
-            break;
-        }
-    }
+    LayoutUnit offset = staticFlexOffset(this, flexibleBox, true);
 
     if (flexibleBox->isLtrDirection()) {
         setX(offset + flexibleBox->borderLeft() + flexibleBox->paddingLeft() +
@@ -474,45 +477,7 @@ void FrameBox::moveToStaticPositionForAbsolutedPositionedBoxVertically(
     FrameBox* box)
 {
     FrameFlexibleBox* flexibleBox = parent()->parent()->asFrameFlexibleBox();
-    LayoutUnit offset;
-    if (flexibleBox->isMainAxisInInlineAxis()) {
-        AlignItemValue alignSelf = style()->alignSelf();
-        switch (alignSelf) {
-        case AlignItemValue::FlexStartAlignItemValue:
-        case AlignItemValue::BaselineAlignItemValue:
-        case AlignItemValue::StretchAlignItemValue:
-            break;
-        case AlignItemValue::CenterAlignItemValue:
-            offset = (flexibleBox->contentHeight() - outerHeight()) / 2;
-            break;
-        case AlignItemValue::FlexEndAlignItemValue:
-            offset = flexibleBox->contentHeight() - outerHeight();
-            break;
-        default:
-            STARFISH_UNSUPPORTED("css property (flex): align-items %d",
-                                 alignSelf);
-            break;
-        }
-    } else {
-        JustifyContentValue justifyContent =
-            flexibleBox->style()->justifyContent();
-        switch (justifyContent) {
-        case JustifyContentValue::NormalJustifyContentValue:
-        case JustifyContentValue::StartJustifyContentValue:
-        case JustifyContentValue::FlexStartJustifyContentValue:
-        case JustifyContentValue::SpaceBetweenJustifyContentValue:
-        case JustifyContentValue::StretchJustifyContentValue:
-            break;
-        case JustifyContentValue::CenterJustifyContentValue:
-        case JustifyContentValue::SpaceAroundJustifyContentValue:
-            offset = (flexibleBox->contentHeight() - outerHeight()) / 2;
-            break;
-        case JustifyContentValue::EndJustifyContentValue:
-        case JustifyContentValue::FlexEndJustifyContentValue:
-            offset = flexibleBox->contentHeight() - outerHeight();
-            break;
-        }
-    }
+    LayoutUnit offset = staticFlexOffset(this, flexibleBox, false);
 
     if (flexibleBox->isTtbDirection()) {
         setY(offset + flexibleBox->borderTop() + flexibleBox->paddingTop() +
@@ -714,6 +679,36 @@ void FrameBox::computeBorderRadiusProperties(
         br.m_bottomRightHorizontal.specifiedValue(rect.width(), this);
 }
 
+static void applyShadowSpread(BorderRadiusFixedData& radii, float spread,
+                              bool inset)
+{
+    static constexpr float BorderRadiusFixedData::*components[] = {
+        &BorderRadiusFixedData::m_topLeftHorizontal,
+        &BorderRadiusFixedData::m_topRightHorizontal,
+        &BorderRadiusFixedData::m_topLeftVertical,
+        &BorderRadiusFixedData::m_bottomLeftVertical,
+        &BorderRadiusFixedData::m_topRightVertical,
+        &BorderRadiusFixedData::m_bottomRightVertical,
+        &BorderRadiusFixedData::m_bottomLeftHorizontal,
+        &BorderRadiusFixedData::m_bottomRightHorizontal,
+    };
+    for (auto component : components) {
+        float& radius = radii.*component;
+        if (radius > 0) {
+            float adjustment = spread;
+            if (radius < spread) {
+                float ratio = radius / spread;
+                adjustment = spread * (1 + pow(ratio - 1.0f, 3));
+            }
+            if (inset) {
+                radius -= adjustment;
+            } else {
+                radius += adjustment;
+            }
+        }
+    }
+}
+
 BorderRadiusFixedData FrameBox::computeFixedBorderRadius(const LayoutRect& rect,
                                                          float spreadDistance,
                                                          bool inset)
@@ -738,39 +733,32 @@ BorderRadiusFixedData FrameBox::computeFixedBorderRadius(const LayoutRect& rect,
 #undef APPLY_BORDER_WIDTH
     }
 
-    float r, m;
     if (spreadDistance != 0.0f) {
-#define APPLY_SPREAD_DISTANCE(POS)                       \
-    if (0 < POS) {                                       \
-        if (POS < spreadDistance) {                      \
-            r = POS / spreadDistance;                    \
-            m = spreadDistance * (1 + pow(r - 1.0f, 3)); \
-        } else {                                         \
-            m = spreadDistance;                          \
-        }                                                \
-        if (inset) {                                     \
-            POS -= m;                                    \
-        } else {                                         \
-            POS += m;                                    \
-        }                                                \
-    }
-        APPLY_SPREAD_DISTANCE(fixed.m_topLeftHorizontal);
-        APPLY_SPREAD_DISTANCE(fixed.m_topRightHorizontal);
-        APPLY_SPREAD_DISTANCE(fixed.m_topLeftVertical);
-        APPLY_SPREAD_DISTANCE(fixed.m_bottomLeftVertical);
-        APPLY_SPREAD_DISTANCE(fixed.m_topRightVertical);
-        APPLY_SPREAD_DISTANCE(fixed.m_bottomRightVertical);
-        APPLY_SPREAD_DISTANCE(fixed.m_bottomLeftHorizontal);
-        APPLY_SPREAD_DISTANCE(fixed.m_bottomRightHorizontal);
-#undef APPLY_SPREAD_DISTANCE
+        applyShadowSpread(fixed, spreadDistance, inset);
     }
 
     reduceBorderRadiusToFit(rect, fixed);
     return fixed;
 }
 
+template <typename T, void (T::*arc)(double, double, double, double, double)>
+static void appendBorderArc(T* canvas, double cx, double cy, float horizontal,
+                            float vertical, double startAngle, double endAngle)
+{
+    canvas->save();
+    canvas->translate(cx, cy);
+    if (vertical > horizontal) {
+        canvas->scale(horizontal / vertical, 1);
+        (canvas->*arc)(0, 0, vertical, startAngle, endAngle);
+    } else {
+        canvas->scale(1, vertical / horizontal);
+        (canvas->*arc)(0, 0, horizontal, startAngle, endAngle);
+    }
+    canvas->restore();
+}
+
 template <typename T>
-static void emitBorderRadiusPath(T canvas, const LayoutRect& rect,
+static void emitBorderRadiusPath(T* canvas, const LayoutRect& rect,
                                  const BorderRadiusFixedData& fixed)
 {
     const float topLeftVertical = fixed.m_topLeftVertical;
@@ -782,43 +770,22 @@ static void emitBorderRadiusPath(T canvas, const LayoutRect& rect,
     const float bottomRightHorizontal = fixed.m_bottomRightHorizontal;
     const float bottomRightVertical = fixed.m_bottomRightVertical;
 
-    float arcR;
     // border-left
     {
         if (topLeftHorizontal > 0 && topLeftVertical > 0) {
-            canvas->save();
-            canvas->translate(topLeftHorizontal + rect.x().toFloat(),
-                              topLeftVertical + rect.y().toFloat());
-            if (topLeftVertical > topLeftHorizontal) {
-                canvas->scale(1 * (topLeftHorizontal / topLeftVertical), 1);
-                arcR = topLeftVertical;
-            } else {
-                canvas->scale(1, 1 * (topLeftVertical / topLeftHorizontal));
-                arcR = topLeftHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI + M_PI / 4, M_PI);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, topLeftHorizontal + rect.x().toFloat(),
+                topLeftVertical + rect.y().toFloat(), topLeftHorizontal,
+                topLeftVertical, M_PI + M_PI / 4, M_PI);
         } else {
             canvas->moveTo(rect.x(), rect.y());
         }
 
         if (bottomLeftHorizontal > 0 && bottomLeftVertical > 0) {
-            canvas->save();
-            canvas->translate(rect.x() + bottomLeftHorizontal,
-                              rect.maxY() - bottomLeftVertical);
-
-            if (bottomLeftVertical > bottomLeftHorizontal) {
-                canvas->scale(1 * (bottomLeftHorizontal / bottomLeftVertical),
-                              1);
-                arcR = bottomLeftVertical;
-            } else {
-                canvas->scale(1,
-                              1 * (bottomLeftVertical / bottomLeftHorizontal));
-                arcR = bottomLeftHorizontal;
-            }
-
-            canvas->arcNegative(0, 0, arcR, M_PI, M_PI - M_PI / 2 + M_PI / 4);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, rect.x() + bottomLeftHorizontal,
+                rect.maxY() - bottomLeftVertical, bottomLeftHorizontal,
+                bottomLeftVertical, M_PI, M_PI - M_PI / 2 + M_PI / 4);
         } else {
             canvas->lineTo(rect.x(), rect.maxY());
         }
@@ -827,40 +794,20 @@ static void emitBorderRadiusPath(T canvas, const LayoutRect& rect,
     // border-bottom
     {
         if (bottomLeftHorizontal > 0 && bottomLeftVertical > 0) {
-            canvas->save();
-            canvas->translate(rect.x() + bottomLeftHorizontal,
-                              rect.maxY() - bottomLeftVertical);
-            if (bottomLeftVertical > bottomLeftHorizontal) {
-                canvas->scale(1 * (bottomLeftHorizontal / bottomLeftVertical),
-                              1);
-                arcR = bottomLeftVertical;
-            } else {
-                canvas->scale(1,
-                              1 * (bottomLeftVertical / bottomLeftHorizontal));
-                arcR = bottomLeftHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI + M_PI / 4 - M_PI / 2,
-                                M_PI - M_PI / 2);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, rect.x() + bottomLeftHorizontal,
+                rect.maxY() - bottomLeftVertical, bottomLeftHorizontal,
+                bottomLeftVertical, M_PI + M_PI / 4 - M_PI / 2,
+                M_PI - M_PI / 2);
         } else {
             canvas->lineTo(rect.x(), rect.maxY());
         }
 
         if (bottomRightHorizontal > 0 && bottomRightVertical > 0) {
-            canvas->save();
-            canvas->translate(rect.maxX() - bottomRightHorizontal,
-                              rect.maxY() - bottomRightVertical);
-            if (bottomRightVertical > bottomRightHorizontal) {
-                canvas->scale(1 * (bottomRightHorizontal / bottomRightVertical),
-                              1);
-                arcR = bottomRightVertical;
-            } else {
-                canvas->scale(
-                    1, 1 * (bottomRightVertical / bottomRightHorizontal));
-                arcR = bottomRightHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI / 2, M_PI / 4);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, rect.maxX() - bottomRightHorizontal,
+                rect.maxY() - bottomRightVertical, bottomRightHorizontal,
+                bottomRightVertical, M_PI / 2, M_PI / 4);
         } else {
             canvas->lineTo(rect.maxX(), rect.maxY());
         }
@@ -869,38 +816,19 @@ static void emitBorderRadiusPath(T canvas, const LayoutRect& rect,
     // border-right
     {
         if (bottomRightHorizontal > 0 && bottomRightVertical > 0) {
-            canvas->save();
-            canvas->translate(rect.maxX() - bottomRightHorizontal,
-                              rect.maxY() - bottomRightVertical);
-            if (bottomRightVertical > bottomRightHorizontal) {
-                canvas->scale(1 * (bottomRightHorizontal / bottomRightVertical),
-                              1);
-                arcR = bottomRightVertical;
-            } else {
-                canvas->scale(
-                    1, 1 * (bottomRightVertical / bottomRightHorizontal));
-                arcR = bottomRightHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI / 4, 0);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, rect.maxX() - bottomRightHorizontal,
+                rect.maxY() - bottomRightVertical, bottomRightHorizontal,
+                bottomRightVertical, M_PI / 4, 0);
         } else {
             canvas->lineTo(rect.maxX(), rect.maxY());
         }
 
         if (topRightHorizontal > 0 && topRightVertical > 0) {
-            canvas->save();
-            canvas->translate(rect.maxX().toFloat() - topRightHorizontal,
-                              rect.y().toFloat() + topRightVertical);
-            if (topRightVertical > topRightHorizontal) {
-                canvas->scale(1 * (topRightHorizontal / topRightVertical), 1);
-                arcR = topRightVertical;
-            } else {
-                canvas->scale(1, 1 * (topRightVertical / topRightHorizontal));
-                arcR = topRightHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI / 2 - M_PI / 2,
-                                M_PI / 4 - M_PI / 2);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, rect.maxX().toFloat() - topRightHorizontal,
+                rect.y().toFloat() + topRightVertical, topRightHorizontal,
+                topRightVertical, M_PI / 2 - M_PI / 2, M_PI / 4 - M_PI / 2);
         } else {
             canvas->lineTo(rect.maxX(), rect.y());
         }
@@ -909,37 +837,19 @@ static void emitBorderRadiusPath(T canvas, const LayoutRect& rect,
     // border-top
     {
         if (topRightHorizontal > 0 && topRightVertical > 0) {
-            canvas->save();
-            canvas->translate(-topRightHorizontal + rect.maxX().toFloat(),
-                              topRightVertical + rect.y().toFloat());
-
-            if (topRightVertical > topRightHorizontal) {
-                canvas->scale(1 * (topRightHorizontal / topRightVertical), 1);
-                arcR = topRightVertical;
-            } else {
-                canvas->scale(1, 1 * (topRightVertical / topRightHorizontal));
-                arcR = topRightHorizontal;
-            }
-
-            canvas->arcNegative(0, 0, arcR, M_PI / 4 - M_PI / 2, -M_PI / 2);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, -topRightHorizontal + rect.maxX().toFloat(),
+                topRightVertical + rect.y().toFloat(), topRightHorizontal,
+                topRightVertical, M_PI / 4 - M_PI / 2, -M_PI / 2);
         } else {
             canvas->lineTo(rect.maxX(), rect.y());
         }
 
         if (topLeftHorizontal > 0 && topLeftVertical > 0) {
-            canvas->save();
-            canvas->translate(topLeftHorizontal + rect.x().toFloat(),
-                              topLeftVertical + rect.y().toFloat());
-            if (topLeftVertical > topLeftHorizontal) {
-                canvas->scale(1 * (topLeftHorizontal / topLeftVertical), 1);
-                arcR = topLeftVertical;
-            } else {
-                canvas->scale(1, 1 * (topLeftVertical / topLeftHorizontal));
-                arcR = topLeftHorizontal;
-            }
-            canvas->arcNegative(0, 0, arcR, M_PI + M_PI / 2, M_PI + M_PI / 4);
-            canvas->restore();
+            appendBorderArc<T, &T::arcNegative>(
+                canvas, topLeftHorizontal + rect.x().toFloat(),
+                topLeftVertical + rect.y().toFloat(), topLeftHorizontal,
+                topLeftVertical, M_PI + M_PI / 2, M_PI + M_PI / 4);
         } else {
             canvas->lineTo(rect.x(), rect.y());
         }
@@ -3332,40 +3242,29 @@ void FrameBox::paintBackgroundLayers(Canvas* canvas, FrameBox* box,
     }
 }
 
-void FrameBox::paintDottedLine(Canvas* canvas, const LayoutLocation& p1,
-                               const LayoutLocation& p2,
-                               const LayoutLocation& p3,
-                               const LayoutLocation& p4,
-                               const LayoutLocation& p5,
-                               const LayoutLocation& p6, BoxSide side)
-{
-    LayoutUnit x1, x2, y1, y2;
-    LayoutUnit width;
-    if (side == TopSide) {
-        width = borderTop();
-        x1 = p1.x() + width / 2;
-        y1 = p1.y() + width / 2;
-        x2 = p5.x() - width / 2;
-        y2 = p5.y() + width / 2;
-    } else if (side == RightSide) {
-        width = borderRight();
-        x1 = p1.x() - width / 2;
-        y1 = p1.y() + width / 2;
-        x2 = p5.x() - width / 2;
-        y2 = p5.y() - width / 2;
-    } else if (side == BottomSide) {
-        width = borderBottom();
-        x1 = p1.x() + width / 2;
-        y1 = p1.y() - width / 2;
-        x2 = p5.x() - width / 2;
-        y2 = p5.y() - width / 2;
-    } else {
-        width = borderLeft();
-        x1 = p1.x() + width / 2;
-        y1 = p1.y() + width / 2;
-        x2 = p5.x() + width / 2;
-        y2 = p5.y() - width / 2;
+struct BorderSideLine {
+    LayoutLocation start;
+    LayoutLocation end;
+
+    BorderSideLine inset(FrameBox::BoxSide side, LayoutUnit fromStart,
+                         LayoutUnit fromEnd, LayoutUnit depth) const
+    {
+        if (side == FrameBox::TopSide || side == FrameBox::BottomSide) {
+            LayoutUnit y = side == FrameBox::TopSide ? start.y() + depth
+                                                     : start.y() - depth;
+            return { { start.x() + fromStart, y }, { end.x() - fromEnd, y } };
+        }
+        LayoutUnit x =
+            side == FrameBox::LeftSide ? start.x() + depth : start.x() - depth;
+        return { { x, start.y() + fromStart }, { x, end.y() - fromEnd } };
     }
+};
+
+static void paintDottedLine(Canvas* canvas, const BorderSideLine& line,
+                            LayoutUnit width)
+{
+    const LayoutUnit x1 = line.start.x(), y1 = line.start.y();
+    const LayoutUnit x2 = line.end.x(), y2 = line.end.y();
 
     // A zero-width side has no dots to draw, and spacing them divides by it.
     if (width <= 0) {
@@ -3403,61 +3302,148 @@ void FrameBox::paintDottedLine(Canvas* canvas, const LayoutLocation& p1,
     canvas->restore();
 }
 
-void FrameBox::paintDashedLine(Canvas* canvas, const LayoutLocation& p1,
-                               const LayoutLocation& p2,
-                               const LayoutLocation& p3,
-                               const LayoutLocation& p4,
-                               const LayoutLocation& p5,
-                               const LayoutLocation& p6, BoxSide side)
+static void paintDashedLine(Canvas* canvas, const BorderSideLine& outer,
+                            const BorderSideLine& caps,
+                            const BorderSideLine& inner, FrameBox::BoxSide side,
+                            LayoutUnit width)
 {
     GCAtomicVector<double> dashes;
-    dashes.emplace_back(2.0);
-    dashes.emplace_back(1.0);
+    dashes.emplace_back(2.0 * width.toDouble());
+    dashes.emplace_back(width.toDouble());
 
-    int ndash = sizeof(dashes) / sizeof(dashes[0]);
-    double offset = 0.0;
-
-    LayoutUnit x1, x2, y1, y2;
-    LayoutUnit width;
-    if (side == TopSide) {
-        width = borderTop();
-        x1 = p2.x();
-        y1 = p2.y() + width / 2;
-        x2 = p4.x();
-        y2 = p4.y() + width / 2;
-    } else if (side == RightSide) {
-        width = borderRight();
-        x1 = p2.x() - width / 2;
-        y1 = p2.y();
-        x2 = p4.x() - width / 2;
-        y2 = p4.y();
-    } else if (side == BottomSide) {
-        width = borderBottom();
-        x1 = p2.x();
-        y1 = p2.y() - width / 2;
-        x2 = p4.x();
-        y2 = p4.y() - width / 2;
-    } else {
-        width = borderLeft();
-        x1 = p2.x() + width / 2;
-        y1 = p2.y();
-        x2 = p4.x() + width / 2;
-        y2 = p4.y();
-    }
-
-    dashes[0] *= width.toDouble();
-    dashes[1] *= width.toDouble();
-
-    canvas->drawRect(p1, p2, p3, p3);
+    auto line = caps.inset(side, 0, 0, width / 2);
+    canvas->drawRect(outer.start, caps.start, inner.start, inner.start);
     canvas->save();
     canvas->setDash(dashes);
-    canvas->setDashOffset(offset);
+    canvas->setDashOffset(0);
     canvas->setLineWidth(width.toFloat());
-    canvas->moveTo(x1.toDouble(), y1.toDouble());
-    canvas->lineTo(x2.toDouble(), y2.toDouble());
+    canvas->moveTo(line.start.x().toDouble(), line.start.y().toDouble());
+    canvas->lineTo(line.end.x().toDouble(), line.end.y().toDouble());
     canvas->stroke();
     canvas->restore();
-    canvas->drawRect(p4, p5, p6, p6);
+    canvas->drawRect(caps.end, outer.end, inner.end, inner.end);
+}
+
+static NEVER_INLINE void drawBorderBand(Canvas* canvas, FrameBox::BoxSide side,
+                                        const BorderSideLine& outer,
+                                        const BorderSideLine& inner)
+{
+    switch (side) {
+    case FrameBox::TopSide:
+        canvas->drawRect(outer.start, outer.end, inner.end, inner.start);
+        break;
+    case FrameBox::RightSide:
+        canvas->drawRect(inner.start, outer.start, outer.end, inner.end);
+        break;
+    case FrameBox::BottomSide:
+        canvas->drawRect(inner.start, inner.end, outer.end, outer.start);
+        break;
+    case FrameBox::LeftSide:
+        canvas->drawRect(outer.start, inner.start, inner.end, outer.end);
+        break;
+    }
+}
+
+static NEVER_INLINE void paintBorderSide(Canvas* canvas, FrameBox::BoxSide side,
+                                         const BorderSideLine& outer,
+                                         const BorderValue& border,
+                                         Unit::Color shadingColor,
+                                         LayoutUnit fromStart,
+                                         LayoutUnit fromEnd, LayoutUnit width)
+{
+    const auto style = border.style();
+    auto color = border.color();
+    const bool topOrLeft =
+        side == FrameBox::TopSide || side == FrameBox::LeftSide;
+    if (style == InsetBorderStyleValue || style == OutsetBorderStyleValue) {
+        if ((style == InsetBorderStyleValue) == topOrLeft) {
+            color = color.getDarkerColor();
+        } else if (color ==
+                   NamedColor::namedColorToColor(NamedColor::blackNamedColor)) {
+            color = Unit::Color(238, 238, 238, color.a());
+        }
+    }
+    canvas->setFillColor(color);
+    if (side == FrameBox::TopSide) {
+        canvas->setStrokeColor(color);
+    }
+
+    if (style == HiddenBorderStyleValue) {
+        return;
+    }
+    if (style == DottedBorderStyleValue) {
+        auto half = width / 2;
+        paintDottedLine(canvas, outer.inset(side, half, half, half), width);
+        return;
+    }
+
+    auto inner = outer.inset(side, fromStart, fromEnd, width);
+    switch (style) {
+    case DashedBorderStyleValue:
+        paintDashedLine(canvas, outer, outer.inset(side, fromStart, fromEnd, 0),
+                        inner, side, width);
+        break;
+    case DoubleBorderStyleValue:
+        drawBorderBand(
+            canvas, side, outer,
+            outer.inset(side, fromStart / 3, fromEnd / 3, width / 3));
+        drawBorderBand(canvas, side,
+                       outer.inset(side, fromStart * 2 / 3, fromEnd * 2 / 3,
+                                   width * 2 / 3),
+                       inner);
+        break;
+    case GrooveBorderStyleValue:
+    case RidgeBorderStyleValue: {
+        const bool darkOutside = (style == GrooveBorderStyleValue) == topOrLeft;
+        auto darker = shadingColor.getDarkerColor();
+        auto middle = outer.inset(side, fromStart / 2, fromEnd / 2, width / 2);
+        canvas->setFillColor(darkOutside ? darker : shadingColor);
+        drawBorderBand(canvas, side, outer, middle);
+        canvas->setFillColor(darkOutside ? shadingColor : darker);
+        drawBorderBand(canvas, side, middle, inner);
+        break;
+    }
+    default:
+        drawBorderBand(canvas, side, outer, inner);
+        break;
+    }
+}
+
+struct BorderImageEdge {
+    double width;
+    double outset;
+};
+
+struct BorderImageEdges {
+    BorderImageEdge left;
+    BorderImageEdge top;
+    BorderImageEdge right;
+    BorderImageEdge bottom;
+};
+
+static BorderImageEdges resolveBorderImageEdges(FrameBox* box,
+                                                BorderData& border)
+{
+    auto outsets = border.image().outsets();
+    auto resolve = [box](const BorderValue& side, LayoutUnit extent,
+                         BorderImageLength& outset) -> BorderImageEdge {
+        double width = side.width().specifiedValue(extent, box);
+        return { width, outset.computedBorderImageOutset(width, box) };
+    };
+    return { resolve(border.left(), box->width(), outsets.left()),
+             resolve(border.top(), box->height(), outsets.top()),
+             resolve(border.right(), box->width(), outsets.right()),
+             resolve(border.bottom(), box->height(), outsets.bottom()) };
+}
+
+static LayoutRect borderImageOutsetRect(LayoutRect rect,
+                                        const BorderImageEdges& edges)
+{
+    rect.setX(rect.x() - edges.left.outset);
+    rect.setY(rect.y() - edges.top.outset);
+    rect.setWidth(rect.width() + edges.left.outset + edges.right.outset);
+    rect.setHeight(rect.height() + edges.top.outset + edges.bottom.outset);
+    return rect;
 }
 
 // Draws the border around the area defined by "rect"
@@ -3480,62 +3466,39 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
         //  |_            _|
         //  |_|__________|_|
         //
-        double bLWidth = border.left().width().specifiedValue(width(), this);
-        double bTWidth = border.top().width().specifiedValue(height(), this);
-        double bRWidth = border.right().width().specifiedValue(width(), this);
-        double bBWidth = border.bottom().width().specifiedValue(height(), this);
-
-        double bLOutset =
-            border.image().outsets().left().computedBorderImageOutset(bLWidth,
-                                                                      this);
-        double bTOutset =
-            border.image().outsets().top().computedBorderImageOutset(bTWidth,
-                                                                     this);
-        double bROutset =
-            border.image().outsets().right().computedBorderImageOutset(bRWidth,
-                                                                       this);
-        double bBOutset =
-            border.image().outsets().bottom().computedBorderImageOutset(bBWidth,
-                                                                        this);
-
-        LayoutRect outsetRect = rect;
-        outsetRect.setX(outsetRect.x() - bLOutset);
-        outsetRect.setY(outsetRect.y() - bTOutset);
-        outsetRect.setWidth(outsetRect.width() + bLOutset + bROutset);
-        outsetRect.setHeight(outsetRect.height() + bTOutset + bBOutset);
+        auto edges = resolveBorderImageEdges(this, border);
+        LayoutRect outsetRect = borderImageOutsetRect(rect, edges);
 
         size_t imgWidth = border.image().imageData()->width();
         size_t imgHeight = border.image().imageData()->height();
 
-        size_t lSlice = std::min(
-            (size_t)border.image().slices().left().computedBorderImageSlice(
-                imgWidth, this),
-            imgWidth);
-        size_t tSlice = std::min(
-            (size_t)border.image().slices().top().computedBorderImageSlice(
-                imgHeight, this),
-            imgHeight);
-        size_t rSlice = std::min(
-            (size_t)border.image().slices().right().computedBorderImageSlice(
-                imgWidth, this),
-            imgWidth);
-        size_t bSlice = std::min(
-            (size_t)border.image().slices().bottom().computedBorderImageSlice(
-                imgHeight, this),
-            imgHeight);
+        auto slices = border.image().slices();
+        auto resolveSlice = [this](BorderImageLength& slice,
+                                   size_t extent) NEVER_INLINE {
+            return std::min(static_cast<size_t>(
+                                slice.computedBorderImageSlice(extent, this)),
+                            extent);
+        };
+        size_t lSlice = resolveSlice(slices.left(), imgWidth);
+        size_t tSlice = resolveSlice(slices.top(), imgHeight);
+        size_t rSlice = resolveSlice(slices.right(), imgWidth);
+        size_t bSlice = resolveSlice(slices.bottom(), imgHeight);
 
+        auto widths = border.image().widths();
+        auto resolveWidth = [this](BorderImageLength& side, LayoutUnit extent,
+                                   double borderWidth,
+                                   size_t slice) NEVER_INLINE {
+            return side.computeBorderImageWidth(extent, borderWidth, slice,
+                                                this);
+        };
         double bImgLWidth =
-            border.image().widths().left().computeBorderImageWidth(
-                width(), bLWidth, lSlice, this);
+            resolveWidth(widths.left(), width(), edges.left.width, lSlice);
         double bImgTWidth =
-            border.image().widths().top().computeBorderImageWidth(
-                height(), bTWidth, tSlice, this);
+            resolveWidth(widths.top(), height(), edges.top.width, tSlice);
         double bImgRWidth =
-            border.image().widths().right().computeBorderImageWidth(
-                width(), bRWidth, rSlice, this);
+            resolveWidth(widths.right(), width(), edges.right.width, rSlice);
         double bImgBWidth =
-            border.image().widths().bottom().computeBorderImageWidth(
-                height(), bBWidth, bSlice, this);
+            resolveWidth(widths.bottom(), height(), edges.bottom.width, bSlice);
 
         double value =
             std::min((float)outsetRect.width() / (bImgLWidth + bImgRWidth),
@@ -3555,44 +3518,38 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
         DrawImageInfo borderinfo = { 1.0, 1.0,
                                      BorderImageRepeatValue::StretchValue,
                                      BorderImageRepeatValue::StretchValue };
-        // Four Corners
-        // left-top
-        if ((lSlice > 0 && bImgLWidth > 0) && (tSlice > 0 && bImgTWidth > 0)) {
-            canvas->drawImage(imgData, Unit::Rect(0, 0, lSlice, tSlice),
-                              Unit::Rect(outsetRect.x(), outsetRect.y(),
-                                         bImgLWidth, bImgTWidth),
-                              borderinfo, imageRenderingValue);
+        struct CornerAxis {
+            size_t source, slice;
+            float position;
+            double extent;
+        };
+        const CornerAxis columns[] = {
+            { 0, lSlice, outsetRect.x().toFloat(), bImgLWidth },
+            { imgWidth - rSlice, rSlice,
+              static_cast<float>(outsetRect.x() + outsetRect.width() -
+                                 bImgRWidth),
+              bImgRWidth }
+        };
+        const CornerAxis rows[] = {
+            { 0, tSlice, outsetRect.y().toFloat(), bImgTWidth },
+            { imgHeight - bSlice, bSlice,
+              static_cast<float>(outsetRect.y() + outsetRect.height() -
+                                 bImgBWidth),
+              bImgBWidth }
+        };
+        for (const auto& row : rows) {
+            for (const auto& col : columns) {
+                if (row.slice && row.extent > 0 && col.slice &&
+                    col.extent > 0) {
+                    canvas->drawImage(imgData,
+                                      Unit::Rect(col.source, row.source,
+                                                 col.slice, row.slice),
+                                      Unit::Rect(col.position, row.position,
+                                                 col.extent, row.extent),
+                                      borderinfo, imageRenderingValue);
+                }
+            }
         }
-        // right-top
-        if ((rSlice > 0 && bImgRWidth > 0) && (tSlice > 0 && bImgTWidth > 0)) {
-            canvas->drawImage(
-                imgData, Unit::Rect(imgWidth - rSlice, 0, rSlice, tSlice),
-                Unit::Rect(outsetRect.x() + outsetRect.width() - bImgRWidth,
-                           outsetRect.y(), bImgRWidth, bImgTWidth),
-                borderinfo, imageRenderingValue);
-        }
-        // left-bottom
-        if ((lSlice > 0 && bImgLWidth > 0) && (bSlice > 0 && bImgBWidth > 0)) {
-            canvas->drawImage(
-                imgData, Unit::Rect(0, imgHeight - bSlice, lSlice, bSlice),
-                Unit::Rect(outsetRect.x(),
-                           outsetRect.y() + outsetRect.height() - bImgBWidth,
-                           bImgLWidth, bImgBWidth),
-                borderinfo, imageRenderingValue);
-        }
-
-        // right-bottom
-        if ((rSlice > 0 && bImgRWidth > 0) && (bSlice > 0 && bImgBWidth > 0)) {
-            canvas->drawImage(
-                imgData,
-                Unit::Rect(imgWidth - rSlice, imgHeight - bSlice, rSlice,
-                           bSlice),
-                Unit::Rect(outsetRect.x() + outsetRect.width() - bImgRWidth,
-                           outsetRect.y() + outsetRect.height() - bImgBWidth,
-                           bImgRWidth, bImgBWidth),
-                borderinfo, imageRenderingValue);
-        }
-        ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
         // Four Edges
         if (lSlice + rSlice < imgWidth) {
@@ -3712,45 +3669,27 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
             const float bottomRightHorizontal = fixed.m_bottomRightHorizontal;
             const float bottomRightVertical = fixed.m_bottomRightVertical;
 
-            float x, y, arcR;
+            float x, y;
 
             {
                 canvas->setFillColor(border.left().color());
 
                 if (topLeftHorizontal && topLeftVertical) {
-                    canvas->save();
-                    canvas->translate(
-                        topLeftHorizontal + borderRect.x().toFloat(),
-                        topLeftVertical + borderRect.y().toFloat());
-                    if (topLeftVertical > topLeftHorizontal) {
-                        canvas->scale(1 * (topLeftHorizontal / topLeftVertical),
-                                      1);
-                        arcR = topLeftVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (topLeftVertical / topLeftHorizontal));
-                        arcR = topLeftHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, M_PI, M_PI + M_PI / 4);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, topLeftHorizontal + borderRect.x().toFloat(),
+                        topLeftVertical + borderRect.y().toFloat(),
+                        topLeftHorizontal, topLeftVertical, M_PI,
+                        M_PI + M_PI / 4);
 
                     if (topLeftHorizontal > borderLeft() &&
                         topLeftVertical > borderTop()) {
-                        canvas->save();
-                        canvas->translate(
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas,
                             topLeftHorizontal + borderRect.x().toFloat(),
-                            topLeftVertical + borderRect.y().toFloat());
-                        float newHorizontal = topLeftHorizontal - borderLeft();
-                        float newVertical = topLeftVertical - borderTop();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-                        canvas->arcNegative(0, 0, arcR, M_PI + M_PI / 4, M_PI);
-                        canvas->restore();
+                            topLeftVertical + borderRect.y().toFloat(),
+                            topLeftHorizontal - borderLeft(),
+                            topLeftVertical - borderTop(), M_PI + M_PI / 4,
+                            M_PI);
                     } else {
                         canvas->lineTo(borderRect.x() + borderLeft(),
                                        borderRect.y() + borderTop());
@@ -3764,46 +3703,22 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 if (bottomLeftHorizontal && bottomLeftVertical) {
                     if (bottomLeftHorizontal > borderLeft() &&
                         bottomLeftVertical > borderBottom()) {
-                        canvas->save();
-                        canvas->translate(borderRect.x() + bottomLeftHorizontal,
-                                          borderRect.maxY() -
-                                              bottomLeftVertical);
-
-                        float newHorizontal =
-                            bottomLeftHorizontal - borderLeft();
-                        float newVertical = bottomLeftVertical - borderBottom();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR, M_PI,
-                                            M_PI - M_PI / 2 + M_PI / 4);
-                        canvas->restore();
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas, borderRect.x() + bottomLeftHorizontal,
+                            borderRect.maxY() - bottomLeftVertical,
+                            bottomLeftHorizontal - borderLeft(),
+                            bottomLeftVertical - borderBottom(), M_PI,
+                            M_PI - M_PI / 2 + M_PI / 4);
                     } else {
                         canvas->lineTo(borderRect.x() + borderLeft(),
                                        borderRect.maxY() - borderBottom());
                     }
 
-                    canvas->save();
-                    canvas->translate(borderRect.x() + bottomLeftHorizontal,
-                                      borderRect.maxY() - bottomLeftVertical);
-
-                    if (bottomLeftVertical > bottomLeftHorizontal) {
-                        canvas->scale(
-                            1 * (bottomLeftHorizontal / bottomLeftVertical), 1);
-                        arcR = bottomLeftVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (bottomLeftVertical / bottomLeftHorizontal));
-                        arcR = bottomLeftHorizontal;
-                    }
-
-                    canvas->arc(0, 0, arcR, M_PI - M_PI / 2 + M_PI / 4, M_PI);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, borderRect.x() + bottomLeftHorizontal,
+                        borderRect.maxY() - bottomLeftVertical,
+                        bottomLeftHorizontal, bottomLeftVertical,
+                        M_PI - M_PI / 2 + M_PI / 4, M_PI);
 
                     x = borderRect.x();
                     y = borderRect.y() + bottomLeftVertical;
@@ -3824,45 +3739,24 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 if (topLeftHorizontal && topLeftVertical) {
                     if (topLeftHorizontal > borderLeft() &&
                         topLeftVertical > borderTop()) {
-                        canvas->save();
-                        canvas->translate(
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas,
                             topLeftHorizontal + borderRect.x().toFloat(),
-                            topLeftVertical + borderRect.y().toFloat());
-
-                        float newHorizontal = topLeftHorizontal - borderLeft();
-                        float newVertical = topLeftVertical - borderTop();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR, M_PI + M_PI / 2,
-                                            M_PI + M_PI / 4);
-                        canvas->restore();
+                            topLeftVertical + borderRect.y().toFloat(),
+                            topLeftHorizontal - borderLeft(),
+                            topLeftVertical - borderTop(), M_PI + M_PI / 2,
+                            M_PI + M_PI / 4);
                     } else {
                         x = borderRect.x() + borderLeft();
                         y = borderRect.y() + borderTop();
                         canvas->moveTo(x, y);
                     }
 
-                    canvas->save();
-                    canvas->translate(
-                        topLeftHorizontal + borderRect.x().toFloat(),
-                        topLeftVertical + borderRect.y().toFloat());
-                    if (topLeftVertical > topLeftHorizontal) {
-                        canvas->scale(1 * (topLeftHorizontal / topLeftVertical),
-                                      1);
-                        arcR = topLeftVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (topLeftVertical / topLeftHorizontal));
-                        arcR = topLeftHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, M_PI + M_PI / 4, M_PI + M_PI / 2);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, topLeftHorizontal + borderRect.x().toFloat(),
+                        topLeftVertical + borderRect.y().toFloat(),
+                        topLeftHorizontal, topLeftVertical, M_PI + M_PI / 4,
+                        M_PI + M_PI / 2);
                 } else {
                     canvas->moveTo(borderRect.x() + borderLeft(),
                                    borderRect.y() + borderTop());
@@ -3870,43 +3764,22 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 }
 
                 if (topRightHorizontal && topRightVertical) {
-                    canvas->save();
-                    canvas->translate(
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas,
                         -topRightHorizontal + borderRect.maxX().toFloat(),
-                        topRightVertical + borderRect.y().toFloat());
-
-                    if (topRightVertical > topRightHorizontal) {
-                        canvas->scale(
-                            1 * (topRightHorizontal / topRightVertical), 1);
-                        arcR = topRightVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (topRightVertical / topRightHorizontal));
-                        arcR = topRightHorizontal;
-                    }
-
-                    canvas->arc(0, 0, arcR, -M_PI / 2, M_PI / 4 - M_PI / 2);
-                    canvas->restore();
+                        topRightVertical + borderRect.y().toFloat(),
+                        topRightHorizontal, topRightVertical, -M_PI / 2,
+                        M_PI / 4 - M_PI / 2);
 
                     if (topRightHorizontal > borderRight() &&
                         topRightVertical > borderTop()) {
-                        canvas->save();
-                        canvas->translate(
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas,
                             -topRightHorizontal + borderRect.maxX().toFloat(),
-                            topRightVertical + borderRect.y().toFloat());
-                        float newHorizontal =
-                            topRightHorizontal - borderRight();
-                        float newVertical = topRightVertical - borderTop();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-                        canvas->arcNegative(0, 0, arcR, M_PI / 4 - M_PI / 2,
-                                            -M_PI / 2);
-                        canvas->restore();
+                            topRightVertical + borderRect.y().toFloat(),
+                            topRightHorizontal - borderRight(),
+                            topRightVertical - borderTop(), M_PI / 4 - M_PI / 2,
+                            -M_PI / 2);
                     } else {
                         x = borderRect.maxX() - borderRight();
                         y = borderRect.y() + borderTop();
@@ -3927,48 +3800,25 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 if (topRightHorizontal && topRightVertical) {
                     if (topRightHorizontal > borderRight() &&
                         topRightVertical > borderTop()) {
-                        canvas->save();
-                        canvas->translate(
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas,
                             borderRect.maxX().toFloat() - topRightHorizontal,
-                            borderRect.y().toFloat() + topRightVertical);
-
-                        float newHorizontal =
-                            topRightHorizontal - borderRight();
-                        float newVertical = topRightVertical - borderTop();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR, M_PI / 2 - M_PI / 2,
-                                            M_PI / 4 - M_PI / 2);
-                        canvas->restore();
+                            borderRect.y().toFloat() + topRightVertical,
+                            topRightHorizontal - borderRight(),
+                            topRightVertical - borderTop(), M_PI / 2 - M_PI / 2,
+                            M_PI / 4 - M_PI / 2);
                     } else {
                         x = borderRect.maxX() - borderRight();
                         y = borderRect.y() + borderTop();
                         canvas->moveTo(x, y);
                     }
 
-                    canvas->save();
-
-                    canvas->translate(
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas,
                         borderRect.maxX().toFloat() - topRightHorizontal,
-                        borderRect.y().toFloat() + topRightVertical);
-                    if (topRightVertical > topRightHorizontal) {
-                        canvas->scale(
-                            1 * (topRightHorizontal / topRightVertical), 1);
-                        arcR = topRightVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (topRightVertical / topRightHorizontal));
-                        arcR = topRightHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, M_PI / 4 - M_PI / 2,
-                                M_PI / 2 - M_PI / 2);
-                    canvas->restore();
+                        borderRect.y().toFloat() + topRightVertical,
+                        topRightHorizontal, topRightVertical,
+                        M_PI / 4 - M_PI / 2, M_PI / 2 - M_PI / 2);
                 } else {
                     canvas->moveTo(borderRect.maxX() - borderRight(),
                                    borderRect.y() + borderTop());
@@ -3980,43 +3830,19 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                     y = borderRect.maxY() - bottomRightVertical;
                     canvas->lineTo(x, y);
 
-                    canvas->save();
-                    canvas->translate(borderRect.maxX() - bottomRightHorizontal,
-                                      borderRect.maxY() - bottomRightVertical);
-                    if (bottomRightVertical > bottomRightHorizontal) {
-                        canvas->scale(
-                            1 * (bottomRightHorizontal / bottomRightVertical),
-                            1);
-                        arcR = bottomRightVertical;
-                    } else {
-                        canvas->scale(1, 1 * (bottomRightVertical /
-                                              bottomRightHorizontal));
-                        arcR = bottomRightHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, 0, M_PI / 4);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, borderRect.maxX() - bottomRightHorizontal,
+                        borderRect.maxY() - bottomRightVertical,
+                        bottomRightHorizontal, bottomRightVertical, 0,
+                        M_PI / 4);
 
                     if (bottomRightHorizontal > borderRight() &&
                         bottomRightVertical > borderBottom()) {
-                        canvas->save();
-                        canvas->translate(
-                            borderRect.maxX() - bottomRightHorizontal,
-                            borderRect.maxY() - bottomRightVertical);
-
-                        float newHorizontal =
-                            bottomRightHorizontal - borderRight();
-                        float newVertical =
-                            bottomRightVertical - borderBottom();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR, M_PI / 4, 0);
-                        canvas->restore();
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas, borderRect.maxX() - bottomRightHorizontal,
+                            borderRect.maxY() - bottomRightVertical,
+                            bottomRightHorizontal - borderRight(),
+                            bottomRightVertical - borderBottom(), M_PI / 4, 0);
                     } else {
                         x = borderRect.maxX() - borderRight();
                         y = borderRect.maxY() - borderBottom();
@@ -4037,46 +3863,23 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 if (bottomRightHorizontal && bottomRightVertical) {
                     if (bottomRightHorizontal > borderRight() &&
                         bottomRightVertical > borderBottom()) {
-                        canvas->save();
-                        canvas->translate(
-                            borderRect.maxX() - bottomRightHorizontal,
-                            borderRect.maxY() - bottomRightVertical);
-
-                        float newHorizontal =
-                            bottomRightHorizontal - borderRight();
-                        float newVertical =
-                            bottomRightVertical - borderBottom();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR, M_PI / 2, M_PI / 4);
-                        canvas->restore();
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas, borderRect.maxX() - bottomRightHorizontal,
+                            borderRect.maxY() - bottomRightVertical,
+                            bottomRightHorizontal - borderRight(),
+                            bottomRightVertical - borderBottom(), M_PI / 2,
+                            M_PI / 4);
                     } else {
                         x = borderRect.maxX() - borderRight();
                         y = borderRect.maxY() - borderBottom();
                         canvas->moveTo(x, y);
                     }
 
-                    canvas->save();
-                    canvas->translate(borderRect.maxX() - bottomRightHorizontal,
-                                      borderRect.maxY() - bottomRightVertical);
-                    if (bottomRightVertical > bottomRightHorizontal) {
-                        canvas->scale(
-                            1 * (bottomRightHorizontal / bottomRightVertical),
-                            1);
-                        arcR = bottomRightVertical;
-                    } else {
-                        canvas->scale(1, 1 * (bottomRightVertical /
-                                              bottomRightHorizontal));
-                        arcR = bottomRightHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, M_PI / 4, M_PI / 2);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, borderRect.maxX() - bottomRightHorizontal,
+                        borderRect.maxY() - bottomRightVertical,
+                        bottomRightHorizontal, bottomRightVertical, M_PI / 4,
+                        M_PI / 2);
                 } else {
                     canvas->moveTo(borderRect.maxX() - borderRight(),
                                    borderRect.maxY() - borderBottom());
@@ -4084,44 +3887,20 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 }
 
                 if (bottomLeftHorizontal && bottomLeftVertical) {
-                    canvas->save();
-                    canvas->translate(borderRect.x() + bottomLeftHorizontal,
-                                      borderRect.maxY() - bottomLeftVertical);
-                    if (bottomLeftVertical > bottomLeftHorizontal) {
-                        canvas->scale(
-                            1 * (bottomLeftHorizontal / bottomLeftVertical), 1);
-                        arcR = bottomLeftVertical;
-                    } else {
-                        canvas->scale(
-                            1, 1 * (bottomLeftVertical / bottomLeftHorizontal));
-                        arcR = bottomLeftHorizontal;
-                    }
-                    canvas->arc(0, 0, arcR, M_PI - M_PI / 2,
-                                M_PI + M_PI / 4 - M_PI / 2);
-                    canvas->restore();
+                    appendBorderArc<Canvas, &Canvas::arc>(
+                        canvas, borderRect.x() + bottomLeftHorizontal,
+                        borderRect.maxY() - bottomLeftVertical,
+                        bottomLeftHorizontal, bottomLeftVertical,
+                        M_PI - M_PI / 2, M_PI + M_PI / 4 - M_PI / 2);
 
                     if (bottomLeftHorizontal > borderLeft() &&
                         bottomLeftVertical > borderBottom()) {
-                        canvas->save();
-                        canvas->translate(borderRect.x() + bottomLeftHorizontal,
-                                          borderRect.maxY() -
-                                              bottomLeftVertical);
-
-                        float newHorizontal =
-                            bottomLeftHorizontal - borderLeft();
-                        float newVertical = bottomLeftVertical - borderBottom();
-                        if (newVertical > newHorizontal) {
-                            canvas->scale(1 * (newHorizontal / newVertical), 1);
-                            arcR = newVertical;
-                        } else {
-                            canvas->scale(1, 1 * (newVertical / newHorizontal));
-                            arcR = newHorizontal;
-                        }
-
-                        canvas->arcNegative(0, 0, arcR,
-                                            M_PI + M_PI / 4 - M_PI / 2,
-                                            M_PI - M_PI / 2);
-                        canvas->restore();
+                        appendBorderArc<Canvas, &Canvas::arcNegative>(
+                            canvas, borderRect.x() + bottomLeftHorizontal,
+                            borderRect.maxY() - bottomLeftVertical,
+                            bottomLeftHorizontal - borderLeft(),
+                            bottomLeftVertical - borderBottom(),
+                            M_PI + M_PI / 4 - M_PI / 2, M_PI - M_PI / 2);
                     } else {
                         x = borderRect.x() + borderLeft();
                         y = borderRect.maxY() - borderBottom();
@@ -4162,503 +3941,23 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
                 canvas->lineTo(rect.x().floor(), rect.y().floor());
                 canvas->fill();
             } else {
-                // Draw trapezium-like borders around the given rect
-                //    _______________
-                //   |\_____________/|
-                //   ||             ||
-                //   ||             ||
-                //   ||             ||
-                //   ||_____________||
-                //   |/_____________\|
-                //
-
-                Unit::Color black =
-                    NamedColor::namedColorToColor(NamedColor::blackNamedColor);
-                // top
-                if (border.top().style() ==
-                    BorderStyleValue::InsetBorderStyleValue) {
-                    canvas->setFillColor(border.top().color().getDarkerColor());
-                    canvas->setStrokeColor(
-                        border.top().color().getDarkerColor());
-                } else if ((border.top().style() ==
-                            BorderStyleValue::OutsetBorderStyleValue) &&
-                           (border.top().color() == black)) {
-                    canvas->setFillColor(
-                        Unit::Color(238, 238, 238, border.top().color().a()));
-                    canvas->setStrokeColor(
-                        Unit::Color(238, 238, 238, border.top().color().a()));
-                } else {
-                    canvas->setFillColor(border.top().color());
-                    canvas->setStrokeColor(border.top().color());
-                }
-
-                if ((border.top().style() ==
-                     BorderStyleValue::DashedBorderStyleValue)) {
-                    paintDashedLine(
-                        canvas, LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        TopSide);
-                } else if ((border.top().style() ==
-                            BorderStyleValue::DottedBorderStyleValue)) {
-                    paintDottedLine(
-                        canvas, LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        TopSide);
-                } else if ((border.top().style() ==
-                            BorderStyleValue::DoubleBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           (borderRight() / 3),
-                                       rect.y() + (borderTop() / 3)),
-                        LayoutLocation(rect.x() + (borderLeft() / 3),
-                                       rect.y() + (borderTop() / 3)));
-
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + (borderLeft() * 2 / 3),
-                                       rect.y() + (borderTop() * 2 / 3)),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           (borderRight() * 2 / 3),
-                                       rect.y() + (borderTop() * 2 / 3)),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()));
-                } else if ((border.top().style() ==
-                            BorderStyleValue::GrooveBorderStyleValue) ||
-                           (border.top().style() ==
-                            BorderStyleValue::RidgeBorderStyleValue)) {
-                    if ((border.top().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    } else {
-                        canvas->setFillColor(border.top().color());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           (borderRight() / 2),
-                                       rect.y() + (borderTop() / 2)),
-                        LayoutLocation(rect.x() + (borderLeft() / 2),
-                                       rect.y() + (borderTop() / 2)));
-
-                    if ((border.top().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(border.top().color());
-                    } else {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + (borderLeft() / 2),
-                                       rect.y() + (borderTop() / 2)),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           (borderRight() / 2),
-                                       rect.y() + (borderTop() / 2)),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()));
-                } else if ((border.top().style() !=
-                            BorderStyleValue::HiddenBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()));
-                }
-
-                // right
-                if ((border.right().style() ==
-                     BorderStyleValue::InsetBorderStyleValue) &&
-                    (border.right().color() == black)) {
-                    canvas->setFillColor(
-                        Unit::Color(238, 238, 238, border.right().color().a()));
-                } else if (border.right().style() ==
-                           BorderStyleValue::OutsetBorderStyleValue) {
-                    canvas->setFillColor(
-                        border.right().color().getDarkerColor());
-                } else {
-                    canvas->setFillColor(border.right().color());
-                }
-
-                if ((border.right().style() ==
-                     BorderStyleValue::DashedBorderStyleValue)) {
-                    paintDashedLine(
-                        canvas,
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        RightSide);
-                } else if ((border.right().style() ==
-                            BorderStyleValue::DottedBorderStyleValue)) {
-                    paintDottedLine(
-                        canvas,
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        RightSide);
-                } else if ((border.right().style() ==
-                            BorderStyleValue::DoubleBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + rect.width() -
-                                           borderRight() / 3,
-                                       rect.y() + borderTop() / 3),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 3,
-                            rect.y() + rect.height() - borderBottom() / 3));
-
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           borderRight() * 2 / 3,
-                                       rect.y() + borderTop() * 2 / 3),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() * 2 / 3,
-                            rect.y() + rect.height() - borderBottom() * 2 / 3),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()));
-                } else if ((border.right().style() ==
-                            BorderStyleValue::GrooveBorderStyleValue) ||
-                           (border.right().style() ==
-                            BorderStyleValue::RidgeBorderStyleValue)) {
-                    if ((border.right().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(border.top().color());
-                    } else {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + rect.width() -
-                                           borderRight() / 2,
-                                       rect.y() + borderTop() / 2),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 2,
-                            rect.y() + rect.height() - borderBottom() / 2));
-
-                    if ((border.right().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    } else {
-                        canvas->setFillColor(border.top().color());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width() -
-                                           borderRight() / 2,
-                                       rect.y() + borderTop() / 2),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 2,
-                            rect.y() + rect.height() - borderBottom() / 2),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()));
-                } else if ((border.right().style() !=
-                            BorderStyleValue::HiddenBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + rect.width(), rect.y()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()));
-                }
-
-                // bottom
-                if ((border.bottom().style() ==
-                     BorderStyleValue::InsetBorderStyleValue) &&
-                    (border.bottom().color() == black)) {
-                    canvas->setFillColor(Unit::Color(
-                        238, 238, 238, border.bottom().color().a()));
-                } else if (border.bottom().style() ==
-                           BorderStyleValue::OutsetBorderStyleValue) {
-                    canvas->setFillColor(
-                        border.bottom().color().getDarkerColor());
-                } else {
-                    canvas->setFillColor(border.bottom().color());
-                }
-                if ((border.bottom().style() ==
-                     BorderStyleValue::DashedBorderStyleValue)) {
-                    paintDashedLine(
-                        canvas,
-                        LayoutLocation(rect.x(), rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        BottomSide);
-                } else if (border.bottom().style() ==
-                           BorderStyleValue::DottedBorderStyleValue) {
-                    paintDottedLine(
-                        canvas,
-                        LayoutLocation(rect.x(), rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        BottomSide);
-                } else if ((border.bottom().style() ==
-                            BorderStyleValue::DoubleBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft() / 3,
-                                       rect.y() + rect.height() -
-                                           borderBottom() / 3),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 3,
-                            rect.y() + rect.height() - borderBottom() / 3),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() * 2 / 3,
-                            rect.y() + rect.height() - borderBottom() * 2 / 3),
-                        LayoutLocation(rect.x() + borderLeft() * 2 / 3,
-                                       rect.y() + rect.height() -
-                                           borderBottom() * 2 / 3));
-                } else if ((border.bottom().style() ==
-                            BorderStyleValue::GrooveBorderStyleValue) ||
-                           (border.bottom().style() ==
-                            BorderStyleValue::RidgeBorderStyleValue)) {
-                    if ((border.bottom().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(border.top().color());
-                    } else {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft() / 2,
-                                       rect.y() + rect.height() -
-                                           borderBottom() / 2),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 2,
-                            rect.y() + rect.height() - borderBottom() / 2),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-
-                    if ((border.bottom().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    } else {
-                        canvas->setFillColor(border.top().color());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(
-                            rect.x() + rect.width() - borderRight() / 2,
-                            rect.y() + rect.height() - borderBottom() / 2),
-                        LayoutLocation(rect.x() + borderLeft() / 2,
-                                       rect.y() + rect.height() -
-                                           borderBottom() / 2));
-                } else if ((border.bottom().style() !=
-                            BorderStyleValue::HiddenBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width() - borderRight(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + rect.width(),
-                                       rect.y() + rect.height()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-                }
-
-                // left
-                if (border.left().style() ==
-                    BorderStyleValue::InsetBorderStyleValue) {
-                    canvas->setFillColor(
-                        border.left().color().getDarkerColor());
-                } else if ((border.left().style() ==
-                            BorderStyleValue::OutsetBorderStyleValue) &&
-                           (border.left().color() == black)) {
-                    canvas->setFillColor(
-                        Unit::Color(238, 238, 238, border.left().color().a()));
-                } else {
-                    canvas->setFillColor(border.left().color());
-                }
-
-                if (border.left().style() ==
-                    BorderStyleValue::DashedBorderStyleValue) {
-                    paintDashedLine(
-                        canvas, LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x(), rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height() -
-                                                     borderBottom()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LeftSide);
-                } else if (border.left().style() ==
-                           BorderStyleValue::DottedBorderStyleValue) {
-                    paintDottedLine(
-                        canvas, LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x(), rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height() -
-                                                     borderBottom()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LeftSide);
-                } else if ((border.left().style() ==
-                            BorderStyleValue::DoubleBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft() / 3,
-                                       rect.y() + borderTop() / 3),
-                        LayoutLocation(rect.x() + borderLeft() / 3,
-                                       rect.y() + rect.height() -
-                                           borderBottom() / 3),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-
-                    canvas->drawRect(
-                        LayoutLocation(rect.x() + borderLeft() * 2 / 3,
-                                       rect.y() + borderTop() * 2 / 3),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x() + borderLeft() * 2 / 3,
-                                       rect.y() + rect.height() -
-                                           borderBottom() * 2 / 3));
-                } else if ((border.left().style() ==
-                            BorderStyleValue::GrooveBorderStyleValue) ||
-                           (border.left().style() ==
-                            BorderStyleValue::RidgeBorderStyleValue)) {
-                    if ((border.left().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    } else {
-                        canvas->setFillColor(border.top().color());
-                    }
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft() / 2,
-                                       rect.y() + borderTop() / 2),
-                        LayoutLocation(rect.x() + borderLeft() / 2,
-                                       rect.y() + rect.height() -
-                                           borderBottom() / 2),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-
-                    if ((border.left().style() ==
-                         BorderStyleValue::GrooveBorderStyleValue)) {
-                        canvas->setFillColor(border.top().color());
-                    } else {
-                        canvas->setFillColor(
-                            border.top().color().getDarkerColor());
-                    }
-                    canvas->drawRect(LayoutLocation(rect.x() + borderLeft() / 2,
-                                                    rect.y() + borderTop() / 2),
-                                     LayoutLocation(rect.x() + borderLeft(),
-                                                    rect.y() + borderTop()),
-                                     LayoutLocation(rect.x() + borderLeft(),
-                                                    rect.y() + rect.height() -
-                                                        borderBottom()),
-                                     LayoutLocation(rect.x() + borderLeft() / 2,
-                                                    rect.y() + rect.height() -
-                                                        borderBottom() / 2));
-                } else if ((border.left().style() !=
-                            BorderStyleValue::HiddenBorderStyleValue)) {
-                    canvas->drawRect(
-                        LayoutLocation(rect.x(), rect.y()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + borderTop()),
-                        LayoutLocation(rect.x() + borderLeft(),
-                                       rect.y() + rect.height() -
-                                           borderBottom()),
-                        LayoutLocation(rect.x(), rect.y() + rect.height()));
-                }
+                const LayoutLocation topLeft(rect.x(), rect.y());
+                const LayoutLocation topRight(rect.maxX(), rect.y());
+                const LayoutLocation bottomRight(rect.maxX(), rect.maxY());
+                const LayoutLocation bottomLeft(rect.x(), rect.maxY());
+                const auto top = borderTop(), right = borderRight();
+                const auto bottom = borderBottom(), left = borderLeft();
+                const auto shadingColor = border.top().color();
+                paintBorderSide(canvas, TopSide, { topLeft, topRight },
+                                border.top(), shadingColor, left, right, top);
+                paintBorderSide(canvas, RightSide, { topRight, bottomRight },
+                                border.right(), shadingColor, top, bottom,
+                                right);
+                paintBorderSide(canvas, BottomSide, { bottomLeft, bottomRight },
+                                border.bottom(), shadingColor, left, right,
+                                bottom);
+                paintBorderSide(canvas, LeftSide, { topLeft, bottomLeft },
+                                border.left(), shadingColor, top, bottom, left);
             }
         }
     }
@@ -4925,7 +4224,7 @@ LayoutRect FrameBox::frameVisibleRect()
     ComputedStyle* cs = style();
     OutlineData* outline = nullptr;
     ShadowDataList* boxShadow = nullptr;
-    BorderData* border = nullptr;
+    Optional<BorderData*> border;
     FilterFunctions* filter = nullptr;
 
     if (cs) {
@@ -4990,34 +4289,10 @@ LayoutRect FrameBox::frameVisibleRect()
         }
     }
 
-    if (border) {
-        const BorderImageData& bi = border->image();
-        if (!bi.isNull()) {
-            auto outsets = bi.outsets();
-            double bLWidth =
-                border->left().width().specifiedValue(width(), this);
-            double bTWidth =
-                border->top().width().specifiedValue(height(), this);
-            double bRWidth =
-                border->right().width().specifiedValue(width(), this);
-            double bBWidth =
-                border->bottom().width().specifiedValue(height(), this);
-
-            double bLOutset =
-                outsets.left().computedBorderImageOutset(bLWidth, this);
-            double bTOutset =
-                outsets.top().computedBorderImageOutset(bTWidth, this);
-            double bROutset =
-                outsets.right().computedBorderImageOutset(bRWidth, this);
-            double bBOutset =
-                outsets.bottom().computedBorderImageOutset(bBWidth, this);
-            // The border image area is the border box grown by the outsets
-            // (css-backgrounds-3 border-image-outset), in this box's own
-            // coordinates like the rest of the rect.
-            out.unite(LayoutRect(-bLOutset, -bTOutset,
-                                 width() + bLOutset + bROutset,
-                                 height() + bTOutset + bBOutset));
-        }
+    if (border && !border->image().isNull()) {
+        // Border-image outsets grow the ink bounds in local coordinates.
+        out.unite(borderImageOutsetRect(LayoutRect(0, 0, width(), height()),
+                                         resolveBorderImageEdges(this, *border.value())));
     }
 
     return out;
