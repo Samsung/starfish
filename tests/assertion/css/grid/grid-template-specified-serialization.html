@@ -96,5 +96,30 @@ a.style.cssText = 'grid-template-areas: "a"; grid-template-rows: var(--r); grid-
 console.assert(a.style.gridTemplate === '',
                'var() row beside named areas, got ' + a.style.gridTemplate);
 
+// All longhands must have the same priority for the shorthand to serialize.
+a.style.cssText = '';
+a.style.setProperty('grid-template-areas', '"a"');
+a.style.setProperty('grid-template-rows', '10px', 'important');
+a.style.setProperty('grid-template-columns', '1fr');
+console.assert(a.style.getPropertyValue('grid-template') === '',
+               'grid-template must not serialize longhands with mixed priorities');
+a.style.setProperty('grid-template-areas', '"a"', 'important');
+a.style.setProperty('grid-template-columns', '1fr', 'important');
+console.assert(a.style.getPropertyValue('grid-template') === '"a" 10px / 1fr',
+               'grid-template serializes when all longhands are important');
+
+// Reject repeat() in either axis of the named-area form before changing longhands.
+[
+  '"a" repeat(2, 10px)',
+  '"a" / repeat(2, 1fr)',
+].forEach(function (value) {
+  a.style.cssText = 'grid-template: "original" 20px / 2fr';
+  a.style.gridTemplate = value;
+  console.assert(a.style.gridTemplateAreas === '"original"' &&
+                 a.style.gridTemplateRows === '20px' &&
+                 a.style.gridTemplateColumns === '2fr',
+                 'invalid grid-template must preserve existing longhands: ' + value);
+});
+
 testEnd();
 </script>

@@ -5690,6 +5690,12 @@ String* CSSStyleDeclaration::GridTemplate()
         gridTemplateAreas->isEmpty()) {
         return String::emptyString;
     }
+    using Key = CSSStyleValuePair::KeyKind;
+    if (!sameImportance(m_cssValues,
+                        { Key::GridTemplateRows, Key::GridTemplateColumns,
+                          Key::GridTemplateAreas })) {
+        return String::emptyString;
+    }
     // CSSOM: a CSS-wide keyword serializes only when every longhand has it.
     if (isCSSWideKeyword(gridTemplateRows) ||
         isCSSWideKeyword(gridTemplateColumns) ||
@@ -5867,15 +5873,20 @@ void CSSStyleDeclaration::setGridTemplate(const char* value, size_t len,
     //   [ <line-names>? <string> <track-size>? <line-names>? ]+
     //   [ / <explicit-track-list> ]?
     if (tokensForGridTemplateAreas.size()) {
-        // Neither a row size nor the column list of the string form can
-        // be `none`.
+        // Named areas pair each track with a row or column in the strings,
+        // so this form excludes repeat() and explicit none track lists.
+        auto isRepeat = [](const CSSTokenValue& token) {
+            return token.trim().startsWith("repeat(");
+        };
         for (const auto& token : tokensForGridTemplateRows) {
-            if (token.equals("none")) {
+            if (token.equals("none") || isRepeat(token)) {
                 return;
             }
         }
-        if (tokensForGridTemplateColumns.size() == 1 &&
-            tokensForGridTemplateColumns[0].equals("none")) {
+        if ((tokensForGridTemplateColumns.size() == 1 &&
+             tokensForGridTemplateColumns[0].equals("none")) ||
+            std::any_of(tokensForGridTemplateColumns.begin(),
+                        tokensForGridTemplateColumns.end(), isRepeat)) {
             return;
         }
     } else if (!seenSlash &&
