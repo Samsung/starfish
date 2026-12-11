@@ -21,12 +21,52 @@
 #include "binding/BindingInterface.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/Element.h"
+#include "StaticStrings.h"
 #include <EscargotPublic.h>
 #include <limits>
 
 using namespace Escargot;
 
 namespace Starfish {
+
+ValueRef* getReflectedString(ExecutionStateRef* state, Element* element,
+                             ReflectedAttribute attribute)
+{
+    const auto& name = fetchStaticStrings(state->context())->*attribute;
+    return ValueRef::create(toJSString(element->getAttributeOrEmpty(name)));
+}
+
+ValueRef* getReflectedBoolean(ExecutionStateRef* state, Element* element,
+                              ReflectedAttribute attribute)
+{
+    const auto& name = fetchStaticStrings(state->context())->*attribute;
+    return ValueRef::create(element->getAttribute(name).hasValue());
+}
+
+void setReflectedString(ExecutionStateRef* state, Element* element,
+                        ReflectedAttribute attribute, ValueRef* value)
+{
+    element->setAttribute(fetchStaticStrings(state->context())->*attribute,
+                          toBrowserString(state, value));
+}
+
+void setReflectedBoolean(ExecutionStateRef* state, Element* element,
+                         ReflectedAttribute attribute, ValueRef* value)
+{
+    bool enabled = value->toBoolean(state);
+    const auto& name = fetchStaticStrings(state->context())->*attribute;
+    if (enabled) {
+        element->setAttribute(name, String::emptyString);
+    } else {
+        element->removeAttribute(name);
+    }
+}
+
+ValueRef* bindingEventHandlerValue(Optional<EventListener*> listener)
+{
+    return listener ? listener->scriptValue() : ValueRef::createNull();
+}
 
 static BindingInterface createBindingInterface(
     ExecutionStateRef* state, ScriptBindingInstance* instance,

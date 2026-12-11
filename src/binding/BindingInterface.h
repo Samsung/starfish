@@ -27,6 +27,25 @@
 namespace Starfish {
 
 class DOMException;
+class Element;
+class EventListener;
+class QualifiedName;
+class StaticStrings;
+
+using ReflectedAttribute = QualifiedName StaticStrings::*;
+Escargot::ValueRef* getReflectedString(Escargot::ExecutionStateRef* state,
+                                       Element* element,
+                                       ReflectedAttribute attribute);
+Escargot::ValueRef* getReflectedBoolean(Escargot::ExecutionStateRef* state,
+                                        Element* element,
+                                        ReflectedAttribute attribute);
+void setReflectedString(Escargot::ExecutionStateRef* state, Element* element,
+                        ReflectedAttribute attribute,
+                        Escargot::ValueRef* value);
+void setReflectedBoolean(Escargot::ExecutionStateRef* state, Element* element,
+                         ReflectedAttribute attribute,
+                         Escargot::ValueRef* value);
+Escargot::ValueRef* bindingEventHandlerValue(Optional<EventListener*> listener);
 
 using BindingConstructorGetter =
     Escargot::FunctionObjectRef* (ScriptBindingInstance::*)();
