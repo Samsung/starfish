@@ -29,20 +29,20 @@ class AnimationUtil {
 public:
     static bool backgroundSizeToAnimatedValue(
         ComputedStyle* oldStyle, ComputedStyle* newStyle,
-        FrameBox* oldPaintingBox, Element* element, AnimatedValue& from,
-        AnimatedValue& to, uint32_t layer);
+        Optional<FrameBox*> oldPaintingBox, Element* element,
+        AnimatedValue& from, AnimatedValue& to, uint32_t layer);
     static bool backgroundPosXToAnimatedValue(
         ComputedStyle* oldStyle, ComputedStyle* newStyle,
-        FrameBox* oldPaintingBox, Element* element, AnimatedValue& from,
-        AnimatedValue& to, uint32_t layer);
+        Optional<FrameBox*> oldPaintingBox, Element* element,
+        AnimatedValue& from, AnimatedValue& to, uint32_t layer);
     static void calculateBackgroundBaseData(FrameBox* box, ComputedStyle* style,
                                             uint32_t layer,
                                             Unit::Size& positioningSize,
                                             Unit::Size& imageSize);
     static bool backgroundPosYToAnimatedValue(
         ComputedStyle* oldStyle, ComputedStyle* newStyle,
-        FrameBox* oldPaintingBox, Element* element, AnimatedValue& from,
-        AnimatedValue& to, uint32_t layer);
+        Optional<FrameBox*> oldPaintingBox, Element* element,
+        AnimatedValue& from, AnimatedValue& to, uint32_t layer);
     static bool lengthToAnimatedValue(const Length& oldLength,
                                       const Length& newLength, Element* element,
                                       AnimatedValue& from, AnimatedValue& to);

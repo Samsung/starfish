@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Background position and size transitions before the first layout do not crash</title>
+<style>
+.t { width: 100px; height: 100px; background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); background-position: 10px 10px; background-size: 10px 10px; }
+</style>
+<body>
+<script>
+// The element has a computed style but no box yet when the transition starts.
+var d = document.createElement("div");
+d.className = "t";
+document.body.appendChild(d);
+getComputedStyle(d).backgroundPosition;
+d.style.transition = "all 100s linear";
+d.style.backgroundPosition = "50px 60px";
+d.style.backgroundSize = "30px 40px";
+getComputedStyle(d).backgroundPosition;
+if (typeof testEnd === "function") testEnd();
+</script>

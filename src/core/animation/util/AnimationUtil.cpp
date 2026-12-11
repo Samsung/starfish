@@ -130,8 +130,9 @@ void AnimationUtil::calculateBackgroundBaseData(FrameBox* box,
 }
 
 bool AnimationUtil::backgroundSizeToAnimatedValue(
-    ComputedStyle* oldStyle, ComputedStyle* newStyle, FrameBox* oldPaintingBox,
-    Element* element, AnimatedValue& from, AnimatedValue& to, uint32_t layer)
+    ComputedStyle* oldStyle, ComputedStyle* newStyle,
+    Optional<FrameBox*> oldPaintingBox, Element* element, AnimatedValue& from,
+    AnimatedValue& to, uint32_t layer)
 {
     auto* image = newStyle->backgroundImage(layer);
     if (!oldStyle->backgroundImage(layer) || !image || !image->type().isURL()) {
@@ -160,15 +161,20 @@ bool AnimationUtil::backgroundSizeToAnimatedValue(
     }
 
     // Align types to Fixed/Percent
+    // The remaining conversions resolve the old size against the box that
+    // painted it; an element that was not laid out yet has none.
+    if (!oldPaintingBox) {
+        return false;
+    }
     Length oldModifiedW, oldModifiedH, newModifiedW, newModifiedH;
     Unit::Size posSize, imgSize;
     bool hasBaseData = false;
 
-#define CALCULATE_BASE_IF_NEED()                                              \
-    if (!hasBaseData) {                                                       \
-        hasBaseData = true;                                                   \
-        calculateBackgroundBaseData(oldPaintingBox, oldStyle, layer, posSize, \
-                                    imgSize);                                 \
+#define CALCULATE_BASE_IF_NEED()                                             \
+    if (!hasBaseData) {                                                      \
+        hasBaseData = true;                                                  \
+        calculateBackgroundBaseData(oldPaintingBox.value(), oldStyle, layer, \
+                                    posSize, imgSize);                       \
     }
 
     if (newW.isDefinite(false)) {
@@ -211,8 +217,9 @@ bool AnimationUtil::backgroundSizeToAnimatedValue(
 }
 
 bool AnimationUtil::backgroundPosXToAnimatedValue(
-    ComputedStyle* oldStyle, ComputedStyle* newStyle, FrameBox* oldPaintingBox,
-    Element* element, AnimatedValue& from, AnimatedValue& to, uint32_t layer)
+    ComputedStyle* oldStyle, ComputedStyle* newStyle,
+    Optional<FrameBox*> oldPaintingBox, Element* element, AnimatedValue& from,
+    AnimatedValue& to, uint32_t layer)
 {
     auto* oldImage = oldStyle->backgroundImage(layer);
     auto* newImage = newStyle->backgroundImage(layer);
@@ -235,8 +242,11 @@ bool AnimationUtil::backgroundPosXToAnimatedValue(
         if (oldPosX.isDefinite(false)) {
             from = Length(Length::Fixed, oldPosX.specifiedValue(0, element));
         } else {
+            if (!oldPaintingBox) {
+                return false;
+            }
             Unit::Size posSize, imgSize;
-            calculateBackgroundBaseData(oldPaintingBox, oldStyle, layer,
+            calculateBackgroundBaseData(oldPaintingBox.value(), oldStyle, layer,
                                         posSize, imgSize);
             from = Length(Length::Fixed,
                           oldPosX.specifiedValue(
@@ -248,8 +258,11 @@ bool AnimationUtil::backgroundPosXToAnimatedValue(
         if (oldPosX.isPercent()) {
             from = oldPosX;
         } else {
+            if (!oldPaintingBox) {
+                return false;
+            }
             Unit::Size posSize, imgSize;
-            calculateBackgroundBaseData(oldPaintingBox, oldStyle, layer,
+            calculateBackgroundBaseData(oldPaintingBox.value(), oldStyle, layer,
                                         posSize, imgSize);
             float constantA = posSize.width() - imgSize.width();
             float inFixed = oldPosX.specifiedValue(constantA, element);
@@ -264,8 +277,9 @@ bool AnimationUtil::backgroundPosXToAnimatedValue(
 }
 
 bool AnimationUtil::backgroundPosYToAnimatedValue(
-    ComputedStyle* oldStyle, ComputedStyle* newStyle, FrameBox* oldPaintingBox,
-    Element* element, AnimatedValue& from, AnimatedValue& to, uint32_t layer)
+    ComputedStyle* oldStyle, ComputedStyle* newStyle,
+    Optional<FrameBox*> oldPaintingBox, Element* element, AnimatedValue& from,
+    AnimatedValue& to, uint32_t layer)
 {
     auto* oldImage = oldStyle->backgroundImage(layer);
     auto* newImage = newStyle->backgroundImage(layer);
@@ -288,8 +302,11 @@ bool AnimationUtil::backgroundPosYToAnimatedValue(
         if (oldPosY.isDefinite(false)) {
             from = Length(Length::Fixed, oldPosY.specifiedValue(0, element));
         } else {
+            if (!oldPaintingBox) {
+                return false;
+            }
             Unit::Size posSize, imgSize;
-            calculateBackgroundBaseData(oldPaintingBox, oldStyle, layer,
+            calculateBackgroundBaseData(oldPaintingBox.value(), oldStyle, layer,
                                         posSize, imgSize);
             from = Length(Length::Fixed,
                           oldPosY.specifiedValue(
@@ -301,8 +318,11 @@ bool AnimationUtil::backgroundPosYToAnimatedValue(
         if (oldPosY.isPercent()) {
             from = oldPosY;
         } else {
+            if (!oldPaintingBox) {
+                return false;
+            }
             Unit::Size posSize, imgSize;
-            calculateBackgroundBaseData(oldPaintingBox, oldStyle, layer,
+            calculateBackgroundBaseData(oldPaintingBox.value(), oldStyle, layer,
                                         posSize, imgSize);
             float constantA = posSize.height() - imgSize.height();
             float inFixed = oldPosY.specifiedValue(constantA, element);

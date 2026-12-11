@@ -94,7 +94,7 @@ http://web-platform.test:8000/css/css-transitions/parsing/transition-invalid.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/starting-style-size-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/transition-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/transition-after-animation-001.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transitions/transition-background-position-with-edge-offset.html
+# [vacuous-pass:BACKGROUND_POSITION_CALC_TRANSITION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transitions/transition-background-position-with-edge-offset.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/transition-base-response-001.html
 http://web-platform.test:8000/css/css-transitions/transition-base-response-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/transition-base-response-003.html
