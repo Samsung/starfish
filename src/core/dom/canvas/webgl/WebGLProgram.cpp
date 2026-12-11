@@ -68,6 +68,20 @@ Optional<GCVector<WebGLShader*>> WebGLProgram::getAttachedShaders() const
     return shaders;
 }
 
+void WebGLProgram::updateTransformFeedbackBufferCount(GL* gl)
+{
+    GLint count = 0;
+    gl->getProgramiv(glObject(), GL_TRANSFORM_FEEDBACK_VARYINGS, &count);
+    if (count > 1) {
+        GLint mode = 0;
+        gl->getProgramiv(glObject(), GL_TRANSFORM_FEEDBACK_BUFFER_MODE, &mode);
+        if (mode == GL_INTERLEAVED_ATTRIBS) {
+            count = 1;
+        }
+    }
+    m_transformFeedbackBufferCount = count;
+}
+
 void WebGLProgram::updateUniformBlocks(GL* gl)
 {
     m_uniformBlocks.clear();

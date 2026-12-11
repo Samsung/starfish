@@ -66,6 +66,9 @@ public:
 
     Optional<WebGLBuffer*> getBoundBuffer(GLuint target);
     void setBoundBuffer(GLenum target, Optional<WebGLBuffer*> maybe);
+    // Generic non-feedback targets and the current VAO's bindings.
+    bool hasNonFeedbackBinding(const WebGLBuffer* buffer);
+    bool hasVertexAttribBuffer(const WebGLBuffer* buffer, uint32_t locations);
 
     Optional<WebGLBuffer*> getBufferBoundToVertexAttributes(GLuint index);
 

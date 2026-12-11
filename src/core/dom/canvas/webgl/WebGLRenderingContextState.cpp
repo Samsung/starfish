@@ -66,6 +66,35 @@ WebGLRenderingContextState::getBufferBoundToVertexAttributes(GLuint index)
     return getVertexAttribPointer(index).buffer;
 }
 
+bool WebGLRenderingContextState::hasVertexAttribBuffer(
+    const WebGLBuffer* buffer, uint32_t locations)
+{
+    const auto it = m_vertexAttribPointer.find(vertexArray());
+    if (it != m_vertexAttribPointer.end()) {
+        for (size_t i = 0; locations && i < kMaxVertexAttribs;
+             ++i, locations >>= 1) {
+            if ((locations & 1u) &&
+                it->second.pointers[i].buffer.valueOr(nullptr) == buffer) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool WebGLRenderingContextState::hasNonFeedbackBinding(
+    const WebGLBuffer* buffer)
+{
+    for (const auto& binding : m_globalBuffersBound) {
+        if (binding.first != GL_TRANSFORM_FEEDBACK_BUFFER &&
+            binding.second == buffer) {
+            return true;
+        }
+    }
+    return getBoundBuffer(GL_ELEMENT_ARRAY_BUFFER).valueOr(nullptr) == buffer ||
+           hasVertexAttribBuffer(buffer, UINT32_MAX);
+}
+
 Optional<WebGLBuffer*> WebGLRenderingContextState::getBoundBuffer(GLuint target)
 {
     if (target == GL_ELEMENT_ARRAY_BUFFER) {

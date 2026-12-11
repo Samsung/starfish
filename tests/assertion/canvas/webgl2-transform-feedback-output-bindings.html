@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 2 draw checks the transform feedback outputs of the linked program</title>
+<script>
+var gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  var program = gl.createProgram();
+  function attach(type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, '#version 300 es\n' + source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  attach(gl.VERTEX_SHADER, 'out float a, b; void main() {' +
+         'a = 1.0; b = 2.0; gl_Position = vec4(0.0); }');
+  attach(gl.FRAGMENT_SHADER, 'precision mediump float; out vec4 c;' +
+         'void main() { c = vec4(1.0); }');
+  function link() {
+    gl.linkProgram(program);
+    console.assert(gl.getProgramParameter(program, gl.LINK_STATUS), 'program links');
+    gl.useProgram(program);
+  }
+  function bindOutput(index) {
+    var buffer = gl.createBuffer();
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, buffer);
+    gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, 64, gl.DYNAMIC_COPY);
+    gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, index, buffer, 0, 64);
+    return buffer;
+  }
+  function draw(expected, message) {
+    console.assert(gl.getError() === gl.NO_ERROR, message + ' setup');
+    gl.drawArrays(gl.POINTS, 0, 1);
+    console.assert(gl.getError() === expected, message);
+  }
+
+  gl.transformFeedbackVaryings(program, ['a', 'b'], gl.INTERLEAVED_ATTRIBS);
+  link();
+  var first = bindOutput(0);
+  var second = bindOutput(1);
+  gl.transformFeedbackVaryings(program, ['a', 'b'], gl.SEPARATE_ATTRIBS);
+  gl.bindBuffer(gl.COPY_READ_BUFFER, second);
+  gl.beginTransformFeedback(gl.POINTS);
+  draw(gl.NO_ERROR, 'interleaved executable uses only the first output');
+  gl.bindBuffer(gl.COPY_READ_BUFFER, first);
+  draw(gl.INVALID_OPERATION, 'default object writes the double-bound output');
+  gl.pauseTransformFeedback();
+  draw(gl.NO_ERROR, 'paused default object leaves the output unused');
+  gl.resumeTransformFeedback();
+  draw(gl.INVALID_OPERATION, 'resumed default object writes the output again');
+  gl.endTransformFeedback();
+
+  link();
+  gl.bindBuffer(gl.COPY_READ_BUFFER, second);
+  gl.beginTransformFeedback(gl.POINTS);
+  draw(gl.INVALID_OPERATION, 'relinked separate executable also writes the second output');
+  gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+  draw(gl.NO_ERROR, 'removing the conflicting binding allows capture');
+  gl.endTransformFeedback();
+  console.assert(gl.getError() === gl.NO_ERROR, 'end feedback');
+}
+if (typeof testEnd === 'function') testEnd();
+</script>

@@ -1130,6 +1130,10 @@ void WebGL2RenderingContext::copyBufferSubData(GLenum readTarget,
         setGLError(GL_INVALID_OPERATION);
         return;
     }
+    if (!validateBufferAccess(readTarget, BufferAccess::Use) ||
+        !validateBufferAccess(writeTarget, BufferAccess::Use)) {
+        return;
+    }
 
     GLenum readTargetType = (readTarget == GL_COPY_READ_BUFFER ||
                              readTarget == GL_COPY_WRITE_BUFFER)
@@ -1192,6 +1196,53 @@ static bool containsIndexedBuffer(
                        });
 }
 
+bool WebGL2RenderingContext::hasNonFeedbackBinding(const WebGLBuffer* buffer)
+{
+    return getState()->hasNonFeedbackBinding(buffer) ||
+           containsIndexedBuffer(m_uniformBufferBindings, buffer);
+}
+
+bool WebGL2RenderingContext::validateBufferAccess(GLenum target,
+                                                  BufferAccess access)
+{
+    const auto& outputs = transformFeedbackBufferBindings();
+    if (outputs.empty() && m_activeTransformFeedbacks.empty()) {
+        return true;
+    }
+    auto buffer = getState()->getBoundBuffer(target);
+    if (!buffer) {
+        return true;
+    }
+
+    // WebGL 2's simultaneous binding rule concerns indexed outputs of the
+    // bound object. Its generic binding alone does not conflict with an output.
+    if (containsIndexedBuffer(outputs, buffer.value()) &&
+        (target != GL_TRANSFORM_FEEDBACK_BUFFER ||
+         hasNonFeedbackBinding(buffer.value()))) {
+        setGLError(GL_INVALID_OPERATION,
+                   "Transform feedback buffer has another binding");
+        return false;
+    }
+
+    const bool readFeedback = access == BufferAccess::ReadBack &&
+                              target == GL_TRANSFORM_FEEDBACK_BUFFER;
+    if (readFeedback || access == BufferAccess::ReplaceDataStore) {
+        for (auto* feedback : m_activeTransformFeedbacks) {
+            // A paused object keeps its outputs when unbound. The SDK
+            // switching-objects case permits reading a completed object's
+            // buffer while that other object is paused.
+            const auto& bindings = feedback ? feedback->bufferBindings()
+                                            : m_transformFeedbackBufferBindings;
+            if ((readFeedback && feedback == m_boundTransformFeedback) ||
+                containsIndexedBuffer(bindings, buffer.value())) {
+                setGLError(GL_INVALID_OPERATION);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 void WebGL2RenderingContext::getBufferSubData(GLenum target,
                                               WebGLintptr srcByteOffset,
                                               ScriptArrayBufferView dstBuffer,
@@ -1220,25 +1271,7 @@ void WebGL2RenderingContext::getBufferSubData(GLenum target,
         return;
     }
 
-    if (target == GL_TRANSFORM_FEEDBACK_BUFFER) {
-        if (std::find(m_activeTransformFeedbacks.begin(),
-                      m_activeTransformFeedbacks.end(),
-                      m_boundTransformFeedback) !=
-            m_activeTransformFeedbacks.end()) {
-            setGLError(GL_INVALID_OPERATION);
-            return;
-        }
-        // The SDK switching-objects case reads a completed object's buffer
-        // here while another object is paused and unbound. Its own outputs
-        // stay protected until it ends.
-        if (!validateBufferNotInActiveFeedback(target)) {
-            return;
-        }
-    } else if (containsIndexedBuffer(transformFeedbackBufferBindings(),
-                                     buffer.value())) {
-        // WebGL 2 forbids using an indexed output of the bound object
-        // through a second target, even if feedback has not begun.
-        setGLError(GL_INVALID_OPERATION);
+    if (!validateBufferAccess(target, BufferAccess::ReadBack)) {
         return;
     }
 
@@ -1884,10 +1917,6 @@ void WebGL2RenderingContext::transformFeedbackVaryings(
     gl()->transformFeedbackVaryings(program->glObject(),
                                     static_cast<GLsizei>(cstrings.size()),
                                     cstrings.data(), bufferMode);
-
-    program->setTransformFeedbackBufferMode(bufferMode);
-    program->setTransformFeedbackVaryingsCount(
-        static_cast<GLint>(varyings.size()));
 }
 
 Optional<WebGLFramebuffer*> WebGL2RenderingContext::getBoundFramebuffer(
@@ -3345,7 +3374,23 @@ WebGLActiveInfo* WebGL2RenderingContext::getTransformFeedbackVarying(
 
 // WebGL2RenderingContextOverloads
 
-bool WebGL2RenderingContext::validateDrawCallUBO()
+bool WebGL2RenderingContext::isTransformFeedbackActiveUnpaused()
+{
+    if (m_boundTransformFeedback) {
+        return m_boundTransformFeedback->isActive() &&
+               !m_boundTransformFeedback->isPaused();
+    }
+    if (std::find(m_activeTransformFeedbacks.begin(),
+                  m_activeTransformFeedbacks.end(),
+                  nullptr) == m_activeTransformFeedbacks.end()) {
+        return false;
+    }
+    GLboolean paused = GL_FALSE;
+    gl()->getBooleanv(GL_TRANSFORM_FEEDBACK_PAUSED, &paused);
+    return !paused;
+}
+
+bool WebGL2RenderingContext::validateDrawCallBuffers()
 {
     Optional<WebGLProgram*> maybeProg = getState()->webGLProgram();
     if (!maybeProg.hasValue() || !maybeProg.value()) {
@@ -3353,8 +3398,28 @@ bool WebGL2RenderingContext::validateDrawCallUBO()
     }
 
     WebGLProgram* program = maybeProg.value();
-    if (!program->hasActiveUniformBlocks()) {
-        return true;
+    const auto& outputs = transformFeedbackBufferBindings();
+    if (!outputs.empty()) {
+        const uint32_t inputs =
+            getState()->arraysEnabled() & program->attribLocations();
+        const size_t written = isTransformFeedbackActiveUnpaused()
+                                   ? program->transformFeedbackBufferCount()
+                                   : 0;
+        for (size_t i = 0; i < outputs.size(); ++i) {
+            if (!outputs[i]) {
+                continue;
+            }
+            auto* buffer = outputs[i]->buffer;
+            // Capturing uses the output even if no draw input reads it.
+            if (i < written
+                    ? hasNonFeedbackBinding(buffer)
+                    : getState()->hasVertexAttribBuffer(buffer, inputs)) {
+                setGLError(
+                    GL_INVALID_OPERATION,
+                    "draw: Transform feedback buffer has another binding");
+                return false;
+            }
+        }
     }
 
     const auto& blocks = program->uniformBlocks();
@@ -3376,6 +3441,11 @@ bool WebGL2RenderingContext::validateDrawCallUBO()
         }
 
         IndexedBufferBinding* b = m_uniformBufferBindings[binding];
+        if (containsIndexedBuffer(outputs, b->buffer)) {
+            setGLError(GL_INVALID_OPERATION,
+                       "draw: Uniform block reads a transform feedback buffer");
+            return false;
+        }
         WebGLsizeiptr totalBufferSize = b->buffer->byteLength();
 
         if (totalBufferSize == 0) {
@@ -4343,49 +4413,6 @@ void WebGL2RenderingContext::clearBufferfi(GLenum buffer, GLint drawbuffer,
     setNeedsComposite();
 }
 
-bool WebGL2RenderingContext::validateBufferNotInActiveFeedback(GLenum target)
-{
-    if (m_activeTransformFeedbacks.empty()) {
-        return true;
-    }
-    auto buffer = getState()->getBoundBuffer(target);
-    if (buffer.hasValue()) {
-        // A paused object keeps its output buffers even when unbound.
-        for (auto* feedback : m_activeTransformFeedbacks) {
-            const auto& bindings = feedback ? feedback->bufferBindings()
-                                            : m_transformFeedbackBufferBindings;
-            if (containsIndexedBuffer(bindings, buffer.value())) {
-                setGLError(GL_INVALID_OPERATION);
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-void WebGL2RenderingContext::bufferData(GLenum target, WebGLsizeiptr size,
-                                        GLenum usage)
-{
-    if (validateBufferNotInActiveFeedback(target)) {
-        WebGLRenderingContext::bufferData(target, size, usage);
-    }
-}
-
-void WebGL2RenderingContext::bufferData(
-    GLenum target, Optional<AllowSharedBufferSource> srcData, GLenum usage)
-{
-    if (validateBufferNotInActiveFeedback(target)) {
-        WebGLRenderingContext::bufferData(target, srcData, usage);
-    }
-}
-
-void WebGL2RenderingContext::bufferSubData(GLenum target,
-                                           WebGLintptr dstByteOffset,
-                                           AllowSharedBufferSource srcData)
-{
-    WebGLRenderingContext::bufferSubData(target, dstByteOffset, srcData);
-}
-
 void WebGL2RenderingContext::bufferData(GLenum target,
                                         ScriptArrayBufferView srcData,
                                         GLenum usage,
@@ -4410,7 +4437,7 @@ void WebGL2RenderingContext::bufferData(GLenum target,
         return;
     }
 
-    if (!validateBufferNotInActiveFeedback(target)) {
+    if (!validateBufferAccess(target, BufferAccess::ReplaceDataStore)) {
         return;
     }
 
@@ -4464,6 +4491,9 @@ void WebGL2RenderingContext::bufferSubData(GLenum target,
     if (dstByteOffset < 0 || srcOffset > srcLength ||
         length > srcLength - srcOffset) {
         setGLError(GL_INVALID_VALUE);
+        return;
+    }
+    if (!validateBufferAccess(target, BufferAccess::Use)) {
         return;
     }
 
@@ -5707,6 +5737,9 @@ void WebGL2RenderingContext::readPixels(GLint x, GLint y, GLsizei width,
     gl()->getIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
     if (!packBuffer) {
         setGLError(GL_INVALID_OPERATION, "PIXEL_PACK_BUFFER is not bound");
+        return;
+    }
+    if (!validateBufferAccess(GL_PIXEL_PACK_BUFFER, BufferAccess::Use)) {
         return;
     }
 

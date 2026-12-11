@@ -77,11 +77,6 @@ public:
         return m_writesFragColorToDrawBuffer0Only;
     }
 
-    bool hasActiveUniformBlocks() const
-    {
-        return !m_uniformBlocks.empty();
-    }
-
     const GCAtomicVector<UniformBlockInfo>& uniformBlocks() const
     {
         return m_uniformBlocks;
@@ -158,22 +153,10 @@ public:
         return m_linkFailed;
     }
 
-    void setTransformFeedbackBufferMode(GLenum mode)
+    void updateTransformFeedbackBufferCount(GL* gl);
+    size_t transformFeedbackBufferCount() const
     {
-        m_transformFeedbackBufferMode = mode;
-    }
-    GLenum transformFeedbackBufferMode() const
-    {
-        return m_transformFeedbackBufferMode;
-    }
-
-    void setTransformFeedbackVaryingsCount(GLint count)
-    {
-        m_transformFeedbackVaryingsCount = count;
-    }
-    GLint transformFeedbackVaryingsCount() const
-    {
-        return m_transformFeedbackVaryingsCount;
+        return m_transformFeedbackBufferCount;
     }
 
     uint32_t linkCount() const
@@ -198,8 +181,7 @@ private:
     GCAtomicVector<SamplerInfo> m_samplers;
     bool m_writesFragColorToDrawBuffer0Only = false;
     bool m_linkFailed = false;
-    GLenum m_transformFeedbackBufferMode = 0x8C80; // GL_INTERLEAVED_ATTRIBS
-    GLint m_transformFeedbackVaryingsCount = 0;
+    GLuint m_transformFeedbackBufferCount = 0;
     uint32_t m_linkCount = 0;
     uint32_t m_attribLocations = 0;
     uint32_t m_intAttribLocations = 0;

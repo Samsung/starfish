@@ -485,14 +485,11 @@ public:
 
     // Implement WebGL2RenderingContextOverloads
 
-    bool validateDrawCallUBO() override;
+    bool validateDrawCallBuffers() override;
 
     // WebGL1:
-    void bufferData(GLenum target, WebGLsizeiptr size, GLenum usage);
-    void bufferData(GLenum target, Optional<AllowSharedBufferSource> srcData,
-                    GLenum usage);
-    void bufferSubData(GLenum target, WebGLintptr dstByteOffset,
-                       AllowSharedBufferSource srcData);
+    using WebGLRenderingContext::bufferData;
+    using WebGLRenderingContext::bufferSubData;
 
     // WebGL2:
     void bufferData(GLenum target, ScriptArrayBufferView srcData, GLenum usage,
@@ -677,14 +674,7 @@ private:
     }
     void adjustShaderSourceForDriver(std::string& source) override;
     Optional<WebGLFramebuffer*> getBoundFramebuffer(GLenum target) override;
-    // shortcut: the default transform feedback object's state is not
-    // tracked, so its draws are left to the driver; track it to cover them.
-    bool isTransformFeedbackActiveUnpaused() const override
-    {
-        return m_boundTransformFeedback &&
-               m_boundTransformFeedback->isActive() &&
-               !m_boundTransformFeedback->isPaused();
-    }
+    bool isTransformFeedbackActiveUnpaused() override;
     // A sampler object bound to the unit supersedes the texture's state.
     GLenum samplerMinFilter(GLuint unit,
                             const WebGLTexture* texture) const override;
@@ -724,7 +714,8 @@ private:
     GCVector<WebGLSampler*> m_samplerBindings;
     // A null entry represents the default transform feedback object.
     GCVector<WebGLTransformFeedback*> m_activeTransformFeedbacks;
-    bool validateBufferNotInActiveFeedback(GLenum target);
+    bool validateBufferAccess(GLenum target, BufferAccess access) override;
+    bool hasNonFeedbackBinding(const WebGLBuffer* buffer);
     WebGLTransformFeedback* m_boundTransformFeedback = nullptr;
     void samplerParameteriImpl(WebGLSampler* sampler, GLenum pname,
                                GLint param);

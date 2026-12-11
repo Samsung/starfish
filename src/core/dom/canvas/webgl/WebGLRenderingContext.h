@@ -324,7 +324,7 @@ public:
     void useProgram(Optional<WebGLProgram*> program);
     void validateProgram(WebGLProgram* program);
     virtual void shaderSource(WebGLShader* shader, String* source);
-    virtual bool validateDrawCallUBO()
+    virtual bool validateDrawCallBuffers()
     {
         return true;
     }
@@ -580,9 +580,14 @@ protected:
     // `target` is not complete for WebGL.
     bool validateFramebufferComplete(GLenum target);
     // Whether a transform feedback is active and not paused (WebGL 2).
-    virtual bool isTransformFeedbackActiveUnpaused() const
+    virtual bool isTransformFeedbackActiveUnpaused()
     {
         return false;
+    }
+    enum class BufferAccess { Use, ReplaceDataStore, ReadBack };
+    virtual bool validateBufferAccess(GLenum target, BufferAccess access)
+    {
+        return true;
     }
 
 private:

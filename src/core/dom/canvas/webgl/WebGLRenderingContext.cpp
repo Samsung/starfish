@@ -4677,6 +4677,26 @@ bool WebGLRenderingContext::hasEnoughElementArrayData(GLsizei count,
                          elementBuffer.value()->byteLength());
 }
 
+static GLint vertexAttribColumns(GLenum type)
+{
+    switch (type) {
+    case GL_FLOAT_MAT2:
+    case GL_FLOAT_MAT2x3:
+    case GL_FLOAT_MAT2x4:
+        return 2;
+    case GL_FLOAT_MAT3:
+    case GL_FLOAT_MAT3x2:
+    case GL_FLOAT_MAT3x4:
+        return 3;
+    case GL_FLOAT_MAT4:
+    case GL_FLOAT_MAT4x2:
+    case GL_FLOAT_MAT4x3:
+        return 4;
+    default:
+        return 1;
+    }
+}
+
 bool WebGLRenderingContext::hasEnoughVertexArrayData(int64_t vertexCount,
                                                      GLsizei instanceCount)
 {
@@ -4808,7 +4828,7 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
     }
 
     completePendingJobs();
-    if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
+    if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers())
         return;
@@ -4913,7 +4933,7 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
     }
 
     completePendingJobs();
-    if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
+    if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers())
         return;
@@ -5014,7 +5034,7 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
-    if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
+    if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings()) {
         return;
     }
@@ -5195,7 +5215,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
         return;
     }
 
-    if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
+    if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers()) {
         return;
@@ -7426,6 +7446,7 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
 
     if (webGLVersion() >= 2) {
         program->updateUniformBlocks(m_gl);
+        program->updateTransformFeedbackBufferCount(m_gl);
     }
 
     GLint maxVertexAttribs = 0;
@@ -7449,20 +7470,7 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
                               &size, &type, &nameBuf[0]);
         std::string name(nameBuf.data(), length);
 
-        GLint numLocations = 1;
-        switch (type) {
-        case GL_FLOAT_MAT2:
-            numLocations = 2;
-            break;
-        case GL_FLOAT_MAT3:
-            numLocations = 3;
-            break;
-        case GL_FLOAT_MAT4:
-            numLocations = 4;
-            break;
-        default:
-            break;
-        }
+        GLint numLocations = vertexAttribColumns(type);
 
         GLint location =
             m_gl->getAttribLocation(program->glObject(), name.c_str());
@@ -8297,6 +8305,9 @@ void WebGLRenderingContext::bufferData(GLenum target, WebGLsizeiptr size,
 {
     ENTER_CONTEXT_SCOPE();
 
+    if (!validateBufferAccess(target, BufferAccess::ReplaceDataStore)) {
+        return;
+    }
     if (size < 0) {
         setGLError(GL_INVALID_VALUE);
         return;
@@ -8336,6 +8347,9 @@ void WebGLRenderingContext::bufferData(GLenum target,
 {
     ENTER_CONTEXT_SCOPE();
 
+    if (!validateBufferAccess(target, BufferAccess::ReplaceDataStore)) {
+        return;
+    }
     if (!data.hasValue()) {
         setGLError(GL_INVALID_VALUE);
         return;
@@ -8410,6 +8424,9 @@ void WebGLRenderingContext::bufferSubData(GLenum target, WebGLintptr offset,
     Optional<WebGLBuffer*> buffer = getState()->getBoundBuffer(target);
     if (!buffer) {
         setGLError(GL_INVALID_OPERATION, "no buffer is bound to target");
+        return;
+    }
+    if (!validateBufferAccess(target, BufferAccess::Use)) {
         return;
     }
     if (offset < 0) {
@@ -9584,7 +9601,8 @@ bool WebGLRenderingContext::checkUnpackBufferBinding(bool fromPixelUnpackBuffer)
                                    : "PIXEL_UNPACK_BUFFER is not bound.");
         return false;
     }
-    return true;
+    return !fromPixelUnpackBuffer ||
+           validateBufferAccess(GL_PIXEL_UNPACK_BUFFER, BufferAccess::Use);
 }
 
 // Unknown tokens are an INVALID_ENUM, a pair of known ones that does not go
