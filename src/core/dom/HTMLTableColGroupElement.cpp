@@ -32,8 +32,8 @@ void HTMLTableColGroupElement::styleForPresentationAttribute(
 
     HTMLTableElement* tableElement = findParentTable();
     if (tableElement && tableElement->groupRules()) {
-        additionalBorderRulesRight(cssValues, "thin", "solid");
-        additionalBorderRulesLeft(cssValues, "thin", "solid");
+        additionalBorderRules(cssValues,
+                              HTMLTableElement::SolidBordersColsOnly);
     }
 }
 } // namespace Starfish

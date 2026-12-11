@@ -21,6 +21,7 @@
 #include "Starfish.h"
 #include "core/dom/Document.h"
 #include "core/dom/HTMLTablePartElement.h"
+#include "core/dom/HTMLTableBorder.h"
 #include "core/style/Style.h"
 #include "core/style/StyleRule.h"
 
@@ -72,9 +73,6 @@ void HTMLTablePartElement::styleForPresentationAttribute(
             BorderCollapseValue::CollapseBorderCollapseValue) {
         if (isHTMLTHElement() || isHTMLTableCellElement()) {
             if (parentElement()->isHTMLTableRowElement()) {
-                CSSStyleValuePair pair;
-                pair.setValueKind(CSSStyleValuePair::ValueKind::Inherit);
-
                 // find tag name rules..
                 auto begin = &matchedRules[0];
                 auto iter = begin;
@@ -91,56 +89,38 @@ void HTMLTablePartElement::styleForPresentationAttribute(
                     }
                     iter++;
                 }
+                Optional<CSSStyleDeclaration*> declaration;
                 if (lastTagNameIndex) {
+                    declaration = new CSSStyleDeclaration(document());
+                }
+                auto inheritBorder = [&](const TableBorder::Properties& side) {
+                    CSSStyleValuePair pair;
+                    pair.setValueKind(CSSStyleValuePair::Inherit);
+                    for (auto key : { side.width, side.style, side.color }) {
+                        pair.setKeyKind(key);
+                        if (declaration) {
+                            declaration->addValuePair(pair);
+                        } else {
+                            cssValues.push_back(pair);
+                        }
+                    }
+                };
+                inheritBorder(TableBorder::sides[TableBorder::Top]);
+                inheritBorder(TableBorder::sides[TableBorder::Bottom]);
+                if (!previousElementSibling()) {
+                    inheritBorder(TableBorder::sides[TableBorder::Left]);
+                }
+                if (!nextElementSibling()) {
+                    inheritBorder(TableBorder::sides[TableBorder::Right]);
+                }
+                if (lastTagNameIndex && declaration) {
                     CSSSelectorList sl(matchedRules[lastTagNameIndex.value()]
                                            .first->selectorList());
-                    CSSStyleDeclaration* decl =
-                        new CSSStyleDeclaration(document());
-
-#define APPEND_BORDER_RULES(POS)                                     \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Width); \
-    decl->addValuePair(pair);                                        \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Style); \
-    decl->addValuePair(pair);                                        \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Color); \
-    decl->addValuePair(pair);
-
-                    APPEND_BORDER_RULES(Top)
-                    APPEND_BORDER_RULES(Bottom)
-
-                    if (!previousElementSibling()) {
-                        APPEND_BORDER_RULES(Left)
-                    }
-
-                    if (!nextElementSibling()) {
-                        APPEND_BORDER_RULES(Right)
-                    }
-#undef APPEND_BORDER_RULES
-
-                    StyleRule* rule = new StyleRule(std::move(sl), decl);
+                    StyleRule* rule =
+                        new StyleRule(std::move(sl), declaration.value());
                     matchedRules.insert(
                         lastTagNameIndex.value() + 1,
                         std::make_pair(rule, document()->documentURI()));
-                } else {
-#define APPEND_BORDER_RULES(POS)                                     \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Width); \
-    cssValues.push_back(pair);                                       \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Style); \
-    cssValues.push_back(pair);                                       \
-    pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Color); \
-    cssValues.push_back(pair);
-
-                    APPEND_BORDER_RULES(Top)
-                    APPEND_BORDER_RULES(Bottom)
-
-                    if (!previousElementSibling()) {
-                        APPEND_BORDER_RULES(Left)
-                    }
-
-                    if (!nextElementSibling()) {
-                        APPEND_BORDER_RULES(Right)
-                    }
-#undef APPEND_BORDER_RULES
                 }
             }
         }
@@ -221,55 +201,53 @@ HTMLTableElement* HTMLTablePartElement::findParentTable()
     return parent->asHTMLTableElement();
 }
 
-#define ADDITIONAL_BORDER_RULES(POS, ...)                                    \
-    void HTMLTablePartElement::additionalBorderRules##POS(                   \
-        CSSStyleValuePairVectorHolder& cssValues, const char* width,         \
-        const char* style)                                                   \
-    {                                                                        \
-        {                                                                    \
-            CSSStyleValuePair pair;                                          \
-            CSSTokenVector tokens;                                           \
-            CSSTokenValue token(width);                                      \
-            tokens.push_back(token);                                         \
-            pair.updateValueBorder##POS##Width(document(), tokens);          \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Width); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-        {                                                                    \
-            CSSStyleValuePair pair;                                          \
-            CSSTokenVector tokens;                                           \
-            CSSTokenValue token(style);                                      \
-            tokens.push_back(token);                                         \
-            pair.updateValueBorder##POS##Style(document(), tokens);          \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Style); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-        {                                                                    \
-            CSSStyleValuePair pair;                                          \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Color); \
-            pair.setValueKind(CSSStyleValuePair::ValueKind::Inherit);        \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
+void HTMLTablePartElement::additionalBorderRules(
+    CSSStyleValuePairVectorHolder& cssValues,
+    HTMLTableElement::CellBorders borders)
+{
+    if (borders == HTMLTableElement::NoBorders) {
+        return;
     }
-GEN_FOURSIDE(ADDITIONAL_BORDER_RULES)
-#undef ADDITIONAL_BORDER_RULES
+    bool rowsOnly = borders == HTMLTableElement::SolidBordersRowsOnly;
+    bool colsOnly = borders == HTMLTableElement::SolidBordersColsOnly;
+    CSSStyleValuePair width(CSSStyleValuePair::BorderWidthValueKind,
+                            ThinBorderWidthValue);
+    if (!rowsOnly && !colsOnly) {
+        width.setLengthValue(CSSLength(CSSLength::PX, 1));
+    }
+    CSSStyleValuePair style(CSSStyleValuePair::BorderStyleValueKind,
+                            borders == HTMLTableElement::InsetBorders
+                                ? InsetBorderStyleValue
+                                : SolidBorderStyleValue);
+    CSSStyleValuePair color;
+    color.setValueKind(CSSStyleValuePair::Inherit);
+    for (const auto& side : TableBorder::sides) {
+        bool horizontal = side.width == TableBorder::Key::BorderTopWidth ||
+                          side.width == TableBorder::Key::BorderBottomWidth;
+        if ((rowsOnly && !horizontal) || (colsOnly && horizontal)) {
+            continue;
+        }
+        width.setKeyKind(side.width);
+        cssValues.push_back(width);
+        style.setKeyKind(side.style);
+        cssValues.push_back(style);
+        color.setKeyKind(side.color);
+        cssValues.push_back(color);
+    }
+}
 
 void HTMLTablePartElement::additionalPadding(
     CSSStyleValuePairVectorHolder& cssValues, String* padding)
 {
-#define ADDITIONAL_PADDING(POS, ...)                                   \
-    {                                                                  \
-        CSSStyleValuePair pair;                                        \
-        CSSTokenVector tokens;                                         \
-        CSSTokenValue token(padding->toUTF8NonGCString());             \
-        tokens.push_back(token);                                       \
-        if (pair.updateValueLength(tokens, 0)) {                       \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Padding##POS); \
-            cssValues.push_back(pair);                                 \
-        }                                                              \
+    CSSStyleValuePair pair;
+    if (pair.updateValueUnitLengthOrCalc(
+            CSSTokenValue(padding->toUTF8NonGCString()), 0)) {
+        using Key = CSSStyleValuePair::KeyKind;
+        for (auto key : { Key::PaddingTop, Key::PaddingRight,
+                          Key::PaddingBottom, Key::PaddingLeft }) {
+            pair.setKeyKind(key);
+            cssValues.push_back(pair);
+        }
     }
-
-    GEN_FOURSIDE(ADDITIONAL_PADDING);
-#undef ADDITIONAL_PADDING
 }
 } // namespace Starfish

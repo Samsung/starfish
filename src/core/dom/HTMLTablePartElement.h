@@ -53,14 +53,8 @@ public:
 
     HTMLTableElement* findParentTable();
 
-    void additionalBorderRulesTop(CSSStyleValuePairVectorHolder& cssValues,
-                                  const char* width, const char* style);
-    void additionalBorderRulesRight(CSSStyleValuePairVectorHolder& cssValues,
-                                    const char* width, const char* style);
-    void additionalBorderRulesBottom(CSSStyleValuePairVectorHolder& cssValues,
-                                     const char* width, const char* style);
-    void additionalBorderRulesLeft(CSSStyleValuePairVectorHolder& cssValues,
-                                   const char* width, const char* style);
+    void additionalBorderRules(CSSStyleValuePairVectorHolder& cssValues,
+                               HTMLTableElement::CellBorders borders);
     void additionalPadding(CSSStyleValuePairVectorHolder& cssValues,
                            String* padding);
 };

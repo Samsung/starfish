@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "core/dom/HTMLTableElement.h"
+#include "core/dom/HTMLTableBorder.h"
 
 #include "core/dom/Document.h"
 #include "core/dom/DOMException.h"
@@ -34,71 +35,15 @@
 #include "core/style/CSSParser.h"
 
 namespace Starfish {
-#define PUSH_PAIR_BORDER_WIDTH(POS, ...)                                     \
-    {                                                                        \
-        if (!border->contains("px")) {                                       \
-            border = border->concat(String::createASCIIString("px"));        \
-        }                                                                    \
-        CSSStyleValuePair pair;                                              \
-        CSSTokenVector tokens;                                               \
-        CSSTokenValue token(border->toUTF8NonGCString());                    \
-        tokens.push_back(token);                                             \
-        if (pair.updateValueBorder##POS##Width(document(), tokens)) {        \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Width); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
+static void appendTableBorder(
+    CSSStyleValuePairVectorHolder& values, CSSStyleValuePair pair,
+    TableBorder::Key TableBorder::Properties::*property)
+{
+    for (const auto& side : TableBorder::sides) {
+        pair.setKeyKind(side.*property);
+        values.push_back(pair);
     }
-
-#define PUSH_PAIR_BORDER_COLOR(POS, ...)                                     \
-    {                                                                        \
-        CSSStyleValuePair pair;                                              \
-        CSSTokenVector tokens;                                               \
-        CSSTokenValue token(bordercolor->toUTF8NonGCString());               \
-        tokens.push_back(token);                                             \
-        if (pair.updateValueBorder##POS##Color(document(), tokens)) {        \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Color); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-    }
-
-#define PUSH_PAIR_BORDER_FRAME(POS, pos)                                     \
-    {                                                                        \
-        CSSStyleValuePair pair;                                              \
-        CSSTokenVector tokens;                                               \
-        if (border_##pos) {                                                  \
-            CSSTokenValue token("solid");                                    \
-            tokens.push_back(token);                                         \
-        } else {                                                             \
-            CSSTokenValue token("hidden");                                   \
-            tokens.push_back(token);                                         \
-        }                                                                    \
-        if (pair.updateValueBorder##POS##Style(document(), tokens)) {        \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Style); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-    }                                                                        \
-    {                                                                        \
-        CSSStyleValuePair pair;                                              \
-        CSSTokenVector tokens;                                               \
-        CSSTokenValue token("thin");                                         \
-        tokens.push_back(token);                                             \
-        if (pair.updateValueBorder##POS##Width(document(), tokens)) {        \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Width); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-    }
-
-#define PUSH_PAIR_BORDER_STYLE(POS, ...)                                     \
-    {                                                                        \
-        CSSStyleValuePair pair;                                              \
-        CSSTokenVector tokens;                                               \
-        CSSTokenValue token(borderStyle);                                    \
-        tokens.push_back(token);                                             \
-        if (pair.updateValueBorder##POS##Style(document(), tokens)) {        \
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::Border##POS##Style); \
-            cssValues.push_back(pair);                                       \
-        }                                                                    \
-    }
+}
 
 void* HTMLTableElement::operator new(size_t size)
 {
@@ -248,49 +193,68 @@ void HTMLTableElement::styleForPresentationAttribute(
     if (m_hasBorder) {
         String* border =
             getAttributeOrEmpty(starfish()->staticStrings()->m_border);
-        GEN_FOURSIDE(PUSH_PAIR_BORDER_WIDTH);
+        if (!border->contains("px")) {
+            border = border->concat(String::createASCIIString("px"));
+        }
+        CSSStyleValuePair pair;
+        if (pair.updateValueUnitBorderWidth(
+                CSSTokenValue(border->toUTF8NonGCString()))) {
+            appendTableBorder(cssValues, pair, &TableBorder::Properties::width);
+        }
     }
 
     if (m_hasBorderColor) {
         String* bordercolor =
             getAttributeOrEmpty(starfish()->staticStrings()->m_bordercolor);
-        GEN_FOURSIDE(PUSH_PAIR_BORDER_COLOR);
+        CSSStyleValuePair pair;
+        if (pair.updateValueUnitColor(
+                CSSTokenValue(bordercolor->toUTF8NonGCString()))) {
+            appendTableBorder(cssValues, pair, &TableBorder::Properties::color);
+        }
     }
 
     String* frame = getAttributeOrEmpty(starfish()->staticStrings()->m_frame);
     bool hasFrame = !frame->isEmpty();
     if (hasFrame) {
-        bool border_top, border_right, border_bottom, border_left;
+        bool visible[4];
         hasFrame = getBordersFromFrameAttributeValue(
-            frame, border_top, border_right, border_bottom, border_left);
+            frame, visible[TableBorder::Top], visible[TableBorder::Right],
+            visible[TableBorder::Bottom], visible[TableBorder::Left]);
         if (hasFrame) {
-            GEN_FOURSIDE(PUSH_PAIR_BORDER_FRAME);
+            for (size_t i = 0; i < 4; ++i) {
+                const auto& side = TableBorder::sides[i];
+                CSSStyleValuePair style(CSSStyleValuePair::BorderStyleValueKind,
+                                        visible[i] ? SolidBorderStyleValue
+                                                   : HiddenBorderStyleValue);
+                style.setKeyKind(side.style);
+                cssValues.push_back(style);
+                CSSStyleValuePair width(CSSStyleValuePair::BorderWidthValueKind,
+                                        ThinBorderWidthValue);
+                width.setKeyKind(side.width);
+                cssValues.push_back(width);
+            }
         }
     }
 
     if (m_rules != UnsetRules) {
-        CSSStyleValuePair pair;
-        CSSTokenVector tokens;
-        CSSTokenValue token("collapse");
-        tokens.push_back(token);
-        if (pair.updateValueBorderCollapse(document(), tokens)) {
-            pair.setKeyKind(CSSStyleValuePair::KeyKind::BorderCollapse);
-            cssValues.push_back(pair);
-        }
+        CSSStyleValuePair pair(CSSStyleValuePair::BorderCollapseValueKind,
+                               CollapseBorderCollapseValue);
+        pair.setKeyKind(CSSStyleValuePair::KeyKind::BorderCollapse);
+        cssValues.push_back(pair);
     }
 
-    if (!hasFrame) {
-        const char* borderStyle = nullptr;
+    if (!hasFrame &&
+        (m_hasBorderColor || m_hasBorder || m_rules != UnsetRules)) {
+        BorderStyleValue style = HiddenBorderStyleValue;
         if (m_hasBorderColor) {
-            borderStyle = "solid";
+            style = SolidBorderStyleValue;
         } else if (m_hasBorder) {
-            borderStyle = "outset";
-        } else if (m_rules != UnsetRules) {
-            borderStyle = "hidden";
+            style = OutsetBorderStyleValue;
         }
-        if (borderStyle) {
-            GEN_FOURSIDE(PUSH_PAIR_BORDER_STYLE);
-        }
+        appendTableBorder(
+            cssValues,
+            CSSStyleValuePair(CSSStyleValuePair::BorderStyleValueKind, style),
+            &TableBorder::Properties::style);
     }
 
     String* w = getAttributeOrEmpty(starfish()->staticStrings()->m_width);

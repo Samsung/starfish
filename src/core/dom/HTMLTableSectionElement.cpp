@@ -59,8 +59,8 @@ void HTMLTableSectionElement::styleForPresentationAttribute(
 
     HTMLTableElement* tableElement = findParentTable();
     if (tableElement && tableElement->groupRules()) {
-        additionalBorderRulesTop(cssValues, "thin", "solid");
-        additionalBorderRulesBottom(cssValues, "thin", "solid");
+        additionalBorderRules(cssValues,
+                              HTMLTableElement::SolidBordersRowsOnly);
     }
 }
 
