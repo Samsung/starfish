@@ -52,7 +52,7 @@ public:
     }
 
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    virtual bool isPromiseRejectionEvent() const;
+    DECLARE_BINDING_TYPE(PromiseRejectionEvent);
 
     ScriptObject promise() const
     {
