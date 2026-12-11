@@ -53,7 +53,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isExtendableEvent() const override;
+    DECLARE_BINDING_TYPE(ExtendableEvent);
 
     void waitUntil(Promise* promise);
 

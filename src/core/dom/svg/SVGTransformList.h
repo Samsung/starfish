@@ -38,7 +38,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGTransformList() const override;
+    DECLARE_BINDING_TYPE(SVGTransformList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     unsigned long length();

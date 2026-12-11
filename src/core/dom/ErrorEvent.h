@@ -125,7 +125,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isErrorEvent() const override;
+    DECLARE_BINDING_TYPE(ErrorEvent);
 
     // Read-only interface
     String* message()

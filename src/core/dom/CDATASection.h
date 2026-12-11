@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCDATASection() const override;
+    DECLARE_BINDING_TYPE(CDATASection);
 
     virtual NodeType nodeType() const override
     {

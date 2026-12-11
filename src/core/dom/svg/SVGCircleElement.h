@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGCircleElement() const override;
+    DECLARE_BINDING_TYPE(SVGCircleElement);
 
     virtual bool isRenderableElement() override
     {

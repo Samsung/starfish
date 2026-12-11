@@ -41,7 +41,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGFEGaussianBlurElement() const override;
+    DECLARE_BINDING_TYPE(SVGFEGaussianBlurElement);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,

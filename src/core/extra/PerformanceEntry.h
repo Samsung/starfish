@@ -38,7 +38,7 @@ public:
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     void init(ScriptBindingInstance*, void*) override;
-    bool isPerformanceEntry() const override;
+    DECLARE_BINDING_TYPE(PerformanceEntry);
 
     // PerformanceEntry interface properties
     String* name() const

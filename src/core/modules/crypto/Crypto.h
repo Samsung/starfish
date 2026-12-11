@@ -29,7 +29,7 @@ class Crypto : public ScriptWrappable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCrypto() const override;
+    DECLARE_BINDING_TYPE(Crypto);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_executionContext->scriptBindingInstance();

@@ -28,6 +28,7 @@
 
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/ErrorEvent.h"
+#include "core/util/Messages.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/page/GlobalScope.h"
 
@@ -600,6 +601,52 @@ void defineNativeAccessorPropertyButNeedToGenerateJSFunction(
         ObjectRef::AccessorPropertyDescriptor(getterValue, setterValue, attr));
 }
 
+void defineBindingAttribute(ExecutionStateRef* state, ObjectRef* target,
+                            const char* name,
+                            ScriptNativeFunctionPointer getter,
+                            Optional<ScriptNativeFunctionPointer> setter,
+                            bool configurable)
+{
+    auto* property = StringRef::createFromASCII(name, strlen(name));
+    defineNativeAccessorPropertyButNeedToGenerateJSFunction(
+        state, target, property, getter, setter.valueOrNull(), true,
+        configurable);
+}
+
+void defineBindingOperation(ExecutionStateRef* state, ContextRef* context,
+                            ObjectRef* target, const char* name,
+                            ScriptNativeFunctionPointer function, size_t length,
+                            bool strict, bool unforgeable)
+{
+    auto* property = AtomicStringRef::create(context, name, strlen(name));
+    FunctionObjectRef::NativeFunctionInfo info(property, function, length,
+                                               strict, false);
+    target->defineDataProperty(state, property->string(),
+                               FunctionObjectRef::create(state, info),
+                               !unforgeable, true, !unforgeable);
+}
+
+void defineBindingConstant(ExecutionStateRef* state, ObjectRef* target,
+                           Optional<ObjectRef*> constructor, const char* name,
+                           ValueRef* value)
+{
+    auto* property = StringRef::createFromASCII(name, strlen(name));
+    target->defineDataProperty(state, property, value, false, true, false);
+    if (constructor) {
+        constructor->defineDataProperty(state, property, value, false, true,
+                                        false);
+    }
+}
+
+void throwBindingTypeError(ExecutionStateRef* state, const char* message,
+                           const char* file, int line)
+{
+    state->throwException(ValueRef::create(ErrorObjectRef::create(
+        state, ErrorObjectRef::TypeError,
+        toJSString(String::createASCIIString(message, strlen(message))))));
+    reportReleaseAssertNotReached(file, line);
+}
+
 static void loggingJSErrorInfo(
     ScriptBindingInstance* instance,
     const ::Escargot::Evaluator::EvaluatorResult& sbResult)
@@ -876,6 +923,11 @@ ScriptValue errorOnConstructorFunction(Escargot::ExecutionStateRef* state,
     return Escargot::ValueRef::createUndefined();
 }
 
+const ScriptWrappable::BindingTypes& ScriptWrappable::bindingTypes() const
+{
+    return bindingTypesFor<ScriptWrappable>();
+}
+
 ScriptWrappable::ScriptWrappable(void* extraPointerData)
 {
     STARFISH_ASSERT(!((size_t)extraPointerData & (size_t)1));
@@ -904,19 +956,33 @@ ScriptValue ScriptWrappable::scriptValue()
 
 ScriptWrappable* toScriptWrappable(ScriptValue v)
 {
-    if (v->isObject()) {
-        return toScriptWrappable(v->asObject());
-    }
-    return nullptr;
+    return static_cast<ScriptWrappable*>(v->objectExtraData().get());
 }
 
 ScriptWrappable* toScriptWrappable(ScriptObject v)
 {
-    if (v->extraData()) {
-        return (ScriptWrappable*)v->extraData();
-    }
-    return nullptr;
+    return static_cast<ScriptWrappable*>(v->extraData());
 }
+
+template <bool (ScriptWrappable::*isInterface)() const>
+ScriptWrappable* requireBindingReceiver(ExecutionStateRef* state,
+                                        ScriptValue value, const char* file,
+                                        int line)
+{
+    Optional<ScriptWrappable*> receiver = toScriptWrappable(value);
+    if (UNLIKELY(!receiver || !(receiver.value()->*isInterface)())) {
+        throwBindingTypeError(state, ILLEGAL_INVOKE, file, line);
+    }
+    return receiver.value();
+}
+
+#define INSTANTIATE_BINDING_RECEIVER(name)              \
+    template ScriptWrappable*                           \
+    requireBindingReceiver<&ScriptWrappable::is##name>( \
+        ExecutionStateRef*, ScriptValue, const char*, int);
+STARFISH_ENUM_BINDING_CLASSES(INSTANTIATE_BINDING_RECEIVER)
+STARFISH_BINDING_GROUPS_AUDIOWORKLET(INSTANTIATE_BINDING_RECEIVER)
+#undef INSTANTIATE_BINDING_RECEIVER
 
 StringRef* createScriptString(String* str)
 {

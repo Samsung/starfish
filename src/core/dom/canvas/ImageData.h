@@ -35,7 +35,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isImageData() const override;
+    DECLARE_BINDING_TYPE(ImageData);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     virtual bool isSerializable() const override;

@@ -59,7 +59,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLDocument() const override;
+    DECLARE_BINDING_TYPE(HTMLDocument);
 
     static Element* createHTMLElement(Document* document,
                                       const QualifiedName& qname);

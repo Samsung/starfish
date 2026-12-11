@@ -48,7 +48,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isNavigator() const override;
+    DECLARE_BINDING_TYPE(Navigator);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     Geolocation* geolocation();

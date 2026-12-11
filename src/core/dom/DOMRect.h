@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMRect() const override;
+    DECLARE_BINDING_TYPE(DOMRect);
 
     void setX(double x)
     {

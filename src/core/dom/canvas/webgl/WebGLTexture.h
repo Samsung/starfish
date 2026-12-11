@@ -65,7 +65,7 @@ public:
     WebGLTexture(ScriptBindingInstance* instance,
                  WebGLRenderingContext* context, GLuint object);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLTexture() const override;
+    DECLARE_BINDING_TYPE(WebGLTexture);
 
     GLenum target() const
     {

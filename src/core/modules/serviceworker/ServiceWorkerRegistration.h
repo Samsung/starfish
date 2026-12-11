@@ -44,7 +44,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isServiceWorkerRegistration() const override;
+    DECLARE_BINDING_TYPE(ServiceWorkerRegistration);
 
     virtual ExecutionContext* executionContext() const override;
 

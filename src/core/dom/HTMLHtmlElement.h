@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLHtmlElement() const override;
+    DECLARE_BINDING_TYPE(HTMLHtmlElement);
 
     /* Other methods (not in DOM API) */
 

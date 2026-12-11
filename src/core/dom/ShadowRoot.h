@@ -44,7 +44,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isShadowRoot() const override;
+    DECLARE_BINDING_TYPE(ShadowRoot);
 
     virtual void didNodeInserted(Node* parent, Node* newChild) override;
     virtual void didNodeRemoved(Node* parent, Node* oldChild) override;

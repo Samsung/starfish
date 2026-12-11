@@ -357,7 +357,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMediaCapabilities() const override;
+    DECLARE_BINDING_TYPE(MediaCapabilities);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     Promise* decodingInfo(MediaDecodingConfiguration configuration);

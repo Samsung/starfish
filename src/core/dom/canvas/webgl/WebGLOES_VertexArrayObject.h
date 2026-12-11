@@ -38,7 +38,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLVertexArrayObjectOES() const override;
+    DECLARE_BINDING_TYPE(WebGLVertexArrayObjectOES);
     bool hasEverBound()
     {
         return m_hasEverBound;
@@ -63,7 +63,7 @@ public:
     OES_vertex_array_object(ScriptBindingInstance* instance,
                             WebGLRenderingContext* context);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isOES_vertex_array_object() const override;
+    DECLARE_BINDING_TYPE(OES_vertex_array_object);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

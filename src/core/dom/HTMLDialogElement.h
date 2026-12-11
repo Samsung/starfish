@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLDialogElement() const override;
+    DECLARE_BINDING_TYPE(HTMLDialogElement);
 
     bool open();
     void setOpen(bool open);

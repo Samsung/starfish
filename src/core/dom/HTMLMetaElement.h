@@ -42,7 +42,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLMetaElement() const override;
+    DECLARE_BINDING_TYPE(HTMLMetaElement);
 
     /* Other methods (not in DOM API) */
 

@@ -138,7 +138,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isElement() const override;
+    DECLARE_BINDING_TYPE(Element);
 
     /* 4.4 Interface Node */
     virtual NodeType nodeType() const override

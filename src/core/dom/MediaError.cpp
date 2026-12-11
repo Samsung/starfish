@@ -53,9 +53,9 @@ void MediaError::init(ScriptBindingInstance* instance, void* domObjectPointer)
     STARFISH_ASSERT_NOT_REACHED();
 }
 
-bool MediaError::isMediaError() const
+const ScriptWrappable::BindingTypes& MediaError::bindingTypes() const
 {
-    return true;
+    return bindingTypesFor<MediaError>();
 }
 #endif
 } // namespace Starfish

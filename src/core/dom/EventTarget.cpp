@@ -38,6 +38,15 @@
 
 namespace Starfish {
 
+Optional<EventListener*> EventListener::fromAttributeValue(ScriptValue fn,
+                                                           bool useCapture)
+{
+    if (!isObjectScriptValue(fn)) {
+        return NullOption;
+    }
+    return new EventListener(fn, true, useCapture);
+}
+
 ScriptValue EventListener::scriptValue() const
 {
     if (m_isNeedToParse) {

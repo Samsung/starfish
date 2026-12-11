@@ -49,7 +49,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLIFrameElement() const override;
+    DECLARE_BINDING_TYPE(HTMLIFrameElement);
 
     /* DOM APIs */
     void setSrc(String* src);

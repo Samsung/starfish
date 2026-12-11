@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMStringMap() const override;
+    DECLARE_BINDING_TYPE(DOMStringMap);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     Optional<String*> defaultNamedGetter(String* key);

@@ -120,7 +120,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSpeechSynthesisEvent() const override;
+    DECLARE_BINDING_TYPE(SpeechSynthesisEvent);
 
 private:
     SpeechSynthesisUtterance* m_utterance;

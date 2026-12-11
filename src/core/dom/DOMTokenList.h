@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMTokenList() const override;
+    DECLARE_BINDING_TYPE(DOMTokenList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     static void tokenize(String* src, GCVector<StringView>& tokens);

@@ -42,7 +42,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLTrackElement() const override;
+    DECLARE_BINDING_TYPE(HTMLTrackElement);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,

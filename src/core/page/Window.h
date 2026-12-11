@@ -87,7 +87,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual void postInit(ScriptBindingInstance* instance) override;
-    virtual bool isWindow() const override;
+    DECLARE_BINDING_TYPE(Window);
     virtual void onGlobalPointingEvent(float x, float y, DOMTimeStamp timeStamp,
                                        GlobalPointingEventKind kind) override;
     virtual bool handleDefaultEvent(Event* event) override;

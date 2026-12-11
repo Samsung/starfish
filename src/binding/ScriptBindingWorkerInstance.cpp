@@ -73,11 +73,9 @@ ScriptBindingWorkerInstance<ServiceWorkerGlobalScope>::
 #endif
 #endif
 
-#define DECLARE_WORKER_NAME_FOR_BINDING(exportName)                   \
-    scriptBindingInstance->defineGlobalBindingNameAccessor(           \
-        state, globalObject, StringRef::createFromASCII(#exportName), \
-        std::mem_fn(&ScriptBindingInstance::value##exportName),       \
-        std::mem_fn(&ScriptBindingInstance::setValue##exportName));
+#define WORKER_GLOBAL_BINDING(name)            \
+    { #name, &ScriptBindingInstance::fn##name, \
+      &ScriptBindingInstance::m_value##name },
 
 template <typename T>
 static OptionalRef<ValueRef> virtualIdentifierCallback(ExecutionStateRef* state,
@@ -99,8 +97,14 @@ void DedicatedWorkerGlobalScope::initJavaScriptGlobalBinding(
     ScriptExecutionState state, ScriptBindingInstance* scriptBindingInstance)
 {
     GlobalObjectRef* globalObject = state->context()->globalObject();
-    STARFISH_ENUM_GLOBAL_BINDING_DEDICATEDWORKER_NAMES(
-        DECLARE_WORKER_NAME_FOR_BINDING);
+    static constexpr GlobalBindingName bindings[] = {
+        STARFISH_ENUM_GLOBAL_BINDING_DEDICATEDWORKER_NAMES(
+            WORKER_GLOBAL_BINDING)
+    };
+    for (const auto& binding : bindings) {
+        scriptBindingInstance->defineGlobalBindingNameAccessor(
+            state, globalObject, binding);
+    }
 
     scriptBindingInstance->fnDedicatedWorkerGlobalScope();
 }
@@ -111,8 +115,13 @@ void SharedWorkerGlobalScope::initJavaScriptGlobalBinding(
     ScriptExecutionState state, ScriptBindingInstance* scriptBindingInstance)
 {
     GlobalObjectRef* globalObject = state->context()->globalObject();
-    STARFISH_ENUM_GLOBAL_BINDING_SHAREDWORKER_NAMES(
-        DECLARE_WORKER_NAME_FOR_BINDING);
+    static constexpr GlobalBindingName bindings[] = {
+        STARFISH_ENUM_GLOBAL_BINDING_SHAREDWORKER_NAMES(WORKER_GLOBAL_BINDING)
+    };
+    for (const auto& binding : bindings) {
+        scriptBindingInstance->defineGlobalBindingNameAccessor(
+            state, globalObject, binding);
+    }
 
     scriptBindingInstance->fnSharedWorkerGlobalScope();
 }
@@ -122,8 +131,13 @@ void ServiceWorkerGlobalScope::initJavaScriptGlobalBinding(
     ScriptExecutionState state, ScriptBindingInstance* scriptBindingInstance)
 {
     GlobalObjectRef* globalObject = state->context()->globalObject();
-    STARFISH_ENUM_GLOBAL_BINDING_SERVICEWORKER_NAMES(
-        DECLARE_WORKER_NAME_FOR_BINDING);
+    static constexpr GlobalBindingName bindings[] = {
+        STARFISH_ENUM_GLOBAL_BINDING_SERVICEWORKER_NAMES(WORKER_GLOBAL_BINDING)
+    };
+    for (const auto& binding : bindings) {
+        scriptBindingInstance->defineGlobalBindingNameAccessor(
+            state, globalObject, binding);
+    }
 
     scriptBindingInstance->fnServiceWorkerGlobalScope();
 }
@@ -208,7 +222,7 @@ FOR_EACH_MOCKUP_INTERFACE(DEFINE_BINDING_FN)
 #undef FOR_EACH_MOCKUP_INTERFACE
 #endif
 
-#undef DECLARE_WORKER_NAME_FOR_BINDING
+#undef WORKER_GLOBAL_BINDING
 
 } // namespace Starfish
 

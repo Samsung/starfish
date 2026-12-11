@@ -53,7 +53,7 @@ public:
     WebGLProgram(ScriptBindingInstance* instance,
                  WebGLRenderingContext* context, GLuint object);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLProgram() const override;
+    DECLARE_BINDING_TYPE(WebGLProgram);
     void addAttachedShader(WebGLShader* shader);
     void removeDetachedShader(WebGLShader* shader);
 

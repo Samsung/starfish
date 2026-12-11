@@ -49,7 +49,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGScriptElement() const override;
+    DECLARE_BINDING_TYPE(SVGScriptElement);
 
     virtual bool needsClipPathAttributes() override
     {

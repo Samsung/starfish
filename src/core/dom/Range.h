@@ -78,7 +78,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isRange() const override;
+    DECLARE_BINDING_TYPE(Range);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     Node* startContainer();

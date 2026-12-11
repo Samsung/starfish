@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLLabelElement() const override;
+    DECLARE_BINDING_TYPE(HTMLLabelElement);
 
     // Interface Option
     Optional<HTMLFormElement*> form();

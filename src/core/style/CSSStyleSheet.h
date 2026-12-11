@@ -113,7 +113,7 @@ public:
     CSSStyleSheet(Node* origin, String* str);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSStyleSheet() const override;
+    DECLARE_BINDING_TYPE(CSSStyleSheet);
 
     void addRule(StyleRuleBase* rule);
 

@@ -66,7 +66,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isPerformance() const override;
+    DECLARE_BINDING_TYPE(Performance);
     virtual ExecutionContext* executionContext() const override
     {
         return m_executionContext;

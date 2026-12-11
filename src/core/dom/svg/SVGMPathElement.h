@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGMPathElement() const override;
+    DECLARE_BINDING_TYPE(SVGMPathElement);
 
     static inline void fillGCDescriptor(GC_word* desc)
     {

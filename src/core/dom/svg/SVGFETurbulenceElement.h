@@ -61,7 +61,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGFETurbulenceElement() const override;
+    DECLARE_BINDING_TYPE(SVGFETurbulenceElement);
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,
                                      bool attributeRemoved) override;

@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTouchList() const override;
+    DECLARE_BINDING_TYPE(TouchList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     uint32_t length()

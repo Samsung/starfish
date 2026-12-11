@@ -47,7 +47,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGAnimateTransformElement() const override;
+    DECLARE_BINDING_TYPE(SVGAnimateTransformElement);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,

@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLButtonElement() const override;
+    DECLARE_BINDING_TYPE(HTMLButtonElement);
 
     // 4.10.6 Interface Button
     String* type() override;

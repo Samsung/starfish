@@ -55,7 +55,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSRule() const override;
+    DECLARE_BINDING_TYPE(CSSRule);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     virtual Type type() const = 0;

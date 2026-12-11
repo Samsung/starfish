@@ -44,7 +44,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
-    virtual bool isCSSNumericValue() const override;
+    DECLARE_BINDING_TYPE(CSSNumericValue);
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 

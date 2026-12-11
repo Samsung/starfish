@@ -39,7 +39,7 @@ public:
     WEBGL_compressed_texture_astc(ScriptBindingInstance* instance,
                                   WebGLRenderingContext*);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWEBGL_compressed_texture_astc() const override;
+    DECLARE_BINDING_TYPE(WEBGL_compressed_texture_astc);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

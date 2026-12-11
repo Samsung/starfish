@@ -39,7 +39,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLSelectElement() const override;
+    DECLARE_BINDING_TYPE(HTMLSelectElement);
 
     virtual void didNodeInserted(Node* parent, Node* newChild) override;
 

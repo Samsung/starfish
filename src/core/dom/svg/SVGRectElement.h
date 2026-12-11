@@ -35,7 +35,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGRectElement() const override;
+    DECLARE_BINDING_TYPE(SVGRectElement);
 
     virtual bool needsGeometryAttributes() override
     {

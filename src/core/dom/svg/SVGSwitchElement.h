@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGSwitchElement() const override;
+    DECLARE_BINDING_TYPE(SVGSwitchElement);
 
     virtual bool needsClipPathAttributes() override
     {

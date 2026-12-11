@@ -69,7 +69,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGElement() const override;
+    DECLARE_BINDING_TYPE(SVGElement);
 
     String* xmlbase();
     void setXmlbase(String* str);

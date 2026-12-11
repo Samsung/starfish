@@ -39,7 +39,7 @@ public:
     WEBGL_draw_buffers(ScriptBindingInstance* instance,
                        WebGLRenderingContext* context);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWEBGL_draw_buffers() const override;
+    DECLARE_BINDING_TYPE(WEBGL_draw_buffers);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

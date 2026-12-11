@@ -42,7 +42,7 @@ public:
         Optional<const MutablePropertyValueList*> cssCustomValues) override;
     virtual void reset() override;
     bool supportsFocus() override;
-    bool isHTMLTextAreaElement() const override;
+    DECLARE_BINDING_TYPE(HTMLTextAreaElement);
     bool isPlaceholderVisible() override;
 
     Node* clone() override;

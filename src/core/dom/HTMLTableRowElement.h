@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLTableRowElement() const override;
+    DECLARE_BINDING_TYPE(HTMLTableRowElement);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,

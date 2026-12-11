@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isProcessingInstruction() const override;
+    DECLARE_BINDING_TYPE(ProcessingInstruction);
 
     /* 4.4 Interface Node */
     virtual NodeType nodeType() const override

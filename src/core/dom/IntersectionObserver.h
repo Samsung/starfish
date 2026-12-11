@@ -68,7 +68,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isIntersectionObserver() const override;
+    DECLARE_BINDING_TYPE(IntersectionObserver);
 
     Optional<ElementOrDocument> root();
 

@@ -33,7 +33,7 @@ class SpeechSynthesisVoice : public ScriptWrappable, public WindowHoldable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSpeechSynthesisVoice() const override;
+    DECLARE_BINDING_TYPE(SpeechSynthesisVoice);
 
     SpeechSynthesisVoice(Window* window);
     SpeechSynthesisVoice(Window* window, String* voiceURI, String* name,
@@ -97,7 +97,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSpeechSynthesisUtterance() const override;
+    DECLARE_BINDING_TYPE(SpeechSynthesisUtterance);
 
     virtual ExecutionContext* executionContext() const override;
 
@@ -229,7 +229,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSpeechSynthesis() const override;
+    DECLARE_BINDING_TYPE(SpeechSynthesis);
 
     bool paused();
     bool speaking();

@@ -136,7 +136,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isUIEvent() const override;
+    DECLARE_BINDING_TYPE(UIEvent);
 
     Optional<Window*> view() const
     {

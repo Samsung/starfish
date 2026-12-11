@@ -39,7 +39,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGFilterPrimitiveStandardAttributes() const override;
+    DECLARE_BINDING_TYPE(SVGFilterPrimitiveStandardAttributes);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* value, bool attributeCreated,

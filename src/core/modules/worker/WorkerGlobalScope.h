@@ -46,7 +46,7 @@ class WorkerGlobalScope : public EventTarget, public GlobalScope {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isWorkerGlobalScope() const override;
+    DECLARE_BINDING_TYPE(WorkerGlobalScope);
 
     virtual void initJavaScriptGlobalBinding(
         ScriptExecutionState state,

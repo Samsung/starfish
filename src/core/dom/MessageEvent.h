@@ -137,7 +137,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMessageEvent() const override;
+    DECLARE_BINDING_TYPE(MessageEvent);
 
     ScriptValue data() const
     {

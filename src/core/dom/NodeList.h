@@ -39,7 +39,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isNodeList() const override;
+    DECLARE_BINDING_TYPE(NodeList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     uint32_t length() const;

@@ -35,7 +35,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGGElement() const override;
+    DECLARE_BINDING_TYPE(SVGGElement);
 
     virtual bool isRenderableElement() override
     {

@@ -56,7 +56,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMPoint() const override;
+    DECLARE_BINDING_TYPE(DOMPoint);
 
     void setX(double x)
     {

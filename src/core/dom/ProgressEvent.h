@@ -92,7 +92,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isProgressEvent() const override;
+    DECLARE_BINDING_TYPE(ProgressEvent);
 
     bool lengthComputable() const
     {

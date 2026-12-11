@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLQuoteElement() const override;
+    DECLARE_BINDING_TYPE(HTMLQuoteElement);
 
     void setCite(String* cite);
     String* cite();

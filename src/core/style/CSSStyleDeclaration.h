@@ -52,7 +52,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSStyleDeclaration() const override;
+    DECLARE_BINDING_TYPE(CSSStyleDeclaration);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     String* generateCSSText() const;

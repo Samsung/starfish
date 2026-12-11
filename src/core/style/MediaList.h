@@ -49,7 +49,7 @@ class MediaList : public ScriptWrappable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMediaList() const override;
+    DECLARE_BINDING_TYPE(MediaList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     MediaList(ExecutionContext* executionContext, MediaQuerySet* mediaQuerySet);

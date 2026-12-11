@@ -22,7 +22,7 @@ class OffscreenCanvasRenderingContext2D : public CanvasRenderingContext2DMixIn {
 public:
     explicit OffscreenCanvasRenderingContext2D(OffscreenCanvas* owner);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isOffscreenCanvasRenderingContext2D() const override;
+    DECLARE_BINDING_TYPE(OffscreenCanvasRenderingContext2D);
     void initialize() override;
 
     OffscreenCanvas* canvas() const

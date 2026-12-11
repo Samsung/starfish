@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGComponentTransferFunctionElement() const override;
+    DECLARE_BINDING_TYPE(SVGComponentTransferFunctionElement);
 
     static inline void fillGCDescriptor(GC_word* desc)
     {
@@ -107,7 +107,7 @@ protected:
         }                                                              \
         virtual void init(ScriptBindingInstance* instance,             \
                           void* domObjectPointer) override;            \
-        virtual bool isSVGFEFunc##Channel##Element() const override;   \
+        DECLARE_BINDING_TYPE(SVGFEFunc##Channel##Element);             \
     };
 
 DEFINE_FUNC_ELEMENT(R)

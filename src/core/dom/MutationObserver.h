@@ -201,7 +201,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isMutationObserver() const override;
+    DECLARE_BINDING_TYPE(MutationObserver);
 
     void observe(Node* node);
     void observe(Node* node, MutationObserverInit options);

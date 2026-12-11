@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLTitleElement() const override;
+    DECLARE_BINDING_TYPE(HTMLTitleElement);
 
     String* text();
     void setText(String* title);

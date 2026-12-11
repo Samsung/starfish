@@ -51,7 +51,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGTransform() const override;
+    DECLARE_BINDING_TYPE(SVGTransform);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     unsigned short type();

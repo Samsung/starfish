@@ -30,7 +30,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
-    virtual bool isCSSUnitValue() const override;
+    DECLARE_BINDING_TYPE(CSSUnitValue);
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 

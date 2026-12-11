@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSourceBufferList() const override;
+    DECLARE_BINDING_TYPE(SourceBufferList);
 
     virtual ExecutionContext* executionContext() const override;
 

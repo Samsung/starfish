@@ -508,7 +508,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isNode() const override;
+    DECLARE_BINDING_TYPE(Node);
 
     void setFirstChild(Node* s)
     {

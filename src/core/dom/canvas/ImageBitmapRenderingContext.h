@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isImageBitmapRenderingContext() const override;
+    DECLARE_BINDING_TYPE(ImageBitmapRenderingContext);
     virtual void initialize() override
     {
         STARFISH_UNSUPPORTED_METHOD();

@@ -150,7 +150,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isCustomElementRegistry() const override;
+    DECLARE_BINDING_TYPE(CustomElementRegistry);
 
     HTMLCustomElement* createCustomElement(Document* document,
                                            CustomElementRegistryData* data,

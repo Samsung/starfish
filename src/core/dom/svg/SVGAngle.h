@@ -41,7 +41,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGAngle() const override;
+    DECLARE_BINDING_TYPE(SVGAngle);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     unsigned short unitType();

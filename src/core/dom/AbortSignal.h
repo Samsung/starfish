@@ -29,7 +29,7 @@ public:
     AbortSignal(ExecutionContext* executionContext);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isAbortSignal() const override;
+    DECLARE_BINDING_TYPE(AbortSignal);
 
     static AbortSignal* abort(ExecutionContext* executionContext,
                               ScriptValue reason = scriptUndefined());

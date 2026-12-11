@@ -31,7 +31,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMStringList() const override;
+    DECLARE_BINDING_TYPE(DOMStringList);
 
     virtual ScriptBindingInstance* scriptBindingInstance() override
     {

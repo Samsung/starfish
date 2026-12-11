@@ -86,7 +86,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isInputEvent() const override;
+    DECLARE_BINDING_TYPE(InputEvent);
 
     Optional<String*> data() const
     {

@@ -38,7 +38,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isNotification() const override;
+    DECLARE_BINDING_TYPE(Notification);
 
     virtual ExecutionContext* executionContext() const override;
 

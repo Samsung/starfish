@@ -50,7 +50,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGTSpanElement() const override;
+    DECLARE_BINDING_TYPE(SVGTSpanElement);
 
     virtual bool needsGeometryAttributes() override
     {

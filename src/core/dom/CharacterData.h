@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCharacterData() const override;
+    DECLARE_BINDING_TYPE(CharacterData);
 
     /* 4.9. Interface CharacterData */
 

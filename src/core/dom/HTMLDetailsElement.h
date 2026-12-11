@@ -31,7 +31,7 @@ public:
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isHTMLDetailsElement() const override;
+    DECLARE_BINDING_TYPE(HTMLDetailsElement);
 
     bool open();
     void setOpen(bool value);

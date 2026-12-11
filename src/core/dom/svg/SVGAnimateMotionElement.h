@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGAnimateMotionElement() const override;
+    DECLARE_BINDING_TYPE(SVGAnimateMotionElement);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;

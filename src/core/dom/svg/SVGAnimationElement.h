@@ -75,7 +75,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGAnimationElement() const override;
+    DECLARE_BINDING_TYPE(SVGAnimationElement);
 
     virtual bool needsClipPathAttributes() override
     {

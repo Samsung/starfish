@@ -47,7 +47,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLOptionElement() const override;
+    DECLARE_BINDING_TYPE(HTMLOptionElement);
 
     // Interface Option
     virtual String* value() override;

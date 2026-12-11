@@ -39,7 +39,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
-    virtual bool isMediaError() const;
+    DECLARE_BINDING_TYPE(MediaError);
 
     int32_t code() const;
     String* message() const;

@@ -45,7 +45,7 @@ class CSSStyleRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSStyleRule() const override;
+    DECLARE_BINDING_TYPE(CSSStyleRule);
 
     CSSStyleRule(StyleRule* styleRule, CSSStyleSheet* parent);
     String* cssText() override;
@@ -73,7 +73,7 @@ class CSSGroupingRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSGroupingRule() const override;
+    DECLARE_BINDING_TYPE(CSSGroupingRule);
 
     CSSGroupingRule(StyleRuleGroup* group_rule, CSSStyleSheet* parent);
 
@@ -97,7 +97,7 @@ class CSSConditionRule : public CSSGroupingRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSConditionRule() const override;
+    DECLARE_BINDING_TYPE(CSSConditionRule);
 
     CSSConditionRule(StyleRuleCondition* condition_rule, CSSStyleSheet* parent);
 
@@ -112,7 +112,7 @@ class CSSMediaRule : public CSSConditionRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSMediaRule() const override;
+    DECLARE_BINDING_TYPE(CSSMediaRule);
 
     CSSMediaRule(StyleRuleMedia*, CSSStyleSheet*);
 
@@ -133,7 +133,7 @@ class CSSImportRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSImportRule() const override;
+    DECLARE_BINDING_TYPE(CSSImportRule);
 
     CSSImportRule(StyleRuleImport*, CSSStyleSheet*);
 
@@ -156,7 +156,7 @@ class CSSFontFaceRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSFontFaceRule() const override;
+    DECLARE_BINDING_TYPE(CSSFontFaceRule);
 
     CSSFontFaceRule(StyleRuleFontFace* fontFaceRule, CSSStyleSheet* parent);
     String* cssText() override;
@@ -181,7 +181,7 @@ class CSSSupportsRule : public CSSConditionRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSSupportsRule() const override;
+    DECLARE_BINDING_TYPE(CSSSupportsRule);
 
     CSSSupportsRule(StyleRuleSupports*, CSSStyleSheet*);
     String* cssText() override;
@@ -199,7 +199,7 @@ class CSSCounterStyleRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSCounterStyleRule() const override;
+    DECLARE_BINDING_TYPE(CSSCounterStyleRule);
 
     CSSCounterStyleRule(StyleRuleCounterStyle* counterStyleRule,
                         CSSStyleSheet* parent);
@@ -216,7 +216,7 @@ class CSSNamespaceRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSNamespaceRule() const override;
+    DECLARE_BINDING_TYPE(CSSNamespaceRule);
 
     CSSNamespaceRule(StyleRuleNamespace* namespaceRule, CSSStyleSheet* parent);
     String* cssText() override;
@@ -239,7 +239,7 @@ class CSSKeyframeRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSKeyframeRule() const override;
+    DECLARE_BINDING_TYPE(CSSKeyframeRule);
 
     CSSKeyframeRule(StyleRuleKeyframe* keyframeRule, CSSStyleSheet* parent);
 
@@ -267,7 +267,7 @@ class CSSKeyframesRule : public CSSRule {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSKeyframesRule() const override;
+    DECLARE_BINDING_TYPE(CSSKeyframesRule);
 
     CSSKeyframesRule(StyleRuleKeyframes* keyframesRule, CSSStyleSheet* parent);
     String* cssText() override;

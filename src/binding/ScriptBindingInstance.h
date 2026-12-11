@@ -63,10 +63,11 @@ STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_DECLARE_FN);
 
 class ScriptBindingInstance;
 
-using GlobalBindingNameAccessorGetter =
-    std::function<Escargot::ValueRef*(ScriptBindingInstance*)>;
-using GlobalBindingNameAccessorSetter =
-    std::function<void(ScriptBindingInstance*, Escargot::ValueRef*)>;
+struct GlobalBindingName {
+    const char* name;
+    Escargot::FunctionObjectRef* (ScriptBindingInstance::*constructor)();
+    Escargot::ValueRef* ScriptBindingInstance::*value;
+};
 
 class ScriptBindingInstance : public gc {
     friend class ScriptEngineInstance;
@@ -86,10 +87,9 @@ public:
     Optional<Escargot::ObjectRef*> byteLengthQueuingStrategySize;
     Optional<Escargot::ObjectRef*> countQueuingStrategySize;
 
-    void defineGlobalBindingNameAccessor(
-        Escargot::ExecutionStateRef* state, Escargot::ObjectRef* object,
-        Escargot::StringRef* name, GlobalBindingNameAccessorGetter getter,
-        GlobalBindingNameAccessorSetter setter);
+    void defineGlobalBindingNameAccessor(Escargot::ExecutionStateRef* state,
+                                         Escargot::ObjectRef* object,
+                                         const GlobalBindingName& binding);
 
     virtual void destroy();
 
@@ -132,21 +132,6 @@ public:
                 reinterpret_cast<Escargot::ValueRef*>(m_fn##exportName); \
         }                                                                \
         return m_fn##exportName;                                         \
-    }                                                                    \
-                                                                         \
-    Escargot::ValueRef* value##exportName()                              \
-    {                                                                    \
-        if (UNLIKELY(m_fn##exportName == nullptr)) {                     \
-            m_fn##exportName = binding##exportName(this);                \
-            m_value##exportName =                                        \
-                reinterpret_cast<Escargot::ValueRef*>(m_fn##exportName); \
-        }                                                                \
-        return m_value##exportName;                                      \
-    }                                                                    \
-                                                                         \
-    void setValue##exportName(Escargot::ValueRef* value)                 \
-    {                                                                    \
-        m_value##exportName = value;                                     \
     }                                                                    \
                                                                          \
     Escargot::FunctionObjectRef* m_fn##exportName = nullptr;             \

@@ -38,7 +38,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLOutputElement() const override;
+    DECLARE_BINDING_TYPE(HTMLOutputElement);
 
     DOMTokenList* htmlFor();
     virtual String* value() override;

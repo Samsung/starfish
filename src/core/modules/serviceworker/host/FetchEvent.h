@@ -67,7 +67,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isFetchEvent() const override;
+    DECLARE_BINDING_TYPE(FetchEvent);
 
     void respondWith(Promise* response);
 

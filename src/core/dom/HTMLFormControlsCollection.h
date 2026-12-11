@@ -33,7 +33,7 @@ public:
     explicit HTMLFormControlsCollection(HTMLFormElement* form);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLFormControlsCollection() const override;
+    DECLARE_BINDING_TYPE(HTMLFormControlsCollection);
 
     // Note : inherits length and item()
 

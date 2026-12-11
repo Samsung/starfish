@@ -180,6 +180,23 @@ void defineNativeAccessorPropertyButNeedToGenerateJSFunction(
     Escargot::ScriptNativeFunctionPointer setter, bool isEnumerable = true,
     bool isConfigurable = true);
 
+void defineBindingAttribute(
+    Escargot::ExecutionStateRef* state, Escargot::ObjectRef* target,
+    const char* name, Escargot::ScriptNativeFunctionPointer getter,
+    Optional<Escargot::ScriptNativeFunctionPointer> setter, bool configurable);
+void defineBindingOperation(Escargot::ExecutionStateRef* state,
+                            Escargot::ContextRef* context,
+                            Escargot::ObjectRef* target, const char* name,
+                            Escargot::ScriptNativeFunctionPointer function,
+                            size_t length, bool strict, bool unforgeable);
+void defineBindingConstant(Escargot::ExecutionStateRef* state,
+                           Escargot::ObjectRef* target,
+                           Optional<Escargot::ObjectRef*> constructor,
+                           const char* name, Escargot::ValueRef* value);
+NO_RETURN void throwBindingTypeError(Escargot::ExecutionStateRef* state,
+                                     const char* message, const char* file,
+                                     int line);
+
 ExecutionContext* fetchExecutionContext(Escargot::ContextRef* context);
 WebBase* fetchWebBase(Escargot::ContextRef* context);
 ScriptBindingInstance* fetchScriptBindingInstance(
@@ -452,10 +469,20 @@ void enqueueMicrotask(ScriptBindingInstance* instance, void (*fn)(void*),
 void invokeTestStartFunction(ScriptBindingInstance* instance);
 #endif
 
+// Each native interface contributes one bit. Derived C++ classes inherit the
+// bits of their bases, including native classes without a separate Web IDL.
+#define DECLARE_BINDING_TYPE(type)                 \
+    static constexpr bool implements##type = true; \
+    bool is##type() const                          \
+    {                                              \
+        return true;                               \
+    }                                              \
+    const BindingTypes& bindingTypes() const override
+
 #define DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(className)                   \
     virtual void init(ScriptBindingInstance* instance, void* domObjectPointer) \
         override;                                                              \
-    virtual bool is##className() const override;                               \
+    DECLARE_BINDING_TYPE(className);                                           \
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
 #define FOR_EACH_FORWARD_DECLARATION(exportName) class exportName;
@@ -464,12 +491,8 @@ STARFISH_ENUM_BINDING_CLASSES(FOR_EACH_FORWARD_DECLARATION)
 STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_FORWARD_DECLARATION)
 #undef FOR_EACH_FORWARD_DECLARATION
 
-#define THROW_EXCEPTION(MSG)                                            \
-    state->throwException(                                              \
-        Escargot::ValueRef::create(Escargot::ErrorObjectRef::create(    \
-            state, Escargot::ErrorObjectRef::TypeError,                 \
-            toJSString(String::createASCIIString(MSG, strlen(MSG)))))); \
-    STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+#define THROW_EXCEPTION(MSG) \
+    ::Starfish::throwBindingTypeError(state, MSG, __MODULE__, __LINE__)
 
 #define _CHECK_TYPEOF(v, type)                        \
     (v->isObject() && (v->asObject()->extraData()) && \
@@ -495,10 +518,12 @@ STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_FORWARD_DECLARATION)
     }
 #endif
 
-#define GENERATE_THIS_AND_CHECK_TYPE(type)                           \
-    CHECK_TYPEOF(thisValue, type);                                   \
-    type* originalObj = (type*)(thisValue->asObject()->extraData()); \
+#define GENERATE_THIS_AND_CHECK_TYPE(type)                                  \
+    type* originalObj = requireBindingReceiver<&ScriptWrappable::is##type>( \
+                            state, thisValue, __MODULE__, __LINE__)         \
+                            ->as##type(); \
     CHECK_CROSS_ORIGIN_WINDOW_THIS(type)
+
 
 #define GENERATE_WINDOW()                                                 \
     Window* window = nullptr;                                             \
@@ -525,15 +550,35 @@ STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_FORWARD_DECLARATION)
         static_cast<Type*>(state->context()->globalObject()->extraData());
 
 class ScriptWrappable : public gc {
-public:
-#define FOR_EACH_REFLECT_FN(exportName) \
-    virtual bool is##exportName() const \
-    {                                   \
-        return false;                   \
+protected:
+    struct BindingTypes {
+#define DECLARE_BINDING_BIT(name) bool name : 1;
+        STARFISH_ENUM_BINDING_CLASSES(DECLARE_BINDING_BIT)
+        STARFISH_BINDING_GROUPS_AUDIOWORKLET(DECLARE_BINDING_BIT)
+#undef DECLARE_BINDING_BIT
+    };
+
+    template <typename T>
+    static const BindingTypes& bindingTypesFor()
+    {
+#define BINDING_BIT(name) T::implements##name,
+        static constexpr BindingTypes types = { STARFISH_ENUM_BINDING_CLASSES(
+            BINDING_BIT) STARFISH_BINDING_GROUPS_AUDIOWORKLET(BINDING_BIT) };
+#undef BINDING_BIT
+        return types;
     }
 
-    STARFISH_ENUM_BINDING_CLASSES(FOR_EACH_REFLECT_FN);
-    STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_REFLECT_FN);
+    virtual const BindingTypes& bindingTypes() const;
+
+public:
+#define FOR_EACH_REFLECT_FN(name)                   \
+    static constexpr bool implements##name = false; \
+    bool is##name() const                           \
+    {                                               \
+        return bindingTypes().name;                 \
+    }
+    STARFISH_ENUM_BINDING_CLASSES(FOR_EACH_REFLECT_FN)
+    STARFISH_BINDING_GROUPS_AUDIOWORKLET(FOR_EACH_REFLECT_FN)
 #undef FOR_EACH_REFLECT_FN
 
 #define FOR_EACH_CAST_FN(exportName)       \
@@ -629,6 +674,10 @@ protected:
 ScriptWrappable* scriptCalleeWrappable(ScriptExecutionState state);
 ScriptWrappable* toScriptWrappable(ScriptValue v);
 ScriptWrappable* toScriptWrappable(ScriptObject v);
+template <bool (ScriptWrappable::*isInterface)() const>
+ScriptWrappable* requireBindingReceiver(Escargot::ExecutionStateRef* state,
+                                        ScriptValue value, const char* file,
+                                        int line);
 
 class AttributeEventFunction : public ScriptWrappable {
 public:

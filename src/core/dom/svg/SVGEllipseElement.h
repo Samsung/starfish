@@ -34,7 +34,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGEllipseElement() const override;
+    DECLARE_BINDING_TYPE(SVGEllipseElement);
 
     virtual bool isRenderableElement() override
     {

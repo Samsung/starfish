@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGFEMergeNodeElement() const override;
+    DECLARE_BINDING_TYPE(SVGFEMergeNodeElement);
 
     static inline void fillGCDescriptor(GC_word* desc)
     {

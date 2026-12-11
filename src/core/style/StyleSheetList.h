@@ -32,7 +32,7 @@ public:
     StyleSheetList(Document* document);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isStyleSheetList() const override;
+    DECLARE_BINDING_TYPE(StyleSheetList);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     /* DOM APIs */

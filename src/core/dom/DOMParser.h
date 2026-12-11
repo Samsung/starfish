@@ -31,7 +31,7 @@ public:
     DOMParser(Document* document);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDOMParser() const override;
+    DECLARE_BINDING_TYPE(DOMParser);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     Document* parseFromString(String* str, String* type);

@@ -39,7 +39,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGAnimateElement() const override;
+    DECLARE_BINDING_TYPE(SVGAnimateElement);
 
     virtual bool parseFromTo(CSSStyleValuePair::KeyKind keyKind,
                              const String* value,

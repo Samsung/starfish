@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGDocument() const override;
+    DECLARE_BINDING_TYPE(SVGDocument);
 
     // HTML § 13.2.6.5 ("adjust SVG tag names"): restore spec-defined camelCase
     // names lowercased by HTMLTokenizer. Used only on the HTML parser path;

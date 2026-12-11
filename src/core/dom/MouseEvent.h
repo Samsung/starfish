@@ -328,7 +328,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMouseEvent() const override;
+    DECLARE_BINDING_TYPE(MouseEvent);
     virtual uint32_t which() const override
     {
         return buttons();

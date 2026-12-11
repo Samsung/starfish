@@ -104,7 +104,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTransitionEvent() const override;
+    DECLARE_BINDING_TYPE(TransitionEvent);
 
     String* propertyName() const
     {

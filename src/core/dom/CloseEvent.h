@@ -109,7 +109,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCloseEvent() const override;
+    DECLARE_BINDING_TYPE(CloseEvent);
 
     bool wasClean() const
     {

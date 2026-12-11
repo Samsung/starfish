@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLElement() const override;
+    DECLARE_BINDING_TYPE(HTMLElement);
 
     /* 4.4 Interface Node */
     virtual QualifiedName name() override

@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLHeadingElement() const override;
+    DECLARE_BINDING_TYPE(HTMLHeadingElement);
 
     String* align();
     void setAlign(String* align);

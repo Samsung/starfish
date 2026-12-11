@@ -35,7 +35,7 @@ public:
     OffscreenCanvas(ExecutionContext* executionContext, uint64_t width,
                     uint64_t height);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isOffscreenCanvas() const override;
+    DECLARE_BINDING_TYPE(OffscreenCanvas);
 
     ExecutionContext* executionContext() const override
     {

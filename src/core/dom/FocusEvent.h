@@ -91,7 +91,7 @@ public:
     }
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isFocusEvent() const override;
+    DECLARE_BINDING_TYPE(FocusEvent);
 
 private:
     Optional<EventTarget*> m_relatedTarget;

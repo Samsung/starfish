@@ -56,7 +56,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isServiceWorkerContainer() const override;
+    DECLARE_BINDING_TYPE(ServiceWorkerContainer);
     virtual ExecutionContext* executionContext() const override;
     void dispose();
 

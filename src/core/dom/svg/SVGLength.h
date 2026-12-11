@@ -50,7 +50,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGLength() const override;
+    DECLARE_BINDING_TYPE(SVGLength);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     unsigned short unitType();

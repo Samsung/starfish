@@ -31,7 +31,7 @@ public:
     CanvasRenderingContext2D(HTMLCanvasElement* canvasElement);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCanvasRenderingContext2D() const override;
+    DECLARE_BINDING_TYPE(CanvasRenderingContext2D);
 
     HTMLCanvasElement* canvas()
     {

@@ -154,7 +154,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSourceBuffer() const override;
+    DECLARE_BINDING_TYPE(SourceBuffer);
 
     virtual ExecutionContext* executionContext() const override;
 #define VIRTUAL

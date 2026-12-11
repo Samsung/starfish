@@ -250,13 +250,16 @@ void ScriptBindingWindowInstance::initJavaScriptBinding(
 
     GlobalObjectRef* globalObject = context->globalObject();
 
-#define DECLARE_NAME_FOR_BINDING(exportName)                          \
-    defineGlobalBindingNameAccessor(                                  \
-        state, globalObject, StringRef::createFromASCII(#exportName), \
-        std::mem_fn(&ScriptBindingInstance::value##exportName),       \
-        std::mem_fn(&ScriptBindingInstance::setValue##exportName));
-    STARFISH_ENUM_GLOBAL_BINDING_WINDOW_NAMES(DECLARE_NAME_FOR_BINDING)
-#undef DECLARE_NAME_FOR_BINDING
+#define GLOBAL_BINDING(name)                   \
+    { #name, &ScriptBindingInstance::fn##name, \
+      &ScriptBindingInstance::m_value##name },
+    static constexpr GlobalBindingName bindings[] = {
+        STARFISH_ENUM_GLOBAL_BINDING_WINDOW_NAMES(GLOBAL_BINDING)
+    };
+#undef GLOBAL_BINDING
+    for (const auto& binding : bindings) {
+        defineGlobalBindingNameAccessor(state, globalObject, binding);
+    }
 
     fnEventTarget();
 

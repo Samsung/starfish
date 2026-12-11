@@ -46,7 +46,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isIDBOpenDBRequest() const;
+    DECLARE_BINDING_TYPE(IDBOpenDBRequest);
 
     bool isOpenDBRequest() override
     {

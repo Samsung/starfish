@@ -39,7 +39,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isResizeObserverSize() const override;
+    DECLARE_BINDING_TYPE(ResizeObserverSize);
 
 private:
     ScriptBindingInstance* m_scriptBindingInstance;

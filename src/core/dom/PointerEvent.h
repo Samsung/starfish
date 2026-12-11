@@ -132,7 +132,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isPointerEvent() const override;
+    DECLARE_BINDING_TYPE(PointerEvent);
     virtual uint32_t which() const override
     {
         return buttons();

@@ -73,7 +73,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isIntersectionObserverEntry() const override;
+    DECLARE_BINDING_TYPE(IntersectionObserverEntry);
 
     double time() const
     {

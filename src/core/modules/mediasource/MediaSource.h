@@ -67,7 +67,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMediaSource() const override;
+    DECLARE_BINDING_TYPE(MediaSource);
 
     virtual ExecutionContext* executionContext() const override;
 

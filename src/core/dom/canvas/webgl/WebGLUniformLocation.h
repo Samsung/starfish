@@ -42,7 +42,7 @@ public:
     }
 
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLUniformLocation() const override;
+    DECLARE_BINDING_TYPE(WebGLUniformLocation);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

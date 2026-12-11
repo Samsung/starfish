@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGNumber() const override;
+    DECLARE_BINDING_TYPE(SVGNumber);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     float value() const;

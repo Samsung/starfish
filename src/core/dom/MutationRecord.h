@@ -42,7 +42,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isMutationRecord() const override;
+    DECLARE_BINDING_TYPE(MutationRecord);
 
     String* type()
     {

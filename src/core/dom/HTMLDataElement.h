@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLDataElement() const override;
+    DECLARE_BINDING_TYPE(HTMLDataElement);
     String* value();
     void setValue(String* value);
 };

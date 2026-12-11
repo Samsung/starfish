@@ -47,7 +47,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isToggleEvent() const override;
+    DECLARE_BINDING_TYPE(ToggleEvent);
     String* oldState()
     {
         return m_oldState;

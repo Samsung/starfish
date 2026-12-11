@@ -42,7 +42,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLCollection() const override;
+    DECLARE_BINDING_TYPE(HTMLCollection);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     size_t length() const;

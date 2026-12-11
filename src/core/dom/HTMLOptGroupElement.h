@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLOptGroupElement() const override;
+    DECLARE_BINDING_TYPE(HTMLOptGroupElement);
 
     virtual bool isListedElement() override
     {

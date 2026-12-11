@@ -55,7 +55,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTextTrack() const override;
+    DECLARE_BINDING_TYPE(TextTrack);
 
     virtual ExecutionContext* executionContext() const override;
 

@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGPolylineElement() const override;
+    DECLARE_BINDING_TYPE(SVGPolylineElement);
 
     virtual bool isRenderableElement() override
     {

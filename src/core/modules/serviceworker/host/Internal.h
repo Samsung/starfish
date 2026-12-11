@@ -50,7 +50,7 @@ public:
     {
         return m_scriptBindingInstance;
     }
-    bool isInternal() const;
+    DECLARE_BINDING_TYPE(Internal);
 
     Internal(GlobalScope* globaslScope,
              ScriptBindingInstance* scriptBindingInstance);

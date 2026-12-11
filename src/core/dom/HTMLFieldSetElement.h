@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLFieldSetElement() const override;
+    DECLARE_BINDING_TYPE(HTMLFieldSetElement);
 
     virtual String* type() override;
     HTMLCollection* elements();

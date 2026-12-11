@@ -97,7 +97,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
 
-    virtual bool isNodeIterator() const override;
+    DECLARE_BINDING_TYPE(NodeIterator);
 
 private:
     ScriptBindingInstance* m_scriptBindingInstance;

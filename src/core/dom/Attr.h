@@ -53,7 +53,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isAttr() const override;
+    DECLARE_BINDING_TYPE(Attr);
 
     String* name() const
     {

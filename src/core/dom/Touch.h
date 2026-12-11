@@ -214,7 +214,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTouch() const override;
+    DECLARE_BINDING_TYPE(Touch);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
 private:

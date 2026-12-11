@@ -35,7 +35,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGStyleElement() const override;
+    DECLARE_BINDING_TYPE(SVGStyleElement);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;

@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLUnknownElement() const override;
+    DECLARE_BINDING_TYPE(HTMLUnknownElement);
 
     void morphIntoCustomElement(CustomElementRegistryData* data);
 

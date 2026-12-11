@@ -43,7 +43,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLActiveInfo() const override;
+    DECLARE_BINDING_TYPE(WebGLActiveInfo);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

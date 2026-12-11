@@ -46,7 +46,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isIDBRequest() const;
+    DECLARE_BINDING_TYPE(IDBRequest);
     virtual ExecutionContext* executionContext() const override
     {
         return m_executionContext;

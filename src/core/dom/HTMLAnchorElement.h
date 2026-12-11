@@ -38,7 +38,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLAnchorElement() const override;
+    DECLARE_BINDING_TYPE(HTMLAnchorElement);
 
     virtual void didAttributeChanged(QualifiedName name, Optional<String*> old,
                                      String* val, bool attributeCreated,

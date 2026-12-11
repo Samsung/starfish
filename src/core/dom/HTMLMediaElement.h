@@ -310,7 +310,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLMediaElement() const override;
+    DECLARE_BINDING_TYPE(HTMLMediaElement);
 
     virtual void didNodeInserted(Node* parent, Node* newChild) override;
     virtual void didNodeRemoved(Node* parent, Node* oldChild) override;

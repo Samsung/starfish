@@ -31,7 +31,7 @@ public:
     WebGLShader(ScriptBindingInstance* instance, WebGLRenderingContext* context,
                 GLuint object);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLShader() const override;
+    DECLARE_BINDING_TYPE(WebGLShader);
 
     void setSource(const std::string& source)
     {

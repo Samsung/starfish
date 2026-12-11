@@ -40,7 +40,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isServiceWorker() const override;
+    DECLARE_BINDING_TYPE(ServiceWorker);
 
     virtual ExecutionContext* executionContext() const override;
 

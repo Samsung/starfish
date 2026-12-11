@@ -35,7 +35,7 @@ class Storage : public ScriptWrappable, public WindowHoldable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isStorage() const override;
+    DECLARE_BINDING_TYPE(Storage);
     virtual ScriptBindingInstance* scriptBindingInstance() override
     {
         return WindowHoldable::scriptBindingInstance();

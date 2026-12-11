@@ -32,7 +32,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isNamedNodeMap() const override;
+    DECLARE_BINDING_TYPE(NamedNodeMap);
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     size_t length();

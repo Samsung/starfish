@@ -141,7 +141,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDocument() const override;
+    DECLARE_BINDING_TYPE(Document);
 
     CompatibilityMode compatibilityMode() const
     {

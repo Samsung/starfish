@@ -75,7 +75,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMediaQueryListEvent() const override;
+    DECLARE_BINDING_TYPE(MediaQueryListEvent);
 
     String* media() const
     {

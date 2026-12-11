@@ -33,7 +33,7 @@ class CSSRuleList : public ScriptWrappable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCSSRuleList() const override;
+    DECLARE_BINDING_TYPE(CSSRuleList);
 
     virtual ScriptBindingInstance* scriptBindingInstance() override
     {

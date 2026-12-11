@@ -45,7 +45,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLImageElement() const override;
+    DECLARE_BINDING_TYPE(HTMLImageElement);
 
     /* HTMLImageElement related */
 

@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLMapElement() const override;
+    DECLARE_BINDING_TYPE(HTMLMapElement);
 
     String* nameAttr();
     void setNameAttr(String* name);

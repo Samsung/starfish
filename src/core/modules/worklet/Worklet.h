@@ -27,7 +27,7 @@ struct WorkletOptions {
 class Worklet : public ScriptWrappable {
 public:
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWorklet() const override;
+    DECLARE_BINDING_TYPE(Worklet);
 
     // The credentials option is not used: worklet modules are fetched with
     // the default same-origin credentials mode.

@@ -42,7 +42,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isNodeFilter() const override;
+    DECLARE_BINDING_TYPE(NodeFilter);
 
 private:
     ScriptBindingInstance* m_scriptBindingInstance;

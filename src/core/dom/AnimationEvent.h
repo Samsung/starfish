@@ -104,7 +104,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isAnimationEvent() const override;
+    DECLARE_BINDING_TYPE(AnimationEvent);
 
     String* animationName() const
     {

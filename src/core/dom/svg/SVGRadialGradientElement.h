@@ -36,7 +36,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGRadialGradientElement() const override;
+    DECLARE_BINDING_TYPE(SVGRadialGradientElement);
 
     static inline void fillGCDescriptor(GC_word* desc)
     {

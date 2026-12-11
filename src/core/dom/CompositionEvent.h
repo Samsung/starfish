@@ -86,7 +86,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCompositionEvent() const override;
+    DECLARE_BINDING_TYPE(CompositionEvent);
 
     String* data() const
     {

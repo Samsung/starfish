@@ -33,7 +33,7 @@ public:
     WebGLBuffer(ScriptBindingInstance* instance, WebGLRenderingContext* context,
                 GLuint object);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLBuffer() const override;
+    DECLARE_BINDING_TYPE(WebGLBuffer);
 
     void setTargetOnce(GLenum target);
     GLenum target();

@@ -45,7 +45,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isServiceWorkerGlobalScope() const override;
+    DECLARE_BINDING_TYPE(ServiceWorkerGlobalScope);
 
     void initJavaScriptGlobalBinding(
         ScriptExecutionState state,

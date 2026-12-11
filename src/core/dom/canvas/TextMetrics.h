@@ -36,7 +36,7 @@ public:
                 double ideographicBaseline);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTextMetrics() const override;
+    DECLARE_BINDING_TYPE(TextMetrics);
     virtual ScriptBindingInstance* scriptBindingInstance();
 
     DEFINE_GETTER(double, width);

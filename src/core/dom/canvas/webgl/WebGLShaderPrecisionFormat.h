@@ -41,7 +41,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLShaderPrecisionFormat() const;
+    DECLARE_BINDING_TYPE(WebGLShaderPrecisionFormat);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

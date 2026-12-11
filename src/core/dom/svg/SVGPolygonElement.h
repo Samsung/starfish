@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isSVGPolygonElement() const override;
+    DECLARE_BINDING_TYPE(SVGPolygonElement);
 
     virtual bool isRenderableElement() override
     {

@@ -42,7 +42,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isDocumentType() const override;
+    DECLARE_BINDING_TYPE(DocumentType);
 
     String* name() const
     {

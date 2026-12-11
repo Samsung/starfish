@@ -38,7 +38,7 @@ public:
     ANGLE_instanced_arrays(ScriptBindingInstance* instance,
                            WebGLRenderingContext* context);
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isANGLE_instanced_arrays() const override;
+    DECLARE_BINDING_TYPE(ANGLE_instanced_arrays);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

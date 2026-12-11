@@ -53,7 +53,7 @@ public:
 
     void init(ScriptBindingInstance*, void*) override;
 
-    bool isResizeObserver() const override;
+    DECLARE_BINDING_TYPE(ResizeObserver);
 
     Optional<ElementOrDocument> root()
     {

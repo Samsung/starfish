@@ -73,7 +73,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isEventSource() const override;
+    DECLARE_BINDING_TYPE(EventSource);
 
     virtual ExecutionContext* executionContext() const override;
 

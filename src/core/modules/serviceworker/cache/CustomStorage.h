@@ -30,7 +30,7 @@ class CustomStorage : public ScriptWrappable {
 public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isCustomStorage() const override;
+    DECLARE_BINDING_TYPE(CustomStorage);
     virtual ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

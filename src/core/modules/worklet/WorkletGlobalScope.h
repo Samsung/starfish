@@ -23,7 +23,7 @@ namespace Starfish {
 class WorkletGlobalScope : public EventTarget {
 public:
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWorkletGlobalScope() const override;
+    DECLARE_BINDING_TYPE(WorkletGlobalScope);
 };
 } // namespace Starfish
 

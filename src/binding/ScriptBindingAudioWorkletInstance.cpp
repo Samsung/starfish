@@ -48,14 +48,17 @@ void ScriptBindingAudioWorkletInstance::initJavaScriptBinding(
     ScriptBindingInstance::initJavaScriptBinding(context, state);
 
     GlobalObjectRef* globalObject = context->globalObject();
-#define DECLARE_NAME_FOR_BINDING(exportName)                          \
-    defineGlobalBindingNameAccessor(                                  \
-        state, globalObject, StringRef::createFromASCII(#exportName), \
-        std::mem_fn(&ScriptBindingInstance::value##exportName),       \
-        std::mem_fn(&ScriptBindingInstance::setValue##exportName));
-    FOR_EACH_AUDIO_WORKLET_COMMON_INTERFACE(DECLARE_NAME_FOR_BINDING)
-    STARFISH_BINDING_GROUPS_AUDIOWORKLET(DECLARE_NAME_FOR_BINDING)
-#undef DECLARE_NAME_FOR_BINDING
+#define GLOBAL_BINDING(name)                   \
+    { #name, &ScriptBindingInstance::fn##name, \
+      &ScriptBindingInstance::m_value##name },
+    static constexpr GlobalBindingName bindings[] = {
+        FOR_EACH_AUDIO_WORKLET_COMMON_INTERFACE(GLOBAL_BINDING)
+        STARFISH_BINDING_GROUPS_AUDIOWORKLET(GLOBAL_BINDING)
+    };
+#undef GLOBAL_BINDING
+    for (const auto& binding : bindings) {
+        defineGlobalBindingNameAccessor(state, globalObject, binding);
+    }
 
     m_globalScope->init(this, m_globalScope);
 }

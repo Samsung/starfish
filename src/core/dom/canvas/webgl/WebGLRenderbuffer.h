@@ -34,7 +34,7 @@ public:
     {
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLRenderbuffer() const override;
+    DECLARE_BINDING_TYPE(WebGLRenderbuffer);
 
     GLsizei width() const
     {

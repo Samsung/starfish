@@ -37,7 +37,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLLegendElement() const override;
+    DECLARE_BINDING_TYPE(HTMLLegendElement);
 
     virtual bool isListedElement() override
     {

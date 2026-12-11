@@ -144,7 +144,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLFormElement() const override;
+    DECLARE_BINDING_TYPE(HTMLFormElement);
 
     // 4.10 Interface Form
     String* action();

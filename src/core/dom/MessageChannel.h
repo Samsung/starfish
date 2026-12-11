@@ -32,7 +32,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
-    virtual bool isMessageChannel() const override;
+    DECLARE_BINDING_TYPE(MessageChannel);
 
     MessagePort* port1();
     MessagePort* port2();

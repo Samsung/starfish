@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isComment() const override;
+    DECLARE_BINDING_TYPE(Comment);
 
     /* 4.4 Interface Node */
     virtual NodeType nodeType() const override

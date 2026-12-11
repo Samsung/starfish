@@ -40,7 +40,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLStyleElement() const override;
+    DECLARE_BINDING_TYPE(HTMLStyleElement);
 
     virtual bool disabled() override;
     void setDisabled(bool disabled);

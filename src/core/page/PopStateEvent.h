@@ -43,7 +43,7 @@ public:
     // Define for generated code
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isPopStateEvent() const override;
+    DECLARE_BINDING_TYPE(PopStateEvent);
 
     ScriptValue state()
     {

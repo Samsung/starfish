@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLTHElement() const override;
+    DECLARE_BINDING_TYPE(HTMLTHElement);
 };
 } // namespace Starfish
 

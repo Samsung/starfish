@@ -47,10 +47,10 @@ public:
                                           bool isAttribute = false,
                                           bool useCapture = false)
     {
-        if (isAttribute && !isObjectScriptValue(fn)) {
-            return nullptr;
+        if (isAttribute) {
+            return fromAttributeValue(fn, useCapture).valueOrNull();
         }
-        return new EventListener(fn, isAttribute, useCapture);
+        return new EventListener(fn, false, useCapture);
     }
 
     static EventListener* toEventListener(String* scriptString,
@@ -145,6 +145,9 @@ protected:
     };
 
 private:
+    static Optional<EventListener*> fromAttributeValue(ScriptValue fn,
+                                                       bool useCapture);
+
     EventListener(ScriptValue fn, bool isAttribute = false,
                   bool useCapture = false)
         : m_isAttribute(isAttribute)
@@ -179,7 +182,7 @@ public:
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     virtual ScriptBindingInstance* scriptBindingInstance() override;
-    virtual bool isEventTarget() const override;
+    DECLARE_BINDING_TYPE(EventTarget);
 
     virtual ExecutionContext* executionContext() const = 0;
 

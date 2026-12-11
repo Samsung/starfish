@@ -47,7 +47,7 @@ public:
         }
     }
     void init(ScriptBindingInstance* instance, void* domObjectPointer) override;
-    bool isWebGLFramebuffer() const override;
+    DECLARE_BINDING_TYPE(WebGLFramebuffer);
 
     DEFINE_GETTER_SETTER(WebGLTexture*, attachedTexture, AttachedTexture);
     DEFINE_GETTER_SETTER(WebGLRenderbuffer*, attachedRenderBuffer,

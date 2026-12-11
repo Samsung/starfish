@@ -105,7 +105,7 @@ public:
     // Interface ScriptWrappable
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isMessagePort() const override;
+    DECLARE_BINDING_TYPE(MessagePort);
     virtual bool isTransferable() const override;
     virtual Transferable* toTransferable() const override;
 

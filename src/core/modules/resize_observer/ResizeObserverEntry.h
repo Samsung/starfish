@@ -35,7 +35,7 @@ public:
     virtual ScriptBindingInstance* scriptBindingInstance() override;
 
     void init(ScriptBindingInstance*, void*) override;
-    bool isResizeObserverEntry() const override;
+    DECLARE_BINDING_TYPE(ResizeObserverEntry);
     DOMRectReadOnly* contentRect() const;
     Element* target() const;
 

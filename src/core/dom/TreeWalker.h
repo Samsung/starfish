@@ -79,7 +79,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isTreeWalker() const override;
+    DECLARE_BINDING_TYPE(TreeWalker);
 
 private:
     ScriptBindingInstance* m_scriptBindingInstance;

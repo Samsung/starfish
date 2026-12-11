@@ -61,7 +61,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isIDBDatabase() const;
+    DECLARE_BINDING_TYPE(IDBDatabase);
     virtual ExecutionContext* executionContext() const override
     {
         return m_executionContext;

@@ -35,7 +35,7 @@ public:
     WebGLObject(ScriptBindingInstance* instance, WebGLRenderingContext* context,
                 GLuint object);
     void init(ScriptBindingInstance* instance, void* data) override;
-    bool isWebGLObject() const override;
+    DECLARE_BINDING_TYPE(WebGLObject);
     ScriptBindingInstance* scriptBindingInstance() override
     {
         return m_scriptBindingInstance;

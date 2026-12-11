@@ -33,7 +33,7 @@ public:
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
-    virtual bool isHTMLBaseElement() const override;
+    DECLARE_BINDING_TYPE(HTMLBaseElement);
 
     String* href() const;
     void setHref(String* href);
