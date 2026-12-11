@@ -46,6 +46,7 @@
 
 #include "StarfishConfig.h"
 #include "String.h"
+#include "Base64.h"
 #include <sstream>
 #include <iomanip> // setw
 
@@ -123,9 +124,10 @@ namespace Base64Utils {
         return dataURI;
     }
 
-    static std::string decodeBytes(const char* data, size_t length)
+    static constexpr uint8_t invalid = 0xff;
+
+    static uint8_t decodeValue(unsigned char ch)
     {
-        static constexpr uint8_t invalid = 0xff;
         // Indexed by ASCII code, from '+' through 'z'.
         static constexpr uint8_t values[] = {
             62,      invalid, invalid, invalid, 63, // '+' through '/'
@@ -142,16 +144,19 @@ namespace Base64Utils {
             47,      48,      49,      50,      51,
         };
         static_assert(sizeof(values) == 'z' - '+' + 1, "Base64 table size");
+        return ch >= '+' && ch <= 'z' ? values[ch - '+'] : invalid;
+    }
 
+    static std::string decodeBytes(const char* data, size_t length)
+    {
         std::string result;
         unsigned bits = 0;
         unsigned pending = 0;
         for (size_t i = 0; i < length; ++i) {
-            unsigned ch = static_cast<unsigned char>(data[i]);
-            if (ch < '+' || ch > 'z' || values[ch - '+'] == invalid) {
+            uint8_t value = decodeValue(data[i]);
+            if (value == invalid) {
                 break;
             }
-            uint8_t value = values[ch - '+'];
             STARFISH_ASSERT(base64Chars[value] == data[i]);
             bits = (bits << 6) | value;
             pending += 6;
@@ -175,6 +180,46 @@ namespace Base64Utils {
         }
         return decodeBytes(src.data(), src.size());
     }
+    // https://infra.spec.whatwg.org/#forgiving-base64-decode
+    // The decoded prefix never overtakes the encoded input. Discard it on
+    // failure.
+    bool forgivingBase64Decode(std::string& data)
+    {
+        uint32_t buffer = 0;
+        unsigned bits = 0;
+        unsigned padding = 0;
+        size_t written = 0;
+        for (unsigned char ch : data) {
+            if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\f' ||
+                ch == '\r') {
+                continue;
+            }
+            if (ch == '=') {
+                if (++padding > 2) {
+                    return false;
+                }
+                continue;
+            }
+            auto value = decodeValue(ch);
+            if (padding || value == invalid) {
+                return false;
+            }
+            buffer = (buffer << 6) | value;
+            bits += 6;
+            if (bits >= 8) {
+                bits -= 8;
+                data[written++] = static_cast<char>((buffer >> bits) & 0xff);
+            }
+        }
+        // A lone sextet cannot form a byte. Two sextets allow two padding
+        // characters, three allow one, and a complete quartet allows none.
+        if (bits == 6 || (padding && bits != 2 * padding)) {
+            return false;
+        }
+        data.resize(written);
+        return true;
+    }
+
 } // namespace Base64Utils
 
 namespace {
