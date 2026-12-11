@@ -20,7 +20,7 @@ on:
 jobs:
   site_review:
     needs: build_khronos_webgl
-    if: github.event_name == 'pull_request_target'
+    if: github.event.pull_request != null
     uses: ./.github/workflows/site_review.yml
     secrets: inherit
 

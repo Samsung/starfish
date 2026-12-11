@@ -366,7 +366,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Check out trusted PR cache action
-        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        if: ${{ !cancelled() && github.event.pull_request != null }}
         uses: CODE-Actions/checkout@v2
         with:
           ref: ${{ github.workflow_sha }}
@@ -374,7 +374,7 @@ jobs:
           persist-credentials: false
       - name: Save windows_build_x64
         uses: ./.ci-cache-tools/.github/actions/pr-cache
-        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        if: ${{ !cancelled() && github.event.pull_request != null }}
         env:
           BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
         with:
@@ -385,7 +385,7 @@ jobs:
             ./out_windows/Release/*.dll
             ./out_windows/Release/StarfishShell.exe
       - uses: CODE-Actions/upload-artifact@v2
-        if: ${{ always() && github.event_name != 'pull_request_target' }}
+        if: ${{ always() && github.event.pull_request == null }}
         with:
           name: windows_build_x64
           path: |

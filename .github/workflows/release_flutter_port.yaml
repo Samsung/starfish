@@ -2,7 +2,7 @@ name: Release flutter port
 
 on:
   workflow_dispatch:
-  # Called from pr_ci.yml (pull_request_target) so fork PRs get secrets.
+  # Called from pr_ci.yml for PRs from branches in this repository.
   workflow_call:
     inputs:
       thirdparty_key:
