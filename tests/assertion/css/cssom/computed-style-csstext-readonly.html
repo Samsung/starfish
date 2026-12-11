@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Setting cssText or cssFloat on a computed style throws</title>
+<div id="t"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+var cs = getComputedStyle(document.getElementById("t"));
+var name = "";
+try { cs.cssText = "color: blue"; } catch (e) { name = e.name; }
+console.assert(name === "NoModificationAllowedError", "cssText setter threw " + name);
+name = "";
+try { cs.cssFloat = ""; } catch (e) { name = e.name; }
+console.assert(name === "NoModificationAllowedError", "cssFloat setter threw " + name);
+testEnd();
+</script>

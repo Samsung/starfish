@@ -1442,3 +1442,4 @@ tests/assertion/event/pointer-drag-leaves-iframe.html
 tests/crash/import-rule-deleted-while-loading.html
 tests/assertion/css/cssom/computed-border-radius-calc.html
 tests/assertion/css/cssom/border-shorthand-unset.html
+tests/assertion/css/cssom/computed-style-csstext-readonly.html
