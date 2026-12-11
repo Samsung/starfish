@@ -1579,6 +1579,10 @@ void FlexFormattingContext::applyAlignSelf()
 void FlexFormattingContext::applyAlignContent()
 {
     size_t lines = m_currentLineIdx + 1;
+    if (!lines) {
+        // Nothing to distribute: the container has no in-flow items.
+        return;
+    }
     LayoutUnit offset;
     LayoutUnit separator;
     AlignContentValue alignContent = m_container->style()->alignContent();

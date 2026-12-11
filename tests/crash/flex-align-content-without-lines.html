@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>align-content on a flex container without flex lines does not crash</title>
+<div style="display: flex; flex-wrap: wrap; align-content: space-around; height: 100px; position: relative"><div style="position: absolute">x</div></div>
+<div style="display: flex; flex-wrap: wrap; align-content: space-around; height: 100px"></div>
+<script>
+document.body.offsetWidth;
+if (typeof testEnd === "function") testEnd();
+</script>

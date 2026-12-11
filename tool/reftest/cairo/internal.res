@@ -1447,3 +1447,4 @@ tests/assertion/css/cssom/constructed-sheet-rule-mutation.html
 tests/assertion/css/cssom/custom-property-not-named-attribute.html
 tests/assertion/css/selectors/escaped-eof-in-selector.html
 tests/crash/transition-background-before-layout.html
+tests/crash/flex-align-content-without-lines.html

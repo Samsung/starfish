@@ -1,5 +1,5 @@
 http://web-platform.test:8000/css/css-flexbox/abspos/abspos-descendent-001.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-content-001.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-content-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-003.html
