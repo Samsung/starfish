@@ -3515,85 +3515,69 @@ void WebGL2RenderingContext::blitFramebuffer(GLint srcX0, GLint srcY0,
         return;
     }
 
-    if (mask & GL_COLOR_BUFFER_BIT) {
-        Optional<WebGLFramebuffer*> maybeReadFb =
-            getBoundFramebuffer(GL_READ_FRAMEBUFFER);
-        Optional<WebGLFramebuffer*> maybeDrawFb =
-            getBoundFramebuffer(GL_DRAW_FRAMEBUFFER);
-        WebGLFramebuffer* readFb =
-            maybeReadFb.hasValue() ? maybeReadFb.value() : nullptr;
-        WebGLFramebuffer* drawFb =
-            maybeDrawFb.hasValue() ? maybeDrawFb.value() : nullptr;
-        GLenum readBuf = readFb ? readFb->readBuffer() : GL_BACK;
-
-        if (readFb == drawFb && readFb != nullptr) {
-            const GLenum* drawBuffers = drawFb->drawBuffers();
-            size_t count = drawFb->drawBufferCount();
-            if (count == 0) {
-                count = 1;
-            }
-            for (size_t i = 0; i < count; ++i) {
-                GLenum db = drawBuffers[i];
-                if (db != GL_NONE && db == readBuf) {
-                    setGLError(GL_INVALID_OPERATION,
-                               "blitFramebuffer cannot have identical read and "
-                               "draw buffer.");
-                    return;
-                }
-            }
+    WebGLFramebuffer* readFb =
+        getBoundFramebuffer(GL_READ_FRAMEBUFFER).valueOrNull();
+    WebGLFramebuffer* drawFb =
+        getBoundFramebuffer(GL_DRAW_FRAMEBUFFER).valueOrNull();
+    const auto hasImage = [this](const WebGLFramebuffer* fb,
+                                 GLenum attachment) {
+        if (fb) {
+            return fb->attachedTexture(attachment) ||
+                   fb->attachedRenderbuffer(attachment);
         }
-        if (readFb && drawFb) {
-            if (readBuf >= GL_COLOR_ATTACHMENT0 &&
-                readBuf < GL_COLOR_ATTACHMENT0 + 16) {
-                size_t readIdx = readBuf - GL_COLOR_ATTACHMENT0;
-                void* readObj = readFb->getColorAttachmentObject(readIdx);
-                const GLenum* drawBuffers = drawFb->drawBuffers();
-                size_t count = drawFb->drawBufferCount();
-                if (count == 0) {
-                    count = 1;
-                }
-                for (size_t i = 0; i < count; ++i) {
-                    GLenum db = drawBuffers[i];
-                    if (db >= GL_COLOR_ATTACHMENT0 &&
-                        db < GL_COLOR_ATTACHMENT0 + 16) {
-                        size_t drawIdx = db - GL_COLOR_ATTACHMENT0;
-                        void* drawObj =
-                            drawFb->getColorAttachmentObject(drawIdx);
-                        if (readObj != nullptr && readObj == drawObj) {
-                            if (readFb->isSameImageAs(readIdx, drawFb,
-                                                      drawIdx)) {
-                                setGLError(
-                                    GL_INVALID_OPERATION,
-                                    "blitFramebuffer cannot have identical "
-                                    "read and draw attachment.");
-                                return;
-                            }
-                        }
-                        GLsizei readSamples =
-                            readFb->getColorAttachmentSamples(readIdx);
-                        GLsizei drawSamples =
-                            drawFb->getColorAttachmentSamples(drawIdx);
-                        GLenum readFmt =
-                            readFb->getColorAttachmentFormat(readIdx);
-                        GLenum drawFmt =
-                            drawFb->getColorAttachmentFormat(drawIdx);
-                        if ((readSamples > 0 || drawSamples > 0) &&
-                            readFmt != drawFmt) {
-                            setGLError(GL_INVALID_OPERATION,
-                                       "blitFramebuffer with multisampling "
-                                       "requires identical formats.");
-                            return;
-                        }
-                    }
-                }
+        return attachment == GL_BACK ||
+               (attachment == GL_DEPTH_ATTACHMENT && hasDepthBuffer()) ||
+               (attachment == GL_STENCIL_ATTACHMENT && hasStencilBuffer());
+    };
+
+    // WebGL 2 blits ignore missing destinations. Each destination that has
+    // an image needs the corresponding source, before any buffer is copied.
+    if (((mask & GL_DEPTH_BUFFER_BIT) &&
+         hasImage(drawFb, GL_DEPTH_ATTACHMENT) &&
+         !hasImage(readFb, GL_DEPTH_ATTACHMENT)) ||
+        ((mask & GL_STENCIL_BUFFER_BIT) &&
+         hasImage(drawFb, GL_STENCIL_ATTACHMENT) &&
+         !hasImage(readFb, GL_STENCIL_ATTACHMENT))) {
+        setGLError(GL_INVALID_OPERATION,
+                   "missing depth or stencil blit source");
+        return;
+    }
+    if (mask & GL_COLOR_BUFFER_BIT) {
+        const GLenum readBuf =
+            readFb ? readFb->readBuffer() : m_defaultReadBuffer;
+        const size_t count = drawFb ? drawFb->drawBufferCount() : 1;
+        for (size_t i = 0; i < count; ++i) {
+            const GLenum drawBuf =
+                drawFb ? drawFb->drawBuffers()[i] : m_defaultDrawBuffer;
+            if (!hasImage(drawFb, drawBuf)) {
+                continue;
+            }
+            if (!hasImage(readFb, readBuf)) {
+                setGLError(GL_INVALID_OPERATION, "missing color blit source");
+                return;
+            }
+            if (!readFb || !drawFb) {
+                continue;
+            }
+            const size_t readIdx = readBuf - GL_COLOR_ATTACHMENT0;
+            const size_t drawIdx = drawBuf - GL_COLOR_ATTACHMENT0;
+            if (readFb->isSameImageAs(readIdx, drawFb, drawIdx)) {
+                setGLError(GL_INVALID_OPERATION, "identical color blit images");
+                return;
+            }
+            if ((readFb->getColorAttachmentSamples(readIdx) > 0 ||
+                 drawFb->getColorAttachmentSamples(drawIdx) > 0) &&
+                readFb->getColorAttachmentFormat(readIdx) !=
+                    drawFb->getColorAttachmentFormat(drawIdx)) {
+                setGLError(GL_INVALID_OPERATION,
+                           "multisample blit requires identical formats");
+                return;
             }
         }
     }
 
     GLsizei readWidth = drawingBufferWidth();
     GLsizei readHeight = drawingBufferHeight();
-    WebGLFramebuffer* readFb =
-        getBoundFramebuffer(GL_READ_FRAMEBUFFER).valueOrNull();
     const bool outside =
         (!readFb || readFb->attachmentSize(readWidth, readHeight)) &&
         srcX0 != srcX1 && srcY0 != srcY1 && dstX0 != dstX1 && dstY0 != dstY1 &&
@@ -3629,8 +3613,6 @@ void WebGL2RenderingContext::blitFramebuffer(GLint srcX0, GLint srcY0,
     }
     GLsizei drawWidth = drawingBufferWidth();
     GLsizei drawHeight = drawingBufferHeight();
-    WebGLFramebuffer* drawFb =
-        getBoundFramebuffer(GL_DRAW_FRAMEBUFFER).valueOrNull();
     if (!drawFb || drawFb->attachmentSize(drawWidth, drawHeight)) {
         x0 = std::max<int64_t>(x0, 0);
         x1 = std::min<int64_t>(x1, drawWidth);

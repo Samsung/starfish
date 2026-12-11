@@ -447,20 +447,6 @@ public:
         return 0;
     }
 
-    void* getColorAttachmentObject(size_t index) const
-    {
-        if (index >= 16) {
-            return nullptr;
-        }
-        if (m_attachedColorRenderbuffers[index]) {
-            return m_attachedColorRenderbuffers[index];
-        }
-        if (m_attachedColorTextures[index]) {
-            return m_attachedColorTextures[index];
-        }
-        return nullptr;
-    }
-
     // A null renderbuffer detaches a texture too (OpenGL ES 2.0 §4.4.2).
     void setAttachmentRenderbuffer(GLenum attachment, WebGLRenderbuffer* rb)
     {

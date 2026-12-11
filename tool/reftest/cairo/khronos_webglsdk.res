@@ -380,3 +380,4 @@ http://localhost:11010/sdk/tests/conformance2/textures/video/tex-2d-srgb8_alpha8
 http://localhost:11010/sdk/tests/conformance2/uniforms/uniform-block-idents-as-expr.html
 http://localhost:11010/sdk/tests/conformance2/rendering/framebuffer-render-to-layer.html
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/framebuffer-texture-layer.html
+http://localhost:11010/sdk/tests/conformance2/rendering/read-draw-when-missing-image.html

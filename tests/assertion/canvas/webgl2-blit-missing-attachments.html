@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 2 blits with missing source and destination attachments</title>
+<script>
+var gl = document.createElement('canvas').getContext('webgl2', {
+  antialias: false, depth: false, stencil: false
+});
+if (gl) {
+  gl.clearColor(1, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  var fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  function attach(point, format) {
+    var rb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, format, 1, 1);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, point, gl.RENDERBUFFER, rb);
+  }
+  attach(gl.COLOR_ATTACHMENT0, gl.RGBA8);
+  attach(gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT16);
+  console.assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
+                 'complete read and draw framebuffer');
+  gl.clearColor(0, 0, 1, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  function blit(mask, error, label) {
+    gl.blitFramebuffer(0, 0, 1, 1, 0, 0, 1, 1, mask, gl.NEAREST);
+    var e = gl.getError();
+    console.assert(e === error, label + ' actual=' + e);
+  }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.readBuffer(gl.NONE);
+  blit(gl.COLOR_BUFFER_BIT, gl.INVALID_OPERATION, 'disabled default read buffer');
+  gl.readBuffer(gl.BACK);
+  blit(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.INVALID_OPERATION,
+       'valid source color but missing source depth');
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+  var pixel = new Uint8Array(4);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  console.assert(gl.getError() === gl.NO_ERROR && pixel[0] === 0 && pixel[2] === 255,
+                 'failed blit preserves color');
+  gl.readBuffer(gl.COLOR_ATTACHMENT1);
+  gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
+  blit(gl.COLOR_BUFFER_BIT, gl.NO_ERROR, 'same framebuffer without selected images');
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.drawBuffers([gl.NONE]);
+  blit(gl.COLOR_BUFFER_BIT, gl.NO_ERROR, 'disabled default draw buffer');
+}
+if (typeof testEnd === 'function') testEnd();
+</script>
