@@ -34,6 +34,17 @@
 
 namespace Starfish {
 
+SVGAnimatedLength* SVGElement::createAnimatedLength(
+    const QualifiedName& attribute, Optional<SVGLength::UnitType> unit,
+    float defaultValue)
+{
+    auto* base =
+        unit ? new SVGLength(this, attribute, unit.value(), defaultValue)
+             : new SVGLength(this, attribute);
+    auto* animated = new SVGLength(this, attribute, base);
+    return new SVGAnimatedLength(document(), base, animated);
+}
+
 SVGElement::SVGElement(Document* document, const QualifiedName& qname)
     : Element(document, qname)
     , m_preserveAspectRatioAlign(
@@ -376,6 +387,34 @@ Optional<SVGElement*> SVGElement::viewportElement()
     return ownerSVGElement();
 }
 
+void SVGElement::appendPresentationLength(
+    CSSStyleValuePairVectorHolder& values, const QualifiedName& name,
+    CSSStyleValuePair::KeyKind key,
+    Optional<const MutablePropertyValueList*> customs)
+{
+    auto animated = animatedAttributeAsStyleValue(name.localNameAtomic());
+    if (animated) {
+        animated.value().setKeyKind(key);
+        values.push_back(animated.value());
+        return;
+    }
+    String* value = getAttributeOrVarReferencedValue(name, customs);
+    if (value->isEmpty()) {
+        return;
+    }
+    CSSStyleValuePair pair;
+    pair.setKeyKind(key);
+    pair.setValueKind(CSSStyleValuePair::Length);
+    auto text = value->toUTF8NonGCString();
+    if (CSSPropertyParser::parseLength(text.data(),
+                                       CSSPropertyParser::AllowPercent |
+                                           CSSPropertyParser::AllowWithoutUnit |
+                                           CSSPropertyParser::AllowNegative,
+                                       &pair)) {
+        values.push_back(pair);
+    }
+}
+
 void SVGElement::styleForPresentationAttribute(
     CSSStyleValuePairVectorHolder& cssValues, MatchedStyleRules<>& matchedRules,
     Optional<const MutablePropertyValueList*> cssCustomValues)
@@ -420,30 +459,30 @@ void SVGElement::styleForPresentationAttribute(
                                                    cssCustomValues);
     }
 
-#define UPDATE_SVG_PRESENTATION_ATTRIBUTE(name, keyName)                    \
-    {                                                                       \
-        auto aniVal = animatedAttributeAsStyleValue(                        \
-            staticStrings()->m_##name.localNameAtomic());                   \
-        if (aniVal) {                                                       \
-            auto& s = aniVal.value();                                       \
-            s.setKeyKind(CSSStyleValuePair::keyName);                       \
-            cssValues.push_back(s);                                         \
-        } else {                                                            \
-            String* value = getAttributeOrVarReferencedValue(               \
-                starfish()->staticStrings()->m_##name.localNameAtomic(),    \
-                cssCustomValues);                                           \
-            if (value->length()) {                                          \
-                pair.setKeyKind(CSSStyleValuePair::keyName);                \
-                auto u8str = value->toUTF8NonGCString();                    \
-                CSSTokenVector tokens;                                      \
-                CSSStyleDeclaration::tokenizeCSSValue(tokens, u8str.data(), \
-                                                      u8str.length());      \
-                if (pair.updateValue##keyName(document(), tokens)) {        \
-                    cssValues.push_back(pair);                              \
-                }                                                           \
-            }                                                               \
-        }                                                                   \
-    }
+    auto appendProperty = [&](const QualifiedName& name,
+                              CSSStyleValuePair::KeyKind key) NEVER_INLINE {
+        auto animated = animatedAttributeAsStyleValue(name.localNameAtomic());
+        if (animated) {
+            animated.value().setKeyKind(key);
+            cssValues.push_back(animated.value());
+            return;
+        }
+        String* value = getAttributeOrVarReferencedValue(name.localNameAtomic(),
+                                                         cssCustomValues);
+        if (value->isEmpty()) {
+            return;
+        }
+        pair.setKeyKind(key);
+        auto text = value->toUTF8NonGCString();
+        CSSTokenVector tokens;
+        CSSStyleDeclaration::tokenizeCSSValue(tokens, text.data(),
+                                              text.length());
+        if (pair.updateValueForAttributeBasic(document(), key, tokens)) {
+            cssValues.push_back(pair);
+        }
+    };
+#define UPDATE_SVG_PRESENTATION_ATTRIBUTE(name, key) \
+    appendProperty(staticStrings()->m_##name, CSSStyleValuePair::key)
 
     if (needsFillAttributes()) {
         UPDATE_SVG_PRESENTATION_ATTRIBUTE(fill, Fill);
@@ -520,6 +559,7 @@ void SVGElement::styleForPresentationAttribute(
     }
 
     UPDATE_SVG_PRESENTATION_ATTRIBUTE(filter, Filter);
+#undef UPDATE_SVG_PRESENTATION_ATTRIBUTE
 }
 
 int SVGElement::tabIndex()

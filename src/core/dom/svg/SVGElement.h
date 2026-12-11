@@ -28,63 +28,30 @@
 #include "core/style/Style.h"
 #include "core/modules/canvas/image/NativeImageData.h"
 
-#define STARFISH_SVG_ANIMATED_LENGTH_GETTER(attrName)                        \
-    SVGAnimatedLength* attrName()                                            \
-    {                                                                        \
-        if (!m_##attrName.hasValue()) {                                      \
-            SVGLength* baseVal =                                             \
-                new SVGLength(this, staticStrings()->m_##attrName);          \
-            SVGLength* animVal =                                             \
-                new SVGLength(this, staticStrings()->m_##attrName, baseVal); \
-            m_##attrName =                                                   \
-                new SVGAnimatedLength(document(), baseVal, animVal);         \
-        }                                                                    \
-        return m_##attrName.value();                                         \
+#define STARFISH_SVG_ANIMATED_LENGTH_GETTER(attrName)                \
+    SVGAnimatedLength* attrName()                                    \
+    {                                                                \
+        if (!m_##attrName) {                                         \
+            m_##attrName =                                           \
+                createAnimatedLength(staticStrings()->m_##attrName); \
+        }                                                            \
+        return m_##attrName.value();                                 \
     }
 
-#define STARFISH_SVG_ANIMATED_LENGTH_GETTER_TYPE_DEFAULT(attrName, type,     \
-                                                         defaultValue)       \
-    SVGAnimatedLength* attrName()                                            \
-    {                                                                        \
-        if (!m_##attrName.hasValue()) {                                      \
-            SVGLength* baseVal =                                             \
-                new SVGLength(this, staticStrings()->m_##attrName,           \
-                              SVGLength::type, defaultValue);                \
-            SVGLength* animVal =                                             \
-                new SVGLength(this, staticStrings()->m_##attrName, baseVal); \
-            m_##attrName =                                                   \
-                new SVGAnimatedLength(document(), baseVal, animVal);         \
-        }                                                                    \
-        return m_##attrName.value();                                         \
+#define STARFISH_SVG_ANIMATED_LENGTH_GETTER_TYPE_DEFAULT(attrName, type,       \
+                                                         defaultValue)         \
+    SVGAnimatedLength* attrName()                                              \
+    {                                                                          \
+        if (!m_##attrName) {                                                   \
+            m_##attrName = createAnimatedLength(                               \
+                staticStrings()->m_##attrName, SVGLength::type, defaultValue); \
+        }                                                                      \
+        return m_##attrName.value();                                           \
     }
 
-#define STARFISH_SVG_PRESENTATION_ATTRIBUTE_LENGTH(name, name2, customs) \
-    {                                                                    \
-        auto aniVal = animatedAttributeAsStyleValue(                     \
-            staticStrings()->m_##name.localNameAtomic());                \
-        if (aniVal) {                                                    \
-            auto& s = aniVal.value();                                    \
-            s.setKeyKind(CSSStyleValuePair::KeyKind::name2);             \
-            cssValues.push_back(s);                                      \
-        } else {                                                         \
-            CSSStyleValuePair pair;                                      \
-            String* name = getAttributeOrVarReferencedValue(             \
-                staticStrings()->m_##name, customs);                     \
-            if (name->length()) {                                        \
-                pair.setKeyKind(CSSStyleValuePair::KeyKind::name2);      \
-                pair.setValueKind(CSSStyleValuePair::ValueKind::Length); \
-                auto s = name->toUTF8NonGCString();                      \
-                if (CSSPropertyParser::parseLength(                      \
-                        s.data(),                                        \
-                        CSSPropertyParser::AllowPercent |                \
-                            CSSPropertyParser::AllowWithoutUnit |        \
-                            CSSPropertyParser::AllowNegative,            \
-                        &pair)) {                                        \
-                    cssValues.push_back(pair);                           \
-                }                                                        \
-            }                                                            \
-        }                                                                \
-    }
+#define STARFISH_SVG_PRESENTATION_ATTRIBUTE_LENGTH(name, key, customs) \
+    appendPresentationLength(cssValues, staticStrings()->m_##name,     \
+                             CSSStyleValuePair::key, customs)
 
 namespace Starfish {
 
@@ -326,6 +293,14 @@ public:
         AtomicString s) const;
 
 protected:
+    void appendPresentationLength(
+        CSSStyleValuePairVectorHolder& values, const QualifiedName& name,
+        CSSStyleValuePair::KeyKind key,
+        Optional<const MutablePropertyValueList*> customs);
+    SVGAnimatedLength* createAnimatedLength(
+        const QualifiedName& attribute,
+        Optional<SVGLength::UnitType> unit = NullOption,
+        float defaultValue = 0);
     virtual void computeAttributeChangeDamage(AtomicString attrName);
 
     GCVector<std::tuple<AtomicString, Optional<Length>,
