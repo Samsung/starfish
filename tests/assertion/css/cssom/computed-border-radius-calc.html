@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border-radius with calc() mixing lengths and percentages serializes</title>
+<div id="t" style="width: 100px; height: 100px; border-radius: calc(10px + 5%) calc(20px - 10%)"></div>
+<div id="u" style="border-radius: calc(10px + 5%) 4px / 2px calc(1px + 1%)"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+function check(actual, expected, what) {
+  console.assert(actual === expected, what + ": " + actual);
+}
+var t = document.getElementById("t"), u = document.getElementById("u");
+var ct = getComputedStyle(t), cu = getComputedStyle(u);
+check(ct.borderTopLeftRadius, "calc(5% + 10px)", "computed top-left");
+check(ct.borderTopRightRadius, "calc(-10% + 20px)", "computed top-right");
+// The space inside calc() does not separate the two radii of a corner.
+check(ct.borderRadius, "calc(5% + 10px) calc(-10% + 20px)", "computed shorthand");
+check(cu.borderTopLeftRadius, "calc(5% + 10px) 2px", "computed top-left pair");
+check(cu.borderRadius, "calc(5% + 10px) 4px / 2px calc(1% + 1px)", "computed slash form");
+check(t.style.borderRadius, "calc(5% + 10px) calc(-10% + 20px)", "specified shorthand");
+check(u.style.borderRadius, "calc(5% + 10px) 4px / 2px calc(1% + 1px)", "specified slash form");
+testEnd();
+</script>

@@ -4194,10 +4194,26 @@ String* CSSStyleDeclaration::BorderRadius()
     String* bl = getPropertyValueInternalFor<PropertyType::kLonghand>(
         CSSStyleValuePair::KeyKind::BorderBottomLeftRadius);
 
-    size_t stl = tl->indexOf(' ');
-    size_t str = tr->indexOf(' ');
-    size_t sbr = br->indexOf(' ');
-    size_t sbl = bl->indexOf(' ');
+    // A corner holds one or two radii; the space inside a calc() does not
+    // separate them.
+    auto radiusSeparator = [](String* corner) -> size_t {
+        size_t depth = 0;
+        for (size_t i = 0; i < corner->length(); i++) {
+            char32_t c = corner->charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')' && depth) {
+                depth--;
+            } else if (c == ' ' && !depth) {
+                return i;
+            }
+        }
+        return SIZE_MAX;
+    };
+    size_t stl = radiusSeparator(tl);
+    size_t str = radiusSeparator(tr);
+    size_t sbr = radiusSeparator(br);
+    size_t sbl = radiusSeparator(bl);
 
     bool needsSlash = (stl != SIZE_MAX) || (str != SIZE_MAX) ||
                       (sbr != SIZE_MAX) || (sbl != SIZE_MAX);

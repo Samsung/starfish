@@ -100,7 +100,7 @@ http://web-platform.test:8000/css/css-values/dynamic-viewport-units-rule-cache.h
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/exp-log-serialize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-001.html
 http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-003.html
+http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/getComputedStyle-calc-mixed-units-003.html

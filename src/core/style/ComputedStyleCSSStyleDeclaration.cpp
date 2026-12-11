@@ -409,13 +409,8 @@ static void appendBorderImageLength(ValueList& values, BorderImageLength& side)
 
 static void appendRadius(ValueList& values, Length radius)
 {
-    CSSStyleValuePair value;
-    if (radius.isPercent()) {
-        value.setPercentageValue(radius.percent());
-    } else {
-        value.setLengthValue(CSSLength(radius.fixed()));
-    }
-    values.pushBack(value);
+    // A radius mixing lengths and percentages stays a calc().
+    values.pushBack(CSSStyleDeclaration::lengthToCSSStyleValue(radius));
 }
 
 static CSSStyleValuePair computedCornerRadius(
