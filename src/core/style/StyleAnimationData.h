@@ -319,15 +319,7 @@ public:
         return m_animationKeyframesList[index];
     }
 
-    void resizeIfNeeds(size_t index, size_t& currentSize)
-    {
-        if (m_animationKeyframesList.size() <= index) {
-            m_animationKeyframesList.resize(index + 1);
-        }
-        if (currentSize <= index) {
-            currentSize = index + 1;
-        }
-    }
+    void resizeIfNeeds(size_t index, size_t& currentSize);
 
     bool operator==(const StyleAnimationData& b) const
     {

@@ -395,6 +395,48 @@ void ComputedStyleCSSStyleDeclaration::updateWithLengthValueForMBP(
     addValuePair(cssStyleValuePair);
 }
 
+static void appendBorderImageLength(ValueList& values, BorderImageLength& side)
+{
+    if (side.isLength()) {
+        auto value = CSSStyleDeclaration::lengthToCSSStyleValue(side.length());
+        values.emplace_back(value.valueKind(), value.value());
+    } else {
+        values.emplace_back(CSSStyleValuePair::Number,
+                            static_cast<float>(side.number()));
+    }
+}
+
+static void appendRadius(ValueList& values, Length radius)
+{
+    CSSStyleValuePair value;
+    if (radius.isPercent()) {
+        value.setPercentageValue(radius.percent());
+    } else {
+        value.setLengthValue(CSSLength(radius.fixed()));
+    }
+    values.pushBack(value);
+}
+
+static CSSStyleValuePair computedCornerRadius(
+    CSSStyleValuePair::KeyKind key, ComputedStyle* style,
+    Length BorderRadiusData::*horizontal, Length BorderRadiusData::*vertical)
+{
+    auto* values = new ValueList(Separator::SpaceSeparator);
+    if (style->hasBorderRadius()) {
+        const auto radius = style->borderRadius();
+        appendRadius(*values, radius.*horizontal);
+        if (radius.*horizontal != radius.*vertical) {
+            appendRadius(*values, radius.*vertical);
+        }
+    } else {
+        appendRadius(*values, Length(Length::Fixed, 0));
+    }
+    CSSStyleValuePair result;
+    result.setKeyKind(key);
+    result.setValueList(values);
+    return result;
+}
+
 Optional<ComputedStyle*>
 ComputedStyleCSSStyleDeclaration::resolveStyleForProperty(
     CSSStyleValuePair::KeyKind keyKind)
@@ -1336,48 +1378,21 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::BorderImageSlice: {
-        CSSStyleValuePair p;
-        p.setKeyKind(CSSStyleValuePair::KeyKind::BorderImageSlice);
-        p.setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);
-        ValueList* vals = new ValueList(Separator::SpaceSeparator);
-        BorderData border = style->border();
-        BorderImageLengthBox box = border.image().slices();
-
-        if (box.top().isLength()) {
-            CSSStyleValuePair t = lengthToCSSStyleValue(box.top().length());
-            vals->emplace_back(t.valueKind(), t.value());
-        } else {
-            vals->emplace_back(CSSStyleValuePair::ValueKind::Number,
-                               (float)box.top().number());
-        }
-        if (box.right().isLength()) {
-            CSSStyleValuePair r = lengthToCSSStyleValue(box.right().length());
-            vals->emplace_back(r.valueKind(), r.value());
-        } else {
-            vals->emplace_back(CSSStyleValuePair::ValueKind::Number,
-                               (float)box.right().number());
-        }
-        if (box.bottom().isLength()) {
-            CSSStyleValuePair b = lengthToCSSStyleValue(box.bottom().length());
-            vals->emplace_back(b.valueKind(), b.value());
-        } else {
-            vals->emplace_back(CSSStyleValuePair::ValueKind::Number,
-                               (float)box.bottom().number());
-        }
-        if (box.left().isLength()) {
-            CSSStyleValuePair l = lengthToCSSStyleValue(box.left().length());
-            vals->emplace_back(l.valueKind(), l.value());
-        } else {
-            vals->emplace_back(CSSStyleValuePair::ValueKind::Number,
-                               (float)box.left().number());
-        }
+        auto border = style->border();
+        auto box = border.image().slices();
+        auto* values = new ValueList(Separator::SpaceSeparator);
+        appendBorderImageLength(*values, box.top());
+        appendBorderImageLength(*values, box.right());
+        appendBorderImageLength(*values, box.bottom());
+        appendBorderImageLength(*values, box.left());
         if (border.image().sliceFill()) {
-            vals->emplace_back(CSSStyleValuePair::ValueKind::KeywordValueKind,
-                               String::fromUTF8("fill"));
+            values->emplace_back(CSSStyleValuePair::KeywordValueKind,
+                                 String::fromUTF8("fill"));
         }
-
-        p.setValue(vals);
-        addValuePair(p);
+        CSSStyleValuePair result;
+        result.setKeyKind(keyKind);
+        result.setValueList(values);
+        addValuePair(result);
     } break;
     case CSSStyleValuePair::KeyKind::BorderImageRepeat: {
         BorderImageData bImage = style->border().image();
@@ -2814,76 +2829,26 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             nd = nd->renderingParentNode();
         }
     } break;
-#define ADD_VALUE_PAIR_BORDER_RADIUS(Name1Name2, name1Name2)                  \
-    case CSSStyleValuePair::KeyKind::Border##Name1Name2##Radius: {            \
-        CSSStyleValuePair p;                                                  \
-        p.setKeyKind(CSSStyleValuePair::KeyKind::Border##Name1Name2##Radius); \
-        p.setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);          \
-        ValueList* valueList = new ValueList(Separator::SpaceSeparator);      \
-        if (style->hasBorderRadius()) {                                       \
-            if (style->borderRadius().m_##name1Name2##Vertical ==             \
-                style->borderRadius().m_##name1Name2##Horizontal) {           \
-                CSSStyleValuePair pair;                                       \
-                if (style->borderRadius()                                     \
-                        .m_##name1Name2##Vertical.isPercent()) {              \
-                    pair.setValueKind(                                        \
-                        CSSStyleValuePair::ValueKind::Percentage);            \
-                    pair.setPercentageValue(                                  \
-                        style->borderRadius()                                 \
-                            .m_##name1Name2##Vertical.percent());             \
-                } else {                                                      \
-                    pair.setValueKind(CSSStyleValuePair::ValueKind::Length);  \
-                    pair.setLengthValue(                                      \
-                        CSSLength(style->borderRadius()                       \
-                                      .m_##name1Name2##Vertical.fixed()));    \
-                }                                                             \
-                valueList->pushBack(pair);                                    \
-            } else {                                                          \
-                CSSStyleValuePair pair;                                       \
-                if (style->borderRadius()                                     \
-                        .m_##name1Name2##Horizontal.isPercent()) {            \
-                    pair.setValueKind(                                        \
-                        CSSStyleValuePair::ValueKind::Percentage);            \
-                    pair.setPercentageValue(                                  \
-                        style->borderRadius()                                 \
-                            .m_##name1Name2##Horizontal.percent());           \
-                } else {                                                      \
-                    pair.setValueKind(CSSStyleValuePair::ValueKind::Length);  \
-                    pair.setLengthValue(                                      \
-                        CSSLength(style->borderRadius()                       \
-                                      .m_##name1Name2##Horizontal.fixed()));  \
-                }                                                             \
-                valueList->pushBack(pair);                                    \
-                if (style->borderRadius()                                     \
-                        .m_##name1Name2##Vertical.isPercent()) {              \
-                    pair.setValueKind(                                        \
-                        CSSStyleValuePair::ValueKind::Percentage);            \
-                    pair.setPercentageValue(                                  \
-                        style->borderRadius()                                 \
-                            .m_##name1Name2##Vertical.percent());             \
-                } else {                                                      \
-                    pair.setValueKind(CSSStyleValuePair::ValueKind::Length);  \
-                    pair.setLengthValue(                                      \
-                        CSSLength(style->borderRadius()                       \
-                                      .m_##name1Name2##Vertical.fixed()));    \
-                }                                                             \
-                valueList->pushBack(pair);                                    \
-            }                                                                 \
-        } else {                                                              \
-            CSSStyleValuePair pair;                                           \
-            pair.setValueKind(CSSStyleValuePair::ValueKind::Length);          \
-            pair.setLengthValue(CSSLength(0.f));                              \
-            valueList->pushBack(pair);                                        \
-        }                                                                     \
-        p.setValueList(valueList);                                            \
-        addValuePair(p);                                                      \
-    } break;
-
-        ADD_VALUE_PAIR_BORDER_RADIUS(TopLeft, topLeft)
-        ADD_VALUE_PAIR_BORDER_RADIUS(BottomLeft, bottomLeft)
-        ADD_VALUE_PAIR_BORDER_RADIUS(TopRight, topRight)
-        ADD_VALUE_PAIR_BORDER_RADIUS(BottomRight, bottomRight)
-#undef ADD_VALUE_PAIR_BORDER_RADIUS
+    case CSSStyleValuePair::KeyKind::BorderTopLeftRadius:
+        addValuePair(computedCornerRadius(
+            keyKind, style, &BorderRadiusData::m_topLeftHorizontal,
+            &BorderRadiusData::m_topLeftVertical));
+        break;
+    case CSSStyleValuePair::KeyKind::BorderTopRightRadius:
+        addValuePair(computedCornerRadius(
+            keyKind, style, &BorderRadiusData::m_topRightHorizontal,
+            &BorderRadiusData::m_topRightVertical));
+        break;
+    case CSSStyleValuePair::KeyKind::BorderBottomRightRadius:
+        addValuePair(computedCornerRadius(
+            keyKind, style, &BorderRadiusData::m_bottomRightHorizontal,
+            &BorderRadiusData::m_bottomRightVertical));
+        break;
+    case CSSStyleValuePair::KeyKind::BorderBottomLeftRadius:
+        addValuePair(computedCornerRadius(
+            keyKind, style, &BorderRadiusData::m_bottomLeftHorizontal,
+            &BorderRadiusData::m_bottomLeftVertical));
+        break;
 
 #define ADD_VALUE_PAIR(KEY, VALUE, GETTER)                   \
     case CSSStyleValuePair::KeyKind::KEY: {                  \

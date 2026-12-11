@@ -115,15 +115,7 @@ public:
         return m_delaySize;
     }
 
-    void resizeIfNeeds(size_t index, size_t& currentSize)
-    {
-        if (m_layers.size() <= index) {
-            m_layers.resize(index + 1);
-        }
-        if (currentSize <= index) {
-            currentSize = index + 1;
-        }
-    }
+    void resizeIfNeeds(size_t index, size_t& currentSize);
 
     void shrinkProperties(size_t newsize)
     {

@@ -85,6 +85,31 @@ static inline bool _checkCSSProperty(CSSStyleValuePair::KeyKind kind,
     return kind == a || kind == b || kind == c;
 }
 
+RareComputedStyleData::Iterator RareComputedStyleData::findEntry(KeyKind key)
+{
+    return std::find_if(m_styles.begin(), m_styles.end(),
+                        [key](const RareComputedStyleValuePair& entry) {
+                            return entry.m_keyKind == key;
+                        });
+}
+
+RareComputedStyleData::RareComputedStyleValue&
+RareComputedStyleData::appendValue(KeyKind key, RareComputedStyleValue value)
+{
+    m_styles.emplace_back(key, value);
+    return m_styles.back().m_value;
+}
+
+RareComputedStyleData::RareComputedStyleValue&
+RareComputedStyleData::ensureValue(KeyKind key, RareComputedStyleValue initial)
+{
+    auto it = findEntry(key);
+    if (it != m_styles.end()) {
+        return it->m_value;
+    }
+    return appendValue(key, initial);
+}
+
 void* RareComputedStyleData::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(RareComputedStyleData));
@@ -1566,6 +1591,12 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
                                this);
         }
     }
+}
+
+void ComputedStyle::markSomeNonInheritMemberExplicitlyInherited(
+    CSSStyleValuePair::KeyKind key)
+{
+    m_explicitlyInheritedKeys |= explicitlyInheritedKeyBit(key);
 }
 
 uint64_t ComputedStyle::explicitlyInheritedKeyBit(

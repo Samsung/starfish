@@ -417,18 +417,7 @@ public:
         return maxsize - 1;
     }
 
-    uint16_t assureLayerIndexAndSize(uint32_t index, uint16_t& currentMax)
-    {
-        uint16_t maxsize = narrow_cast<uint32_t, uint16_t>(index + 1);
-        if (m_layers.size() < maxsize) {
-            m_layers.resize(maxsize);
-        }
-        if (currentMax < maxsize) {
-            currentMax = maxsize;
-        }
-        STARFISH_ASSERT(maxsize > 0);
-        return maxsize - 1;
-    }
+    uint16_t assureLayerIndexAndSize(uint32_t index, uint16_t& currentMax);
 
     void setSize(BackgroundSizeValue size, uint32_t index)
     {

@@ -29,6 +29,16 @@ TimingFunction* AnimationKeyframe::defaultTimingFunction()
     return CubicBezier::createCubicBezier(CubicBezierEaseType::Ease);
 }
 
+void StyleAnimationData::resizeIfNeeds(size_t index, size_t& currentSize)
+{
+    if (m_animationKeyframesList.size() <= index) {
+        m_animationKeyframesList.resize(index + 1);
+    }
+    if (currentSize <= index) {
+        currentSize = index + 1;
+    }
+}
+
 bool StyleAnimationData::isValidToApply(size_t index) const
 {
     if (animationName(index)->equals(String::emptyString) == true ||
