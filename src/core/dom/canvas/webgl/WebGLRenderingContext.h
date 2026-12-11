@@ -535,9 +535,13 @@ private:
     // puts the page's bindings back.
     bool bindIncompleteTextureStandIns();
     void restoreSampledTextureBindings();
-    // The draw's last check: INVALID_OPERATION when a texture the current
-    // program samples has a sampled level attached to the draw framebuffer.
-    bool validateFeedbackLoops();
+    // Reject sampler format mismatches and framebuffer feedback loops.
+    bool validateSampledTextures();
+    virtual bool samplerMatchesTexture(GLuint unit, GLenum type,
+                                       const WebGLTexture* texture) const
+    {
+        return true; // WebGL 1 has only floating-point samplers.
+    }
     // WEBGL_draw_buffers: without "#extension GL_EXT_draw_buffers"
     // gl_FragColor is DRAW_BUFFER0's output alone, so a WebGL 1 draw with
     // another draw buffer that is not NONE is INVALID_OPERATION unless

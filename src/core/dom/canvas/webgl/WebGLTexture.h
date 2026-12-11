@@ -116,6 +116,8 @@ public:
             setSamplingFlag(kWrapSClamp, value == GL_CLAMP_TO_EDGE);
         } else if (pname == GL_TEXTURE_WRAP_T) {
             setSamplingFlag(kWrapTClamp, value == GL_CLAMP_TO_EDGE);
+        } else if (pname == GL_TEXTURE_COMPARE_MODE) {
+            setSamplingFlag(kCompareRef, value == GL_COMPARE_REF_TO_TEXTURE);
         }
     }
     GLenum minFilter() const
@@ -125,6 +127,10 @@ public:
     bool magFilterIsNearest() const
     {
         return m_samplingFlags & kMagNearest;
+    }
+    bool comparesDepth() const
+    {
+        return m_samplingFlags & kCompareRef;
     }
     bool wrapsClampToEdge() const
     {
@@ -314,6 +320,7 @@ private:
         kMagNearest = 1,
         kWrapSClamp = 2,
         kWrapTClamp = 4,
+        kCompareRef = 8,
     };
 
     void setSamplingFlag(uint8_t flag, bool on)

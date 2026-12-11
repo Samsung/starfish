@@ -381,3 +381,4 @@ http://localhost:11010/sdk/tests/conformance2/uniforms/uniform-block-idents-as-e
 http://localhost:11010/sdk/tests/conformance2/rendering/framebuffer-render-to-layer.html
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/framebuffer-texture-layer.html
 http://localhost:11010/sdk/tests/conformance2/rendering/read-draw-when-missing-image.html
+http://localhost:11010/sdk/tests/conformance2/uniforms/incompatible-texture-type-for-sampler.html

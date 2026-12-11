@@ -99,14 +99,23 @@ public:
     {
         m_minFilter = static_cast<uint16_t>(filter);
     }
+    bool comparesDepth() const
+    {
+        return m_comparesDepth;
+    }
+    void setComparesDepth(bool compare)
+    {
+        m_comparesDepth = compare;
+    }
 
     BEGIN_IMPLEMENT_NEW_WITH_GC_DESC(WebGLSampler, WebGLObject);
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 private:
-    // The OpenGL ES default. 16 bits hold every filter token and fit the
-    // padding WebGLObject leaves, so a sampler is as large as without it.
-    uint16_t m_minFilter = GL_NEAREST_MIPMAP_LINEAR;
+    // The six minification filter tokens fit in 15 bits, so both fields
+    // share the two padding bytes at the end of WebGLObject.
+    uint16_t m_minFilter : 15;
+    uint16_t m_comparesDepth : 1;
 };
 
 class WebGLSync : public WebGLObject {
@@ -679,6 +688,8 @@ private:
     // A sampler object bound to the unit supersedes the texture's state.
     GLenum samplerMinFilter(GLuint unit,
                             const WebGLTexture* texture) const override;
+    bool samplerMatchesTexture(GLuint unit, GLenum type,
+                               const WebGLTexture* texture) const override;
 
     // INVALID_VALUE, and false, unless drawbuffer names a buffer of
     // `buffer` and `length` values from srcOffset hold what the driver reads.

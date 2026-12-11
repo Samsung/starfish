@@ -118,6 +118,11 @@ static GLenum samplerTarget(GLenum type)
     }
 }
 
+GLenum WebGLProgram::SamplerInfo::textureTarget() const
+{
+    return samplerTarget(type);
+}
+
 void WebGLProgram::updateFragColorOutput()
 {
     m_writesFragColorToDrawBuffer0Only = false;
@@ -214,8 +219,7 @@ void WebGLProgram::updateSamplers(GL* gl)
         GLsizei length = 0;
         gl->getActiveUniform(glObject(), index, maxNameLength, &length, &size,
                              &type, name.data());
-        const GLenum target = samplerTarget(type);
-        if (!target || size <= 0) {
+        if (!samplerTarget(type) || size <= 0) {
             continue;
         }
         std::string base(name.data(), std::max<GLsizei>(length, 0));
@@ -235,7 +239,7 @@ void WebGLProgram::updateSamplers(GL* gl)
                 glObject(),
                 size > 1 ? (base + "[" + std::to_string(element) + "]").c_str()
                          : base.c_str());
-            info.target = static_cast<uint16_t>(target);
+            info.type = static_cast<uint16_t>(type);
             info.remaining = static_cast<uint16_t>(
                 std::min<GLint>(size - element, UINT16_MAX));
             info.unit = 0;

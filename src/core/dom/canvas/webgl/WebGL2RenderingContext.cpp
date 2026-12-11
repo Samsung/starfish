@@ -64,6 +64,8 @@ WebGLQuery::WebGLQuery(ScriptBindingInstance* instance,
 WebGLSampler::WebGLSampler(ScriptBindingInstance* instance,
                            WebGLRenderingContext* context, GLuint object)
     : WebGLObject(instance, context, object)
+    , m_minFilter(GL_NEAREST_MIPMAP_LINEAR)
+    , m_comparesDepth(false)
 {
 }
 
@@ -1000,7 +1002,8 @@ void WebGL2RenderingContext::texParameterf(GLenum target, GLenum pname,
                 texture->setBaseLevel(static_cast<GLint>(param));
             } else if (pname == GL_TEXTURE_MAX_LEVEL) {
                 texture->setMaxLevel(static_cast<GLint>(param));
-            } else if (pname == GL_TEXTURE_MIN_FILTER ||
+            } else if (pname == GL_TEXTURE_COMPARE_MODE ||
+                       pname == GL_TEXTURE_MIN_FILTER ||
                        pname == GL_TEXTURE_MAG_FILTER ||
                        pname == GL_TEXTURE_WRAP_S ||
                        pname == GL_TEXTURE_WRAP_T) {
@@ -2923,6 +2926,8 @@ void WebGL2RenderingContext::samplerParameteriImpl(WebGLSampler* sampler,
     // Validated above, so the driver takes it.
     if (pname == GL_TEXTURE_MIN_FILTER) {
         sampler->setMinFilter(param);
+    } else if (pname == GL_TEXTURE_COMPARE_MODE) {
+        sampler->setComparesDepth(param == GL_COMPARE_REF_TO_TEXTURE);
     }
 }
 
@@ -2933,6 +2938,54 @@ GLenum WebGL2RenderingContext::samplerMinFilter(
         return m_samplerBindings[unit]->minFilter();
     }
     return texture->minFilter();
+}
+
+bool WebGL2RenderingContext::samplerMatchesTexture(
+    GLuint unit, GLenum type, const WebGLTexture* texture) const
+{
+    const GLenum face = texture->target() == GL_TEXTURE_CUBE_MAP
+                            ? GL_TEXTURE_CUBE_MAP_POSITIVE_X
+                            : texture->target();
+    // Immutable storage has one internal format across all its levels,
+    // including when TEXTURE_BASE_LEVEL is clamped to the storage.
+    const auto* image = texture->getImageLevelInfo(
+        face, texture->isImmutable() ? 0 : texture->baseLevel());
+    if (!image) {
+        return true;
+    }
+    const GLenum format = image->internalFormat;
+    switch (type) {
+    case GL_INT_SAMPLER_2D:
+    case GL_INT_SAMPLER_3D:
+    case GL_INT_SAMPLER_CUBE:
+    case GL_INT_SAMPLER_2D_ARRAY:
+        return WebGLFramebuffer::isSignedIntegerInternalFormat(format);
+    case GL_UNSIGNED_INT_SAMPLER_2D:
+    case GL_UNSIGNED_INT_SAMPLER_3D:
+    case GL_UNSIGNED_INT_SAMPLER_CUBE:
+    case GL_UNSIGNED_INT_SAMPLER_2D_ARRAY:
+        return WebGLFramebuffer::isUnsignedIntegerInternalFormat(format);
+    }
+
+    const bool shadow = type == GL_SAMPLER_2D_SHADOW ||
+                        type == GL_SAMPLER_CUBE_SHADOW ||
+                        type == GL_SAMPLER_2D_ARRAY_SHADOW;
+    switch (format) {
+    case GL_DEPTH_COMPONENT:
+    case GL_DEPTH_STENCIL:
+    case GL_DEPTH_COMPONENT16:
+    case GL_DEPTH_COMPONENT24:
+    case GL_DEPTH_COMPONENT32F:
+    case GL_DEPTH24_STENCIL8:
+    case GL_DEPTH32F_STENCIL8: {
+        const WebGLSampler* sampler =
+            unit < m_samplerBindings.size() ? m_samplerBindings[unit] : nullptr;
+        return shadow ==
+               (sampler ? sampler->comparesDepth() : texture->comparesDepth());
+    }
+    default:
+        return !shadow && !WebGLFramebuffer::isIntegerInternalFormat(format);
+    }
 }
 
 void WebGL2RenderingContext::samplerParameterf(WebGLSampler* sampler,

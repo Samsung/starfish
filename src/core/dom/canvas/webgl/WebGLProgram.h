@@ -40,8 +40,9 @@ public:
     // One element of an active sampler uniform, an array element included.
     struct SamplerInfo {
         GLint location = -1;
-        // GL_TEXTURE_2D, _CUBE_MAP, _3D or _2D_ARRAY; every one fits 16 bits.
-        uint16_t target = 0;
+        // The reflected GLSL sampler type identifies its target and texel type.
+        uint16_t type = 0;
+        GLenum textureTarget() const;
         // This element and the ones after it in its array, consecutive here.
         uint16_t remaining = 1;
         // The texture unit, below MAX_COMBINED_TEXTURE_IMAGE_UNITS (so a

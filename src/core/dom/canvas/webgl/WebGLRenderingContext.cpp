@@ -4809,7 +4809,7 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
 
     completePendingJobs();
     if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
-        !validateStencilSettings() || !validateFeedbackLoops() ||
+        !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
@@ -4914,7 +4914,7 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
 
     completePendingJobs();
     if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
-        !validateStencilSettings() || !validateFeedbackLoops() ||
+        !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
@@ -5064,7 +5064,7 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
-    if (!validateFeedbackLoops() || !validateFragColorDrawBuffers()) {
+    if (!validateSampledTextures() || !validateFragColorDrawBuffers()) {
         return;
     }
 
@@ -5167,7 +5167,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
 
     // A draw of nothing still reports a feedback loop, as drawArrays does.
     if (count == 0) {
-        if (validateFeedbackLoops()) {
+        if (validateSampledTextures()) {
             validateFragColorDrawBuffers();
         }
         return;
@@ -5196,7 +5196,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     }
 
     if (!validateDrawCallUBO() || !validateDrawCallVertexAttribs() ||
-        !validateStencilSettings() || !validateFeedbackLoops() ||
+        !validateStencilSettings() || !validateSampledTextures() ||
         !validateFragColorDrawBuffers()) {
         return;
     }
@@ -11670,19 +11670,20 @@ bool WebGLRenderingContext::bindIncompleteTextureStandIns()
     }
     bool bound = false;
     for (const WebGLProgram::SamplerInfo& sampler : program->samplers()) {
-        WebGLTexture* texture = sampledTexture(sampler.unit, sampler.target);
-        if (!texture || !isIncompleteForWebGL1(texture, sampler.target)) {
+        const GLenum target = sampler.textureTarget();
+        WebGLTexture* texture = sampledTexture(sampler.unit, target);
+        if (!texture || !isIncompleteForWebGL1(texture, target)) {
             continue;
         }
         // No image ever: incomplete, so it samples (0,0,0,1) (OpenGL ES 2.0
         // §3.8.2). Its first bind fixes its target, hence one per target.
         GLuint& standIn =
-            m_incompleteTextureStandIns[sampler.target == GL_TEXTURE_CUBE_MAP];
+            m_incompleteTextureStandIns[target == GL_TEXTURE_CUBE_MAP];
         if (!standIn) {
             m_gl->genTextures(1, &standIn);
         }
         m_gl->activeTexture(GL_TEXTURE0 + sampler.unit);
-        m_gl->bindTexture(sampler.target, standIn);
+        m_gl->bindTexture(target, standIn);
         bound = true;
     }
     return bound;
@@ -11692,9 +11693,10 @@ void WebGLRenderingContext::restoreSampledTextureBindings()
 {
     for (const WebGLProgram::SamplerInfo& sampler :
          m_state->webGLProgram().value()->samplers()) {
-        WebGLTexture* texture = sampledTexture(sampler.unit, sampler.target);
+        const GLenum target = sampler.textureTarget();
+        WebGLTexture* texture = sampledTexture(sampler.unit, target);
         m_gl->activeTexture(GL_TEXTURE0 + sampler.unit);
-        m_gl->bindTexture(sampler.target, texture ? texture->glObject() : 0);
+        m_gl->bindTexture(target, texture ? texture->glObject() : 0);
     }
     m_gl->activeTexture(m_activeTextureUnit);
 }
@@ -11729,29 +11731,39 @@ bool WebGLRenderingContext::validateFragColorDrawBuffers()
     return false;
 }
 
-bool WebGLRenderingContext::validateFeedbackLoops()
+bool WebGLRenderingContext::validateSampledTextures()
 {
     WebGLFramebuffer* framebuffer =
         getBoundFramebuffer(GL_DRAW_FRAMEBUFFER).valueOrNull();
     WebGLProgram* program = m_state->webGLProgram().valueOrNull();
-    if (!framebuffer || !program) {
-        return true; // No texture is attached to the default framebuffer.
+    const bool webGL2 = isWebGL2RenderingContext();
+    if (!program || (!webGL2 && !framebuffer)) {
+        return true;
     }
     for (const WebGLProgram::SamplerInfo& sampler : program->samplers()) {
-        WebGLTexture* texture = sampledTexture(sampler.unit, sampler.target);
-        if (!texture ||
+        const GLenum target = sampler.textureTarget();
+        WebGLTexture* texture = sampledTexture(sampler.unit, target);
+        if (!texture) {
+            continue;
+        }
+        if (webGL2 &&
+            !samplerMatchesTexture(sampler.unit, sampler.type, texture)) {
+            setGLError(GL_INVALID_OPERATION,
+                       "sampler and texture formats differ");
+            return false;
+        }
+        if (!framebuffer ||
             !framebuffer->attachesReadLevel(texture, [&](GLint level) {
                 GLint base = 0;
                 GLint last = 0;
-                return sampledLevels(texture, sampler.unit, sampler.target,
-                                     base, last) &&
+                return sampledLevels(texture, sampler.unit, target, base,
+                                     last) &&
                        level >= base && level <= last;
             })) {
             continue;
         }
         // A WebGL 1 texture replaced by a stand-in is not read either.
-        if (webGLVersion() == 1 &&
-            isIncompleteForWebGL1(texture, sampler.target)) {
+        if (!webGL2 && isIncompleteForWebGL1(texture, target)) {
             continue;
         }
         setGLError(GL_INVALID_OPERATION,
