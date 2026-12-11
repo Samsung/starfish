@@ -78,38 +78,26 @@
 
 namespace Starfish {
 
-const char* kCHARSET_RULE_MISSING_SEMICOLON =
+constexpr char kCHARSET_RULE_MISSING_SEMICOLON[] =
     "Missing semicolon at the end of @charset rule";
-const char* kCHARSET_RULE_CHARSET_IS_STRING =
+constexpr char kCHARSET_RULE_CHARSET_IS_STRING[] =
     "The charset in the @charset rule should be a string";
-const char* kCHARSET_RULE_MISSING_WS =
+constexpr char kCHARSET_RULE_MISSING_WS[] =
     "Missing mandatory whitespace after @charset";
-const char* kIMPORT_RULE_MISSING_URL = "Missing URL in @import rule";
-const char* kURL_EOF = "Unexpected end of stylesheet";
-const char* kURL_WS_INSIDE = "Multiple tokens inside a url() notation";
-const char* kVARIABLES_RULE_POSITION =
-    "@variables rule invalid at this position in the stylesheet";
-const char* kIMPORT_RULE_POSITION =
-    "@import rule invalid at this position in the stylesheet";
-const char* kNAMESPACE_RULE_POSITION =
-    "@namespace rule invalid at this position in the stylesheet";
-const char* kCHARSET_RULE_CHARSET_SOF =
-    "@charset rule invalid at this position in the stylesheet";
-const char* kUNKNOWN_AT_RULE = "Unknown @-rule";
 
-unsigned char CSS_ESCAPE = '\\';
+constexpr unsigned char CSS_ESCAPE = '\\';
 
-char IS_HEX_DIGIT = 1;
-char START_IDENT = 2;
-char IS_IDENT = 4;
-char IS_WHITESPACE = 8;
+constexpr char IS_HEX_DIGIT = 1;
+constexpr char START_IDENT = 2;
+constexpr char IS_IDENT = 4;
+constexpr char IS_WHITESPACE = 8;
 
-char W = IS_WHITESPACE;
-char I = IS_IDENT;
-char S = START_IDENT;
-char SI = IS_IDENT | START_IDENT;
-char XI = IS_IDENT | IS_HEX_DIGIT;
-char XSI = IS_IDENT | START_IDENT | IS_HEX_DIGIT;
+constexpr char W = IS_WHITESPACE;
+constexpr char I = IS_IDENT;
+constexpr char S = START_IDENT;
+constexpr char SI = IS_IDENT | START_IDENT;
+constexpr char XI = IS_IDENT | IS_HEX_DIGIT;
+constexpr char XSI = IS_IDENT | START_IDENT | IS_HEX_DIGIT;
 
 size_t countLF(String* s)
 {
@@ -122,7 +110,7 @@ size_t countLF(String* s)
     return cnt;
 }
 
-char kLexTable[] = {
+constexpr char kLexTable[] = {
     0,  0,   0,   0,   0,   0,   0,   0,  0,  W,  W,  0,  W,  W,  0,  0,
     0,  0,   0,   0,   0,   0,   0,   0,  0,  0,  0,  0,  0,  0,  0,  0,
     W,  0,   0,   0,   0,   0,   0,   0,  0,  0,  0,  0,  0,  I,  0,  0,
@@ -2120,7 +2108,7 @@ void CSSParser::parseCompoundSelector(CSSSelectorList* selectorList)
 // selector. parseCompoundSelector() always applies the general rule
 // first (matching a bare type selector's behavior), so this undoes it
 // specifically for the subject once the whole branch has parsed -- see
-// matchSelector() (Style.cpp) for why the subject always ends up at
+// StyleResolver::matchSelector() for why the subject always ends up at
 // index 0: each compound is merged at the FRONT of the growing selector
 // list as parsing walks left-to-right, so the last (rightmost/subject)
 // compound parsed occupies the lowest indices.

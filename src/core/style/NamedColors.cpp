@@ -361,42 +361,46 @@ bool NamedColor::parseNamedColor(const char* str, size_t length,
 
 String* NamedColor::namedColorToString(NamedColorValue namedColor)
 {
-    switch (namedColor) {
-#define ADD_COLOR_ITEM(name, ...)           \
-    case NamedColorValue::name##NamedColor: \
-        return String::createASCIIString(#name);
-
-        NAMED_COLOR_FOR_EACH(ADD_COLOR_ITEM)
-#undef ADD_COLOR_ITEM
-    case NamedColorValue::currentColor:
-        // css-color-4 #resolving-color-values: serialized lowercase
-        return String::createASCIIString("currentcolor");
-    default:
-        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-    }
+    struct Names {
+#define COLOR_FIELD(name, ...) char name[sizeof(#name)];
+        NAMED_COLOR_FOR_EACH(COLOR_FIELD)
+#undef COLOR_FIELD
+        char current[sizeof("currentcolor")];
+    };
+    static constexpr Names names = {
+#define COLOR_NAME(name, ...) #name,
+        NAMED_COLOR_FOR_EACH(COLOR_NAME)
+#undef COLOR_NAME
+            "currentcolor"
+    };
+    static_assert(sizeof(names) <= UINT16_MAX, "color name offsets must fit");
+    static constexpr uint16_t offsets[] = {
+#define COLOR_OFFSET(name, ...) offsetof(Names, name),
+        NAMED_COLOR_FOR_EACH(COLOR_OFFSET)
+#undef COLOR_OFFSET
+            offsetof(Names, current),
+        sizeof(names)
+    };
+    unsigned index = static_cast<unsigned>(namedColor);
+    STARFISH_RELEASE_ASSERT(index <= currentColor);
+    return String::createASCIIString(reinterpret_cast<const char*>(&names) +
+                                         offsets[index],
+                                     offsets[index + 1] - offsets[index] - 1);
 }
 
 Unit::Color NamedColor::namedColorToColor(NamedColorValue namedColor)
 {
-    // the table holds rgb only; `transparent` is rgba(0, 0, 0, 0)
     if (namedColor == NamedColorValue::transparentNamedColor) {
         return Unit::Color(0, 0, 0, 0);
     }
-    switch (namedColor) {
-#define ADD_COLOR_ITEM(name, value)                 \
-    case NamedColorValue::name##NamedColor: {       \
-        unsigned char r = (value & 0xff0000) >> 16; \
-        unsigned char g = (value & 0xff00) >> 8;    \
-        unsigned char b = (value & 0xff);           \
-        unsigned char a = 255;                      \
-        return Unit::Color(r, g, b, a);             \
-    }
-
-        NAMED_COLOR_FOR_EACH(ADD_COLOR_ITEM)
-#undef ADD_COLOR_ITEM
-    default:
-        STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-    }
-    return Unit::Color();
+    static constexpr uint32_t colors[] = {
+#define COLOR_RGB(name, value) value,
+        NAMED_COLOR_FOR_EACH(COLOR_RGB)
+#undef COLOR_RGB
+    };
+    unsigned index = static_cast<unsigned>(namedColor);
+    STARFISH_RELEASE_ASSERT(index < currentColor);
+    uint32_t rgb = colors[index];
+    return Unit::Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
 }
 } // namespace Starfish

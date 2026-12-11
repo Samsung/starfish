@@ -255,21 +255,42 @@ String* CSSPropertyHelper::toGCString(CSSStyleValuePair::KeyKind property)
     return String::createASCIIString(str, strlen(str));
 }
 
+namespace {
+    struct PropertyNames {
+#define NAME_FIELDS(ENUM, CAMEL, CSS) \
+    char css##ENUM[sizeof(CSS)];      \
+    char camel##ENUM[sizeof(#CAMEL)];
+        FOR_EACH_STYLE_ATTRIBUTE_TOTAL(NAME_FIELDS)
+#undef NAME_FIELDS
+    };
+    constexpr PropertyNames propertyNames = {
+#define NAME_VALUES(ENUM, CAMEL, CSS) CSS, #CAMEL,
+        FOR_EACH_STYLE_ATTRIBUTE_TOTAL(NAME_VALUES)
+#undef NAME_VALUES
+    };
+    struct NameOffsets {
+        uint16_t css;
+        uint16_t camel;
+    };
+    static_assert(sizeof(PropertyNames) <= UINT16_MAX,
+                  "property name offsets must fit");
+    constexpr NameOffsets propertyNameOffsets[] = {
+#define NAME_OFFSETS(ENUM, CAMEL, CSS)    \
+    { offsetof(PropertyNames, css##ENUM), \
+      offsetof(PropertyNames, camel##ENUM) },
+        FOR_EACH_STYLE_ATTRIBUTE_TOTAL(NAME_OFFSETS)
+#undef NAME_OFFSETS
+    };
+} // namespace
+
 const char* CSSPropertyHelper::toString(CSSStyleValuePair::KeyKind property)
 {
-    switch (property) {
-#define ADD_CSS_NAME(ENUM, CAMEL, CSSNAME) \
-    case CSSStyleValuePair::ENUM:          \
-        return CSSNAME;
-        FOR_EACH_STYLE_ATTRIBUTE_TOTAL(ADD_CSS_NAME)
-#undef ADD_CSS_NAME
-    // Non CSS property
-    case CSSStyleValuePair::CustomProperty:
-    case CSSStyleValuePair::KeyKindSize:
-    case CSSStyleValuePair::Unknown:
-        break;
+    if (property <= CSSStyleValuePair::Unknown ||
+        property >= CSSStyleValuePair::CustomProperty) {
+        return "";
     }
-    return "";
+    return reinterpret_cast<const char*>(&propertyNames) +
+           propertyNameOffsets[property - 1].css;
 }
 
 String* CSSPropertyHelper::toCamelCaseGCString(
@@ -283,18 +304,11 @@ String* CSSPropertyHelper::toCamelCaseGCString(
 const char* CSSPropertyHelper::toCamelCaseString(
     CSSStyleValuePair::KeyKind property)
 {
-    switch (property) {
-#define ADD_CSS_CAMEL_NAME(ENUM, CAMEL, CSSNAME) \
-    case CSSStyleValuePair::ENUM:                \
-        return #CAMEL;
-        FOR_EACH_STYLE_ATTRIBUTE_TOTAL(ADD_CSS_CAMEL_NAME)
-#undef ADD_CSS_CAMEL_NAME
-    // Non CSS property
-    case CSSStyleValuePair::CustomProperty:
-    case CSSStyleValuePair::KeyKindSize:
-    case CSSStyleValuePair::Unknown:
-        break;
+    if (property <= CSSStyleValuePair::Unknown ||
+        property >= CSSStyleValuePair::CustomProperty) {
+        return "";
     }
-    return "";
+    return reinterpret_cast<const char*>(&propertyNames) +
+           propertyNameOffsets[property - 1].camel;
 }
 } // namespace Starfish

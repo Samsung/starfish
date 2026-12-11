@@ -31,6 +31,7 @@
 #include "core/page/WebView.h"
 #include "core/style/CSSCounterFunction.h"
 #include "core/style/CSSParser.h"
+#include "core/style/CSSProperty.h"
 #include "core/style/CSSStyleDeclaration.h"
 #include "core/style/CSSStyleLookupTrie.h"
 #include "core/style/CSSStyleRule.h"
@@ -2651,10 +2652,11 @@ void CSSStyleDeclaration::setCssText(String* text)
 
 void CSSStyleDeclaration::defaultNamedEnumerator(GCVector<String*>& enums)
 {
-#define ENUM_ATTR(name, nameLower, ...) \
-    enums.push_back(String::createASCIIString(#nameLower));
-    FOR_EACH_STYLE_ATTRIBUTE_TOTAL(ENUM_ATTR)
-#undef ENUM_ATTR
+    for (unsigned key = CSSStyleValuePair::Unknown + 1;
+         key < CSSStyleValuePair::CustomProperty; ++key) {
+        enums.push_back(CSSPropertyHelper::toCamelCaseGCString(
+            static_cast<CSSStyleValuePair::KeyKind>(key)));
+    }
 }
 
 bool CSSStyleDeclaration::defaultNamedSetter(String* name,
@@ -2728,7 +2730,8 @@ void CSSStyleDeclaration::appendCSSText(StringBuilder& txtBuilder,
         } else {
             txtBuilder.appendString(value);
         }
-        if (isImportant || iter->flagImportant()) {
+        if (isImportant ||
+            (iter != m_cssValues.end() && iter->flagImportant())) {
             txtBuilder.appendString(" !important");
         }
         txtBuilder.appendString("; ");
@@ -2758,10 +2761,12 @@ String* CSSStyleDeclaration::cssTextAffectedByAllProperty(
 
     bool isImportant = pair.flagImportant();
     StringBuilder textBuilder;
-#define APPEND_CSS_VALUES(Name, name, cssName) \
-    appendCSSText(textBuilder, pos, cssName, value, isImportant);
-    FOR_EACH_STYLE_ATTRIBUTE_TOTAL(APPEND_CSS_VALUES)
-#undef APPEND_CSS_VALUES
+    for (unsigned key = CSSStyleValuePair::Unknown + 1;
+         key < CSSStyleValuePair::CustomProperty; ++key) {
+        auto kind = static_cast<CSSStyleValuePair::KeyKind>(key);
+        appendCSSText(textBuilder, pos, CSSPropertyHelper::toString(kind),
+                      value, isImportant);
+    }
     return textBuilder.finalize();
 }
 
@@ -4926,57 +4931,87 @@ String* CSSStyleDeclaration::MarginBlock()
     return start->concat(" ")->concat(end);
 }
 
-void CSSStyleDeclaration::setMarginBlock(const char* value, size_t len,
-                                         bool isImportant)
+static NEVER_INLINE void removeLogicalBoxShorthand(
+    CSSStyleDeclaration& style, CSSStyleValuePair::KeyKind shorthand,
+    CSSStyleValuePair::KeyKind start, CSSStyleValuePair::KeyKind end)
 {
-    if (len == 0) {
-        removeMarginBlock();
+    style.removeCSSValuePair(end);
+    style.removeCSSValuePair(start);
+    style.removeCSSValuePair(shorthand);
+}
+
+static NEVER_INLINE void setLogicalBoxShorthand(
+    CSSStyleDeclaration& style, CSSStyleValuePair::KeyKind shorthand,
+    CSSStyleValuePair::KeyKind startKey, CSSStyleValuePair::KeyKind endKey,
+    const char* value, size_t length, bool important)
+{
+    if (!length) {
+        removeLogicalBoxShorthand(style, shorthand, startKey, endKey);
         return;
     }
 
     CSSTokenVector tokens;
-    tokenizeCSSValue(tokens, value, len);
-
+    CSSStyleDeclaration::tokenizeCSSValue(tokens, value, length);
     CSSStyleValuePair start, end;
-    bool canAdd = false;
     if (start.updateValueVarReferences(tokens)) {
-        start.setValue(String::fromUTF8(value, len));
-        start.setFlagImportant(isImportant);
-        addCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlock, start);
-        return;
-    } else if (start.updateValueCommon(tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 1 &&
-               start.updateValueMarginBlockStart(m_node->document(), tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 2 && start.updateValueUnitMargin(tokens[0]) &&
-               end.updateValueUnitMargin(tokens[1])) {
-        canAdd = true;
-    }
-
-    if (!canAdd) {
+        start.setValue(String::fromUTF8(value, length));
+        start.setFlagImportant(important);
+        style.addCSSValuePair(shorthand, start);
         return;
     }
 
-    if (shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::MarginBlockStart) ||
-        shouldKeepAppearanceOrder(CSSStyleValuePair::KeyKind::MarginBlockEnd)) {
-        removeMarginBlock();
+    if (start.updateValueCommon(tokens)) {
+        end = start;
+    } else {
+        if (tokens.size() != 1 && tokens.size() != 2) {
+            return;
+        }
+        // Preserve the single-value padding-block parser's allowance for
+        // negative lengths and auto.
+        bool allowMarginUnits = shorthand == CSSStyleValuePair::MarginInline ||
+                                shorthand == CSSStyleValuePair::MarginBlock ||
+                                (shorthand == CSSStyleValuePair::PaddingBlock &&
+                                 tokens.size() == 1);
+        auto parse = [allowMarginUnits](CSSStyleValuePair& pair,
+                                        const CSSTokenValue& token) {
+            return allowMarginUnits ? pair.updateValueUnitMargin(token)
+                                    : pair.updateValueUnitPadding(token);
+        };
+        if (!parse(start, tokens[0])) {
+            return;
+        }
+        if (tokens.size() == 1) {
+            end = start;
+        } else if (!parse(end, tokens[1])) {
+            return;
+        }
     }
 
-    start.setFlagImportant(isImportant);
-    end.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlockStart, start);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlockEnd, end);
+    if (style.shouldKeepAppearanceOrder(startKey) ||
+        style.shouldKeepAppearanceOrder(endKey)) {
+        removeLogicalBoxShorthand(style, shorthand, startKey, endKey);
+    }
+
+    start.setFlagImportant(important);
+    end.setFlagImportant(important);
+    style.addCSSValuePair(startKey, start);
+    style.addCSSValuePair(endKey, end);
+}
+
+void CSSStyleDeclaration::setMarginBlock(const char* value, size_t len,
+                                         bool isImportant)
+{
+    setLogicalBoxShorthand(*this, CSSStyleValuePair::MarginBlock,
+                           CSSStyleValuePair::MarginBlockStart,
+                           CSSStyleValuePair::MarginBlockEnd, value, len,
+                           isImportant);
 }
 
 void CSSStyleDeclaration::removeMarginBlock()
 {
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlockEnd);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlockStart);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginBlock);
+    removeLogicalBoxShorthand(*this, CSSStyleValuePair::MarginBlock,
+                              CSSStyleValuePair::MarginBlockStart,
+                              CSSStyleValuePair::MarginBlockEnd);
 }
 
 String* CSSStyleDeclaration::MarginInline()
@@ -4996,55 +5031,17 @@ String* CSSStyleDeclaration::MarginInline()
 void CSSStyleDeclaration::setMarginInline(const char* value, size_t len,
                                           bool isImportant)
 {
-    if (len == 0) {
-        removeMarginInline();
-        return;
-    }
-
-    CSSTokenVector tokens;
-    tokenizeCSSValue(tokens, value, len);
-
-    CSSStyleValuePair start, end;
-    bool canAdd = false;
-    if (start.updateValueVarReferences(tokens)) {
-        start.setValue(String::fromUTF8(value, len));
-        start.setFlagImportant(isImportant);
-        addCSSValuePair(CSSStyleValuePair::KeyKind::MarginInline, start);
-        return;
-    } else if (start.updateValueCommon(tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 1 &&
-               start.updateValueMarginInlineStart(m_node->document(), tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 2 && start.updateValueUnitMargin(tokens[0]) &&
-               end.updateValueUnitMargin(tokens[1])) {
-        canAdd = true;
-    }
-
-    if (!canAdd) {
-        return;
-    }
-
-    if (shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::MarginInlineStart) ||
-        shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::MarginInlineEnd)) {
-        removeMarginInline();
-    }
-
-    start.setFlagImportant(isImportant);
-    end.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::MarginInlineStart, start);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::MarginInlineEnd, end);
+    setLogicalBoxShorthand(*this, CSSStyleValuePair::MarginInline,
+                           CSSStyleValuePair::MarginInlineStart,
+                           CSSStyleValuePair::MarginInlineEnd, value, len,
+                           isImportant);
 }
 
 void CSSStyleDeclaration::removeMarginInline()
 {
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginInlineEnd);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginInlineStart);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::MarginInline);
+    removeLogicalBoxShorthand(*this, CSSStyleValuePair::MarginInline,
+                              CSSStyleValuePair::MarginInlineStart,
+                              CSSStyleValuePair::MarginInlineEnd);
 }
 
 String* CSSStyleDeclaration::Outline()
@@ -5515,55 +5512,17 @@ String* CSSStyleDeclaration::PaddingBlock()
 void CSSStyleDeclaration::setPaddingBlock(const char* value, size_t len,
                                           bool isImportant)
 {
-    if (len == 0) {
-        removePaddingBlock();
-        return;
-    }
-
-    CSSTokenVector tokens;
-    tokenizeCSSValue(tokens, value, len);
-
-    CSSStyleValuePair start, end;
-    bool canAdd = false;
-    if (start.updateValueVarReferences(tokens)) {
-        start.setValue(String::fromUTF8(value, len));
-        start.setFlagImportant(isImportant);
-        addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlock, start);
-        return;
-    } else if (start.updateValueCommon(tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 1 &&
-               start.updateValuePaddingBlockStart(m_node->document(), tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 2 && start.updateValueUnitPadding(tokens[0]) &&
-               end.updateValueUnitPadding(tokens[1])) {
-        canAdd = true;
-    }
-
-    if (!canAdd) {
-        return;
-    }
-
-    if (shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::PaddingBlockStart) ||
-        shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::PaddingBlockEnd)) {
-        removePaddingBlock();
-    }
-
-    start.setFlagImportant(isImportant);
-    end.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlockStart, start);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlockEnd, end);
+    setLogicalBoxShorthand(*this, CSSStyleValuePair::PaddingBlock,
+                           CSSStyleValuePair::PaddingBlockStart,
+                           CSSStyleValuePair::PaddingBlockEnd, value, len,
+                           isImportant);
 }
 
 void CSSStyleDeclaration::removePaddingBlock()
 {
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlockEnd);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlockStart);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingBlock);
+    removeLogicalBoxShorthand(*this, CSSStyleValuePair::PaddingBlock,
+                              CSSStyleValuePair::PaddingBlockStart,
+                              CSSStyleValuePair::PaddingBlockEnd);
 }
 
 String* CSSStyleDeclaration::PaddingInline()
@@ -5584,55 +5543,17 @@ String* CSSStyleDeclaration::PaddingInline()
 void CSSStyleDeclaration::setPaddingInline(const char* value, size_t len,
                                            bool isImportant)
 {
-    if (len == 0) {
-        removePaddingInline();
-        return;
-    }
-
-    CSSTokenVector tokens;
-    tokenizeCSSValue(tokens, value, len);
-
-    CSSStyleValuePair start, end;
-    bool canAdd = false;
-    if (start.updateValueVarReferences(tokens)) {
-        start.setValue(String::fromUTF8(value, len));
-        start.setFlagImportant(isImportant);
-        addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInline, start);
-        return;
-    } else if (start.updateValueCommon(tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 1 && start.updateValuePaddingInlineStart(
-                                         m_node->document(), tokens)) {
-        end = start;
-        canAdd = true;
-    } else if (tokens.size() == 2 && start.updateValueUnitPadding(tokens[0]) &&
-               end.updateValueUnitPadding(tokens[1])) {
-        canAdd = true;
-    }
-
-    if (!canAdd) {
-        return;
-    }
-
-    if (shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::PaddingInlineStart) ||
-        shouldKeepAppearanceOrder(
-            CSSStyleValuePair::KeyKind::PaddingInlineEnd)) {
-        removePaddingInline();
-    }
-
-    start.setFlagImportant(isImportant);
-    end.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInlineStart, start);
-    addCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInlineEnd, end);
+    setLogicalBoxShorthand(*this, CSSStyleValuePair::PaddingInline,
+                           CSSStyleValuePair::PaddingInlineStart,
+                           CSSStyleValuePair::PaddingInlineEnd, value, len,
+                           isImportant);
 }
 
 void CSSStyleDeclaration::removePaddingInline()
 {
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInlineEnd);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInlineStart);
-    removeCSSValuePair(CSSStyleValuePair::KeyKind::PaddingInline);
+    removeLogicalBoxShorthand(*this, CSSStyleValuePair::PaddingInline,
+                              CSSStyleValuePair::PaddingInlineStart,
+                              CSSStyleValuePair::PaddingInlineEnd);
 }
 
 void CSSStyleDeclaration::setSrc(const char* value, size_t len,
@@ -6053,33 +5974,35 @@ void CSSStyleDeclaration::removeTextDecoration()
     removeCSSValuePair(CSSStyleValuePair::KeyKind::TextDecoration);
 }
 
-void CSSStyleDeclaration::setTransitionProperty(const char* value,
-                                                size_t length, bool isImportant)
+static NEVER_INLINE void setLayeredLonghand(
+    CSSStyleDeclaration& style, CSSStyleValuePair::KeyKind key,
+    const char* value, size_t length, bool isImportant,
+    bool (CSSStyleValuePair::*parseLayer)(const CSSTokenVector&))
 {
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::TransitionProperty);
+    if (!length) {
+        style.removeCSSValuePair(key);
         return;
     }
-    // TODO handle var() case
+
     CSSTokenVector layers;
     if (!CSSPropertyParser::parseLayers(value, length, layers)) {
         return;
     }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
+    auto* list = new ValueList(Separator::CommaSeparator);
+    for (const auto& layer : layers) {
         CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-
+        CSSStyleDeclaration::tokenizeCSSValue(
+            tokens, layer.data(), layer.length(), "", 0,
+            key == CSSStyleValuePair::AnimationName);
         CSSStyleValuePair sub;
         if (sub.updateValueVarReferences(tokens)) {
             sub.setValue(String::fromUTF8(value, length));
             sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::TransitionProperty,
-                            sub);
+            style.addCSSValuePair(key, sub);
             return;
-        } else if (!(layerSize == 1 && sub.updateValueCommon(tokens)) &&
-                   !sub.updateValueLayerTransitionProperty(tokens)) {
+        }
+        if (!(layers.size() == 1 && sub.updateValueCommon(tokens)) &&
+            !(sub.*parseLayer)(tokens)) {
             return;
         }
         list->push_back(sub);
@@ -6087,181 +6010,128 @@ void CSSStyleDeclaration::setTransitionProperty(const char* value,
     CSSStyleValuePair result;
     result.setFlagImportant(isImportant);
     result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::TransitionProperty, result);
+    style.addCSSValuePair(key, result);
+}
+
+void CSSStyleDeclaration::setTransitionProperty(const char* value,
+                                                size_t length, bool isImportant)
+{
+    setLayeredLonghand(*this, CSSStyleValuePair::TransitionProperty, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerTransitionProperty);
 }
 
 void CSSStyleDeclaration::setTransitionDuration(const char* value,
                                                 size_t length, bool isImportant)
 {
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::TransitionDuration);
-        return;
-    }
-    // TODO handle var() case
-    CSSTokenVector layers;
-    if (!CSSPropertyParser::parseLayers(value, length, layers)) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-
-        CSSStyleValuePair sub;
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::TransitionDuration,
-                            sub);
-            return;
-        } else if (!(layerSize == 1 && sub.updateValueCommon(tokens)) &&
-                   !sub.updateValueLayerTransitionDuration(tokens)) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::TransitionDuration, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::TransitionDuration, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerTransitionDuration);
 }
 
 void CSSStyleDeclaration::setTransitionTimingFunction(const char* value,
                                                       size_t length,
                                                       bool isImportant)
 {
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::TransitionTimingFunction);
-        return;
-    }
-    // TODO handle var() case
-    CSSTokenVector layers;
-    if (!CSSPropertyParser::parseLayers(value, length, layers)) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-
-        CSSStyleValuePair sub;
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(
-                CSSStyleValuePair::KeyKind::TransitionTimingFunction, sub);
-            return;
-        } else if (!(layerSize == 1 && sub.updateValueCommon(tokens)) &&
-                   !sub.updateValueLayerTransitionTimingFunction(tokens)) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::TransitionTimingFunction, result);
+    setLayeredLonghand(
+        *this, CSSStyleValuePair::TransitionTimingFunction, value, length,
+        isImportant,
+        &CSSStyleValuePair::updateValueLayerTransitionTimingFunction);
 }
 
 void CSSStyleDeclaration::setTransitionDelay(const char* value, size_t length,
                                              bool isImportant)
 {
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::TransitionDelay);
-        return;
-    }
-    // TODO handle var() case
-    CSSTokenVector layers;
-    if (!CSSPropertyParser::parseLayers(value, length, layers)) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
+    setLayeredLonghand(*this, CSSStyleValuePair::TransitionDelay, value, length,
+                       isImportant,
+                       &CSSStyleValuePair::updateValueLayerTransitionDelay);
+}
 
-        CSSStyleValuePair sub;
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::TransitionDelay, sub);
-            return;
-        } else if (!(layerSize == 1 && sub.updateValueCommon(tokens)) &&
-                   !sub.updateValueLayerTransitionDelay(tokens)) {
-            return;
+static constexpr CSSStyleValuePair::KeyKind transitionKeys[] = {
+    CSSStyleValuePair::TransitionProperty,
+    CSSStyleValuePair::TransitionDuration,
+    CSSStyleValuePair::TransitionTimingFunction,
+    CSSStyleValuePair::TransitionDelay
+};
+
+static constexpr CSSStyleValuePair::KeyKind animationKeys[] = {
+    CSSStyleValuePair::AnimationName,
+    CSSStyleValuePair::AnimationDuration,
+    CSSStyleValuePair::AnimationTimingFunction,
+    CSSStyleValuePair::AnimationDelay,
+    CSSStyleValuePair::AnimationIterationCount,
+    CSSStyleValuePair::AnimationDirection,
+    CSSStyleValuePair::AnimationPlayState,
+    CSSStyleValuePair::AnimationFillMode
+};
+
+static NEVER_INLINE String* serializeLayeredShorthand(
+    CSSStyleDeclaration& style, const CSSStyleValuePair::KeyKind* keys,
+    size_t count, CSSStyleValuePair* values, size_t* sizes,
+    bool updateBeforeRead)
+{
+    size_t layerCount = 0;
+    for (size_t k = 0; k < count; ++k) {
+        if (updateBeforeRead) {
+            style.updateValue(keys[k]);
         }
-        list->push_back(sub);
+        if (style.hasCSSValuePair(keys[k])) {
+            values[k] = style.getCSSValuePair(keys[k]);
+            sizes[k] = values[k].valueKind() == CSSStyleValuePair::ValueListKind
+                           ? values[k].multiValue()->size()
+                           : 1;
+            layerCount = std::max(layerCount, sizes[k]);
+        }
     }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::TransitionDelay, result);
+
+    StringBuilder builder;
+    for (size_t i = 0; i < layerCount; ++i) {
+        if (i) {
+            builder.appendString(", ");
+        }
+        for (size_t k = 0; k < count; ++k) {
+            if (k) {
+                builder.appendString(String::spaceString);
+            }
+            if (i >= sizes[k]) {
+                builder.appendString(String::initialString);
+            } else if (values[k].valueKind() ==
+                       CSSStyleValuePair::ValueListKind) {
+                builder.appendString(values[k].multiValue()->at(i).toString());
+            } else {
+                builder.appendString(values[k].toString());
+            }
+        }
+    }
+    return builder.finalize();
+}
+
+static NEVER_INLINE void storeLayeredLonghands(
+    CSSStyleDeclaration& style, const CSSStyleValuePair::KeyKind* keys,
+    ValueList* const* lists, size_t count, bool important)
+{
+    for (size_t k = 0; k < count; ++k) {
+        CSSStyleValuePair pair;
+        pair.setValueList(lists[k]);
+        pair.setFlagImportant(important);
+        style.addCSSValuePair(keys[k], pair);
+    }
 }
 
 String* CSSStyleDeclaration::Transition()
 {
-    const size_t kKeySize = 4;
-    const CSSStyleValuePair::KeyKind kKeys[kKeySize] = {
-        CSSStyleValuePair::TransitionProperty,
-        CSSStyleValuePair::TransitionDuration,
-        CSSStyleValuePair::TransitionTimingFunction,
-        CSSStyleValuePair::TransitionDelay
-    };
-
-    StringBuilder builder;
-
-    // Case that includes custom variables
     if (hasCSSValuePair(CSSStyleValuePair::Transition)) {
-        CSSStyleValuePair v = getCSSValuePair(CSSStyleValuePair::Transition);
-
-        STARFISH_ASSERT(v.valueKind() ==
-                        CSSStyleValuePair::ValueKind::VarFunctionValueKind);
-        builder.appendString(v.toString());
-        return builder.finalize();
+        CSSStyleValuePair value =
+            getCSSValuePair(CSSStyleValuePair::Transition);
+        STARFISH_ASSERT(value.valueKind() ==
+                        CSSStyleValuePair::VarFunctionValueKind);
+        return value.toString();
     }
-
-    CSSStyleValuePair v[4];
-    size_t size[4] = { 0, 0, 0, 0 };
-    size_t maxLayer = 0;
-    for (size_t k = 0; k < kKeySize; k++) {
-        updateValue(kKeys[k]);
-
-        if (hasCSSValuePair(kKeys[k])) {
-            v[k] = getCSSValuePair(kKeys[k]);
-            // ASSERT inside
-            if (v[k].valueKind() == CSSStyleValuePair::ValueListKind) {
-                size[k] = v[k].multiValue()->size();
-            } else {
-                size[k] = 1;
-            }
-            maxLayer = std::max(maxLayer, size[k]);
-        }
-    }
-
-    for (size_t i = 0; i < maxLayer; i++) {
-        if (i != 0) {
-            builder.appendString(", ");
-        }
-        for (size_t k = 0; k < kKeySize; k++) {
-            if (k != 0) {
-                builder.appendString(String::spaceString);
-            }
-            if (i < size[k]) {
-                if (v[k].valueKind() == CSSStyleValuePair::ValueListKind) {
-                    builder.appendString(v[k].multiValue()->at(i).toString());
-                } else {
-                    builder.appendString(v[k].toString());
-                }
-            } else {
-                builder.appendString(String::initialString);
-            }
-        }
-    }
-
-    return builder.finalize();
+    constexpr size_t count = sizeof(transitionKeys) / sizeof(transitionKeys[0]);
+    CSSStyleValuePair values[count];
+    size_t sizes[count] = {};
+    return serializeLayeredShorthand(*this, transitionKeys, count, values,
+                                     sizes, true);
 }
 
 void CSSStyleDeclaration::setTransition(const char* value, size_t length,
@@ -6278,49 +6148,36 @@ void CSSStyleDeclaration::setTransition(const char* value, size_t length,
         return;
     }
 
-    ValueList* properties = new ValueList(Separator::CommaSeparator);
-    ValueList* durations = new ValueList(Separator::CommaSeparator);
-    ValueList* timingFns = new ValueList(Separator::CommaSeparator);
-    ValueList* delays = new ValueList(Separator::CommaSeparator);
+    constexpr size_t count = sizeof(transitionKeys) / sizeof(transitionKeys[0]);
+    ValueList* lists[count];
+    for (auto& list : lists) {
+        list = new ValueList(Separator::CommaSeparator);
+    }
 
     size_t layerSize = layers.size();
     for (size_t i = 0; i < layerSize; i++) {
         CSSTokenVector tokens;
         tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
 
-        CSSStyleValuePair v, v0, v1, v2, v3;
+        CSSStyleValuePair v;
+        CSSStyleValuePair values[count];
         if (v.updateValueVarReferences(tokens)) {
             v.setValue(String::fromUTF8(value, length));
             v.setFlagImportant(isImportant);
             addCSSValuePair(CSSStyleValuePair::KeyKind::Transition, v);
             return;
-        } else if (layerSize == 1 && v0.updateValueCommon(tokens)) {
-            v1 = v2 = v3 = v0;
-        } else if (!parseTransitionShorthand(tokens, &v0, &v1, &v2, &v3)) {
+        } else if (layerSize == 1 && values[0].updateValueCommon(tokens)) {
+            std::fill(values + 1, values + count, values[0]);
+        } else if (!parseTransitionShorthand(tokens, &values[0], &values[1],
+                                             &values[2], &values[3])) {
             return;
         }
-        properties->push_back(v0);
-        durations->push_back(v1);
-        timingFns->push_back(v2);
-        delays->push_back(v3);
+        for (size_t k = 0; k < count; ++k) {
+            lists[k]->push_back(values[k]);
+        }
     }
 
-    CSSStyleValuePair r0, r1, r2, r3;
-    r0.setValueList(properties);
-    r0.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::TransitionProperty, r0);
-
-    r1.setValueList(durations);
-    r1.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::TransitionDuration, r1);
-
-    r2.setValueList(timingFns);
-    r2.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::TransitionTimingFunction, r2);
-
-    r3.setValueList(delays);
-    r3.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::TransitionDelay, r3);
+    storeLayeredLonghands(*this, transitionKeys, lists, count, isImportant);
 }
 
 void CSSStyleDeclaration::removeTransition()
@@ -6335,354 +6192,84 @@ void CSSStyleDeclaration::removeTransition()
 
 String* CSSStyleDeclaration::Animation()
 {
-    const size_t kKeySize = 7;
-    const CSSStyleValuePair::KeyKind kKeys[kKeySize] = {
-        CSSStyleValuePair::AnimationName,
-        CSSStyleValuePair::AnimationDuration,
-        CSSStyleValuePair::AnimationTimingFunction,
-        CSSStyleValuePair::AnimationDelay,
-        CSSStyleValuePair::AnimationIterationCount,
-        CSSStyleValuePair::AnimationDirection,
-        CSSStyleValuePair::AnimationPlayState,
-    };
-
-    for (size_t i = 0; i < kKeySize; i++) {
-        updateValue(kKeys[i]);
+    // Fill mode is stored separately from the serialized animation components.
+    constexpr size_t count =
+        sizeof(animationKeys) / sizeof(animationKeys[0]) - 1;
+    for (size_t k = 0; k < count; ++k) {
+        updateValue(animationKeys[k]);
     }
-
-    CSSStyleValuePair v[7];
-    size_t size[7] = { 0, 0, 0, 0, 0, 0, 0 };
-    size_t maxLayer = 0;
-    for (size_t k = 0; k < kKeySize; k++) {
-        if (hasCSSValuePair(kKeys[k])) {
-            v[k] = getCSSValuePair(kKeys[k]);
-            // ASSERT inside
-            if (v[k].valueKind() == CSSStyleValuePair::ValueListKind) {
-                size[k] = v[k].multiValue()->size();
-            } else {
-                size[k] = 1;
-            }
-            maxLayer = std::max(maxLayer, size[k]);
-        }
-    }
-
-    StringBuilder builder;
-    for (size_t i = 0; i < maxLayer; i++) {
-        if (i != 0) {
-            builder.appendString(", ");
-        }
-        for (size_t k = 0; k < kKeySize; k++) {
-            if (k != 0) {
-                builder.appendString(String::spaceString);
-            }
-            if (i < size[k]) {
-                if (v[k].valueKind() == CSSStyleValuePair::ValueListKind) {
-                    builder.appendString(v[k].multiValue()->at(i).toString());
-                } else {
-                    builder.appendString(v[k].toString());
-                }
-            } else {
-                builder.appendString(String::initialString);
-            }
-        }
-    }
-    return builder.finalize();
+    CSSStyleValuePair values[count];
+    size_t sizes[count] = {};
+    return serializeLayeredShorthand(*this, animationKeys, count, values, sizes,
+                                     false);
 }
 
 void CSSStyleDeclaration::setAnimationName(const char* value, size_t length,
                                            bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationName);
-        return;
-    }
-
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length(), "", 0,
-                         true);
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationName, sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationName(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationName, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationName, value, length,
+                       isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationName);
 }
 
 void CSSStyleDeclaration::setAnimationDuration(const char* value, size_t length,
                                                bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationDuration);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationDuration, sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationDuration(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationDuration, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationDuration, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationDuration);
 }
 
 void CSSStyleDeclaration::setAnimationTimingFunction(const char* value,
                                                      size_t length,
                                                      bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationTimingFunction);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationTimingFunction,
-                            sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationTimingFunction(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationTimingFunction, result);
+    setLayeredLonghand(
+        *this, CSSStyleValuePair::AnimationTimingFunction, value, length,
+        isImportant,
+        &CSSStyleValuePair::updateValueLayerAnimationTimingFunction);
 }
 
 void CSSStyleDeclaration::setAnimationDelay(const char* value, size_t length,
                                             bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationDelay);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationDelay, sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationDelay(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationDelay, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationDelay, value, length,
+                       isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationDelay);
 }
 
 void CSSStyleDeclaration::setAnimationIterationCount(const char* value,
                                                      size_t length,
                                                      bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationIterationCount);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationIterationCount,
-                            sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationIterationCount(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationIterationCount, result);
+    setLayeredLonghand(
+        *this, CSSStyleValuePair::AnimationIterationCount, value, length,
+        isImportant,
+        &CSSStyleValuePair::updateValueLayerAnimationIterationCount);
 }
 
 void CSSStyleDeclaration::setAnimationDirection(const char* value,
                                                 size_t length, bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationDirection);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationDirection,
-                            sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationDirection(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationDirection, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationDirection, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationDirection);
 }
 
 void CSSStyleDeclaration::setAnimationPlayState(const char* value,
                                                 size_t length, bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationPlayState);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationPlayState,
-                            sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationPlayState(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationPlayState, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationPlayState, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationPlayState);
 }
 
 void CSSStyleDeclaration::setAnimationFillMode(const char* value, size_t length,
                                                bool isImportant)
 {
-    STARFISH_ASSERT(value != nullptr);
-    if (length == 0) {
-        removeCSSValuePair(CSSStyleValuePair::AnimationFillMode);
-        return;
-    }
-    CSSTokenVector layers;
-    if (CSSPropertyParser::parseLayers(value, length, layers) == false) {
-        return;
-    }
-    ValueList* list = new ValueList(Separator::CommaSeparator);
-    size_t layerSize = layers.size();
-    for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair sub;
-        CSSTokenVector tokens;
-        tokenizeCSSValue(tokens, layers[i].data(), layers[i].length());
-        if (sub.updateValueVarReferences(tokens)) {
-            sub.setValue(String::fromUTF8(value, length));
-            sub.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::AnimationFillMode, sub);
-            return;
-        }
-        if (!(layerSize == 1 && sub.updateValueCommon(tokens) == true) &&
-            sub.updateValueLayerAnimationFillMode(tokens) == false) {
-            return;
-        }
-        list->push_back(sub);
-    }
-    CSSStyleValuePair result;
-    result.setFlagImportant(isImportant);
-    result.setValueList(list);
-    addCSSValuePair(CSSStyleValuePair::AnimationFillMode, result);
+    setLayeredLonghand(*this, CSSStyleValuePair::AnimationFillMode, value,
+                       length, isImportant,
+                       &CSSStyleValuePair::updateValueLayerAnimationFillMode);
 }
 
 void CSSStyleDeclaration::setAnimation(const char* value, size_t length,
@@ -6699,74 +6286,36 @@ void CSSStyleDeclaration::setAnimation(const char* value, size_t length,
         return;
     }
 
-    ValueList* names = new ValueList(Separator::CommaSeparator);
-    ValueList* durations = new ValueList(Separator::CommaSeparator);
-    ValueList* timingFns = new ValueList(Separator::CommaSeparator);
-    ValueList* delays = new ValueList(Separator::CommaSeparator);
-    ValueList* iterations = new ValueList(Separator::CommaSeparator);
-    ValueList* directions = new ValueList(Separator::CommaSeparator);
-    ValueList* playStates = new ValueList(Separator::CommaSeparator);
-    ValueList* fillModes = new ValueList(Separator::CommaSeparator);
+    constexpr size_t count = sizeof(animationKeys) / sizeof(animationKeys[0]);
+    ValueList* lists[count];
+    for (auto& list : lists) {
+        list = new ValueList(Separator::CommaSeparator);
+    }
 
     size_t layerSize = layers.size();
     for (size_t i = 0; i < layerSize; i++) {
-        CSSStyleValuePair v0, v1, v2, v3, v4, v5, v6, v7;
+        CSSStyleValuePair values[count];
         CSSTokenVector tokens;
         tokenizeCSSValue(tokens, layers[i].data(), layers[i].length(), "", 0,
                          true);
-        if (v0.updateValueVarReferences(tokens)) {
-            v0.setValue(String::fromUTF8(value, length));
-            v0.setFlagImportant(isImportant);
-            addCSSValuePair(CSSStyleValuePair::KeyKind::Animation, v0);
+        if (values[0].updateValueVarReferences(tokens)) {
+            values[0].setValue(String::fromUTF8(value, length));
+            values[0].setFlagImportant(isImportant);
+            addCSSValuePair(CSSStyleValuePair::KeyKind::Animation, values[0]);
             return;
-        } else if (layerSize == 1 && v0.updateValueCommon(tokens)) {
-            v1 = v2 = v3 = v4 = v5 = v6 = v7 = v0;
-        } else if (!parseAnimationShorthand(tokens, &v0, &v1, &v2, &v3, &v4,
-                                            &v5, &v6, &v7)) {
+        } else if (layerSize == 1 && values[0].updateValueCommon(tokens)) {
+            std::fill(values + 1, values + count, values[0]);
+        } else if (!parseAnimationShorthand(
+                       tokens, &values[0], &values[1], &values[2], &values[3],
+                       &values[4], &values[5], &values[6], &values[7])) {
             return;
         }
-        names->push_back(v0);
-        durations->push_back(v1);
-        timingFns->push_back(v2);
-        delays->push_back(v3);
-        iterations->push_back(v4);
-        directions->push_back(v5);
-        playStates->push_back(v6);
-        fillModes->push_back(v7);
+        for (size_t k = 0; k < count; ++k) {
+            lists[k]->push_back(values[k]);
+        }
     }
 
-    CSSStyleValuePair r0, r1, r2, r3, r4, r5, r6, r7;
-    r0.setValueList(names);
-    r0.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationName, r0);
-
-    r1.setValueList(durations);
-    r1.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationDuration, r1);
-
-    r2.setValueList(timingFns);
-    r2.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationTimingFunction, r2);
-
-    r3.setValueList(delays);
-    r3.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationDelay, r3);
-
-    r4.setValueList(iterations);
-    r4.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationIterationCount, r4);
-
-    r5.setValueList(directions);
-    r5.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationDirection, r5);
-
-    r6.setValueList(playStates);
-    r6.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationPlayState, r6);
-
-    r7.setValueList(fillModes);
-    r7.setFlagImportant(isImportant);
-    addCSSValuePair(CSSStyleValuePair::AnimationFillMode, r7);
+    storeLayeredLonghands(*this, animationKeys, lists, count, isImportant);
 }
 
 void CSSStyleDeclaration::removeAnimation()

@@ -4291,8 +4291,9 @@ LayoutRect FrameBox::frameVisibleRect()
 
     if (border && !border->image().isNull()) {
         // Border-image outsets grow the ink bounds in local coordinates.
-        out.unite(borderImageOutsetRect(LayoutRect(0, 0, width(), height()),
-                                         resolveBorderImageEdges(this, *border.value())));
+        out.unite(borderImageOutsetRect(
+            LayoutRect(0, 0, width(), height()),
+            resolveBorderImageEdges(this, *border.value())));
     }
 
     return out;
