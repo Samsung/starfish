@@ -51,6 +51,132 @@
 
 namespace Starfish {
 
+/*
+   base64.cpp and base64.h
+   base64 encoding and decoding with C++.
+   Version: 1.01.01
+   Copyright (C) 2004-2017 René Nyffenegger
+   This source code is provided 'as-is', without any express or implied
+   warranty. In no event will the author be held liable for any damages
+   arising from the use of this software.
+   Permission is granted to anyone to use this software for any purpose,
+   including commercial applications, and to alter it and redistribute it
+   freely, subject to the following restrictions:
+   1. The origin of this source code must not be misrepresented; you must not
+      claim that you wrote the original source code. If you use this source code
+      in a product, an acknowledgment in the product documentation would be
+      appreciated but is not required.
+   2. Altered source versions must be plainly marked as such, and must not be
+      misrepresented as being the original source code.
+   3. This notice may not be removed or altered from any source distribution.
+   René Nyffenegger rene.nyffenegger@adp-gmbh.ch
+*/
+// Starfish adaptation of the Base64 codec.
+namespace Base64Utils {
+    static constexpr char base64Chars[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    static std::string encodeBytes(const uint8_t* data, size_t length)
+    {
+        std::string output;
+        while (length >= 3) {
+            output.push_back(base64Chars[data[0] >> 2]);
+            output.push_back(
+                base64Chars[((data[0] & 3) << 4) | (data[1] >> 4)]);
+            output.push_back(
+                base64Chars[((data[1] & 15) << 2) | (data[2] >> 6)]);
+            output.push_back(base64Chars[data[2] & 63]);
+            data += 3;
+            length -= 3;
+        }
+
+        if (length) {
+            uint8_t second = length == 2 ? data[1] : 0;
+            output.push_back(base64Chars[data[0] >> 2]);
+            output.push_back(base64Chars[((data[0] & 3) << 4) | (second >> 4)]);
+            output.push_back(length == 2 ? base64Chars[(second & 15) << 2]
+                                         : '=');
+            output.push_back('=');
+        }
+        return output;
+    }
+
+    std::string encodeBase64(const std::string& src)
+    {
+        return encodeBytes(reinterpret_cast<const uint8_t*>(src.data()),
+                           src.size());
+    }
+
+    std::string encodeBase64(const std::vector<uint8_t>& src)
+    {
+        if (src.empty()) {
+            return {};
+        }
+        return encodeBytes(src.data(), src.size());
+    }
+
+    std::string encodeBase64HTMLDataURI(const std::string& src,
+                                        const std::string& type)
+    {
+        std::string dataURI = "data:text/" + type + ";charset=utf-8;base64,";
+        dataURI += encodeBase64(src);
+        return dataURI;
+    }
+
+    static std::string decodeBytes(const char* data, size_t length)
+    {
+        static constexpr uint8_t invalid = 0xff;
+        // Indexed by ASCII code, from '+' through 'z'.
+        static constexpr uint8_t values[] = {
+            62,      invalid, invalid, invalid, 63, // '+' through '/'
+            52,      53,      54,      55,      56,      57,      58,
+            59,      60,      61,      invalid, invalid, invalid, invalid,
+            invalid, invalid, invalid, 0,       1,       2,       3,
+            4,       5,       6,       7,       8,       9,       10,
+            11,      12,      13,      14,      15,      16,      17,
+            18,      19,      20,      21,      22,      23,      24,
+            25,      invalid, invalid, invalid, invalid, invalid, invalid,
+            26,      27,      28,      29,      30,      31,      32,
+            33,      34,      35,      36,      37,      38,      39,
+            40,      41,      42,      43,      44,      45,      46,
+            47,      48,      49,      50,      51,
+        };
+        static_assert(sizeof(values) == 'z' - '+' + 1, "Base64 table size");
+
+        std::string result;
+        unsigned bits = 0;
+        unsigned pending = 0;
+        for (size_t i = 0; i < length; ++i) {
+            unsigned ch = static_cast<unsigned char>(data[i]);
+            if (ch < '+' || ch > 'z' || values[ch - '+'] == invalid) {
+                break;
+            }
+            uint8_t value = values[ch - '+'];
+            STARFISH_ASSERT(base64Chars[value] == data[i]);
+            bits = (bits << 6) | value;
+            pending += 6;
+            if (pending >= 8) {
+                pending -= 8;
+                result.push_back(static_cast<char>((bits >> pending) & 0xff));
+            }
+        }
+        return result;
+    }
+
+    std::string decodeBase64(const std::string& src)
+    {
+        return decodeBytes(src.data(), src.size());
+    }
+
+    std::string decodeBase64(const std::vector<char>& src)
+    {
+        if (src.empty()) {
+            return {};
+        }
+        return decodeBytes(src.data(), src.size());
+    }
+} // namespace Base64Utils
+
 namespace {
     StringDataNonGCASCII emptyLiteral("", 0);
     StringDataNonGCASCII spaceLiteral(" ", 1);
