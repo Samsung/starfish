@@ -49,15 +49,23 @@
 namespace Starfish {
 
 struct HTMLEntityTableEntry {
-    char lastCharacter() const
+    char characterAt(size_t index) const
     {
-        return entity[length - 1];
+        return names[nameOffset + index];
     }
 
-    const char* entity;
-    int length;
-    char32_t firstValue;
-    char32_t secondValue;
+    char lastCharacter() const
+    {
+        return characterAt(length - 1);
+    }
+
+    uint16_t nameOffset;
+    char16_t secondValue;
+    uint32_t firstValue : 24;
+    uint32_t length : 8;
+
+private:
+    static const char names[];
 };
 
 class HTMLEntityTable {

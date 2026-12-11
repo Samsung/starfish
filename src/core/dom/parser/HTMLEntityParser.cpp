@@ -141,10 +141,8 @@ static bool consumeNamedEntity(SegmentedString& source,
         unconsumeCharacters(source, consumedCharacters);
         consumedCharacters.clear();
         const int length = entitySearch.mostRecentMatch()->length;
-        // const char* reference = entitySearch.mostRecentMatch()->entity;
         for (int i = 0; i < length; ++i) {
             cc = source.currentChar();
-            // ASSERT_UNUSED(reference, cc == *reference++);
             consumedCharacters.push_back(cc);
             source.advanceAndASSERT(static_cast<UChar>(cc));
             STARFISH_ASSERT(!(source.length() == 0));
