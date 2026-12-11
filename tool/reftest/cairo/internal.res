@@ -1246,6 +1246,7 @@ tests/assertion/event/pointerevent_constructor.html
 tests/assertion/forms/range-keyboard.html
 tests/assertion/forms/range-pointer.html
 tests/assertion/forms/range-appearance-none.html
+tests/assertion/forms/input-border-transparent-text.html
 tests/assertion/forms/form-control-value-setters.html
 tests/assertion/forms/text-control-selection.html
 tests/assertion/forms/select-reselect-crash.html

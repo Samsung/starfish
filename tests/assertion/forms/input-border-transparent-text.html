@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Text input border with transparent text</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/rendering.html#form-controls">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[input-border-transparent-text] " + document.title);
+  };
+}
+</script>
+<input id="opaque">
+<input id="transparent" style="color: transparent">
+<input id="translucent" style="color: rgba(0, 0, 0, 0.5)">
+<script>
+function borderTopColor(id) {
+  return getComputedStyle(document.getElementById(id)).borderTopColor;
+}
+
+// The field border does not follow a transparent or translucent text color.
+console.assert(borderTopColor("transparent") === borderTopColor("opaque"),
+  "transparent text keeps the field border color (" + borderTopColor("transparent") + ")");
+console.assert(borderTopColor("translucent") === borderTopColor("opaque"),
+  "translucent text keeps the field border color (" + borderTopColor("translucent") + ")");
+
+testEnd();
+</script>

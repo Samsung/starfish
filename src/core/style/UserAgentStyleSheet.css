@@ -238,13 +238,15 @@
 "button:active, input[type='button' i]:active { "
 "    background: rgb(168, 168, 168);"
 "} "
+// The field border has a fixed color, as in the other engines' UA sheets:
+// left to currentcolor, an input whose text color is transparent (a common
+// trick for custom-drawn values) lost its border along with its text.
 "input {"
 "    background-color: white;"
 "    margin: 0px;"
-"    border: 2px solid silver;"
 "    overflow: hidden;"
 "    vertical-align: middle;"
-"    border: 2px inset;"
+"    border: 2px inset black;"
 "    padding: 1px;"
 "    line-height: normal;"
 "}"
