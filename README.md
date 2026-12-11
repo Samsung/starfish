@@ -10,6 +10,13 @@ The following platforms are supported.
 * Windows
 * Android
 
+## Binding generation
+
+IDL parsing and binding template rendering share a pool of up to 16 Python
+processes, limited by the CPU count available to the build. Pass
+`-DSTARFISH_BINDING_JOBS=N` to CMake or `--jobs N` to the generator to override
+the count. Use `N=1` for serial generation.
+
 ## How to Compile: Ubuntu
 
 ### Install required packages
@@ -436,6 +443,9 @@ Tizen versions use Ninja. Make uses the RPM buildroot's parallel job settings.
 When switching an existing incremental Tizen 5 build from Ninja, use a fresh
 build directory and re-run configuration; CMake cannot switch generators in
 an existing build directory.
+
+To override the binding worker count in GBS, pass
+`--define 'extra_cmake_options -DSTARFISH_BINDING_JOBS=N'`.
 
 The following build options are supported when building RPMs.
 Default values are in **bold**.

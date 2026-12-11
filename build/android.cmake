@@ -21,27 +21,7 @@ ENDIF()
 MESSAGE(STATUS "Escargot Build Version: ${ESCARGOT_BUILD_VERSION}")
 CONFIGURE_FILE (${ESCARGOT_ROOT}/src/EscargotInfo.h.in ${OUTPUT_DIRECTORY}/escargot_generated/EscargotInfo.h @ONLY)
 
-# JS BINDING
-# Generate binding code first
-#
-# Two separate EXECUTE_PROCESS calls, not one with two COMMANDs: multiple
-# COMMANDs in a single execute_process() are chained via a pipe (stdout of
-# the first feeds stdin of the second), not run sequentially -- harmless
-# here since make_directory prints nothing, but the real reason for the
-# split is RESULT_VARIABLE below. Without it, a codegen failure (e.g. a
-# missing python3 module) left the generated dir empty and CMake carried
-# on regardless, only surfacing as a confusing "binding/generated/
-# Interfaces.h file not found" compile error much later.
-EXECUTE_PROCESS(
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${OUTPUT_DIRECTORY}/starfish_generated/binding/generated/
-)
-EXECUTE_PROCESS(
-        COMMAND python3 ${STARFISH_ROOT}/binding_generator/scripts/starfish_code_generator.py ${STARFISH_ROOT}/src/ ${OUTPUT_DIRECTORY}/starfish_generated/binding/generated/
-        RESULT_VARIABLE STARFISH_BINDING_GEN_RESULT
-)
-IF (NOT STARFISH_BINDING_GEN_RESULT EQUAL 0)
-    MESSAGE(FATAL_ERROR "starfish_code_generator.py failed (exit code ${STARFISH_BINDING_GEN_RESULT}) -- see its output above for the actual error.")
-ENDIF()
+INCLUDE (${STARFISH_ROOT}/build/binding.cmake)
 
 # (Removed: an early debug/release IF(CMAKE_BUILD_TYPE STREQUAL ...) block
 # used to set LWE_CFLAGS/LWE_CXXFLAGS here. Dead regardless of whether

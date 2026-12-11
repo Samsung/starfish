@@ -56,6 +56,11 @@ ENDIF()
 IF (STARFISH_BINDING_NEED_GENERATE)
     MESSAGE (STATUS "GENERATE BINDING: inputs changed, regenerating binding code")
 
+    SET (STARFISH_BINDING_JOB_OPTION)
+    IF (DEFINED STARFISH_BINDING_JOBS)
+        SET (STARFISH_BINDING_JOB_OPTION --jobs "${STARFISH_BINDING_JOBS}")
+    ENDIF()
+
     # Generate binding code into a scratch directory first. Each step must run in
     # order: EXECUTE_PROCESS treats multiple COMMANDs as a pipeline and starts
     # them concurrently, so the directory setup has to happen separately from the
@@ -65,7 +70,9 @@ IF (STARFISH_BINDING_NEED_GENERATE)
     FILE (MAKE_DIRECTORY ${OUTPUT_DIRECTORY}/starfish_generated/binding_test/generated)
 
     EXECUTE_PROCESS(
-        COMMAND ${PYTHON_EXECUTABLE} ${STARFISH_ROOT}/binding_generator/scripts/starfish_code_generator.py ${STARFISH_ROOT}/src/ ${OUTPUT_DIRECTORY}/starfish_generated/binding_test/generated/
+        COMMAND ${PYTHON_EXECUTABLE} ${STARFISH_ROOT}/binding_generator/scripts/starfish_code_generator.py
+            ${STARFISH_ROOT}/src/ ${OUTPUT_DIRECTORY}/starfish_generated/binding_test/generated/
+            ${STARFISH_BINDING_JOB_OPTION}
         RESULT_VARIABLE _result
         OUTPUT_VARIABLE _output
         ERROR_VARIABLE _error_output
