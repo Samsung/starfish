@@ -1020,6 +1020,43 @@ void ComputedStyle::resolvePendingColors(ComputedStyle* parentStyle)
     }
 }
 
+// HTML 15.5.6: a text field's size attribute gives the inline size of its
+// intrinsic size, the size of its content box, which box-sizing does not
+// change. Starfish carries that size as a `width` presentational hint, so
+// under border-box the hinted width is widened by the horizontal padding and
+// borders to keep the content box at the intrinsic size. Percentage or calc()
+// padding resolves only against the containing block at layout time; a field
+// with one keeps the hint as its border-box width.
+void ComputedStyle::includePaddingAndBorderInFormControlWidth()
+{
+    if (m_boxSizing != BoxSizingValue::BorderBoxBoxSizingValue) {
+        return;
+    }
+    Length* width = m_rareComputedStyleData.ensureWidth();
+    if (!width->isFixed()) {
+        return;
+    }
+
+    float extra = 0;
+    if (LengthData* padding = m_rareComputedStyleData.padding()) {
+        if (!padding->left().isFixed() || !padding->right().isFixed()) {
+            return;
+        }
+        extra += padding->left().fixed() + padding->right().fixed();
+    }
+    if (BorderData* border = m_rareComputedStyleData.border()) {
+        if (border->hasBorderStyle()) {
+            Length left = border->left().width();
+            Length right = border->right().width();
+            if (!left.isFixed() || !right.isFixed()) {
+                return;
+            }
+            extra += left.fixed() + right.fixed();
+        }
+    }
+    *width = Length(Length::Fixed, width->fixed() + extra);
+}
+
 void ComputedStyle::arrangeStyleValues(ComputedStyle* parentStyle,
                                        Node* current)
 {
@@ -1102,6 +1139,11 @@ void ComputedStyle::arrangeStyleValues(ComputedStyle* parentStyle,
 
     changeFontPercentToFixedIfNeeded(curFontSize, rootFontSize, font(),
                                      current);
+
+    if (m_widthIsFormControlIntrinsicSize) {
+        m_widthIsFormControlIntrinsicSize = false;
+        includePaddingAndBorderInFormControlWidth();
+    }
 
     // When <center><table>...</table></center>, table is placed in the middle
     // of the parent block, but the content of the table is not affected by

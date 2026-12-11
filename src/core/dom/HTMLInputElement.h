@@ -83,6 +83,8 @@ public:
     static bool typeSupportsDirname(String* type);
     virtual bool isEditableType() override;
     virtual bool ignoreLineBreaks() override;
+    // A text field whose width comes from its size attribute (HTML 15.5.6).
+    bool isSizableType();
 
     bool firstDefaultValue();
     void setFirstDefaultValue(bool firstDefaultValue);
@@ -143,7 +145,6 @@ protected:
 private:
     void toggleChecked();
     void updateCheckedness(bool checked);
-    bool isSizableType();
     void sanitizeValue();
 
     Optional<HTMLInputElement*> findRadioInGroup(

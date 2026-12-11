@@ -9294,6 +9294,10 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
     auto* collect = collectCascade ? &declarations : nullptr;
     apply(element, presentationValues.mutableData(),
           element->document()->documentURI(), ret, parent, false, collect);
+    if (element->isHTMLInputElement() &&
+        element->asHTMLInputElement()->isSizableType()) {
+        ret->markWidthAsFormControlIntrinsicSize();
+    }
     for (bool important : { false, true }) {
         for (auto iter = authorBegin; iter != end; ++iter) {
             STARFISH_ASSERT(!iter->first->isUARule());

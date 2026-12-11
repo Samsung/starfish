@@ -1250,6 +1250,15 @@ public:
     void setWidth(const Length& l)
     {
         *m_rareComputedStyleData.ensureWidth() = l;
+        m_widthIsFormControlIntrinsicSize = false;
+    }
+
+    // The width the cascade left is the one a text field's size attribute
+    // hinted (see HTMLInputElement::styleForPresentationAttribute). Any later
+    // setWidth() -- an author rule, inline style, an animation -- clears it.
+    void markWidthAsFormControlIntrinsicSize()
+    {
+        m_widthIsFormControlIntrinsicSize = true;
     }
 
     void setMaxWidth(const Length& l)
@@ -5613,6 +5622,7 @@ protected:
 
     void applyFlowRelativeBlockProperties();
     void applyFlowRelativeInlineProperties();
+    void includePaddingAndBorderInFormControlWidth();
 
     InheritedStylesRareData* ensureInheritedRareData()
     {
@@ -5640,6 +5650,7 @@ protected:
         m_hasPendingColors = false;
         m_hasAspectRatio = false;
         m_aspectRatioWithAuto = false;
+        m_widthIsFormControlIntrinsicSize = false;
         m_overflowX = OverflowValue::VisibleOverflow;
         m_overflowY = OverflowValue::VisibleOverflow;
         m_verticalAlign = VerticalAlignValue::BaselineVAlignValue;
@@ -5734,6 +5745,9 @@ protected:
     // answer off the rare-data lookup for the boxes that have none.
     bool m_hasAspectRatio : 1;
     bool m_aspectRatioWithAuto : 1;
+    // See markWidthAsFormControlIntrinsicSize(); consumed by
+    // arrangeStyleValues().
+    bool m_widthIsFormControlIntrinsicSize : 1;
 
 public:
     // Prototype (measure/tile-cost-breakdown): lazy cache for

@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Text input intrinsic width under box-sizing</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/rendering.html#the-input-element-as-a-text-entry-widget">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[input-intrinsic-width-box-sizing] " + document.title);
+  };
+}
+</script>
+<style>
+  body { font: 16px/1 monospace; }
+  input { display: block; }
+  .bb { box-sizing: border-box; }
+</style>
+<input id="content">
+<input id="border" class="bb">
+<input id="size-content" size="5">
+<input id="size-border" size="5" class="bb">
+<input id="author-width" class="bb" style="width: 100px">
+<script>
+function width(id) {
+  return document.getElementById(id).offsetWidth;
+}
+
+// The size attribute (default 20) sets the content box of a text field's
+// intrinsic size, so box-sizing does not change the field's width.
+console.assert(width("border") === width("content"),
+  "border-box keeps the default intrinsic width (" + width("border") + " vs " + width("content") + ")");
+console.assert(width("size-border") === width("size-content"),
+  "border-box keeps the size=5 intrinsic width (" + width("size-border") + " vs " + width("size-content") + ")");
+console.assert(width("size-content") < width("content"),
+  "size=5 is narrower than the default size");
+// An author width replaces the intrinsic size and box-sizing applies to it.
+console.assert(width("author-width") === 100,
+  "an author width under border-box is the border-box width (" + width("author-width") + ")");
+
+testEnd();
+</script>
