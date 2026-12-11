@@ -305,6 +305,11 @@ std::pair<int, SkMatrix> FrameSVGSVGBox::computeTranlateScaleOnPaint(
     LayoutUnit svgWidth = svgSize.width();
     LayoutUnit svgHeight = svgSize.height();
 
+    // SVG 2: a zero-sized viewport disables rendering.
+    if (!svgWidth || !svgHeight || !viewport.width() || !viewport.height()) {
+        return std::make_pair(0, result);
+    }
+
     double sxToViewport = viewport.width().toFloat() / svgWidth;
     double syToViewport = viewport.height().toFloat() / svgHeight;
 

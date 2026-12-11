@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Zero-sized nested SVG viewports must not crash layout</title>
+<svg width="100" height="100">
+  <svg width="0" height="100">
+    <rect width="100" height="100"/>
+  </svg>
+  <svg width="100" height="0">
+    <rect width="100" height="100"/>
+  </svg>
+</svg>
+<script>
+document.body.getBoundingClientRect();
+if (typeof testEnd === "function")
+    testEnd();
+</script>
