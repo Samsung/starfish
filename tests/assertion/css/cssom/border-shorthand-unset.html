@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>border shorthand whose longhands share one keyword or var() serializes</title>
+<div id="t" style="border: unset"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+var style = document.getElementById("t").style;
+console.assert(style.border === "unset", "border: " + style.border);
+console.assert(style.borderTop === "unset", "border-top: " + style.borderTop);
+style.border = "revert";
+console.assert(style.border === "revert", "border: " + style.border);
+style.border = "var(--a)";
+console.assert(style.border === "var(--a)", "border: " + style.border);
+testEnd();
+</script>

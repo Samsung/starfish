@@ -671,9 +671,7 @@ static String* BorderString(String* width, bool isWidthCombined, String* style,
     StringBuilder builder;
 
     if (width->equals(style) && style->equals(color)) {
-        STARFISH_ASSERT(width->equals(String::emptyString) ||
-                        width->equals(String::initialString) ||
-                        width->equals(String::inheritString));
+        // Empty, a CSS-wide keyword or a var() reference kept by all three.
         return width;
     }
 

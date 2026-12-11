@@ -93,4 +93,4 @@ http://web-platform.test:8000/css/css-cascade/revert-val-011.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-style-sharing-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-supports.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-visited-cssom.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-cascade/unset-value-storage.html
+http://web-platform.test:8000/css/css-cascade/unset-value-storage.html
