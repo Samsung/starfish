@@ -21,8 +21,11 @@
 #include "binding/BindingInterface.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/EventTarget.h"
+#if !defined(STARFISH_WEBWORKER_HOST)
 #include "core/dom/Element.h"
 #include "StaticStrings.h"
+#endif
 #include <EscargotPublic.h>
 #include <limits>
 
@@ -30,6 +33,7 @@ using namespace Escargot;
 
 namespace Starfish {
 
+#if !defined(STARFISH_WEBWORKER_HOST)
 ValueRef* getReflectedString(ExecutionStateRef* state, Element* element,
                              ReflectedAttribute attribute)
 {
@@ -62,6 +66,7 @@ void setReflectedBoolean(ExecutionStateRef* state, Element* element,
         element->removeAttribute(name);
     }
 }
+#endif
 
 ValueRef* bindingEventHandlerValue(Optional<EventListener*> listener)
 {

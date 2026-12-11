@@ -188,6 +188,7 @@ FILE (GLOB STARFISH_SERVICE_WORKER_CORE_SRC
 )
 
 FILE (GLOB STARFISH_WORKER_BINDING_SRC
+    ${STARFISH_ROOT}/src/binding/BindingInterface.cpp
     ${STARFISH_ROOT}/src/binding/ScriptWrappable.cpp
     ${STARFISH_ROOT}/src/binding/ScriptEngineInstance.cpp
     ${STARFISH_ROOT}/src/binding/ScriptBindingInstance.cpp
