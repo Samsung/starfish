@@ -527,18 +527,21 @@ const char* getWindowsTempDir();
 #define STARFISH_COMPILE_ASSERT(exp, name) static_assert((exp), #name)
 #endif
 
-#define STARFISH_RELEASE_ASSERT(assertion)        \
-    do {                                          \
-        if (!(assertion)) {                       \
-            STARFISH_LOG_ERROR("RELEASE_ASSERT"); \
-            ::abort();                            \
-        }                                         \
+namespace Starfish {
+NO_RETURN NEVER_INLINE void reportReleaseAssertFailure(const char* file,
+                                                       int line);
+NO_RETURN NEVER_INLINE void reportReleaseAssertNotReached(const char* file,
+                                                          int line);
+} // namespace Starfish
+
+#define STARFISH_RELEASE_ASSERT(assertion)                                \
+    do {                                                                  \
+        if (UNLIKELY(!(assertion))) {                                     \
+            ::Starfish::reportReleaseAssertFailure(__MODULE__, __LINE__); \
+        }                                                                 \
     } while (0);
-#define STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE()      \
-    do {                                                  \
-        STARFISH_LOG_ERROR("RELEASE_ASSERT_NOT_REACHED"); \
-        ::abort();                                        \
-    } while (0)
+#define STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE() \
+    ::Starfish::reportReleaseAssertNotReached(__MODULE__, __LINE__)
 
 #define RETURN_FALSE_IF_FAILED(condition)          \
     do {                                           \

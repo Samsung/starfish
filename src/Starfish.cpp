@@ -44,6 +44,18 @@
 
 namespace Starfish {
 
+void reportReleaseAssertFailure(const char* file, int line)
+{
+    STARFISH_LOG_ERROR("RELEASE_ASSERT at %s:%d", file, line);
+    ::abort();
+}
+
+void reportReleaseAssertNotReached(const char* file, int line)
+{
+    STARFISH_LOG_ERROR("RELEASE_ASSERT_NOT_REACHED at %s:%d", file, line);
+    ::abort();
+}
+
 #if defined(STARFISH_ENABLE_TEST) || defined(STARFISH_ENABLE_PROFILE)
 bool g_fireOnloadEvent = false;
 #endif
