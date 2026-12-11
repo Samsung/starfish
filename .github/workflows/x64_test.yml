@@ -332,6 +332,16 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
+    services:
+      cdp-test-server:
+        image: lws-docker-local.bart.sec.samsung.net/cdp-test-server@sha256:73d56a3c4df7f412904dc02164a40a551d6987ebeca4efbf9de82fc2486c9046
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+        options: >-
+          --user 65534:65534 --read-only --cap-drop=ALL
+          --security-opt=no-new-privileges --pids-limit=80 --memory=256m
+          --tmpfs /tmp:rw,noexec,nosuid,size=16m
 
     steps:
       - name: Checkout source..
@@ -384,8 +394,16 @@ jobs:
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_conformance_test --khronos-jobs 8 || exit 1
 
-      - name: Run CDP tests on run-time headless
+      - name: Check the CDP test server
+        id: check_cdp_service
         if: ${{ !cancelled() && steps.checkout_cdp_tests.outcome == 'success' }}
+        run: |
+          curl --disable --noproxy '*' --fail --silent --show-error \
+            --connect-timeout 2 --max-time 3 --retry 10 --retry-connrefused \
+            --retry-delay 1 http://cdp-test-server:8000/__starfish_blink_health
+
+      - name: Run CDP tests on run-time headless
+        if: ${{ !cancelled() && steps.check_cdp_service.outcome == 'success' }}
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
         run: |
