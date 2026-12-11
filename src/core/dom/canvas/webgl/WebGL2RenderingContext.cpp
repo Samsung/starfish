@@ -1183,6 +1183,15 @@ void WebGL2RenderingContext::copyBufferSubData(GLenum readTarget,
         clampToGLintptr(writeOffset), clampToGLsizeiptr(size));
 }
 
+static bool containsIndexedBuffer(
+    const GCVector<IndexedBufferBinding*>& bindings, const WebGLBuffer* buffer)
+{
+    return std::any_of(bindings.begin(), bindings.end(),
+                       [buffer](const IndexedBufferBinding* binding) {
+                           return binding && binding->buffer == buffer;
+                       });
+}
+
 void WebGL2RenderingContext::getBufferSubData(GLenum target,
                                               WebGLintptr srcByteOffset,
                                               ScriptArrayBufferView dstBuffer,
@@ -1197,10 +1206,6 @@ void WebGL2RenderingContext::getBufferSubData(GLenum target,
     unsigned long long copyLength =
         (length == 0) ? dstLength - dstOffset : length;
 
-    if (copyLength == 0) {
-        return;
-    }
-
     size_t elementSize = viewElementSize(dstBuffer);
 
     unsigned long long copyByteLength = copyLength * elementSize;
@@ -1209,21 +1214,37 @@ void WebGL2RenderingContext::getBufferSubData(GLenum target,
         setGLError(GL_INVALID_ENUM);
         return;
     }
-    if (!getState()->getBoundBuffer(target).hasValue()) {
+    const auto buffer = getState()->getBoundBuffer(target);
+    if (!buffer) {
         setGLError(GL_INVALID_OPERATION);
         return;
     }
 
-    if (m_boundTransformFeedback && m_boundTransformFeedback->isActive() &&
-        !m_boundTransformFeedback->isPaused()) {
+    if (target == GL_TRANSFORM_FEEDBACK_BUFFER) {
+        if (std::find(m_activeTransformFeedbacks.begin(),
+                      m_activeTransformFeedbacks.end(),
+                      m_boundTransformFeedback) !=
+            m_activeTransformFeedbacks.end()) {
+            setGLError(GL_INVALID_OPERATION);
+            return;
+        }
+        // The SDK switching-objects case reads a completed object's buffer
+        // here while another object is paused and unbound. Its own outputs
+        // stay protected until it ends.
+        if (!validateBufferNotInActiveFeedback(target)) {
+            return;
+        }
+    } else if (containsIndexedBuffer(transformFeedbackBufferBindings(),
+                                     buffer.value())) {
+        // WebGL 2 forbids using an indexed output of the bound object
+        // through a second target, even if feedback has not begun.
         setGLError(GL_INVALID_OPERATION);
         return;
     }
 
     // The size bufferData recorded, not a GL query, so that no unrelated
     // pending GL error drops the read.
-    const uint64_t bufSize =
-        getState()->getBoundBuffer(target).value()->byteLength();
+    const uint64_t bufSize = buffer.value()->byteLength();
     if (dstOffset > dstLength || copyLength > dstLength - dstOffset ||
         srcByteOffset < 0 ||
         !isRangeWithin(srcByteOffset, copyByteLength, bufSize)) {
@@ -1231,6 +1252,9 @@ void WebGL2RenderingContext::getBufferSubData(GLenum target,
         return;
     }
 
+    if (copyLength == 0) {
+        return;
+    }
     void* src = glMapBufferRange(target, clampToGLintptr(srcByteOffset),
                                  copyByteLength, GL_MAP_READ_BIT);
     if (src == nullptr) {
@@ -4319,7 +4343,7 @@ void WebGL2RenderingContext::clearBufferfi(GLenum buffer, GLint drawbuffer,
     setNeedsComposite();
 }
 
-bool WebGL2RenderingContext::canReplaceBufferStorage(GLenum target)
+bool WebGL2RenderingContext::validateBufferNotInActiveFeedback(GLenum target)
 {
     if (m_activeTransformFeedbacks.empty()) {
         return true;
@@ -4330,11 +4354,9 @@ bool WebGL2RenderingContext::canReplaceBufferStorage(GLenum target)
         for (auto* feedback : m_activeTransformFeedbacks) {
             const auto& bindings = feedback ? feedback->bufferBindings()
                                             : m_transformFeedbackBufferBindings;
-            for (auto* binding : bindings) {
-                if (binding && binding->buffer == buffer.value()) {
-                    setGLError(GL_INVALID_OPERATION);
-                    return false;
-                }
+            if (containsIndexedBuffer(bindings, buffer.value())) {
+                setGLError(GL_INVALID_OPERATION);
+                return false;
             }
         }
     }
@@ -4344,7 +4366,7 @@ bool WebGL2RenderingContext::canReplaceBufferStorage(GLenum target)
 void WebGL2RenderingContext::bufferData(GLenum target, WebGLsizeiptr size,
                                         GLenum usage)
 {
-    if (canReplaceBufferStorage(target)) {
+    if (validateBufferNotInActiveFeedback(target)) {
         WebGLRenderingContext::bufferData(target, size, usage);
     }
 }
@@ -4352,7 +4374,7 @@ void WebGL2RenderingContext::bufferData(GLenum target, WebGLsizeiptr size,
 void WebGL2RenderingContext::bufferData(
     GLenum target, Optional<AllowSharedBufferSource> srcData, GLenum usage)
 {
-    if (canReplaceBufferStorage(target)) {
+    if (validateBufferNotInActiveFeedback(target)) {
         WebGLRenderingContext::bufferData(target, srcData, usage);
     }
 }
@@ -4388,7 +4410,7 @@ void WebGL2RenderingContext::bufferData(GLenum target,
         return;
     }
 
-    if (!canReplaceBufferStorage(target)) {
+    if (!validateBufferNotInActiveFeedback(target)) {
         return;
     }
 

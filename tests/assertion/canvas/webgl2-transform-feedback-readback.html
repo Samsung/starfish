@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Buffer reads during WebGL 2 transform feedback</title>
+<script>
+var gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  var program = gl.createProgram();
+  function attach(type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, '#version 300 es\n' + source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  attach(gl.VERTEX_SHADER,
+         'out float value; void main(){value=1.0; gl_Position=vec4(0.0);}');
+  attach(gl.FRAGMENT_SHADER,
+         'precision mediump float; out vec4 c; void main(){c=vec4(1.0);}');
+  gl.transformFeedbackVaryings(program, ['value'], gl.INTERLEAVED_ATTRIBS);
+  gl.linkProgram(program);
+  console.assert(gl.getProgramParameter(program, gl.LINK_STATUS), 'link program');
+  gl.useProgram(program);
+
+  var source = gl.createBuffer();
+  gl.bindBuffer(gl.COPY_READ_BUFFER, source);
+  gl.bufferData(gl.COPY_READ_BUFFER, new Uint8Array([42]), gl.STATIC_READ);
+  var output = gl.createBuffer();
+  gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, output);
+  gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, new Uint8Array([7, 0, 0, 0]),
+                gl.DYNAMIC_COPY);
+
+  function checkRead(target, error, expected, label) {
+    var dst = new Uint8Array([99]);
+    gl.getBufferSubData(target, 0, dst);
+    console.assert(gl.getError() === error, label + ' error');
+    console.assert(dst[0] === expected, label + ' destination');
+  }
+  var named = gl.createTransformFeedback();
+  [named, null].forEach(function(feedback) {
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, output);
+    gl.beginTransformFeedback(gl.POINTS);
+    console.assert(gl.getError() === gl.NO_ERROR, 'begin feedback');
+    checkRead(gl.COPY_READ_BUFFER, gl.NO_ERROR, 42, 'independent buffer');
+    gl.bindBuffer(gl.COPY_READ_BUFFER, output);
+    checkRead(gl.COPY_READ_BUFFER, gl.INVALID_OPERATION, 99, 'indexed output on second target');
+    gl.bindBuffer(gl.COPY_READ_BUFFER, source);
+    checkRead(gl.TRANSFORM_FEEDBACK_BUFFER, gl.INVALID_OPERATION, 99, 'active');
+    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, new Uint8Array(0));
+    console.assert(gl.getError() === gl.INVALID_OPERATION, 'empty read during feedback');
+    gl.pauseTransformFeedback();
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback ? null : named);
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, output);
+    console.assert(gl.getError() === gl.NO_ERROR, 'switch paused object');
+    checkRead(gl.TRANSFORM_FEEDBACK_BUFFER, gl.INVALID_OPERATION, 99,
+              'paused object bound elsewhere');
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
+    gl.endTransformFeedback();
+    checkRead(gl.TRANSFORM_FEEDBACK_BUFFER, gl.NO_ERROR, 7, 'after feedback');
+    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, new Uint8Array(0));
+    console.assert(gl.getError() === gl.NO_ERROR, 'empty read after feedback');
+  });
+}
+if (typeof testEnd === 'function') testEnd();
+</script>

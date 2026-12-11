@@ -724,7 +724,7 @@ private:
     GCVector<WebGLSampler*> m_samplerBindings;
     // A null entry represents the default transform feedback object.
     GCVector<WebGLTransformFeedback*> m_activeTransformFeedbacks;
-    bool canReplaceBufferStorage(GLenum target);
+    bool validateBufferNotInActiveFeedback(GLenum target);
     WebGLTransformFeedback* m_boundTransformFeedback = nullptr;
     void samplerParameteriImpl(WebGLSampler* sampler, GLenum pname,
                                GLint param);
