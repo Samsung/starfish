@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 2 uniform block expression scope</title>
+<script>
+var gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  var declaration = 'layout(std140) uniform Colors { vec4 color; } colors[2];\n';
+  function check(label, source, expected) {
+    var shader = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(shader, '#version 300 es\n' + declaration + source);
+    gl.compileShader(shader);
+    console.assert(gl.getShaderParameter(shader, gl.COMPILE_STATUS) === expected,
+                   label + ': ' + gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
+  }
+
+  check('grouped member access and array length',
+        'void main() { gl_Position = (colors[colors.length() - 1]).color; }', true);
+  check('grouped whole block',
+        'void main() { ((colors)[1]); }', false);
+  check('grouped member in an unbraced statement',
+        'void main() { if (false) return; else (colors[0]).color; }', true);
+  check('parameter and nested local shadowing',
+        'float f(float colors) { return colors; }\n' +
+        'void main() { { float colors = 1.0; colors; } gl_Position = colors[0].color; }', true);
+  check('scope ends with a compound statement',
+        'void main() { { float colors = 1.0; colors; } colors[0]; }', false);
+  check('scope ends with a function or prototype',
+        'void f(int colors);\nvoid f(int colors) { colors; }\n' +
+        'void main() { colors[0]; }', false);
+  check('loop index shadows the block through its body',
+        'void main() { for (int colors = 0; colors < 1; ++colors) colors; }', true);
+  check('a later array declarator can shadow a block instance',
+        'void main() { float[2] a, colors; colors[0] = 1.0; gl_Position = vec4(colors[0]); }', true);
+  check('scope ends after a loop and its if/else body',
+        'void main() { for (int colors = 0; colors < 1; ++colors)' +
+        ' if (colors == 0) colors; else colors; colors[0]; }', false);
+  check('scope ends after an unbraced declaration',
+        'void main() { if (true) float colors = 1.0; colors[0]; }', false);
+  check('a structure field can have the same name as a block instance',
+        'struct S { float colors; };\n' +
+        'void main() { S s; s.colors = 1.0; gl_Position = colors[0].color * s.colors; }', true);
+  check('a local type can shadow a block instance',
+        'void main() { struct colors { vec4 value; };' +
+        ' colors s = colors(vec4(1.0)); gl_Position = s.value; }', true);
+  check('ordinary structure uniforms are values',
+        'uniform struct { vec4 color; } ordinary;\n' +
+        'void main() { ordinary; gl_Position = ordinary.color; }', true);
+  check('a macro can supply the member selector',
+        '#define FIELD .color\nvoid main() { gl_Position = colors[0] FIELD; }', true);
+}
+if (typeof testEnd === 'function') testEnd();
+</script>

@@ -2828,9 +2828,9 @@ static bool packingSize(const std::string& type, int64_t& columns,
 static bool isDeclarationPrefix(const std::string& token)
 {
     static const char* const kWords[] = {
-        "const", "uniform",   "attribute", "varying", "invariant",
-        "in",    "out",       "inout",     "lowp",    "mediump",
-        "highp", "precision", "struct",    "return",  "else",
+        "const",  "uniform", "attribute", "varying", "invariant", "in",
+        "out",    "inout",   "lowp",      "mediump", "highp",     "precision",
+        "struct", "return",  "else",      "do",      "case",
     };
     for (const char* word : kWords) {
         if (token == word) {
@@ -2877,18 +2877,19 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
                (t[0] < '0' || t[0] > '9');
     };
 
-    enum : uint8_t {
+    enum : uint16_t {
         kVariable = 1,      // declared without const
         kLoopIndex = 2,     // declared in a for header
         kMaybeConstant = 4, // const, or declared in a way not read here
         kUniform = 8,
         kRedeclared = 16,
-        kArrayLike = 32,    // an array, or a structure containing one
-        kVoidFunction = 64, // a function returning void
-        kFunction = 128,    // a function returning anything else
+        kArrayLike = 32,     // an array, or a structure containing one
+        kVoidFunction = 64,  // a function returning void
+        kFunction = 128,     // a function returning anything else
+        kPreprocessed = 256, // the preprocessor may introduce this name
     };
     // What the declarations read so far say of each name.
-    std::unordered_map<std::string, uint8_t> names;
+    std::unordered_map<std::string, uint16_t> names;
     auto bitsOf = [&names](const std::string& name) {
         const auto it = names.find(name);
         return it == names.end() ? 0 : it->second;
@@ -2914,6 +2915,7 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
         bool hasVariable;
         bool hasArray; // a `[` right inside, or a field of an arrayStructs type
         bool isGroup;  // a `(` that groups an expression
+        size_t indexedBlock; // start of the block operand this `[` indexes
     };
     std::vector<Open> open;  // the unclosed ( [ {
     size_t cleanFrom = 0;    // the token after the last #name
@@ -2923,18 +2925,89 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
     char storage = 0; // 'u' or 'v' in a uniform or varying declaration
     size_t declared = tokens.size(); // the name the last declaration declares
 
+    // GLSL ES 3.00 §4.3.7: a block instance introduces a member namespace.
+    // Its name can also denote an ordinary variable in a narrower scope.
+    // Each instance maps to the first token after any local shadow.
+    std::unordered_map<std::string, size_t> blockInstances;
+    size_t blockDeclarator = tokens.size();
+    size_t blockOperand = tokens.size();
+    struct Extent {
+        size_t afterGroup;
+        size_t afterStatement;
+        size_t scopeEnd;
+    };
+    std::vector<Extent> extents;
+    auto indexExtents = [&]() {
+        if (!extents.empty()) {
+            return;
+        }
+        const size_t end = tokens.size();
+        extents.resize(end + 1, { end, end, end });
+        std::vector<size_t> closers;
+        for (size_t i = end; i-- > 0;) {
+            const char c = code[tokens[i]];
+            size_t next = i + 1;
+            if (c == ')' || c == ']' || c == '}') {
+                closers.push_back(i);
+            } else if (c == '(' || c == '[' || c == '{') {
+                next = closers.empty() ? end : closers.back() + 1;
+                if (!closers.empty()) {
+                    closers.pop_back();
+                }
+            }
+            size_t statement =
+                c == '{' || c == ';' ? next : extents[next].afterStatement;
+            const std::string word = text(i);
+            if ((word == "if" && text(statement) == "else") ||
+                (word == "do" && text(statement) == "while")) {
+                statement = extents[statement].afterStatement;
+            }
+            Extent& here = extents[i];
+            here.afterGroup = next;
+            here.afterStatement = statement;
+            if (c == '{' || c == '(') {
+                // A function definition keeps its parameters through the body.
+                here.scopeEnd = c == '(' && text(next) == "{"
+                                    ? extents[next].afterGroup
+                                    : next;
+            }
+            if ((word == "for" || word == "while" || word == "if" ||
+                 word == "switch") &&
+                text(i + 1) == "(") {
+                Extent& header = extents[i + 1];
+                header.scopeEnd = statement;
+                Extent& body = extents[header.afterGroup];
+                body.scopeEnd = body.afterStatement;
+            } else if (word == "else" || word == "do") {
+                extents[i + 1].scopeEnd = extents[i + 1].afterStatement;
+            }
+        }
+        // Propagate each scope to its tokens, including unbraced statements.
+        std::vector<size_t> scopes;
+        for (size_t i = 0; i < end; ++i) {
+            while (!scopes.empty() && scopes.back() <= i) {
+                scopes.pop_back();
+            }
+            size_t& until = extents[i].scopeEnd;
+            if (until < (scopes.empty() ? end : scopes.back())) {
+                scopes.push_back(until);
+            }
+            until = scopes.empty() ? end : scopes.back();
+        }
+    };
+
     // Whether token m is a name surely not a constant: every declaration of
     // it read so far, unless `exempt`, is of a variable, and it is no field,
     // call or structure.
     auto isSurelyVariable = [&](size_t m, uint8_t exempt) {
-        const uint8_t bits = bitsOf(text(m));
+        const auto bits = bitsOf(text(m));
         return (bits & (kVariable | kLoopIndex)) && !(bits & exempt) &&
                text(m - 1) != "." && text(m + 1) != "(" && text(m + 1) != ".";
     };
     // Whether token m names, by its one declaration read so far, surely an
     // array or a structure containing one.
     auto isArrayLike = [&](size_t m) {
-        const uint8_t bits = bitsOf(text(m));
+        const auto bits = bitsOf(text(m));
         return (bits & kArrayLike) && !(bits & (kMaybeConstant | kRedeclared));
     };
     // Whether token m, next to such a name, leaves it a whole operand: no
@@ -2948,9 +3021,20 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
 
     for (size_t k = 0; k < tokens.size(); k++) {
         const std::string token = text(k);
+        const size_t indexedBlock = token == "[" ? blockOperand : tokens.size();
+        const bool groupsBlock =
+            blockOperand != tokens.size() && token == ")" && !open.empty() &&
+            open.back().isGroup && open.back().token + 1 == blockOperand;
+        if (blockOperand != tokens.size() && indexedBlock == tokens.size() &&
+            !groupsBlock && token != "." && token[0] != '#') {
+            return "A uniform block instance requires a member selector";
+        }
+        blockOperand = tokens.size();
         if (token[0] == '#') {
             cleanFrom = k + 1;
-            names[token.substr(1)] |= kMaybeConstant;
+            names[token.substr(1)] |= kMaybeConstant | kPreprocessed;
+            // A macro body or conditional declaration may introduce a local.
+            blockInstances.erase(token.substr(1));
             // The macro may have started a declaration.
             declaration = kMaybeConstant;
             declarationLevel = open.size();
@@ -2961,8 +3045,15 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
             if (prev == ".") {
                 continue; // a field or swizzle
             }
+            const auto block = blockInstances.find(token);
+            const bool visibleBlock =
+                block != blockInstances.end() && k >= block->second;
             if (prev[0] == '#') {
                 names[token] |= kMaybeConstant;
+                if (visibleBlock) {
+                    indexExtents();
+                    block->second = extents[k].scopeEnd;
+                }
                 continue;
             }
             // The type of a field (GLSL ES 1.00 §4.1.8).
@@ -3011,10 +3102,29 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
                 declarationLevel = open.size();
                 declarationType = prev;
                 storage = isUniform ? 'u' : isVarying ? 'v' : 0;
+            } else if (essl3 && prev == "]" && text(k + 1) != "(") {
+                // In "T[N] a, b", both names are declarators. The qualifiers
+                // of the array type are left to the driver.
+                bits = declaration = kMaybeConstant;
+                declarationLevel = open.size();
             } else if (declaration && (prev == "," || prev == "}") &&
                        open.size() == declarationLevel) {
                 bits = declaration; // a further declarator
-            } else {
+            }
+            if (k == blockDeclarator) {
+                if (!(bitsOf(token) & kPreprocessed)) {
+                    blockInstances.emplace(token, 0);
+                }
+            } else if (visibleBlock) {
+                if (bits || prev == "struct") {
+                    indexExtents();
+                    block->second = extents[k].scopeEnd;
+                } else if (!open.empty() &&
+                           text(open.front().token - 1) == ")") {
+                    blockOperand = k;
+                }
+            }
+            if (!bits) {
                 used.insert(token);
                 if (!open.empty() &&
                     isSurelyVariable(k, kMaybeConstant | kLoopIndex)) {
@@ -3028,7 +3138,7 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
                 bits |= kArrayLike;
             }
             declared = k;
-            uint8_t& known = names[token];
+            uint16_t& known = names[token];
             known |= bits | (known ? kRedeclared : 0);
             int64_t columns = 0;
             int64_t rows = 0;
@@ -3099,8 +3209,9 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
             const bool isGroup =
                 token == "(" && prev != "]" && prev[0] != '#' &&
                 (!isName(prev) || prev == "return" || prev == "if" ||
-                 prev == "while" || prev == "switch");
-            open.push_back({ k, 0, false, false, isGroup });
+                 prev == "while" || prev == "switch" || prev == "else" ||
+                 prev == "do" || prev == "case");
+            open.push_back({ k, 0, false, false, isGroup, indexedBlock });
             continue;
         }
         if ((token != ")" && token != "]" && token != "}") || open.empty()) {
@@ -3115,6 +3226,7 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
         if (code[tokens[o.token]] != opener) {
             continue;
         }
+        blockOperand = groupsBlock ? o.token : o.indexedBlock;
         const bool isClean = o.token >= cleanFrom;
         // A structure, which an inner scope may define, names no function.
         if (essl3 && opener == '(' && isClean &&
@@ -3137,7 +3249,7 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
             // shortcut: a vertex shader's index is judged only right after a
             // plain name; follow a field, column or call to its root to judge
             // those too.
-            const uint8_t target = bitsOf(text(o.token - 1));
+            const auto target = bitsOf(text(o.token - 1));
             if (!isVertex ||
                 (cleanFrom + 1 < o.token && text(o.token - 2) != "." &&
                  (target & kVariable) &&
@@ -3208,10 +3320,12 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
             }
         }
         if (opener == '{' && text(o.token - 2) == "uniform") {
-            // The instance name of an interface block is a declaration not
-            // read here.
             declaration = kMaybeConstant;
             declarationLevel = open.size();
+            if (essl3 && open.empty() && isName(text(o.token - 1)) &&
+                text(o.token - 1) != "struct") {
+                blockDeclarator = k + 1;
+            }
         }
     }
     if (essl3) {

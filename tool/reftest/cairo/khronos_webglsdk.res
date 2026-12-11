@@ -377,3 +377,4 @@ http://localhost:11010/sdk/tests/conformance2/textures/video/tex-2d-rgba8-rgba-u
 http://localhost:11010/sdk/tests/conformance2/textures/video/tex-2d-rgba8ui-rgba_integer-unsigned_byte.html
 http://localhost:11010/sdk/tests/conformance2/textures/video/tex-2d-srgb8-rgb-unsigned_byte.html
 http://localhost:11010/sdk/tests/conformance2/textures/video/tex-2d-srgb8_alpha8-rgba-unsigned_byte.html
+http://localhost:11010/sdk/tests/conformance2/uniforms/uniform-block-idents-as-expr.html

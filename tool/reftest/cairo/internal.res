@@ -1103,6 +1103,7 @@ tests/assertion/canvas/webgl-shader-gl-macro-name.html
 tests/assertion/canvas/webgl-shader-builtin-macro-parameters.html
 tests/assertion/canvas/webgl2-texstorage-initial-contents.html
 tests/assertion/canvas/webgl2-depth-texture-initial-contents.html
+tests/assertion/canvas/webgl2-uniform-block-expressions.html
 tests/assertion/canvas/webgl-relink-attrib-locations.html
 tests/assertion/canvas/webgl-draw-all-instanced-attribs.html
 tests/assertion/canvas/toDataURL-nocontext.html
