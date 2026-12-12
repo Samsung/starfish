@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An escape at the end of a selector becomes U+FFFD</title>
+<div id="a"></div>
+<div id="&#xfffd;" class="b&#xfffd;"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+// css-syntax-3: an escaped EOF is consumed as U+FFFD, so the selector
+// names a non-empty id or class.
+console.assert(document.querySelector("#a\\") === null, "#a\\ matched");
+console.assert(document.querySelector("#\\") === document.getElementById("�"), "#\\ did not match");
+console.assert(document.querySelector(".b\\") === document.getElementById("�"), ".b\\ did not match");
+// A backslash before a newline is not an escape; it must not empty the id.
+try {
+    document.querySelector("#a\\\n");
+} catch (e) {
+}
+try {
+    document.querySelector("#\\\n");
+    console.assert(false, "#\\ before a newline parsed");
+} catch (e) {
+    console.assert(e.name === "SyntaxError", e.name);
+}
+testEnd();
+</script>

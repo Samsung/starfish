@@ -429,8 +429,18 @@ public:
         return (UNLIKELY(code >= 256) || (kLexTable[code] & START_IDENT) != 0);
     }
 
+    // https://drafts.csswg.org/css-syntax/#starts-with-a-valid-escape
+    bool isValidEscape(char32_t aFirstChar, char32_t aSecondChar)
+    {
+        return aFirstChar == CSS_ESCAPE && aSecondChar != '\n' &&
+               aSecondChar != '\r' && aSecondChar != '\f';
+    }
+
     bool startsWithIdent(char32_t aFirstChar, char32_t aSecondChar)
     {
+        if (aFirstChar == CSS_ESCAPE) {
+            return isValidEscape(aFirstChar, aSecondChar);
+        }
         return isIdentStart(aFirstChar) ||
                (aFirstChar == '-' && isIdentStart(aSecondChar)) ||
                (aFirstChar == '-' && aSecondChar == '-');
@@ -470,7 +480,9 @@ public:
     {
         int c = peek();
         if (c == -1) {
-            return -1;
+            // An escaped EOF is a parse error that yields U+FFFD.
+            // https://drafts.csswg.org/css-syntax/#consume-escaped-code-point
+            return 0xfffd;
         }
         if (isHexDigit((char32_t)c)) {
             int code = 0;
@@ -519,12 +531,12 @@ public:
         c = read();
         while (c != -1 && (isIdent(c) || c == CSS_ESCAPE)) {
             if (c == CSS_ESCAPE) {
-                int code = gatherEscape();
-                if (code == -1) {
-                    return CSSTokenString();
-                } else {
-                    builder.appendChar((char32_t)code);
+                // A backslash before a newline is not an escape; it ends
+                // the ident and is left for the next token.
+                if (!isValidEscape(c, peek())) {
+                    break;
                 }
+                builder.appendChar((char32_t)gatherEscape());
             } else {
                 builder.appendChar((char32_t)c);
             }
