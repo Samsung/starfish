@@ -1066,6 +1066,25 @@ void FrameTreeBuilder::buildBoxlessSubtree(Node* current,
     }
 }
 
+// css-pseudo-4 #generated-content: ::before and ::after are suppressed when
+// the originating element is replaced. A checkbox or radio button with
+// appearance: none drops its native widget and is not replaced.
+static bool suppressesBeforeAndAfter(Node* current, Frame* frame)
+{
+    if (frame->isFrameReplaced()) {
+        return true;
+    }
+    if (!frame->isFrameInputBox()) {
+        return false;
+    }
+    if (current->style()->appearance() != NoneAppearanceValue ||
+        !current->isHTMLInputElement()) {
+        return true;
+    }
+    String* type = current->asHTMLInputElement()->type();
+    return !type->equals("checkbox") && !type->equals("radio");
+}
+
 Frame* FrameTreeBuilder::buildTree(Node* current, FrameTreeBuilderContext& ctx,
                                    bool force = false)
 {
@@ -1259,8 +1278,9 @@ Frame* FrameTreeBuilder::buildTree(Node* current, FrameTreeBuilderContext& ctx,
     // Rebuilding a container's children also detaches its generated boxes.
     // ::before and ::after must bracket the rebuilt children in tree order.
     bool rebuildGeneratedContent =
-        needsCreatePseudoElement ||
-        (current->childNeedsFrameTreeBuild() && !currentFrame->firstChild());
+        (needsCreatePseudoElement || (current->childNeedsFrameTreeBuild() &&
+                                      !currentFrame->firstChild())) &&
+        !suppressesBeforeAndAfter(current, currentFrame);
     if (needsCreatePseudoElement) {
         buildListCounterInsideIfNeeds(ctx, current);
     }

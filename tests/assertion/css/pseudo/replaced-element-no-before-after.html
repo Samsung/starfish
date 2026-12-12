@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Replaced elements do not generate ::before and ::after</title>
+<style>
+input::before, input::after {
+    content: "";
+    display: block;
+    height: 100px;
+}
+span { display: block; }
+</style>
+<input id="a">
+<input id="b" type="search">
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+// css-pseudo-4: ::before and ::after are suppressed when the originating
+// element is replaced, so they do not make the input taller.
+var a = document.getElementById("a");
+var b = document.getElementById("b");
+console.assert(a.offsetHeight < 100, "input height: " + a.offsetHeight);
+// Children of an input get no box either; rebuilding the input's frame
+// with them must not crash.
+a.appendChild(document.createElement("span"));
+document.body.offsetWidth;
+b.appendChild(document.createElement("span"));
+console.assert(b.offsetHeight < 100, "search input height: " + b.offsetHeight);
+testEnd();
+</script>
