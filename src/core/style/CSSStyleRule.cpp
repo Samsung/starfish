@@ -80,6 +80,21 @@ String* CSSStyleRule::cssText()
     return result.finalize();
 }
 
+// Rule sets and the style of every element depend on the rules of a sheet.
+static void notifyRuleChanged(CSSRule* rule)
+{
+    if (rule->parentStyleSheet()) {
+        rule->parentStyleSheet()
+            ->root()
+            ->styleResolver()
+            .setNeedsRecalcRuleSet();
+    }
+    rule->scriptBindingInstance()
+        ->ownerWindow()
+        ->browsingContext()
+        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+}
+
 String* CSSStyleRule::selectorText() const
 {
     return generateSelectorText();
@@ -106,13 +121,7 @@ void CSSStyleRule::setSelectorText(String* selectorText)
     // However, it should have only one CSSSelectorList like 'div, p, span'.
     m_styleRule->wrapperTakeSelectorList(*list[0]);
 
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
 }
 
 String* CSSStyleRule::generateSelectorText() const
@@ -195,13 +204,7 @@ unsigned CSSGroupingRule::insertRule(String* ruleString, unsigned index)
     m_childRuleWrappers.insert(m_childRuleWrappers.begin() + index,
                                (CSSRule*)(nullptr));
 
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
     return index;
 }
 
@@ -228,13 +231,7 @@ void CSSGroupingRule::deleteRule(unsigned index)
     }
     m_childRuleWrappers.erase(m_childRuleWrappers.begin() + index);
 
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
 }
 
 unsigned CSSGroupingRule::length() const
@@ -666,13 +663,7 @@ void CSSKeyframesRule::appendRule(String* rule)
         static_cast<StyleRuleKeyframe*>(keyframe[0]));
     m_childRuleWrappers.resize(length());
 
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
 }
 
 void CSSKeyframesRule::deleteRule(String* keyList)
@@ -692,13 +683,7 @@ void CSSKeyframesRule::deleteRule(String* keyList)
     }
     m_childRuleWrappers.erase(m_childRuleWrappers.begin() + i);
 
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
 }
 
 CSSKeyframeRule* CSSKeyframesRule::findRule(String* keyList)
@@ -734,13 +719,7 @@ CSSRule* CSSKeyframesRule::item(unsigned index)
 
 void CSSKeyframesRule::styleChanged()
 {
-    if (parentStyleSheet()) {
-        parentStyleSheet()->root()->styleResolver().setNeedsRecalcRuleSet();
-    }
-    scriptBindingInstance()
-        ->ownerWindow()
-        ->browsingContext()
-        ->setNeedsStyleSheetsRecalcAndWholeDocumentNeedsStyleRecalc();
+    notifyRuleChanged(this);
     m_keyframesRule->styleChanged();
 }
 
