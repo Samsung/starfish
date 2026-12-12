@@ -2283,7 +2283,11 @@ Optional<String*> CSSStyleDeclaration::defaultNamedGetter(String* name)
         },
         &keyKind);
 
-    if (keyKind == CSSStyleValuePair::KeyKind::Unknown) {
+    // Custom properties are not attributes of the declaration (cssom-1
+    // #dom-cssstyledeclaration-dashed-attribute); they are only reached
+    // through getPropertyValue().
+    if (keyKind == CSSStyleValuePair::KeyKind::Unknown ||
+        keyKind == CSSStyleValuePair::KeyKind::CustomProperty) {
         return Optional<String*>();
     }
 
@@ -2703,7 +2707,8 @@ bool CSSStyleDeclaration::defaultNamedSetter(String* name,
         },
         &keyKind);
 
-    if (keyKind == CSSStyleValuePair::KeyKind::Unknown) {
+    if (keyKind == CSSStyleValuePair::KeyKind::Unknown ||
+        keyKind == CSSStyleValuePair::KeyKind::CustomProperty) {
         return false;
     }
 

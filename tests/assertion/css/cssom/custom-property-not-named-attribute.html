@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Custom properties are not attributes of a style declaration</title>
+<div id="t" style="--x: 1"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+// cssom-1: only supported CSS properties get camel-cased and dashed
+// attributes; a custom property is read with getPropertyValue().
+var t = document.getElementById("t");
+var computed = getComputedStyle(t);
+console.assert(computed["--x"] === undefined, "computed: " + computed["--x"]);
+console.assert(t.style["--x"] === undefined, "inline: " + t.style["--x"]);
+console.assert(computed.getPropertyValue("--x").trim() === "1", "computed value: " + computed.getPropertyValue("--x"));
+console.assert(t.style.getPropertyValue("--x").trim() === "1", "inline value: " + t.style.getPropertyValue("--x"));
+console.assert(!("--x" in t.style), "--x is not an attribute");
+t.style["--y"] = "2";
+console.assert(t.style.getPropertyValue("--y") === "", "assignment set: " + t.style.getPropertyValue("--y"));
+testEnd();
+</script>
