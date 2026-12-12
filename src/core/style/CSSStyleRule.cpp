@@ -23,6 +23,8 @@
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/Document.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/ShadowRoot.h"
+#include "core/dom/Traverse.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
 #include "core/style/CSSParser.h"
@@ -83,11 +85,19 @@ String* CSSStyleRule::cssText()
 // Rule sets and the style of every element depend on the rules of a sheet.
 static void notifyRuleChanged(CSSRule* rule)
 {
-    if (rule->parentStyleSheet()) {
-        rule->parentStyleSheet()
-            ->root()
-            ->styleResolver()
-            .setNeedsRecalcRuleSet();
+    CSSStyleSheet* sheet = rule->parentStyleSheet();
+    if (sheet->root()) {
+        sheet->root()->styleResolver().setNeedsRecalcRuleSet();
+    } else {
+        // A constructed sheet has no root node of its own; the document
+        // and any of its shadow roots may have adopted it.
+        Document* document = rule->scriptBindingInstance()->ownerDocument();
+        document->styleResolver().setNeedsRecalcRuleSet();
+        Traverse::traverseIncludingShadowDOM(document, [](Node* node) {
+            if (node->isShadowRoot()) {
+                node->styleResolver().setNeedsRecalcRuleSet();
+            }
+        });
     }
     rule->scriptBindingInstance()
         ->ownerWindow()
@@ -166,8 +176,10 @@ unsigned CSSGroupingRule::insertRule(String* ruleString, unsigned index)
     }
 
     auto parentSheet = parentStyleSheet();
-    Node* node = parentSheet ? parentSheet->root()
-                             : scriptBindingInstance()->ownerDocument();
+    // A constructed sheet has no root node to parse against.
+    Node* node = parentSheet && parentSheet->root()
+                     ? parentSheet->root()
+                     : scriptBindingInstance()->ownerDocument();
     CSSParser parser(node);
     if (parentSheet) {
         parser.setStyleSheet(parentSheet);

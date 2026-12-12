@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rules of a constructed style sheet can be modified before it is adopted</title>
+<div id="target"></div>
+<script>
+if (typeof testEnd !== "function") { window.testEnd = function () {}; }
+// A constructed sheet belongs to no document tree until it is adopted.
+var sheet = new CSSStyleSheet();
+sheet.replaceSync("@media all { .a { color: red } } .b { color: blue } @keyframes k { from { top: 0 } }");
+var media = sheet.cssRules[0], style = sheet.cssRules[1], keyframes = sheet.cssRules[2];
+media.insertRule(".c { color: green }", 0);
+console.assert(media.cssRules.length === 2, "insertRule: " + media.cssRules.length);
+console.assert(media.cssRules[0].selectorText === ".c", "inserted: " + media.cssRules[0].selectorText);
+media.deleteRule(0);
+console.assert(media.cssRules.length === 1, "deleteRule: " + media.cssRules.length);
+style.selectorText = ".d";
+console.assert(style.selectorText === ".d", "selectorText: " + style.selectorText);
+keyframes.appendRule("to { top: 10px }");
+console.assert(keyframes.cssRules.length === 2, "appendRule: " + keyframes.cssRules.length);
+keyframes.deleteRule("from");
+console.assert(keyframes.cssRules.length === 1, "keyframes deleteRule: " + keyframes.cssRules.length);
+keyframes.cssRules[0].keyText = "50%";
+console.assert(keyframes.cssRules[0].keyText === "50%", "keyText: " + keyframes.cssRules[0].keyText);
+
+// Once adopted, a rule change applies to the document.
+var target = document.getElementById("target");
+document.adoptedStyleSheets = [sheet];
+console.assert(getComputedStyle(target).color === "rgb(0, 0, 0)", "before: " + getComputedStyle(target).color);
+style.selectorText = "#target";
+console.assert(getComputedStyle(target).color === "rgb(0, 0, 255)", "selectorText: " + getComputedStyle(target).color);
+media.insertRule("div#target { color: rgb(1, 2, 3) }", 0);
+console.assert(getComputedStyle(target).color === "rgb(1, 2, 3)", "insertRule: " + getComputedStyle(target).color);
+media.deleteRule(0);
+console.assert(getComputedStyle(target).color === "rgb(0, 0, 255)", "deleteRule: " + getComputedStyle(target).color);
+testEnd();
+</script>
