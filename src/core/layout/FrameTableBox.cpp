@@ -501,6 +501,19 @@ void FrameTableBox::collectCellsInTheFirstRow()
     }
 }
 
+// The part of space that a column of width part gets when columns totalling
+// total share it in proportion to their widths. Columns whose widths are all
+// zero share it equally among count instead, as in css-tables-3 width
+// distribution.
+static double proportionalShare(LayoutUnit part, LayoutUnit total,
+                                LayoutUnit space, size_t count)
+{
+    if (total > 0) {
+        return part.toDouble() / total.toDouble() * space.toDouble();
+    }
+    return space.toDouble() / count;
+}
+
 Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
 {
     collectColumnWidthInfo(ctx, m_columnWidths, true);
@@ -729,6 +742,16 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                     }
                 }
 
+                size_t definiteWidthCount = 0;
+                for (auto& col : m_columnWidths) {
+                    if (cellFromFirstRowOrColGroup(tableLayoutFixed, col->id)
+                            ->style()
+                            ->width()
+                            .isDefinite(false)) {
+                        definiteWidthCount++;
+                    }
+                }
+
                 for (auto& col : m_columnWidths) {
                     FrameTableCellBox* cell = cellInTheFirstRowAt(col->id);
                     Length width =
@@ -746,10 +769,9 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                                     cellWidth);
                         }
 
-                        LayoutUnit newCellWidth =
-                            LayoutUnit(cellWidth.toDouble() /
-                                       sumOfSpecifiedCellWidths.toDouble() *
-                                       availableWidth.toDouble());
+                        LayoutUnit newCellWidth = LayoutUnit(proportionalShare(
+                            cellWidth, sumOfSpecifiedCellWidths, availableWidth,
+                            definiteWidthCount));
                         col->cellWidth = newCellWidth;
                         if (tableLayoutFixed && newCellWidth < cellWidth) {
                             col->cellWidth = cellWidth;
@@ -780,10 +802,14 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                             FrameTableCellBox* cellBox =
                                 cellFromFirstRowOrColGroup(tableLayoutFixed,
                                                            col->id);
-                            col->cellWidth =
-                                LayoutUnit(cellBox->style()->width().percent() /
-                                           sumOfPercentageWidths *
-                                           tableContentWidth.toDouble());
+                            double percent =
+                                cellBox->style()->width().percent();
+                            col->cellWidth = LayoutUnit(
+                                sumOfPercentageWidths > 0
+                                    ? percent / sumOfPercentageWidths *
+                                          tableContentWidth.toDouble()
+                                    : tableContentWidth.toDouble() /
+                                          m_columnWidths.size());
                         }
                     }
                 }
@@ -819,10 +845,9 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                     // cell widths for the rest of cells
                     for (auto& c : cellsWithAutoWidths) {
                         ColSizeStruct& col = *c;
-                        LayoutUnit newCellWidth =
-                            LayoutUnit(col.maxCellWidth.toDouble() /
-                                       sumOfAutoCellPreferredWidths.toDouble() *
-                                       remainingWidth.toDouble());
+                        LayoutUnit newCellWidth = LayoutUnit(proportionalShare(
+                            col.maxCellWidth, sumOfAutoCellPreferredWidths,
+                            remainingWidth, cellsWithAutoWidths.size()));
 
                         if ((0 < newCellWidth) &&
                             (newCellWidth < col.minCellWidth)) {
@@ -843,10 +868,9 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                         if (col.isEmptyCell()) {
                             newCellWidth = newEqualCellWidth;
                         } else {
-                            newCellWidth = LayoutUnit(
-                                col.maxCellWidth.toDouble() /
-                                sumOfAutoCellPreferredWidths.toDouble() *
-                                remainingWidth.toDouble());
+                            newCellWidth = LayoutUnit(proportionalShare(
+                                col.maxCellWidth, sumOfAutoCellPreferredWidths,
+                                remainingWidth, cellsWithAutoWidths.size()));
                         }
 
                         col.cellWidth =
@@ -971,9 +995,13 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                 for (auto& c : columnsMayNeedToAdjustWidths) {
                     ColSizeStruct& col = *c;
                     STARFISH_ASSERT(col.id < m_cellsInTheFirstRow.size());
-                    LayoutUnit newCellWidth = LayoutUnit(
-                        col.cellWidth.toDouble() / sumOfColWidths.toDouble() *
-                        remainingWidth.toDouble());
+                    // Columns that are all zero wide have nothing to give.
+                    LayoutUnit newCellWidth =
+                        sumOfColWidths > 0
+                            ? LayoutUnit(col.cellWidth.toDouble() /
+                                         sumOfColWidths.toDouble() *
+                                         remainingWidth.toDouble())
+                            : col.cellWidth;
 
                     col.cellWidth = std::max(col.minCellWidth, newCellWidth);
                 }
@@ -1016,10 +1044,9 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                         continue;
                     }
 
-                    col->cellWidth =
-                        LayoutUnit(col->maxCellWidth.toDouble() /
-                                   sumOfAutoCellPreferredWidths.toDouble() *
-                                   remainingWidth.toDouble());
+                    col->cellWidth = LayoutUnit(proportionalShare(
+                        col->maxCellWidth, sumOfAutoCellPreferredWidths,
+                        remainingWidth, cellsWithAutoWidths.size()));
 
                     if (col->cellWidth < col->minCellWidth) {
                         col->cellWidth = col->minCellWidth;
@@ -1271,13 +1298,12 @@ void FrameTableBox::setCandidateCellWidthsAndReturnCellInfo(
 
     for (auto& col : m_columnWidths) {
         STARFISH_ASSERT(col->id < m_columnWidths.size());
+        // A column past the cells of the first row has no cell here; it is
+        // auto (isCellWidthAuto()) and counts toward the auto widths that
+        // calCellWidth() distributes among all auto columns.
         FrameTableCellBox* cell = cellInTheFirstRowAt(col->id);
 
-        if (!cell) {
-            continue;
-        }
-
-        if (cell->updatedColspan() > 1) {
+        if (cell && cell->updatedColspan() > 1) {
             if (col->hasSpecifiedWidth()) {
                 col->cellWidth = col->maxSpecifiedWidth;
             } else {

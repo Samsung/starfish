@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Table column widths that sum to zero do not crash</title>
+<style>
+table { width: 100px; border-spacing: 0; }
+td { padding: 0; }
+</style>
+<!-- The first row has no cells; the column comes from the tfoot. -->
+<table><tfoot><tr><td>x</td></tr></tfoot><tbody><tr></tr></tbody></table>
+<!-- The first row has fewer cells than the table has columns. -->
+<table><tr><td></td></tr><tr><td>a</td><td>b</td></tr></table>
+<table><tr><td style="width: 0"></td><td style="width: 0"></td></tr></table>
+<table><tr><td style="width: 0%"></td><td style="width: 0%"></td></tr></table>
+<table><tr><td><span></span></td></tr></table>
+<div style="width: 0"><table style="width: auto"><tr><td style="width: 0"></td><td style="width: 1px"></td></tr></table></div>
+<script>
+document.body.offsetWidth;
+if (typeof testEnd === "function") testEnd();
+</script>

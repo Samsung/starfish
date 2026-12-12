@@ -1450,3 +1450,4 @@ tests/crash/transition-background-before-layout.html
 tests/crash/flex-align-content-without-lines.html
 tests/crash/svg-text-without-block-child.html
 tests/crash/table-height-without-rows.html
+tests/crash/table-column-widths-summing-to-zero.html
