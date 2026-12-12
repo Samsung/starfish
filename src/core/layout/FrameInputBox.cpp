@@ -152,10 +152,19 @@ FrameInputBox* FrameInputBox::buildFrameTree(Node* current,
 FrameText* FrameInputBox::firstFrameTextChild()
 {
     // InputBox should have at most one FrameText box that is internally
-    // used to display an inputBox's value
+    // used to display an inputBox's value. A block-level ::before or ::after
+    // (an appearance: none checkbox keeps them) wraps it in an anonymous
+    // block.
     for (Frame* c = firstChild(); c; c = c->next()) {
         if (c->isFrameText()) {
             return c->asFrameText();
+        }
+        if (c->isAnonymous() && c->isFrameBlockBox()) {
+            for (Frame* t = c->firstChild(); t; t = t->next()) {
+                if (t->isFrameText()) {
+                    return t->asFrameText();
+                }
+            }
         }
     }
 

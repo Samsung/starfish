@@ -1452,3 +1452,4 @@ tests/crash/svg-text-without-block-child.html
 tests/crash/table-height-without-rows.html
 tests/crash/table-column-widths-summing-to-zero.html
 tests/assertion/css/pseudo/replaced-element-no-before-after.html
+tests/crash/input-value-before-checkbox-with-before.html

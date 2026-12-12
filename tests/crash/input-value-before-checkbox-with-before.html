@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Changing an input value beside an appearance: none checkbox with a block ::before does not crash</title>
+<style>
+.c { appearance: none; }
+.c::before { content: "X"; display: block; }
+</style>
+<input id="t"><input class="c" type="checkbox">
+<script>
+document.body.offsetWidth;
+document.getElementById("t").value = "changed";
+document.body.offsetWidth;
+if (typeof testEnd === "function") testEnd();
+</script>
