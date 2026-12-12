@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A table taller than its rows but without any row does not crash</title>
+<table style="height: 100px"><tbody></tbody></table>
+<div style="display: table; height: 100px"><div style="display: table-row-group"></div></div>
+<script>
+document.body.offsetWidth;
+if (typeof testEnd === "function") testEnd();
+</script>

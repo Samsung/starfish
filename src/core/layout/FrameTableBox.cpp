@@ -1637,10 +1637,14 @@ void FrameTableBox::layoutHeight(LayoutContext& ctx)
         // among rows.
         LayoutUnit extraSpace = specifiedHeight - sectionHeight;
         size_t rowCount = numOfRowsInTheTable();
-        for (Frame* c = firstChild(); c; c = c->next()) {
-            if (c->isFrameTableSectionBox()) {
-                c->asFrameTableSectionBox()->increaseRowHeightBy(
-                    LayoutUnit(extraSpace.toDouble() / rowCount));
+        // Without rows there is nothing to grow; the table still takes its
+        // specified height below.
+        if (rowCount) {
+            for (Frame* c = firstChild(); c; c = c->next()) {
+                if (c->isFrameTableSectionBox()) {
+                    c->asFrameTableSectionBox()->increaseRowHeightBy(
+                        LayoutUnit(extraSpace.toDouble() / rowCount));
+                }
             }
         }
 
