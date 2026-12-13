@@ -40,19 +40,21 @@ run.py behavior --include-fails    # every entry, so one can be promoted
 
 `run.py <layer> --help` documents every option and the model the lists follow.
 
-The behavior layer serves `tests/cdp/`, with Chromium's suite as
-`/inspector-protocol/`, over HTTP at
-`http://127.0.0.1:8000`. Chromium's tests expect this address. Only one behavior run can use the port at
-a time.
+### HTTP test servers by suite
 
-### HTTP fixtures
+- Blink tests connect directly to the [pinned Blink HTTP server](blink_server/README.md)
+  at `http://127.0.0.1:8000`. Apache serves Blink files and executes PHP, Perl,
+  and CGI scripts. The runner verifies the server before launching a Blink test.
+  `./tool/blink/fetch.sh` checks out the tests and their Node harness helpers.
+- Starfish internal tests use the Python server at `http://127.0.0.1:8001`.
+  The runner starts it only when an internal test is selected. It serves only
+  `/inspector-protocol-internal/`, with no dependency on Apache. Schema-only
+  runs need neither server.
 
-`fixtures.json` maps behavior test paths to response definitions. Entries for
-upstream tests reproduce pinned Blink fixtures. Entries for internal tests
-serve their own scenarios. The runner validates and loads only the definitions
-for selected tests before starting the server. Two selected tests cannot give the
-same method and request target different responses. Because workers share the
-server, selected fixtures are available throughout that run.
+`fixtures.json` provides the selected internal Starfish scenarios. Only entries
+from the internal suite under `/inspector-protocol-internal/` are loaded. Two selected tests cannot give the same method and request target
+different responses. Because workers share the server, selected fixtures are
+available throughout that run.
 
 A definition has a `GET` method, an exact origin-relative `target` (including
 any query), a final HTTP `status`, `headers`, and a `body` with exactly one of
@@ -61,8 +63,8 @@ response framing is handled by the server. An optional `eof_delay_ms` from 0 to
 1000 defaults to 0. A nonzero delay requires a non-empty body. The server sends
 and flushes the body before waiting to close the response, without sending a
 `Content-Length` header. Other requests use the normal static handler. The
-manifest cannot name external files or run PHP, CGI, or other scripts. Check
-upstream response definitions against the pinned source on updates.
+manifest cannot name external files or run PHP, CGI, or other scripts. It is
+only for Starfish-owned internal scenarios.
 
 ## Test lists
 

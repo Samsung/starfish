@@ -846,6 +846,8 @@ xvfb-run -s '-screen 0 1920x1080x24' -a \
   python3 tool/webaudio/test_graph_thread.py --build-dir out/release
 
 # D. CDP Test
+# Behavior tests require the pinned private Blink HTTP service, including
+# its trusted image and network isolation (tool/cdp_test/README.md).
 ./tool/cdp_test/run.py all --worker
 
 # E. LWE CLI Test

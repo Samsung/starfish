@@ -71,6 +71,10 @@ jobs:
 
       - name: Run CDP tests
         run: |
+          # Blink expectations use a loopback URL; forward it to the service.
+          python3 tool/cdp_test/driver/service_proxy.py &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true; wait "$proxy" 2>/dev/null || true' EXIT
           python3 tool/cdp_test/run.py all \
             --starfish $PWD/out/release/bin/lightweight-web-engine --worker
 

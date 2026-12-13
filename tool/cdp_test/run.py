@@ -55,8 +55,8 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 # tool/, so that driver.launcher reaches common and repo_paths.
 sys.path.insert(0, str(SCRIPT_DIR.parent))
 
-from driver import (behavior, case, commands as command_table, launcher,  # noqa: E402
-                    fixtures, static_server, testlist)
+from driver import (behavior, blink_service, case, commands as command_table,  # noqa: E402
+                    fixtures, launcher, static_server, testlist)
 
 # What --workers means when given without a number. Chosen from one full
 # behavior sweep: 4 at a time finished it in about a quarter of the time and
@@ -79,7 +79,8 @@ LONG_RUN_SECONDS = 600
 # third_party/blink checkout. Only the runner and its result lists live here.
 SUITE_DIR = launcher.REPOSITORY_DIR / "tests" / "cdp"
 PROTOCOL_DIR = SUITE_DIR / "protocol"
-INSPECTOR_DIR = static_server.INSPECTOR_ROOT
+INSPECTOR_DIR = (launcher.REPOSITORY_DIR /
+                 'third_party/blink/third_party/blink/web_tests/http/tests/inspector-protocol')
 INTERNAL_INSPECTOR_DIR = SUITE_DIR / "inspector-protocol-internal"
 
 
@@ -188,13 +189,25 @@ def run_layer(args, layer):
             listed = set(was_active) | set(was_skipped)
             to_run += sorted(set(was_skipped) | (set(layer.known) - listed))
     was_active_set = set(was_active)
-    fixture_responses = None
-    if layer.name == "behavior":
-        try:
-            fixture_responses = fixtures.load(to_run)
-        except (OSError, ValueError) as error:
-            raise SystemExit("invalid CDP fixture manifest: %s" % error) from error
+    server = contextlib.nullcontext()
     confirm_long_run(args, layer, len(to_run))
+    if layer.name == 'behavior':
+        internal = [entry for entry in to_run
+                    if layer.metadata.get(entry, {}).get('suite') == 'internal']
+        if len(internal) != len(to_run):
+            try:
+                blink_service.verify(layer.revision)
+            except blink_service.ServiceError as error:
+                raise SystemExit('cannot start Blink CDP tests: %s' % error) from error
+        if internal:
+            try:
+                responses = fixtures.load(internal)
+                if any(not target.startswith(static_server.INTERNAL_PATH)
+                       for _, target in responses):
+                    raise ValueError('internal fixtures must use the internal URL namespace')
+            except (OSError, ValueError) as error:
+                raise SystemExit('invalid CDP fixture manifest: %s' % error) from error
+            server = static_server.running(responses)
 
     now_active, now_skipped, regressions = [], {}, []
     ran = set()
@@ -242,8 +255,6 @@ def run_layer(args, layer):
     started = time.monotonic()
     durations = {}
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.workers)
-    server = (static_server.running(responses=fixture_responses)
-              if fixture_responses is not None else contextlib.nullcontext())
     with server, pool:
         for position, result in enumerate(pool.map(measure, to_run), 1):
             entry, category, detail, spent = result

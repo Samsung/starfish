@@ -4,8 +4,8 @@
 # the ones the legacy blink_* lists drew their copies from.
 # tool/blink/update_lists.py lists the tests of every directory checked out
 # here, so this is the one place the served directories are named. The
-# exception is http/tests/inspector-protocol, which the CDP suite (tool/cdp_test)
-# reads from this checkout and blink_test does not run.
+# exception is http/tests, which provides the CDP tests and their Node harness
+# helpers. The blink_test suite does not run them.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -20,5 +20,5 @@ exec tool/common/sparse_submodule.sh third_party/blink \
   "$w/resources" \
   "$w/css3/flexbox" \
   "$w/svg" \
-  "$w/http/tests/inspector-protocol" \
+  "$w/http/tests" \
   "${fast[@]/#/$w/fast/}"

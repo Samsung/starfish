@@ -10,8 +10,9 @@ with the test's -expected.txt. The comparison is exact.
 import pathlib
 import re
 import subprocess
+from urllib.parse import quote
 
-from . import client, launcher, static_server
+from . import blink_service, client, launcher, static_server
 
 # The Chromium tests are JavaScript, so they run under Node. node/main.mjs
 # is the only part of this suite that is not Python.
@@ -40,6 +41,14 @@ def label(entry):
     return entry
 
 
+def target_base_url(entry, internal):
+    origin, prefix = ((static_server.ORIGIN, static_server.INTERNAL_PATH) if internal
+                      else (blink_service.ORIGIN, '/inspector-protocol/'))
+    parent = pathlib.PurePosixPath(entry).parent
+    directory = '' if parent == pathlib.PurePosixPath('.') else quote(parent.as_posix()) + '/'
+    return origin + prefix + directory
+
+
 def run(starfish, suite_dir, entry, timeout, harness_dir):
     """Run one test and raise AssertionError when the output differs."""
     if not NODE_MAIN.is_file():
@@ -57,7 +66,7 @@ def run(starfish, suite_dir, entry, timeout, harness_dir):
         try:
             result = subprocess.run(
                 ["node", str(NODE_MAIN), browser_url, str(harness_dir),
-                 str(test_path), static_server.target_base_url(test_path),
+                 str(test_path), target_base_url(entry, suite_dir != harness_dir),
                  str(int(timeout))],
                 capture_output=True, text=True, timeout=timeout * 3 + 30)
         except subprocess.TimeoutExpired:

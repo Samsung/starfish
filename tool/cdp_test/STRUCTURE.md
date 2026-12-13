@@ -27,9 +27,9 @@ process: one Starfish per entry, and one Node as well for a behavior entry.
                   own HOME
 ```
 
-`driver/static_server.py` serves the test pages at `http://127.0.0.1:8000` while
-the behavior pool runs. Every Starfish process in the pool loads test pages from
-it.
+Blink tests load pages directly from Apache at `http://127.0.0.1:8000`.
+Starfish internal tests load pages from `driver/static_server.py` at
+`http://127.0.0.1:8001`.
 
 A worker takes one entry and stays with it until it ends. Starfish starts for
 that entry and stops when the entry ends. A browser that hangs therefore
@@ -49,7 +49,8 @@ checks. Chromium decided that already.
 | `run.py` | Command line, layer choice, worker pool, progress and stats |
 | `driver/testlist.py` | Reads and writes a list, and locks it for one run |
 | `driver/launcher.py` | Finds a build, starts and stops Starfish, cleans up |
-| `driver/static_server.py` | Serves `tests/cdp/` and Chromium's suite over HTTP on port 8000 |
+| `driver/static_server.py` | Serves Starfish internal test pages and fixture responses |
+| `driver/blink_service.py` | Checks the external Blink server and defines its origin |
 | `driver/client.py` | HTTP discovery, a WebSocket, and one CDP call |
 | `driver/commands.py` | Turns the protocol JSON into the schema layer's cases |
 | `driver/case.py` | Runs one schema case: send, then check the response |
@@ -76,7 +77,8 @@ result.
 
 **behavior**, in Node:
 
-1. `run.py` starts the HTTP server before it runs behavior entries.
+1. `run.py` checks Apache if Blink tests are selected and starts the Python
+   server if internal tests are selected.
 2. `launcher` starts Starfish and waits for the endpoint to answer.
 3. `behavior` reads the browser WebSocket URL and starts
    `node main.mjs <ws-url> <suite-dir> <test.js> <target-base-url> <timeout>`.
@@ -110,7 +112,8 @@ list, so you can tell which upstream a list was built from.
 | `testlist-<layer>.json.lock` | The pid that holds the list | When the run ends |
 | `testlist-<layer>.json.<pid>.partial` | The save in progress | On every save |
 | `.tmp/test-cdp/<pid>/<random>/` | One browser's HOME: cookies, storage, cache | When the entry ends |
-| `127.0.0.1:8000` | HTTP server for the behavior pool | When that pool ends |
+| `127.0.0.1:8000` | Apache server for Blink tests | Managed outside the runner |
+| `127.0.0.1:8001` | Python server for internal tests | When the behavior pool ends |
 
 The list is saved after every entry. A run that is killed therefore keeps its
 results so far. The other files are temporary. Ctrl-C leaves a lock file and a

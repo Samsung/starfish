@@ -52,11 +52,12 @@ const WEB_GLOBALS = [
   'TransformStream', 'WebSocket', 'WritableStream',
 ];
 
-// The suite is written for Chromium's web test server, and a test that builds
-// an absolute URL takes the origin from here.
-const TEST_ORIGIN = 'http://127.0.0.1:8000';
+// Absolute URLs and the initial target stay on the selected suite's server.
+const targetNavigationBaseURL = new URL(targetBaseURLArg);
+const TEST_ORIGIN = targetNavigationBaseURL.origin;
+const suitePath = targetNavigationBaseURL.pathname.split('/')[1];
 const DUMMY_PAGE_URL =
-  `${TEST_ORIGIN}/inspector-protocol/resources/inspector-protocol-page.html`;
+  `${TEST_ORIGIN}/${suitePath}/resources/inspector-protocol-page.html`;
 
 const sandbox = {
   console,
@@ -168,12 +169,10 @@ try {
 }
 
 // Harness helpers remain local files loaded by Node. Target navigation goes
-// through the shared HTTP server; targetBaseURL was made with a POSIX URL
-// path for either the upstream or internal suite.
+// through the selected suite's HTTP server.
 const localTestBaseURL = pathToFileURL(dirname(resolve(testPath))).href + '/';
-const targetNavigationBaseURL = new URL(targetBaseURLArg).href;
 const runner = new TestRunner(
-  localTestBaseURL, targetNavigationBaseURL,
+  localTestBaseURL, targetNavigationBaseURL.href,
   DevToolsAPI._log, DevToolsAPI._completeTest, DevToolsAPI._fetch,
   new URLSearchParams(''));
 

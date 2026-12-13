@@ -1,0 +1,8 @@
+FROM php@sha256:a59cecda6bd7ba9b117d3f1047963fdd6e04f8a87012401831ef3caf44324f9a
+RUN rm -f /etc/apt/sources.list.d/* && \
+    printf 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20261201T000000Z/ trixie main\n' > /etc/apt/sources.list && \
+    apt-get -o Acquire::Check-Valid-Until=false update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends apache2=2.4.71-1~deb13u1 && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+USER 65534:65534
+ENTRYPOINT ["/usr/sbin/apache2", "-DFOREGROUND", "-f", "/config/httpd.conf"]

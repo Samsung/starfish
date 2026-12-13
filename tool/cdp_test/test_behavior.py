@@ -9,7 +9,7 @@ import unittest
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR.parent))
 
-from driver import behavior, launcher, static_server
+from driver import behavior, launcher
 
 
 class BehaviorReasonTest(unittest.TestCase):
@@ -53,23 +53,18 @@ class TargetBaseURLTest(unittest.TestCase):
     def test_upstream_and_internal_test_paths_use_posix_http_bases(self):
         cases = (
             (
-                static_server.INSPECTOR_ROOT
-                / "accessibility/accessibility-getRootNode.js",
+                'accessibility/accessibility-getRootNode.js', False,
                 "http://127.0.0.1:8000/inspector-protocol/accessibility/",
             ),
             (
-                static_server.DOCUMENT_ROOT
-                / "inspector-protocol-internal/page/internal-case.js",
-                "http://127.0.0.1:8000/"
-                "inspector-protocol-internal/page/",
+                'page/internal-case.js', True,
+                'http://127.0.0.1:8001/inspector-protocol-internal/page/',
             ),
         )
 
-        for test_path, expected in cases:
-            with self.subTest(test_path=test_path):
-                self.assertEqual(
-                    expected, static_server.target_base_url(test_path)
-                )
+        for entry, internal, expected in cases:
+            with self.subTest(entry=entry):
+                self.assertEqual(expected, behavior.target_base_url(entry, internal))
 
 
 class SessionFanoutTest(unittest.TestCase):

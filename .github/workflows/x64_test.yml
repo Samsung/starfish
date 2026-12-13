@@ -407,6 +407,10 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
         run: |
+          # Blink expectations use a loopback URL; forward it to the service.
+          python3 tool/cdp_test/driver/service_proxy.py &
+          proxy=$!
+          trap 'kill "$proxy" 2>/dev/null || true; wait "$proxy" 2>/dev/null || true' EXIT
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/cdp_test/run.py all \
             --starfish "$PWD/out/webgl-ci/bin/lightweight-web-engine" --worker
 
