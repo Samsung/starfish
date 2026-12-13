@@ -144,7 +144,7 @@ http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-c
 http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-children.html
 http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector.html
 http://web-platform.test:8000/css/selectors/nth-child-of-compound-selector.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/selectors/nth-child-of-has.html
+http://web-platform.test:8000/css/selectors/nth-child-of-has.html
 http://web-platform.test:8000/css/selectors/nth-child-of-nesting.html
 http://web-platform.test:8000/css/selectors/nth-child-of-no-space-after-of.html
 http://web-platform.test:8000/css/selectors/nth-child-of-not.html
