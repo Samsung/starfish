@@ -177,7 +177,7 @@ http://web-platform.test:8000/css/css-counter-styles/malayalam/css3-counter-styl
 http://web-platform.test:8000/css/css-counter-styles/malayalam/css3-counter-styles-135.html
 http://web-platform.test:8000/css/css-counter-styles/malayalam/css3-counter-styles-136.html
 http://web-platform.test:8000/css/css-counter-styles/mongolian/css3-counter-styles-137.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/mongolian/css3-counter-styles-138.html
+http://web-platform.test:8000/css/css-counter-styles/mongolian/css3-counter-styles-138.html
 http://web-platform.test:8000/css/css-counter-styles/mongolian/css3-counter-styles-139.html
 http://web-platform.test:8000/css/css-counter-styles/myanmar/css3-counter-styles-140.html
 http://web-platform.test:8000/css/css-counter-styles/myanmar/css3-counter-styles-141.html
