@@ -232,7 +232,7 @@ http://web-platform.test:8000/css/css-text/parsing/letter-spacing-computed.html
 # [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/parsing/letter-spacing-inherited-computed.html
 http://web-platform.test:8000/css/css-text/parsing/letter-spacing-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/letter-spacing-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/line-break-computed.html
+http://web-platform.test:8000/css/css-text/parsing/line-break-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/line-break-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/line-break-valid.html
 http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-computed.html
@@ -243,12 +243,12 @@ http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/tab-size-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-last-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-last-valid.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-autospace-valid.html
@@ -260,10 +260,10 @@ http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-indent-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-indent-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-indent-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-justify-computed-legacy.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-justify-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-justify-computed-legacy.html
+http://web-platform.test:8000/css/css-text/parsing/text-justify-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-justify-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-justify-valid.html
+http://web-platform.test:8000/css/css-text/parsing/text-justify-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-spacing-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-spacing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-spacing-trim-computed.html
@@ -314,7 +314,7 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-webkit-match-pa
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/text-fit/text-autospace.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/text-fit/text-spacing-trim-fit-width.html
 http://web-platform.test:8000/css/css-text/text-indent/percentage-value-intrinsic-size.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/text-justify/distribute-alias.tentative.html
+http://web-platform.test:8000/css/css-text/text-justify/distribute-alias.tentative.html
 # [vacuous-pass:TEXT_ALIGN_JUSTIFY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text/text-justify/text-justify-cjk-ideograph-extensions.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/text-justify/text-justify-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-combinations-001.html?class=htb&test=CC:HF

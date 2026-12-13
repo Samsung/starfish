@@ -605,11 +605,11 @@ http://web-platform.test:8000/css/css-text/tab-size/tab-size-percent-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/tab-size/tab-size-spacing-003.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-006.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-007.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-center.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-default.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-end.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-justify.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-start.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-end.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-justify.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-center-last-start.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-default-last-default.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-001.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-002.html
@@ -625,51 +625,51 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-end-014.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-016.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-017.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-center.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-default.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-end.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-justify.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-start.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-006.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-end.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-justify.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-end-last-start.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-001.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-002.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-003.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-004.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-005.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-006.html
 # http://web-platform.test:8000/css/css-text/text-align/text-align-justify-bidi-control.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-center.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-default.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-end.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-justify.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-start.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-end.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-justify.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justify-last-start.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-shy-001.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-justify-tabs-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-tabs-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-tabs-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justify-tabs-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-011.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-001.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-002.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-003.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-004.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-005.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-justifyall-006.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-010.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-center.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-end.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-center.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-end.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-br.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-simple.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-start.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-last-wins-001.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify-rtl.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-justify.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-simple.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-start.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-last-wins-001.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-01.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-02.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-03.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-03.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-04.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-05.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-05.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-root-logical.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-root-ltr.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-match-parent-root-rtl.html
@@ -687,11 +687,11 @@ http://web-platform.test:8000/css/css-text/text-align/text-align-start-014.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-016.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-017.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-center.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-center.html
 http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-default.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-end.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-justify.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-start.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-end.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-justify.html
+http://web-platform.test:8000/css/css-text/text-align/text-align-start-last-start.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-003.html
@@ -800,7 +800,7 @@ http://web-platform.test:8000/css/css-text/text-justify/text-justify-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-atomic-inline.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-cursive.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-word-001.html
+http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-word-001.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-none-001.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-justify/text-justify-word-separators.html
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=chws,htb
@@ -1171,7 +1171,7 @@ http://web-platform.test:8000/css/css-text/white-space/pre-wrap-010.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/pre-wrap-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/pre-wrap-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/pre-wrap-014.html
+http://web-platform.test:8000/css/css-text/white-space/pre-wrap-014.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-015.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-016.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-017.html
@@ -1268,7 +1268,7 @@ http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-007.htm
 http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-014.html
+http://web-platform.test:8000/css/css-text/white-space/textarea-pre-wrap-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/trailing-ideographic-space-003.html
@@ -1370,7 +1370,7 @@ http://web-platform.test:8000/css/css-text/white-space/white-space-pre-051.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-pre-052.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-justify-001.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-justify-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-justify-003.html
+http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-justify-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-justify-004.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-trailing-spaces-001.html
 http://web-platform.test:8000/css/css-text/white-space/white-space-pre-wrap-trailing-spaces-002.html
