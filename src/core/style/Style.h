@@ -698,6 +698,37 @@ enum BoxDecorationBreakValue ENSURE_ENUM_UNSIGNED {
     CloneBoxDecorationBreakValue,
 };
 
+// https://drafts.csswg.org/css-multicol-1/#column-span
+enum ColumnSpanValue ENSURE_ENUM_UNSIGNED {
+    NoneColumnSpanValue,
+    AllColumnSpanValue,
+};
+
+// https://drafts.csswg.org/css-multicol-1/#cf
+enum ColumnFillValue ENSURE_ENUM_UNSIGNED {
+    BalanceColumnFillValue,
+    AutoColumnFillValue,
+    BalanceAllColumnFillValue,
+};
+
+// The values of break-before, break-after and break-inside; break-inside
+// takes only auto and the avoid ones.
+// https://drafts.csswg.org/css-break-3/#break-between
+enum BreakValue ENSURE_ENUM_UNSIGNED {
+    AutoBreakValue,
+    AvoidBreakValue,
+    AvoidPageBreakValue,
+    PageBreakValue,
+    LeftBreakValue,
+    RightBreakValue,
+    RectoBreakValue,
+    VersoBreakValue,
+    AvoidColumnBreakValue,
+    ColumnBreakValue,
+    AvoidRegionBreakValue,
+    RegionBreakValue,
+};
+
 enum class Separator {
     None,
     SpaceSeparator,
@@ -763,6 +794,16 @@ class CSSFilterFunction;
     F(BackgroundPositionY, backgroundPositionY, "background-position-y")       \
     F(BoxDecorationBreak, boxDecorationBreak, "box-decoration-break")          \
     F(ColumnGap, columnGap, "column-gap")                                      \
+    F(ColumnCount, columnCount, "column-count")                                \
+    F(ColumnWidth, columnWidth, "column-width")                                \
+    F(ColumnRuleColor, columnRuleColor, "column-rule-color")                   \
+    F(ColumnRuleStyle, columnRuleStyle, "column-rule-style")                   \
+    F(ColumnRuleWidth, columnRuleWidth, "column-rule-width")                   \
+    F(ColumnSpan, columnSpan, "column-span")                                   \
+    F(ColumnFill, columnFill, "column-fill")                                   \
+    F(BreakBefore, breakBefore, "break-before")                                \
+    F(BreakAfter, breakAfter, "break-after")                                   \
+    F(BreakInside, breakInside, "break-inside")                                \
     F(RowGap, rowGap, "row-gap")                                               \
     F(CounterReset, counterReset, "counter-reset")                             \
     F(CounterIncrement, counterIncrement, "counter-increment")                 \
@@ -1045,6 +1086,11 @@ class CSSFilterFunction;
     F(PaddingInline, paddingInline, "padding-inline")                \
     F(Font, font, "font")                                            \
     F(Outline, outline, "outline")                                   \
+    F(Columns, columns, "columns")                                   \
+    F(ColumnRule, columnRule, "column-rule")                         \
+    F(PageBreakBefore, pageBreakBefore, "page-break-before")         \
+    F(PageBreakAfter, pageBreakAfter, "page-break-after")            \
+    F(PageBreakInside, pageBreakInside, "page-break-inside")         \
     F(Overflow, overflow, "overflow")                                \
     F(Transition, transition, "transition")                          \
     F(Animation, animation, "animation")                             \
@@ -1285,6 +1331,9 @@ public:
         UnicodeBidiValueKind,
         BoxSizingValueKind,
         BoxDecorationBreakValueKind,
+        ColumnSpanValueKind,
+        ColumnFillValueKind,
+        BreakValueKind,
 
         // Only for -webkit-box-orient
         BoxOrientValueKind,
@@ -2121,6 +2170,24 @@ public:
         return m_value.m_boxDecorationBreakValue;
     }
 
+    ColumnSpanValue columnSpanValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == ColumnSpanValueKind);
+        return m_value.m_columnSpan;
+    }
+
+    ColumnFillValue columnFillValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == ColumnFillValueKind);
+        return m_value.m_columnFill;
+    }
+
+    BreakValue breakValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == BreakValueKind);
+        return m_value.m_break;
+    }
+
     String* pathFunctionValue() const
     {
         STARFISH_ASSERT(m_valueKind == PathFunctionValueKind);
@@ -2265,6 +2332,9 @@ public:
         CursorValue m_cursorValue;
         BlendMode m_blendMode;
         BoxDecorationBreakValue m_boxDecorationBreakValue;
+        ColumnSpanValue m_columnSpan;
+        ColumnFillValue m_columnFill;
+        BreakValue m_break;
         TimingFunction* m_timingFunction;
         CSSFilterFunction* m_filterFunction;
         MaskTypeValue m_maskType;
@@ -2638,6 +2708,21 @@ public:
         {
         }
 
+        ValueData(ColumnSpanValue v)
+            : m_columnSpan(v)
+        {
+        }
+
+        ValueData(ColumnFillValue v)
+            : m_columnFill(v)
+        {
+        }
+
+        ValueData(BreakValue v)
+            : m_break(v)
+        {
+        }
+
         ValueData(TimingFunction* v)
             : m_timingFunction(v)
         {
@@ -2866,6 +2951,12 @@ public:
         m_value.m_boxDecorationBreakValue = v;
     }
 
+    void setBreakValue(BreakValue v)
+    {
+        m_valueKind = BreakValueKind;
+        m_value.m_break = v;
+    }
+
     void setPathFunctionValue(String* v)
     {
         m_valueKind = PathFunctionValueKind;
@@ -3006,6 +3097,7 @@ public:
     bool updateValueUnitBackgroundAttachment(const CSSTokenValue& token);
     bool updateValueUnitBorderStyle(const CSSTokenValue& token);
     bool updateValueUnitOutlineStyle(const CSSTokenValue& token);
+    bool updateValueUnitBreak(const CSSTokenValue& token, bool isInside);
     bool updateValueUnitBorderWidth(const CSSTokenValue& token);
     bool updateValueUnitBorderColor(const CSSTokenValue& token);
     bool updateValueUnitBorderImageSource(const CSSTokenValue& token);

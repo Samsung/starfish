@@ -426,6 +426,31 @@ protected:
     void setOutline(const char* value, size_t len, bool isImportant);
     void removeOutline();
 
+    String* Columns();
+    void setColumns(const char* value, size_t len, bool isImportant);
+    void removeColumns();
+
+    String* ColumnRule();
+    void setColumnRule(const char* value, size_t len, bool isImportant);
+    void removeColumnRule();
+
+    String* PageBreakBefore();
+    void setPageBreakBefore(const char* value, size_t len, bool isImportant);
+    void removePageBreakBefore();
+
+    String* PageBreakAfter();
+    void setPageBreakAfter(const char* value, size_t len, bool isImportant);
+    void removePageBreakAfter();
+
+    String* PageBreakInside();
+    void setPageBreakInside(const char* value, size_t len, bool isImportant);
+    void removePageBreakInside();
+
+    String* legacyPageBreak(CSSStyleValuePair::KeyKind longhand);
+    void setLegacyPageBreak(CSSStyleValuePair::KeyKind shorthand,
+                            CSSStyleValuePair::KeyKind longhand,
+                            const char* value, size_t len, bool isImportant);
+
     String* Overflow();
     void setOverflow(const char* value, size_t len, bool isImportant);
     void removeOverflow();

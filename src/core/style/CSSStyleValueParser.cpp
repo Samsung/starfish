@@ -7925,6 +7925,122 @@ bool CSSStyleValuePair::updateValueBoxDecorationBreak(
     return false;
 }
 
+bool CSSStyleValuePair::updateValueColumnCount(Document* document,
+                                               const CSSTokenVector& tokens)
+{
+    // auto | <integer [1,inf]>
+    if (tokens.size() != 1) {
+        return false;
+    }
+    if (tokens[0].equals("auto")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::Auto;
+        return true;
+    }
+    int32_t count;
+    if (CSSPropertyParser::parseInt32(tokens[0].data(), 0, count)) {
+        if (count < 1) {
+            return false;
+        }
+        setInt32Value(count);
+        return true;
+    }
+    // A math function is clamped to the range at computed-value time.
+    return updateValueUnitCalc(
+        tokens[0], CSSStyleValuePair::CalcParserOption::NumberParser,
+        CSSPropertyParser::AllowNegative);
+}
+
+bool CSSStyleValuePair::updateValueColumnWidth(Document* document,
+                                               const CSSTokenVector& tokens)
+{
+    // auto | <length [0,inf]>
+    if (tokens.size() != 1) {
+        return false;
+    }
+    if (tokens[0].equals("auto")) {
+        m_valueKind = CSSStyleValuePair::ValueKind::Auto;
+        return true;
+    }
+    if (updateValueUnitLength(tokens[0], 0)) {
+        return true;
+    }
+    return updateValueUnitCalc(
+        tokens[0], CSSStyleValuePair::CalcParserOption::LengthParser,
+        CSSPropertyParser::AllowNegative);
+}
+
+bool CSSStyleValuePair::updateValueColumnRuleColor(Document* document,
+                                                   const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitColor(tokens[0]);
+}
+
+bool CSSStyleValuePair::updateValueColumnRuleStyle(Document* document,
+                                                   const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitBorderStyle(tokens[0]);
+}
+
+bool CSSStyleValuePair::updateValueColumnRuleWidth(Document* document,
+                                                   const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitBorderWidth(tokens[0]);
+}
+
+bool CSSStyleValuePair::updateValueColumnSpan(Document* document,
+                                              const CSSTokenVector& tokens)
+{
+    if (tokens.size() != 1) {
+        return false;
+    }
+    m_valueKind = CSSStyleValuePair::ValueKind::ColumnSpanValueKind;
+    if (tokens[0].equals("none")) {
+        m_value.m_columnSpan = NoneColumnSpanValue;
+    } else if (tokens[0].equals("all")) {
+        m_value.m_columnSpan = AllColumnSpanValue;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueColumnFill(Document* document,
+                                              const CSSTokenVector& tokens)
+{
+    if (tokens.size() != 1) {
+        return false;
+    }
+    m_valueKind = CSSStyleValuePair::ValueKind::ColumnFillValueKind;
+    if (tokens[0].equals("balance")) {
+        m_value.m_columnFill = BalanceColumnFillValue;
+    } else if (tokens[0].equals("auto")) {
+        m_value.m_columnFill = AutoColumnFillValue;
+    } else if (tokens[0].equals("balance-all")) {
+        m_value.m_columnFill = BalanceAllColumnFillValue;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueBreakBefore(Document* document,
+                                               const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitBreak(tokens[0], false);
+}
+
+bool CSSStyleValuePair::updateValueBreakAfter(Document* document,
+                                              const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitBreak(tokens[0], false);
+}
+
+bool CSSStyleValuePair::updateValueBreakInside(Document* document,
+                                               const CSSTokenVector& tokens)
+{
+    return tokens.size() == 1 && updateValueUnitBreak(tokens[0], true);
+}
+
 bool CSSStyleValuePair::updateValueRowGap(Document* document,
                                           const CSSTokenVector& tokens)
 {

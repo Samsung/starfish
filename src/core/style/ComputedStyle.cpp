@@ -974,6 +974,9 @@ void ComputedStyle::resolvePendingColors(ComputedStyle* parentStyle)
         case CSSStyleValuePair::KeyKind::OutlineColor:
             setOutlineColor(c);
             break;
+        case CSSStyleValuePair::KeyKind::ColumnRuleColor:
+            setColumnRuleColor(c);
+            break;
         case CSSStyleValuePair::KeyKind::TextDecorationColor:
             setTextDecorationColor(c);
             break;
@@ -1374,6 +1377,29 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
             Length outlineWidth = outline->border().width();
             clampNonNegativeLength(outlineWidth);
             outline->border().setWidth(outlineWidth);
+        }
+        // column-rule-width is a <line-width> like outline-width.
+        OutlineData* columnRule = m_rareComputedStyleData.columnRule();
+        if (columnRule) {
+            columnRule->checkComputed(curFontSize, rootFontSize, font,
+                                      windowSize, this);
+            computeCalcLineWidth(columnRule->border());
+            Length ruleWidth = columnRule->border().width();
+            clampNonNegativeLength(ruleWidth);
+            columnRule->border().setWidth(ruleWidth);
+        }
+        // column-width is an absolute, non-negative length.
+        Optional<Length> columnWidth = m_rareComputedStyleData.columnWidth();
+        if (columnWidth.hasValue() && !columnWidth.value().isAuto()) {
+            Length* width = m_rareComputedStyleData.ensureColumnWidth();
+            width->changeToFixedIfNeeded(curFontSize, rootFontSize, font,
+                                         windowSize.width(),
+                                         windowSize.height(), this);
+            if (width->isCalc()) {
+                *width = Length(Length::Fixed,
+                                width->specifiedValue(LayoutUnit(), current));
+            }
+            clampNonNegativeLength(*width);
         }
 
         BorderRadiusData* borderRadius = m_rareComputedStyleData.borderRadius();
@@ -2106,6 +2132,39 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
         damagedKeys[CSSStyleValuePair::KeyKind::ColumnGap] = true;
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
+    // Becoming or ceasing to be a multi-column container changes whether the
+    // box establishes a formatting context (see Frame::computeStyleFlags).
+    if (newStyle->columnCount() != oldStyle->columnCount() ||
+        newStyle->columnWidth() != oldStyle->columnWidth() ||
+        newStyle->columnSpan() != oldStyle->columnSpan()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnCount] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnWidth] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnSpan] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageRebuildFrame | damage);
+    }
+
+    if (newStyle->columnFill() != oldStyle->columnFill() ||
+        newStyle->breakBefore() != oldStyle->breakBefore() ||
+        newStyle->breakAfter() != oldStyle->breakAfter() ||
+        newStyle->breakInside() != oldStyle->breakInside()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnFill] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::BreakBefore] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::BreakAfter] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::BreakInside] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
+    if (newStyle->columnRule() != oldStyle->columnRule() ||
+        newStyle->columnRuleColor() != oldStyle->columnRuleColor()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnRuleColor] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnRuleStyle] = true;
+        damagedKeys[CSSStyleValuePair::KeyKind::ColumnRuleWidth] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamagePainting | damage);
     }
 
     {

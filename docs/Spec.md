@@ -1751,8 +1751,18 @@ section are supported.
 | | align-self | auto &#124; flex-start &#124; flex-end &#124; start &#124; end &#124; center &#124; baseline &#124; stretch | Per-item override of `align-items`. | Same value subset as `align-items`; `auto` resolves to the parent’s `align-items` value. `start`/`end` are experimentally supported (layout may not match spec). |
 | | align-content | flex-start &#124; flex-end &#124; center &#124; space-between &#124; space-around &#124; stretch | Aligns flex container’s lines along the cross axis. | Unsupported values (`space-evenly`, `start`, `end`, `normal`, `baseline`/`first baseline`/`last baseline`) cause the declaration to be **dropped** — the property falls back to its initial value (`stretch`). |
 | | row-gap | normal &#124; &lt;length-percentage&gt; | Cross-axis (row-flex) / main-axis (column-flex) line gap. | Applied in both flex and grid containers. In flex, `row-gap`/`column-gap` are mapped to the main/cross gap according to `flex-direction`, and a percentage `row-gap` resolves against the block size. In grid, only fixed lengths are honored — a percentage gap computes to 0. |
-| | column-gap | normal &#124; &lt;length-percentage&gt; | Inline-axis gap. | Applied in both flex and grid containers; in a column-direction flex container the inline axis is the cross axis, so it becomes the cross gap there. In flex, percentages resolve against the available inline size; in grid, only fixed lengths are honored. |
+| | column-gap | normal &#124; &lt;length-percentage&gt; | Inline-axis gap. | Applied in flex, grid and multi-column containers; in a column-direction flex container the inline axis is the cross axis, so it becomes the cross gap there. In flex, percentages resolve against the available inline size; in grid, only fixed lengths are honored. `normal` computes to `normal` (0 in flex and grid, `1em` between columns). |
 | | gap | &lt;'row-gap'&gt; &lt;'column-gap'&gt;? | Shorthand for `row-gap` and `column-gap`. | Expands to both longhands: one value sets `row-gap` and `column-gap` alike, two values set them in that order. `calc()` is accepted; a negative result clamps to `0`. |
+| [Multi-column](https://www.w3.org/TR/css-multicol-1/) | column-count | auto &#124; &lt;integer [1,∞]&gt; | Number of columns of a multi-column container. | Layout: see "Multi-column — runtime caveats". |
+| | column-width | auto &#124; &lt;length [0,∞]&gt; | Ideal column width. | `calc()` is accepted. |
+| | columns | &lt;'column-width'&gt; &#124;&#124; &lt;'column-count'&gt; | Shorthand for `column-width` and `column-count`. | |
+| | column-rule-style / column-rule-width / column-rule-color | &lt;line-style&gt; / &lt;line-width&gt; / &lt;color&gt; | Rule drawn in the gaps between columns. | `groove`, `ridge`, `inset` and `outset` rules paint as `solid`. |
+| | column-rule | &lt;'column-rule-width'&gt; &#124;&#124; &lt;'column-rule-style'&gt; &#124;&#124; &lt;'column-rule-color'&gt; | Shorthand for the column rule longhands. | |
+| | column-span | none &#124; all | Whether an element spans all columns. | Parsed and computed; a container with a spanner lays out as a single column. |
+| | column-fill | auto &#124; balance &#124; balance-all | Whether column contents are balanced. | `balance-all` behaves as `balance` (no paged media). |
+| [Fragmentation](https://www.w3.org/TR/css-break-3/) | break-before / break-after | auto &#124; avoid &#124; avoid-page &#124; page &#124; left &#124; right &#124; recto &#124; verso &#124; avoid-column &#124; column &#124; avoid-region &#124; region | Forced or avoided breaks around a box. | Only `column` forces a break (between in-flow siblings in a multi-column container). css-break-4 `always` and `all` are not accepted. |
+| | break-inside | auto &#124; avoid &#124; avoid-page &#124; avoid-column &#124; avoid-region | Whether a box may be broken. | `avoid` and `avoid-column` keep a box in one column. |
+| | page-break-before / page-break-after / page-break-inside | auto &#124; always &#124; avoid &#124; left &#124; right (`-inside`: auto &#124; avoid) | Legacy aliases of the `break-*` properties. | Mapped per css-break-3 §3.4 (`always` ↔ `page`). |
 | | justify-items / justify-self | normal &#124; stretch &#124; start &#124; end &#124; center &#124; flex-start &#124; flex-end | CSS Box Alignment longhands for the inline axis. | Supported. |
 | | place-items / place-content / place-self | — | CSS Box Alignment shorthands. | **NOT supported** — the shorthands are unknown to the property trie, so the declaration is dropped. Use the `align-*` / `justify-*` longhands. |
 | [Grid](https://www.w3.org/TR/css-grid-1/) | grid-template-columns | &lt;length-percentage&gt; &#124; &lt;fr&gt; &#124; auto &#124; min-content &#124; max-content &#124; minmax() &#124; fit-content() &#124; repeat() | This property defines the track sizing of the grid columns. | `minmax()`, `fit-content()`, `repeat()` (including `auto-fill`/`auto-fit`) and line names `[name]` are supported, except line names inside `repeat(auto-fill/auto-fit, …)`. `subgrid` is not — the whole declaration is dropped. The computed value lists the resolved track sizes without line names. |
@@ -2879,9 +2889,13 @@ LWE supports exactly **4** pseudo-elements for *style application*: `::before`, 
 
 ### Multi-column — runtime caveats
 
-`column-count`, `column-width`, `columns` (shorthand), `column-rule[-style|-width|-color]`, `column-span`, `column-fill`, `break-before`/`-after`/`-inside` are **entirely unsupported** — none of these properties are in the parser's lookup trie, and there is no `FrameMultiColumnBox` / fragmentation engine. `@supports selector(::column)` therefore evaluates to false. Each declaration logs `Unsupported css property:` and is dropped.
+A block container with `column-count` or `column-width` other than `auto` lays out its content in columns (`FrameBlockBox::layoutColumns`): the used count and width follow the css-multicol-1 pseudo-algorithm, columns are balanced unless `column-fill: auto` meets a definite `height`/`max-height`, `column-gap: normal` is `1em`, rules are painted between used columns, and `direction: rtl` orders columns right to left. The content is laid out once at the column width and whole line boxes and blocks are moved into columns, so:
 
-`column-gap` IS recognized but only as the **unified flex/grid `gap` property** — it has no effect on a non-flex/non-grid container. To emulate columns, use `display: grid; grid-template-columns: repeat(N, 1fr); gap: <length>`.
+- a container with a `column-span: all` descendant lays out as one column;
+- lines are not split, `orphans`/`widows` are not honored, and blocks that establish a formatting context (including flex, grid, tables and nested multicols), have a fixed or maximum height, paint a background or border, or have `break-inside: avoid` stay in one column;
+- only `break-before`/`break-after: column` force breaks;
+- the container's min-/max-content widths ignore the columns;
+- `::column` is not supported.
 
 ### Page / Print / Break — runtime caveats
 
@@ -2890,8 +2904,8 @@ LWE has **zero** support for CSS Paged Media:
 | Construct | Status |
 |-----------|--------|
 | `@page` at-rule (incl. `:first`/`:left`/`:right`) | **Not parsed** — entire rule silently dropped from `cssRules`. No `CSSPageRule` IDL. |
-| `page-break-before` / `page-break-after` / `page-break-inside` | **Unsupported** — `Unsupported css property` warning, dropped. |
-| `break-before` / `break-after` / `break-inside` (modern) | **Unsupported.** |
+| `page-break-before` / `page-break-after` / `page-break-inside` | Parsed as legacy aliases of `break-*`; no effect without paged media. |
+| `break-before` / `break-after` / `break-inside` (modern) | Parsed and computed; only column breaks apply (see Multi-column). |
 | `orphans`, `widows` | **Unsupported.** |
 | `page` (shorthand) | **Unsupported.** |
 | `@media print` | The engine's `MediaQueryEvaluator` is permanently `"screen"` (`Style.cpp:10271-10277`). `matchMedia('print').matches === false` always. **Rules inside `@media print` are statically unreachable.** |

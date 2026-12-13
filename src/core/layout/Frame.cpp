@@ -1754,6 +1754,17 @@ void Frame::computeStyleFlags()
     m_flags.m_needToEstablishBlockFormattingContext |= isFloating;
     m_flags.m_needToEstablishBlockFormattingContext |=
         (style->display() == DisplayValue::FlowRootDisplayValue);
+    // A multi-column container establishes an independent formatting
+    // context (css-multicol-1 #the-multi-column-model). This runs from the
+    // Frame constructor, so the block container is told by its display.
+    DisplayValue display = style->display();
+    m_flags.m_needToEstablishBlockFormattingContext |=
+        !isAnonymous() &&
+        (display == DisplayValue::BlockDisplayValue ||
+         display == DisplayValue::InlineBlockDisplayValue ||
+         display == DisplayValue::ListItemDisplayValue ||
+         display == DisplayValue::FlowRootDisplayValue) &&
+        style->hasColumns();
     m_flags.m_needToEstablishBlockFormattingContext |=
         (style->originalDisplay() == DisplayValue::InlineBlockDisplayValue);
     m_flags.m_needToEstablishBlockFormattingContext |=

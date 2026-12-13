@@ -5151,6 +5151,316 @@ void CSSStyleDeclaration::removeOutline()
     removeCSSValuePair(CSSStyleValuePair::KeyKind::Outline);
 }
 
+static bool isCSSWideKeywordString(String* s)
+{
+    return s->equals(String::initialString) ||
+           s->equals(String::inheritString) || s->equals("unset") ||
+           s->equals("revert") || s->equals("revert-layer");
+}
+
+// https://drafts.csswg.org/css-multicol-1/#columns
+String* CSSStyleDeclaration::Columns()
+{
+    String* width = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::ColumnWidth);
+    String* count = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::ColumnCount);
+    if (width->equals(String::emptyString) ||
+        count->equals(String::emptyString)) {
+        return String::emptyString;
+    }
+    if (isCSSWideKeywordString(width) || isCSSWideKeywordString(count)) {
+        return width->equals(count) ? width : String::emptyString;
+    }
+    // Omit what equals the initial value, unless both do.
+    bool autoWidth = width->equals("auto");
+    bool autoCount = count->equals("auto");
+    if (autoWidth) {
+        return count;
+    }
+    if (autoCount) {
+        return width;
+    }
+    StringBuilder builder;
+    builder.appendString(width);
+    builder.appendString(String::spaceString);
+    builder.appendString(count);
+    return builder.finalize();
+}
+
+void CSSStyleDeclaration::setColumns(const char* value, size_t length,
+                                     bool isImportant)
+{
+    if (length == 0) {
+        removeColumns();
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, length);
+
+    CSSStyleValuePair v;
+    if (v.updateValueVarReferences(tokens)) {
+        v.setValue(String::fromUTF8(value, length));
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::Columns, v);
+        return;
+    }
+    if (v.updateValueCommon(tokens)) {
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnWidth, v);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnCount, v);
+        return;
+    }
+
+    // <'column-width'> || <'column-count'>; `auto` fills either one.
+    if (!tokens.size() || tokens.size() > 2) {
+        return;
+    }
+    CSSStyleValuePair width, count;
+    width.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+    count.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+    bool hasWidth = false, hasCount = false;
+    for (size_t i = 0; i < tokens.size(); i++) {
+        const CSSTokenValue& token = tokens[i];
+        CSSTokenVector one;
+        one.push_back(token);
+        CSSStyleValuePair temp;
+        if (token.equals("auto")) {
+            continue;
+        }
+        if (!hasCount && temp.updateValueColumnCount(m_node->document(), one)) {
+            count = temp;
+            hasCount = true;
+        } else if (!hasWidth &&
+                   temp.updateValueColumnWidth(m_node->document(), one)) {
+            width = temp;
+            hasWidth = true;
+        } else {
+            return;
+        }
+    }
+    width.setFlagImportant(isImportant);
+    count.setFlagImportant(isImportant);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnWidth, width);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnCount, count);
+}
+
+void CSSStyleDeclaration::removeColumns()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnWidth);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnCount);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::Columns);
+}
+
+// https://drafts.csswg.org/css-multicol-1/#column-rule
+String* CSSStyleDeclaration::ColumnRule()
+{
+    String* parts[] = {
+        getPropertyValueInternalFor<PropertyType::kLonghand>(
+            CSSStyleValuePair::KeyKind::ColumnRuleWidth),
+        getPropertyValueInternalFor<PropertyType::kLonghand>(
+            CSSStyleValuePair::KeyKind::ColumnRuleStyle),
+        getPropertyValueInternalFor<PropertyType::kLonghand>(
+            CSSStyleValuePair::KeyKind::ColumnRuleColor),
+    };
+    const char* initials[] = { "medium", "none", "currentcolor" };
+    bool wide = false;
+    for (String* part : parts) {
+        if (part->equals(String::emptyString)) {
+            return String::emptyString;
+        }
+        wide |= isCSSWideKeywordString(part);
+    }
+    if (wide) {
+        return parts[0]->equals(parts[1]) && parts[1]->equals(parts[2])
+                   ? parts[0]
+                   : String::emptyString;
+    }
+    // Omit what equals the initial value, unless all do.
+    StringBuilder builder;
+    for (size_t i = 0; i < 3; i++) {
+        if (parts[i]->equals(initials[i], strlen(initials[i]))) {
+            continue;
+        }
+        if (builder.contentLength() > 0) {
+            builder.appendString(String::spaceString);
+        }
+        builder.appendString(parts[i]);
+    }
+    if (!builder.contentLength()) {
+        return String::fromUTF8("medium");
+    }
+    return builder.finalize();
+}
+
+void CSSStyleDeclaration::setColumnRule(const char* value, size_t length,
+                                        bool isImportant)
+{
+    if (length == 0) {
+        removeColumnRule();
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, length);
+
+    CSSStyleValuePair v, width, style, color;
+    if (v.updateValueVarReferences(tokens)) {
+        v.setValue(String::fromUTF8(value, length));
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRule, v);
+        return;
+    }
+    if (v.updateValueCommon(tokens)) {
+        v.setFlagImportant(isImportant);
+        width = style = color = v;
+    } else if (parseBorderShorthand(tokens, &width, &style, &color)) {
+        // Omitted parts are reset to their initial values.
+        if (width.valueKind() == CSSStyleValuePair::ValueKind::Initial) {
+            width.updateValueUnitBorderWidth(CSSTokenValue("medium"));
+        }
+        if (style.valueKind() == CSSStyleValuePair::ValueKind::Initial) {
+            style.updateValueUnitBorderStyle(CSSTokenValue("none"));
+        }
+        if (color.valueKind() == CSSStyleValuePair::ValueKind::Initial) {
+            color.setNamedColorValue(NamedColor::currentColor);
+        }
+        width.setFlagImportant(isImportant);
+        style.setFlagImportant(isImportant);
+        color.setFlagImportant(isImportant);
+    } else {
+        return;
+    }
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleWidth, width);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleStyle, style);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleColor, color);
+}
+
+void CSSStyleDeclaration::removeColumnRule()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleWidth);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleStyle);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRuleColor);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnRule);
+}
+
+// The page-break-* legacy shorthands alias break-* with `always` standing
+// for `page`; a value they cannot express serializes as the empty string.
+// https://drafts.csswg.org/css-break-3/#page-break-properties
+String* CSSStyleDeclaration::legacyPageBreak(
+    CSSStyleValuePair::KeyKind longhand)
+{
+    String* v = getPropertyValueInternalFor<PropertyType::kLonghand>(longhand);
+    if (v->equals("page")) {
+        return String::fromUTF8("always");
+    }
+    if (v->equals("auto") || v->equals("avoid") || isCSSWideKeywordString(v) ||
+        (longhand != CSSStyleValuePair::KeyKind::BreakInside &&
+         (v->equals("left") || v->equals("right")))) {
+        return v;
+    }
+    return String::emptyString;
+}
+
+void CSSStyleDeclaration::setLegacyPageBreak(
+    CSSStyleValuePair::KeyKind shorthand, CSSStyleValuePair::KeyKind longhand,
+    const char* value, size_t length, bool isImportant)
+{
+    if (length == 0) {
+        removeCSSValuePair(longhand);
+        removeCSSValuePair(shorthand);
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, length);
+
+    CSSStyleValuePair v;
+    if (v.updateValueVarReferences(tokens)) {
+        v.setValue(String::fromUTF8(value, length));
+        v.setFlagImportant(isImportant);
+        addCSSValuePair(shorthand, v);
+        return;
+    }
+    if (!v.updateValueCommon(tokens)) {
+        // page-break-before/after: auto | always | avoid | left | right;
+        // page-break-inside: auto | avoid.
+        if (tokens.size() != 1) {
+            return;
+        }
+        const CSSTokenValue& token = tokens[0];
+        bool isInside = longhand == CSSStyleValuePair::KeyKind::BreakInside;
+        if (token.equals("always") && !isInside) {
+            v.setBreakValue(PageBreakValue);
+        } else if (!(token.equals("auto") || token.equals("avoid") ||
+                     (!isInside &&
+                      (token.equals("left") || token.equals("right")))) ||
+                   !v.updateValueUnitBreak(token, isInside)) {
+            return;
+        }
+    }
+    v.setFlagImportant(isImportant);
+    addCSSValuePair(longhand, v);
+}
+
+String* CSSStyleDeclaration::PageBreakBefore()
+{
+    return legacyPageBreak(CSSStyleValuePair::KeyKind::BreakBefore);
+}
+
+void CSSStyleDeclaration::setPageBreakBefore(const char* value, size_t length,
+                                             bool isImportant)
+{
+    setLegacyPageBreak(CSSStyleValuePair::KeyKind::PageBreakBefore,
+                       CSSStyleValuePair::KeyKind::BreakBefore, value, length,
+                       isImportant);
+}
+
+void CSSStyleDeclaration::removePageBreakBefore()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BreakBefore);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::PageBreakBefore);
+}
+
+String* CSSStyleDeclaration::PageBreakAfter()
+{
+    return legacyPageBreak(CSSStyleValuePair::KeyKind::BreakAfter);
+}
+
+void CSSStyleDeclaration::setPageBreakAfter(const char* value, size_t length,
+                                            bool isImportant)
+{
+    setLegacyPageBreak(CSSStyleValuePair::KeyKind::PageBreakAfter,
+                       CSSStyleValuePair::KeyKind::BreakAfter, value, length,
+                       isImportant);
+}
+
+void CSSStyleDeclaration::removePageBreakAfter()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BreakAfter);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::PageBreakAfter);
+}
+
+String* CSSStyleDeclaration::PageBreakInside()
+{
+    return legacyPageBreak(CSSStyleValuePair::KeyKind::BreakInside);
+}
+
+void CSSStyleDeclaration::setPageBreakInside(const char* value, size_t length,
+                                             bool isImportant)
+{
+    setLegacyPageBreak(CSSStyleValuePair::KeyKind::PageBreakInside,
+                       CSSStyleValuePair::KeyKind::BreakInside, value, length,
+                       isImportant);
+}
+
+void CSSStyleDeclaration::removePageBreakInside()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::BreakInside);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::PageBreakInside);
+}
+
 void CSSStyleDeclaration::setOverflow(const char* value, size_t length,
                                       bool isImportant)
 {

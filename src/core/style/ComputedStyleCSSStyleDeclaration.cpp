@@ -2239,6 +2239,46 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         p.setKeyKind(CSSStyleValuePair::KeyKind::RY);
         addValuePair(p);
     } break;
+    case CSSStyleValuePair::KeyKind::ColumnCount: {
+        CSSStyleValuePair p;
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnCount);
+        if (style->columnCount()) {
+            p.setInt32Value(style->columnCount());
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+        }
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::ColumnWidth: {
+        CSSStyleValuePair p;
+        if (style->columnWidth().isAuto()) {
+            p.setValueKind(CSSStyleValuePair::ValueKind::Auto);
+        } else {
+            p = lengthToCSSStyleValue(style->columnWidth());
+        }
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnWidth);
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleColor: {
+        CSSStyleValuePair p;
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnRuleColor);
+        p.setValueKind(CSSStyleValuePair::ValueKind::ColorValueKind);
+        p.setColorValue(style->columnRuleColor());
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleWidth: {
+        CSSStyleValuePair p =
+            lengthToCSSStyleValue(style->columnRule().width());
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnRuleWidth);
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleStyle: {
+        CSSStyleValuePair p;
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ColumnRuleStyle);
+        p.setValueKind(CSSStyleValuePair::ValueKind::BorderStyleValueKind);
+        p.setBorderStyleValue(style->columnRule().style());
+        addValuePair(p);
+    } break;
     case CSSStyleValuePair::KeyKind::OutlineWidth: {
         CSSStyleValuePair p = lengthToCSSStyleValue(style->outlineWidth());
         p.setKeyKind(CSSStyleValuePair::KeyKind::OutlineWidth);
@@ -2918,6 +2958,11 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         addValuePair(p);                                     \
     } break;
         ADD_VALUE_PAIR(Display, DisplayValueKind, display)
+        ADD_VALUE_PAIR(ColumnSpan, ColumnSpanValueKind, columnSpan)
+        ADD_VALUE_PAIR(ColumnFill, ColumnFillValueKind, columnFill)
+        ADD_VALUE_PAIR(BreakBefore, BreakValueKind, breakBefore)
+        ADD_VALUE_PAIR(BreakAfter, BreakValueKind, breakAfter)
+        ADD_VALUE_PAIR(BreakInside, BreakValueKind, breakInside)
         ADD_VALUE_PAIR(Position, PositionValueKind, position)
         ADD_VALUE_PAIR(Float, FloatValueKind, floating)
         ADD_VALUE_PAIR(CaptionSide, CaptionSideValueKind, captionSide)

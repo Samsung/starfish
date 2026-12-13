@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Multi-column and break properties: parsing and computed values</title>
+<link rel="help" href="https://drafts.csswg.org/css-multicol-1/#property-index">
+<link rel="help" href="https://drafts.csswg.org/css-break-3/#breaking-controls">
+<div id="target" style="color: rgb(0, 255, 0); font-size: 20px"></div>
+<script>
+const target = document.getElementById('target');
+const cs = getComputedStyle(target);
+
+function check(actual, expected, what) {
+  console.assert(actual === expected, what + ': got "' + actual + '", expected "' + expected + '"');
+}
+
+function specified(property, value, expected) {
+  target.style.setProperty(property, '');
+  target.style.setProperty(property, value);
+  check(target.style.getPropertyValue(property), expected, property + ': ' + value);
+  target.style.setProperty(property, '');
+}
+
+function computed(property, value, expected) {
+  target.style.setProperty(property, value);
+  check(cs.getPropertyValue(property), expected, 'computed ' + property + ': ' + value);
+  target.style.setProperty(property, '');
+}
+
+// Initial values.
+check(cs.columnCount, 'auto', 'initial column-count');
+check(cs.columnWidth, 'auto', 'initial column-width');
+check(cs.columnGap, 'normal', 'initial column-gap');
+check(cs.columnRuleStyle, 'none', 'initial column-rule-style');
+check(cs.columnRuleWidth, '3px', 'initial column-rule-width');
+check(cs.columnRuleColor, 'rgb(0, 255, 0)', 'initial column-rule-color');
+check(cs.columnSpan, 'none', 'initial column-span');
+check(cs.columnFill, 'balance', 'initial column-fill');
+check(cs.breakBefore, 'auto', 'initial break-before');
+check(cs.breakInside, 'auto', 'initial break-inside');
+
+// Longhands.
+specified('column-count', '3', '3');
+specified('column-count', '0', '');
+specified('column-count', '2.5', '');
+computed('column-count', 'calc(1 + 234)', '235');
+specified('column-width', '0', '0px');
+specified('column-width', '30%', '');
+specified('column-width', '10', '');
+computed('column-width', 'calc(10px + 0.5em)', '20px');
+computed('column-width', 'calc(10px - 0.5em)', '0px');
+specified('column-span', 'all', 'all');
+specified('column-span', 'auto', '');
+specified('column-fill', 'balance-all', 'balance-all');
+computed('column-fill', 'auto', 'auto');
+computed('column-rule-color', 'red', 'rgb(255, 0, 0)');
+computed('column-rule-width', 'thin', '1px');
+computed('column-rule-style', 'hidden', 'hidden');
+
+for (const value of ['auto', 'avoid', 'avoid-page', 'page', 'left', 'right', 'recto',
+                     'verso', 'avoid-column', 'column', 'avoid-region', 'region']) {
+  computed('break-before', value, value);
+  computed('break-after', value, value);
+}
+specified('break-before', 'none', '');
+specified('break-inside', 'region', '');
+computed('break-inside', 'avoid-column', 'avoid-column');
+
+// Shorthands.
+specified('columns', '2 10px', '10px 2');
+specified('columns', 'auto 3', '3');
+specified('columns', 'auto auto', 'auto');
+specified('columns', '1 0', '0px 1');
+specified('columns', '0 0', '');
+specified('columns', '10 20', '');
+computed('columns', '0.5em 2', '10px 2');
+computed('columns', 'auto', 'auto');
+target.style.columns = '10px 2';
+check(target.style.columnWidth, '10px', 'columns sets column-width');
+check(target.style.columnCount, '2', 'columns sets column-count');
+target.style.columns = '';
+
+specified('column-rule', '10px', '10px');
+specified('column-rule', 'currentcolor hidden medium', 'hidden');
+specified('column-rule', 'currentcolor none medium', 'medium');
+specified('column-rule', 'red medium green', '');
+computed('column-rule', '10px', '10px rgb(0, 255, 0)');
+computed('column-rule', '0px none rgb(255, 0, 255)', '0px rgb(255, 0, 255)');
+target.style.columnRule = 'blue';
+check(target.style.columnRuleStyle, 'none', 'column-rule resets column-rule-style');
+check(target.style.columnRuleWidth, 'medium', 'column-rule resets column-rule-width');
+target.style.columnRule = '';
+
+// Legacy page-break-* shorthands map `always` to `page`.
+target.style.pageBreakBefore = 'always';
+check(target.style.breakBefore, 'page', 'page-break-before: always');
+check(cs.pageBreakBefore, 'always', 'computed page-break-before');
+target.style.pageBreakBefore = '';
+target.style.breakAfter = 'column';
+check(target.style.pageBreakAfter, '', 'page-break-after for break-after: column');
+target.style.breakAfter = '';
+specified('page-break-after', 'column', '');
+specified('page-break-inside', 'avoid', 'avoid');
+specified('page-break-inside', 'left', '');
+
+testEnd();
+</script>

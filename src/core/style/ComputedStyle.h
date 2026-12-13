@@ -195,6 +195,14 @@ public:
         StopOpacity,
         RowGap,
         ColumnGap,
+        ColumnCount,
+        ColumnWidth,
+        ColumnRule,
+        ColumnSpan,
+        ColumnFill,
+        BreakBefore,
+        BreakAfter,
+        BreakInside,
         CustomProperty,
 
         // Grid
@@ -229,6 +237,9 @@ public:
         FlowRelativeBorderBlockData* m_flowRelativeBorderBlockData;
         FlowRelativeBorderInlineData* m_flowRelativeBorderInlineData;
         BoxDecorationBreakValue m_boxDecorationBreak;
+        ColumnSpanValue m_columnSpan;
+        ColumnFillValue m_columnFill;
+        BreakValue m_break;
         LengthData* m_lengthData;
         FlowRelativeLengthBlockData* m_flowRelativeLengthBlockData;
         FlowRelativeLengthInlineData* m_flowRelativeLengthInlineData;
@@ -315,6 +326,21 @@ public:
 
         RareComputedStyleValue(BoxDecorationBreakValue v)
             : m_boxDecorationBreak(v)
+        {
+        }
+
+        RareComputedStyleValue(ColumnSpanValue v)
+            : m_columnSpan(v)
+        {
+        }
+
+        RareComputedStyleValue(ColumnFillValue v)
+            : m_columnFill(v)
+        {
+        }
+
+        RareComputedStyleValue(BreakValue v)
+            : m_break(v)
         {
         }
 
@@ -673,6 +699,15 @@ public:
     GETTER_VALUE(String*, stringValue, clipPath, ClipPath, nullptr);
     GETTER_VALUE(ClipPathShape*, clipPathShape, clipShape, ClipShape, nullptr);
     GETTER_VALUE(Length, length, columnGap, ColumnGap, 0);
+    GETTER_VALUE(int32_t, int32Value, columnCount, ColumnCount, 0);
+    GETTER_VALUE(Length, length, columnWidth, ColumnWidth, 0);
+    GETTER_VALUE(ColumnSpanValue, columnSpan, columnSpan, ColumnSpan,
+                 NoneColumnSpanValue);
+    GETTER_VALUE(ColumnFillValue, columnFill, columnFill, ColumnFill,
+                 BalanceColumnFillValue);
+    GETTER_VALUE(BreakValue, break, breakBefore, BreakBefore, AutoBreakValue);
+    GETTER_VALUE(BreakValue, break, breakAfter, BreakAfter, AutoBreakValue);
+    GETTER_VALUE(BreakValue, break, breakInside, BreakInside, AutoBreakValue);
     GETTER_VALUE(Length, length, rowGap, RowGap, 0);
     GETTER_VALUE(Length, length, overflowClipMargin, OverflowClipMargin, 0);
     GETTER_VALUE(int32_t, int32Value, overflowClipMarginBox,
@@ -743,6 +778,8 @@ public:
     GETTER_PTR(StyleAnimationData, animation, animation, Animation);
     GETTER_PTR(ContentDataGroup, content, content, Content);
     GETTER_PTR(OutlineData, outline, outline, Outline);
+    // column-rule-width/style/color; the offset is unused.
+    GETTER_PTR(OutlineData, outline, columnRule, ColumnRule);
     GETTER_PTR(BorderRadiusData, borderRadius, borderRadius, BorderRadius);
     GETTER_PTR(PositionedMaskData, positionedMask, positionedMask,
                PositionedMask);
@@ -1620,6 +1657,83 @@ public:
     void setBoxDecorationBreak(BoxDecorationBreakValue v)
     {
         *m_rareComputedStyleData.ensureBoxDecorationBreak() = v;
+    }
+
+#define MULTICOL_GETTER_SETTER(Type, name, Name, initVal)      \
+    Type name()                                                \
+    {                                                          \
+        if (m_rareComputedStyleData.m_styles.size()) {         \
+            Optional<Type> v = m_rareComputedStyleData.name(); \
+            if (v.hasValue()) {                                \
+                return v.getValue();                           \
+            }                                                  \
+        }                                                      \
+        return initVal;                                        \
+    }                                                          \
+    void set##Name(Type v)                                     \
+    {                                                          \
+        *m_rareComputedStyleData.ensure##Name() = v;           \
+    }
+
+    // 0 stands for auto.
+    MULTICOL_GETTER_SETTER(int32_t, columnCount, ColumnCount, 0)
+    // Length() (auto) stands for auto.
+    MULTICOL_GETTER_SETTER(Length, columnWidth, ColumnWidth, Length())
+    MULTICOL_GETTER_SETTER(ColumnSpanValue, columnSpan, ColumnSpan,
+                           NoneColumnSpanValue)
+    MULTICOL_GETTER_SETTER(ColumnFillValue, columnFill, ColumnFill,
+                           BalanceColumnFillValue)
+    MULTICOL_GETTER_SETTER(BreakValue, breakBefore, BreakBefore, AutoBreakValue)
+    MULTICOL_GETTER_SETTER(BreakValue, breakAfter, BreakAfter, AutoBreakValue)
+    MULTICOL_GETTER_SETTER(BreakValue, breakInside, BreakInside, AutoBreakValue)
+#undef MULTICOL_GETTER_SETTER
+
+    // A multi-column container: a block container with a column-count or
+    // column-width other than auto.
+    // https://drafts.csswg.org/css-multicol-1/#multi-column-container
+    bool hasColumns()
+    {
+        return columnCount() || !columnWidth().isAuto();
+    }
+
+    BorderValue columnRule()
+    {
+        if (m_rareComputedStyleData.m_styles.size()) {
+            if (OutlineData* rule = m_rareComputedStyleData.columnRule()) {
+                return rule->border();
+            }
+        }
+        return BorderValue();
+    }
+
+    Unit::Color columnRuleColor()
+    {
+        BorderValue rule = columnRule();
+        return rule.hasBorderColor() ? rule.color() : color();
+    }
+
+    void setColumnRuleStyle(BorderStyleValue v)
+    {
+        m_rareComputedStyleData.ensureColumnRule()->border().setStyle(v);
+    }
+
+    void setColumnRuleWidth(Length v)
+    {
+        m_rareComputedStyleData.ensureColumnRule()->border().setWidth(v);
+    }
+
+    void setColumnRuleColor(Unit::Color v)
+    {
+        m_rareComputedStyleData.ensureColumnRule()->border().setColor(v);
+    }
+
+    void clearColumnRuleColor()
+    {
+        if (m_rareComputedStyleData.m_styles.size()) {
+            if (OutlineData* rule = m_rareComputedStyleData.columnRule()) {
+                rule->border().clearColor();
+            }
+        }
     }
 
     ValueList* textDecorationLine()

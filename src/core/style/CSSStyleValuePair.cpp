@@ -377,6 +377,32 @@ String* CSSTransformFunctions::toString()
     return builder.finalize();
 }
 
+// Indexed by BreakValue.
+static const char* const breakValueNames[] = {
+    "auto",  "avoid", "avoid-page",   "page",   "left",         "right",
+    "recto", "verso", "avoid-column", "column", "avoid-region", "region",
+};
+
+bool CSSStyleValuePair::updateValueUnitBreak(const CSSTokenValue& token,
+                                             bool isInside)
+{
+    for (unsigned i = 0; i < sizeof(breakValueNames) / sizeof(char*); i++) {
+        if (token.equals(breakValueNames[i])) {
+            BreakValue v = static_cast<BreakValue>(i);
+            // break-inside: auto | avoid | avoid-page | avoid-column |
+            // avoid-region
+            if (isInside && v != AutoBreakValue && v != AvoidBreakValue &&
+                v != AvoidPageBreakValue && v != AvoidColumnBreakValue &&
+                v != AvoidRegionBreakValue) {
+                return false;
+            }
+            setBreakValue(v);
+            return true;
+        }
+    }
+    return false;
+}
+
 String* CSSStyleValuePair::keyName() const
 {
     switch (keyKind()) {
@@ -589,6 +615,15 @@ bool CSSStyleValuePair::valueEquals(const CSSStyleValuePair& src) const
     case BoxDecorationBreakValueKind:
         return m_value.m_boxDecorationBreakValue ==
                src.m_value.m_boxDecorationBreakValue;
+
+    case ColumnSpanValueKind:
+        return m_value.m_columnSpan == src.m_value.m_columnSpan;
+
+    case ColumnFillValueKind:
+        return m_value.m_columnFill == src.m_value.m_columnFill;
+
+    case BreakValueKind:
+        return m_value.m_break == src.m_value.m_break;
 
     case FlexDirectionValueKind:
         return m_value.m_flexDirection == src.m_value.m_flexDirection;
@@ -1937,6 +1972,24 @@ String* CSSStyleValuePair::toString() const
             return String::fromUTF8("no-close-quote");
         }
         break;
+    case CSSStyleValuePair::ValueKind::ColumnSpanValueKind:
+        if (columnSpanValue() == AllColumnSpanValue) {
+            return String::fromUTF8("all");
+        }
+        return String::fromUTF8("none");
+    case CSSStyleValuePair::ValueKind::ColumnFillValueKind:
+        switch (columnFillValue()) {
+        case BalanceColumnFillValue:
+            return String::fromUTF8("balance");
+        case AutoColumnFillValue:
+            return String::fromUTF8("auto");
+        case BalanceAllColumnFillValue:
+            return String::fromUTF8("balance-all");
+        }
+        break;
+    case CSSStyleValuePair::ValueKind::BreakValueKind:
+        return String::createASCIIString(breakValueNames[breakValue()],
+                                         strlen(breakValueNames[breakValue()]));
     case CSSStyleValuePair::ValueKind::BoxDecorationBreakValueKind:
         switch (boxDecorationBreakValue()) {
         case CloneBoxDecorationBreakValue:

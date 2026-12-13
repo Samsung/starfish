@@ -2116,7 +2116,8 @@ void StyleResolver::applyProperty(Element* element,
             style->setColumnGap(parentStyle->columnGap());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Initial ||
                    valueKind == CSSStyleValuePair::ValueKind::Normal) {
-            // An auto length stands for `normal`.
+            // `normal` stays distinct from 0: it is 1em in a multi-column
+            // container and 0 elsewhere (css-align-3 #column-row-gap).
             style->setColumnGap(Length());
         } else if (valueKind == CSSStyleValuePair::ValueKind::Length ||
                    valueKind == CSSStyleValuePair::ValueKind::Percentage ||
@@ -5493,6 +5494,163 @@ void StyleResolver::applyProperty(Element* element,
             break;
         }
         break;
+    case CSSStyleValuePair::KeyKind::ColumnCount:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnCount(parentStyle->columnCount());
+            break;
+        case CSSStyleValuePair::ValueKind::CalcValueKind: {
+            // css-values-4 #calc-range: rounded to the nearest integer and
+            // clamped to the property's range [1, inf].
+            double rounded =
+                std::floor(newCssValue.calcValue()->numberValue() + 0.5);
+            rounded =
+                std::max(1.0, std::min(static_cast<double>(
+                                           std::numeric_limits<int32_t>::max()),
+                                       rounded));
+            style->setColumnCount(static_cast<int32_t>(rounded));
+        } break;
+        case CSSStyleValuePair::ValueKind::Int32:
+            style->setColumnCount(newCssValue.int32Value());
+            break;
+        default:
+            style->setColumnCount(0);
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnWidth:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnWidth(parentStyle->columnWidth());
+            break;
+        case CSSStyleValuePair::ValueKind::Length:
+            style->setColumnWidth(newCssValue.lengthValue());
+            break;
+        case CSSStyleValuePair::ValueKind::CalcValueKind: {
+            Optional<Length> length =
+                LengthUtil::convertValueToLength(newCssValue);
+            style->setColumnWidth(length ? length.value()
+                                         : Length(Length::Fixed, 0));
+        } break;
+        default:
+            style->setColumnWidth(Length());
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleWidth:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnRuleWidth(parentStyle->columnRule().width());
+            break;
+        case CSSStyleValuePair::ValueKind::Length:
+            style->setColumnRuleWidth(newCssValue.lengthValue());
+            break;
+        case CSSStyleValuePair::ValueKind::CalcValueKind: {
+            Optional<Length> length =
+                LengthUtil::convertValueToLength(newCssValue);
+            style->setColumnRuleWidth(length ? length.value()
+                                             : Length(Length::Fixed, 0));
+        } break;
+        case CSSStyleValuePair::ValueKind::BorderWidthValueKind:
+            switch (newCssValue.borderWidthValue()) {
+            case BorderWidthValue::ThinBorderWidthValue:
+                style->setColumnRuleWidth(Length(Length::Fixed, 1));
+                break;
+            case BorderWidthValue::ThickBorderWidthValue:
+                style->setColumnRuleWidth(Length(Length::Fixed, 5));
+                break;
+            default:
+                style->setColumnRuleWidth(Length(Length::Fixed, 3));
+                break;
+            }
+            break;
+        default:
+            style->setColumnRuleWidth(Length(Length::Fixed, 3));
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleStyle:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnRuleStyle(parentStyle->columnRule().style());
+            break;
+        case CSSStyleValuePair::ValueKind::BorderStyleValueKind:
+            style->setColumnRuleStyle(newCssValue.borderStyleValue());
+            break;
+        default:
+            style->setColumnRuleStyle(BorderStyleValue::NoneBorderStyleValue);
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnRuleColor:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnRuleColor(parentStyle->columnRuleColor());
+            break;
+        case CSSStyleValuePair::ValueKind::ColorValueKind:
+            style->setColumnRuleColor(newCssValue.colorValue());
+            break;
+        case CSSStyleValuePair::ValueKind::UnresolvedColorValueKind:
+            style->setPendingColor(CSSStyleValuePair::KeyKind::ColumnRuleColor,
+                                   newCssValue.unresolvedColorValue());
+            break;
+        case CSSStyleValuePair::ValueKind::NamedColorValueKind:
+            if (newCssValue.namedColorValue() != NamedColor::currentColor) {
+                style->setColumnRuleColor(NamedColor::namedColorToColor(
+                    newCssValue.namedColorValue()));
+                break;
+            }
+            style->clearColumnRuleColor();
+            break;
+        default:
+            style->clearColumnRuleColor();
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnSpan:
+        if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnSpan(parentStyle->columnSpan());
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::ColumnSpanValueKind) {
+            style->setColumnSpan(newCssValue.columnSpanValue());
+        } else {
+            style->setColumnSpan(NoneColumnSpanValue);
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ColumnFill:
+        if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setColumnFill(parentStyle->columnFill());
+        } else if (newCssValue.valueKind() ==
+                   CSSStyleValuePair::ValueKind::ColumnFillValueKind) {
+            style->setColumnFill(newCssValue.columnFillValue());
+        } else {
+            style->setColumnFill(BalanceColumnFillValue);
+        }
+        break;
+#define APPLY_BREAK(Name, name)                                    \
+    case CSSStyleValuePair::KeyKind::Name:                         \
+        if (newCssValue.valueKind() ==                             \
+            CSSStyleValuePair::ValueKind::Inherit) {               \
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();  \
+            style->set##Name(parentStyle->name());                 \
+        } else if (newCssValue.valueKind() ==                      \
+                   CSSStyleValuePair::ValueKind::BreakValueKind) { \
+            style->set##Name(newCssValue.breakValue());            \
+        } else {                                                   \
+            style->set##Name(AutoBreakValue);                      \
+        }                                                          \
+        break;
+        APPLY_BREAK(BreakBefore, breakBefore)
+        APPLY_BREAK(BreakAfter, breakAfter)
+        APPLY_BREAK(BreakInside, breakInside)
+#undef APPLY_BREAK
     case CSSStyleValuePair::KeyKind::BoxDecorationBreak:
         switch (newCssValue.valueKind()) {
         case CSSStyleValuePair::ValueKind::Inherit:

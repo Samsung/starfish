@@ -221,6 +221,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "content", 7) == 0) {
                 return CSSStyleValuePair::KeyKind::Content;
             }
+            if (memcmp(data, "columns", 7) == 0) {
+                return CSSStyleValuePair::KeyKind::Columns;
+            }
             break;
         case 'd':
             if (memcmp(data, "display", 7) == 0) {
@@ -518,10 +521,22 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "border-left", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderLeft;
             }
+            if (memcmp(data, "break-after", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakAfter;
+            }
             break;
         case 'c':
             if (memcmp(data, "caret-color", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::CaretColor;
+            }
+            if (memcmp(data, "column-span", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnSpan;
+            }
+            if (memcmp(data, "column-fill", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnFill;
+            }
+            if (memcmp(data, "column-rule", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRule;
             }
             break;
         case 'e':
@@ -643,6 +658,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "border-right", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderRight;
             }
+            if (memcmp(data, "break-before", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakBefore;
+            }
+            if (memcmp(data, "break-inside", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakInside;
+            }
             break;
         case 'c':
             if (memcmp(data, "caption-side", 12) == 0) {
@@ -650,6 +671,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             }
             if (memcmp(data, "color-scheme", 12) == 0) {
                 return CSSStyleValuePair::KeyKind::ColorScheme;
+            }
+            if (memcmp(data, "column-count", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnCount;
+            }
+            if (memcmp(data, "column-width", 12) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnWidth;
             }
             break;
         case 'p':
@@ -1058,6 +1085,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "margin-block-end", 16) == 0) {
                 return CSSStyleValuePair::KeyKind::MarginBlockEnd;
             }
+            break;
+        case 'p':
+            if (memcmp(data, "page-break-after", 16) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakAfter;
+            }
+            break;
         }
         break;
     case 's':
@@ -1105,6 +1138,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "counter-increment", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::CounterIncrement;
             }
+            if (memcmp(data, "column-rule-color", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleColor;
+            }
+            if (memcmp(data, "column-rule-style", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleStyle;
+            }
+            if (memcmp(data, "column-rule-width", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleWidth;
+            }
             break;
         case 'g':
             if (memcmp(data, "grid-column-start", 17) == 0) {
@@ -1122,6 +1164,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         case 'p':
             if (memcmp(data, "padding-block-end", 17) == 0) {
                 return CSSStyleValuePair::KeyKind::PaddingBlockEnd;
+            }
+            if (memcmp(data, "page-break-before", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakBefore;
+            }
+            if (memcmp(data, "page-break-inside", 17) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakInside;
             }
             break;
         case 's':
@@ -1778,6 +1826,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "content", 7) == 0) {
                 return CSSStyleValuePair::KeyKind::Content;
             }
+            if (memcmp(data, "columns", 7) == 0) {
+                return CSSStyleValuePair::KeyKind::Columns;
+            }
             break;
         case 'd':
             if (memcmp(data, "display", 7) == 0) {
@@ -1997,6 +2048,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "borderLeft", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderLeft;
             }
+            if (memcmp(data, "breakAfter", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakAfter;
+            }
             break;
         case 'i':
             if (memcmp(data, "insetBlock", 10) == 0) {
@@ -2009,6 +2063,15 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 'c':
             if (memcmp(data, "caretColor", 10) == 0) {
                 return CSSStyleValuePair::KeyKind::CaretColor;
+            }
+            if (memcmp(data, "columnSpan", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnSpan;
+            }
+            if (memcmp(data, "columnFill", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnFill;
+            }
+            if (memcmp(data, "columnRule", 10) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRule;
             }
             break;
         case 'e':
@@ -2126,6 +2189,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "borderRight", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::BorderRight;
             }
+            if (memcmp(data, "breakBefore", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakBefore;
+            }
+            if (memcmp(data, "breakInside", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::BreakInside;
+            }
             break;
         case 'c':
             if (memcmp(data, "captionSide", 11) == 0) {
@@ -2133,6 +2202,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             if (memcmp(data, "colorScheme", 11) == 0) {
                 return CSSStyleValuePair::KeyKind::ColorScheme;
+            }
+            if (memcmp(data, "columnCount", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnCount;
+            }
+            if (memcmp(data, "columnWidth", 11) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnWidth;
             }
             break;
         case 'p':
@@ -2460,6 +2535,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             }
             break;
 #endif
+        case 'p':
+            if (memcmp(data, "pageBreakAfter", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakAfter;
+            }
+            break;
         }
         break;
     case 15:
@@ -2514,6 +2594,12 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "paddingBlockEnd", 15) == 0) {
                 return CSSStyleValuePair::KeyKind::PaddingBlockEnd;
             }
+            if (memcmp(data, "pageBreakBefore", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakBefore;
+            }
+            if (memcmp(data, "pageBreakInside", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::PageBreakInside;
+            }
             break;
         case 's':
             if (memcmp(data, "strokeDasharray", 15) == 0) {
@@ -2542,6 +2628,17 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
                 return CSSStyleValuePair::KeyKind::Transform;
             }
 #endif
+            break;
+        case 'c':
+            if (memcmp(data, "columnRuleColor", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleColor;
+            }
+            if (memcmp(data, "columnRuleStyle", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleStyle;
+            }
+            if (memcmp(data, "columnRuleWidth", 15) == 0) {
+                return CSSStyleValuePair::KeyKind::ColumnRuleWidth;
+            }
             break;
         }
         break;

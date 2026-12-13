@@ -819,6 +819,10 @@ struct FrameBlockBoxRareData : public FrameBoxRareData {
 
     LayoutUnit m_scrollWidth;
     LayoutUnit m_scrollHeight;
+    // Multi-column container: the columns that got content at the last
+    // layout, so that the rules between them can be painted. Fits in the
+    // tail padding of the struct.
+    uint16_t m_usedColumnCount = 0;
 
 protected:
     static inline void fillGCDescriptor(GC_word* desc)
@@ -937,8 +941,12 @@ public:
 #endif
     virtual void paintContent(PaintingContext& ctx) override;
     virtual void paintChildrenWith(PaintingContext& ctx) override;
+    virtual void paintBackgroundAndBorders(Canvas* canvas) override;
     virtual Frame* hitTest(LayoutUnit x, LayoutUnit y,
                            HitTestStage stage) override;
+
+    // https://drafts.csswg.org/css-multicol-1/#multi-column-container
+    bool isMultiColumnContainer();
     virtual Frame* hitTestChildrenWith(LayoutUnit x, LayoutUnit y,
                                        HitTestStage stage) override;
 
@@ -1140,6 +1148,8 @@ protected:
     void updateScrollWidthAndHeightIfNeeds();
     LayoutUnit layoutBlock(LayoutContext& ctx);
     LayoutUnit layoutInline(LayoutContext& ctx);
+    LayoutUnit layoutColumns(LayoutContext& ctx);
+    void paintColumnRules(Canvas* canvas);
     void addToRelativePositionedBoxes(LayoutContext& ctx);
     void computeContentHeight(LayoutContext& ctx, FrameBox* cb);
     void addToRelativePositionedBoxesIfNeeded(LayoutContext& ctx);

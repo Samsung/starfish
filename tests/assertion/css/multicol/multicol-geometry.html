@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Multi-column layout: used column width, balancing and column breaks</title>
+<link rel="help" href="https://drafts.csswg.org/css-multicol-1/#pseudo-algorithm">
+<link rel="help" href="https://drafts.csswg.org/css-multicol-1/#cf">
+<style>
+body { margin: 0; }
+.mc { width: 320px; column-gap: 20px; line-height: 20px; font-size: 10px; }
+.mc div { height: 20px; }
+</style>
+<div id="count" class="mc" style="column-count: 3">
+  <div></div><div></div><div></div><div></div><div></div><div></div>
+</div>
+<div id="width" class="mc" style="column-width: 90px">
+  <div></div><div></div><div></div><div></div><div></div><div></div>
+</div>
+<div id="forced" class="mc" style="column-count: 3">
+  <div></div><div style="break-before: column"></div><div></div>
+</div>
+<div id="fill" class="mc" style="column-count: 3; column-fill: auto; height: 60px">
+  <div></div><div></div><div></div><div></div>
+</div>
+<div id="nested" class="mc" style="column-count: 2">
+  <section><div></div><div></div><div></div><div></div></section>
+</div>
+<div id="rtl" class="mc" style="column-count: 2; direction: rtl">
+  <div></div><div></div>
+</div>
+<div id="lines" class="mc" style="column-count: 2">
+  <span>a</span><br><span>b</span><br><span>c</span><br><span>d</span>
+</div>
+<div id="plain" class="mc"><div></div><div></div></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = () => console.log('done');
+}
+
+function check(actual, expected, what) {
+  console.assert(actual === expected, what + ': got ' + actual + ', expected ' + expected);
+}
+
+function boxes(id, selector) {
+  const container = document.getElementById(id);
+  const origin = container.getBoundingClientRect();
+  return Array.from(container.querySelectorAll(selector || ':scope > div')).map(e => {
+    const r = e.getBoundingClientRect();
+    return [Math.round(r.left - origin.left), Math.round(r.top - origin.top), Math.round(r.width)];
+  });
+}
+
+function checkBoxes(id, expected, selector) {
+  check(JSON.stringify(boxes(id, selector)), JSON.stringify(expected), '#' + id);
+}
+
+function height(id) {
+  return Math.round(document.getElementById(id).getBoundingClientRect().height);
+}
+
+// 3 columns of (320 - 2 * 20) / 3 = 93.33px, balanced to 2 boxes each.
+checkBoxes('count', [[0, 0, 93], [0, 20, 93], [113, 0, 93], [113, 20, 93], [227, 0, 93], [227, 20, 93]]);
+check(height('count'), 40, 'balanced height');
+
+// column-width: 90px fits floor((320 + 20) / (90 + 20)) = 3 columns.
+checkBoxes('width', [[0, 0, 93], [0, 20, 93], [113, 0, 93], [113, 20, 93], [227, 0, 93], [227, 20, 93]]);
+
+// A forced break starts a new column; what follows is balanced again.
+checkBoxes('forced', [[0, 0, 93], [113, 0, 93], [227, 0, 93]]);
+
+// column-fill: auto fills the first column up to the height.
+checkBoxes('fill', [[0, 0, 93], [0, 20, 93], [0, 40, 93], [113, 0, 93]]);
+
+// The content of a block that is not monolithic flows across columns.
+checkBoxes('nested', [[0, 0, 150], [0, 20, 150], [170, 0, 150], [170, 20, 150]], 'section > div');
+check(height('nested'), 40, 'nested balanced height');
+
+// In right-to-left columns the first one is on the right.
+checkBoxes('rtl', [[170, 0, 150], [0, 0, 150]]);
+
+// Line boxes are distributed over the columns (the spans sit 5px into their
+// 20px lines).
+const lines = boxes('lines', 'span').map(b => [b[0], b[1]]);
+check(JSON.stringify(lines), JSON.stringify([[0, 5], [0, 25], [170, 5], [170, 25]]), 'line boxes');
+
+// Laying out again starts from the content as one column.
+document.getElementById('nested').style.width = '420px';
+checkBoxes('nested', [[0, 0, 200], [0, 20, 200], [220, 0, 200], [220, 20, 200]], 'section > div');
+document.querySelector('#nested section').appendChild(document.createElement('div'));
+checkBoxes('nested', [[0, 0, 200], [0, 20, 200], [0, 40, 200], [220, 0, 200], [220, 20, 200]], 'section > div');
+document.getElementById('count').style.columnCount = 'auto';
+checkBoxes('count', [[0, 0, 320], [0, 20, 320], [0, 40, 320], [0, 60, 320], [0, 80, 320], [0, 100, 320]]);
+
+// Without columns nothing changes.
+checkBoxes('plain', [[0, 0, 320], [0, 20, 320]]);
+
+testEnd();
+</script>

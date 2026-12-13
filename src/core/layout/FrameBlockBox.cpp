@@ -241,7 +241,10 @@ void FrameBlockBox::computeContentHeight(LayoutContext& ctx, FrameBox* cb)
                           heightForMargins);
     ctx.setMarginInfo(this, &marginInfo);
 
-    if (needToEstablishKindsOfFormattingContext()) {
+    // The content of a multi-column container was moved into its columns
+    // after it was laid out, so it is laid out again rather than walked.
+    if (needToEstablishKindsOfFormattingContext() &&
+        !isMultiColumnContainer()) {
         if (!shouldLayout(ctx, LayoutWantToResolve::ResolveHeight, cb)) {
             bool isQuickLayout = ctx.isQuickLayout();
             bool skippedWalk = canSkipCleanSubtreeLayout(ctx);
@@ -323,7 +326,9 @@ void FrameBlockBox::computeContentHeight(LayoutContext& ctx, FrameBox* cb)
         LayoutUnit parentHeight;
         Length height = style()->height();
 
-        if (hasBlockFlow()) {
+        if (isMultiColumnContainer()) {
+            contentHeight = layoutColumns(ctx);
+        } else if (hasBlockFlow()) {
             contentHeight = layoutBlock(ctx);
         } else {
             contentHeight = layoutInline(ctx);
