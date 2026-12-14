@@ -79,6 +79,10 @@ public:
     // HEVC(H265)
     void setHEVCExtraData(std::vector<uint8_t>& extraData);
 
+    // Copies the sample as is, whatever codec the generator is set to.
+    bool generateDefault(DemuxerSource* from, size_t validLength,
+                         MediaPacket*& packet);
+
 protected:
     bool generateForAVC(DemuxerSource* from, size_t validLength,
                         MediaPacket*& packet);
@@ -86,8 +90,6 @@ protected:
                          MediaPacket*& packet);
     bool generateForAV1(DemuxerSource* from, size_t validLength,
                         MediaPacket*& packet);
-    bool generateDefault(DemuxerSource* from, size_t validLength,
-                         MediaPacket*& packet);
 
 protected:
     std::vector<uint8_t> m_extraData;

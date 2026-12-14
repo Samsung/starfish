@@ -195,9 +195,32 @@ static bool entryCountFitsBox(DemuxerSource* source, uint32_t type,
     return header + count * entrySize <= dataLength;
 }
 
+// Reads a big-endian field of `bytes` bytes at `pos` for the boxes whose
+// fields MP4Parse drops, then restores the read position.
+static bool readPayloadField(DemuxerSource* source, int64_t pos, size_t bytes,
+                             uint64_t& out)
+{
+    int64_t current = source->onSeek(0, DemuxerSource::SeekWhenceCurrent);
+    uint8_t b[8];
+    size_t got = 0;
+    int err = 0;
+    source->onSeek(pos, DemuxerSource::SeekWhenceSet);
+    source->onRead(bytes, got, err, b);
+    source->onSeek(current, DemuxerSource::SeekWhenceSet);
+    if (err || got != bytes) {
+        return false;
+    }
+    out = 0;
+    for (size_t i = 0; i < bytes; i++) {
+        out = out << 8 | b[i];
+    }
+    return true;
+}
+
 static bool parseMP4(DemuxerSource* source, bool findPacket,
                      std::vector<uint8_t>* readCache,
-                     const std::function<bool(MP4::Atom* atom)>& fn)
+                     const std::function<bool(MP4::Atom* atom, int64_t boxPos,
+                                              int64_t dataPos)>& fn)
 {
     uint32_t length;
     uint64_t dataLength;
@@ -315,7 +338,11 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
 
         MP4::Atom* atom = MP4::atomFactory(typeInt);
         ((MP4::DataAtom*)atom)->processData(&src, dataLength);
-        bool success = fn(atom);
+        // MP4Parse reads one entry of a version 0 elst, whatever the count.
+        if (typeInt == MP4_PARSER_DEFINE_TYPE_STRING("elst")) {
+            source->onSeek(dataPos + dataLength, DemuxerSource::SeekWhenceSet);
+        }
+        bool success = fn(atom, orgPos, dataPos);
         delete atom;
         if (!success) {
             return false;
@@ -451,7 +478,9 @@ static bool handleELST(MP4::ELST* elst, StreamInfoMP4* stream)
         return false;
     }
     uint64_t mediaTime = 0;
-    if (elst->edit_entries.size() > 0 && elst->edit_entries[0].media_time > 0) {
+    // A version 0 media_time of -1 (an empty edit) arrives zero-extended.
+    if (elst->edit_entries.size() > 0 && elst->edit_entries[0].media_time > 0 &&
+        elst->edit_entries[0].media_time != UINT32_MAX) {
         mediaTime = (uint64_t)elst->edit_entries[0].media_time;
     }
     stream->setMediaTime(mediaTime);
@@ -575,10 +604,18 @@ bool DemuxerMP4::findStreamInfo(DemuxerSource* source, String* formatHint)
     int64_t before = source->onSeek(0, DemuxerSource::SeekWhenceCurrent);
     std::unordered_set<size_t> detectedTrackIDs;
     StreamInfoMP4* currentStream = nullptr;
-    MP4::TREX* trexData = nullptr;
+    // The movie extends box holds one trex per track, keyed by track_ID
+    // (ISO/IEC 14496-12 8.8.3), and may come before or after the traks.
+    std::unordered_map<size_t, MP4::TREX> trexByTrackID;
+    // Durations in the movie timescale. A fragmented movie gives its whole
+    // duration in mehd, as mvhd covers only the samples in moov.
+    uint32_t movieTimescale = 0;
+    uint64_t movieDuration = 0;
+    uint64_t fragmentDuration = 0;
 
-    bool result =
-        parseMP4(source, false, &m_readCache, [&](MP4::Atom* atom) -> bool {
+    bool result = parseMP4(
+        source, false, &m_readCache,
+        [&](MP4::Atom* atom, int64_t, int64_t dataPos) -> bool {
             uint32_t type = atom->getType();
             switch (type) {
             case MP4_PARSER_DEFINE_TYPE_STRING("tkhd"): {
@@ -593,16 +630,29 @@ bool DemuxerMP4::findStreamInfo(DemuxerSource* source, String* formatHint)
                 if (!currentStream) {
                     return false;
                 }
-                if (trexData) {
-                    currentStream->setTrexData(trexData);
-                    delete trexData;
-                    trexData = nullptr;
-                }
                 detectedTrackIDs.insert(((MP4::TKHD*)atom)->track_id);
                 return true;
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("mdhd"): {
                 return handleMDHD((MP4::MDHD*)atom, currentStream);
+            }
+            case MP4_PARSER_DEFINE_TYPE_STRING("mvhd"): {
+                movieTimescale = ((MP4::MVHD*)atom)->_timeScale;
+                movieDuration = ((MP4::MVHD*)atom)->_duration;
+                // All ones means the duration is unknown.
+                if (movieDuration == UINT32_MAX ||
+                    movieDuration == UINT64_MAX) {
+                    movieDuration = 0;
+                }
+                return true;
+            }
+            case MP4_PARSER_DEFINE_TYPE_STRING("mehd"): {
+                // MP4Parse skips mehd: fragment_duration follows version and
+                // flags, 64 bits wide in version 1.
+                uint64_t version;
+                return readPayloadField(source, dataPos, 1, version) &&
+                       readPayloadField(source, dataPos + 4,
+                                        version == 1 ? 8 : 4, fragmentDuration);
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("elst"): {
                 return handleELST((MP4::ELST*)atom, currentStream);
@@ -629,13 +679,15 @@ bool DemuxerMP4::findStreamInfo(DemuxerSource* source, String* formatHint)
                                   m_packetGenerator);
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("trex"): {
-                if (trexData) {
+                // MP4Parse drops track_ID, which follows version and flags.
+                uint64_t trackID;
+                if (!readPayloadField(source, dataPos + 4, 4, trackID) ||
+                    trexByTrackID.count(trackID)) {
                     DEMUXERMP4_LOG("Unexpected structure of MP4");
                     DEMUXERMP4_LOG("> TREX");
                     return false;
                 }
-                // Copy trex data
-                trexData = new MP4::TREX(*((MP4::TREX*)atom));
+                trexByTrackID.emplace(trackID, *((MP4::TREX*)atom));
                 return true;
             }
             default:
@@ -643,10 +695,22 @@ bool DemuxerMP4::findStreamInfo(DemuxerSource* source, String* formatHint)
             }
             return true;
         });
-    if (trexData) {
-        delete trexData;
-    }
     if (result) {
+        uint64_t duration = fragmentDuration ? fragmentDuration : movieDuration;
+        for (const size_t i : detectedTrackIDs) {
+            StreamInfoMP4& item = m_streamInfo[i];
+            // tkhd durations are in the movie timescale as well.
+            uint64_t d = duration ? duration : item.rawDuration();
+            item.setRawDuration(
+                movieTimescale
+                    ? (uint64_t)((double)d * item.timescale() / movieTimescale)
+                    : d);
+        }
+        for (auto& trex : trexByTrackID) {
+            if (detectedTrackIDs.count(trex.first)) {
+                m_streamInfo[trex.first].setTrexData(&trex.second);
+            }
+        }
         // Drop tracks of a previous init segment so a later TFHD cannot
         // reach a stream index this init segment did not declare.
         if (!detectedTrackIDs.empty()) {
@@ -683,6 +747,9 @@ struct SegmentParsingInfo {
     bool m_seenTFHD : 1;
     bool m_seenTFDT : 1;
     bool m_seenTRUN : 1;
+    // The run's data_offset, from the start of the moof.
+    bool m_hasDataOffset : 1;
+    int32_t m_dataOffset{ 0 };
     std::vector<MP4::TRUN::Sample> m_samples;
     SegmentParsingInfo()
         : m_hasDefaultSampleSize(false)
@@ -693,12 +760,8 @@ struct SegmentParsingInfo {
         , m_seenTFHD(false)
         , m_seenTFDT(false)
         , m_seenTRUN(false)
+        , m_hasDataOffset(false)
     {
-    }
-    void reset()
-    {
-        m_seenTFHD = m_seenTFDT = m_seenTRUN = false;
-        std::vector<MP4::TRUN::Sample>().swap(m_samples);
     }
 };
 
@@ -807,19 +870,68 @@ static size_t resolvePacketDuration(StreamInfoMP4& stream,
 bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
 {
     Locker<Mutex> lock(*m_demuxingMutex);
-    SegmentParsingInfo parsingInfo;
+    // A movie fragment holds one traf per track, each with a run whose
+    // samples it locates in the mdat (ISO/IEC 14496-12 8.8.4, 8.8.8).
+    std::vector<SegmentParsingInfo> trafs;
+    int64_t moofPos = 0;
 
-    bool result =
-        parseMP4(source, true, &m_readCache, [&](MP4::Atom* atom) -> bool {
+    bool result = parseMP4(
+        source, true, &m_readCache,
+        [&](MP4::Atom* atom, int64_t boxPos, int64_t dataPos) -> bool {
             uint32_t type = atom->getType();
+            if ((type == MP4_PARSER_DEFINE_TYPE_STRING("tfhd") ||
+                 type == MP4_PARSER_DEFINE_TYPE_STRING("tfdt") ||
+                 type == MP4_PARSER_DEFINE_TYPE_STRING("trun")) &&
+                trafs.empty()) {
+                DEMUXERMP4_LOG("Unexpected structure of MP4");
+                DEMUXERMP4_LOG("> Need TRAF before TFHD/TFDT/TRUN");
+                return false;
+            }
             switch (type) {
+            case MP4_PARSER_DEFINE_TYPE_STRING("moof"): {
+                // A media segment before any init segment is an error
+                // (ISO BMFF byte stream format).
+                if (m_streamInfo.empty()) {
+                    DEMUXERMP4_LOG("Unexpected structure of MP4");
+                    DEMUXERMP4_LOG("> MOOF before MOOV");
+                    return false;
+                }
+                moofPos = boxPos;
+                trafs.clear();
+                return true;
+            }
+            case MP4_PARSER_DEFINE_TYPE_STRING("traf"): {
+                trafs.emplace_back();
+                return true;
+            }
             case MP4_PARSER_DEFINE_TYPE_STRING("tfhd"): {
-                return handleTFHD((MP4::TFHD*)atom, parsingInfo);
+                // MP4Parse drops tf_flags. An explicit base-data-offset
+                // (0x000001) is an absolute file position, which an append
+                // has no notion of, so keep reading such runs in order.
+                uint64_t flags;
+                if (!readPayloadField(source, dataPos + 1, 3, flags)) {
+                    return false;
+                }
+                trafs.back().m_hasDataOffset = !(flags & 0x000001);
+                return handleTFHD((MP4::TFHD*)atom, trafs.back());
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("tfdt"): {
-                return handleTFDT((MP4::TFDT*)atom, parsingInfo);
+                return handleTFDT((MP4::TFDT*)atom, trafs.back());
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("trun"): {
+                // MP4Parse drops data_offset (tr_flags 0x000001), which
+                // follows the sample count.
+                SegmentParsingInfo& parsingInfo = trafs.back();
+                uint64_t flags;
+                uint64_t offset = 0;
+                if (!readPayloadField(source, dataPos + 1, 3, flags) ||
+                    ((flags & 0x000001) &&
+                     !readPayloadField(source, dataPos + 8, 4, offset))) {
+                    return false;
+                }
+                parsingInfo.m_hasDataOffset =
+                    parsingInfo.m_hasDataOffset && (flags & 0x000001);
+                parsingInfo.m_dataOffset = (int32_t)offset;
                 return handleTRUN((MP4::TRUN*)atom, parsingInfo);
             }
 #ifdef STARFISH_MEDIAPLAYER_DEBUG
@@ -828,95 +940,112 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
             }
 #endif
             case MP4_PARSER_DEFINE_TYPE_STRING("mdat"): {
-                if (!parsingInfo.m_seenTFHD || !parsingInfo.m_seenTFDT ||
-                    !parsingInfo.m_seenTRUN) {
+                if (trafs.empty()) {
                     DEMUXERMP4_LOG("Unexpected structure of MP4");
                     DEMUXERMP4_LOG("> MDAT");
                     return false;
                 }
-                auto found = m_streamInfo.find(parsingInfo.m_trackID);
-                if (found == m_streamInfo.end()) {
-                    DEMUXERMP4_LOG("Unexpected structure of MP4");
-                    DEMUXERMP4_LOG("> TFHD: track not in init segment");
-                    return false;
-                }
-                StreamInfoMP4& stream = found->second;
                 MP4::MDAT* mdat = (MP4::MDAT*)atom;
                 int64_t before =
                     source->onSeek(0, DemuxerSource::SeekWhenceCurrent);
-                int64_t start = (int64_t)mdat->dataPos;
-                source->onSeek(start, DemuxerSource::SeekWhenceSet);
-
-                size_t sizeSum = 0;
-                uint64_t currentDTS = parsingInfo.m_DTS;
-                for (size_t i = 0; i < parsingInfo.m_samples.size(); i++) {
-                    size_t sampleSize =
-                        resolvePacketSize(stream, parsingInfo, i);
-                    // Subtract rather than add: the sum can wrap on 32-bit.
-                    if (sampleSize <= 0 || sampleSize > mdat->size - sizeSum) {
-                        DEMUXERMP4_LOG("Unexpected structure of MP4");
-                        DEMUXERMP4_LOG("> MDAT: Wrong sample size");
-                        return false;
-                    }
-                    sizeSum += sampleSize;
-
-                    // pts / dts
-                    int64_t ctsOffset =
-                        resolvePacketCTSOffset(stream, parsingInfo, i);
-                    uint64_t pts =
-                        stream.codedTimeToMilliseconds(currentDTS + ctsOffset);
-                    uint64_t dts = stream.codedTimeToMilliseconds(currentDTS);
-
-                    // duration
-                    size_t duration =
-                        resolvePacketDuration(stream, parsingInfo, i);
-                    if (duration <= 0) {
-                        DEMUXERMP4_LOG("Unexpected structure of MP4");
-                        DEMUXERMP4_LOG("> MDAT: Wrong sample duration");
-                        return false;
-                    }
-                    currentDTS += duration;
-                    STARFISH_ASSERT(stream.codedTimeToMilliseconds(duration) <
-                                    SIZE_MAX);
-                    size_t durationMs =
-                        (size_t)stream.codedTimeToMilliseconds(duration);
-
-                    MediaPacket* packet = nullptr;
-                    if (!m_packetGenerator->generate(source, sampleSize,
-                                                     packet)) {
-                        STARFISH_UNSUPPORTED("Media: unsupported codec");
+                int64_t mdatEnd = (int64_t)(mdat->dataPos + mdat->size);
+                // A run without data_offset follows the previous one.
+                int64_t next = (int64_t)mdat->dataPos;
+                for (SegmentParsingInfo& parsingInfo : trafs) {
+                    if (!parsingInfo.m_seenTFHD || !parsingInfo.m_seenTFDT ||
+                        !parsingInfo.m_seenTRUN) {
                         DEMUXERMP4_LOG("Unexpected structure of MP4");
                         DEMUXERMP4_LOG("> MDAT");
                         return false;
                     }
-                    packet->m_pts = pts;
-                    packet->m_dts = dts;
-                    packet->m_duration = durationMs;
-                    for (size_t j = 0; j < m_demuxerClients.size(); j++) {
-                        if (!m_demuxerClients[j]->onDetectPacket(
-                                stream.streamIndex(), packet)) {
+                    auto found = m_streamInfo.find(parsingInfo.m_trackID);
+                    if (found == m_streamInfo.end()) {
+                        DEMUXERMP4_LOG("Unexpected structure of MP4");
+                        DEMUXERMP4_LOG("> TFHD: track not in init segment");
+                        return false;
+                    }
+                    StreamInfoMP4& stream = found->second;
+                    int64_t start = parsingInfo.m_hasDataOffset
+                                        ? moofPos + parsingInfo.m_dataOffset
+                                        : next;
+                    if (start < (int64_t)mdat->dataPos || start > mdatEnd) {
+                        DEMUXERMP4_LOG("Unexpected structure of MP4");
+                        DEMUXERMP4_LOG("> TRUN: data outside MDAT");
+                        return false;
+                    }
+                    source->onSeek(start, DemuxerSource::SeekWhenceSet);
+                    size_t available = (size_t)(mdatEnd - start);
+
+                    size_t sizeSum = 0;
+                    uint64_t currentDTS = parsingInfo.m_DTS;
+                    for (size_t i = 0; i < parsingInfo.m_samples.size(); i++) {
+                        size_t sampleSize =
+                            resolvePacketSize(stream, parsingInfo, i);
+                        // Subtract rather than add: the sum can wrap on 32-bit.
+                        if (sampleSize <= 0 ||
+                            sampleSize > available - sizeSum) {
                             DEMUXERMP4_LOG("Unexpected structure of MP4");
-                            DEMUXERMP4_LOG(
-                                "> Failed to append packet to groups");
-                            DEMUXERMP4_LOG("> packet(pts: %d, dts:%d, dur:%d)",
-                                           (int)packet->m_pts,
-                                           (int)packet->m_dts,
-                                           (int)packet->m_duration);
-                            // Log first: destroy frees the whole combined
-                            // block, packet fields die with it.
-                            MediaPacket::destroy(packet);
+                            DEMUXERMP4_LOG("> MDAT: Wrong sample size");
                             return false;
                         }
-                        // Ownership transferred to the client.
-                        packet = nullptr;
-                        break;
+                        sizeSum += sampleSize;
+
+                        // pts / dts
+                        int64_t ctsOffset =
+                            resolvePacketCTSOffset(stream, parsingInfo, i);
+                        uint64_t pts = stream.codedTimeToMilliseconds(
+                            currentDTS + ctsOffset);
+                        uint64_t dts =
+                            stream.codedTimeToMilliseconds(currentDTS);
+
+                        // duration
+                        size_t duration =
+                            resolvePacketDuration(stream, parsingInfo, i);
+                        if (duration <= 0) {
+                            DEMUXERMP4_LOG("Unexpected structure of MP4");
+                            DEMUXERMP4_LOG("> MDAT: Wrong sample duration");
+                            return false;
+                        }
+                        currentDTS += duration;
+                        STARFISH_ASSERT(stream.codedTimeToMilliseconds(
+                                            duration) < SIZE_MAX);
+                        size_t durationMs =
+                            (size_t)stream.codedTimeToMilliseconds(duration);
+
+                        // The generator converts the video track's codec;
+                        // the samples of other tracks pass through as is.
+                        MediaPacket* packet = nullptr;
+                        if (!(stream.isVideo()
+                                  ? m_packetGenerator->generate(
+                                        source, sampleSize, packet)
+                                  : m_packetGenerator->generateDefault(
+                                        source, sampleSize, packet))) {
+                            STARFISH_UNSUPPORTED("Media: unsupported codec");
+                            DEMUXERMP4_LOG("Unexpected structure of MP4");
+                            DEMUXERMP4_LOG("> MDAT");
+                            return false;
+                        }
+                        packet->m_pts = pts;
+                        packet->m_dts = dts;
+                        packet->m_duration = durationMs;
+                        // A client refuses a frame outside the append
+                        // window, which the coded frame processing drops.
+                        for (size_t j = 0; j < m_demuxerClients.size(); j++) {
+                            if (m_demuxerClients[j]->onDetectPacket(
+                                    stream.streamIndex(), packet)) {
+                                // Ownership transferred to the client.
+                                packet = nullptr;
+                                break;
+                            }
+                        }
+                        if (packet) {
+                            MediaPacket::destroy(packet);
+                        }
                     }
-                    if (packet) {
-                        MediaPacket::destroy(packet);
-                    }
+                    next = start + (int64_t)sizeSum;
                 }
                 source->onSeek(before, DemuxerSource::SeekWhenceSet);
-                parsingInfo.reset();
+                trafs.clear();
                 break;
             }
             default:

@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>An MP4 init segment with one trex box per track is accepted</title>
+<link rel="help" href="https://w3c.github.io/mse-byte-stream-format-isobmff/#iso-init-segments">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-mp4-init-trex-per-track] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// The fixture is the initialization segment (first 1413 bytes) of
+// web-platform-tests media-source/mp4/test.mp4 (3-Clause BSD). Its mvex box
+// holds a trex box for each of its two tracks, before the trak boxes
+// (ISO/IEC 14496-12, 8.8.3), so the segment parser loop must accept it.
+var TYPE = 'video/mp4; codecs="avc1.4d400d,mp4a.40.2"';
+var finished = false;
+function finish() {
+  if (finished) return;
+  finished = true;
+  testEnd();
+}
+setTimeout(function () {
+  console.assert(false, 'the append finished in time');
+  finish();
+}, 20000);
+
+if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
+  finish();
+} else {
+  var video = document.createElement('video');
+  document.body.appendChild(video);
+  var mediaSource = new MediaSource();
+  video.src = URL.createObjectURL(mediaSource);
+  mediaSource.addEventListener('sourceopen', function () {
+    var sb = mediaSource.addSourceBuffer(TYPE);
+    var events = [];
+    ['update', 'error', 'updateend'].forEach(function (type) {
+      sb.addEventListener(type, function () { events.push(type); });
+    });
+    sb.addEventListener('updateend', function () {
+      console.assert(events.join() === 'update,updateend',
+                     'the init segment appends without error, got ' + events.join());
+      console.assert(mediaSource.readyState === 'open',
+                     'readyState stays open, got ' + mediaSource.readyState);
+      console.assert(Math.abs(mediaSource.duration - 6.549) < 0.01,
+                     'duration comes from the init segment, got ' + mediaSource.duration);
+      finish();
+    });
+    fetch('resources/test-av-init.mp4').then(function (r) {
+      return r.arrayBuffer();
+    }).then(function (data) {
+      sb.appendBuffer(data);
+    }).catch(function (e) {
+      console.assert(false, 'the file loads: ' + e);
+      finish();
+    });
+  });
+}
+</script>
+</body>
