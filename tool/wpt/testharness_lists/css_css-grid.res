@@ -53,7 +53,7 @@ http://web-platform.test:8000/css/css-grid/abspos/empty-grid-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-014.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-015.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-create-implicit-tracks-001.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-create-implicit-tracks-001.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-002.html
@@ -334,7 +334,7 @@ http://web-platform.test:8000/css/css-grid/chrome-crash-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/flex-content-resolution-rows-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/flex-content-resolution-rows-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/flex-factor-sum-less-than-1-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-explicit-rows-001.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-explicit-rows-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-fill-columns-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-fill-rows-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-fit-columns-001.html
@@ -345,8 +345,8 @@ http://web-platform.test:8000/css/css-grid/chrome-crash-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-max-size-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-004.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-003.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-size-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-change-auto-repeat-tracks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-change-fit-content-argument-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-change-intrinsic-size-with-auto-repeat-tracks-001.html
@@ -549,9 +549,9 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-aut
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-columns-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-computed.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-valid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-auto-flow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-auto-rows-valid.html
@@ -602,8 +602,8 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-areas
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/placement/grid-auto-flow-sparse-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/placement/grid-auto-placement-implicit-tracks-001.html
+http://web-platform.test:8000/css/css-grid/placement/grid-auto-flow-sparse-001.html
+http://web-platform.test:8000/css/css-grid/placement/grid-auto-placement-implicit-tracks-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/placement/grid-container-change-grid-tracks-recompute-child-positions-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/placement/grid-container-change-named-grid-recompute-child-positions-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/align-self-baseline-with-subgrid-mbp.html
