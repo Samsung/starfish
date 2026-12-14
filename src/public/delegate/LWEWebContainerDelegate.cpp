@@ -2015,9 +2015,8 @@ void WebContainerImpl::SetNeedsFullRepainting()
 
 extern "C" {
 
-bool EXPORT_UNMANAGED_API
-LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(uintptr_t container,
-                                                     uintptr_t callbacks)
+bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(
+    uintptr_t container, uintptr_t callbacks)
 {
 #if defined(STARFISH_HEADLESS)
     return false;
@@ -2025,7 +2024,8 @@ LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(uintptr_t container,
     static_cast<LWEDelegate::WebContainerImpl*>(
         reinterpret_cast<LWEDelegate::WebContainer*>(container))
         ->SetGLFrameCommandCallbacks(
-            *reinterpret_cast<const Starfish::GLFrameCommandCallbacks*>(callbacks));
+            *reinterpret_cast<const Starfish::GLFrameCommandCallbacks*>(
+                callbacks));
     return true;
 #endif
 }

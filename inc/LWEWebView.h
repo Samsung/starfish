@@ -456,12 +456,14 @@ public:
     // finalOutput identifies the last output pass of this rendering invocation.
     // The consumer can release its render callback after replaying that pass.
     // Sampling must still be complete before submit returns to the producer.
-    using SubmitGLFrameCommands =
-        std::function<void(const std::function<void()>& replay, bool finalOutput)>;
+    using SubmitGLFrameCommands = std::function<void(
+        const std::function<void()>& replay, bool finalOutput)>;
     static WebContainer* CreateGLWithRecordedFrameCommands(
-        const WebContainerArguments& args, const RendererGLConfiguration& config,
+        const WebContainerArguments& args,
+        const RendererGLConfiguration& config,
         const AcquireGLRenderTarget& acquireTarget,
-        const PrepareGLTexture& prepareTexture, const SubmitGLFrameCommands& submit);
+        const PrepareGLTexture& prepareTexture,
+        const SubmitGLFrameCommands& submit);
 
     static WebContainer* CreateGLWithRecordedCommands(
         const WebContainerArguments& args,

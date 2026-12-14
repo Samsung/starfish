@@ -540,15 +540,7 @@ static size_t roundUpToPowerOfTwo(size_t n)
     return n + 1;
 }
 
-struct CompositorImplGLState {
-    bool matrixStaysInRect;
-    SkMatrix matrix;
-    float opacity;
-    Unit::Color color;
-    Unit::Rect clipRect;
-
-    Clipper2Lib::PathsD abbreviatedClipPaths;
-
+struct GLClipGeometry {
     struct PathCommand {
         // EvenOdd draws nothing: it heads a path filled by the even-odd rule,
         // which the clip path cache then tells from the same nonzero path.
@@ -567,7 +559,7 @@ struct CompositorImplGLState {
         }
     };
     std::vector<std::vector<PathCommand>> pathCommands;
-    Optional<Clipper2Lib::PathsD> computedPathCommands;
+    Clipper2Lib::PathsD abbreviatedClipPaths;
 
     // Analytic rounded-rectangle clip (logical-screen space).
     // Up to kMaxAnalyticRoundedClips rounded-rect clips are tracked; the
@@ -586,6 +578,37 @@ struct CompositorImplGLState {
     // True while the clip chain so far stays analytic-representable.
     // A non-rounded or overflow clip sets it false and forces the mask path.
     bool roundedClipChainOk = true;
+};
+
+struct GLDrawState {
+    bool matrixStaysInRect;
+    SkMatrix matrix;
+    float opacity;
+    Unit::Color color;
+    Unit::Rect clipRect;
+
+    const GLClipGeometry& clip() const
+    {
+        static const GLClipGeometry empty;
+        return m_clip ? *m_clip : empty;
+    }
+
+    // Saved states and recorded draws retain the geometry they observed.
+    // Detach only when a later clip operation changes that geometry.
+    GLClipGeometry& editClip()
+    {
+        if (!m_clip) {
+            m_clip = std::make_shared<GLClipGeometry>();
+        } else if (!m_clip.unique()) {
+            m_clip = std::make_shared<GLClipGeometry>(*m_clip);
+        }
+        return *m_clip;
+    }
+
+    void clearClip()
+    {
+        m_clip.reset();
+    }
 
     BlendMode blendMode;
 
@@ -594,6 +617,14 @@ struct CompositorImplGLState {
     // Compositor::enableFilterEffect.
     size_t filterBegin = 0;
     size_t filterCount = 0;
+
+private:
+    std::shared_ptr<GLClipGeometry> m_clip;
+};
+
+// Computed intersections belong to the compositor executing the draw.
+struct CompositorImplGLState : GLDrawState {
+    Optional<Clipper2Lib::PathsD> computedPathCommands;
 };
 
 struct CanvasSurfaceTextureInfo {
@@ -927,12 +958,15 @@ public:
     std::vector<FilterResult> m_filterResults;
     // Counts composite passes, so a full cache keeps what this one draws.
     uint64_t m_frame = 0;
+    // Adjacent passes usually have similar command counts; avoid repeated
+    // buffer growth without retaining a frame or its surface references.
+    size_t m_previousDrawCount = 0;
+    size_t m_previousSourceCount = 0;
 
     struct ClipPathCacheKey {
         Unit::Rect clipRect;
         size_t pathCommandsHash;
-        std::vector<std::vector<CompositorImplGLState::PathCommand>>
-            pathCommands;
+        std::vector<std::vector<GLClipGeometry::PathCommand>> pathCommands;
     };
 
     struct ClipPathCacheKeyHash {
@@ -1021,7 +1055,7 @@ public:
     static constexpr size_t kMaxMaskTextureCacheBytesMultiplier =
         2; // screenWidth * screenHeight * 2
 
-    static size_t hashPathCommand(const CompositorImplGLState::PathCommand& cmd)
+    static size_t hashPathCommand(const GLClipGeometry::PathCommand& cmd)
     {
         size_t h = std::hash<int>{}(static_cast<int>(cmd.command));
         h ^= std::hash<float>{}(cmd.x) + 0x9e3779b9 + (h << 6) + (h >> 2);
@@ -1034,7 +1068,7 @@ public:
     }
 
     static size_t hashPathCommands(
-        const std::vector<std::vector<CompositorImplGLState::PathCommand>>&
+        const std::vector<std::vector<GLClipGeometry::PathCommand>>&
             pathCommands)
     {
         size_t h = 0;
@@ -4201,6 +4235,7 @@ public:
 
 protected:
     friend class CompositorImplGL;
+    friend class RecordedGLFrame;
     CompositeLayerGL& layer()
     {
         flipY = isFlipYNeeded();
@@ -4300,47 +4335,111 @@ struct GLPass {
 };
 
 struct LayerMask {
-    const CompositeLayerGL* surface;
+    CompositeLayerGL* surface;
     SkMatrix drawToMask;
     float width, height;
 };
 
 enum class GLOperation { Clear, Rect, Hole, Surface };
 
-// Owns everything the consumer reads. The engine's GC, WebView and painting
-// surfaces can only be accessed while preparing the layer descriptors.
-class RecordedGLFrame {
+// Retain the producer surfaces through the pass. Only visible descriptors
+// and imported texture names cross into a consumer context.
+class RecordedGLFrame : public gc {
 public:
-    explicit RecordedGLFrame(const GLPass& pass)
+    RecordedGLFrame(const GLPass& pass, const CompositorContextGL& context)
         : m_pass(pass)
     {
+        m_draws.reserve(context.m_previousDrawCount);
+        m_sources.reserve(context.m_previousSourceCount);
+    }
+
+    void rememberSizes(CompositorContextGL& context) const
+    {
+        context.m_previousDrawCount = m_draws.size();
+        context.m_previousSourceCount = m_sources.size();
     }
 
     void record(GLOperation op, const Unit::Rect& rect,
                 const CompositorImplGLState& state, Unit::Color color = {})
     {
-        m_draws.push_back({ op, rect, color, state, {}, {} });
+        m_draws.push_back({ op, rect, color, state, {}, {}, false });
     }
 
     void recordSurface(const Unit::Rect& rect,
                        const CompositorImplGLState& state,
-                       const CompositeLayerGL& layer, const LayerMask* masks,
-                       size_t count,
-                       const CompositorCommandCallbacks& callbacks)
+                       CompositeLayerGL& layer, const LayerMask* masks,
+                       size_t count)
     {
         record(GLOperation::Surface, rect, state);
         auto& draw = m_draws.back();
-        draw.layer = snapshot(layer, callbacks);
+        draw.layer = retain(layer);
         for (size_t i = 0; i < count; ++i) {
-            draw.masks.push_back({ snapshot(*masks[i].surface, callbacks),
+            draw.masks.push_back({ retain(*masks[i].surface),
                                    masks[i].drawToMask, masks[i].width,
                                    masks[i].height });
+        }
+    }
+
+    void play(CompositorContextGL& context,
+              std::vector<Compositor::FilterOperation>&& filters);
+
+    void setCapturePixels(std::vector<uint8_t>* pixels)
+    {
+        m_capturePixels = pixels;
+    }
+
+    void cullCoveredDraws()
+    {
+        if (m_pass.target && m_pass.target.value().opacity != 1) {
+            return;
+        }
+        SkRect cover = SkRect::MakeEmpty();
+        for (auto it = m_draws.rbegin(); it != m_draws.rend(); ++it) {
+            auto& draw = *it;
+            const auto& state = draw.state;
+            if ((draw.operation != GLOperation::Rect &&
+                 draw.operation != GLOperation::Surface) ||
+                !state.matrixStaysInRect || !state.matrix.rectStaysRect() ||
+                state.filterCount || state.blendMode != BlendMode::Normal ||
+                !state.clip().abbreviatedClipPaths.empty() ||
+                !draw.masks.empty()) {
+                cover.setEmpty();
+                continue;
+            }
+            const bool opaque = draw.operation == GLOperation::Rect &&
+                                state.color.a() == 255 && state.opacity == 1;
+            if (!opaque && cover.isEmpty()) {
+                continue;
+            }
+            SkRect bounds =
+                SkRect::MakeXYWH(draw.rect.x(), draw.rect.y(),
+                                 draw.rect.width(), draw.rect.height());
+            state.matrix.mapRect(&bounds);
+            // A surface scissor can round outwards. Use its entire unclipped
+            // destination as the bound, and the clipped fill as the occluder.
+            if (cover.contains(bounds)) {
+                draw.covered = true;
+            } else if (opaque &&
+                       bounds.intersect(SkRect::MakeXYWH(
+                           state.clipRect.x(), state.clipRect.y(),
+                           state.clipRect.width(), state.clipRect.height()))) {
+                cover = bounds;
+            }
         }
     }
 
     void submit(const CompositorCommandCallbacks& callbacks,
                 std::vector<Compositor::FilterOperation> filters)
     {
+        for (auto& draw : m_draws) {
+            if (draw.covered || draw.operation != GLOperation::Surface) {
+                continue;
+            }
+            prepareLayer(draw.layer, callbacks);
+            for (auto& mask : draw.masks) {
+                prepareLayer(mask.layer, callbacks);
+            }
+        }
         if (!m_draws.empty()) {
             callbacks.submit([&] {
                 if (!m_draws.empty()) {
@@ -4361,15 +4460,31 @@ private:
         GLOperation operation;
         Unit::Rect rect;
         Unit::Color color;
-        CompositorImplGLState state;
+        GLDrawState state;
         size_t layer;
         std::vector<RecordedMask> masks;
+        bool covered;
     };
 
-    size_t snapshot(const CompositeLayerGL& source,
-                    const CompositorCommandCallbacks& callbacks)
+    size_t retain(CompositeLayerGL& layer)
     {
-        m_layers.push_back(source);
+        m_sources.push_back(static_cast<CanvasSurfaceGL*>(&layer));
+        return m_sources.size() - 1;
+    }
+
+    CompositeLayerGL& layerAt(size_t index)
+    {
+        // The producer's filter cache keys by surface identity across frames.
+        // A consumer can only access its own imported layer descriptors.
+        return m_layers.empty() ? m_sources[index]->layer() : m_layers[index];
+    }
+
+    void prepareLayer(size_t& index,
+                      const CompositorCommandCallbacks& callbacks)
+    {
+        m_layers.push_back(m_sources[index]->layer());
+        index = m_layers.size() - 1;
+        const auto& source = m_layers.back();
         for (const auto& fragment : source.m_textureFragments) {
             unsigned id = fragment.textureID;
             if (id && !m_textures.count(id)) {
@@ -4395,13 +4510,20 @@ private:
                 m_textures.emplace(id, std::move(texture));
             }
         }
-        return m_layers.size() - 1;
     }
 
     void replay(std::vector<Compositor::FilterOperation>&& filters);
 
+    void drawPass(const GLPass& pass, CompositorContextGL& context,
+                  std::vector<Compositor::FilterOperation>& filters);
+    void capturePage(CompositorContextGL& context,
+                     std::vector<Compositor::FilterOperation>& filters);
+    void readPixels();
+
     GLPass m_pass;
+    std::vector<uint8_t>* m_capturePixels = nullptr;
     std::vector<Draw> m_draws;
+    GCVector<CanvasSurfaceGL*> m_sources;
     std::vector<CompositeLayerGL> m_layers;
     struct Texture {
         std::function<unsigned()> import;
@@ -4539,7 +4661,9 @@ public:
     CompositorImplGL(const GLPass& pass, CompositorContextGL* context,
                      Optional<Renderer*> recordingRenderer = nullptr)
         : m_pass(pass)
-        , m_recording(recordingRenderer ? new RecordedGLFrame(pass) : nullptr)
+        , m_recording(recordingRenderer ? new(NoGC)
+                                              RecordedGLFrame(pass, *context)
+                                        : nullptr)
         , m_recordingRenderer(recordingRenderer)
     {
         m_seenFBOUsage = false;
@@ -4582,12 +4706,14 @@ public:
             gl()->disable(GL_DEPTH_TEST);
         }
 
-        m_state.reserve(32);
+        if (m_recording) {
+            m_state.reserve(8);
+        }
         m_state.push_back(CompositorImplGLState());
         auto& lastState = m_state.back();
         lastState.matrixStaysInRect = true;
         lastState.matrix = SkMatrix::I();
-        lastState.opacity = externalTarget ? externalTarget.value().opacity : 1;
+        lastState.opacity = 1;
         lastState.blendMode = BlendMode::Normal;
         lastState.clipRect = Unit::Rect(0, 0, m_pass.width, m_pass.height);
 
@@ -4597,6 +4723,20 @@ public:
     ~CompositorImplGL()
     {
         if (m_recording) {
+            m_recording->rememberSizes(*m_compositorContext);
+            m_recording->setCapturePixels(
+                m_recordingRenderer->outputCapturePixels());
+            m_recording->cullCoveredDraws();
+            if (!m_pass.target ||
+                !m_recordingRenderer->recordsCompositorCommands()) {
+                if (m_pass.target) {
+                    gl()->bindFramebuffer(GL_FRAMEBUFFER,
+                                          m_pass.target.value().framebuffer);
+                }
+                m_recording->play(*m_compositorContext,
+                                  std::move(m_filterOperations));
+                return;
+            }
             m_recording->submit(
                 m_recordingRenderer->compositorCommandCallbacks(),
                 std::move(m_filterOperations));
@@ -4872,6 +5012,7 @@ public:
             mapPointsToLogicalScreen(dest[3][0], dest[3][1]);
 
             lastState.clipRect.intersect(toRect(dest));
+            lastState.computedPathCommands.reset();
             return;
         }
         Clipper2Lib::PathD path;
@@ -4891,7 +5032,7 @@ public:
         pt = SkPoint::Make(rt.x(), rt.y() + rt.height());
         lastState.matrix.mapPoints(&pt, 1);
         path.emplace_back(Clipper2Lib::PointD(pt.x(), pt.y()));
-        lastState.abbreviatedClipPaths.push_back(path);
+        lastState.editClip().abbreviatedClipPaths.push_back(std::move(path));
     }
 
     virtual Optional<Unit::Rect> currentClipRect() override
@@ -4956,7 +5097,7 @@ public:
         mapPointsToLogicalScreen(dest[3][0], dest[3][1]);
 
         if (lastState.matrixStaysInRect &&
-            lastState.abbreviatedClipPaths.size() == 0) {
+            lastState.clip().abbreviatedClipPaths.size() == 0) {
             m_compositorContext->rectProgram();
             Unit::Rect drawRect = lastState.clipRect;
             drawRect.intersect(toRect(dest));
@@ -5412,16 +5553,16 @@ public:
     {
         auto& lastState = m_state.back();
         if (lastState.matrixStaysInRect &&
-            lastState.abbreviatedClipPaths.size() == 0) {
+            lastState.clip().abbreviatedClipPaths.size() == 0) {
             Unit::Rect r = toRect(dest);
             r.intersect(lastState.clipRect);
             return toPaths(r);
         }
 
         if (lastState.matrixStaysInRect &&
-            lastState.abbreviatedClipPaths.size()) {
+            lastState.clip().abbreviatedClipPaths.size()) {
             bool contains = true;
-            for (const auto& path : lastState.abbreviatedClipPaths) {
+            for (const auto& path : lastState.clip().abbreviatedClipPaths) {
                 if (contains) {
                     for (size_t i = 0; i < 4; i++) {
                         auto r = Clipper2Lib::PointInPolygon(
@@ -5442,13 +5583,14 @@ public:
 
         INSTALL_PROFILE_TIMER("CompositorGL::computeClippath(complex)");
         if (!lastState.computedPathCommands) {
-            auto hash =
-                CompositorContextGL::hashPathCommands(lastState.pathCommands);
+            auto hash = CompositorContextGL::hashPathCommands(
+                lastState.clip().pathCommands);
             for (auto it = m_compositorContext->m_clipPathCache.begin();
                  it != m_compositorContext->m_clipPathCache.end(); ++it) {
                 if ((*it)->first.clipRect == lastState.clipRect &&
                     (*it)->first.pathCommandsHash == hash &&
-                    (*it)->first.pathCommands == lastState.pathCommands) {
+                    (*it)->first.pathCommands ==
+                        lastState.clip().pathCommands) {
                     lastState.computedPathCommands = (*it)->second;
                     if (it != m_compositorContext->m_clipPathCache.begin()) {
                         auto entry = std::move(*it);
@@ -5464,17 +5606,16 @@ public:
                 Clipper2Lib::PathD rectClip = toPath(lastState.clipRect);
                 Clipper2Lib::PathsD computedPathCommands = { std::move(
                     rectClip) };
-                for (const auto& pathCommand : lastState.pathCommands) {
-                    const bool evenOdd = !pathCommand.empty() &&
-                                         pathCommand.front().command ==
-                                             CompositorImplGLState::
-                                                 PathCommand::Command::EvenOdd;
+                for (const auto& pathCommand : lastState.clip().pathCommands) {
+                    const bool evenOdd =
+                        !pathCommand.empty() &&
+                        pathCommand.front().command ==
+                            GLClipGeometry::PathCommand::Command::EvenOdd;
                     Clipper2Lib::PathD path;
                     size_t estimatedSize = pathCommand.size();
                     for (const auto& command : pathCommand) {
                         if (command.command ==
-                            CompositorImplGLState::PathCommand::Command::
-                                ArcNegative) {
+                            GLClipGeometry::PathCommand::Command::ArcNegative) {
                             float radius = command.data[0];
                             float angle1 = command.data[1];
                             float angle2 = command.data[2];
@@ -5502,8 +5643,7 @@ public:
 
                     for (const auto& command : pathCommand) {
                         if (command.command ==
-                            CompositorImplGLState::PathCommand::Command::
-                                ArcNegative) {
+                            GLClipGeometry::PathCommand::Command::ArcNegative) {
                             float radius = command.data[0];
                             float angle1 = command.data[1];
                             float angle2 = command.data[2];
@@ -5535,7 +5675,7 @@ public:
                                 addToPath(path, command.matrix, x, y);
                             }
                         } else if (command.command !=
-                                   CompositorImplGLState::PathCommand::Command::
+                                   GLClipGeometry::PathCommand::Command::
                                        EvenOdd) {
                             addToPath(path, command.matrix, command.x,
                                       command.y);
@@ -5563,7 +5703,7 @@ public:
                                 std::move(std::make_pair(
                                     CompositorContextGL::ClipPathCacheKey{
                                         lastState.clipRect, hash,
-                                        lastState.pathCommands },
+                                        lastState.clip().pathCommands },
                                     computedPathCommands))))));
                 lastState.computedPathCommands =
                     std::move(computedPathCommands);
@@ -5912,11 +6052,11 @@ public:
                              size_t count)
     {
         auto& state = m_state.back();
-        return !count ||
-               (count <= CompositorContextGL::kMaxColorMatrices &&
-                isColorOnly(ops, count) && !m_maskCount &&
-                !state.roundedRectClipCount &&
-                state.abbreviatedClipPaths.empty() && state.matrixStaysInRect);
+        return !count || (count <= CompositorContextGL::kMaxColorMatrices &&
+                          isColorOnly(ops, count) && !m_maskCount &&
+                          !state.clip().roundedRectClipCount &&
+                          state.clip().abbreviatedClipPaths.empty() &&
+                          state.matrixStaysInRect);
     }
 
     static bool isColorOnly(const Compositor::FilterOperation* ops,
@@ -6330,7 +6470,7 @@ public:
         GLuint secondMasks[SECOND_MASK_COUNT],
         float secondMaskUV[SECOND_MASK_COUNT][6],
         Optional<const float*> roundedClipPos = nullptr,
-        const CompositorImplGLState::RoundedRectClip* roundedClips = nullptr,
+        const GLClipGeometry::RoundedRectClip* roundedClips = nullptr,
         int roundedClipCount = 0)
     {
         auto& lastState = m_state.back();
@@ -6390,9 +6530,9 @@ public:
             // uClipRef = clips[0].center (subtracted in vertex stage, highp).
             // uClipOffset[i] = clips[i].center - clips[0].center (fragment).
             gl()->uniform2f(loc.ref, roundedClips[0].cx, roundedClips[0].cy);
-            float offsets[CompositorImplGLState::kMaxAnalyticRoundedClips * 2];
-            float halves[CompositorImplGLState::kMaxAnalyticRoundedClips * 2];
-            float radii[CompositorImplGLState::kMaxAnalyticRoundedClips];
+            float offsets[GLClipGeometry::kMaxAnalyticRoundedClips * 2];
+            float halves[GLClipGeometry::kMaxAnalyticRoundedClips * 2];
+            float radii[GLClipGeometry::kMaxAnalyticRoundedClips];
             for (int i = 0; i < roundedClipCount; i++) {
                 offsets[i * 2] = roundedClips[i].cx - roundedClips[0].cx;
                 offsets[i * 2 + 1] = roundedClips[i].cy - roundedClips[0].cy;
@@ -6607,7 +6747,8 @@ public:
         mapPointsByMatrix(dest[3][0], dest[3][1], ctm);
 
         // Logical-screen (post-ctm, pre-screenMatrix) corners for the analytic
-        // rounded-rect clip SDF - same space as state.roundedRectClips[].
+        // rounded-rect clip SDF - same space as
+        // state.clip().roundedRectClips[].
         if (clipPos) {
             float* cp = clipPos.value();
             for (int i = 0; i < 4; i++) {
@@ -6656,9 +6797,8 @@ public:
     {
         auto& layer = static_cast<CanvasSurfaceGL*>(cs)->layer();
         if (m_recording) {
-            m_recording->recordSurface(
-                dst, m_state.back(), layer, m_masks, m_maskCount,
-                m_recordingRenderer->compositorCommandCallbacks());
+            m_recording->recordSurface(dst, m_state.back(), layer, m_masks,
+                                       m_maskCount);
         } else {
             drawLayer(&layer, dst);
         }
@@ -6733,14 +6873,14 @@ public:
         // Analytic rounded-rect clip: the SDF shader clips each fragment to the
         // intersection of all tracked rounded rects; we scissor to their bbox
         // intersection, skipping the mask FBO entirely.
-        bool activeClip = !m_maskCount && lastState.roundedClipChainOk &&
-                          lastState.roundedRectClipCount > 0 &&
+        bool activeClip = !m_maskCount && lastState.clip().roundedClipChainOk &&
+                          lastState.clip().roundedRectClipCount > 0 &&
                           lastState.matrixStaysInRect;
 
         if (activeClip) {
             visibleArea = toRect(dest);
-            for (int i = 0; i < lastState.roundedRectClipCount; i++) {
-                const auto& rr = lastState.roundedRectClips[i];
+            for (int i = 0; i < lastState.clip().roundedRectClipCount; i++) {
+                const auto& rr = lastState.clip().roundedRectClips[i];
                 Unit::Rect rrBox(rr.cx - rr.hx, rr.cy - rr.hy, rr.hx * 2.f,
                                  rr.hy * 2.f);
                 visibleArea.intersect(rrBox);
@@ -6751,7 +6891,7 @@ public:
             scissor(visibleArea.x(), visibleArea.y(), visibleArea.width(),
                     visibleArea.height());
             scissorClippingEnabled = true;
-        } else if (lastState.abbreviatedClipPaths.size() == 0 &&
+        } else if (lastState.clip().abbreviatedClipPaths.size() == 0 &&
                    lastState.matrixStaysInRect) {
             visibleArea = toRect(dest);
             visibleArea.intersect(lastState.clipRect);
@@ -6971,18 +7111,18 @@ public:
                 GLuint secondMasks[SECOND_MASK_COUNT] = {};
                 float secondMaskUV[SECOND_MASK_COUNT][6] = {};
                 useCSSMask(dst, primaryMask, maskUV, secondMasks, secondMaskUV);
-                drawTexture(csGL, texPosition,
-                            csGL->m_textureFragments[0].textureID,
+                drawTexture(
+                    csGL, texPosition, csGL->m_textureFragments[0].textureID,
 #if defined(STARFISH_USE_FFMPEG_MEDIAPLAYER)
-                            GL_TEXTURE_2D, -1,
+                    GL_TEXTURE_2D, -1,
 #else
-                            GL_TEXTURE_EXTERNAL_OES, -1,
+                    GL_TEXTURE_EXTERNAL_OES, -1,
 #endif
-                            csGL->m_bufferWidth, csGL->m_bufferHeight,
-                            primaryMask, maskUV, secondMasks, secondMaskUV,
-                            activeClip ? clipPosition : nullptr,
-                            activeClip ? lastState.roundedRectClips : nullptr,
-                            activeClip ? lastState.roundedRectClipCount : 0);
+                    csGL->m_bufferWidth, csGL->m_bufferHeight, primaryMask,
+                    maskUV, secondMasks, secondMaskUV,
+                    activeClip ? clipPosition : nullptr,
+                    activeClip ? lastState.clip().roundedRectClips : nullptr,
+                    activeClip ? lastState.clip().roundedRectClipCount : 0);
             } else {
                 size_t coveredRowsCount = 0;
                 size_t i = 0;
@@ -7092,10 +7232,12 @@ public:
                                     texureDataHeight, primaryMask, maskUV,
                                     secondMasks, secondMaskUV,
                                     activeClip ? clipPosition : nullptr,
-                                    activeClip ? lastState.roundedRectClips
-                                               : nullptr,
-                                    activeClip ? lastState.roundedRectClipCount
-                                               : 0);
+                                    activeClip
+                                        ? lastState.clip().roundedRectClips
+                                        : nullptr,
+                                    activeClip
+                                        ? lastState.clip().roundedRectClipCount
+                                        : 0);
                             }
                         }
                         i++;
@@ -7159,10 +7301,8 @@ public:
         lastState.matrix = SkMatrix::I();
         lastState.matrixStaysInRect = true;
         lastState.clipRect = Unit::Rect(0, 0, screenWidth(), screenHeight());
-        lastState.abbreviatedClipPaths.clear();
-        lastState.pathCommands.clear();
-        lastState.roundedRectClipCount = 0;
-        lastState.roundedClipChainOk = true;
+        lastState.clearClip();
+        lastState.computedPathCommands.reset();
         applyDevicePixelRatio();
     }
 
@@ -7170,10 +7310,8 @@ public:
     {
         auto& lastState = m_state.back();
         lastState.clipRect = Unit::Rect(0, 0, screenWidth(), screenHeight());
-        lastState.abbreviatedClipPaths.clear();
-        lastState.pathCommands.clear();
-        lastState.roundedRectClipCount = 0;
-        lastState.roundedClipChainOk = true;
+        lastState.clearClip();
+        lastState.computedPathCommands.reset();
     }
 
     static void addToPath(Clipper2Lib::PathD& path, const SkMatrix& matrix,
@@ -7187,30 +7325,28 @@ public:
     virtual void moveTo(float x, float y) override
     {
         addToPath(m_abbreviatedPath, m_state.back().matrix, x, y);
-        m_pathCommands.push_back(
-            { CompositorImplGLState::PathCommand::Command::MoveTo,
-              x,
-              y,
-              { 0, 0, 0 },
-              m_state.back().matrix });
+        m_pathCommands.push_back({ GLClipGeometry::PathCommand::Command::MoveTo,
+                                   x,
+                                   y,
+                                   { 0, 0, 0 },
+                                   m_state.back().matrix });
     }
 
     virtual void lineTo(float x, float y) override
     {
         addToPath(m_abbreviatedPath, m_state.back().matrix, x, y);
-        m_pathCommands.push_back(
-            { CompositorImplGLState::PathCommand::Command::LineTo,
-              x,
-              y,
-              { 0, 0, 0 },
-              m_state.back().matrix });
+        m_pathCommands.push_back({ GLClipGeometry::PathCommand::Command::LineTo,
+                                   x,
+                                   y,
+                                   { 0, 0, 0 },
+                                   m_state.back().matrix });
     }
 
     virtual void arcNegative(double cx, double cy, double radius, double angle1,
                              double angle2) override
     {
         m_pathCommands.push_back(
-            { CompositorImplGLState::PathCommand::Command::ArcNegative,
+            { GLClipGeometry::PathCommand::Command::ArcNegative,
               (float)cx,
               (float)cy,
               { (float)radius, (float)angle1, (float)angle2 },
@@ -7253,7 +7389,7 @@ public:
     // falls back to the mask path. `path` is the clip outline already mapped to
     // logical-screen space.
     bool detectRoundedRectClip(const Clipper2Lib::PathD& path,
-                               CompositorImplGLState::RoundedRectClip& out)
+                               GLClipGeometry::RoundedRectClip& out)
     {
         const size_t n = path.size();
         if (n < 8) { // a rounded rect tessellates to clearly more than this
@@ -7334,9 +7470,8 @@ public:
     // logical-screen space). Samples inner's corner arcs against outer's SDF;
     // straight edges between corners are covered by convexity. Lets a chain of
     // nested rounded clips be reduced to its innermost rect.
-    static bool roundedRectInside(
-        const CompositorImplGLState::RoundedRectClip& outer,
-        const CompositorImplGLState::RoundedRectClip& inner)
+    static bool roundedRectInside(const GLClipGeometry::RoundedRectClip& outer,
+                                  const GLClipGeometry::RoundedRectClip& inner)
     {
         auto sdOuter = [&](float x, float y) -> float {
             float qx = std::abs(x - outer.cx) - outer.hx + outer.radius;
@@ -7371,54 +7506,53 @@ public:
     {
         auto& lastState = m_state.back();
         if (m_abbreviatedPath.size()) {
+            auto& clip = lastState.editClip();
             // Track rounded-rect clips for the analytic SDF shader path.
             // Nested clips (one contained in the other) are compressed: the
             // outer is discarded, keeping only the inner. Non-nested clips are
             // appended up to kMaxAnalyticRoundedClips; overflow breaks the
             // chain and forces the mask-FBO path.
-            CompositorImplGLState::RoundedRectClip rr;
+            GLClipGeometry::RoundedRectClip rr;
             bool detected = detectRoundedRectClip(m_abbreviatedPath, rr);
-            if (!lastState.roundedClipChainOk) {
+            if (!clip.roundedClipChainOk) {
                 // already on the mask path; nothing more to track
             } else if (!detected) {
-                lastState.roundedClipChainOk = false;
+                clip.roundedClipChainOk = false;
             } else {
                 // Try nesting compression: if new and an existing clip are
                 // nested, keep the inner (tighter) one and discard the outer.
                 bool compressed = false;
-                for (int i = 0; i < lastState.roundedRectClipCount; i++) {
-                    const auto& cur = lastState.roundedRectClips[i];
+                for (int i = 0; i < clip.roundedRectClipCount; i++) {
+                    const auto& cur = clip.roundedRectClips[i];
                     bool newIsSmaller = rr.hx * rr.hy <= cur.hx * cur.hy;
                     const auto& inner = newIsSmaller ? rr : cur;
                     const auto& outer = newIsSmaller ? cur : rr;
                     if (roundedRectInside(outer, inner)) {
-                        lastState.roundedRectClips[i] = inner;
+                        clip.roundedRectClips[i] = inner;
                         compressed = true;
                         break;
                     }
                 }
                 if (!compressed) {
-                    if (lastState.roundedRectClipCount <
-                        CompositorImplGLState::kMaxAnalyticRoundedClips) {
-                        lastState.roundedRectClips
-                            [lastState.roundedRectClipCount++] = rr;
+                    if (clip.roundedRectClipCount <
+                        GLClipGeometry::kMaxAnalyticRoundedClips) {
+                        clip.roundedRectClips[clip.roundedRectClipCount++] = rr;
                     } else {
-                        lastState.roundedClipChainOk = false;
+                        clip.roundedClipChainOk = false;
                     }
                 }
             }
-            lastState.abbreviatedClipPaths.push_back(
-                std::move(m_abbreviatedPath));
+            clip.abbreviatedClipPaths.push_back(std::move(m_abbreviatedPath));
             if (!m_fillRuleNonZero) {
                 m_pathCommands.insert(
                     m_pathCommands.begin(),
-                    { CompositorImplGLState::PathCommand::Command::EvenOdd,
+                    { GLClipGeometry::PathCommand::Command::EvenOdd,
                       0,
                       0,
                       { 0, 0, 0 },
                       SkMatrix::I() });
             }
-            lastState.pathCommands.push_back(std::move(m_pathCommands));
+            clip.pathCommands.push_back(std::move(m_pathCommands));
             lastState.computedPathCommands = Optional<Clipper2Lib::PathsD>();
         }
     }
@@ -7651,7 +7785,7 @@ protected:
     Optional<Renderer*> m_recordingRenderer;
 
     Clipper2Lib::PathD m_abbreviatedPath;
-    std::vector<CompositorImplGLState::PathCommand> m_pathCommands;
+    std::vector<GLClipGeometry::PathCommand> m_pathCommands;
     bool m_fillRuleNonZero = true;
     SkMatrix m_screenMatrix;
 
@@ -7705,14 +7839,131 @@ void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters)
     m_pass.api->getIntegerv(GL_MAX_TEXTURE_SIZE, &context.m_maxTextureSize);
     context.m_useSingleChannelMasks = currentGLMajorVersion(m_pass.api) >= 3;
     context.initializeBuffers();
-    CompositorImplGL output(m_pass, &context);
+    play(context, std::move(filters));
+}
+
+void RecordedGLFrame::play(CompositorContextGL& context,
+                           std::vector<Compositor::FilterOperation>&& filters)
+{
+    if (m_capturePixels && m_pass.target) {
+        capturePage(context, filters);
+    }
+    drawPass(m_pass, context, filters);
+    if (m_capturePixels && !m_pass.target) {
+        readPixels();
+    }
+}
+
+void RecordedGLFrame::readPixels()
+{
+    auto* gl = m_pass.api;
+    if (!m_pass.width || !m_pass.height ||
+        m_pass.width > SIZE_MAX / 4 / m_pass.height) {
+        m_capturePixels->clear();
+        return;
+    }
+    const bool es3 = currentGLMajorVersion(gl) >= 3;
+    GLint alignment = 0, rowLength = 0, skipRows = 0, skipPixels = 0,
+          buffer = 0;
+    gl->getIntegerv(GL_PACK_ALIGNMENT, &alignment);
+    gl->pixelStorei(GL_PACK_ALIGNMENT, 1);
+    if (es3) {
+        gl->getIntegerv(GL_PACK_ROW_LENGTH, &rowLength);
+        gl->getIntegerv(GL_PACK_SKIP_ROWS, &skipRows);
+        gl->getIntegerv(GL_PACK_SKIP_PIXELS, &skipPixels);
+        gl->getIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &buffer);
+        gl->pixelStorei(GL_PACK_ROW_LENGTH, 0);
+        gl->pixelStorei(GL_PACK_SKIP_ROWS, 0);
+        gl->pixelStorei(GL_PACK_SKIP_PIXELS, 0);
+        gl->bindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    }
+    m_capturePixels->resize(m_pass.width * m_pass.height * 4);
+    gl->readPixels(0, 0, m_pass.width, m_pass.height, GL_RGBA, GL_UNSIGNED_BYTE,
+                   m_capturePixels->data());
+    if (es3) {
+        gl->bindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
+        gl->pixelStorei(GL_PACK_ROW_LENGTH, rowLength);
+        gl->pixelStorei(GL_PACK_SKIP_ROWS, skipRows);
+        gl->pixelStorei(GL_PACK_SKIP_PIXELS, skipPixels);
+    }
+    gl->pixelStorei(GL_PACK_ALIGNMENT, alignment);
+}
+
+void RecordedGLFrame::capturePage(
+    CompositorContextGL& context,
+    std::vector<Compositor::FilterOperation>& filters)
+{
+    // The host target can contain other views. Replay the page alone, using
+    // the same imported textures, before presenting the normal host pass.
+    auto* gl = m_pass.api;
+    GLuint texture = 0, framebuffer = 0;
+    GLint previousTexture = 0;
+    gl->getIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    gl->genTextures(1, &texture);
+    gl->bindTexture(GL_TEXTURE_2D, texture);
+    gl->texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    gl->texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    // A null upload pointer denotes a byte offset when an unpack PBO is bound.
+    GLint unpackBuffer = 0;
+    if (currentGLMajorVersion(gl) >= 3) {
+        gl->getIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+        if (unpackBuffer) {
+            gl->bindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        }
+    }
+    gl->texImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_pass.width, m_pass.height, 0,
+                   GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    if (unpackBuffer) {
+        gl->bindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+    }
+    gl->genFramebuffers(1, &framebuffer);
+    if (framebuffer && texture) {
+        gl->bindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        gl->framebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                                 GL_TEXTURE_2D, texture, 0);
+        if (gl->checkFramebufferStatus(GL_FRAMEBUFFER) ==
+            GL_FRAMEBUFFER_COMPLETE) {
+            GLPass page = m_pass;
+            page.target.reset();
+            page.matrix = TransformationMatrix::identityMatrix();
+            gl->disable(GL_SCISSOR_TEST);
+            gl->clearColor(0, 0, 0, 0);
+            gl->clear(GL_COLOR_BUFFER_BIT);
+            drawPass(page, context, filters);
+            readPixels();
+        }
+    }
+    gl->bindFramebuffer(GL_FRAMEBUFFER, m_pass.target.value().framebuffer);
+    gl->bindTexture(GL_TEXTURE_2D, previousTexture);
+    gl->deleteFramebuffers(1, &framebuffer);
+    gl->deleteTextures(1, &texture);
+}
+
+void RecordedGLFrame::drawPass(
+    const GLPass& pass, CompositorContextGL& context,
+    std::vector<Compositor::FilterOperation>& filters)
+{
+    CompositorImplGL output(pass, &context);
     output.m_filterOperations = std::move(filters);
     for (auto& draw : m_draws) {
-        output.m_state.back() = std::move(draw.state);
+        if (draw.covered) {
+            continue;
+        }
+        auto& state = output.m_state.back();
+        // A computed intersection includes both the path and the scissor.
+        if (state.computedPathCommands &&
+            (&state.clip() != &draw.state.clip() ||
+             !(state.clipRect == draw.state.clipRect))) {
+            state.computedPathCommands.reset();
+        }
+        static_cast<GLDrawState&>(state) = draw.state;
+        if (pass.target) {
+            state.opacity *= pass.target.value().opacity;
+        }
         output.updateBlendMode();
         output.m_maskCount = 0;
         for (const auto& mask : draw.masks) {
-            output.m_masks[output.m_maskCount++] = { &m_layers[mask.layer],
+            output.m_masks[output.m_maskCount++] = { &layerAt(mask.layer),
                                                      mask.matrix, mask.width,
                                                      mask.height };
         }
@@ -7727,10 +7978,11 @@ void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters)
             output.punchHole(draw.rect);
             break;
         case GLOperation::Surface:
-            output.drawLayer(&m_layers[draw.layer], draw.rect);
+            output.drawLayer(&layerAt(draw.layer), draw.rect);
             break;
         }
     }
+    filters = std::move(output.m_filterOperations);
 }
 
 Compositor* CompositorFactory::create3dGl(WebView* webView,
@@ -7745,10 +7997,8 @@ Compositor* CompositorFactory::create3dGl(WebView* webView,
                  webView->glCompositorScale(),
                  renderer->screenMatrix(),
                  renderer->externalGLRenderTarget() };
-    return new CompositorImplGL(
-        pass, static_cast<CompositorContextGL*>(ctx),
-        renderer->recordsCompositorCommands() && pass.target ? renderer
-                                                             : nullptr);
+    return new CompositorImplGL(pass, static_cast<CompositorContextGL*>(ctx),
+                                renderer);
 }
 
 Compositor* CompositorFactory::create2dGl(WebView* webView,

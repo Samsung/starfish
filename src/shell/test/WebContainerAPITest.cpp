@@ -808,7 +808,9 @@ protected:
             ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
             ASSERT_NO_FATAL_FAILURE(waitAndDestroy(ready));
             clearTarget(m_consumerFramebuffer);
+            const unsigned previousImports = m_imports.load();
             replay();
+            m_lastPassImports = m_imports.load() - previousImports;
             glDeleteTextures(m_frameTextures.size(), m_frameTextures.data());
             m_frameTextures.clear();
             EXPECT_EQ(m_consumer, eglGetCurrentContext());
@@ -978,6 +980,7 @@ protected:
            m_consumerFramebuffer = 0;
     std::vector<GLuint> m_frameTextures;
     std::atomic<unsigned> m_imports{ 0 };
+    std::atomic<unsigned> m_lastPassImports{ 0 };
     std::atomic<unsigned> m_terminalSubmissions{ 0 };
     bool m_receivedFinalOutput{ false };
     std::mutex m_pixelsMutex;
@@ -1061,6 +1064,32 @@ TEST_F(WebContainerGLReplayTest, RenderedHandlerKeepsSubmissionSynchronous)
     destroyView();
 }
 
+TEST_F(WebContainerGLReplayTest, OpaqueCoverSkipsHiddenTexture)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData(R"HTML(<!doctype html>
+        <style>
+        body { margin:0; background:white }
+        canvas, div { position:absolute; transform:translateZ(0) }
+        canvas { left:40px; top:40px }
+        div { left:30px; top:30px; width:100px; height:100px; background:blue }
+        </style><canvas width="80" height="80"></canvas><div></div>
+        <script>
+        const ctx = document.querySelector('canvas').getContext('2d');
+        ctx.fillStyle = 'red'; ctx.fillRect(0, 0, 80, 80);
+        </script>)HTML");
+    ASSERT_TRUE(waitForPixel(45, 45, 0, 0, 255));
+    const auto coveredImports = m_lastPassImports.load();
+    m_lwe->EvaluateJavaScript(
+        "document.querySelector('div').style.opacity = '.5'");
+    ASSERT_TRUE(waitForPixel(45, 45, 128, 0, 128, 2));
+    EXPECT_GT(m_lastPassImports.load(), coveredImports);
+    m_lwe->EvaluateJavaScript(
+        "document.querySelector('div').style.cssText = 'left:70px'");
+    EXPECT_TRUE(waitForPixel(45, 45, 255, 0, 0));
+    EXPECT_TRUE(waitForPixel(90, 45, 0, 0, 255));
+}
+
 TEST_F(WebContainerGLReplayTest, ReplayMatchesDirectCompositing)
 {
     std::vector<uint8_t> reference;
@@ -1096,6 +1125,32 @@ TEST_F(WebContainerGLReplayTest, ReplayMatchesDirectCompositing)
         }
         destroyView();
     }
+}
+
+TEST_F(WebContainerGLReplayTest, ReplayPreservesNestedClipScopes)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true));
+    m_lwe->LoadData(R"HTML(
+        <style>
+        body { margin:0; background:white }
+        #outer { position:absolute; left:20px; top:20px; width:120px;
+                 height:120px; border-radius:40px; overflow:hidden }
+        #outer div { position:absolute; left:0; top:0; width:120px;
+                     height:120px; transform:translateZ(0) }
+        #before { background:red }
+        #outer #inner { left:60px; width:60px; border-radius:20px;
+                            overflow:hidden }
+        #inner div { background:lime }
+        #outer #after { left:0; top:75px; width:30px; height:20px;
+                        background:blue }
+        </style>
+        <div id=outer><div id=before></div><div id=inner><div></div></div>
+        <div id=after></div></div>)HTML");
+    ASSERT_TRUE(waitForPixel(115, 75, 0, 255, 0));
+    EXPECT_TRUE(waitForPixel(45, 75, 255, 0, 0));
+    EXPECT_TRUE(waitForPixel(40, 105, 0, 0, 255));
+    EXPECT_TRUE(waitForPixel(22, 22, 255, 255, 255));
+    EXPECT_TRUE(waitForPixel(138, 22, 255, 255, 255));
 }
 
 TEST_F(WebContainerGLReplayTest, ReplayModulatesAndClipsTransformedTarget)

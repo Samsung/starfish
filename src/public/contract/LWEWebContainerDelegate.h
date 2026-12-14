@@ -312,9 +312,8 @@ protected:
 // C wrappers used for dlopen/dlsym.
 extern "C" {
 
-bool EXPORT_UNMANAGED_API
-LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(uintptr_t container,
-                                                     uintptr_t callbacks);
+bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(
+    uintptr_t container, uintptr_t callbacks);
 // Optional registration entry point; absent in older implementations.
 bool EXPORT_UNMANAGED_API
 LWEDelegate_WebContainer_SetCompositorCommandCallbacks(uintptr_t container,

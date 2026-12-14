@@ -152,7 +152,8 @@ bool LWEDelegateLoader::unload()
 decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)
 LWEDelegateLoader::getGLFrameCommandRegistration()
 {
-    return reinterpret_cast<decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)>(
+    return reinterpret_cast<
+        decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)>(
         dlsym(m_handle, "LWEDelegate_WebContainer_SetGLFrameCommandCallbacks"));
 }
 

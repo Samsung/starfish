@@ -275,6 +275,11 @@ public:
 
     void finishOutputCompositor(Compositor* compositor);
 
+    std::vector<uint8_t>* outputCapturePixels() const
+    {
+        return m_finishingOutput ? m_capturePixels : nullptr;
+    }
+
     bool recordsCompositorCommands() const
     {
         return !!m_compositorCommandCallbacks;
@@ -474,6 +479,7 @@ protected:
     bool m_recordsFrameCommands{ false };
     enum class RecordedFrameState { Idle, Synchronous, FinalOutputAllowed };
     RecordedFrameState m_recordedFrameState{ RecordedFrameState::Idle };
+    std::vector<uint8_t>* m_capturePixels{ nullptr };
     bool m_finishingOutput{ false };
     bool m_submittedFinalOutput{ false };
     GLRenderTargetCallbacks m_glRenderTargetCallbacks;
