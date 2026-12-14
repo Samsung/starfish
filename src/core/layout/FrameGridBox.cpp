@@ -95,6 +95,13 @@ GridFormattingContext::GridFormattingContext(LayoutContext& ctx,
     }
 }
 
+// Gutters only sit between tracks, so a grid with no tracks in an axis has
+// none (tracks[0] is a placeholder).
+static size_t gutterCount(const GCVector<GridTrack>& tracks)
+{
+    return tracks.size() > 2 ? tracks.size() - 2 : 0;
+}
+
 LayoutUnit GridFormattingContext::preferredWidth()
 {
     LayoutUnit sumOfWidths = 0;
@@ -102,7 +109,7 @@ LayoutUnit GridFormattingContext::preferredWidth()
         sumOfWidths += m_gridTemplateColumns[col].size();
     }
 
-    sumOfWidths += m_columnGap * (m_gridTemplateColumns.size() - 2);
+    sumOfWidths += m_columnGap * gutterCount(m_gridTemplateColumns);
 
     return sumOfWidths;
 }
@@ -165,7 +172,7 @@ void GridFormattingContext::layoutGridItems()
         sumOfHeights += m_gridTemplateRows[i].size();
     }
 
-    sumOfHeights += m_rowGap * (m_gridTemplateRows.size() - 2);
+    sumOfHeights += m_rowGap * gutterCount(m_gridTemplateRows);
 
     m_container->computeContentHeight(m_layoutContext, sumOfHeights);
 }
@@ -625,11 +632,12 @@ void GridFormattingContext::autoPlaceGridAreas(
         rowCursors[major] = minor + sSpan;
     }
 
-    // 3. Determine the columns in the implicit grid: at least one, and
-    // enough for the widest auto-positioned span.
+    // 3. Determine the columns in the implicit grid: enough for the widest
+    // auto-positioned span. With no explicit columns and no such item the
+    // grid has none, so an empty grid stays 0 wide.
     GCVector<GridTrack>& minorTracks =
         columnFlow ? m_gridTemplateRows : m_gridTemplateColumns;
-    size_t minorLines = std::max<size_t>(minorTracks.size(), 2);
+    size_t minorLines = minorTracks.size();
     for (auto gridArea : remainingAreas) {
         if (!minorStart(gridArea)) {
             minorLines = std::max(minorLines, minorSpan(gridArea) + 1);
@@ -810,8 +818,6 @@ void GridFormattingContext::initializeGridTracksFromGridTemplateColumnsAndRows(
         initializeGridTracks(m_gridTemplateColumns, columns, true, areas);
     }
     m_explicitColumnCount = m_gridTemplateColumns.size() - 1;
-    // The grid always has a column, implicit if none is explicit.
-    ensureGridLines(true, 2);
 
     m_gridTemplateRows.push_back(dummyPlaceholder);
     const GCVector<GridTrackSize*>* rows =
@@ -1320,7 +1326,7 @@ void GridFormattingContext::maximizeColumnTracks()
         }
     }
 
-    LayoutUnit gapSpace = m_columnGap * (m_gridTemplateColumns.size() - 2);
+    LayoutUnit gapSpace = m_columnGap * gutterCount(m_gridTemplateColumns);
     LayoutUnit remainingSpace =
         m_availableWidth - (sumOfColumnWidths + gapSpace);
 
@@ -1380,7 +1386,7 @@ void GridFormattingContext::expandFlexibleColumnTracks()
         sumOfFrs = 1;
     }
 
-    LayoutUnit gapSpace = m_columnGap * (m_gridTemplateColumns.size() - 2);
+    LayoutUnit gapSpace = m_columnGap * gutterCount(m_gridTemplateColumns);
     LayoutUnit remainingSpace =
         m_availableWidth - (sumOfColumnWidths + gapSpace);
 
@@ -1427,7 +1433,7 @@ void GridFormattingContext::stretchAutoColumnTracks()
         return;
     }
 
-    LayoutUnit gapSpace = m_columnGap * (m_gridTemplateColumns.size() - 2);
+    LayoutUnit gapSpace = m_columnGap * gutterCount(m_gridTemplateColumns);
     LayoutUnit remainingSpace =
         m_availableWidth - (sumOfAllNonAutoWidths + gapSpace);
 
@@ -1640,7 +1646,7 @@ void GridFormattingContext::expandFlexibleRowTracks()
     Optional<LayoutUnit> definiteHeight = definiteContainerHeight();
     if (definiteHeight) {
         LayoutUnit availableHeight = definiteHeight.value();
-        LayoutUnit gapSpace = m_rowGap * (m_gridTemplateRows.size() - 2);
+        LayoutUnit gapSpace = m_rowGap * gutterCount(m_gridTemplateRows);
         LayoutUnit remainingSpace =
             availableHeight - (sumOfRowHeights + gapSpace);
         flexFraction = remainingSpace;
@@ -1692,7 +1698,7 @@ void GridFormattingContext::stretchAutoRowsToMinHeight()
                              : LayoutUnit();
     LayoutUnit freeSpace = m_container->contentHeightAfterApplyingBoxSizing(
         minHeight.specifiedValue(parentHeight, m_container));
-    freeSpace -= m_rowGap * (m_gridTemplateRows.size() - 2);
+    freeSpace -= m_rowGap * gutterCount(m_gridTemplateRows);
 
     size_t autoTrackCount = 0;
     for (size_t i = 1; i < m_gridTemplateRows.size(); i++) {

@@ -19,6 +19,7 @@
 #named { grid-template-columns: [a] 50px [b c] 60px [d]; grid-template-rows: 10px [r] 20px; }
 #areas { grid-template-columns: 30px 40px; grid-template-areas: "x y"; }
 #areas > div { height: 10px; }
+#empty { width: min-content; gap: 10px; grid-auto-columns: 200px; grid-auto-rows: 200px; }
 </style>
 <div class="grid" id="column"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div>
 <div class="grid" id="rows"><div id="r1"></div><div id="r2"></div><div id="r3"></div></div>
@@ -39,6 +40,7 @@
   <div id="a1" style="grid-column: y-start; grid-row: 1"></div>
   <div id="a2" style="grid-column: x-start / y-end; grid-row: 2"></div>
 </div>
+<div class="grid" id="empty"></div>
 <div id="target"></div>
 <script>
 if (typeof testEnd !== 'function') {
@@ -144,5 +146,11 @@ console.assert(target.style.gridTemplateColumns === 'fit-content(20px) 1fr',
   console.assert(target.style.gridTemplateColumns === '5px',
     v + ' is invalid, got ' + target.style.gridTemplateColumns);
 });
+
+// The implicit grid only grows to hold items, so an empty grid has no
+// tracks, and no gutters, even with grid-auto-* sizes and a gap.
+var empty = document.getElementById('empty').getBoundingClientRect();
+console.assert(empty.width === 0 && empty.height === 0,
+  'empty grid expected 0x0, got ' + empty.width + 'x' + empty.height);
 testEnd();
 </script>
