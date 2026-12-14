@@ -1,7 +1,7 @@
 http://web-platform.test:8000/media-source/SourceBuffer-abort-readyState.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/SourceBuffer-abort-removed.html
+http://web-platform.test:8000/media-source/SourceBuffer-abort-removed.html
 http://web-platform.test:8000/media-source/SourceBuffer-abort-updating.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/SourceBuffer-abort.html
+http://web-platform.test:8000/media-source/SourceBuffer-abort.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/SourceBuffer-appendWindowEnd-rounding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/SourceBuffer-short-frame-endOfStream.html
 http://web-platform.test:8000/media-source/URL-createObjectURL-null.html
@@ -22,8 +22,8 @@ http://web-platform.test:8000/media-source/URL-createObjectURL.html
 http://web-platform.test:8000/media-source/mediasource-addsourcebuffer.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-append-buffer.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-appendbuffer-quota-exceeded.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-appendwindow.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-attach-stops-delaying-load-event.html
+http://web-platform.test:8000/media-source/mediasource-appendwindow.html
+http://web-platform.test:8000/media-source/mediasource-attach-stops-delaying-load-event.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-avtracks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-buffered-seek.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-buffered.html
@@ -49,8 +49,8 @@ http://web-platform.test:8000/media-source/mediasource-closed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-config-change-webm-v-framesize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-correct-frames-after-reappend.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-correct-frames.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-detach.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-duration-boundaryconditions.html
+http://web-platform.test:8000/media-source/mediasource-detach.html
+http://web-platform.test:8000/media-source/mediasource-duration-boundaryconditions.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/media-source/mediasource-duration.html
 http://web-platform.test:8000/media-source/mediasource-endofstream-invaliderror.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-endofstream.html
@@ -61,10 +61,10 @@ http://web-platform.test:8000/media-source/mediasource-h264-play-starved.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-is-type-supported.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-liveseekable.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-multiple-attach.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-play-then-seek-back.html
+http://web-platform.test:8000/media-source/mediasource-play-then-seek-back.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-play.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/media-source/mediasource-preload.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-redundant-seek.html
+http://web-platform.test:8000/media-source/mediasource-redundant-seek.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-remove.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-removesourcebuffer.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-replay.html
@@ -76,7 +76,7 @@ http://web-platform.test:8000/media-source/mediasource-h264-play-starved.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-sourcebuffer-mode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-sourcebuffer-trackdefaults.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-sourcebufferlist.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/media-source/mediasource-timestamp-offset.html
+http://web-platform.test:8000/media-source/mediasource-timestamp-offset.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-trackdefault.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/media-source/mediasource-trackdefaultlist.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/media-source/mse-for-webcodecs/tentative/mediasource-webcodecs-addsourcebuffer.html

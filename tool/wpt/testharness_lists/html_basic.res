@@ -329,8 +329,8 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/context.arguments.missing.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/volume_nonfinite.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/video_volume_check.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/ready-states/autoplay.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/ready-states/autoplay.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/loading-the-media-resource/autoplay-overrides-preload.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/event_play.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/event_playing.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/event_order_canplay_playing.html
