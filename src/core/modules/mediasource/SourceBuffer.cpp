@@ -590,6 +590,13 @@ void SourceBuffer::appendBuffer(const uint8_t* data, unsigned long length)
 
 void SourceBuffer::appendBuffer(ArrayBufferViewOrArrayBuffer buffer)
 {
+    // BufferSource is not nullable: WebIDL conversion of anything else,
+    // null included, throws a TypeError.
+    if (buffer.isNoneValue()) {
+        throw new DOMException(executionContext(),
+                               DOMException::SCRIPT_TYPE_ERR,
+                               "appendBuffer requires a BufferSource");
+    }
     if (buffer.isArrayBufferViewValue()) {
         ScriptArrayBufferView unwrap = buffer.getArrayBufferViewValue();
         appendBuffer(arrayBufferViewRawData(unwrap),
@@ -1094,6 +1101,10 @@ static size_t tryDemuxing(SourceBufferData* inputBuffer)
     STARFISH_ASSERT(client->m_detectedStream.size() == 0);
     size_t maxPos =
         client->m_bufferUnprocessed.size() + inputBuffer->m_data.size();
+    // An empty input buffer needs more data, whatever the byte stream.
+    if (!maxPos) {
+        return 0;
+    }
     if (!demuxer->findStreamInfo(&src, inputBuffer->m_sourceBuffer->type())) {
         STARFISH_LOG_INFO(
             "[MSE] tryDemuxing findStreamInfo failed (len=%d unprocessed=%d)",
@@ -1199,7 +1210,9 @@ void SourceBuffer::postBufferAppend(SourceBufferData* inputBuffer)
             SOURCEBUFFER_LOG(this, "Got init segments: %d",
                              (int)client->m_detectedStream.size());
         }
-        if (!m_initSegmentCount) {
+        // A media segment before the first init segment is an error; a
+        // partial or empty append only needs more data.
+        if (!m_initSegmentCount && client->m_packetGroups.size()) {
             inputBuffer->m_sourceBuffer->appendError();
             return;
         }
@@ -1777,16 +1790,6 @@ void SourceBuffer::setAppendWindowEnd(double timeStamp)
 
 TimeRanges* SourceBuffer::buffered()
 {
-    // If there was no sourceBuffer update, reuse previous m_buffered
-    if (m_buffered) {
-        return m_buffered;
-    }
-
-    // If sourceBuffer does not have packetGroups yet, return empty timeRanges
-    if (m_streamInfo.size() == 0 || m_packetGroups.size() == 0) {
-        return new TimeRanges(executionContext());
-    }
-
     // https://www.w3.org/TR/media-source/#widl-SourceBuffer-buffered
     // 1. If this object has been removed from the sourceBuffers attribute of
     // the parent media source
@@ -1795,6 +1798,19 @@ TimeRanges* SourceBuffer::buffered()
     if (!parentMediaSource()) {
         throw new DOMException(executionContext(),
                                DOMException::Code::INVALID_STATE_ERR);
+    }
+
+    // If there was no sourceBuffer update, reuse previous m_buffered
+    if (m_buffered) {
+        return m_buffered;
+    }
+
+    // If sourceBuffer does not have packetGroups yet, return empty timeRanges;
+    // it is kept like any other result, so script sees one object until the
+    // ranges change.
+    if (m_streamInfo.size() == 0 || m_packetGroups.size() == 0) {
+        m_buffered = new TimeRanges(executionContext());
+        return m_buffered;
     }
 
     // 2. Let highest end time be the largest track buffer ranges end time

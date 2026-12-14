@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>appendBuffer() with a value that is not a BufferSource throws</title>
+<p>This test should not crash.</p>
+<video></video>
+<script>
+// https://w3c.github.io/media-source/#dom-sourcebuffer-appendbuffer
+// The BufferSource argument is not nullable, so WebIDL conversion of null or
+// of any other non-buffer value throws a TypeError.
+function done() {
+  if (window.testEnd) testEnd();
+}
+if (!window.MediaSource ||
+    !MediaSource.isTypeSupported('video/webm; codecs="vp8"')) {
+  done();
+} else {
+  var mediaSource = new MediaSource();
+  mediaSource.addEventListener('sourceopen', function () {
+    var buffer = mediaSource.addSourceBuffer('video/webm; codecs="vp8"');
+    [null, undefined, {}, 'data', 1].forEach(function (value) {
+      var thrown = null;
+      try {
+        buffer.appendBuffer(value);
+      } catch (e) {
+        thrown = e.name;
+      }
+      console.assert(thrown === 'TypeError',
+                     'appendBuffer(' + String(value) + ') throws, got ' + thrown);
+    });
+    console.assert(!buffer.updating, 'no append started');
+    done();
+  });
+  document.querySelector('video').src = URL.createObjectURL(mediaSource);
+}
+</script>
