@@ -1542,6 +1542,7 @@ tests/assertion/css/values/content-string-escapes.html
 tests/assertion/media/mse-mp4-init-trex-per-track.html
 tests/assertion/media/mse-remove-async.html
 tests/crash/mediasource-append-buffer-null.html
+tests/assertion/media/mse-detached-element-src-while-parsing.html
 tests/assertion/css/table/collapsed-border-spans.html
 tests/assertion/css/table/absolute-boxes-in-table-parts.html
 tests/assertion/fetch/pipe-to-signal.html

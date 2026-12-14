@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A detached media element given a src while the page parses loads it</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/media.html#location-of-the-media-resource">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-detached-element-src-while-parsing] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// Setting src invokes the media element load algorithm whether or not the
+// element is in a document, so the MediaSource opens. The element is never
+// inserted, and src is set while the document is still parsing.
+var finished = false;
+function finish() {
+  if (finished) return;
+  finished = true;
+  testEnd();
+}
+if (!window.MediaSource) {
+  finish();
+} else {
+  var mediaSource = new MediaSource();
+  var video = document.createElement('video');
+  mediaSource.addEventListener('sourceopen', function () {
+    console.assert(mediaSource.readyState === 'open', 'the source opens');
+    console.assert(!video.isConnected, 'the element is still detached');
+    finish();
+  });
+  video.src = URL.createObjectURL(mediaSource);
+  setTimeout(function () {
+    console.assert(false, 'sourceopen fired in time, readyState ' + mediaSource.readyState);
+    finish();
+  }, 10000);
+}
+</script>
+</body>

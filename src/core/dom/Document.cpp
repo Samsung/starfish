@@ -959,7 +959,6 @@ void Document::notifyDomContentLoaded()
 
 #ifdef STARFISH_ENABLE_MULTIMEDIA
             // Trigger HTMLMediaElement's preload
-            // FIXME : Should consider detached HTMLMediaElements as well
             GCVector<Element*> mediaElements;
             Traverse::collectDescendants(
                 mediaElements, this,
@@ -969,6 +968,15 @@ void Document::notifyDomContentLoaded()
                 HTMLMediaElement* target =
                     mediaElements[i]->asHTMLMediaElement();
                 target->onDOMContentLoaded();
+            }
+            // Setting src loads the media whether or not the element is
+            // connected (HTML media element load algorithm).
+            GCVector<HTMLMediaElement*> deferred;
+            deferred.swap(m_mediaElementsDeferringLoad);
+            for (size_t i = 0; i < deferred.size(); i++) {
+                if (!deferred[i]->isConnected()) {
+                    deferred[i]->onDOMContentLoaded();
+                }
             }
 #endif
 

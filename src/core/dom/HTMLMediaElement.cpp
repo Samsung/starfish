@@ -178,8 +178,10 @@ void HTMLMediaElement::didAttributeChanged(QualifiedName name,
                                      attributeRemoved);
     StaticStrings* ss = starfish()->staticStrings();
     if (name == ss->m_src) {
-        if (!document()->inParsing() &&
-            (autoplay() || preloadValue() != HTMLMediaElement::PRELOAD_NONE)) {
+        if (document()->inParsing()) {
+            document()->deferMediaElementLoad(this);
+        } else if (autoplay() ||
+                   preloadValue() != HTMLMediaElement::PRELOAD_NONE) {
             MEDIA_ELEMENT_LOG(
                 this,
                 "HTMLMediaElement::Changing src attribute causes content load "

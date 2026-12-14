@@ -51,6 +51,7 @@ class HTMLHtmlElement;
 class HTMLImageElement;
 class HTMLLinkElement;
 class HTMLMapElement;
+class HTMLMediaElement;
 class SVGElement;
 class SVGAnimationElement;
 class MediaQueryListMatcher;
@@ -899,6 +900,10 @@ public:
     DECLARE_EVENT_LISTENER(pointerup);
     DECLARE_EVENT_LISTENER(pointermove);
 #ifdef STARFISH_ENABLE_MULTIMEDIA
+    void deferMediaElementLoad(HTMLMediaElement* element)
+    {
+        m_mediaElementsDeferringLoad.push_back(element);
+    }
     DECLARE_EVENT_LISTENER(suspend);
     DECLARE_EVENT_LISTENER(emptied);
     DECLARE_EVENT_LISTENER(stalled);
@@ -1000,6 +1005,10 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_resizeObservers));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_activeMuationObservers));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_signalSlots));
+#ifdef STARFISH_ENABLE_MULTIMEDIA
+        GC_set_bit(desc,
+                   GC_WORD_OFFSET(Document, m_mediaElementsDeferringLoad));
+#endif
 
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_svgPaintClientElements));
 
@@ -1119,6 +1128,12 @@ protected:
     // deduped because the spec's "signal slots" is an ordered set and the
     // slotchange dispatch order is observable (nested slots).
     GCVector<HTMLSlotElement*> m_signalSlots;
+
+#ifdef STARFISH_ENABLE_MULTIMEDIA
+    // Media elements whose src was set while parsing: their load waits for
+    // DOMContentLoaded, which reaches the detached ones through this list.
+    GCVector<HTMLMediaElement*> m_mediaElementsDeferringLoad;
+#endif
 
     GCVector<std::pair<AtomicString, GCVector<SVGElement*>>>
         m_svgPaintClientElements;
