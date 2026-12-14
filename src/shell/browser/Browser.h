@@ -20,9 +20,11 @@
 #ifndef __StarfishShellBrowser__
 #define __StarfishShellBrowser__
 
+#include "browser/BrowserConsoleChannel.h"
 #include "browser/BrowserUIChannel.h"
 #include "browser/BrowserWindow.h"
 #include "browser/Compositor.h"
+#include "browser/ConsoleLog.h"
 #include "browser/InputRouter.h"
 #include "browser/TabModel.h"
 #include "browser/View.h"
@@ -45,9 +47,11 @@ class AppLoop;
 // Keyboard commands: Control+T opens a tab, Control+W closes the active
 // one, Control+Tab and Control+Shift+Tab (or Control+PageDown and
 // Control+PageUp) move to the next and the previous tab.
-// Control+L moves to the address bar.
+// Control+L moves to the address bar. F12 opens and closes the console
+// panel.
 class Browser : private BrowserWindow::Client,
                 private BrowserUIChannel::Client,
+                private BrowserConsoleChannel::Client,
                 private TabModel::Observer {
 public:
     struct Options {
@@ -107,6 +111,24 @@ public:
         return m_uiView.get();
     }
 
+    // The console panel: what the page of the active tab wrote to its
+    // console, and a line to run script in that page from. Shown along
+    // the bottom of the window, shared by all tabs, and part of the UI:
+    // there is none without the tab strip. Returns false when the panel
+    // cannot be shown.
+    bool setConsoleOpen(bool isOpen);
+    bool isConsoleOpen() const
+    {
+        return m_isConsoleOpen;
+    }
+    // The view of the console panel; nullptr until it is first opened.
+    View* consoleView()
+    {
+        return m_consoleView.get();
+    }
+    // What the console panel shows for a tab, nullptr for an unknown id.
+    const ConsoleLog* consoleLogOf(TabModel::TabId tab);
+
     // The directory holding the UI page of this build: browser/ui of the
     // source tree the executable was built in. Empty when not found.
     static std::string findUIDirectory();
@@ -127,9 +149,29 @@ private:
     struct TabView {
         TabModel::TabId tab;
         std::unique_ptr<View> view;
+        ConsoleLog consoleLog;
     };
 
+    // nullptr for an unknown id.
+    TabView* tabViewOf(TabModel::TabId tab);
     bool createUIView(const std::string& uiDir);
+    // Loads the console panel page into a view of its own. The panel is
+    // made when it is first opened, so a run that never opens it does not
+    // pay for the view.
+    bool createConsoleView();
+    // The strip along the bottom of the window the console panel is shown
+    // in, and its height in window pixels (0 while it is closed).
+    View::Rect consoleRect() const;
+    unsigned consoleHeight() const;
+    void addConsoleEntry(TabModel::TabId tab, ConsoleLog::Kind kind,
+                         const std::string& text);
+    // Sends the panel the entries of the active tab it has not been sent
+    // yet, on a later turn of the main loop: entries are added while the
+    // script of a page is running, and many may come in one turn.
+    void scheduleConsoleFlush();
+    void flushConsole();
+    // Makes the panel show the log of the active tab from its start.
+    void resetConsole();
     // The strip along the top of the window the UI is shown in, and its
     // height in window pixels (0 without UI).
     View::Rect uiRect() const;
@@ -169,6 +211,11 @@ private:
     void uiRequestedGoForward() override;
     void uiRequestedReload() override;
 
+    // BrowserConsoleChannel::Client
+    void consoleRequestedEvaluate(const std::string& source) override;
+    void consoleRequestedClear() override;
+    void consoleRequestedClose() override;
+
     // BrowserWindow::Client
     void windowResized(unsigned width, unsigned height) override;
     void windowExposed() override;
@@ -189,6 +236,17 @@ private:
     std::vector<TabView> m_views;
     std::unique_ptr<View> m_uiView;
     BrowserUIChannel m_uiChannel;
+    // Where the UI pages were found; empty without UI.
+    std::string m_uiDirectory;
+    std::unique_ptr<View> m_consoleView;
+    BrowserConsoleChannel m_consoleChannel;
+    // browser/ui/console_inspect.js: the function a line typed into the
+    // console is run through in the page.
+    std::string m_inspectScript;
+    // The newest entry of the active tab's log the panel has been sent.
+    uint64_t m_consoleSentSequence = 0;
+    bool m_isConsoleOpen = false;
+    bool m_isConsoleFlushScheduled = false;
     InputRouter m_inputRouter;
     // The tab whose view is on screen; follows m_tabs.activeTab().
     TabModel::TabId m_shownTab = TabModel::kNoTab;

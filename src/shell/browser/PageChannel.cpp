@@ -89,6 +89,11 @@ void PageChannel::addCommand(
         });
 }
 
+void PageChannel::post(const std::function<void()>& task)
+{
+    postTask(m_isAlive, task);
+}
+
 void PageChannel::evaluate(const std::string& script)
 {
     if (m_isReady && m_container) {

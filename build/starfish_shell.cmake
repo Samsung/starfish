@@ -95,12 +95,14 @@ SET (STARFISH_BROWSER_DIR "${STARFISH_ROOT}/src/shell/browser")
 FILE (GLOB_RECURSE STARFISH_BROWSER_ALL_SRC "${STARFISH_BROWSER_DIR}/*.cpp")
 LIST (REMOVE_ITEM STARFISH_SHELL_SRC ${STARFISH_BROWSER_ALL_SRC}
       "${STARFISH_ROOT}/src/shell/test/BrowserTest.cpp"
+      "${STARFISH_ROOT}/src/shell/test/BrowserConsoleLogTest.cpp"
       "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp"
       "${STARFISH_ROOT}/src/shell/test/TcoreWlKeyTest.cpp")
 IF (STARFISH_SHELL_BROWSER)
     FILE (GLOB STARFISH_BROWSER_SRC "${STARFISH_BROWSER_DIR}/*.cpp"
                "${STARFISH_BROWSER_DIR}/${SHELL}/*.cpp")
     LIST (APPEND STARFISH_SHELL_SRC ${STARFISH_BROWSER_SRC}
+          "${STARFISH_ROOT}/src/shell/test/BrowserConsoleLogTest.cpp"
           "${STARFISH_ROOT}/src/shell/test/BrowserTabModelTest.cpp"
           "${STARFISH_ROOT}/src/shell/test/TcoreWlKeyTest.cpp")
     IF ("${SHELL}" STREQUAL "x11")

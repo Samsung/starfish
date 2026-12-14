@@ -88,7 +88,10 @@ TEST_F(ShellXimPreeditTest, InsertsAndReplacesText)
 
     XIMText more = multiByteText("ab", 2);
     EXPECT_TRUE(draw(1, 0, &more));
-    EXPECT_EQ(L"\uAE00" L"ab", m_preedit);
+    EXPECT_EQ(
+        L"\uAE00"
+        L"ab",
+        m_preedit);
 }
 
 TEST_F(ShellXimPreeditTest, DeletesTextWithoutAText)
@@ -580,8 +583,9 @@ TEST_F(ShellBrowserTest, LastTabClosedWhileAnotherCloses)
         G_PRIORITY_HIGH,
         [](gpointer data) -> gboolean {
             Close* close = static_cast<Close*>(data);
-            close->browser.viewOf(close->tab)->container()->DispatchKeyDownEvent(
-                LWE::KeyValue::AKey);
+            close->browser.viewOf(close->tab)
+                ->container()
+                ->DispatchKeyDownEvent(LWE::KeyValue::AKey);
             close->isDone = close->browser.closeTab(close->tab);
             return G_SOURCE_REMOVE;
         },
@@ -1393,8 +1397,9 @@ TEST_F(ShellBrowserUITest, TitleWithScriptSyntaxIsShownAsText)
     openWithUI(titledPage("First", "00ff00"));
     // a"b\c'</script><b> and the line separator U+2028, which ends a line
     // in script source.
-    newTab(page("<title>a%22b%5Cc'%3C/script%3E%3Cb%3E%E2%80%A8z</title>"
-                "<body></body>"));
+    newTab(
+        page("<title>a%22b%5Cc'%3C/script%3E%3Cb%3E%E2%80%A8z</title>"
+             "<body></body>"));
     EXPECT_TRUE(waitForUI("encodeURIComponent(activeTitle())",
                           "a%22b%5Cc'%3C%2Fscript%3E%3Cb%3E%E2%80%A8z"))
         << evaluateUI("encodeURIComponent(activeTitle())");
@@ -1428,9 +1433,7 @@ TEST_F(ShellBrowserUITest, InputMethodFollowsTheFocusedView)
 {
     openWithUI(page("<title>Form</title><body><input id='i'></body>"));
     TabModel::TabId first = m_browser.tabs().activeTab();
-    auto isActive = [this] {
-        return m_browser.window().isInputMethodActive();
-    };
+    auto isActive = [this] { return m_browser.window().isInputMethodActive(); };
     auto isInactive = [this] {
         return !m_browser.window().isInputMethodActive();
     };
@@ -1458,12 +1461,13 @@ TEST_F(ShellBrowserUITest, InputMethodFollowsTheFocusedView)
 
 TEST_F(ShellBrowserUITest, CompositionEndsInTheViewThatLosesTheKeys)
 {
-    openWithUI(page("<title>Form</title><body><input id='i'><script>"
-                    "var ends = '';"
-                    "i.addEventListener('compositionend', function(e) {"
-                    "  ends += '[' + e.data + ']';"
-                    "});"
-                    "</script></body>"));
+    openWithUI(
+        page("<title>Form</title><body><input id='i'><script>"
+             "var ends = '';"
+             "i.addEventListener('compositionend', function(e) {"
+             "  ends += '[' + e.data + ']';"
+             "});"
+             "</script></body>"));
     evaluate("i.focus()");
     InputRouter& input = m_browser.inputRouter();
     input.textComposing("그");
@@ -1499,6 +1503,460 @@ TEST_F(ShellBrowserUITest, PageCannotReachShellCommands)
     openWithUI(titledPage("First", "00ff00"));
     EXPECT_EQ("undefined", evaluate("typeof shell"));
     EXPECT_EQ("object", evaluateUI("typeof shell"));
+}
+
+// The console panel: a view along the bottom of the window that shows
+// what the page of the active tab wrote to its console and runs script
+// in that page.
+class ShellBrowserConsoleTest : public ShellBrowserUITest {
+protected:
+    // A page that says `message` on its console while it loads and keeps
+    // a few things for typed lines to use.
+    static std::string loggingPage(const std::string& message)
+    {
+        return page(
+            "<body style='margin:0;background:%2300ff00'><script>"
+            "var seven = 7; var keys = '';"
+            "onkeydown = function(e) { keys += e.key; };"
+            "function speak() { console.log('said'); return 1; }"
+            "console.log('" +
+            message + "');</script></body>");
+    }
+
+    void openConsole()
+    {
+        press(XK_F12);
+        ASSERT_TRUE(runUntil([this] {
+            return m_browser.isConsoleOpen() && m_browser.consoleView() &&
+                   m_browser.consoleView()->hasFrame() &&
+                   evaluateConsole("typeof consoleUI") == "object";
+        }));
+    }
+
+    std::string evaluateConsole(const std::string& script)
+    {
+        // Helpers for the expressions the tests ask the console page.
+        // An entry is told as "kind:text"; tail(n) gives the last n.
+        const char* helpers =
+            "function tail(count) {"
+            "  var all = document.querySelectorAll('.entry'), told = [];"
+            "  for (var i = Math.max(0, all.length - count);"
+            "       i < all.length; i++) {"
+            "    told.push(all[i].className.slice(6) + ':' +"
+            "              all[i].textContent); }"
+            "  return told.join('|'); }"
+            "function count() {"
+            "  return String(document.querySelectorAll('.entry').length); }"
+            "function center(selector) {"
+            "  var r = document.querySelector(selector)"
+            "      .getBoundingClientRect();"
+            "  return Math.round(r.left + r.width / 2) + ',' +"
+            "      Math.round(r.top + r.height / 2); }";
+        return m_browser.consoleView()->container()->EvaluateJavaScript(
+            std::string(helpers) + script);
+    }
+
+    bool waitForConsole(const std::string& script, const std::string& expected)
+    {
+        return runUntil([&] { return evaluateConsole(script) == expected; }, 5);
+    }
+
+    // A real click in the middle of an element of the console page.
+    void clickConsole(const std::string& selector)
+    {
+        std::string position = evaluateConsole("center(\"" + selector + "\")");
+        size_t comma = position.find(',');
+        ASSERT_NE(std::string::npos, comma) << position;
+        const View::Rect& rect = m_browser.consoleView()->rect();
+        int x = rect.x + std::stoi(position.substr(0, comma));
+        int y = rect.y + std::stoi(position.substr(comma + 1));
+        sendButton(ButtonPress, Button1, x, y);
+        sendButton(ButtonRelease, Button1, x, y);
+    }
+
+    // The line as the panel sends it, without typing it key by key.
+    void runLine(const std::string& source)
+    {
+        evaluateConsole("shell.evaluate(\"" + source + "\")");
+    }
+
+    void type(const char* letters)
+    {
+        for (const char* letter = letters; *letter; letter++) {
+            press(XK_a + (*letter - 'a'));
+        }
+    }
+};
+
+TEST_F(ShellBrowserConsoleTest, F12OpensAndClosesThePanel)
+{
+    openWithUI(loggingPage("hello"));
+    EXPECT_FALSE(m_browser.isConsoleOpen());
+    // No view is made for a panel nobody opened.
+    EXPECT_EQ(nullptr, m_browser.consoleView());
+    EXPECT_EQ(400u - kUIHeight, m_browser.activeView()->rect().height);
+
+    openConsole();
+    // The window is short, so the panel gets half of what the strip
+    // leaves and the page the rest.
+    unsigned half = (400 - kUIHeight) / 2;
+    EXPECT_EQ(half, m_browser.consoleView()->rect().height);
+    EXPECT_EQ(400 - static_cast<int>(half), m_browser.consoleView()->rect().y);
+    EXPECT_EQ(400u - kUIHeight - half, m_browser.activeView()->rect().height);
+    // The panel is white, the page above it still green.
+    EXPECT_TRUE(runUntil([this] {
+        return windowPixel(700, 300) == 0xffffff &&
+               windowPixel(400, 100) == 0x00ff00;
+    })) << std::hex
+        << windowPixel(700, 300) << " " << windowPixel(400, 100);
+
+    press(XK_F12);
+    EXPECT_TRUE(runUntil([this] { return !m_browser.isConsoleOpen(); }));
+    EXPECT_EQ(400u - kUIHeight, m_browser.activeView()->rect().height);
+    EXPECT_TRUE(runUntil([this] { return windowPixel(700, 300) == 0x00ff00; }));
+    // The page does not see the key that drives the panel.
+    EXPECT_EQ("", evaluate("keys"));
+}
+
+TEST_F(ShellBrowserConsoleTest, PanelFollowsWindowHeight)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    XResizeWindow(m_display, m_browser.window().nativeHandle(), 800, 700);
+    XFlush(m_display);
+    // Tall enough now for the panel's full height.
+    EXPECT_TRUE(runUntil([this] {
+        return m_browser.consoleView()->rect().height == 240u &&
+               m_browser.consoleView()->rect().y == 700 - 240 &&
+               m_browser.activeView()->rect().height == 700u - kUIHeight - 240;
+    }));
+}
+
+TEST_F(ShellBrowserConsoleTest, ShowsWhatThePageLogged)
+{
+    openWithUI(loggingPage("hello"));
+    // Written before the panel was ever opened.
+    openConsole();
+    EXPECT_TRUE(waitForConsole("tail(1)", "log:hello"))
+        << evaluateConsole("tail(5)");
+
+    evaluate(
+        "console.warn('careful', 2); console.error('broken');"
+        "console.info('fyi')");
+    EXPECT_TRUE(
+        waitForConsole("tail(3)", "warning:careful 2|error:broken|info:fyi"))
+        << evaluateConsole("tail(5)");
+}
+
+TEST_F(ShellBrowserConsoleTest, ShowsUncaughtExceptions)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    evaluate("setTimeout(function() { missingFunction(); }, 0)");
+    EXPECT_TRUE(runUntil([this] {
+        return evaluateConsole("tail(1)").find(
+                   "error:Uncaught ReferenceError: missingFunction is not "
+                   "defined") == 0;
+    })) << evaluateConsole("tail(2)");
+}
+
+TEST_F(ShellBrowserConsoleTest, LogRunsOnAcrossNavigations)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    m_browser.activeView()->container()->LoadURL(loggingPage("again"));
+    EXPECT_TRUE(waitForConsole("tail(2)", "log:hello|log:again"))
+        << evaluateConsole("tail(3)");
+}
+
+TEST_F(ShellBrowserConsoleTest, RunsATypedLineInThePage)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+    // Opening the panel puts the caret in its input line.
+    ASSERT_TRUE(
+        waitForConsole("String(document.activeElement === input)", "true"));
+
+    type("seven");
+    ASSERT_TRUE(waitForConsole("input.value", "seven"));
+    press(XK_Return);
+    EXPECT_TRUE(waitForConsole("tail(2)", "input:> seven|result:< 7"))
+        << evaluateConsole("tail(3)");
+    EXPECT_EQ("", evaluateConsole("input.value"));
+    // The keys went to the panel, not to the page.
+    EXPECT_EQ("", evaluate("keys"));
+}
+
+TEST_F(ShellBrowserConsoleTest, ShowsAThrownLineAsAnException)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    runLine("nope");
+    EXPECT_TRUE(waitForConsole(
+        "tail(2)",
+        "input:> nope|exception:< Uncaught ReferenceError: nope is not "
+        "defined"))
+        << evaluateConsole("tail(3)");
+    // A line that throws is answered in place; it is not also reported
+    // as an exception nothing caught.
+    runUntil([] { return false; }, 0.3);
+    EXPECT_EQ(0u, evaluateConsole("tail(1)").find("exception:"));
+}
+
+TEST_F(ShellBrowserConsoleTest, DescribesObjectsOneLevelDeep)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    runLine("({a: 1, b: [1, 2], c: {d: 1}, e: 'text'})");
+    EXPECT_TRUE(
+        waitForConsole("tail(1)",
+                       "result:< {a: 1, b: Array(2), c: {\xe2\x80\xa6}, e: "
+                       "\"text\"}"))
+        << evaluateConsole("tail(2)");
+
+    runLine("[1, 'two', null]");
+    EXPECT_TRUE(waitForConsole("tail(1)", "result:< (3) [1, \"two\", null]"))
+        << evaluateConsole("tail(2)");
+
+    runLine("document.body");
+    EXPECT_TRUE(waitForConsole("tail(1)", "result:< <body>"))
+        << evaluateConsole("tail(2)");
+}
+
+TEST_F(ShellBrowserConsoleTest, LineStateStaysForTheNextLine)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    runLine("var kept = seven + 1");
+    runLine("kept");
+    EXPECT_TRUE(waitForConsole("tail(1)", "result:< 8"))
+        << evaluateConsole("tail(4)");
+}
+
+TEST_F(ShellBrowserConsoleTest, LogOfALineComesBeforeItsResult)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    runLine("speak()");
+    EXPECT_TRUE(
+        waitForConsole("tail(3)", "input:> speak()|log:said|result:< 1"))
+        << evaluateConsole("tail(4)");
+}
+
+TEST_F(ShellBrowserConsoleTest, RunsLinesWhereThePageMayNotUseEval)
+{
+    openWithUI(
+        page("<meta http-equiv='Content-Security-Policy' "
+             "content=\"script-src 'unsafe-inline'\">"
+             "<script>var seven = 7; var blocked = 'no';"
+             "try { eval('0'); } catch (e) { blocked = 'yes'; }"
+             "</script>"));
+    ASSERT_EQ("yes", evaluate("blocked"));
+    openConsole();
+
+    runLine("seven + 1");
+    EXPECT_TRUE(waitForConsole("tail(2)", "input:> seven + 1|result:< 8"))
+        << evaluateConsole("tail(3)");
+
+    // What tells a line that threw is the kind of the message, not its
+    // text.
+    runLine("console.error('Uncaught fake'), 9");
+    EXPECT_TRUE(waitForConsole(
+        "tail(3)",
+        "input:> console.error('Uncaught fake'), 9|error:Uncaught fake|"
+        "result:< 9"))
+        << evaluateConsole("tail(3)");
+
+    // A line that throws is told once, as the exception nothing caught.
+    runLine("nope");
+    EXPECT_TRUE(runUntil([this] {
+        return evaluateConsole("tail(2)").find(
+                   "input:> nope|error:Uncaught ReferenceError: nope is not "
+                   "defined") == 0;
+    })) << evaluateConsole("tail(3)");
+    runUntil([] { return false; }, 0.3);
+    EXPECT_EQ(0u, evaluateConsole("tail(1)").find("error:"));
+}
+
+TEST_F(ShellBrowserConsoleTest, ClosingThePanelLeavesTheAddressBarItsKeys)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+    command(XK_l);
+    ASSERT_TRUE(
+        waitForUI("String(document.activeElement === address)", "true"));
+
+    press(XK_F12);
+    ASSERT_TRUE(runUntil([this] { return !m_browser.isConsoleOpen(); }));
+    press(XK_a);
+    EXPECT_TRUE(waitForUI("address.value.slice(-1)", "a"))
+        << evaluateUI("address.value");
+    EXPECT_EQ("", evaluate("keys"));
+}
+
+TEST_F(ShellBrowserConsoleTest, EachTabKeepsItsLog)
+{
+    openWithUI(loggingPage("one"));
+    TabModel::TabId first = m_browser.tabs().activeTab();
+    openConsole();
+    ASSERT_TRUE(waitForConsole("tail(1)", "log:one"));
+
+    TabModel::TabId second = newTab(loggingPage("two"));
+    EXPECT_TRUE(waitForConsole("tail(1)", "log:two"))
+        << evaluateConsole("tail(3)");
+    EXPECT_EQ("1", evaluateConsole("count()"));
+
+    // A tab in the background keeps logging to its own log.
+    evaluateIn(first, "console.log('behind')");
+    runUntil([] { return false; }, 0.3);
+    EXPECT_EQ("log:two", evaluateConsole("tail(1)"));
+
+    ASSERT_TRUE(m_browser.activateTab(first));
+    EXPECT_TRUE(waitForConsole("tail(2)", "log:one|log:behind"))
+        << evaluateConsole("tail(3)");
+
+    // The log goes with its tab.
+    ASSERT_TRUE(m_browser.closeTab(first));
+    EXPECT_EQ(nullptr, m_browser.consoleLogOf(first));
+    EXPECT_TRUE(waitForConsole("tail(1)", "log:two"));
+    ASSERT_NE(nullptr, m_browser.consoleLogOf(second));
+}
+
+TEST_F(ShellBrowserConsoleTest, InputHistoryIsSharedByTabs)
+{
+    openWithUI(loggingPage("one"));
+    openConsole();
+    ASSERT_TRUE(
+        waitForConsole("String(document.activeElement === input)", "true"));
+    type("seven");
+    press(XK_Return);
+    ASSERT_TRUE(waitForConsole("tail(1)", "result:< 7"));
+    type("keys");
+    press(XK_Return);
+    ASSERT_TRUE(waitForConsole("tail(1)", "result:< \"\""));
+
+    newTab(loggingPage("two"));
+    ASSERT_TRUE(waitForConsole("tail(1)", "log:two"));
+    // The new tab's page has the keys; a click brings them back.
+    clickConsole("#input");
+    ASSERT_TRUE(
+        waitForConsole("String(document.activeElement === input)", "true"));
+
+    press(XK_Up);
+    EXPECT_TRUE(waitForConsole("input.value", "keys"));
+    press(XK_Up);
+    EXPECT_TRUE(waitForConsole("input.value", "seven"));
+    press(XK_Down);
+    EXPECT_TRUE(waitForConsole("input.value", "keys"));
+    // Past the newest line is the line being typed, which was empty.
+    press(XK_Down);
+    EXPECT_TRUE(waitForConsole("input.value", ""));
+
+    // An old line runs in the tab that is active now.
+    press(XK_Up);
+    press(XK_Up);
+    ASSERT_TRUE(waitForConsole("input.value", "seven"));
+    press(XK_Return);
+    EXPECT_TRUE(waitForConsole("tail(2)", "input:> seven|result:< 7"))
+        << evaluateConsole("tail(3)");
+}
+
+TEST_F(ShellBrowserConsoleTest, ClearButtonEmptiesTheLogOfTheTab)
+{
+    openWithUI(loggingPage("one"));
+    TabModel::TabId first = m_browser.tabs().activeTab();
+    TabModel::TabId second = newTab(loggingPage("two"));
+    openConsole();
+    ASSERT_TRUE(waitForConsole("tail(1)", "log:two"));
+
+    clickConsole("#clear");
+    EXPECT_TRUE(waitForConsole("count()", "0"));
+    EXPECT_TRUE(m_browser.consoleLogOf(second)->entries().empty());
+    // The other tab's log is untouched.
+    EXPECT_FALSE(m_browser.consoleLogOf(first)->entries().empty());
+
+    evaluate("console.log('after')");
+    EXPECT_TRUE(waitForConsole("tail(1)", "log:after"));
+    EXPECT_EQ("1", evaluateConsole("count()"));
+}
+
+TEST_F(ShellBrowserConsoleTest, CloseButtonClosesThePanel)
+{
+    openWithUI(loggingPage("one"));
+    openConsole();
+
+    clickConsole("#close");
+    EXPECT_TRUE(runUntil([this] { return !m_browser.isConsoleOpen(); }));
+    // The keys are the page's again.
+    press(XK_x);
+    EXPECT_TRUE(runUntil([this] { return evaluate("keys") == "x"; }))
+        << evaluate("keys");
+
+    // Opened again, the panel shows what came meanwhile.
+    evaluate("console.log('meanwhile')");
+    openConsole();
+    EXPECT_TRUE(waitForConsole("tail(1)", "log:meanwhile"))
+        << evaluateConsole("tail(3)");
+}
+
+TEST_F(ShellBrowserConsoleTest, MessageWithMarkupIsShownAsText)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    evaluate("console.log('<b id=\"made\">x</b>\\u2028\"\\\\')");
+    EXPECT_TRUE(
+        waitForConsole("tail(1)", "log:<b id=\"made\">x</b>\xe2\x80\xa8\"\\"))
+        << evaluateConsole("tail(2)");
+    EXPECT_EQ("null",
+              evaluateConsole("String(document.getElementById('made'))"));
+}
+
+TEST_F(ShellBrowserConsoleTest, PageCannotReachConsoleCommands)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+    EXPECT_EQ("undefined", evaluate("typeof shell"));
+    EXPECT_EQ("function", evaluateConsole("typeof shell.evaluate"));
+    // The strip and the panel each get their own commands only.
+    EXPECT_EQ("undefined", evaluateUI("typeof shell.evaluate"));
+    EXPECT_EQ("undefined", evaluateConsole("typeof shell.newTab"));
+}
+
+TEST_F(ShellBrowserConsoleTest, PanelClosedWhileTheBrowserEnds)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+    // A line and a log still on their way when the browser goes.
+    runLine("speak()");
+    evaluate("console.log('late')");
+}
+
+TEST_F(ShellBrowserTest, NoConsolePanelWithoutUI)
+{
+    open(
+        "<script>var downs = 0;"
+        "onkeydown = function() { downs++; };</script>");
+
+    sendKey(KeyPress, XK_F12);
+    sendKey(KeyRelease, XK_F12);
+    // The key is an ordinary key for the page.
+    EXPECT_TRUE(runUntil([this] { return evaluate("downs") == "1"; }))
+        << evaluate("downs");
+    EXPECT_FALSE(m_browser.isConsoleOpen());
+    EXPECT_FALSE(m_browser.setConsoleOpen(true));
+    // And nothing is kept for a panel that cannot be shown.
+    evaluate("console.log('unseen')");
+    EXPECT_TRUE(m_browser.consoleLogOf(m_browser.tabs().activeTab())
+                    ->entries()
+                    .empty());
 }
 
 } // namespace StarfishShell

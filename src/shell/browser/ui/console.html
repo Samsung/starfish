@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+The console panel of `Starfish browser`. Shown in a view of its own along
+the bottom of the window; talks to the shell only through the messages
+listed in src/shell/browser/BrowserConsoleChannel.h.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starfish browser console</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div id="header">
+  <span id="title">Console</span>
+  <button id="clear" title="Clear the log of this tab">Clear</button>
+  <button id="close" title="Close (F12)">x</button>
+</div>
+<div id="log"></div>
+<div id="input-row">
+  <span id="prompt">&gt;</span>
+  <input id="input" type="text" spellcheck="false" autocomplete="off"
+         placeholder="Run script in the page of this tab">
+</div>
+<script src="console.js"></script>
+</body>
+</html>

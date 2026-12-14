@@ -249,9 +249,10 @@ plain shell apply (`--width`, `--height`, `--timeout`, `--storage-dir`,
 
 * `--no-ui`: no tab strip or toolbar; the page fills the window. Meant for
   test runners.
-* `--ui-dir=<path>`: where to read the tab strip page from. The default is
-  `src/shell/browser/ui` of the source tree the binary was built in, read
-  at start-up, so an edit there needs no rebuild.
+* `--ui-dir=<path>`: where to read the tab strip and console panel pages
+  from. The default is `src/shell/browser/ui` of the source tree the
+  binary was built in, read at run time, so an edit there needs no
+  rebuild.
 
 | Key | Action |
 |---|---|
@@ -260,6 +261,7 @@ plain shell apply (`--width`, `--height`, `--timeout`, `--storage-dir`,
 | Ctrl+Tab, Ctrl+PageDown | Next tab |
 | Ctrl+Shift+Tab, Ctrl+PageUp | Previous tab |
 | Ctrl+L | Move to the address bar |
+| F12 | Open or close the console panel: the console messages of the active tab's page, and a line to run script in it |
 
 Add `--headless` to run without a window, display or GPU: layout,
 scripting, input, accessibility and CDP work, but nothing is painted (see

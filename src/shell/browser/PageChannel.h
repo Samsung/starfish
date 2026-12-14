@@ -63,6 +63,9 @@ public:
     void addCommand(const char* name,
                     const std::function<void(const std::string&)>& handler);
 
+    // Runs `task` on a later turn of the main loop.
+    void post(const std::function<void()>& task);
+
     void evaluate(const std::string& script);
 
     // A JavaScript string literal. Everything that could end the literal

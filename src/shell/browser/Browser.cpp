@@ -26,11 +26,14 @@
 #include "AppLoop.h"
 #include "LWEWebView.h"
 
+#include <algorithm>
 #include <cctype>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
 #include <unistd.h>
 
 namespace StarfishShell {
@@ -40,6 +43,42 @@ namespace {
     // The height of browser/ui/ui.html in CSS pixels: its tab row and its
     // toolbar.
     const unsigned kUIHeight = 76;
+    // The height of the console panel in CSS pixels, where the window has
+    // the room.
+    const unsigned kConsoleHeight = 240;
+
+    const char* const kConsolePage = "console.html";
+    const char* const kInspectScript = "console_inspect.js";
+
+    ConsoleLog::Kind toKind(const LWE::ConsoleMessage& message)
+    {
+        if (message.GetKind() == LWE::ConsoleMessageKind::Exception) {
+            return ConsoleLog::Kind::UncaughtException;
+        }
+        switch (message.GetLevel()) {
+        case LWE::ConsoleMessageLevel::Log:
+            return ConsoleLog::Kind::Log;
+        case LWE::ConsoleMessageLevel::Info:
+            return ConsoleLog::Kind::Info;
+        case LWE::ConsoleMessageLevel::Warning:
+            return ConsoleLog::Kind::Warning;
+        case LWE::ConsoleMessageLevel::Error:
+            return ConsoleLog::Kind::Error;
+        }
+        return ConsoleLog::Kind::Log;
+    }
+
+    bool readFile(const std::string& path, std::string& contents)
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file) {
+            return false;
+        }
+        std::ostringstream stream;
+        stream << file.rdbuf();
+        contents = stream.str();
+        return true;
+    }
 
     bool hasScheme(const std::string& text)
     {
@@ -68,6 +107,7 @@ namespace {
 
 Browser::Browser()
     : m_uiChannel(*this)
+    , m_consoleChannel(*this)
 {
     m_tabs.setObserver(this);
     m_inputRouter.setFocusObserver([this] {
@@ -87,12 +127,17 @@ Browser::~Browser()
         m_window->stopEvents();
     }
     m_uiChannel.disconnect();
+    m_consoleChannel.disconnect();
     // Views before the compositor they render with, the compositor before
     // the window it draws into.
     m_inputRouter.setVisibleViews({});
     std::vector<TabView> views;
     views.swap(m_views);
     views.clear();
+    // Destroying a view may composite once more; the panel is not among
+    // the views on screen by then.
+    m_isConsoleOpen = false;
+    m_consoleView.reset();
     m_uiView.reset();
     m_compositor.reset();
     m_window.reset();
@@ -198,6 +243,7 @@ bool Browser::createUIView(const std::string& uiDir)
         return false;
     }
     std::string url = std::string("file://") + resolved;
+    m_uiDirectory = directory;
 
     m_uiView.reset(new View(*m_compositor));
     if (!m_uiView->init(uiRect(), m_devicePixelRatio,
@@ -219,6 +265,189 @@ bool Browser::createUIView(const std::string& uiDir)
         });
     container->LoadURL(url);
     return true;
+}
+
+bool Browser::createConsoleView()
+{
+    std::string page = m_uiDirectory + "/" + kConsolePage;
+    char resolved[PATH_MAX];
+    if (!realpath(page.c_str(), resolved) ||
+        !readFile(m_uiDirectory + "/" + kInspectScript, m_inspectScript)) {
+        fprintf(stderr,
+                "Browser: cannot find the console panel (%s, %s) in %s\n",
+                kConsolePage, kInspectScript, m_uiDirectory.c_str());
+        return false;
+    }
+    std::string url = std::string("file://") + resolved;
+
+    std::unique_ptr<View> view(new View(*m_compositor));
+    if (!view->init(consoleRect(), m_devicePixelRatio,
+                    [this](View*) { composite(); })) {
+        return false;
+    }
+    m_consoleView = std::move(view);
+    LWE::WebContainer* container = m_consoleView->container();
+    m_consoleChannel.connect(container);
+    watchTextInput(m_consoleView.get());
+    // The console view shows the console page and nothing else.
+    container->RegisterShouldOverrideUrlLoadingHandler(
+        [url](LWE::WebContainer*, const std::string& target) {
+            return target != url;
+        });
+    container->RegisterOnPageLoadedHandler(
+        [this](LWE::WebContainer*, const std::string&) {
+            m_consoleChannel.setReady(true);
+            resetConsole();
+            if (m_inputRouter.focusedView() == m_consoleView.get()) {
+                m_consoleChannel.sendFocusInput();
+            }
+        });
+    container->LoadURL(url);
+    return true;
+}
+
+bool Browser::setConsoleOpen(bool isOpen)
+{
+    if (isOpen == m_isConsoleOpen) {
+        return true;
+    }
+    if (isOpen && !m_uiView) {
+        return false;
+    }
+    // The rectangles below follow this.
+    m_isConsoleOpen = isOpen;
+    if (isOpen && !m_consoleView && !createConsoleView()) {
+        m_isConsoleOpen = false;
+        return false;
+    }
+    if (isOpen) {
+        m_consoleView->setRect(consoleRect());
+    }
+    m_consoleView->setPaused(!isOpen);
+    if (View* view = activeView()) {
+        view->setRect(pageRect());
+    }
+    // The keys go back to the page only when the panel had them; the
+    // address bar keeps them.
+    bool hadFocus = m_inputRouter.focusedView() == m_consoleView.get();
+    m_inputRouter.setVisibleViews(visibleViews());
+    if (isOpen) {
+        // Entries came in while the panel was closed.
+        resetConsole();
+        m_inputRouter.setFocusedView(m_consoleView.get());
+        m_consoleChannel.sendFocusInput();
+    } else if (hadFocus) {
+        m_inputRouter.setFocusedView(activeView());
+    }
+    composite();
+    return true;
+}
+
+const ConsoleLog* Browser::consoleLogOf(TabModel::TabId tab)
+{
+    TabView* tabView = tabViewOf(tab);
+    return tabView ? &tabView->consoleLog : nullptr;
+}
+
+void Browser::addConsoleEntry(TabModel::TabId tab, ConsoleLog::Kind kind,
+                              const std::string& text)
+{
+    TabView* tabView = tabViewOf(tab);
+    if (!tabView) {
+        return;
+    }
+    tabView->consoleLog.add(kind, text);
+    if (tab == m_tabs.activeTab()) {
+        scheduleConsoleFlush();
+    }
+}
+
+void Browser::scheduleConsoleFlush()
+{
+    if (!m_isConsoleOpen || m_isConsoleFlushScheduled) {
+        return;
+    }
+    m_isConsoleFlushScheduled = true;
+    m_consoleChannel.post([this] {
+        m_isConsoleFlushScheduled = false;
+        flushConsole();
+    });
+}
+
+void Browser::flushConsole()
+{
+    TabView* tabView = tabViewOf(m_tabs.activeTab());
+    if (!m_isConsoleOpen || !tabView) {
+        return;
+    }
+    m_consoleChannel.sendAppend(tabView->consoleLog, m_consoleSentSequence);
+    m_consoleSentSequence = tabView->consoleLog.lastSequence();
+}
+
+void Browser::resetConsole()
+{
+    if (TabView* tabView = tabViewOf(m_tabs.activeTab())) {
+        m_consoleChannel.sendReset(tabView->consoleLog);
+        m_consoleSentSequence = tabView->consoleLog.lastSequence();
+    } else {
+        m_consoleChannel.sendReset(ConsoleLog());
+        m_consoleSentSequence = 0;
+    }
+}
+
+void Browser::consoleRequestedEvaluate(const std::string& source)
+{
+    TabModel::TabId tab = m_tabs.activeTab();
+    TabView* tabView = tabViewOf(tab);
+    if (!tabView) {
+        return;
+    }
+    tabView->consoleLog.add(ConsoleLog::Kind::Input, source);
+    LWE::WebContainer* container = tabView->view->container();
+    // What the page logs while the line runs is added in between, by the
+    // console message handler of the tab.
+    std::string result = container->EvaluateJavaScript(
+        "(" + m_inspectScript + "\n)(" + PageChannel::toJSString(source) + ")");
+    // The first character tells a value from an exception; see
+    // browser/ui/console_inspect.js.
+    if (result.empty()) {
+        addConsoleEntry(tab, ConsoleLog::Kind::Exception,
+                        "The page cannot run script.");
+    } else if (result[0] == 'B') {
+        // The page's content security policy forbids eval, which does not
+        // bind the embedder: run the line as it is. Only the value as a
+        // string comes back this way, and a line that throws is reported
+        // by the console message handler like any uncaught exception.
+        uint64_t before = tabView->consoleLog.lastSequence();
+        std::string value = container->EvaluateJavaScript(source);
+        const std::deque<ConsoleLog::Entry>& entries =
+            tabView->consoleLog.entries();
+        bool hasThrown =
+            !entries.empty() && entries.back().sequence > before &&
+            entries.back().kind == ConsoleLog::Kind::UncaughtException;
+        if (!hasThrown) {
+            addConsoleEntry(tab, ConsoleLog::Kind::Result, value);
+        }
+    } else {
+        addConsoleEntry(tab,
+                        result[0] == 'E' ? ConsoleLog::Kind::Exception
+                                         : ConsoleLog::Kind::Result,
+                        result.substr(1));
+    }
+    flushConsole();
+}
+
+void Browser::consoleRequestedClear()
+{
+    if (TabView* tabView = tabViewOf(m_tabs.activeTab())) {
+        tabView->consoleLog.clear();
+    }
+    resetConsole();
+}
+
+void Browser::consoleRequestedClose()
+{
+    setConsoleOpen(false);
 }
 
 TabModel::TabId Browser::newTab(const std::string& url)
@@ -248,6 +477,16 @@ TabModel::TabId Browser::newTab(const std::string& url)
             m_tabs.setLoading(tab, true);
             updateHistoryState(tab);
         });
+    // Only the console panel reads the log, and there is none without UI.
+    if (m_uiView) {
+        container->RegisterOnConsoleMessageHandler(
+            [this, tab](LWE::WebContainer*,
+                        const LWE::ConsoleMessage& message) {
+                // Inside the script of the page here: keep the message
+                // and show it later.
+                addConsoleEntry(tab, toKind(message), message.GetText());
+            });
+    }
     container->RegisterOnPageLoadedHandler(
         [this, tab](LWE::WebContainer* container, const std::string& url) {
             m_tabs.setURL(tab, url);
@@ -258,7 +497,7 @@ TabModel::TabId Browser::newTab(const std::string& url)
     watchTextInput(view.get());
     container->LoadURL(url);
 
-    m_views.push_back(TabView{ tab, std::move(view) });
+    m_views.push_back(TabView{ tab, std::move(view), ConsoleLog() });
     showActiveTab();
     return tab;
 }
@@ -298,14 +537,20 @@ bool Browser::activateTab(TabModel::TabId tab)
     return true;
 }
 
-View* Browser::viewOf(TabModel::TabId tab)
+Browser::TabView* Browser::tabViewOf(TabModel::TabId tab)
 {
     for (TabView& tabView : m_views) {
         if (tabView.tab == tab) {
-            return tabView.view.get();
+            return &tabView;
         }
     }
     return nullptr;
+}
+
+View* Browser::viewOf(TabModel::TabId tab)
+{
+    TabView* tabView = tabViewOf(tab);
+    return tabView ? tabView->view.get() : nullptr;
 }
 
 View* Browser::activeView()
@@ -326,16 +571,44 @@ View::Rect Browser::uiRect() const
     return rect;
 }
 
+unsigned Browser::consoleHeight() const
+{
+    if (!m_isConsoleOpen) {
+        return 0;
+    }
+    unsigned top = uiHeight();
+    unsigned available =
+        m_window->height() > top ? m_window->height() - top : 0;
+    // The page keeps at least half of what the tab strip leaves.
+    unsigned height =
+        std::min(static_cast<unsigned>(kConsoleHeight * m_devicePixelRatio),
+                 available / 2);
+    return std::max(height, 1u);
+}
+
+View::Rect Browser::consoleRect() const
+{
+    View::Rect rect;
+    rect.width = m_window->width();
+    rect.height = consoleHeight();
+    rect.y = m_window->height() > rect.height
+                 ? static_cast<int>(m_window->height() - rect.height)
+                 : 0;
+    return rect;
+}
+
 View::Rect Browser::pageRect() const
 {
     View::Rect rect;
     rect.width = m_window->width();
     rect.height = m_window->height();
-    if (unsigned height = uiHeight()) {
+    unsigned top = uiHeight();
+    unsigned taken = top + consoleHeight();
+    if (taken) {
         // Pages get what the UI leaves; a window shorter than the UI
         // still gives them one row to render into.
-        rect.y = height;
-        rect.height = rect.height > height ? rect.height - height : 1;
+        rect.y = top;
+        rect.height = rect.height > taken ? rect.height - taken : 1;
     }
     return rect;
 }
@@ -345,6 +618,9 @@ std::vector<View*> Browser::visibleViews()
     std::vector<View*> views;
     if (View* view = activeView()) {
         views.push_back(view);
+    }
+    if (m_isConsoleOpen) {
+        views.push_back(m_consoleView.get());
     }
     if (m_uiView) {
         views.push_back(m_uiView.get());
@@ -465,6 +741,9 @@ void Browser::showActiveTab()
             view->setRect(pageRect());
             view->setPaused(false);
         }
+        if (m_isConsoleOpen) {
+            resetConsole();
+        }
     }
     m_inputRouter.setVisibleViews(visibleViews());
     m_inputRouter.setFocusedView(activeView());
@@ -491,6 +770,12 @@ void Browser::activateNeighbourTab(int offset)
 bool Browser::handleCommandKey(LWE::KeyValue key, bool isPressed,
                                unsigned modifiers)
 {
+    if (key == LWE::KeyValue::F12Key && m_uiView) {
+        if (isPressed) {
+            setConsoleOpen(!m_isConsoleOpen);
+        }
+        return true;
+    }
     if (!(modifiers & BrowserWindow::ControlModifier)) {
         return false;
     }
@@ -558,6 +843,9 @@ void Browser::windowResized(unsigned, unsigned)
 {
     if (m_uiView) {
         m_uiView->setRect(uiRect());
+    }
+    if (m_isConsoleOpen) {
+        m_consoleView->setRect(consoleRect());
     }
     // Tabs in the background catch up when they are shown.
     if (View* view = activeView()) {

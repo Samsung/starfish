@@ -73,7 +73,7 @@ Browser mode adds two options:
 | Option | Effect |
 |---|---|
 | `--no-ui` | No tab strip or toolbar; the page fills the window. For test runners |
-| `--ui-dir=<path>` | Read the tab strip page from `<path>` instead of `ui/` here |
+| `--ui-dir=<path>` | Read the tab strip and console panel pages from `<path>` instead of `ui/` here |
 
 | Key | Action |
 |---|---|
@@ -82,6 +82,7 @@ Browser mode adds two options:
 | Ctrl+Tab, Ctrl+PageDown | Next tab |
 | Ctrl+Shift+Tab, Ctrl+PageUp | Previous tab |
 | Ctrl+L | Move to the address bar |
+| F12 | Open or close the console panel |
 
 ## How tabs are shown
 
@@ -100,8 +101,16 @@ texture of one view; a view is one `WebContainer`.
 |                                                          |
 |                                                          |
 +----------------------------------------------------------+
-  with --no-ui there is no strip and the page view fills the window
+| Console                                      [Clear] [x] |  console panel view
+|   log of the active tab                                  |  ui/console.html, 240 CSS
+| > input line                                             |  px, only while open
++----------------------------------------------------------+
+  with --no-ui there is no strip and no console panel, and the page view
+  fills the window
 ```
+
+The console panel takes at most half of what the tab strip leaves, so a
+short window still shows the page.
 
 Every tab has a view of its own, but only the active tab's view is on
 screen. The others stay alive, paused, with their last frame:
@@ -167,7 +176,8 @@ measured on the build described at the end; nothing here is inferred.
  |                                --storage-dir, visible to every tab
  |     shell                      native window, EGL surface, compositor context
  |
- +-- per view (each tab, and the tab strip)
+ +-- per view (each tab, the tab strip, and the console panel once it
+ |   has been opened)
        shell     View             texture of the view's size (width x height
                                   x 4 bytes), GL context, framebuffer
        engine    WebView          renderer, timers, font cache and font
@@ -175,6 +185,11 @@ measured on the build described at the end; nothing here is inferred.
                  script VM        one VM instance per view
                  script contexts  one for the top-level page and one for
                                   each iframe, all made in the view's VM
+ |
+ +-- per tab, in the shell
+       console log                up to 1000 entries and 256 KB of text
+                                  (`ConsoleLog`); kept only when there is a
+                                  tab strip
 ```
 
 Where each of these comes from:
@@ -277,9 +292,12 @@ will differ.
 | `Compositor` | The window's EGL surface, the GL contexts and textures of the views, and drawing the view textures into the window | EGL, GLES |
 | `View` | One `WebContainer`, the texture it renders into and its rectangle in the window | `Compositor`, LWE |
 | `InputRouter` | Which view an input event belongs to: pointer by position, keys by focus | `View` |
-| `BrowserUIChannel` | The messages between the shell and the tab strip page | `TabModel` types, LWE |
+| `PageChannel` | How the shell and one of its own pages exchange messages: commands of the page's `shell` object, scripts evaluated in the page | LWE |
+| `BrowserUIChannel` | The messages between the shell and the tab strip page | `TabModel` types, `PageChannel` |
+| `ConsoleLog` | What the console panel shows for one tab, bounded | nothing |
+| `BrowserConsoleChannel` | The messages between the shell and the console panel page | `ConsoleLog`, `PageChannel` |
 | `Browser` | Ties the parts together; tab commands and keyboard commands | all of the above |
-| `ui/` | The tab strip and toolbar page | `BrowserUIChannel`'s messages |
+| `ui/` | The tab strip and toolbar page (`ui.*`), the console panel page (`console.*`) and the function typed lines run through (`console_inspect.js`) | the messages of the two channels |
 
 Rules the structure relies on:
 
@@ -288,7 +306,11 @@ Rules the structure relies on:
 - Tabs change only through `Browser::newTab`, `closeTab` and `activateTab`.
   Keyboard commands and the tab strip both end up there.
 - The shell and the tab strip page exchange only the messages defined in
-  `BrowserUIChannel.h`.
+  `BrowserUIChannel.h`, the shell and the console panel page only those in
+  `BrowserConsoleChannel.h`.
+- A tab's console log is read from its `ConsoleLog`. The panel draws a
+  copy of the active tab's log; the lines typed so far are the only state
+  it keeps itself.
 - Headers here name Xlib, GLib and EGL types without including their
   headers: Xlib defines `None`, `Bool` and `Status` as macros.
 
@@ -384,16 +406,75 @@ A tab is `{ id, url, title, isLoading, canGoBack, canGoForward }`.
 - Text sent to the page is escaped as a JavaScript string literal; page
   titles and URLs are untrusted.
 
+## Console panel
+
+F12 opens a panel along the bottom of the window, and F12 or its close
+button closes it. It shows what the page of the active tab wrote to its
+console and runs lines of script in that page. It is part of the UI:
+with `--no-ui` there is none, F12 is an ordinary key and no log is kept.
+
+There is one panel for the window, a view of its own showing
+`ui/console.html`, and it is made the first time it is opened. The log is
+per tab and the shell keeps it: every tab's page reports its console
+messages through `WebContainer::RegisterOnConsoleMessageHandler` from the
+moment the tab is opened, into a `ConsoleLog` of at most 1000 entries and
+256 KB of text, so
+the panel also shows what was written before it was opened and what a tab
+wrote in the background. Switching tabs makes the panel show the other
+tab's log; closing a tab drops its log. The lines typed so far are kept
+by the panel page, so they are the same in every tab.
+
+```
+ page script: console.log(...) --> console message handler --> ConsoleLog of the tab
+                                   (inside the page's script)        |
+                                                            later turn of the loop
+                                                                     v
+                                    BrowserConsoleChannel --> panel appends the new entries
+
+ panel input line --> BrowserConsoleChannel --> Browser runs the line in the active tab's
+                                                page and adds the line and its result
+```
+
+Messages, defined in `BrowserConsoleChannel.h` and mirrored in
+`ui/console.js`:
+
+| Direction | Message |
+|---|---|
+| Page to shell | `shell.evaluate(source)`, `shell.clearConsole()`, `shell.closeConsole()` |
+| Shell to page | `consoleUI.reset(entries)`, `consoleUI.append(entries)`, `consoleUI.focusInput()` |
+
+An entry is `{ kind, text }`, where kind is `log`, `info`, `warning` or
+`error` for what the page wrote, and `input`, `result` or `exception` for
+a typed line and what it gave.
+
+- The handler is called while the script that wrote the message is still
+  running, so it only stores the entry. The panel is sent the new entries
+  on a later turn of the main loop, all that came in one turn together.
+- A typed line runs in the top-level document of the active tab through
+  `WebContainer::EvaluateJavaScript`. That call returns the result as a
+  string only, so the shell wraps the line in the function of
+  `ui/console_inspect.js`, which runs it in the page as global code and
+  describes the value there: objects and arrays one level deep, and
+  whether the line threw. Where the page's content security policy
+  forbids `eval`, the shell runs the line as it is instead and shows the
+  string the call returns.
+- What the page logs while a line runs is listed between the line and
+  its result.
+- The `shell` object of the panel has the three commands above and exists
+  only in the panel's view. Messages and results are page content: they
+  are sent to the panel as escaped string literals and shown as text.
+
 ## Tests
 
 Both run with `Starfish shell-test` on a build that has the mode enabled.
 
 - `src/shell/test/BrowserTabModelTest.cpp` covers `TabModel` alone.
+- `src/shell/test/BrowserConsoleLogTest.cpp` covers `ConsoleLog` alone.
 - `src/shell/test/BrowserTest.cpp` drives a real browser the way a user
   does: a second X connection sends pointer and key events to the window
   and reads its pixels back. It covers what is on screen, input reaching
-  the right page, tab commands, the tab strip, resize, device pixel ratio
-  and exit.
+  the right page, tab commands, the tab strip, the console panel, resize,
+  device pixel ratio and exit.
 
 Test runners that judge a single page can use the mode through a wrapper
 that adds `--no-ui`, passed as `STARFISH_BIN`:
@@ -428,7 +509,29 @@ would run into as well:
   loses that page's caret, and pages get no window `focus` or `blur`
   events. Switching tabs avoids `Blur()` and keeps the caret.
 
+- The page-started callback comes on a later turn of the loop, by which
+  time the first scripts of the new document may have run and logged. The
+  console panel therefore cannot mark where one document's messages end
+  and the next one's begin; a tab's log runs on across navigations.
+- The console message handler gets each message as one string. The
+  arguments of a console call are joined by the engine before the
+  embedder sees them, so an object logged by a page is shown as
+  `[object Object]`, and a message carries no source position.
+
 Limits of this implementation:
+
+- A line typed into the console panel runs as an indirect `eval`. Its
+  `var` and function declarations stay for the next line; its top-level
+  `let` and `const` do not.
+- Where the page's content security policy forbids `eval`, the panel
+  cannot ask the line itself whether it threw, because
+  `EvaluateJavaScript` returns a string either way. It takes the line to
+  have thrown when the last message that arrived while it ran is an
+  uncaught exception, which is a guess.
+- A promise a typed line gives is not awaited, and the panel shows
+  objects one level deep without a way to open them further.
+- The panel runs lines in the top-level document only, not in an iframe,
+  and shows nothing of workers.
 
 - The shell ends a composition only before a change it makes itself. A
   focus change the shell does not cause, such as a script calling
