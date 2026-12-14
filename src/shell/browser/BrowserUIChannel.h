@@ -20,10 +20,9 @@
 #ifndef __StarfishShellBrowserUIChannel__
 #define __StarfishShellBrowserUIChannel__
 
+#include "browser/PageChannel.h"
 #include "browser/TabModel.h"
 
-#include <functional>
-#include <memory>
 #include <string>
 
 namespace LWE {
@@ -64,7 +63,6 @@ public:
 
     // The client must outlive the channel.
     explicit BrowserUIChannel(Client& client);
-    ~BrowserUIChannel();
 
     // Makes the commands available to the page of `container`. Call
     // before the page loads.
@@ -74,15 +72,14 @@ public:
     // state once it is.
     void setReady(bool isReady)
     {
-        m_isReady = isReady;
+        m_channel.setReady(isReady);
     }
 
     // Commands still waiting for their turn are dropped, and so are the
     // ones the page sends from now on.
     void disconnect()
     {
-        *m_isAlive = false;
-        m_container = nullptr;
+        m_channel.disconnect();
     }
 
     void sendTabsChanged(const TabModel& tabs);
@@ -90,16 +87,8 @@ public:
     void sendFocusAddress();
 
 private:
-    void addCommand(const char* name,
-                    const std::function<void(const std::string&)>& handler);
-    void evaluate(const std::string& script);
-
     Client& m_client;
-    LWE::WebContainer* m_container = nullptr;
-    bool m_isReady = false;
-    // Cleared on destruction; a command still waiting for its turn sees
-    // it and does nothing.
-    std::shared_ptr<bool> m_isAlive;
+    PageChannel m_channel;
 };
 
 } // namespace StarfishShell

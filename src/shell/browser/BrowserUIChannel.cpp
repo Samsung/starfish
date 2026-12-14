@@ -25,50 +25,19 @@
 
 #include "LWEWebView.h"
 
-#include <glib.h>
-
-#include <cstdio>
 #include <cstdlib>
 
 namespace StarfishShell {
 
 namespace {
 
-    const char* const kShellObject = "shell";
     const char* const kUIObject = "browserUI";
-
-    // A JavaScript string literal. Everything that could end the literal or
-    // the script it is embedded in is written as an escape.
-    std::string toJSString(const std::string& text)
-    {
-        std::string result = "\"";
-        for (unsigned char c : text) {
-            if (c < 0x20 || c == '"' || c == '\\' || c == '<' || c == '>' ||
-                c == '&' || c == '\'') {
-                char escape[8];
-                snprintf(escape, sizeof(escape), "\\u%04x", c);
-                result += escape;
-            } else {
-                result += static_cast<char>(c);
-            }
-        }
-        // U+2028 and U+2029 end a line inside a string literal.
-        const char* const lineSeparators[] = { "\xe2\x80\xa8", "\xe2\x80\xa9" };
-        const char* const escapes[] = { "\\u2028", "\\u2029" };
-        for (int i = 0; i < 2; i++) {
-            size_t position = 0;
-            while ((position = result.find(lineSeparators[i], position)) !=
-                   std::string::npos) {
-                result.replace(position, 3, escapes[i]);
-            }
-        }
-        return result + "\"";
-    }
 
     std::string toJSObject(const TabModel::Tab& tab)
     {
-        return "{id:" + std::to_string(tab.id) + ",url:" + toJSString(tab.url) +
-               ",title:" + toJSString(tab.title) +
+        return "{id:" + std::to_string(tab.id) +
+               ",url:" + PageChannel::toJSString(tab.url) +
+               ",title:" + PageChannel::toJSString(tab.title) +
                ",isLoading:" + (tab.isLoading ? "true" : "false") +
                ",canGoBack:" + (tab.canGoBack ? "true" : "false") +
                ",canGoForward:" + (tab.canGoForward ? "true" : "false") + "}";
@@ -79,81 +48,38 @@ namespace {
         return static_cast<TabModel::TabId>(strtoul(text.c_str(), nullptr, 10));
     }
 
-    struct PendingCommand {
-        std::shared_ptr<bool> isAlive;
-        std::function<void()> run;
-    };
-
 } // namespace
 
 BrowserUIChannel::BrowserUIChannel(Client& client)
     : m_client(client)
-    , m_isAlive(new bool(true))
 {
-}
-
-BrowserUIChannel::~BrowserUIChannel()
-{
-    *m_isAlive = false;
 }
 
 void BrowserUIChannel::connect(LWE::WebContainer* container)
 {
-    m_container = container;
+    m_channel.connect(container);
     Client* client = &m_client;
-    addCommand("newTab",
-               [client](const std::string&) { client->uiRequestedNewTab(); });
-    addCommand("closeTab", [client](const std::string& id) {
+    m_channel.addCommand("newTab", [client](const std::string&) {
+        client->uiRequestedNewTab();
+    });
+    m_channel.addCommand("closeTab", [client](const std::string& id) {
         client->uiRequestedCloseTab(toTabId(id));
     });
-    addCommand("activateTab", [client](const std::string& id) {
+    m_channel.addCommand("activateTab", [client](const std::string& id) {
         client->uiRequestedActivateTab(toTabId(id));
     });
-    addCommand("navigate", [client](const std::string& text) {
+    m_channel.addCommand("navigate", [client](const std::string& text) {
         client->uiRequestedNavigate(text);
     });
-    addCommand("goBack",
-               [client](const std::string&) { client->uiRequestedGoBack(); });
-    addCommand("goForward", [client](const std::string&) {
+    m_channel.addCommand("goBack", [client](const std::string&) {
+        client->uiRequestedGoBack();
+    });
+    m_channel.addCommand("goForward", [client](const std::string&) {
         client->uiRequestedGoForward();
     });
-    addCommand("reload",
-               [client](const std::string&) { client->uiRequestedReload(); });
-}
-
-void BrowserUIChannel::addCommand(
-    const char* name, const std::function<void(const std::string&)>& handler)
-{
-    std::shared_ptr<bool> isAlive = m_isAlive;
-    m_container->AddJavaScriptInterface(
-        kShellObject, name,
-        [isAlive, handler](const std::string& argument) -> std::string {
-            // Still inside the page's script here; see Client.
-            auto* command = new PendingCommand{ isAlive, [handler, argument] {
-                                                   handler(argument);
-                                               } };
-            g_idle_add_full(
-                G_PRIORITY_DEFAULT,
-                [](gpointer data) -> gboolean {
-                    auto* command = static_cast<PendingCommand*>(data);
-                    if (*command->isAlive) {
-                        command->run();
-                    }
-                    return G_SOURCE_REMOVE;
-                },
-                command,
-                [](gpointer data) {
-                    delete static_cast<PendingCommand*>(data);
-                });
-            return std::string();
-        });
-}
-
-void BrowserUIChannel::evaluate(const std::string& script)
-{
-    if (m_isReady && m_container) {
-        m_container->EvaluateJavaScript(script, [](const std::string&) {});
-    }
+    m_channel.addCommand("reload", [client](const std::string&) {
+        client->uiRequestedReload();
+    });
 }
 
 void BrowserUIChannel::sendTabsChanged(const TabModel& tabs)
@@ -163,17 +89,18 @@ void BrowserUIChannel::sendTabsChanged(const TabModel& tabs)
         script += toJSObject(tab) + ",";
     }
     script += "]," + std::to_string(tabs.activeTab()) + ")";
-    evaluate(script);
+    m_channel.evaluate(script);
 }
 
 void BrowserUIChannel::sendTabUpdated(const TabModel::Tab& tab)
 {
-    evaluate(std::string(kUIObject) + ".tabUpdated(" + toJSObject(tab) + ")");
+    m_channel.evaluate(std::string(kUIObject) + ".tabUpdated(" +
+                       toJSObject(tab) + ")");
 }
 
 void BrowserUIChannel::sendFocusAddress()
 {
-    evaluate(std::string(kUIObject) + ".focusAddress()");
+    m_channel.evaluate(std::string(kUIObject) + ".focusAddress()");
 }
 
 } // namespace StarfishShell
