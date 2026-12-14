@@ -100,6 +100,7 @@ tests/assertion/webrtc/media-stream-constructors.html
 tests/crash/webrtc-srcobject-load-race.html
 tests/crash/webrtc-stream-finalizers.html
 tests/crash/webrtc-datachannel-teardown.html
+tests/crash/mediasource-remove-sourcebuffer.html
 tests/crash/webrtc-frame-teardown.html
 tests/assertion/observable-array/write_through.html
 tests/assertion/observable-array/whole_assignment.html

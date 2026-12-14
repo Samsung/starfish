@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>removeSourceBuffer() before activeSourceBuffers exists does not crash</title>
+<p>This test should not crash.</p>
+<video></video>
+<script>
+// https://w3c.github.io/media-source/#dom-mediasource-removesourcebuffer
+// Removing a SourceBuffer that never became active, before anything read
+// mediaSource.activeSourceBuffers, must only drop it from sourceBuffers.
+function done() {
+  if (window.testEnd) testEnd();
+}
+if (!window.MediaSource ||
+    !MediaSource.isTypeSupported('video/webm; codecs="vp8"')) {
+  done();
+} else {
+  var mediaSource = new MediaSource();
+  mediaSource.addEventListener('sourceopen', function () {
+    var buffer = mediaSource.addSourceBuffer('video/webm; codecs="vp8"');
+    mediaSource.removeSourceBuffer(buffer);
+    console.assert(mediaSource.sourceBuffers.length === 0,
+                   'the buffer is removed');
+    done();
+  });
+  document.querySelector('video').src = URL.createObjectURL(mediaSource);
+}
+</script>

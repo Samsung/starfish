@@ -220,8 +220,11 @@ void MediaSource::removeSourceBuffer(SourceBuffer* buffer)
     // If sourceBuffer is in activeSourceBuffers, then remove sourceBuffer
     // from activeSourceBuffers and queue a task to fire a simple event named
     // removesourcebuffer at the SourceBufferList returned by
-    // activeSourceBuffers.
-    m_activeSourceBuffers->remove(buffer);
+    // activeSourceBuffers. The list is created on first use; until then no
+    // buffer is in it.
+    if (m_activeSourceBuffers) {
+        m_activeSourceBuffers->remove(buffer);
+    }
 
     // Remove sourceBuffer from sourceBuffers and queue a task to fire a
     // simple event named removesourcebuffer at the SourceBufferList returned
