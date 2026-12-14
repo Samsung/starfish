@@ -2,7 +2,7 @@
 
 [STARFISH_ENABLE_MULTIMEDIA]
 interface SourceBuffer : EventTarget {
-  attribute AppendMode mode;
+  [RaisesException=Setter] attribute AppendMode mode;
   readonly attribute boolean updating;
   [RaisesException] readonly attribute TimeRanges buffered;
   [RaisesException=Setter] attribute double timestampOffset;

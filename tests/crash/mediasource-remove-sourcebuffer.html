@@ -1,12 +1,14 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>removeSourceBuffer() before activeSourceBuffers exists does not crash</title>
+<title>Removing a SourceBuffer, then using it, does not crash</title>
 <p>This test should not crash.</p>
 <video></video>
 <script>
 // https://w3c.github.io/media-source/#dom-mediasource-removesourcebuffer
 // Removing a SourceBuffer that never became active, before anything read
 // mediaSource.activeSourceBuffers, must only drop it from sourceBuffers.
+// Setting mode on the removed buffer then throws InvalidStateError
+// (https://w3c.github.io/media-source/#dom-sourcebuffer-mode).
 function done() {
   if (window.testEnd) testEnd();
 }
@@ -20,6 +22,14 @@ if (!window.MediaSource ||
     mediaSource.removeSourceBuffer(buffer);
     console.assert(mediaSource.sourceBuffers.length === 0,
                    'the buffer is removed');
+    var thrown = null;
+    try {
+      buffer.mode = 'sequence';
+    } catch (e) {
+      thrown = e.name;
+    }
+    console.assert(thrown === 'InvalidStateError',
+                   'mode on a removed buffer throws, got ' + thrown);
     done();
   });
   document.querySelector('video').src = URL.createObjectURL(mediaSource);
