@@ -4,7 +4,7 @@ http://web-platform.test:8000/css/css-break/abspos-in-opacity-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/abspos-in-opacity-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/abspos-in-opacity-003.html
 http://web-platform.test:8000/css/css-break/abspos-inside-relpos-inside-monolithic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/avoid-border-break.html
+http://web-platform.test:8000/css/css-break/avoid-border-break.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-attachment-fixed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/background-image-001.html
@@ -21,13 +21,13 @@ http://web-platform.test:8000/css/css-break/abspos-inside-relpos-inside-monolith
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-004.html
+http://web-platform.test:8000/css/css-break/block-in-inline-004.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/block-in-inline-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-009.html
+http://web-platform.test:8000/css/css-break/block-in-inline-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/block-in-inline-014.html
+http://web-platform.test:8000/css/css-break/block-in-inline-013.html
+http://web-platform.test:8000/css/css-break/block-in-inline-014.html
 http://web-platform.test:8000/css/css-break/block-max-height-001.html
 http://web-platform.test:8000/css/css-break/block-max-height-001b.html
 http://web-platform.test:8000/css/css-break/block-max-height-002.html
@@ -38,7 +38,7 @@ http://web-platform.test:8000/css/css-break/block-max-height-004.html
 http://web-platform.test:8000/css/css-break/block-min-height-001.html
 http://web-platform.test:8000/css/css-break/block-min-height-001b.html
 http://web-platform.test:8000/css/css-break/border-image-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/borders-000.html
+http://web-platform.test:8000/css/css-break/borders-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/borders-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/borders-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/borders-003.html
@@ -81,7 +81,7 @@ http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-034.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-inline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-shadow-001.html
+http://web-platform.test:8000/css/css-break/box-shadow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-shadow-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-shadow-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-shadow-004.html
@@ -92,16 +92,16 @@ http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-at-end-container-edge-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-at-end-container-edge-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-at-end-container-edge-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-at-end-container-edge-005.html
+http://web-platform.test:8000/css/css-break/break-at-end-container-edge-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-002.html
+http://web-platform.test:8000/css/css-break/break-between-avoid-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-006.html
+http://web-platform.test:8000/css/css-break/break-between-avoid-004.html
+http://web-platform.test:8000/css/css-break/break-between-avoid-005.html
+http://web-platform.test:8000/css/css-break/break-between-avoid-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-008.html
+http://web-platform.test:8000/css/css-break/break-between-avoid-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-011.html
@@ -109,24 +109,24 @@ http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-avoid-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-force-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-force-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-between-force-002.html
+http://web-platform.test:8000/css/css-break/break-between-force-001.html
+http://web-platform.test:8000/css/css-break/break-between-force-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-float-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-float-dynamic-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-inside-avoid-min-block-size-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-inside-avoid-min-block-size-2.html
+http://web-platform.test:8000/css/css-break/break-inside-avoid-min-block-size-1.html
+http://web-platform.test:8000/css/css-break/break-inside-avoid-min-block-size-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/break-overflowed-block-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-block-background.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-break-after.html
+http://web-platform.test:8000/css/css-break/change-break-after.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-break-after2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-break-before.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-break-inside.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/change-inline-color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-000.html
+http://web-platform.test:8000/css/css-break/change-break-before.html
+http://web-platform.test:8000/css/css-break/change-break-inside.html
+http://web-platform.test:8000/css/css-break/change-inline-color.html
+http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-004.html
+http://web-platform.test:8000/css/css-break/class-c-breakpoint-after-float-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/clearance-parallel-flow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/clearance-parallel-flow-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/clearance-self-collapsing-past-fragmented-float.html
@@ -204,9 +204,9 @@ http://web-platform.test:8000/css/css-break/flexbox/flex-item-content-overflow-0
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-039.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-040.html
 http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-041.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-042.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-043.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-044.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-042.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-043.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-044.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-045.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-046.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-047.html
@@ -243,12 +243,12 @@ http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragm
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-019.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-021.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-021.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-022.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-023.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-026.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-025.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-028.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-029.html
@@ -269,10 +269,10 @@ http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-044.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-045.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-046.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-047.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-048.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-049.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-050.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-047.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-048.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-049.html
+http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-050.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-051.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-052.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-053.html
@@ -298,10 +298,10 @@ http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragment
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-077.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-078.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-079.html
-http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083a.html
-http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083b.html
-http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083c.html
-http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html
+# [known-fail:FLEX_FRAGMENTATION] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083a.html
+# [known-fail:FLEX_FRAGMENTATION] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083b.html
+# [known-fail:FLEX_FRAGMENTATION] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083c.html
+# [known-fail:FLEX_FRAGMENTATION] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-084.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-085.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-086.html
@@ -368,7 +368,7 @@ http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-frag
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-050.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-051.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-052.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-053.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-053.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-054.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-055.html
 http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-056.html
@@ -392,36 +392,36 @@ http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-frag
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-008.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-016.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-014.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-015.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-018.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-019.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-020.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-022.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-025.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-027.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-028.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-030.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-030.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-031.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-032.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-034.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-035.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-036.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-037.html
+http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-037.html
 http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-038.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-039.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-040.html
@@ -455,7 +455,7 @@ http://web-platform.test:8000/css/css-break/float-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/float-stretching-bfc-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/float-stretching-bfc-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/floats-and-text-narrow-and-short-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/forced-break-at-fragmentainer-start-000.html
+http://web-platform.test:8000/css/css-break/forced-break-at-fragmentainer-start-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/forced-break-at-fragmentainer-start-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/forced-break-before-new-fc-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/forced-break-before-new-fc-002.html
@@ -465,9 +465,9 @@ http://web-platform.test:8000/css/css-break/form-control.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/fragmented-float-overflowing-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-003.html
+http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-005.html
+http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-008.html
@@ -549,9 +549,9 @@ http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-007.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/monolithic-overflow-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-003.html
+http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-005.html
+http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragmentation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-003.html
@@ -574,18 +574,18 @@ http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentat
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/margin-at-break-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/margin-at-break-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-content-with-forced-break-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-content-with-forced-break-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-content-with-forced-break-003.html
+http://web-platform.test:8000/css/css-break/monolithic-content-with-forced-break-002.html
+http://web-platform.test:8000/css/css-break/monolithic-content-with-forced-break-003.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/monolithic-overflow-001.tentative.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/monolithic-overflow-002.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-overflow-003.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-overflow-004.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-overflow-005.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-overflow-006.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-with-overflow-lr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-with-overflow-rl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/monolithic-with-overflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/orphans-in-parallel-flow.html
+http://web-platform.test:8000/css/css-break/monolithic-with-overflow-lr.html
+http://web-platform.test:8000/css/css-break/monolithic-with-overflow-rl.html
+http://web-platform.test:8000/css/css-break/monolithic-with-overflow.html
+http://web-platform.test:8000/css/css-break/orphans-in-parallel-flow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-003.html
@@ -679,12 +679,12 @@ http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-084.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-091.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-092.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-093.html
-http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-094.html
-http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-095.html
-http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html
+# [known-fail:OUT_OF_FLOW_FRAGMENTATION] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-094.html
+# [known-fail:OUT_OF_FLOW_FRAGMENTATION] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-095.html
+# [known-fail:OUT_OF_FLOW_FRAGMENTATION] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-097.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-098.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-099.html
+http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-099.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-100.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-101.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-102.html
@@ -697,7 +697,7 @@ http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-105.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-110.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-111.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-112.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-113.html
+http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-113.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-114.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-115.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-116.html
@@ -751,7 +751,7 @@ http://web-platform.test:8000/css/css-break/overflow-clip-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/soft-break-before-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/svg-with-transform.html
+http://web-platform.test:8000/css/css-break/svg-with-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/border-collapse-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/border-spacing-at-breaks.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/break-after-table-cell-child.html
@@ -774,7 +774,7 @@ http://web-platform.test:8000/css/css-break/overflow-clip-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/caption-margin-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/caption-margin-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/caption-margin-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/caption-margin-004.html
+http://web-platform.test:8000/css/css-break/table/caption-margin-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/caption-margin-005.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/table/dynamic-caption-child-change-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/final-border-spacing-at-fragmentainer-boundary.html
@@ -840,9 +840,9 @@ http://web-platform.test:8000/css/css-break/table/repeated-section/abspos-uncont
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-border-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-border-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-border-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-caption-and-cells-fixed-width.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-caption-and-cells.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-caption-with-block.html
+http://web-platform.test:8000/css/css-break/table/table-caption-and-cells-fixed-width.html
+http://web-platform.test:8000/css/css-break/table/table-caption-and-cells.html
+http://web-platform.test:8000/css/css-break/table/table-caption-with-block.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-border-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-border-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/table-cell-expansion-001.html
@@ -888,9 +888,9 @@ http://web-platform.test:8000/css/css-break/table/repeated-section/abspos-uncont
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-float-pushed-to-next-fragmentainer-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-float-pushed-to-next-fragmentainer-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-line-in-short-fragmentainer-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-line-in-short-fragmentainer-001.html
+http://web-platform.test:8000/css/css-break/tall-line-in-short-fragmentainer-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/tall-line-in-short-fragmentainer-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/text-indent-and-wide-float.html
+http://web-platform.test:8000/css/css-break/text-indent-and-wide-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/trailing-child-margin-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/trailing-child-margin-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/trailing-child-margin-002.html
@@ -921,9 +921,9 @@ http://web-platform.test:8000/css/css-break/table/repeated-section/abspos-uncont
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-001.html
 http://web-platform.test:8000/css/css-break/widows-block-in-inline-001.html
 http://web-platform.test:8000/css/css-break/widows-orphans-001.html
-http://web-platform.test:8000/css/css-break/widows-orphans-002.html
+# [known-fail:ORPHANS_WIDOWS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/widows-orphans-002.html
 http://web-platform.test:8000/css/css-break/widows-orphans-003.html
-http://web-platform.test:8000/css/css-break/widows-orphans-004.html
+# [known-fail:ORPHANS_WIDOWS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/widows-orphans-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-008.html
@@ -935,10 +935,10 @@ http://web-platform.test:8000/css/css-break/widows-orphans-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-016.html
-http://web-platform.test:8000/css/css-break/widows-orphans-017.html
+# [known-fail:ORPHANS_WIDOWS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/widows-orphans-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-020.html
+http://web-platform.test:8000/css/css-break/widows-orphans-020.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/widows-orphans-023.html
