@@ -20,6 +20,7 @@
 #ifdef STARFISH_ENABLE_CANVAS
 
 #include "StarfishConfig.h"
+#include "Starfish.h"
 #include "core/dom/canvas/HTMLCanvasElement.h"
 #include "core/dom/canvas/CanvasRenderingContext.h"
 #include "core/dom/ExecutionContext.h"
@@ -40,11 +41,27 @@ void CanvasRenderingContext::calculateDimension(uint32_t& outWidth,
                                                 const uint32_t elementWidth,
                                                 const uint32_t elementHeight)
 {
-    calculateDimension(executionContext()->document()->webView(), outWidth,
-                       outHeight, elementWidth, elementHeight);
+    auto* context = executionContext();
+    const uint32_t maxTextureSize =
+        context->hasDocument()
+            ? Compositor::maximumTextureSize(context->document()->webView())
+            : Compositor::maximumTextureSize(
+                  context->starfish()->rendererType());
+    calculateDimension(maxTextureSize, outWidth, outHeight, elementWidth,
+                       elementHeight);
 }
 
 void CanvasRenderingContext::calculateDimension(WebView* view,
+                                                uint32_t& outWidth,
+                                                uint32_t& outHeight,
+                                                const uint32_t elementWidth,
+                                                const uint32_t elementHeight)
+{
+    calculateDimension(Compositor::maximumTextureSize(view), outWidth,
+                       outHeight, elementWidth, elementHeight);
+}
+
+void CanvasRenderingContext::calculateDimension(uint32_t maxTextureSize,
                                                 uint32_t& outWidth,
                                                 uint32_t& outHeight,
                                                 const uint32_t elementWidth,
@@ -61,9 +78,8 @@ void CanvasRenderingContext::calculateDimension(WebView* view,
         height = 1;
     }
 
-    uint64_t maxTextureSize = Compositor::maximumTextureSize(view);
-    width = std::min(width, maxTextureSize);
-    height = std::min(height, maxTextureSize);
+    width = std::min<uint64_t>(width, maxTextureSize);
+    height = std::min<uint64_t>(height, maxTextureSize);
 
     // HTML sets no bitmap size limit, but every pixel costs 4 bytes, so bound
     // the area as well, keeping the aspect ratio; like the texture limit

@@ -992,44 +992,72 @@ protected:
 
 #if defined(STARFISH_LINUX) && defined(STARFISH_GLIB_CAIRO_GL)
 class WebContainerThreadedGLReplayTest : public WebContainerGLReplayTest {
-protected:
+public:
+    void run()
+    {
+        SetUp();
+        if (!HasFatalFailure()) {
+            runReplay();
+        }
+        TearDown();
+    }
+
+private:
+    void TestBody() override
+    {
+    }
+
     void SetUp() override
     {
         m_initializeOption = LWE::InitializeOption::PreferSeparateThread;
         WebContainerGLReplayTest::SetUp();
     }
+
+    void runReplay()
+    {
+        ASSERT_TRUE(LWE::LWE::IsUsingSeparateThread());
+        const auto host = std::this_thread::get_id();
+        ASSERT_NO_FATAL_FAILURE(
+            createView(true, [host](unsigned name, uintptr_t) {
+                const auto producer = std::this_thread::get_id();
+                EXPECT_NE(host, producer);
+                return [host, producer, name] {
+                    const auto consumer = std::this_thread::get_id();
+                    EXPECT_NE(host, consumer);
+                    EXPECT_NE(producer, consumer);
+                    return name;
+                };
+            }));
+        m_lwe->LoadData(R"HTML(
+            <body style="margin:0"><canvas width="96" height="96"></canvas>
+            <script>
+            const ctx = document.querySelector('canvas').getContext('2d');
+            function paint(color) {
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, 96, 96);
+            }
+            paint('#990033');
+            </script>)HTML");
+        ASSERT_TRUE(waitForPixel(42, 60, 153, 0, 51));
+        const unsigned firstFrameImports = m_imports.load();
+        ASSERT_GT(firstFrameImports, 0u);
+        m_lwe->EvaluateJavaScript("paint('#3388cc')");
+        EXPECT_TRUE(waitForPixel(42, 60, 51, 136, 204));
+        EXPECT_GT(m_imports.load(), firstFrameImports);
+    }
 };
 
-TEST_F(WebContainerThreadedGLReplayTest, ReplayFromDedicatedLWEThread)
+// Thread mode is fixed for the lifetime of a process.
+TEST(WebContainerThreadModeDeathTest, ReplayFromDedicatedLWEThread)
 {
-    ASSERT_TRUE(LWE::LWE::IsUsingSeparateThread());
-    const auto host = std::this_thread::get_id();
-    ASSERT_NO_FATAL_FAILURE(createView(true, [host](unsigned name, uintptr_t) {
-        const auto producer = std::this_thread::get_id();
-        EXPECT_NE(host, producer);
-        return [host, producer, name] {
-            const auto consumer = std::this_thread::get_id();
-            EXPECT_NE(host, consumer);
-            EXPECT_NE(producer, consumer);
-            return name;
-        };
-    }));
-    m_lwe->LoadData(R"HTML(
-        <body style="margin:0"><canvas width="96" height="96"></canvas>
-        <script>
-        const ctx = document.querySelector('canvas').getContext('2d');
-        function paint(color) {
-            ctx.fillStyle = color;
-            ctx.fillRect(0, 0, 96, 96);
-        }
-        paint('#990033');
-        </script>)HTML");
-    ASSERT_TRUE(waitForPixel(42, 60, 153, 0, 51));
-    const unsigned firstFrameImports = m_imports.load();
-    ASSERT_GT(firstFrameImports, 0u);
-    m_lwe->EvaluateJavaScript("paint('#3388cc')");
-    EXPECT_TRUE(waitForPixel(42, 60, 51, 136, 204));
-    EXPECT_GT(m_imports.load(), firstFrameImports);
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    EXPECT_EXIT(
+        {
+            WebContainerThreadedGLReplayTest test;
+            test.run();
+            exit(::testing::Test::HasFailure() ? 1 : 0);
+        },
+        ::testing::ExitedWithCode(0), "");
 }
 #endif
 

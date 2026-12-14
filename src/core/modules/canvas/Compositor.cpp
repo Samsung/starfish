@@ -102,7 +102,11 @@ void Compositor::destroyCompositorContext(Renderer* renderer,
 
 uint32_t Compositor::maximumTextureSize(WebView* view)
 {
-    StarfishRendererType rendererType = view->renderer()->rendererType();
+    return maximumTextureSize(view->renderer()->rendererType());
+}
+
+uint32_t Compositor::maximumTextureSize(StarfishRendererType rendererType)
+{
 #if !defined(STARFISH_HEADLESS)
     if (rendererType == StarfishRendererType::kOpenGL) {
         return CompositorFactory::maximumTextureSizeGl();

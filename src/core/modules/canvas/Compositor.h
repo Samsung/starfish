@@ -26,6 +26,8 @@
 
 namespace Starfish {
 
+enum class StarfishRendererType;
+
 class NativeImageData;
 class Renderer;
 class Canvas;
@@ -64,6 +66,7 @@ public:
                                          CompositorContext* ctx);
 
     static uint32_t maximumTextureSize(WebView* view);
+    static uint32_t maximumTextureSize(StarfishRendererType rendererType);
 
     static bool supportsFilterEffect(WebView* view, size_t textureWidth,
                                      size_t textureHeight);
