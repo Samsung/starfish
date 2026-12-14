@@ -398,6 +398,7 @@ SourceBuffer::SourceBuffer(Document* document, String* type)
     , m_mode(AppendMode::Segments)
     , m_isAttachedToParent(false)
     , m_updating(false)
+    , m_rangeRemovalRunning(false)
     , m_initSegmentCount(0)
     , m_demuxer(nullptr)
     , m_buffered(nullptr)
@@ -524,9 +525,14 @@ void SourceBuffer::abort()
                                "when executing 'abort' of SourceBuffer");
     }
 
-    // TODO If the range removal algorithm is running, then throw an
+    // If the range removal algorithm is running, then throw an
     // InvalidStateError exception and abort these steps.
-    // we are running removal algorithm in main thread now.
+    if (m_rangeRemovalRunning) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_STATE_ERR,
+                               "SourceBuffer is removing a range, when "
+                               "executing 'abort' of SourceBuffer");
+    }
 
     abortInternal();
 }
@@ -535,6 +541,9 @@ void SourceBuffer::abortInternal()
 {
     // If the updating attribute equals true, then run the following steps:
     if (m_updating) {
+        // Only removeSourceBuffer() gets here during a range removal; its
+        // pending task must then leave the buffer alone.
+        m_rangeRemovalRunning = false;
         // Queue a task to fire a simple event named abort at this SourceBuffer
         // object.
         // Queue a task to fire a simple event named updateend at this
@@ -642,6 +651,33 @@ void SourceBuffer::prepareAppend(size_t newDataSize)
     }
 }
 
+// The asynchronous part of the range removal algorithm, ordered after the
+// updatestart event that remove() queued.
+class MediaOperationQueueDataRangeRemoval : public MediaOperationQueueData {
+public:
+    MediaOperationQueueDataRangeRemoval(HTMLMediaElement* p,
+                                        SourceBuffer* sourceBuffer,
+                                        double start, double end)
+        : MediaOperationQueueData(p)
+        , m_sourceBuffer(sourceBuffer)
+        , m_start(start)
+        , m_end(end)
+    {
+    }
+    virtual bool isMediaSourceTask() override
+    {
+        return true;
+    }
+    virtual void processOperationQueue() override
+    {
+        m_mediaElement->processNextOperationQueue();
+        m_sourceBuffer->finishRangeRemoval(m_start, m_end);
+    }
+    SourceBuffer* m_sourceBuffer;
+    double m_start;
+    double m_end;
+};
+
 void SourceBuffer::remove(double start, double end)
 {
     // If this object has been removed from the sourceBuffers attribute of the
@@ -700,8 +736,28 @@ void SourceBuffer::remove(double start, double end)
 
     SOURCEBUFFER_LOG(this, "Remove range (%dms->%dms)", (int)(start * 1000),
                      (int)(end * 1000));
+    // Range removal: set updating, queue updatestart, then run the coded
+    // frame removal asynchronously, so script sees updating as true.
     setUpdating(true, UpdateState::Success);
-    rangeRemoval(start * 1000, end * 1000);
+    m_rangeRemovalRunning = true;
+    m_parentMediaSource->attachedMediaElement()
+        ->addMediaSourceTaskToOperationQueue(
+            new MediaOperationQueueDataRangeRemoval(
+                m_parentMediaSource->attachedMediaElement(), this, start, end));
+}
+
+void SourceBuffer::finishRangeRemoval(double start, double end)
+{
+    if (!m_rangeRemovalRunning) {
+        return;
+    }
+    m_rangeRemovalRunning = false;
+    // end may be +Infinity, which has no uint64_t value.
+    double endMs = end * 1000;
+    rangeRemoval(start * 1000,
+                 endMs < (double)std::numeric_limits<uint64_t>::max()
+                     ? (uint64_t)endMs
+                     : std::numeric_limits<uint64_t>::max());
     setUpdating(false, UpdateState::Success);
 }
 

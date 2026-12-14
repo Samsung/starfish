@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SourceBuffer.remove() runs the range removal asynchronously</title>
+<link rel="help" href="https://w3c.github.io/media-source/#dom-sourcebuffer-remove">
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-range-removal">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-remove-async] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// remove() sets updating, queues updatestart and returns; the coded frames
+// go away later, followed by update and updateend. abort() throws while the
+// range removal runs. The media file is a copy of web-platform-tests
+// media-source/mp4 (3-Clause BSD).
+var TYPE = 'video/mp4; codecs="avc1.4D4001"';
+var finished = false;
+function finish() {
+  if (finished) return;
+  finished = true;
+  testEnd();
+}
+setTimeout(function () {
+  console.assert(false, 'the removal finished in time');
+  finish();
+}, 20000);
+
+function once(target, type) {
+  return new Promise(function (resolve) {
+    target.addEventListener(type, function handler(e) {
+      target.removeEventListener(type, handler);
+      resolve(e);
+    });
+  });
+}
+
+if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
+  finish();
+} else {
+  var video = document.createElement('video');
+  document.body.appendChild(video);
+  var mediaSource = new MediaSource();
+  video.src = URL.createObjectURL(mediaSource);
+  var sb;
+  once(mediaSource, 'sourceopen').then(function () {
+    sb = mediaSource.addSourceBuffer(TYPE);
+    return fetch('resources/test-v-128k-640x480-30fps-10kfr.mp4');
+  }).then(function (r) {
+    return r.arrayBuffer();
+  }).then(function (data) {
+    sb.appendBuffer(data);
+    return once(sb, 'updateend');
+  }).then(function () {
+    console.assert(sb.buffered.length === 1 && sb.buffered.end(0) > 1.9,
+                   'the file is buffered');
+    var events = [];
+    ['updatestart', 'update', 'updateend', 'abort'].forEach(function (type) {
+      sb.addEventListener(type, function () { events.push(type); });
+    });
+    sb.remove(1, Infinity);
+    console.assert(sb.updating, 'updating is true when remove() returns');
+    console.assert(events.length === 0, 'no event fires synchronously');
+    var name = null;
+    try {
+      sb.abort();
+    } catch (e) {
+      name = e.name;
+    }
+    console.assert(name === 'InvalidStateError',
+                   'abort() throws during the range removal, got ' + name);
+    console.assert(sb.updating, 'updating stays true after the failed abort()');
+    return once(sb, 'updateend').then(function () {
+      console.assert(events.join() === 'updatestart,update,updateend',
+                     'events in order, got ' + events.join());
+      console.assert(!sb.updating, 'updating is false at updateend');
+      console.assert(sb.buffered.length === 1 && sb.buffered.end(0) < 1.5,
+                     'frames from 1s to +Infinity are removed, end ' +
+                     (sb.buffered.length ? sb.buffered.end(0) : 'none'));
+    });
+  }).catch(function (e) {
+    console.assert(false, 'unexpected rejection: ' + e);
+  }).then(finish);
+}
+</script>
+</body>

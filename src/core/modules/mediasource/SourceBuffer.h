@@ -133,6 +133,7 @@ public:
     friend class SourceBufferList;
     friend class DemuxerClientSourceBuffer;
     friend class MediaOperationQueueDataFinishBufferAppend;
+    friend class MediaOperationQueueDataRangeRemoval;
     enum UpdateState {
         Success,
         Error,
@@ -317,6 +318,7 @@ protected:
                                                      (int)StreamTypeAudio |
                                                      (int)StreamTypeSubtitle));
     void setUpdating(bool flag, UpdateState state);
+    void finishRangeRemoval(double start, double end);
 
     void attachedToParent(MediaSource* ms)
     {
@@ -350,6 +352,7 @@ protected:
     AppendMode m_mode;
     bool m_isAttachedToParent;
     bool m_updating;
+    bool m_rangeRemovalRunning;
     size_t m_initSegmentCount;
     Demuxer* m_demuxer;
     TimeRanges* m_buffered;
