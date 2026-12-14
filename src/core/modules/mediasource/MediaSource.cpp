@@ -301,8 +301,11 @@ void MediaSource::endOfStreamInternal(EndOfStreamError error)
     // These are steps 1-2, before the error steps below, which fire error at
     // the element: its handler may detach this source or call endOfStream()
     // again, and must see "ended". (The no-error duration change above stays
-    // first because setDuration() requires "open".)
-    setReadyState(Ended);
+    // first because setDuration() requires "open".) An append error of
+    // another SourceBuffer may have ended the source already.
+    if (m_readyState != Ended) {
+        setReadyState(Ended);
+    }
 
     if (error == Network) {
         // If the HTMLMediaElement.readyState attribute equals HAVE_NOTHING

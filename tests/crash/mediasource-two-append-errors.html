@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Append errors in two SourceBuffers of one MediaSource do not crash</title>
+<p>This test should not crash.</p>
+<video></video>
+<script>
+// https://w3c.github.io/media-source/#sourcebuffer-append-error
+// Each append error runs the end of stream algorithm; the second one finds
+// the MediaSource already "ended".
+var TYPE = 'video/mp4; codecs="avc1.42E01E"';
+function done() {
+  if (window.testEnd) testEnd();
+}
+if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
+  done();
+} else {
+  var mediaSource = new MediaSource();
+  mediaSource.addEventListener('sourceopen', function () {
+    // A media segment (moof) before any init segment is an append error.
+    var box = new Uint8Array(24);
+    box.set([0, 0, 0, 24, 0x6d, 0x6f, 0x6f, 0x66]);
+    var first = mediaSource.addSourceBuffer(TYPE);
+    var second = mediaSource.addSourceBuffer(TYPE);
+    var pending = 2;
+    [first, second].forEach(function (sb) {
+      sb.addEventListener('updateend', function () {
+        if (--pending === 0) {
+          console.assert(mediaSource.readyState === 'ended',
+                         'the source ended, got ' + mediaSource.readyState);
+          done();
+        }
+      });
+      sb.appendBuffer(box);
+    });
+  });
+  document.querySelector('video').src = URL.createObjectURL(mediaSource);
+  setTimeout(function () {
+    console.assert(false, 'both appends ended in time');
+    done();
+  }, 10000);
+}
+</script>
