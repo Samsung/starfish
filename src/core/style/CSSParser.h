@@ -550,6 +550,10 @@ public:
         }
         char* start = m_curPos;
         while (m_curPos < m_endPos) {
+            if (*m_curPos == '\\' && m_curPos + 1 < m_endPos) {
+                m_curPos += 2;
+                continue;
+            }
             if (*m_curPos == openingQuote) {
                 m_parsedString = CSSTokenValue(start, m_curPos - start);
                 m_curPos++;
@@ -644,6 +648,8 @@ public:
     {
         return String::fromUTF8(m_parsedString.data(), m_parsedString.size());
     }
+
+    static String* unescapeString(const char* data, size_t length);
 
     const CSSTokenValue& parsedFunctionContent()
     {
@@ -1665,7 +1671,8 @@ public:
     {
         CSSPropertyParser parser((char*)str, len);
         if (parser.consumeContentStringAll()) {
-            *ret = parser.parsedStringToGCString();
+            const CSSTokenValue& contents = parser.parsedString();
+            *ret = unescapeString(contents.data(), contents.size());
             return true;
         }
         return false;
@@ -1727,6 +1734,7 @@ class CSSToken : public RefCounted<CSSToken>, public gc {
         m_hasStringValue = false;
         m_hasAlphabetNInUnit = false;
         m_hasSourceOfNumberValueDot = false;
+        m_isClosedString = false;
     }
 
     CSSToken(CSSParser* parser, char type, CSSTokenString&& value)
@@ -1740,6 +1748,7 @@ class CSSToken : public RefCounted<CSSToken>, public gc {
         m_hasStringValue = true;
         m_hasAlphabetNInUnit = false;
         m_hasSourceOfNumberValueDot = false;
+        m_isClosedString = false;
     }
 
     CSSToken(CSSParser* parser, char type, char32_t value)
@@ -1754,6 +1763,7 @@ class CSSToken : public RefCounted<CSSToken>, public gc {
         m_hasNumberValue = false;
         m_hasAlphabetNInUnit = false;
         m_hasSourceOfNumberValueDot = false;
+        m_isClosedString = false;
     }
 
     CSSToken(CSSParser* parser, char type, float number, CSSTokenString&& value,
@@ -1770,6 +1780,7 @@ class CSSToken : public RefCounted<CSSToken>, public gc {
         m_hasNumberValue = true;
         m_hasAlphabetNInUnit = hasAlphabetNInUnit;
         m_hasSourceOfNumberValueDot = hasSourceOfNumberValueDot;
+        m_isClosedString = false;
     }
 
 public:
@@ -1847,6 +1858,18 @@ public:
     bool isString()
     {
         return isOfType(CSSToken::STRING_TYPE);
+    }
+
+    // A string token ended by its own quote. Its escapes are decoded, so a
+    // quote or backslash inside it came from an escape.
+    bool isClosedString()
+    {
+        return m_isClosedString;
+    }
+
+    void setClosedString()
+    {
+        m_isClosedString = true;
     }
 
     bool isComment()
@@ -2043,6 +2066,7 @@ protected:
     bool m_hasStringValue : 1;
     bool m_hasSourceOfNumberValueDot : 1;
     bool m_hasAlphabetNInUnit : 1;
+    bool m_isClosedString : 1;
 
     CSSParser* m_parser;
     CSSTokenString m_stringValue;

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Escaped quotes and backslashes stay inside CSS strings</title>
+<link rel="help" href="https://drafts.csswg.org/css-syntax/#consume-string-token">
+<link rel="help" href="https://drafts.csswg.org/cssom/#serialize-a-string">
+<style>
+  span { display: inline-block; white-space: pre; }
+  #escaped::before { content: "\"ab cd\""; }
+  #raw::before { content: '"ab cd"'; }
+  #single::before { content: '\'ab cd\''; }
+  #rawSingle::before { content: "'ab cd'"; }
+  #backslash::before { content: "\\\"x"; }
+</style>
+<span id="escaped"></span><br>
+<span id="raw"></span><br>
+<span id="single"></span><br>
+<span id="rawSingle"></span><br>
+<span id="backslash"></span>
+<script>
+if (typeof testEnd !== 'function') {
+  let pass = 0, fail = 0;
+  const nativeAssert = console.assert.bind(console);
+  console.assert = (condition, message) => {
+    if (condition) {
+      ++pass;
+    } else {
+      ++fail;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = () => {
+    const verdict = (fail ? 'FAIL' : 'PASS') + ' (' + pass + ' passed, ' + fail + ' failed)';
+    document.title = verdict;
+  };
+}
+
+const width = (id) => document.getElementById(id).getBoundingClientRect().width;
+console.assert(width('escaped') > 0, 'a string starting with an escaped quote renders');
+console.assert(width('escaped') === width('raw'),
+               'escaped double quotes: ' + width('escaped') + ' vs ' + width('raw'));
+console.assert(width('single') === width('rawSingle'),
+               'escaped single quotes: ' + width('single') + ' vs ' + width('rawSingle'));
+
+const rules = document.styleSheets[0].cssRules;
+const content = (i) => rules[i].style.getPropertyValue('content');
+console.assert(content(1) === '"\\"ab cd\\""', 'style sheet escaped quotes: ' + content(1));
+console.assert(content(3) === '"\'ab cd\'"', 'style sheet escaped single quotes: ' + content(3));
+console.assert(content(5) === '"\\\\\\"x"', 'style sheet backslash: ' + content(5));
+
+// CSSOM setters pass source text, so its escapes are decoded too.
+const host = document.createElement('div');
+host.style.content = '"\\201C x\\"\\\\"';
+console.assert(host.style.getPropertyValue('content') === '"“x\\"\\\\"',
+               'CSSOM content: ' + host.style.getPropertyValue('content'));
+host.style.content = '"a\\a b"';
+console.assert(host.style.getPropertyValue('content') === '"a\\a b"',
+               'control characters serialize as hex escapes: ' + host.style.getPropertyValue('content'));
+testEnd();
+</script>

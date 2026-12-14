@@ -948,9 +948,7 @@ String* CSSStyleValuePair::toString() const
         return String::fromUTF8("normal");
     case CSSStyleValuePair::ValueKind::StringValueKind: {
         StringBuilder builder;
-        builder.appendString("\"");
-        builder.appendString(stringValue());
-        builder.appendString("\"");
+        StyleUtil::appendCSSString(builder, stringValue());
         return builder.finalize();
     }
     case CSSStyleValuePair::ValueKind::AtomicStringValueKind:

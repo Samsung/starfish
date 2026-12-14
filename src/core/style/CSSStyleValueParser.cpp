@@ -2375,7 +2375,8 @@ static bool parseCounters(Document* document, const CSSTokenValue& s,
     if (!parser.consumeContentString()) {
         return false;
     }
-    String* separator = parser.parsedStringToGCString();
+    String* separator = CSSPropertyParser::unescapeString(
+        parser.parsedString().data(), parser.parsedString().size());
     parser.consumeWhitespaces();
     if (parser.consumeIfNext(')') && parser.isEnd()) {
         auto value = new CSSCounterFunction(aname);

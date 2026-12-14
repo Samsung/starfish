@@ -714,9 +714,11 @@ public:
         s.appendChar((char32_t)aStop);
         int previousChar = aStop;
         int c;
+        bool closed = false;
         while ((c = read()) != -1) {
             if (c == aStop && previousChar != CSS_ESCAPE) {
                 s.appendChar((char32_t)c);
+                closed = true;
                 break;
             } else if (c == CSS_ESCAPE) {
                 c = peek();
@@ -743,8 +745,12 @@ public:
             }
             previousChar = c;
         }
-        return CSSToken::createStringValueToken(m_parser, CSSToken::STRING_TYPE,
-                                                std::move(s));
+        RefPtr<CSSToken> token = CSSToken::createStringValueToken(
+            m_parser, CSSToken::STRING_TYPE, std::move(s));
+        if (closed) {
+            token->setClosedString();
+        }
+        return token;
     }
 
     bool isWhiteSpace(char32_t c)
@@ -2843,6 +2849,62 @@ CSSTokenString CSSParser::parseDefaultPropertyValue(RefPtr<CSSToken> token,
     return combineAndTrimTokenValues(willBeConcat, preserveSource);
 }
 
+// Decodes the escapes inside the contents of a CSS string. Style sheet
+// values reach the property parsers with quotes and backslashes still
+// escaped, and CSSOM setters pass the author's source text.
+// https://drafts.csswg.org/css-syntax/#consume-string-token
+// https://drafts.csswg.org/css-syntax/#consume-escaped-code-point
+String* CSSPropertyParser::unescapeString(const char* data, size_t length)
+{
+    if (!memchr(data, '\\', length)) {
+        return String::fromUTF8(data, length);
+    }
+    auto isHex = [](char c) { return isxdigit((unsigned char)c) != 0; };
+    std::string out;
+    out.reserve(length);
+    for (size_t i = 0; i < length; i++) {
+        if (data[i] != '\\') {
+            out += data[i];
+            continue;
+        }
+        if (++i == length) {
+            break;
+        }
+        char c = data[i];
+        if (c == '\n' || c == '\f') {
+            continue;
+        }
+        if (c == '\r') {
+            if (i + 1 < length && data[i + 1] == '\n') {
+                i++;
+            }
+            continue;
+        }
+        if (!isHex(c)) {
+            out += c;
+            continue;
+        }
+        size_t start = i;
+        while (i < length && i - start < 6 && isHex(data[i])) {
+            i++;
+        }
+        char32_t code =
+            strtoul(std::string(data + start, i - start).c_str(), nullptr, 16);
+        // One whitespace after a hex escape belongs to the escape.
+        if (i + 1 < length && data[i] == '\r' && data[i + 1] == '\n') {
+            i++;
+        } else if (i == length || !memchr(" \t\n\r\f", data[i], 5)) {
+            i--;
+        }
+        if (!code || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff) {
+            code = 0xfffd;
+        }
+        char buf[4];
+        out.append(buf, utf32ToUtf8(code, buf));
+    }
+    return String::fromUTF8(out.data(), out.size());
+}
+
 // Remove comments from both sides of a tokenList & Concat
 CSSTokenString CSSParser::combineAndTrimTokenValues(
     const GCVector<RefPtr<CSSToken>>& list, bool preserveSource)
@@ -2855,8 +2917,18 @@ CSSTokenString CSSParser::combineAndTrimTokenValues(
         }
         if (item->hasStringValue()) {
             auto s = item->value();
+            // The value is parsed again as source text, so a quote or
+            // backslash decoded from an escape must be escaped again to
+            // stay inside the string.
+            // https://drafts.csswg.org/css-syntax/#consume-string-token
+            bool reescape = item->isString() && item->isClosedString();
             for (size_t i = 0; i < s->length(); i++) {
-                result.appendChar(s->charAt(i));
+                char32_t c = s->charAt(i);
+                if (reescape && i > 0 && i + 1 < s->length() &&
+                    (c == s->charAt(0) || c == '\\')) {
+                    result.appendChar('\\');
+                }
+                result.appendChar(c);
             }
         }
     }
