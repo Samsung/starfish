@@ -45,6 +45,10 @@
 #include <string>
 #include <vector>
 
+// EGL can pull in Xlib macros that collide with the test's C++ names.
+#undef None
+#undef Status
+
 namespace StarfishShell {
 
 // Defined in WebContainerTest.cpp.
