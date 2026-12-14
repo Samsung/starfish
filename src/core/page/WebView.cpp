@@ -2220,9 +2220,14 @@ RenderResult WebView::rendering(bool force)
             }
 
             {
+                // Reuse the filter scratch space across layers in this pass.
+                // A TLS destructor would keep the impl DSO mapped on glibc
+                // until the embedder's thread exits (issue #5928).
+                std::vector<Compositor::FilterOperation> filterOperations;
                 auto iter = m_stackingContextsNeedsGraphicsBuffer.begin();
                 while (iter != m_stackingContextsNeedsGraphicsBuffer.end()) {
-                    (*iter)->compositeStackingContext(compositor);
+                    (*iter)->compositeStackingContext(compositor,
+                                                      filterOperations);
                     iter++;
                 }
             }

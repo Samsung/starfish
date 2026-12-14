@@ -68,6 +68,10 @@ Deltas and emphases on top of `docs/Coding_Style_Guide.md`:
 - Containers of GC-managed pointers use `GCVector`/`GCTightVector`, even
   for short-lived locals — a `std::vector` buffer lives outside the GC heap
   and its elements can be collected while still in use.
+- In the unloadable LWE implementation and its dependencies, use only
+  trivially destructible C++ `thread_local` types and release any associated
+  resources during explicit teardown. Exercise affected paths in the
+  `--host-thread` impl unload test.
 - Final product builds must not contain environment-variable switches for debug or test paths. Compile CI-only instrumentation out by default.
 - Fix root causes. Don't paper over a symptom with a defensive null check
   or a try-catch that swallows the failure.

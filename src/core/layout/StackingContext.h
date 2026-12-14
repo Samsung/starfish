@@ -21,13 +21,13 @@
 #define __StarfishStackingContext__
 
 #include "core/page/RenderResult.h"
+#include "core/modules/canvas/Compositor.h"
 #include "core/modules/canvas/TextDecorationData.h"
 
 namespace Starfish {
 
 class Canvas;
 class CanvasSurface;
-class Compositor;
 class Frame;
 class FrameBox;
 class PaintPassMemos;
@@ -267,7 +267,9 @@ public:
     void paintScrollbar(Canvas* canvas);
     bool fillGraphicsBufferContents(PaintingStackingContextContext& globalCtx);
     bool fillGraphicsBufferContentsWithoutClipRect();
-    void compositeStackingContext(Compositor* compositor);
+    void compositeStackingContext(
+        Compositor* compositor,
+        std::vector<Compositor::FilterOperation>& filterOperations);
     void compositeScrollbar(Compositor* compositor);
     Frame* hitTestStackingContext(LayoutUnit x, LayoutUnit y,
                                   BrowsingContext* from);

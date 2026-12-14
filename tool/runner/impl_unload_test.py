@@ -75,6 +75,8 @@ def main():
                         "and audio output threads")
     parser.add_argument("--host-thread", action="store_true",
                         help="unload/reload on the same GLib host thread")
+    parser.add_argument("--filter-gl", action="store_true",
+                        help="render the CSS filter fixture on a GL pbuffer")
     parser.add_argument("--legacy", action="store_true",
                         help="with --api, retain an impl without shutdown")
     args = parser.parse_args()
@@ -89,15 +91,41 @@ def main():
     if args.legacy and (not args.api or args.host_thread or
                         args.wait_for_worker):
         parser.error("--legacy requires --api and excludes host/worker tests")
+    if args.filter_gl and not args.host_thread:
+        parser.error("--filter-gl requires --host-thread")
     impl = args.impl.resolve(strict=True)
+    packages = ["glib-2.0"]
+    defines = []
+    if args.filter_gl:
+        packages += ["egl", "glesv2"]
+        defines.append("-DIMPL_UNLOAD_TEST_FILTER_GL")
     flags = shlex.split(subprocess.check_output(
-        ["pkg-config", "--cflags", "--libs", "glib-2.0"], text=True))
+        ["pkg-config", "--cflags", "--libs"] + packages, text=True))
     with tempfile.TemporaryDirectory(prefix="starfish-impl-unload-") as temp:
         if args.legacy:
             impl = make_legacy_impl(temp, impl.name, args.compiler)
         # Real files avoid coupling lifecycle coverage to blob/data URL support.
         fixtures = {
-            "unload-page.html": "<!doctype html><title>Unload test</title>",
+            "unload-page.html": """<!doctype html>
+<meta charset="utf-8">
+<title>Unload test</title>
+<style>
+  body { margin: 16px; background: white }
+  main {
+    position: relative; width: 240px; height: 148px; overflow: hidden;
+    background: red; filter: invert(1) contrast(120%); transform: translateZ(0);
+  }
+  section {
+    position: absolute; left: 124px; top: 30px; width: 96px; height: 96px;
+    padding: 8px; overflow: auto; background: #fa5;
+    transform: translateZ(0) rotate(6deg); filter: blur(1px) saturate(75%);
+  }
+  section p { min-height: 72px; margin: 0; opacity: .8 }
+</style>
+<main>
+  <section><p>Now playing</p><p>More to explore</p></section>
+</main>
+""",
             "unload-close.js": "close();",
             "unload-child.js": "postMessage(1);",
             "unload-parent.js": (
@@ -117,15 +145,15 @@ def main():
                 "while (Date.now() < e.data) {} };")
             # Its output thread is still connecting to the audio server
             # below when the impl unloads.
-            fixtures["unload-page.html"] = (
-                "<!doctype html><title>Unload test</title><script>"
+            fixtures["unload-page.html"] += (
+                "<script>"
                 "if (window.AudioContext) var unloadAudio = new AudioContext();"
                 "</script>")
         for name, source in fixtures.items():
             (Path(temp) / name).write_text(source)
         executable = Path(temp) / "impl-unload-test"
         subprocess.run(shlex.split(args.compiler) + [
-            "-std=c++11", "-pthread", "-Wall", "-Wextra", "-Werror",
+            "-std=c++11", "-pthread", "-Wall", "-Wextra", "-Werror"] + defines + [
             str(Path(__file__).with_suffix(".cpp")), "-o", str(executable),
             "-ldl"] + flags, check=True)
         env = os.environ.copy()

@@ -22,6 +22,8 @@
 
 #include <SkMatrix.h>
 
+#include "core/modules/canvas/BlendMode.h"
+
 namespace Starfish {
 
 class NativeImageData;

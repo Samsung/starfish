@@ -3801,7 +3801,9 @@ static void addFilterOperations(FilterFunctions* filters, bool withDropShadows,
     }
 }
 
-void StackingContext::compositeStackingContext(Compositor* compositor)
+void StackingContext::compositeStackingContext(
+    Compositor* compositor,
+    std::vector<Compositor::FilterOperation>& filterOperations)
 {
     STARFISH_ASSERT(compositor != nullptr);
     STARFISH_ASSERT(needsComposite());
@@ -4022,22 +4024,19 @@ void StackingContext::compositeStackingContext(Compositor* compositor)
             // ancestor's drop-shadow(), which would fall on the ancestor's
             // content. Compositing the subtree into one surface would give
             // it the group's shadow, at the cost of a target per group.
-            // Kept between composites: the compositor copies the list.
-            static thread_local std::vector<Compositor::FilterOperation>
-                operations;
-            operations.clear();
+            filterOperations.clear();
             if (ownerStyle->hasAvailableFilter()) {
                 addFilterOperations(ownerStyle->filter().value(), true,
-                                    operations);
+                                    filterOperations);
             }
             for (auto ancestor : ancestorsThatHasFilters()) {
                 addFilterOperations(
                     ancestor->owner()->style()->filter().value(), false,
-                    operations);
+                    filterOperations);
             }
-            if (!operations.empty()) {
-                compositor->enableFilterEffect(operations.data(),
-                                               operations.size());
+            if (!filterOperations.empty()) {
+                compositor->enableFilterEffect(filterOperations.data(),
+                                               filterOperations.size());
             }
         }
 
