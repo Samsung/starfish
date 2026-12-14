@@ -4914,7 +4914,7 @@ http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-003.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-006.xht
+http://web-platform.test:8000/css/CSS2/selectors/first-letter-quote-006.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-000.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/first-letter-selector-002.xht
@@ -5231,8 +5231,8 @@ http://web-platform.test:8000/css/CSS2/syntax/quoted-keywords-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/quoted-keywords-002.xht
 http://web-platform.test:8000/css/CSS2/syntax/quoted-string-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/quoted-string-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/syntax/quoted-string-004.xht
+http://web-platform.test:8000/css/CSS2/syntax/quoted-string-003.xht
+http://web-platform.test:8000/css/CSS2/syntax/quoted-string-004.xht
 http://web-platform.test:8000/css/CSS2/syntax/scientific-notation-001.xht
 http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-000.xht
 http://web-platform.test:8000/css/CSS2/syntax/sgml-comments-001.xht
