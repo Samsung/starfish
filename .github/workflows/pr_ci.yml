@@ -1,7 +1,7 @@
 name: Run PR
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened]
 
 concurrency:
@@ -29,8 +29,6 @@ jobs:
   # own code-default): this job now also does squash_thirdparty's heavier
   # work.
   prepare_source:
-    # Fork PRs do not receive the BART credentials these jobs need.
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [ code-linux, code-large ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
