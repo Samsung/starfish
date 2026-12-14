@@ -339,6 +339,26 @@ private:
     void (*m_release)(void*) = nullptr;
 };
 
+// A message a page wrote to its console, as the handler of
+// WebContainer::RegisterOnConsoleMessageHandler gets it. It is valid only
+// during that call: take out what is to be kept.
+class LWE_EXPORT ConsoleMessage {
+public:
+    ConsoleMessageLevel GetLevel() const;
+    ConsoleMessageKind GetKind() const;
+    // For a console API call, its arguments joined into one string. For
+    // an exception, a description that starts with "Uncaught".
+    std::string GetText() const;
+
+private:
+    friend class WebContainer;
+    explicit ConsoleMessage(const void* delegate);
+    ConsoleMessage(const ConsoleMessage&) = delete;
+    ConsoleMessage& operator=(const ConsoleMessage&) = delete;
+
+    const void* m_delegate;
+};
+
 class LWE_EXPORT WebContainer {
 public:
     // Function set for render to buffer
@@ -701,6 +721,16 @@ public:
 
     void RegisterGetScreenMatrixHandler(
         const std::function<TransformationMatrix(WebContainer*)>& cb);
+
+    // Reports what the page writes to its console: the console API calls
+    // of its documents, and the exceptions and promise rejections nothing
+    // handled. Workers are not reported.
+    //
+    // Runs on the LWE thread while the script that wrote the message is
+    // still on the stack. Calling back into this container from the
+    // handler is not supported; keep the message and act on it later.
+    void RegisterOnConsoleMessageHandler(
+        const std::function<void(WebContainer*, const ConsoleMessage&)>& cb);
 
 private:
     WebContainer();

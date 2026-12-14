@@ -614,6 +614,172 @@ TEST_F(WebContainerTest, JavaScriptInterfaceAndEvaluateJavaScript)
     EXPECT_TRUE(result != "test");
 }
 
+namespace {
+
+    struct ConsoleRecord {
+        LWE::ConsoleMessageLevel level;
+        LWE::ConsoleMessageKind kind;
+        std::string message;
+    };
+
+    // Collects what the page of `container` writes to its console until the
+    // returned records go away with the test.
+    void recordConsole(LWE::WebContainer* container,
+                       std::vector<ConsoleRecord>& records)
+    {
+        container->RegisterOnConsoleMessageHandler(
+            [&records](LWE::WebContainer*, const LWE::ConsoleMessage& message) {
+                records.push_back({ message.GetLevel(), message.GetKind(),
+                                    message.GetText() });
+            });
+    }
+
+    void stopRecordingConsole(LWE::WebContainer* container, Window* window)
+    {
+        container->RegisterOnConsoleMessageHandler(
+            [](LWE::WebContainer*, const LWE::ConsoleMessage&) {});
+        // Registration takes effect on a later turn of the loop.
+        window->appLoop()->start(0.2);
+    }
+
+} // namespace
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerGetsLevelAndText)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    lwe->EvaluateJavaScript(
+        "console.log('a', 1);"
+        "console.info('b');"
+        "console.warn('c');"
+        "console.error('d');"
+        "console.debug('e');");
+    ASSERT_EQ(records.size(), 5u);
+    EXPECT_EQ(records[0].level, LWE::ConsoleMessageLevel::Log);
+    EXPECT_EQ(records[0].message, "a 1");
+    EXPECT_EQ(records[1].level, LWE::ConsoleMessageLevel::Info);
+    EXPECT_EQ(records[1].message, "b");
+    EXPECT_EQ(records[2].level, LWE::ConsoleMessageLevel::Warning);
+    EXPECT_EQ(records[2].message, "c");
+    EXPECT_EQ(records[3].level, LWE::ConsoleMessageLevel::Error);
+    EXPECT_EQ(records[3].kind, LWE::ConsoleMessageKind::ConsoleAPI);
+    EXPECT_EQ(records[3].message, "d");
+    EXPECT_EQ(records[4].level, LWE::ConsoleMessageLevel::Log);
+    EXPECT_EQ(records[4].message, "e");
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageArrivesBeforeTheScriptReturns)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    std::string result = lwe->EvaluateJavaScript("console.log('first'); 2");
+    EXPECT_EQ(result, "2");
+    ASSERT_EQ(records.size(), 1u);
+    EXPECT_EQ(records[0].message, "first");
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerGetsMessagesOfFrames)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    lwe->EvaluateJavaScript(
+        "var frame = document.createElement('iframe');"
+        "document.body.appendChild(frame);"
+        "frame.contentWindow.console.log('inner')");
+    ASSERT_EQ(records.size(), 1u);
+    EXPECT_EQ(records[0].message, "inner");
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerGetsFailedAssertions)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    lwe->EvaluateJavaScript(
+        "console.assert(true, 'kept quiet');"
+        "console.assert(false, 'spoken');");
+    ASSERT_EQ(records.size(), 1u);
+    EXPECT_EQ(records[0].level, LWE::ConsoleMessageLevel::Error);
+    EXPECT_EQ(records[0].kind, LWE::ConsoleMessageKind::ConsoleAPI);
+    EXPECT_EQ(records[0].message, "Assertion failed: spoken");
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerGetsUncaughtExceptions)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    lwe->EvaluateJavaScript("setTimeout(function() { missingFunction(); }, 0)");
+    window->appLoop()->start(0.5);
+    ASSERT_EQ(records.size(), 1u);
+    EXPECT_EQ(records[0].level, LWE::ConsoleMessageLevel::Error);
+    EXPECT_EQ(records[0].kind, LWE::ConsoleMessageKind::Exception);
+    EXPECT_EQ(records[0].message.find(
+                  "Uncaught ReferenceError: missingFunction is not defined"),
+              0u)
+        << records[0].message;
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerSkipsHandledExceptions)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    lwe->EvaluateJavaScript(
+        "addEventListener('error', function(e) { e.preventDefault(); });"
+        "setTimeout(function() { missingFunction(); }, 0)");
+    window->appLoop()->start(0.5);
+    EXPECT_EQ(records.size(), 0u);
+
+    stopRecordingConsole(lwe, window);
+}
+
+TEST_F(WebContainerTest, ConsoleMessageHandlerGetsUnhandledRejections)
+{
+    std::vector<ConsoleRecord> records;
+    lwe->LoadURL("about:blank");
+    recordConsole(lwe, records);
+    window->appLoop()->start(1);
+
+    // The groups the script leaves open do not indent the report.
+    lwe->EvaluateJavaScript(
+        "console.group('a'); console.group('b');"
+        "Promise.reject(new Error('dropped'))");
+    window->appLoop()->start(0.5);
+    // The two group labels, then the rejection.
+    ASSERT_EQ(records.size(), 3u);
+    EXPECT_EQ(records[2].level, LWE::ConsoleMessageLevel::Error);
+    EXPECT_EQ(records[2].kind, LWE::ConsoleMessageKind::Exception);
+    EXPECT_EQ(records[2].message, "Uncaught (in promise) Error: dropped");
+
+    stopRecordingConsole(lwe, window);
+}
+
 TEST_F(WebContainerTest, Reload)
 {
     int cnt = 0;

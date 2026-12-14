@@ -36,6 +36,8 @@
 #include "core/page/BrowsingContext.h"
 #endif
 
+#include "core/extra/Console.h"
+#include "core/page/WebBase.h"
 #include "core/page/Window.h"
 #include "core/page/WebView.h"
 #include "core/dom/Document.h"
@@ -794,23 +796,27 @@ void throwBindingTypeError(ExecutionStateRef* state, const char* message,
     reportReleaseAssertNotReached(file, line);
 }
 
+// `isUnhandled` is false when a listener of the error event handled the
+// error, which is then logged but not reported to the developer console.
 static void loggingJSErrorInfo(
     ScriptBindingInstance* instance,
-    const ::Escargot::Evaluator::EvaluatorResult& sbResult)
+    const ::Escargot::Evaluator::EvaluatorResult& sbResult, bool isUnhandled)
 {
-    STARFISH_LOG_ERROR(
-        "Uncaught %s",
-        sbResult.resultOrErrorToString(instance->scriptContext())
-            ->toStdUTF8String()
-            .data());
+    // The same text for the log and for the console of the embedder:
+    // the error, then one line for each frame of its stack.
+    std::string report =
+        "Uncaught " + sbResult.resultOrErrorToString(instance->scriptContext())
+                          ->toStdUTF8String();
+    STARFISH_LOG_ERROR("%s", report.data());
     for (size_t i = 0; i < sbResult.stackTrace.size(); i++) {
-        STARFISH_LOG_ERROR(
-            "at %s(%d:%d)",
+        std::string frame =
+            "at " +
             toBrowserString(instance, sbResult.stackTrace[i].srcName)
-                ->toUTF8NonGCString()
-                .data(),
-            (int)sbResult.stackTrace[i].loc.line,
-            (int)sbResult.stackTrace[i].loc.column);
+                ->toUTF8NonGCString() +
+            "(" + std::to_string((int)sbResult.stackTrace[i].loc.line) + ":" +
+            std::to_string((int)sbResult.stackTrace[i].loc.column) + ")";
+        STARFISH_LOG_ERROR("%s", frame.data());
+        report += "\n    " + frame;
 
         Escargot::StringRef* src = sbResult.stackTrace[i].sourceCode;
         if (src->length()) {
@@ -862,6 +868,13 @@ static void loggingJSErrorInfo(
                 STARFISH_LOG_INFO("%s", sourceCodePosition.data());
             }
         }
+    }
+    // Worker and worklet scopes run on threads of their own and have no
+    // developer console to report to.
+    if (isUnhandled && instance->hasWindow()) {
+        fetchWebBase(instance->scriptContext())
+            ->console()
+            ->reportException(String::fromUTF8(report.data(), report.length()));
     }
 }
 
@@ -1261,9 +1274,9 @@ static void dispatchErrorEventToWindow(
         errorInfo.setColno(result.stackTrace[lastIndex].loc.column);
     }
     errorInfo.setError(errorValue);
-    instance->dispatchErrorEventToGlobalScope(errorInfo);
+    bool isUnhandled = instance->dispatchErrorEventToGlobalScope(errorInfo);
 
-    loggingJSErrorInfo(instance, result);
+    loggingJSErrorInfo(instance, result, isUnhandled);
 }
 
 ScriptValue createScriptFunction(ScriptBindingInstance* instance,
@@ -1528,8 +1541,9 @@ ScriptValue callScriptFunction(ScriptBindingInstance* instance, ScriptValue fn,
                 errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
             }
             errorInfo.setError(errorValue);
-            instance->dispatchErrorEventToGlobalScope(errorInfo);
-            loggingJSErrorInfo(instance, sbresult);
+            bool isUnhandled =
+                instance->dispatchErrorEventToGlobalScope(errorInfo);
+            loggingJSErrorInfo(instance, sbresult, isUnhandled);
         } else {
             result = sbresult.result;
         }
@@ -1571,8 +1585,9 @@ void callConstructor(ScriptBindingInstance* instance, ScriptValue fn,
                 errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
             }
             errorInfo.setError(errorValue);
-            instance->dispatchErrorEventToGlobalScope(errorInfo);
-            loggingJSErrorInfo(instance, sbresult);
+            bool isUnhandled =
+                instance->dispatchErrorEventToGlobalScope(errorInfo);
+            loggingJSErrorInfo(instance, sbresult, isUnhandled);
         } else {
             result = sbresult.result;
         }
@@ -1619,8 +1634,9 @@ ScriptValue constructCustomElementConstructor(ScriptBindingInstance* instance,
                 errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
             }
             errorInfo.setError(errorValue);
-            instance->dispatchErrorEventToGlobalScope(errorInfo);
-            loggingJSErrorInfo(instance, sbresult);
+            bool isUnhandled =
+                instance->dispatchErrorEventToGlobalScope(errorInfo);
+            loggingJSErrorInfo(instance, sbresult, isUnhandled);
         } else {
             result = sbresult.result;
         }
@@ -1841,8 +1857,9 @@ ScriptValue callScriptFunctionWithError(ScriptBindingInstance* instance,
                 errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
             }
             errorInfo.setError(errorValue);
-            instance->dispatchErrorEventToGlobalScope(errorInfo);
-            loggingJSErrorInfo(instance, sbresult);
+            bool isUnhandled =
+                instance->dispatchErrorEventToGlobalScope(errorInfo);
+            loggingJSErrorInfo(instance, sbresult, isUnhandled);
             error = true;
             ctx->throwException(errorValue);
         } else {
@@ -1872,7 +1889,7 @@ ScriptValue callHandleEventFunction(ScriptBindingInstance* instance,
         obj);
 
     if (sbresult.error.hasValue()) {
-        loggingJSErrorInfo(instance, sbresult);
+        loggingJSErrorInfo(instance, sbresult, true);
     } else {
         return callScriptFunction(instance, sbresult.result, argv, argc,
                                   thisValue);
@@ -1900,7 +1917,7 @@ ScriptValue callHandleNodeFilterFunction(ScriptBindingInstance* instance,
         obj);
 
     if (sbresult.error.hasValue()) {
-        loggingJSErrorInfo(instance, sbresult);
+        loggingJSErrorInfo(instance, sbresult, true);
         error = true;
     } else {
         return callScriptFunctionWithError(instance, sbresult.result, argv,
@@ -2280,8 +2297,8 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
             errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
         }
         errorInfo.setError(errorValue);
-        instance->dispatchErrorEventToGlobalScope(errorInfo);
-        loggingJSErrorInfo(instance, sbresult);
+        bool isUnhandled = instance->dispatchErrorEventToGlobalScope(errorInfo);
+        loggingJSErrorInfo(instance, sbresult, isUnhandled);
         if (result) {
             *result.value() = true;
         }
@@ -2416,8 +2433,8 @@ bool executeModule(ScriptBindingInstance* instance, ScriptModule module,
             errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
         }
         errorInfo.setError(errorValue);
-        instance->dispatchErrorEventToGlobalScope(errorInfo);
-        loggingJSErrorInfo(instance, sbresult);
+        bool isUnhandled = instance->dispatchErrorEventToGlobalScope(errorInfo);
+        loggingJSErrorInfo(instance, sbresult, isUnhandled);
         return false;
     }
     return true;

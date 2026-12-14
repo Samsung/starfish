@@ -93,7 +93,9 @@ public:
 
     virtual void destroy();
 
-    virtual void dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) = 0;
+    // Returns false when the error was handled: a listener of the global
+    // scope canceled the event.
+    virtual bool dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) = 0;
 #if defined(STARFISH_ENABLE_DEBUGGER)
     virtual bool isDebuggerEnabled()
     {

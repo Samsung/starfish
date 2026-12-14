@@ -31,7 +31,9 @@
 #include "core/modules/renderer/Renderer.h"
 #include "PlatformImageGLAdapter.h"
 #include "PlatformImageSoftwareAdapter.h"
+#include "public/contract/ConsoleMessageDelegate.h"
 #include "core/dom/Touch.h"
+#include "core/extra/Console.h"
 #include "browser/history/HistoryManager.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
@@ -360,6 +362,10 @@ public:
         const std::function<TransformationMatrix(WebContainer*)>& cb) override;
 
     virtual void SetNeedsFullRepainting() override;
+
+    void RegisterOnConsoleMessageHandler(
+        const std::function<void(WebContainer*, const ConsoleMessage&)>& cb)
+        override;
 
     WebContainerImpl(Starfish::WebView* webView);
 
@@ -2030,6 +2036,68 @@ void WebContainerImpl::SetNeedsFullRepainting()
 {
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync(
         [&]() -> void { m_webView->setNeedsFullRepainting(); });
+}
+
+namespace {
+
+    // Reads the engine's message in place: it is on the stack of the
+    // console call for as long as the handler runs.
+    class ConsoleMessageImpl : public ConsoleMessage {
+    public:
+        explicit ConsoleMessageImpl(const Starfish::ConsoleMessage& message)
+            : m_message(message)
+        {
+        }
+
+        ::LWE::ConsoleMessageLevel GetLevel() const override
+        {
+            switch (m_message.level) {
+            case Starfish::LogLevel::Log:
+                return ::LWE::ConsoleMessageLevel::Log;
+            case Starfish::LogLevel::Info:
+                return ::LWE::ConsoleMessageLevel::Info;
+            case Starfish::LogLevel::Warn:
+                return ::LWE::ConsoleMessageLevel::Warning;
+            case Starfish::LogLevel::Error:
+                return ::LWE::ConsoleMessageLevel::Error;
+            }
+            return ::LWE::ConsoleMessageLevel::Log;
+        }
+
+        ::LWE::ConsoleMessageKind GetKind() const override
+        {
+            switch (m_message.kind) {
+            case Starfish::ConsoleMessageKind::ConsoleAPI:
+                return ::LWE::ConsoleMessageKind::ConsoleAPI;
+            case Starfish::ConsoleMessageKind::Exception:
+                return ::LWE::ConsoleMessageKind::Exception;
+            }
+            return ::LWE::ConsoleMessageKind::ConsoleAPI;
+        }
+
+        std::string GetText() const override
+        {
+            return m_message.text->toUTF8NonGCString();
+        }
+
+    private:
+        const Starfish::ConsoleMessage& m_message;
+    };
+
+} // namespace
+
+void WebContainerImpl::RegisterOnConsoleMessageHandler(
+    const std::function<void(WebContainer*, const ConsoleMessage&)>& cb)
+{
+    ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadAsync(
+        m_webView->messageLoop(), [=]() -> void {
+            m_webView->registerPublicWebViewHandler(
+                Starfish::OnConsoleMessage, [this, cb](void* param) -> void {
+                    ConsoleMessageImpl message(
+                        *static_cast<Starfish::ConsoleMessage*>(param));
+                    cb(this, message);
+                });
+        });
 }
 
 } // namespace LWEDelegate

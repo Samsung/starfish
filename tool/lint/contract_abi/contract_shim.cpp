@@ -81,6 +81,7 @@ using std::size_t;
 #include "public/contract/LWEDelegate.h"
 #include "public/contract/LWEDelegateConfig.h"
 #include "public/contract/LWEDelegateContract.h"
+#include "public/contract/ConsoleMessageDelegate.h"
 #include "public/contract/CookieManagerDelegate.h"
 #include "public/contract/ResourceErrorDelegate.h"
 #include "public/contract/SettingsDelegate.h"
@@ -229,6 +230,7 @@ struct ContractAbiWitness {
     ::LWE::WebSecurityMode webSecurityMode;
     ::LWE::IdleModeJob idleModeJob;
     ::LWE::WorkerProcessState workerProcessState;
+    ::LWE::ConsoleMessageLevel consoleMessageLevel;
 
     LWEDelegate::WebContainer::RenderInfo renderInfo;
     LWEDelegate::WebContainer::ExternalImageInfo externalImageInfo;
@@ -237,12 +239,17 @@ struct ContractAbiWitness {
     LWEDelegate::WebContainer::TransformationMatrix transformationMatrix;
     LWEDelegate::WebContainer::RendererGLConfiguration rendererGLConfiguration;
 
-    // inc/PlatformIntegrationData.h:274 is baked by value into the API .so
-    // at compile time -- no ABI tool can see a change to it from the impl
-    // side alone, but pinning the value here at least makes it visible in
-    // this side's own fingerprint.
+    // IdleModeCheckDefaultIntervalInMS of inc/PlatformIntegrationData.h is
+    // baked by value into the API .so at compile time -- no ABI tool can
+    // see a change to it from the impl side alone, but pinning the value
+    // here at least makes it visible in this side's own fingerprint.
     int idleModeCheckDefaultIntervalInMS =
         ::LWE::IdleModeCheckDefaultIntervalInMS;
+
+    // Enums added from here on go at the end: a member placed among the
+    // ones above can move those after it, which the checker reports as
+    // breaking.
+    ::LWE::ConsoleMessageKind consoleMessageKind;
 };
 
 __attribute__((visibility("default"))) ContractAbiWitness gContractAbiWitness;
@@ -269,19 +276,24 @@ extern "C" __attribute__((visibility("default"))) void ContractAbiAnchor(
     (void)worker; // LWEWorker has no virtuals; its ABI is its ProcTable only.
 }
 
+// An anchor of its own, so that adding the interface leaves the signature
+// of the anchor above as it is at older base commits.
+extern "C" __attribute__((visibility("default"))) void
+ContractAbiAnchorConsoleMessage(const LWEDelegate::ConsoleMessage* message)
+{
+    message->GetLevel();
+}
+
 // Every ProcTable also needs to be forced into the corpus -- referencing a
 // typedef struct only inside a CONTRACT_ABI_CHECK_WRAPPER static_assert
 // does not emit it, since static_assert is compile-time-only and leaves no
 // DWARF. An exported function taking each by pointer does.
 extern "C" __attribute__((visibility("default"))) void
-ContractAbiAnchorProcTables(LWEProcTable* lwe,
-                            DelegateContractProcTable* delegateContract,
-                            WebContainerProcTable* webContainer,
-                            WebViewProcTable* webView,
-                            SettingsProcTable* settings,
-                            CookieManagerProcTable* cookieManager,
-                            ResourceErrorProcTable* resourceError,
-                            LWEWorkerProcTable* worker)
+ContractAbiAnchorProcTables(
+    LWEProcTable* lwe, DelegateContractProcTable* delegateContract,
+    WebContainerProcTable* webContainer, WebViewProcTable* webView,
+    SettingsProcTable* settings, CookieManagerProcTable* cookieManager,
+    ResourceErrorProcTable* resourceError, LWEWorkerProcTable* worker)
 {
     (void)lwe;
     (void)delegateContract;

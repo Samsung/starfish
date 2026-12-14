@@ -18,6 +18,7 @@
  */
 
 #include "LWEWebView.h"
+#include "public/contract/ConsoleMessageDelegate.h"
 #ifdef STARFISH_API_ENABLE_LOADER
 #include "LWEDelegateLoader.h"
 #else
@@ -1951,6 +1952,43 @@ void WebContainer::RegisterGetScreenMatrixHandler(
     };
     toImpl<LWEDelegate::WebContainer>(m_delegate.get())
         ->RegisterGetScreenMatrixHandler(wrapper);
+}
+
+ConsoleMessage::ConsoleMessage(const void* delegate)
+    : m_delegate(delegate)
+{
+}
+
+ConsoleMessageLevel ConsoleMessage::GetLevel() const
+{
+    return static_cast<const LWEDelegate::ConsoleMessage*>(m_delegate)
+        ->GetLevel();
+}
+
+ConsoleMessageKind ConsoleMessage::GetKind() const
+{
+    return static_cast<const LWEDelegate::ConsoleMessage*>(m_delegate)
+        ->GetKind();
+}
+
+std::string ConsoleMessage::GetText() const
+{
+    return static_cast<const LWEDelegate::ConsoleMessage*>(m_delegate)
+        ->GetText();
+}
+
+void WebContainer::RegisterOnConsoleMessageHandler(
+    const std::function<void(WebContainer*, const ConsoleMessage&)>& cb)
+{
+    const auto wrapper =
+        [this, cb](LWEDelegate::WebContainer* container,
+                   const LWEDelegate::ConsoleMessage& message) -> void {
+        LWE_ASSERT(toImpl<LWEDelegate::WebContainer>(m_delegate.get()) ==
+                   container);
+        cb(this, ConsoleMessage(&message));
+    };
+    toImpl<LWEDelegate::WebContainer>(m_delegate.get())
+        ->RegisterOnConsoleMessageHandler(wrapper);
 }
 
 WebView* WebView::Create(void* win, unsigned x, unsigned y, unsigned width,

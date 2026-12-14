@@ -38,7 +38,7 @@ public:
     }
     bool isScriptingEnabled() override;
     bool isScriptingEnabledIgnoringCDP() override;
-    void dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) override;
+    bool dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) override;
 #if defined(STARFISH_ENABLE_DEBUGGER)
     bool isDebuggerEnabled() override;
     void startDebugger(unsigned port, int acceptTimeout) override;

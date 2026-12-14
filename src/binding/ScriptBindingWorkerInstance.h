@@ -38,7 +38,7 @@ public:
         return true;
     }
 
-    void dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) override;
+    bool dispatchErrorEventToGlobalScope(ErrorEventInit& errorInfo) override;
     void destroy() override;
 
 protected:

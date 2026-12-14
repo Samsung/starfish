@@ -324,7 +324,9 @@ public:
     String* name();
     void setName(String* name);
 
-    void dispatchErrorEvent(ErrorEventInit& errorInfo);
+    // Returns false when a listener canceled the event, which means the
+    // error was handled.
+    bool dispatchErrorEvent(ErrorEventInit& errorInfo);
 
     bool checkSecurityPolicy();
 

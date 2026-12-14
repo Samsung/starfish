@@ -76,9 +76,10 @@ Document* ScriptBindingAudioWorkletInstance::ownerDocument()
 // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
 // A WorkletGlobalScope has no error event handler; the caller already logs
 // the exception to the console.
-void ScriptBindingAudioWorkletInstance::dispatchErrorEventToGlobalScope(
+bool ScriptBindingAudioWorkletInstance::dispatchErrorEventToGlobalScope(
     ErrorEventInit&)
 {
+    return true;
 }
 } // namespace Starfish
 

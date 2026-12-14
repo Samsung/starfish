@@ -257,6 +257,14 @@ enum TTSMode {
 
 enum class WebSecurityMode { Enable = 0, Disable = 1 };
 
+// The severity of a message a page writes to its console, as grouped by
+// https://console.spec.whatwg.org/#loglevel-severity
+enum class ConsoleMessageLevel { Log = 0, Info = 1, Warning = 2, Error = 3 };
+
+// What a console message came from: a call of the console API, or an
+// exception or promise rejection that nothing handled.
+enum class ConsoleMessageKind { ConsoleAPI = 0, Exception = 1 };
+
 enum class IdleModeJob {
     ClearDrawnBuffers = 1,
     ForceGC = 1 << 1, // it also includes calling malloc_trim(0)

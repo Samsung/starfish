@@ -193,10 +193,11 @@ Document* ScriptBindingWorkerInstance<T>::ownerDocument()
 }
 
 template <typename T>
-void ScriptBindingWorkerInstance<T>::dispatchErrorEventToGlobalScope(
+bool ScriptBindingWorkerInstance<T>::dispatchErrorEventToGlobalScope(
     ErrorEventInit& errorInfo)
 {
     m_ownerWorkerGlobalScope->dispatchErrorEvent(errorInfo);
+    return true;
 }
 
 #if defined(STARFISH_WEBWORKER_HOST)

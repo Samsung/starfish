@@ -324,10 +324,10 @@ bool ScriptBindingWindowInstance::isScriptingEnabledIgnoringCDP()
     return m_ownerWindow->browsingContext()->isScriptingEnabledIgnoringCDP();
 }
 
-void ScriptBindingWindowInstance::dispatchErrorEventToGlobalScope(
+bool ScriptBindingWindowInstance::dispatchErrorEventToGlobalScope(
     ErrorEventInit& errorInfo)
 {
-    m_ownerWindow->dispatchErrorEvent(errorInfo);
+    return m_ownerWindow->dispatchErrorEvent(errorInfo);
 }
 #if defined(STARFISH_ENABLE_DEBUGGER)
 void ScriptBindingWindowInstance::startDebugger(unsigned port,

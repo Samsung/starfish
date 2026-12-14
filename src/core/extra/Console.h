@@ -53,6 +53,18 @@ enum class LogLevel : uint8_t {
     Error, // error(), assert()
 };
 
+enum class ConsoleMessageKind : uint8_t {
+    ConsoleAPI, // a call of the console API
+    Exception,  // an exception or promise rejection nothing handled
+};
+
+// What the OnConsoleMessage handler of the embedder is called with.
+struct ConsoleMessage {
+    ConsoleMessageKind kind;
+    LogLevel level;
+    String* text;
+};
+
 class Console : public gc {
 public:
     Console(WebBase* webBase);
@@ -78,10 +90,29 @@ public:
     void groupCollapsed(String* data);
     void groupEnd();
     void assertion(bool condition, Optional<String*> data);
+    // An exception no script handled, which the developer console is told
+    // of:
+    // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
+    // `message` is the text to show for it.
+    void reportException(String* message);
+    // A promise rejection no script handled:
+    // https://html.spec.whatwg.org/multipage/webappapis.html#notify-about-rejected-promises
+    // It goes where console.error() goes, and to the embedder as an
+    // exception.
+    void reportUnhandledRejection(String* message);
 
 protected:
     String* makeTimeString(String* label, Optional<String*> data);
+    // Writes the message to the log and tells the embedder.
     void printMessage(LogLevel level, const char* tag, String* message);
+    // error() for a message of the given kind.
+    void error(ConsoleMessageKind kind, String* data, Escargot::ValueRef** argv,
+               size_t argc);
+    // The message indented by the groups that are open.
+    String* indentByGroups(String* message);
+    void writeToLog(LogLevel level, const char* tag, String* message);
+    void notifyEmbedder(ConsoleMessageKind kind, LogLevel level,
+                        String* message);
 
     WebBase* m_webBase = nullptr;
     GCUnorderedMap<String*, uint64_t> m_times;

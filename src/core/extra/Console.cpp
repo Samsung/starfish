@@ -86,6 +86,12 @@ void Console::info(String* data, Escargot::ValueRef** argv, size_t argc)
 
 void Console::error(String* data, Escargot::ValueRef** argv, size_t argc)
 {
+    error(ConsoleMessageKind::ConsoleAPI, data, argv, argc);
+}
+
+void Console::error(ConsoleMessageKind kind, String* data,
+                    Escargot::ValueRef** argv, size_t argc)
+{
 #if defined(STARFISH_ENABLE_INSPECTOR)
     if (m_webBase->inspector()) {
         m_webBase->inspector()->sendErrorMessage(data);
@@ -94,7 +100,12 @@ void Console::error(String* data, Escargot::ValueRef** argv, size_t argc)
 #if defined(STARFISH_ENABLE_CDP)
     emitCDPConsole(m_webBase, "error", data, argv, argc);
 #endif
-    printMessage(LogLevel::Error, "console.error", data);
+    String* indented = indentByGroups(data);
+    writeToLog(LogLevel::Error, "console.error", indented);
+    // The groups a script has open indent what that script logs, not
+    // what the engine reports for it.
+    notifyEmbedder(kind, LogLevel::Error,
+                   kind == ConsoleMessageKind::ConsoleAPI ? indented : data);
 }
 
 void Console::warn(String* data, Escargot::ValueRef** argv, size_t argc)
@@ -188,21 +199,39 @@ void Console::groupEnd()
 void Console::assertion(bool condition, Optional<String*> data)
 {
     if (!condition) {
-        printMessage(LogLevel::Error, "Assertion failed",
-                     data.hasValue()
-                         ? data.value()
-                         : String::createASCIIString("console.assert"));
+        writeToLog(LogLevel::Error, "Assertion failed",
+                   indentByGroups(data.hasValue() ? data.value()
+                                                  : String::createASCIIString(
+                                                        "console.assert")));
+        // https://console.spec.whatwg.org/#assert
+        String* message = String::createASCIIString("Assertion failed");
+        if (data) {
+            message = message->concat(": ")->concat(data.value());
+        }
+        notifyEmbedder(ConsoleMessageKind::ConsoleAPI, LogLevel::Error,
+                       indentByGroups(message));
 #if defined(STARFISH_ENABLE_TEST) && defined(STARFISH_WEBWORKER_NOT_HOST)
         starfishRecordTestFailure();
 #endif
     } else {
 #if defined(STARFISH_ENABLE_TEST)
-        printMessage(LogLevel::Error, "Assertion ok",
-                     data.hasValue()
-                         ? data.value()
-                         : String::createASCIIString("console.assert"));
+        // A line for test runners, not something the page reported.
+        writeToLog(LogLevel::Error, "Assertion ok",
+                   indentByGroups(data.hasValue() ? data.value()
+                                                  : String::createASCIIString(
+                                                        "console.assert")));
 #endif
     }
+}
+
+void Console::reportException(String* message)
+{
+    notifyEmbedder(ConsoleMessageKind::Exception, LogLevel::Error, message);
+}
+
+void Console::reportUnhandledRejection(String* message)
+{
+    error(ConsoleMessageKind::Exception, message, nullptr, 0);
 }
 
 String* Console::makeTimeString(String* label, Optional<String*> data)
@@ -228,18 +257,42 @@ String* Console::makeTimeString(String* label, Optional<String*> data)
 
 void Console::printMessage(LogLevel level, const char* tag, String* message)
 {
+    String* indented = indentByGroups(message);
+    writeToLog(level, tag, indented);
+    notifyEmbedder(ConsoleMessageKind::ConsoleAPI, level, indented);
+}
+
+String* Console::indentByGroups(String* message)
+{
+    // The label of a group is printed inside the group, so the first
+    // level is not indented.
+    if (m_groupStack.size() < 2) {
+        return message;
+    }
+    StringBuilder builder;
+    for (size_t i = 1; i < m_groupStack.size(); ++i) {
+        builder.appendString("  ");
+    }
+    builder.appendString(message);
+    return builder.finalize();
+}
+
+void Console::notifyEmbedder(ConsoleMessageKind kind, LogLevel level,
+                             String* message)
+{
+    ConsoleMessage param = { kind, level, message };
+    // Synchronously, so that messages reach the embedder in the order
+    // they were written, also relative to the result of the script that
+    // wrote them.
+    m_webBase->callPublicWebViewHandler(OnConsoleMessage, &param, true);
+}
+
+void Console::writeToLog(LogLevel level, const char* tag, String* message)
+{
     StringBuilder builder;
     builder.appendString(tag, strlen(tag));
     builder.appendChar(':');
     builder.appendChar(' ');
-
-    if (m_groupStack.size()) {
-        // Start from index 1.
-        for (size_t i = 1; i < m_groupStack.size(); ++i) {
-            builder.appendString("  ");
-        }
-    }
-
     builder.appendString(message);
     String* finalMessage = builder.finalize();
 
