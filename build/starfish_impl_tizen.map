@@ -1,4 +1,9 @@
 {
+    global:
+        LWEDelegate_*;
+        LWEWorkerDelegate_*;
+        /* Linked only in builds with STARFISH_ENABLE_TEST. */
+        LWEImplTest_*;
     local:
-        _Z*St13__future_base*;
+        *;
 };
