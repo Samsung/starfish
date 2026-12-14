@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Form fixture</title>
+<form id="form">
+  <label for="name">Name</label>
+  <input id="name" required>
+  <button type="submit">Submit</button>
+</form>
+<p id="validation"></p>
+<p id="result" role="status"></p>
+<script>
+  const nameInput = document.getElementById('name');
+  nameInput.addEventListener('invalid', () => {
+    document.getElementById('validation').textContent = 'Name is required';
+  });
+  document.getElementById('form').addEventListener('submit', event => {
+    event.preventDefault();
+    document.getElementById('result').textContent = 'Submitted: ' + nameInput.value;
+  });
+</script>

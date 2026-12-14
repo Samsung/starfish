@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Async result fixture</title>
+<button id="load">Load result</button>
+<script>
+  document.getElementById('load').addEventListener('click', () => {
+    setTimeout(() => {
+      const message = document.createElement('p');
+      message.id = 'loaded';
+      message.textContent = 'Result loaded';
+      document.body.appendChild(message);
+    }, 150);
+  });
+</script>

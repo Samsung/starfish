@@ -862,6 +862,79 @@ python3 tool/cli_test/run_cli_test.py
 ./tool/runner/test_runner.py gecko_test
 ```
 
+### Scripted browser automation E2E
+
+Run the same local scenarios in Chrome, LWE, and Lightpanda through
+`agent-browser` and CDP. No agent or model is required. Install Python 3,
+Chrome, Lightpanda, and `agent-browser` (verified with 0.31.1).
+Build LWE with CDP enabled and the `glib_headless` backend and shell. This
+setup runs without Xvfb; a build that uses X11 still needs a display.
+
+```bash
+bash tool/automation/scripted-browser-e2e/run-browser-e2e.sh \
+  --lwe-bin out/headless/bin/lightweight-web-engine \
+  --report /tmp/starfish-automation.json
+```
+
+The default runs each scenario once in each browser. Use `--count N` for
+repeated measurements, with a fresh browser per sample and a rotating browser
+order. The default LWE path is `out/headless/bin/lightweight-web-engine`
+relative to the current directory. Use `--target both` to run Chrome and LWE
+without Lightpanda, or `--target lightpanda` to run only Lightpanda.
+
+Each module under `tests/automation/scenarios/` declares its entry page
+relative to `tests/automation/fixtures/` and runs the scenario through the
+same browser driver. Use `--scenario form-submit` to select one scenario,
+or omit `--scenario` to run them all. Scenario failures appear in the report
+but do not make the runner exit nonzero. Setup or runner errors do. The table
+shows the pass count and median scenario time in
+milliseconds. With at least five passing samples, it also shows Tukey whiskers
+(the smallest and largest samples within 1.5 IQR of the quartiles) and the
+number of outliers. Q1 and Q3 use linear interpolation. Timing statistics use
+passing runs only, and the pass count shows failures. The JSON report includes
+Q1, Q3, and IQR as well as the displayed statistics. It also includes the
+raw samples, browser setup and CDP attach times, and individual command times.
+
+Scenario time includes client overhead and page waits, but excludes browser
+startup and cleanup. It is not an engine-only benchmark.
+
+### Browser memory comparison
+
+For background on browser comparison methods, see
+[mh-byun/starfish#21](https://github.sec.samsung.net/mh-byun/starfish/issues/21).
+Its measurements are reference material, not a baseline for this runner.
+
+On Linux, build the headless executable for memory comparisons:
+
+```bash
+cmake -S . -B out/headless -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DBACKEND=glib_headless -DSHELL=glib_headless -DSTARFISH_ENABLE_CDP=1
+ninja -C out/headless starfish.executable
+```
+
+This uses the default approximate headless layout. It is not equivalent to a
+build with `HEADLESS_ACCURATE_LAYOUT=1`. Measure PSS separately from timing:
+
+```bash
+python3 tool/automation/measure-memory/memory.py --url https://example.com/ \
+  --report /tmp/starfish-memory.json
+```
+
+Edit the named external URLs in `tool/automation/measure-memory/memory.json`,
+or pass `--url` to measure one URL instead. Each browser opens each URL in a fresh
+process. The runner waits until `document.readyState` is `complete` through
+CDP, waits another two seconds, and takes one PSS sample. It repeats this in
+five fresh processes per browser. Use `--count`, `--samples`, `--interval`,
+`--settle`, and `--load-timeout` to change the procedure. Load time includes
+client overhead and ends at the ready-state check. A complete document does
+not guarantee that dynamic content has loaded or that an error page was not
+served. Progress shows one result per run. The summary reports median,
+minimum, maximum, Q1–Q3, and outlier count for the distribution of per-run
+medians. Outliers use the 1.5 IQR rule. Q1–Q3 and outliers require at least
+five runs. The JSON report records each sample in KiB. PSS is summed
+over the browser process tree, excluding `agent-browser`. Dynamic pages and
+changing external sites may prevent a fair comparison.
+
 The x64 PR workflow reviews the configured live sites using Chrome
 and the PR build of Starfish. Chrome sends the observed Starfish user agent.
 Both browsers connect directly, independently of the runner's proxy settings.

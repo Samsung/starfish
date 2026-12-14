@@ -40,6 +40,12 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
+      - name: Prepare browser E2E tools
+        env:
+          # Fetch the pinned Chrome package used by site_review.yml from BART.
+          BART_API_KEY: ${{ secrets.BART_API_KEY }}
+        run: bash tool/automation/scripted-browser-e2e/install-browser-e2e-tools.sh
+
       - name: Fetch thirdparty submodules
         shell: bash
         env:
@@ -85,3 +91,21 @@ jobs:
         run: |
           python3 tool/cli_test/run_cli_test.py \
             --binary $PWD/out/release/bin/lightweight-web-engine-cli
+
+      - name: Run scripted browser E2E
+        id: browser_e2e
+        run: |
+          runtime="$RUNNER_TEMP/browser-e2e"
+          bash tool/automation/scripted-browser-e2e/run-browser-e2e.sh \
+            --target lwe,lightpanda,chrome --count 5 \
+            --chrome-bin "$runtime/chrome" \
+            --lightpanda-bin "$runtime/lightpanda" \
+            --lwe-bin "$PWD/out/release/bin/lightweight-web-engine" \
+            --report "$runtime/report.json"
+
+      - name: Upload browser E2E report
+        if: ${{ !cancelled() && steps.browser_e2e.outcome != 'skipped' }}
+        uses: CODE-Actions/upload-artifact@v2
+        with:
+          name: browser-e2e-report
+          path: ${{ runner.temp }}/browser-e2e/report.json
