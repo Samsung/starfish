@@ -12,10 +12,10 @@ http://web-platform.test:8000/css/css-overflow/overflow-abpos-transform.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/overflow-auto-scrolling-with-margin-and-transform.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-clamps-and-ignores-scroll-offsets-vertical-rl.html
 # [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-hit-testing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-intersection-observer.html
 # [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
 http://web-platform.test:8000/css/css-overflow/overflow-codependent-scrollbars.html
 http://web-platform.test:8000/css/css-overflow/overflow-empty-child-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-inline-transform-relative.html
@@ -35,8 +35,8 @@ http://web-platform.test:8000/css/css-overflow/overflow-shorthand-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin.html
+http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html
+http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-computed.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-valid.html
