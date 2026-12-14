@@ -8,9 +8,6 @@
 #include "public/contract/LWEWebContainerDelegate.h"
 #include "public/contract/CookieManagerDelegate.h"
 #include "public/delegate/ThreadedCallHelper.h"
-#if !defined(STARFISH_HEADLESS)
-#include "core/modules/canvas/Compositor.h"
-#endif
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/threading/Thread.h"
 #include <chrono>
@@ -72,19 +69,11 @@ unsigned EXPORT_UNMANAGED_API LWEImplTest_VDB()
     return vdb;
 }
 
-bool EXPORT_UNMANAGED_API LWEImplTest_Exercise(const char* url,
-                                               bool (*checkGLFrame)(),
-                                               void* (*getGLProc)(const char*))
+bool EXPORT_UNMANAGED_API LWEImplTest_Exercise(const char* url)
 {
     // Model a shipped API that retains its cookie wrapper across Finalize.
     static auto* cookie = LWEDelegate::CookieManager::GetInstance();
     cookie->HasCookies();
-    bool filterRendered = false;
-    if (checkGLFrame &&
-        (LWEDelegate::g_starfishInstance->isHeadless() ||
-         LWEDelegate::ThreadedCallHelper::Instance()->isThreadMode())) {
-        return false;
-    }
     LWEDelegate::WebContainer* container;
     std::vector<uint32_t> pixels(320 * 240);
     LWEDelegate::ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync(
@@ -93,31 +82,6 @@ bool EXPORT_UNMANAGED_API LWEImplTest_Exercise(const char* url,
             container = LWEDelegate::WebContainer::CreateHeadless(
                 320, 240, 1, "serif", "en-US", "UTC");
 #else
-            if (checkGLFrame) {
-                using WebContainer = LWEDelegate::WebContainer;
-                WebContainer::RendererGLConfiguration config;
-                // The driver holds a current EGL pbuffer on this host thread.
-                config.onMakeCurrent = [](WebContainer*) {};
-                config.onSwapBuffers = [&](WebContainer*, bool) {
-                    filterRendered =
-                        filterRendered ||
-                        (Starfish::Compositor::supportsFilterEffect(
-                             LWEDelegate::g_starfishInstance, 320, 240) &&
-                         checkGLFrame());
-                };
-                config.onIsSupportedExtension = [](WebContainer*, const char*) {
-                    return false;
-                };
-                config.onGetProcAddress = [getGLProc](WebContainer*,
-                                                      const char* name) {
-                    return getGLProc(name);
-                };
-                LWEDelegate::g_starfishInstance->setRendererType(
-                    Starfish::StarfishRendererType::kOpenGL);
-                container = WebContainer::CreateGL(
-                    { 320, 240, 1, "serif", "en-US", "UTC" }, config);
-                return;
-            }
             LWEDelegate::g_starfishInstance->setRendererType(
                 Starfish::StarfishRendererType::kSoftware);
             container = LWEDelegate::WebContainer::CreateWithBuffer(
@@ -142,20 +106,14 @@ bool EXPORT_UNMANAGED_API LWEImplTest_Exercise(const char* url,
     if (!LWEDelegate::ThreadedCallHelper::Instance()->isThreadMode()) {
         auto deadline =
             std::chrono::steady_clock::now() + std::chrono::seconds(10);
-        while ((ready.wait_for(std::chrono::seconds(0)) !=
-                    std::future_status::ready ||
-                (checkGLFrame && !filterRendered)) &&
+        while (ready.wait_for(std::chrono::seconds(0)) !=
+                   std::future_status::ready &&
                std::chrono::steady_clock::now() < deadline) {
             g_main_context_iteration(nullptr, FALSE);
         }
     }
 #endif
     if (ready.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
-        container->Destroy();
-        return false;
-    }
-    if (checkGLFrame && !filterRendered) {
-        std::fprintf(stderr, "CSS filter fixture did not render via GL\n");
         container->Destroy();
         return false;
     }

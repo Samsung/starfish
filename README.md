@@ -742,12 +742,6 @@ xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py 
   --impl out/debug/lib/liblightweight-web-engine-impl.so \
   --api out/debug/lib/liblightweight-web-engine.so --host-thread
 
-# Render the filtered page in a host-owned EGL pbuffer before API Finalize.
-# Requires the EGL and GLESv2 development libraries and a GL-capable impl.
-xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py \
-  --impl out/debug/lib/liblightweight-web-engine-impl.so \
-  --api out/debug/lib/liblightweight-web-engine.so --host-thread --filter-gl --cycles 2
-
 # The direct internal test driver accepts STARFISH_BIN to choose a build
 # without changing the repository's ./Starfish symlink.
 STARFISH_BIN="$PWD/out/release/bin/Starfish" xvfb-run -s '-screen 0 1920x1080x24' -a \

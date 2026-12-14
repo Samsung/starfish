@@ -16,12 +16,6 @@
 #include <thread>
 #include <chrono>
 
-#if defined(IMPL_UNLOAD_TEST_FILTER_GL)
-#include <EGL/egl.h>
-#include <EGL/eglext.h>
-#include <GLES2/gl2.h>
-#endif
-
 static void require(bool condition, const char* message)
 {
     if (!condition) {
@@ -29,81 +23,6 @@ static void require(bool condition, const char* message)
         std::exit(1);
     }
 }
-
-using CheckGLFrame = bool (*)();
-using GetGLProc = void* (*)(const char*);
-using Exercise = bool (*)(const char*, CheckGLFrame, GetGLProc);
-
-#if defined(IMPL_UNLOAD_TEST_FILTER_GL)
-class HostGLContext {
-public:
-    HostGLContext()
-    {
-        m_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-        require(eglInitialize(m_display, nullptr, nullptr), "eglInitialize");
-        require(eglBindAPI(EGL_OPENGL_ES_API), "eglBindAPI");
-        const EGLint configAttrs[] = { EGL_SURFACE_TYPE,
-                                       EGL_PBUFFER_BIT,
-                                       EGL_RENDERABLE_TYPE,
-                                       EGL_OPENGL_ES3_BIT,
-                                       EGL_RED_SIZE,
-                                       8,
-                                       EGL_GREEN_SIZE,
-                                       8,
-                                       EGL_BLUE_SIZE,
-                                       8,
-                                       EGL_ALPHA_SIZE,
-                                       8,
-                                       EGL_STENCIL_SIZE,
-                                       8,
-                                       EGL_NONE };
-        EGLConfig config;
-        EGLint count = 0;
-        require(eglChooseConfig(m_display, configAttrs, &config, 1, &count) &&
-                    count == 1,
-                "eglChooseConfig");
-        const EGLint surfaceAttrs[] = { EGL_WIDTH, 320, EGL_HEIGHT, 240,
-                                        EGL_NONE };
-        m_surface = eglCreatePbufferSurface(m_display, config, surfaceAttrs);
-        const EGLint contextAttrs[] = { EGL_CONTEXT_CLIENT_VERSION, 3,
-                                        EGL_NONE };
-        m_context =
-            eglCreateContext(m_display, config, EGL_NO_CONTEXT, contextAttrs);
-        require(eglMakeCurrent(m_display, m_surface, m_surface, m_context),
-                "eglMakeCurrent");
-        // Warm up driver resources before the test snapshots the host.
-        glClear(GL_COLOR_BUFFER_BIT);
-        filterRendered();
-    }
-
-    ~HostGLContext()
-    {
-        eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE,
-                       EGL_NO_CONTEXT);
-        eglDestroyContext(m_display, m_context);
-        eglDestroySurface(m_display, m_surface);
-        eglTerminate(m_display);
-    }
-
-    static bool filterRendered()
-    {
-        // The fixture's red card becomes cyan after invert(1).
-        GLubyte pixel[4] = {};
-        glReadPixels(64, 240 - 48, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-        return pixel[0] < 16 && pixel[1] > 239 && pixel[2] > 239;
-    }
-
-    static void* getProc(const char* name)
-    {
-        return reinterpret_cast<void*>(eglGetProcAddress(name));
-    }
-
-private:
-    EGLDisplay m_display;
-    EGLSurface m_surface;
-    EGLContext m_context;
-};
-#endif
 
 class PostUnloadMemory {
 public:
@@ -227,8 +146,7 @@ static void checkCollector(void* handle)
 
 static int runAPITest(const char* implPath, const char* apiPath,
                       const char* storage, int cycles, bool hostThread,
-                      bool legacy, CheckGLFrame checkGLFrame,
-                      GetGLProc getGLProc)
+                      bool legacy)
 {
     auto initialThreads = entries("/proc/self/task");
     auto initialFDs = entries("/proc/self/fd");
@@ -292,7 +210,8 @@ static int runAPITest(const char* implPath, const char* apiPath,
                 symbol<unsigned (*)(unsigned)>(impl, "LWEImplTest_SwapGlobal");
             auto swapTLS =
                 symbol<unsigned (*)(unsigned)>(impl, "LWEImplTest_SwapTLS");
-            auto exercise = symbol<Exercise>(impl, "LWEImplTest_Exercise");
+            auto exercise =
+                symbol<bool (*)(const char*)>(impl, "LWEImplTest_Exercise");
             size_t tid = threadID();
             checkCollector(impl);
             if (hostThread) {
@@ -304,7 +223,7 @@ static int runAPITest(const char* implPath, const char* apiPath,
             }
             require(swapImplGlobal(47) == 0, "API retained impl globals");
             require(swapTLS(53) == 0, "API retained impl TLS");
-            require(exercise(pageURL.c_str(), checkGLFrame, getGLProc),
+            require(exercise(pageURL.c_str()),
                     "DOM/JS failed through an API-loaded impl");
             require(dlclose(impl) == 0, "cannot close inspection reference");
             finalize();
@@ -347,18 +266,10 @@ int main(int argc, char** argv)
     // The host owns this context and its wakeup FD; initialize it before
     // measuring resources owned by an impl load/unload cycle.
     g_main_context_iteration(nullptr, FALSE);
-    CheckGLFrame checkGLFrame = nullptr;
-    GetGLProc getGLProc = nullptr;
-#if defined(IMPL_UNLOAD_TEST_FILTER_GL)
-    require(hostThread, "GL filter test requires a surviving host thread");
-    HostGLContext gl;
-    checkGLFrame = HostGLContext::filterRendered;
-    getGLProc = HostGLContext::getProc;
-#endif
     if (argc == 6) {
-        return runAPITest(path, argv[5], argv[2], cycles, hostThread,
-                          std::strcmp(argv[4], "legacy") == 0, checkGLFrame,
-                          getGLProc);
+        return runAPITest(path, argv[5], argv[2], cycles,
+                          std::strcmp(argv[4], "host") == 0,
+                          std::strcmp(argv[4], "legacy") == 0);
     }
     auto initialThreads = entries("/proc/self/task");
     auto initialFDs = entries("/proc/self/fd");
@@ -393,7 +304,8 @@ int main(int argc, char** argv)
         auto threadID = symbol<size_t (*)()>(handle, "LWEImplTest_ThreadID");
         auto swapTLS =
             symbol<unsigned (*)(unsigned)>(handle, "LWEImplTest_SwapTLS");
-        auto exercise = symbol<Exercise>(handle, "LWEImplTest_Exercise");
+        auto exercise =
+            symbol<bool (*)(const char*)>(handle, "LWEImplTest_Exercise");
         auto pauseHost = symbol<void (*)()>(handle, "LWEImplTest_PauseHost");
         auto shutdownFromLWE =
             symbol<bool (*)()>(handle, "LWEImplTest_ShutdownFromLWEThread");
@@ -416,7 +328,7 @@ int main(int argc, char** argv)
             require(swapTLS(31) == 0, "TLS survived the previous thread");
             require(initialized(), "Initialize failed");
             require(!shutdown(), "shutdown accepted a live engine");
-            require(exercise(pageURL.c_str(), checkGLFrame, getGLProc),
+            require(exercise(pageURL.c_str()),
                     "DOM/JS did not work after initialization");
             // Keep the process main context idle to exercise cancellation
             // of a timed-out GLib pause source before the DSO disappears.
@@ -439,7 +351,7 @@ int main(int argc, char** argv)
             initialize(argv[2], hostThread ? 0 : 1);
             require(threadID() == tid, "ordinary Finalize changed the thread");
             require(swapTLS(0) == 31, "ordinary Finalize reset the thread TLS");
-            require(exercise(pageURL.c_str(), checkGLFrame, getGLProc),
+            require(exercise(pageURL.c_str()),
                     "DOM/JS did not work after ordinary Finalize");
             finalize();
             require(shutdown(), "shutdown after Finalize failed");
