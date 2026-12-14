@@ -84,6 +84,33 @@ jobs:
           python3 tool/cdp_test/run.py all \
             --starfish $PWD/out/release/bin/lightweight-web-engine --worker
 
+      - name: Install Rust for the native E2E suite
+        run: bash tool/automation/agent-browser-e2e/install-rust.sh
+
+      - name: Build and run agent-browser native E2E tests on LWE
+        id: native_e2e
+        timeout-minutes: 40
+        run: |
+          tool/automation/agent-browser-e2e/run-agent-browser-test.sh \
+            --target lwe --no-color \
+            --pass-list tool/automation/agent-browser-e2e/ci-pass-list.json \
+            --lwe-bin "$PWD/out/release/bin/lightweight-web-engine" \
+            --output "$RUNNER_TEMP/agent-browser-native-e2e"
+
+      - name: Upload agent-browser native E2E report
+        if: ${{ !cancelled() && steps.native_e2e.outcome != 'skipped' }}
+        uses: CODE-Actions/upload-artifact@v2
+        with:
+          name: agent-browser-native-e2e-report
+          path: ${{ runner.temp }}/agent-browser-native-e2e/report.json
+
+      - name: Upload agent-browser native E2E log
+        if: ${{ !cancelled() && steps.native_e2e.outcome != 'skipped' }}
+        uses: CODE-Actions/upload-artifact@v2
+        with:
+          name: agent-browser-native-e2e-log
+          path: ${{ runner.temp }}/agent-browser-native-e2e/lwe.log
+
       - name: Run CLI unit tests
         run: $PWD/out/release/bin/lightweight-web-engine-cli-unit-test
 

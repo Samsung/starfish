@@ -635,6 +635,10 @@ gradle build
 ```
 
 ## Testing
+
+For the upstream agent-browser native E2E suite, see the
+[agent-browser E2E tests](tool/automation/agent-browser-e2e/README.md).
+
 ### Prerequisite
 ```sh
 # install imgdiff tool
