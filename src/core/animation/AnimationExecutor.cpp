@@ -958,25 +958,30 @@ void AnimationExecutor::stepAnimationTasks(Element* target, uint64_t tick,
         }
     };
 
-    size_t count = 0;
-    for (auto& pair : m_activeAnimations) {
-        count += pair.first->element() == target;
-    }
-    if (count == 1) {
-        for (auto& pair : m_activeAnimations) {
-            if (pair.first->element() == target) {
-                step(pair.second);
-            }
-        }
-        return;
-    }
-
-    // m_activeAnimations iterates in hash order, not composite order.
+    // m_activeAnimations iterates in hash order, not composite order, so
+    // collect target's animations and sort them once there are several.
+    ActiveElementAnimation* first = nullptr;
+    const GCVector<ActiveAnimationTask*>* firstTasks = nullptr;
     GCVector<ActiveElementAnimation*> animations;
     for (auto& pair : m_activeAnimations) {
-        if (pair.first->element() == target) {
-            animations.push_back(pair.first);
+        if (pair.first->element() != target) {
+            continue;
         }
+        if (!first) {
+            first = pair.first;
+            firstTasks = &pair.second;
+            continue;
+        }
+        if (animations.empty()) {
+            animations.push_back(first);
+        }
+        animations.push_back(pair.first);
+    }
+    if (animations.empty()) {
+        if (firstTasks) {
+            step(*firstTasks);
+        }
+        return;
     }
     std::stable_sort(animations.begin(), animations.end(),
                      isLowerInCompositeOrder);
