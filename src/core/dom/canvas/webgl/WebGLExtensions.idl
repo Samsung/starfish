@@ -60,6 +60,10 @@ interface EXT_blend_minmax {
 [STARFISH_ENABLE_WEBGL, Exposed=(Window,Worker), LegacyNoInterfaceObject]
 interface EXT_color_buffer_float { };
 
+// 35. EXT_float_blend
+[STARFISH_ENABLE_WEBGL, Exposed=(Window,Worker), LegacyNoInterfaceObject]
+interface EXT_float_blend { };
+
 // 37. WEBGL_compressed_texture_etc
 [STARFISH_ENABLE_WEBGL, Exposed=(Window,Worker), LegacyNoInterfaceObject]
 interface WEBGL_compressed_texture_etc {

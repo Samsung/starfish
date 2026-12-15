@@ -403,3 +403,5 @@ http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-image-with-diffe
 http://localhost:11010/sdk/tests/conformance/extensions/ext-texture-mirror-clamp-to-edge.html?webglVersion=2
 http://localhost:11010/sdk/tests/conformance2/extensions/ext-texture-filter-anisotropic.html
 http://localhost:11010/sdk/tests/conformance2/extensions/ext-render-snorm.html
+http://localhost:11010/sdk/tests/conformance/extensions/ext-float-blend.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/rendering/blending.html?webglVersion=2

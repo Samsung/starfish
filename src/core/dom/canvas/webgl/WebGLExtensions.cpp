@@ -137,6 +137,8 @@ void WebGLExtensionRegistry::initialize(GL* gl)
       isCoreProfile3)                                                          \
     V(EXT_color_buffer_float, EXT_color_buffer_float, WebGL2Only,              \
       (isDesktopGL && isCoreProfile3))                                         \
+    V(EXT_float_blend, EXT_float_blend, WebGL2Only,                            \
+      (isDesktopGL && isCoreProfile3))                                         \
     V(EXT_texture_compression_s3tc, WEBGL_compressed_texture_s3tc, AnyVersion, \
       false)                                                                   \
     V(ARB_ES3_compatibility, WEBGL_compressed_texture_etc, AnyVersion,         \
