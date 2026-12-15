@@ -397,3 +397,4 @@ http://localhost:11010/sdk/tests/conformance/renderbuffers/framebuffer-object-at
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/framebuffer-object-attachment.html
 http://localhost:11010/sdk/tests/conformance/extensions/webgl-blend-func-extended.html
 http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-mipmap-levels.html
+http://localhost:11010/sdk/tests/conformance2/textures/misc/copy-texture-image.html

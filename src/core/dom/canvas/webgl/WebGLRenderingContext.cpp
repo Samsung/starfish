@@ -3988,6 +3988,28 @@ static bool isDepthTextureFormat(GLenum format)
     return format == GL_DEPTH_COMPONENT || format == GL_DEPTH_STENCIL;
 }
 
+// The size of red in a sized floating-point color format, or 0 for any other
+// format. Two such formats have the same component sizes when red matches.
+static int floatRedSize(GLenum format)
+{
+    switch (format) {
+    case GL_R11F_G11F_B10F:
+        return 11;
+    case GL_R16F:
+    case GL_RG16F:
+    case GL_RGB16F:
+    case GL_RGBA16F:
+        return 16;
+    case GL_R32F:
+    case GL_RG32F:
+    case GL_RGB32F:
+    case GL_RGBA32F:
+        return 32;
+    default:
+        return 0;
+    }
+}
+
 void WebGLRenderingContext::copyTexImage2D(GLenum target, GLint level,
                                            GLenum internalformat, GLint x,
                                            GLint y, GLsizei width,
@@ -4077,6 +4099,24 @@ void WebGLRenderingContext::copyTexImage2D(GLenum target, GLint level,
             srcFormat == GL_RGB8) {
             setGLError(GL_INVALID_OPERATION,
                        "Cannot copy non-alpha source to alpha destination");
+            return;
+        }
+    }
+
+    // OpenGL ES 3.0.6 §3.8.5: a sized internalformat has the component sizes
+    // of the read buffer.
+    if (const int size = floatRedSize(internalformat)) {
+        WebGLFramebuffer* fb =
+            getBoundFramebuffer(GL_READ_FRAMEBUFFER).valueOrNull();
+        const GLenum rb = fb ? fb->readBuffer() : GL_NONE;
+        const int readSize =
+            rb >= GL_COLOR_ATTACHMENT0 && rb < GL_COLOR_ATTACHMENT0 + 16
+                ? floatRedSize(
+                      fb->getColorAttachmentFormat(rb - GL_COLOR_ATTACHMENT0))
+                : 0;
+        if (readSize && readSize != size) {
+            setGLError(GL_INVALID_OPERATION,
+                       "the component sizes differ from the read buffer");
             return;
         }
     }
