@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A custom property goes back to its own value once its animation is gone</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-1/#animations">
+<style>
+  @property --a { syntax: "<number>"; inherits: false; initial-value: 0; }
+  @keyframes run { from { --a: 1; } to { --a: 2; } }
+  div { height: 1px; width: calc(var(--a) * 100px + 1px); }
+  #ended { animation: run 0.1s linear; }
+  #canceled { animation: run 10s linear -5s; }
+  /* Shrink-wraps its ::after, so its own width shows the pseudo's. */
+  #pseudo { display: inline-block; width: auto; }
+  #pseudo::after { content: ""; display: block; height: 1px;
+                   animation: run 10s linear -5s;
+                   width: calc(var(--a) * 100px + 1px); }
+  #pseudo.off::after { animation: none; }
+</style>
+</head>
+<body>
+<div id="ended"></div>
+<div id="canceled"></div>
+<div id="pseudo"></div>
+<script>
+  function check(id, label) {
+    var style = getComputedStyle(document.getElementById(id));
+    console.assert(style.getPropertyValue("--a").trim() === "0",
+                   label + " --a: " + style.getPropertyValue("--a"));
+    console.assert(style.width === "1px", label + " width: " + style.width);
+  }
+  var pending = 2;
+  function done() {
+    if (--pending === 0 && window.testEnd) {
+      testEnd();
+    }
+  }
+  requestAnimationFrame(function () {
+    // Canceled while running: the value is dropped in the same style update.
+    var canceled = document.getElementById("canceled");
+    canceled.style.animationName = "none";
+    check("canceled", "canceled");
+    var pseudo = document.getElementById("pseudo");
+    pseudo.className = "off";
+    var width = pseudo.getBoundingClientRect().width;
+    console.assert(width === 1, "canceled ::after width: " + width);
+    done();
+  });
+  // Ended without a fill: the value is dropped once the animation is over.
+  document.getElementById("ended").addEventListener("animationend", function () {
+    requestAnimationFrame(function () {
+      check("ended", "ended");
+      done();
+    });
+  });
+</script>
+</body>
+</html>

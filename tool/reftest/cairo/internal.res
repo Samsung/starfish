@@ -808,6 +808,7 @@ tests/assertion/css/animation/alternate-iteration-boundary.html
 tests/assertion/css/animation/ease-keyword-curves.html
 tests/assertion/css/properties-values-api/at-property-registration.html
 tests/assertion/css/properties-values-api/at-property-animation.html
+tests/assertion/css/properties-values-api/at-property-animation-removed.html
 tests/assertion/css/animation/background-position-longhand-keyframes.html
 tests/crash/background-animation-without-image.html
 tests/crash/animation-sub-millisecond-running.html

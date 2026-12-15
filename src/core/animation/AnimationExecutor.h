@@ -327,9 +327,10 @@ public:
     // them.
     void applyCustomPropertyAnimations(Element* target, uint64_t tick,
                                        ComputedStyle* style);
-    // Marks the elements whose custom property animations were created in
-    // the last style pass; returns whether there were any.
-    bool markNewCustomPropertyTargets();
+    // Marks the elements whose custom property animations were created or
+    // removed in the last style pass, as that pass substituted var() before
+    // the change; returns whether there were any.
+    bool markCustomPropertyTargetsForRecascade();
 
     void fireKeyFramesAnimationEvent(KeyFramesAnimationEventType type,
                                      Element* element, String* animationName,
@@ -342,6 +343,7 @@ public:
 
 private:
     GCVector<ActiveAnimationTask*> m_activeTransitions;
+    GCVector<Element*> m_removedCustomPropertyTargets;
     GCUnorderedMap<ActiveElementAnimation*, GCVector<ActiveAnimationTask*>>
         m_activeAnimations;
 };

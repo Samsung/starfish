@@ -800,6 +800,12 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                     !context.m_toStyle->animation();
 
                 if (!task->fillsForwards() || animationPropetyHasGone) {
+                    // This style pass already took the task's value, so the
+                    // element needs another one without it.
+                    if (task->isCustomPropertyTask()) {
+                        m_removedCustomPropertyTargets.push_back(
+                            task->targetElement());
+                    }
                     task->detachFromElement();
                     animationTasks.erase(i);
                     i--;
@@ -943,22 +949,30 @@ void AnimationExecutor::applyCustomPropertyAnimations(Element* target,
     }
 }
 
-bool AnimationExecutor::markNewCustomPropertyTargets()
+// Pseudo-element styles are computed with their origin element's.
+static void markForRecascade(Element* target)
 {
-    bool marked = false;
+    if (target->isPseudoElement()) {
+        target = target->asPseudoElement()->originElement();
+    }
+    target->setNeedsStyleRecalcForAnimation();
+}
+
+bool AnimationExecutor::markCustomPropertyTargetsForRecascade()
+{
+    bool marked = !m_removedCustomPropertyTargets.empty();
+    for (Element* target : m_removedCustomPropertyTargets) {
+        markForRecascade(target);
+    }
+    m_removedCustomPropertyTargets.clear();
     for (auto& pair : m_activeAnimations) {
         for (auto* task : pair.second) {
-            if (!task->isCustomPropertyTask() ||
-                !static_cast<ActiveCustomPropertyAnimationTask*>(task)
-                     ->takeAwaitsCascade()) {
-                continue;
+            if (task->isCustomPropertyTask() &&
+                static_cast<ActiveCustomPropertyAnimationTask*>(task)
+                    ->takeAwaitsCascade()) {
+                markForRecascade(task->targetElement());
+                marked = true;
             }
-            Element* target = task->targetElement();
-            if (target->isPseudoElement()) {
-                target = target->asPseudoElement()->originElement();
-            }
-            target->setNeedsStyleRecalcForAnimation();
-            marked = true;
         }
     }
     return marked;

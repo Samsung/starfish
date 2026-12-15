@@ -318,9 +318,11 @@ void BrowsingContext::resolveStyleIfNeeds()
         document()->styleResolver().resolveDOMStyle(
             document(), m_needsStyleRecalcForWholeDocument);
 #if defined(STARFISH_ENABLE_ANIMATION)
-        // A custom property animation created in this pass started after
-        // var() was substituted; one more pass shows its value.
-        if (document()->animationExecutor()->markNewCustomPropertyTargets()) {
+        // A custom property animation created or removed in this pass
+        // changed after var() was substituted; one more pass shows it.
+        if (document()
+                ->animationExecutor()
+                ->markCustomPropertyTargetsForRecascade()) {
             document()->styleResolver().resolveDOMStyle(document(), false);
         }
 #endif
