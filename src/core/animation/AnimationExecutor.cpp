@@ -891,10 +891,6 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
 
 void AnimationExecutor::addNewActiveAnimationsIfNeeds(ExecutionContext& context)
 {
-    if (m_isRecascading) {
-        return;
-    }
-
     if (context.m_toStyle->display() == DisplayValue::NoneDisplayValue) {
         return;
     }

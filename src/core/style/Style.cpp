@@ -801,8 +801,14 @@ void computeAnimation(StyleResolver& resolver, Element* element,
 static ComputedStyleDamage DamageComputedStyleDamageForBeginAnimation(
     Element* element, ComputedStyle* style)
 {
-    if ((!element->style() || !element->frame()) &&
-        !element->document()->animationExecutor()->isRecascading()) {
+    // An element shown before but still waiting for its first frame had its
+    // animations started by the pass before the extra one; one that was not
+    // shown yet starts them there too.
+    bool wasHidden = !element->style() || element->style()->display() ==
+                                              DisplayValue::NoneDisplayValue;
+    if (wasHidden ||
+        (!element->frame() &&
+         !element->document()->animationExecutor()->isRecascading())) {
         // `!element->style()` usually means that the first style resolve for
         // that element.
         // `!element->frame()` usually means that element that was not

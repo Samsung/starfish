@@ -331,8 +331,8 @@ public:
     // removed in the last style pass, as that pass substituted var() before
     // the change; returns whether there were any.
     bool markCustomPropertyTargetsForRecascade();
-    // Set during that extra pass, which only re-substitutes var() and must
-    // not start the marked elements' animations again.
+    // Set during that extra pass, which re-substitutes var() and must not
+    // restart or end the animations the pass before it handled.
     void setIsRecascading(bool isRecascading)
     {
         m_isRecascading = isRecascading;
