@@ -407,3 +407,4 @@ http://localhost:11010/sdk/tests/conformance/extensions/ext-float-blend.html?web
 http://localhost:11010/sdk/tests/conformance/rendering/blending.html?webglVersion=2
 http://localhost:11010/sdk/tests/conformance2/extensions/required-extensions.html
 http://localhost:11010/sdk/tests/conformance2/extensions/webgl-blend-func-extended.html
+http://localhost:11010/sdk/tests/conformance/rendering/blending.html

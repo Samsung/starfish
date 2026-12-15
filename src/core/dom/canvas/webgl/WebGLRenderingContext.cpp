@@ -865,6 +865,14 @@ void WebGLRenderingContext::blendColor(GLclampf red, GLclampf green,
 {
     ENTER_CONTEXT_SCOPE();
 
+    // WebGL 1.0 §5.14.3; an OpenGL ES 3 driver stores the values unclamped.
+    if (webGLVersion() == 1) {
+        red = std::min(std::max(red, 0.f), 1.f);
+        green = std::min(std::max(green, 0.f), 1.f);
+        blue = std::min(std::max(blue, 0.f), 1.f);
+        alpha = std::min(std::max(alpha, 0.f), 1.f);
+    }
+
     m_gl->blendColor(red, green, blue, alpha);
 }
 
