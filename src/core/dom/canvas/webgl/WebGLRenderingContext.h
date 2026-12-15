@@ -453,6 +453,7 @@ private:
     // WebGL 2 and with WEBGL_draw_buffers, COLOR_ATTACHMENT0 alone otherwise.
     GLint colorAttachmentCount();
     bool isBlendEquationEnabled(GLenum mode);
+    bool isBlendFactorEnabled(GLenum factor, bool isDestination);
     // Frees the GL program of a deleted program that is no longer current.
     void releaseProgram(WebGLProgram* program);
 

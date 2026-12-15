@@ -95,6 +95,10 @@ static const GLenum kUNPACK_COLORSPACE_CONVERSION_WEBGL = 0x9243;
 static const GLenum kBROWSER_DEFAULT_WEBGL = 0x9244;
 static const GLenum kIMPLEMENTATION_COLOR_READ_TYPE = 0x8B9A;
 static const GLenum kIMPLEMENTATION_COLOR_READ_FORMAT = 0x8B9B;
+static const GLenum kSRC1_COLOR_WEBGL = 0x88F9;
+static const GLenum kSRC1_ALPHA_WEBGL = 0x8589;
+static const GLenum kONE_MINUS_SRC1_COLOR_WEBGL = 0x88FA;
+static const GLenum kONE_MINUS_SRC1_ALPHA_WEBGL = 0x88FB;
 
 /* WebGL constants */
 static constexpr char kShadingLanguageVersion[] = "WebGL GLSL ES 1.0";
@@ -877,6 +881,24 @@ void WebGLRenderingContext::blendEquationSeparate(GLenum modeRGB,
     m_gl->blendEquationSeparate(modeRGB, modeAlpha);
 }
 
+// SRC1 factors need WEBGL_blend_func_extended, which is not offered, and
+// SRC_ALPHA_SATURATE is a source factor only in OpenGL ES 2.0 §4.1.6.
+bool WebGLRenderingContext::isBlendFactorEnabled(GLenum factor,
+                                                 bool isDestination)
+{
+    switch (factor) {
+    case kSRC1_COLOR_WEBGL:
+    case kSRC1_ALPHA_WEBGL:
+    case kONE_MINUS_SRC1_COLOR_WEBGL:
+    case kONE_MINUS_SRC1_ALPHA_WEBGL:
+        return false;
+    case GL_SRC_ALPHA_SATURATE:
+        return !isDestination || webGLVersion() >= 2;
+    default:
+        return true;
+    }
+}
+
 // Constant color and constant alpha cannot be used together as source and
 // destination factors (WebGL 1.0 "Blending With Constant Color").
 static bool mixesConstantColorAndAlpha(GLenum src, GLenum dst)
@@ -894,6 +916,12 @@ void WebGLRenderingContext::blendFunc(GLenum sfactor, GLenum dfactor)
 {
     ENTER_CONTEXT_SCOPE();
 
+    if (!isBlendFactorEnabled(sfactor, false) ||
+        !isBlendFactorEnabled(dfactor, true)) {
+        setGLError(GL_INVALID_ENUM);
+        return;
+    }
+
     if (mixesConstantColorAndAlpha(sfactor, dfactor)) {
         setGLError(GL_INVALID_OPERATION);
         return;
@@ -906,6 +934,14 @@ void WebGLRenderingContext::blendFuncSeparate(GLenum srcRGB, GLenum dstRGB,
                                               GLenum srcAlpha, GLenum dstAlpha)
 {
     ENTER_CONTEXT_SCOPE();
+
+    if (!isBlendFactorEnabled(srcRGB, false) ||
+        !isBlendFactorEnabled(dstRGB, true) ||
+        !isBlendFactorEnabled(srcAlpha, false) ||
+        !isBlendFactorEnabled(dstAlpha, true)) {
+        setGLError(GL_INVALID_ENUM);
+        return;
+    }
 
     if (mixesConstantColorAndAlpha(srcRGB, dstRGB)) {
         setGLError(GL_INVALID_OPERATION);
