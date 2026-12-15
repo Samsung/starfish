@@ -9,6 +9,8 @@
   div { height: 1px; width: calc(var(--a) * 100px + 1px); }
   #ended { animation: run 0.1s linear; }
   #canceled { animation: run 10s linear -5s; }
+  /* Already past its end when it starts. */
+  #over { animation: run 0.1s linear -1s; }
   /* Shrink-wraps its ::after, so its own width shows the pseudo's. */
   #pseudo { display: inline-block; width: auto; }
   #pseudo::after { content: ""; display: block; height: 1px;
@@ -20,6 +22,7 @@
 <body>
 <div id="ended"></div>
 <div id="canceled"></div>
+<div id="over"></div>
 <div id="pseudo"></div>
 <script>
   function check(id, label) {
@@ -28,7 +31,7 @@
                    label + " --a: " + style.getPropertyValue("--a"));
     console.assert(style.width === "1px", label + " width: " + style.width);
   }
-  var pending = 2;
+  var pending = 3;
   function done() {
     if (--pending === 0 && window.testEnd) {
       testEnd();
@@ -45,11 +48,16 @@
     console.assert(width === 1, "canceled ::after width: " + width);
     done();
   });
-  // Ended without a fill: the value is dropped once the animation is over.
-  document.getElementById("ended").addEventListener("animationend", function () {
-    requestAnimationFrame(function () {
-      check("ended", "ended");
-      done();
+  // Ended without a fill, or already past its end when it started: the value
+  // is dropped once the animation is over.
+  ["ended", "over"].forEach(function (id) {
+    var element = document.getElementById(id);
+    element.addEventListener("animationend", function onEnd() {
+      element.removeEventListener("animationend", onEnd);
+      requestAnimationFrame(function () {
+        check(id, id);
+        done();
+      });
     });
   });
 </script>

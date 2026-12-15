@@ -2854,7 +2854,7 @@ LWE supports exactly **4** pseudo-elements for *style application*: `::before`, 
 | `el.style.cssText` for declarations containing only custom properties | **Returns empty string** (`generateCSSText` does not iterate `m_cssCustomValues`). |
 | `setProperty('--x', v, 'important')` + `getPropertyPriority('--x')` | **`!important` is silently dropped** — `setCustomProperty` has no priority parameter. `getPropertyPriority('--x')` always returns `""`. |
 | `@property { ... }` at-rule | Supported; see the @-rules table. |
-| Custom properties in `@keyframes` | Animated, and `var()` sees the animated value. A property registered with `<number>`, `<integer>`, `<length>`, `<percentage>`, `<length-percentage>`, `<angle>` or `<time>` interpolates when both ends use the same unit; any other value flips at the midpoint. A 0% or 100% keyframe that leaves the property out starts or ends at the element's own value or the registered initial value, not an inherited one. Transitions of custom properties are not run. |
+| Custom properties in `@keyframes` | Animated, and `var()` sees the animated value. A property registered with `<number>`, `<integer>`, `<length>`, `<percentage>`, `<length-percentage>`, `<angle>` or `<time>` interpolates when both ends use the same unit; any other value flips at the midpoint. A 0% or 100% keyframe that leaves the property out starts or ends at the element's own value or the registered initial value, not an inherited one. An animation already past its end when it starts (a negative `animation-delay` at least its duration, no fill) keeps its last value until the next frame. Transitions of custom properties are not run. |
 | `CSS.registerProperty(...)` | **Not exposed** — `undefined`. |
 
 ### Tables — runtime caveats

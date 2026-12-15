@@ -320,6 +320,10 @@ void BrowsingContext::resolveStyleIfNeeds()
 #if defined(STARFISH_ENABLE_ANIMATION)
         // A custom property animation created or removed in this pass
         // changed after var() was substituted; one more pass shows it.
+        // shortcut: one already past its end when it starts is removed in
+        // that extra pass and keeps its last value until its end is handled
+        // on the next frame; repeat the pass once elements without a frame
+        // stop restarting their animations on every style pass.
         if (document()
                 ->animationExecutor()
                 ->markCustomPropertyTargetsForRecascade()) {
