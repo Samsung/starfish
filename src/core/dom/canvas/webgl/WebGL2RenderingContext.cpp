@@ -963,6 +963,19 @@ ScriptValue WebGL2RenderingContext::getVertexAttrib(GLuint index, GLenum pname)
 void WebGL2RenderingContext::texParameterf(GLenum target, GLenum pname,
                                            GLfloat param)
 {
+    // A float names the enum it rounds to (OpenGL ES 3.0.6 §2.3.1).
+    if (pname == GL_TEXTURE_WRAP_S || pname == GL_TEXTURE_WRAP_T ||
+        pname == GL_TEXTURE_WRAP_R || pname == GL_TEXTURE_MIN_FILTER ||
+        pname == GL_TEXTURE_MAG_FILTER || pname == GL_TEXTURE_COMPARE_MODE ||
+        pname == GL_TEXTURE_COMPARE_FUNC) {
+        const double value = param;
+        texParameteri(target, pname,
+                      value > -2147483648.5 && value < 2147483647.5
+                          ? static_cast<GLint>(std::lround(value))
+                          : -1);
+        return;
+    }
+
     ENTER_CONTEXT_SCOPE();
 
     if (pname == GL_TEXTURE_MAX_ANISOTROPY_EXT) {
@@ -971,13 +984,8 @@ void WebGL2RenderingContext::texParameterf(GLenum target, GLenum pname,
             return;
         }
     } else if (pname != GL_TEXTURE_BASE_LEVEL &&
-               pname != GL_TEXTURE_COMPARE_FUNC &&
-               pname != GL_TEXTURE_COMPARE_MODE &&
-               pname != GL_TEXTURE_MAG_FILTER &&
                pname != GL_TEXTURE_MAX_LEVEL && pname != GL_TEXTURE_MAX_LOD &&
-               pname != GL_TEXTURE_MIN_FILTER && pname != GL_TEXTURE_MIN_LOD &&
-               pname != GL_TEXTURE_WRAP_R && pname != GL_TEXTURE_WRAP_S &&
-               pname != GL_TEXTURE_WRAP_T) {
+               pname != GL_TEXTURE_MIN_LOD) {
         setGLError(GL_INVALID_ENUM);
         return;
     }
@@ -1002,15 +1010,6 @@ void WebGL2RenderingContext::texParameterf(GLenum target, GLenum pname,
                 texture->setBaseLevel(static_cast<GLint>(param));
             } else if (pname == GL_TEXTURE_MAX_LEVEL) {
                 texture->setMaxLevel(static_cast<GLint>(param));
-            } else if (pname == GL_TEXTURE_COMPARE_MODE ||
-                       pname == GL_TEXTURE_MIN_FILTER ||
-                       pname == GL_TEXTURE_MAG_FILTER ||
-                       pname == GL_TEXTURE_WRAP_S ||
-                       pname == GL_TEXTURE_WRAP_T) {
-                // An enum the driver took, so param is a finite number that
-                // rounds to it.
-                texture->setSamplingParameter(
-                    pname, static_cast<GLint>(std::lround(param)));
             }
         }
     }
