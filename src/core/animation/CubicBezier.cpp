@@ -29,7 +29,8 @@ CubicBezier* CubicBezier::createCubicBezier(CubicBezierEaseType type)
 {
     switch (type) {
     case CubicBezierEaseType::Ease:
-        return new CubicBezier(0.25, 1.0, 0.25, 1.0, type);
+        // https://drafts.csswg.org/css-easing-1/#cubic-bezier-easing-functions
+        return new CubicBezier(0.25, 0.1, 0.25, 1.0, type);
     case CubicBezierEaseType::Linear:
         return new CubicBezier(0.0, 0.0, 1.0, 1.0, type);
     case CubicBezierEaseType::Easein:

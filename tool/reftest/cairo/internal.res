@@ -805,6 +805,7 @@ tests/assertion/css/animation/currentcolor-animated-values.html
 tests/assertion/css/animation/paused-negative-delay.html
 tests/assertion/css/animation/paused-delay-phases.html
 tests/assertion/css/animation/alternate-iteration-boundary.html
+tests/assertion/css/animation/ease-keyword-curves.html
 tests/assertion/css/animation/background-position-longhand-keyframes.html
 tests/crash/background-animation-without-image.html
 tests/crash/animation-sub-millisecond-running.html

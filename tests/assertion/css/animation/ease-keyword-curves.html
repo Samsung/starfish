@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>The ease keywords follow their cubic-bezier() curves</title>
+<link rel="help" href="https://drafts.csswg.org/css-easing-1/#cubic-bezier-easing-functions">
+<style>
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  div { animation: fade 4s paused; }
+</style>
+</head>
+<body>
+<script>
+  // Each animation is paused at a known fraction of its run by a negative
+  // delay, so its opacity is the easing function's output there.
+  var cases = [
+    // keyword, fraction, expected output
+    ["ease", 0.1, 0.0948], ["ease", 0.25, 0.4085], ["ease", 0.5, 0.8024],
+    ["ease", 0.75, 0.9605],
+    ["cubic-bezier(0.25, 0.1, 0.25, 1)", 0.25, 0.4085],
+    ["ease-in", 0.5, 0.3154], ["ease-out", 0.5, 0.6846],
+    ["ease-in-out", 0.25, 0.1292], ["linear", 0.25, 0.25]
+  ];
+  var divs = cases.map(function (c) {
+    var div = document.createElement("div");
+    div.style.animationTimingFunction = c[0];
+    div.style.animationDelay = (-4 * c[1]) + "s";
+    document.body.appendChild(div);
+    return div;
+  });
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      cases.forEach(function (c, i) {
+        var opacity = parseFloat(getComputedStyle(divs[i]).opacity);
+        console.assert(Math.abs(opacity - c[2]) < 0.01,
+                       c[0] + " at " + c[1] + ": " + opacity + ", expected " + c[2]);
+      });
+      if (window.testEnd) {
+        testEnd();
+      }
+    });
+  });
+</script>
+</body>
+</html>
