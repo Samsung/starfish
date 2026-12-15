@@ -37,11 +37,7 @@ CUT_MARKER = " ...(cut)"
 
 
 def load(list_path, known):
-    """Return (active, skipped) for a list file.
-
-    active is a sorted list of names. skipped maps a name to its
-    {"category", "detail"} record.
-    """
+    """Return active names, expected failures, and build requirements."""
     document = json.loads(list_path.read_text())
     entries = document.get("entries", {})
     unknown = [name for name in entries if name not in known]
@@ -54,7 +50,17 @@ def load(list_path, known):
                       "detail": record.get("detail", "")}
                for name, record in entries.items()
                if record.get("expected") == "fail"}
-    return active, skipped
+    requirements = {}
+    for name, record in entries.items():
+        if "requires" not in record:
+            continue
+        required = record["requires"]
+        if (required != {"HEADLESS_ACCURATE_LAYOUT": 1} or
+                type(required["HEADLESS_ACCURATE_LAYOUT"]) is not int):
+            raise ValueError("unsupported build requirement for %s: %r" %
+                             (name, required))
+        requirements[name] = required
+    return active, skipped, requirements
 
 
 def names(list_path, known):

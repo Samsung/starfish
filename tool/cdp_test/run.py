@@ -46,6 +46,7 @@ import argparse
 import concurrent.futures
 import contextlib
 import fnmatch
+import json
 import pathlib
 import subprocess
 import sys
@@ -157,6 +158,45 @@ def behavior_layer(args):
 LAYERS = {"schema": schema_layer, "behavior": behavior_layer}
 
 
+def read_build_info(binary):
+    """Read build settings from the engine under test, not its checkout."""
+    try:
+        output = subprocess.check_output([str(binary.resolve()), '--build-info'],
+                                         text=True, timeout=5)
+        info = json.loads(output)
+        if (not isinstance(info, dict) or not isinstance(info.get('BACKEND'), str)
+                or type(info.get('HEADLESS_ACCURATE_LAYOUT')) is not int
+                or info['HEADLESS_ACCURATE_LAYOUT'] not in (0, 1)):
+            raise ValueError('expected BACKEND and HEADLESS_ACCURATE_LAYOUT (0 or 1)')
+        return info
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        raise SystemExit('cannot read Starfish build info: %s' % error) from error
+
+
+def select_build_tests(args, names, requirements):
+    """Select tests whose requirements are satisfied by the declared build."""
+    if args.require_build_option:
+        option, value = args.require_build_option.split('=', 1)
+        names = [name for name in names
+                 if requirements.get(name, {}).get(option) == int(value)]
+        if not names:
+            raise SystemExit("no selected test requires %s" % args.require_build_option)
+
+    unavailable = set()
+    if any(name in requirements for name in names):
+        info = read_build_info(args.starfish)
+        # Accurate layout configures glib_headless only. Cairo builds already
+        # load web fonts when run headless, independent of this CMake option.
+        if (info['BACKEND'] not in ('glib_cairo_gl', 'uv_cairo_gl') and
+                info['HEADLESS_ACCURATE_LAYOUT'] != 1):
+            unavailable = set(names) & requirements.keys()
+    for name in sorted(unavailable):
+        print("SKIP %s: requires HEADLESS_ACCURATE_LAYOUT=1" % name)
+    if args.require_build_option and unavailable:
+        raise SystemExit("the engine does not satisfy the selected requirement")
+    return [name for name in names if name not in unavailable], unavailable
+
+
 def run_layer(args, layer):
     listed_revision = testlist.revision_of(layer.list_path)
     if listed_revision and listed_revision != layer.revision:
@@ -168,7 +208,7 @@ def run_layer(args, layer):
     # minutes of browser starts. The claim comes first, so a second run says
     # so immediately instead of after its first entry.
     testlist.hold(layer.list_path)
-    was_active, was_skipped = testlist.load(layer.list_path, layer.known)
+    was_active, was_skipped, requirements = testlist.load(layer.list_path, layer.known)
 
     # A selection picks entries whatever the list expects of them, because a
     # person debugging one test should not have to promote it first.
@@ -180,6 +220,8 @@ def run_layer(args, layer):
                              (layer.name, args.pattern))
     elif args.list:
         to_run = sorted(testlist.names(args.list, layer.known))
+    elif args.require_build_option:
+        to_run = sorted(requirements)
     else:
         # A plain run covers the entries expected to pass, so it can only
         # demote. A full sweep also probes entries added by an upstream update
@@ -188,7 +230,14 @@ def run_layer(args, layer):
         if args.include_fails:
             listed = set(was_active) | set(was_skipped)
             to_run += sorted(set(was_skipped) | (set(layer.known) - listed))
+    to_run, unavailable = select_build_tests(args, to_run, requirements)
     was_active_set = set(was_active)
+    unavailable &= was_active_set
+    if args.require_build_option:
+        was_active_set.update(to_run)
+    metadata = {**layer.metadata,
+                **{name: {**layer.metadata.get(name, {}), "requires": required}
+                   for name, required in requirements.items()}}
     server = contextlib.nullcontext()
     confirm_long_run(args, layer, len(to_run))
     if layer.name == 'behavior':
@@ -233,8 +282,7 @@ def run_layer(args, layer):
             if entry not in ran:
                 skipped[entry] = record
         testlist.save(layer.list_path, layer.name, layer.revision,
-                      sorted(active), skipped, layer.metadata,
-                      layer.keeps_detail)
+                      sorted(active), skipped, metadata, layer.keeps_detail)
         return active, skipped
 
     def measure(entry):
@@ -298,8 +346,8 @@ def run_layer(args, layer):
 
     # A demotion is counted as failed rather than skipped, so the totals say
     # what this run observed instead of what the rewritten list now holds.
-    passed = len(merged_active)
-    skipped = len(merged_skipped) - len(regressions)
+    passed = len(merged_active) - len(unavailable)
+    skipped = len(merged_skipped) - len(regressions) + len(unavailable)
     print(summary(layer.name, passed, len(regressions), skipped))
     print(timing(layer.name, durations, elapsed, args))
     return (1 if regressions else 0), (passed, len(regressions), skipped)
@@ -540,6 +588,10 @@ def main():
     add_shared_options(every)
     add_pattern(every)
     every.set_defaults(handler=None, layer=None, default_timeout=10)
+    parser.set_defaults(require_build_option=None)
+    behavior_parser.add_argument(
+        "--require-build-option", choices=("HEADLESS_ACCURATE_LAYOUT=1",),
+        help="run only entries that declare this build requirement")
 
     args = parser.parse_args()
     args.workers_given = args.workers is not None

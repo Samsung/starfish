@@ -2283,8 +2283,10 @@
       "expected": "pass"
     },
     "network/get-response-body-font.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass",
+      "requires": {
+        "HEADLESS_ACCURATE_LAYOUT": 1
+      }
     },
     "network/get-response-body-no-store-image-reuse.js": {
       "expected": "fail",

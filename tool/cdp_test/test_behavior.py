@@ -5,11 +5,39 @@ import pathlib
 import subprocess
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR.parent))
 
 from driver import behavior, launcher
+from run import select_build_tests
+
+
+class BuildSelectionTest(unittest.TestCase):
+    def test_build_requirements_select_without_naming_tests(self):
+        names = ["regular.js", "font.js"]
+        requirements = {"font.js": {"HEADLESS_ACCURATE_LAYOUT": 1}}
+        args = SimpleNamespace(starfish=pathlib.Path("Starfish"),
+                               require_build_option=None)
+        with patch("run.read_build_info", return_value={
+            "BACKEND": "glib_headless", "HEADLESS_ACCURATE_LAYOUT": 0
+        }):
+            self.assertEqual((["regular.js"], {"font.js"}),
+                             select_build_tests(args, names, requirements))
+        args.require_build_option = "HEADLESS_ACCURATE_LAYOUT=1"
+        with patch("run.read_build_info", return_value={
+            "BACKEND": "glib_headless", "HEADLESS_ACCURATE_LAYOUT": 1
+        }):
+            self.assertEqual((["font.js"], set()),
+                             select_build_tests(args, names, requirements))
+        args.require_build_option = None
+        with patch("run.read_build_info", return_value={
+            "BACKEND": "glib_cairo_gl", "HEADLESS_ACCURATE_LAYOUT": 0
+        }):
+            self.assertEqual((names, set()),
+                             select_build_tests(args, names, requirements))
 
 
 class BehaviorReasonTest(unittest.TestCase):

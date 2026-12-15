@@ -10,6 +10,12 @@ on:
 
 jobs:
   cdp:
+    strategy:
+      fail-fast: false
+      matrix:
+        accurate_layout: [0, 1]
+    env:
+      HEADLESS_ACCURATE_LAYOUT: ${{ matrix.accurate_layout }}
     runs-on: [ code-linux, code-2xlarge ]
     container:
       image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
@@ -47,6 +53,7 @@ jobs:
           package-manager-cache: false
 
       - name: Prepare browser E2E tools
+        if: ${{ matrix.accurate_layout == 0 }}
         env:
           # Fetch the pinned Chrome package used by site_review.yml from BART.
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
@@ -69,11 +76,20 @@ jobs:
         run: ./tool/ci/cache_vendor_tests.sh blink
 
       - name: Build
+        shell: bash
         run: |
+          layout_args=()
+          targets=(starfish.executable)
+          if [[ "$HEADLESS_ACCURATE_LAYOUT" == 1 ]]; then
+            layout_args+=(-DHEADLESS_ACCURATE_LAYOUT=1)
+          else
+            layout_args+=(-DCLI=1)
+            targets+=(starfish.cli.executable starfish.cli.unit_test)
+          fi
           cmake CMakeLists.txt -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBACKEND=glib_headless -DSHELL=glib_headless \
-            -DHEADLESS_ACCURATE_LAYOUT=1 -DSTARFISH_ENABLE_CDP=1 -DCLI=1
-          ninja starfish.executable starfish.cli.executable starfish.cli.unit_test
+            -DSTARFISH_ENABLE_CDP=1 "${layout_args[@]}"
+          ninja "${targets[@]}"
 
       - name: Check the CDP test server
         run: |
@@ -82,19 +98,26 @@ jobs:
             --retry-delay 1 http://cdp-test-server:8000/__starfish_blink_health
 
       - name: Run CDP tests
+        shell: bash
         run: |
           node --version
           # Blink expectations use a loopback URL; forward it to the service.
           python3 tool/cdp_test/driver/service_proxy.py &
           proxy=$!
           trap 'kill "$proxy" 2>/dev/null || true; wait "$proxy" 2>/dev/null || true' EXIT
-          python3 tool/cdp_test/run.py all \
-            --starfish $PWD/out/release/bin/lightweight-web-engine --worker
+          selection=(all)
+          if [[ "$HEADLESS_ACCURATE_LAYOUT" == 1 ]]; then
+            selection=(behavior --require-build-option HEADLESS_ACCURATE_LAYOUT=1)
+          fi
+          python3 tool/cdp_test/run.py "${selection[@]}" \
+            --starfish "$PWD/out/release/bin/lightweight-web-engine" --workers
 
       - name: Install Rust for the native E2E suite
+        if: ${{ matrix.accurate_layout == 0 }}
         run: bash tool/automation/agent-browser-e2e/install-rust.sh
 
       - name: Build and run agent-browser native E2E tests on LWE
+        if: ${{ matrix.accurate_layout == 0 }}
         id: native_e2e
         timeout-minutes: 40
         run: |
@@ -119,14 +142,17 @@ jobs:
           path: ${{ runner.temp }}/agent-browser-native-e2e/lwe.log
 
       - name: Run CLI unit tests
+        if: ${{ matrix.accurate_layout == 0 }}
         run: $PWD/out/release/bin/lightweight-web-engine-cli-unit-test
 
       - name: Run CLI integration tests
+        if: ${{ matrix.accurate_layout == 0 }}
         run: |
           python3 tool/cli_test/run_cli_test.py \
             --binary $PWD/out/release/bin/lightweight-web-engine-cli
 
       - name: Run scripted browser E2E
+        if: ${{ matrix.accurate_layout == 0 }}
         id: browser_e2e
         run: |
           runtime="$RUNNER_TEMP/browser-e2e"
