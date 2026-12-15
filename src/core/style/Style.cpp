@@ -801,7 +801,8 @@ void computeAnimation(StyleResolver& resolver, Element* element,
 static ComputedStyleDamage DamageComputedStyleDamageForBeginAnimation(
     Element* element, ComputedStyle* style)
 {
-    if (!element->style() || !element->frame()) {
+    if ((!element->style() || !element->frame()) &&
+        !element->document()->animationExecutor()->isRecascading()) {
         // `!element->style()` usually means that the first style resolve for
         // that element.
         // `!element->frame()` usually means that element that was not

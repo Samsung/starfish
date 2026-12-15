@@ -651,6 +651,13 @@ void AnimationExecutor::executeActiveTransitionsStep(ExecutionContext& context)
 
 void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
 {
+    if (m_isRecascading) {
+        // The extra pass only re-substitutes var(); the pass before it has
+        // already checked this element's animations, so just step them.
+        context.m_hasActiveTask = true;
+        return;
+    }
+
     double cancelTick = 0.0;
     double endTick = 0.0;
     std::set<SVGAnimationElement*> expiredAnimationTasks;
@@ -884,6 +891,10 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
 
 void AnimationExecutor::addNewActiveAnimationsIfNeeds(ExecutionContext& context)
 {
+    if (m_isRecascading) {
+        return;
+    }
+
     if (context.m_toStyle->display() == DisplayValue::NoneDisplayValue) {
         return;
     }

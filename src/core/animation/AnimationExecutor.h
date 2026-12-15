@@ -331,6 +331,16 @@ public:
     // removed in the last style pass, as that pass substituted var() before
     // the change; returns whether there were any.
     bool markCustomPropertyTargetsForRecascade();
+    // Set during that extra pass, which only re-substitutes var() and must
+    // not start the marked elements' animations again.
+    void setIsRecascading(bool isRecascading)
+    {
+        m_isRecascading = isRecascading;
+    }
+    bool isRecascading() const
+    {
+        return m_isRecascading;
+    }
 
     void fireKeyFramesAnimationEvent(KeyFramesAnimationEventType type,
                                      Element* element, String* animationName,
@@ -344,6 +354,7 @@ public:
 private:
     GCVector<ActiveAnimationTask*> m_activeTransitions;
     GCVector<Element*> m_removedCustomPropertyTargets;
+    bool m_isRecascading = false;
     GCUnorderedMap<ActiveElementAnimation*, GCVector<ActiveAnimationTask*>>
         m_activeAnimations;
 };

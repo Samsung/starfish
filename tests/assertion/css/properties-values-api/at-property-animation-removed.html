@@ -52,12 +52,19 @@
   // is dropped once the animation is over.
   ["ended", "over"].forEach(function (id) {
     var element = document.getElementById(id);
-    element.addEventListener("animationend", function onEnd() {
-      element.removeEventListener("animationend", onEnd);
+    var ends = 0;
+    element.addEventListener("animationend", function () {
+      if (ends++) {
+        return;
+      }
       requestAnimationFrame(function () {
         check(id, id);
-        done();
       });
+      // A one-off animation ends once.
+      setTimeout(function () {
+        console.assert(ends === 1, id + " animationend fired " + ends + " times");
+        done();
+      }, 300);
     });
   });
 </script>
