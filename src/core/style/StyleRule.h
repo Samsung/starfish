@@ -480,6 +480,9 @@ public:
         return m_initialValue;
     }
 
+    // Whether values of this syntax interpolate as a number with a unit.
+    bool isNumericSyntax() const;
+
 private:
     AtomicString m_name;
     String* m_syntax;

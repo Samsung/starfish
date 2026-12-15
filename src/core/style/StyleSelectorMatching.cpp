@@ -40,6 +40,7 @@
 #include "core/animation/Steps.h"
 #include "core/dom/Document.h"
 #include "core/dom/Element.h"
+#include "core/dom/PseudoElement.h"
 #include "core/style/FontFaceSet.h"
 #include "core/dom/HTMLDocument.h"
 #include "core/dom/HTMLElement.h"
@@ -1150,6 +1151,32 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                 }
             }
         }
+
+#if defined(STARFISH_ENABLE_ANIMATION)
+        // Animated values come after the declared ones in the cascade and
+        // feed var() like them (css-cascade-5 #cascade-origin-animation).
+        Element* animationTarget = nullptr;
+        if (pseudoElementType == PseudoElementNone) {
+            animationTarget = element;
+        } else if ((pseudoElementType == PseudoElementBefore ||
+                    pseudoElementType == PseudoElementAfter) &&
+                   element->hasRareMembers() &&
+                   element->rareMembers()->m_pseudoElementMap) {
+            animationTarget =
+                element->rareMembers()->m_pseudoElementMap->pseudoElement(
+                    pseudoElementType);
+        }
+        if (animationTarget && animationTarget->style() &&
+            animationTarget->style()->animation()) {
+            element->document()
+                ->animationExecutor()
+                ->applyCustomPropertyAnimations(animationTarget,
+                                                element->document()
+                                                    ->browsingContext()
+                                                    ->styleResolveStartTick(),
+                                                ret);
+        }
+#endif
     }
 
     // Make the resolver's var() lookup list exactly this style's own custom

@@ -44,6 +44,10 @@ public:
         if (isClone) {
             m_properties.assign(keyframe.properties().begin(),
                                 keyframe.properties().end());
+            if (keyframe.m_customProperties) {
+                m_customProperties = new MutablePropertyValueList(
+                    *keyframe.m_customProperties.value());
+            }
         } else {
             m_properties.resize(keyframe.keyKinds().size());
         }
@@ -130,6 +134,21 @@ public:
         return SIZE_MAX;
     }
 
+    // Custom properties this keyframe sets. Unlike the properties above, a
+    // keyframe that does not set one has no entry for it.
+    Optional<MutablePropertyValueList*> customProperties() const
+    {
+        return m_customProperties;
+    }
+
+    void setCustomProperty(AtomicString name, String* value)
+    {
+        if (!m_customProperties) {
+            m_customProperties = new MutablePropertyValueList();
+        }
+        m_customProperties.value()->setProperty(name, value);
+    }
+
 private:
     double m_keyframeSelector;
     CSSTime m_duration;
@@ -139,6 +158,7 @@ private:
     // TODO: This is legacy code. CSSStyleValuePair is a key value pair. Why do
     // we need to have another vector for the KeyKind?
     GCVector<CSSStyleValuePair::KeyKind> m_keyKinds;
+    Optional<MutablePropertyValueList*> m_customProperties;
 };
 
 class AnimationKeyframes : public gc {

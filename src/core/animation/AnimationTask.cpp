@@ -1057,6 +1057,118 @@ void ActiveTransformOriginAnimationTask::execute(double progress,
         newValues[0], newValues[1], newValues[2]);
 }
 
+ActiveCustomPropertyAnimationTask::ActiveCustomPropertyAnimationTask(
+    const ActiveAnimationTaskInit& init, AtomicString name, bool interpolates,
+    bool isInteger)
+    : ActiveAnimationTask(init)
+    , m_name(name)
+    , m_interpolates(interpolates)
+    , m_isInteger(isInteger)
+    , m_awaitsCascade(true)
+{
+}
+
+void* ActiveCustomPropertyAnimationTask::operator new(size_t size)
+{
+    STARFISH_ASSERT(size == sizeof(ActiveCustomPropertyAnimationTask));
+    bool& typeInited =
+        GCDescriptorCache<ActiveCustomPropertyAnimationTask>::inited;
+    GC_descr& descr =
+        GCDescriptorCache<ActiveCustomPropertyAnimationTask>::descr;
+    if (!typeInited) {
+        GC_word obj_bitmap[GC_BITMAP_SIZE(
+            ActiveCustomPropertyAnimationTask)] = { 0 };
+        fillGCDescriptor(obj_bitmap);
+        descr = GC_make_descriptor(
+            obj_bitmap, GC_WORD_LEN(ActiveCustomPropertyAnimationTask));
+        typeInited = true;
+    }
+    return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
+}
+
+// Splits a dimension such as "0.5", "12px" or "-90deg" into its number and
+// unit. Anything else is not a single dimension.
+static bool splitDimension(String* text, double& number, std::string& unit)
+{
+    UTF8StringDataNonGCStd utf8 = text->toUTF8NonGCString();
+    const char* begin = utf8.data();
+    const char* end = begin + utf8.length();
+    while (begin < end && isspace(*begin)) {
+        begin++;
+    }
+    while (end > begin && isspace(*(end - 1))) {
+        end--;
+    }
+    char* numberEnd = nullptr;
+    std::string trimmed(begin, end);
+    number = strtod(trimmed.c_str(), &numberEnd);
+    if (numberEnd == trimmed.c_str()) {
+        return false;
+    }
+    unit.assign(numberEnd);
+    for (char c : unit) {
+        if (!isalpha(c) && c != '%') {
+            return false;
+        }
+    }
+    return true;
+}
+
+static String* serializeDimension(double number, const std::string& unit)
+{
+    // Fixed notation: an exponent would not parse back as a CSS number.
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%.6f", number);
+    std::string text(buf);
+    text.erase(text.find_last_not_of('0') + 1);
+    if (text.back() == '.') {
+        text.pop_back();
+    }
+    if (text == "-0") {
+        text = "0";
+    }
+    text += unit;
+    return String::fromUTF8(text.data(), text.length());
+}
+
+bool ActiveCustomPropertyAnimationTask::isSetBy(
+    const AnimationKeyframes& keyframes) const
+{
+    for (AnimationKeyframe* keyframe : keyframes.animationKeyframeList()) {
+        if (keyframe->customProperties() &&
+            keyframe->customProperties()->property(m_name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ActiveCustomPropertyAnimationTask::execute(double progress,
+                                                ComputedStyle* style)
+{
+    // Going backwards, the interval runs from the "to" keyframe.
+    String* start = currentAnimatedFromValue()->getText();
+    String* end = currentAnimatedToValue()->getText();
+    if (!m_isForward) {
+        std::swap(start, end);
+    }
+
+    String* value = progress < 0.5 ? start : end;
+    double startNumber, endNumber;
+    std::string startUnit, endUnit;
+    if (m_interpolates && splitDimension(start, startNumber, startUnit) &&
+        splitDimension(end, endNumber, endUnit) && startUnit == endUnit) {
+        double number = startNumber + (endNumber - startNumber) * progress;
+        // css-values-4 #combine-integers: an <integer> rounds to the nearest.
+        if (m_isInteger) {
+            number = std::floor(number + 0.5);
+        }
+        value = serializeDimension(number, startUnit);
+    }
+    style->rareComputedStyleData()->ensureCustomProperty()->setProperty(m_name,
+                                                                        value);
+}
+
 ActiveColorAnimationTask::ActiveColorAnimationTask(
     const ActiveAnimationTaskInit& init)
     : ActiveAnimationTask(init)

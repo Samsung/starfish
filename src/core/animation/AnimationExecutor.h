@@ -322,6 +322,14 @@ public:
     void checkActiveAnimationsState(ExecutionContext& context);
     void addNewActiveAnimationsIfNeeds(ExecutionContext& context);
     void executeActiveAnimationsStep(ExecutionContext& context);
+    // Writes the animated custom properties of target into style while the
+    // cascade still collects custom properties, so var() substitution sees
+    // them.
+    void applyCustomPropertyAnimations(Element* target, uint64_t tick,
+                                       ComputedStyle* style);
+    // Marks the elements whose custom property animations were created in
+    // the last style pass; returns whether there were any.
+    bool markNewCustomPropertyTargets();
 
     void fireKeyFramesAnimationEvent(KeyFramesAnimationEventType type,
                                      Element* element, String* animationName,

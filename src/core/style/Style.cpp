@@ -614,6 +614,17 @@ void computeCSSAnimationKeyframes(const StyleResolver& resolver,
 
             animationKeyframe->setTimingFunction(keyframeTiming);
 
+            // Custom properties are animatable as well (css-variables-1
+            // #defining-variables).
+            auto customValues =
+                styleRuleKeyframe->styleDeclaration()->cssCustomValues();
+            if (customValues) {
+                for (const auto& custom : customValues.value()->values()) {
+                    animationKeyframe->setCustomProperty(custom.name(),
+                                                         custom.value());
+                }
+            }
+
             // Copy AnimationKeyframe to hanlde mulitple keyframe-selector.
             // The mulitple keyframe-selector is separated by commas.
             // For example, 10%, 20% { background-color: red; }

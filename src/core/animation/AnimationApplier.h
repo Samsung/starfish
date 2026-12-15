@@ -72,6 +72,13 @@ private:
         AnimationKeyframe* current, CSSStyleValuePair::ValueKind valueKind,
         const AnimationKeyframes* owner);
 
+    bool applyCustomProperties(size_t s, const AnimationKeyframes& keyframes,
+                               uint64_t duration, int64_t delay,
+                               float iterationCount,
+                               AnimationDirectionValue direction,
+                               AnimationPlayStateValue playState,
+                               AnimationFillModeValue fillMode);
+
     void updateActiveAnimationTaskRegistration(
         size_t s, String* name, CSSStyleValuePair::KeyKind keyKind,
         size_t layer, float iterationCount, AnimationDirectionValue direction,

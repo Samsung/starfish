@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>@keyframes animate custom properties, feeding var() as they go</title>
+<link rel="help" href="https://drafts.css-houdini.org/css-properties-values-api/#animation-behavior-of-custom-properties">
+<style>
+  @property --phase { syntax: "<number>"; inherits: false; initial-value: 0.5; }
+  @property --size { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --count { syntax: "<integer>"; inherits: false; initial-value: 0; }
+  @keyframes phase { from { --phase: 0; } to { --phase: 1; } }
+  @keyframes size { from { --size: 10px; } to { --size: 50px; } }
+  @keyframes word { from { --word: left; } to { --word: right; } }
+  @keyframes count { from { --count: 0; } to { --count: 10; } }
+  @keyframes late { to { --phase: 1; } }
+  div { animation-duration: 4s; animation-timing-function: linear;
+        animation-play-state: paused; height: 1px; }
+  /* Paused a quarter of the way in, the animated value is fixed. */
+  #number { animation-name: phase; animation-delay: -1s;
+            width: calc(var(--phase) * 200px); }
+  #length { animation-name: size; animation-delay: -1s; width: var(--size); }
+  /* An <integer> rounds: 2.5 at a quarter becomes 3. */
+  #integer { animation-name: count; animation-delay: -1s; }
+  /* An unregistered value cannot interpolate: it flips halfway. */
+  #early { animation-name: word; animation-delay: -1s; }
+  #halfway { animation-name: word; animation-delay: -3s; }
+  /* A left out 0% keyframe starts from the registered initial value. */
+  #implicit { animation-name: late; animation-delay: -2s;
+              width: calc(var(--phase) * 200px); }
+  #pseudo::after { content: ""; display: block; height: 1px;
+                   animation: phase 4s linear -1s paused;
+                   width: calc(var(--phase) * 200px); }
+</style>
+</head>
+<body>
+<div id="number"></div>
+<div id="length"></div>
+<div id="integer"></div>
+<div id="early"></div>
+<div id="halfway"></div>
+<div id="implicit"></div>
+<div id="pseudo"></div>
+<script>
+  function style(id) {
+    return getComputedStyle(document.getElementById(id));
+  }
+  function near(actual, expected) {
+    return Math.abs(parseFloat(actual) - expected) < 0.5;
+  }
+  // The values are checked once the animations have had a few frames to
+  // apply.
+  function afterFrames(n, callback) {
+    requestAnimationFrame(n ? function () { afterFrames(n - 1, callback); }
+                            : callback);
+  }
+  afterFrames(5, function () {
+    console.assert(near(style("number").getPropertyValue("--phase") * 100, 25),
+                   "--phase: " + style("number").getPropertyValue("--phase"));
+    console.assert(near(style("number").width, 50), "var(--phase): " + style("number").width);
+    var size = style("length").getPropertyValue("--size").trim();
+    console.assert(/px$/.test(size) && near(size, 20), "--size: " + size);
+    console.assert(near(style("length").width, 20), "var(--size): " + style("length").width);
+    console.assert(style("integer").getPropertyValue("--count").trim() === "3",
+                   "--count: " + style("integer").getPropertyValue("--count"));
+    console.assert(style("early").getPropertyValue("--word").trim() === "left",
+                   "--word early: " + style("early").getPropertyValue("--word"));
+    console.assert(style("halfway").getPropertyValue("--word").trim() === "right",
+                   "--word late: " + style("halfway").getPropertyValue("--word"));
+    console.assert(near(style("implicit").width, 150), "from initial: " + style("implicit").width);
+    // The pseudo-element draws its own animated width.
+    var after = document.getElementById("pseudo").getBoundingClientRect();
+    console.assert(after.height > 0, "::after laid out");
+    if (window.testEnd) {
+      testEnd();
+    }
+  });
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@
 #include "core/animation/AnimationExecutor.h"
 #include "core/animation/util/AnimationUtil.h"
 #include "core/style/Style.h"
+#include "core/style/StyleRule.h"
 #include "core/style/ComputedStyle.h"
 #include "core/dom/Element.h"
 #include "core/dom/Document.h"
@@ -162,6 +163,13 @@ bool AnimationApplier::apply()
                               styleAnimationData->playState(i),
                               styleAnimationData->fillMode(i));
         }
+
+        hasAnyAnimatedProperty |= applyCustomProperties(
+            i, currentKeyFrames, styleAnimationData->duration(i).toTimeValue(),
+            styleAnimationData->delay(i).toTimeValue(),
+            styleAnimationData->iterationCount(i),
+            styleAnimationData->direction(i), styleAnimationData->playState(i),
+            styleAnimationData->fillMode(i));
 
         if (hasAnyAnimatedProperty) {
             // Note that this originated from legacy code.
@@ -310,6 +318,87 @@ bool AnimationApplier::isIntermediateDummyAnimationKeyframe(
         return true;
     }
     return false;
+}
+
+bool AnimationApplier::applyCustomProperties(
+    size_t s, const AnimationKeyframes& keyframes, uint64_t duration,
+    int64_t delay, float iterationCount, AnimationDirectionValue direction,
+    AnimationPlayStateValue playState, AnimationFillModeValue fillMode)
+{
+    const GCVector<AnimationKeyframe*>& list =
+        keyframes.animationKeyframeList();
+    GCVector<AtomicString> names;
+    for (AnimationKeyframe* keyframe : list) {
+        if (!keyframe->customProperties()) {
+            continue;
+        }
+        for (const auto& custom : keyframe->customProperties()->values()) {
+            if (std::find(names.begin(), names.end(), custom.name()) ==
+                names.end()) {
+                names.push_back(custom.name());
+            }
+        }
+    }
+
+    bool gotAnimation = false;
+    for (size_t n = 0; n < names.size(); n++) {
+        Optional<StyleRuleProperty*> registration =
+            m_element->document()->styleResolver().registeredProperty(names[n]);
+        // An end keyframe that does not set the property takes the
+        // property's underlying value (css-animations-1 #keyframes).
+        // shortcut: an inherited value is not looked up, so an end keyframe
+        // left out drops the property unless the element or the registration
+        // gives it a value.
+        Optional<String*> underlying;
+        if (m_style->customProperty()) {
+            underlying = m_style->customProperty()->property(names[n]);
+        }
+        if (!underlying && registration) {
+            underlying = registration->initialValue();
+        }
+
+        ActiveAnimationTaskInit init;
+        init.animationType = m_animatoinType;
+        init.target = m_element;
+        init.targetProperty = CSSStyleValuePair::KeyKind::Unknown;
+        init.playState = playState;
+        init.fillMode = fillMode;
+        init.durationInMs = duration;
+        init.delayInMs = delay;
+        init.iterationCount = iterationCount;
+        // Each custom property of the animation is told apart by its index.
+        init.layerIndex = n;
+        bool complete = true;
+        for (size_t k = 0; k < list.size(); k++) {
+            Optional<String*> value;
+            if (list[k]->customProperties()) {
+                value = list[k]->customProperties()->property(names[n]);
+            }
+            bool isEnd = k == 0 || k + 1 == list.size();
+            if (!value && isEnd) {
+                value = underlying;
+                complete = complete && value;
+            }
+            if (!value) {
+                continue;
+            }
+            init.offsets.push_back(list[k]->keyframeSelector());
+            init.timingFunctions.push_back(list[k]->timingFunction());
+            init.animatedValues.push_back(new AnimatedValue(value.value()));
+        }
+        if (!complete) {
+            continue;
+        }
+
+        ActiveAnimationTask* task = new ActiveCustomPropertyAnimationTask(
+            init, names[n], registration && registration->isNumericSyntax(),
+            registration && registration->syntax()->equals("<integer>"));
+        updateActiveAnimationTaskRegistration(
+            s, keyframes.name(), CSSStyleValuePair::KeyKind::Unknown, n,
+            iterationCount, direction, playState, task);
+        gotAnimation = true;
+    }
+    return gotAnimation;
 }
 
 void AnimationApplier::updateActiveAnimationTaskRegistration(

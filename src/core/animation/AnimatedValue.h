@@ -46,7 +46,9 @@ class AnimatedValue : public gc {
         TransformOriginData,
         Visibility,
         Filter,
-        AnimateMotion
+        AnimateMotion,
+        // A custom property's value, kept as written.
+        Text
     };
 
 public:
@@ -156,6 +158,12 @@ public:
     {
         m_data.m_animateMotion = v;
         m_type = ValueType::AnimateMotion;
+    }
+
+    explicit AnimatedValue(String* text)
+    {
+        m_data.m_text = text;
+        m_type = ValueType::Text;
     }
 
     bool isColor() const
@@ -291,6 +299,12 @@ public:
         return m_data.m_animateMotion;
     }
 
+    String* getText() const
+    {
+        STARFISH_ASSERT(m_type == ValueType::Text);
+        return m_data.m_text;
+    }
+
     void changeToFixedIfNeeded(Length curFontSize, Length rootFontSize,
                                Font* font, LayoutUnit viewportWidth,
                                LayoutUnit viewportHeight,
@@ -336,6 +350,7 @@ protected:
         VisibilityValue m_visibilityValue;
         FilterFunction* m_filterFunction;
         GCAtomicVector<Unit::FloatPoint>* m_animateMotion;
+        String* m_text;
         ValueData()
             : m_int(0)
         {

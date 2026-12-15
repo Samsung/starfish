@@ -317,6 +317,13 @@ void BrowsingContext::resolveStyleIfNeeds()
         m_styleResolveStartTick = tickCount();
         document()->styleResolver().resolveDOMStyle(
             document(), m_needsStyleRecalcForWholeDocument);
+#if defined(STARFISH_ENABLE_ANIMATION)
+        // A custom property animation created in this pass started after
+        // var() was substituted; one more pass shows its value.
+        if (document()->animationExecutor()->markNewCustomPropertyTargets()) {
+            document()->styleResolver().resolveDOMStyle(document(), false);
+        }
+#endif
         m_needsStyleRecalc = false;
         m_styleRecalcRenderingSkipped = false;
         m_needsStyleRecalcForWholeDocument = false;

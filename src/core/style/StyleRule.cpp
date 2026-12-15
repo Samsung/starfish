@@ -442,6 +442,14 @@ StyleRuleProperty::StyleRuleProperty(AtomicString name, String* syntax,
 {
 }
 
+bool StyleRuleProperty::isNumericSyntax() const
+{
+    return m_syntax->equals("<number>") || m_syntax->equals("<integer>") ||
+           m_syntax->equals("<length>") || m_syntax->equals("<percentage>") ||
+           m_syntax->equals("<length-percentage>") ||
+           m_syntax->equals("<angle>") || m_syntax->equals("<time>");
+}
+
 StyleRuleKeyframe::StyleRuleKeyframe(GCAtomicVector<double>& selectorList,
                                      CSSStyleDeclaration* decl)
     : StyleRuleBase(CSSRule::Type::KEYFRAME_RULE)

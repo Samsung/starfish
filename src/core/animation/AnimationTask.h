@@ -32,6 +32,7 @@ class Node;
 class StyleTransformDataGroup;
 class TimingFunction;
 class BlurFilterFunction;
+class AnimationKeyframes;
 
 enum class AnimationType ENSURE_ENUM_UNSIGNED {
     Transition,
@@ -116,6 +117,11 @@ public:
 
     virtual void didAnimationFrameChanged()
     {
+    }
+
+    virtual bool isCustomPropertyTask() const
+    {
+        return false;
     }
 
     virtual size_t layerIndex()
@@ -474,6 +480,49 @@ public:
     ActiveTransformOriginAnimationTask(const ActiveAnimationTaskInit& init);
 
     void execute(double progress, ComputedStyle* style) override;
+};
+
+// Animates a custom property. A registered numeric one interpolates its number
+// when both ends share a unit; any other value flips at the midpoint.
+// https://drafts.css-houdini.org/css-properties-values-api/#animation-behavior-of-custom-properties
+class ActiveCustomPropertyAnimationTask : public ActiveAnimationTask {
+public:
+    ActiveCustomPropertyAnimationTask(const ActiveAnimationTaskInit& init,
+                                      AtomicString name, bool interpolates,
+                                      bool isInteger);
+
+    void execute(double progress, ComputedStyle* style) override;
+    bool isCustomPropertyTask() const override
+    {
+        return true;
+    }
+    // Whether a keyframe of keyframes still sets this property.
+    bool isSetBy(const AnimationKeyframes& keyframes) const;
+
+    // A new task first runs after the cascade that created it has already
+    // substituted var(), so its value needs one more style pass to show.
+    bool takeAwaitsCascade()
+    {
+        bool awaits = m_awaitsCascade;
+        m_awaitsCascade = false;
+        return awaits;
+    }
+
+    static inline void fillGCDescriptor(GC_word* desc)
+    {
+        ActiveAnimationTask::fillGCDescriptor(desc);
+        GC_set_bit(desc,
+                   GC_WORD_OFFSET(ActiveCustomPropertyAnimationTask, m_name));
+    }
+
+    void* operator new(size_t size);
+    void* operator new[](size_t size) = delete;
+
+private:
+    AtomicString m_name;
+    bool m_interpolates;
+    bool m_isInteger;
+    bool m_awaitsCascade;
 };
 
 class ActiveColorAnimationTask : public ActiveAnimationTask {

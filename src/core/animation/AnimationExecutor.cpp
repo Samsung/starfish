@@ -28,6 +28,7 @@
 #include "core/dom/svg/SVGAnimationElement.h"
 #include "core/dom/Document.h"
 #include "core/dom/Element.h"
+#include "core/dom/PseudoElement.h"
 #include "core/page/WebView.h"
 
 namespace Starfish {
@@ -747,8 +748,13 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                         bool found = false;
                         AnimationKeyframes& animationKeyframes =
                             styleAnimationData->animationKeyframes(n);
-                        if (animationKeyframes.animationKeyframeListSize() >
-                            0) {
+                        if (task->isCustomPropertyTask()) {
+                            found =
+                                static_cast<ActiveCustomPropertyAnimationTask*>(
+                                    task)
+                                    ->isSetBy(animationKeyframes);
+                        } else if (animationKeyframes
+                                       .animationKeyframeListSize() > 0) {
                             AnimationKeyframe* animationKeyframe =
                                 animationKeyframes.animationKeyframe(0);
                             for (auto& keyKind :
@@ -918,6 +924,44 @@ void AnimationExecutor::executeActiveAnimationsStep(ExecutionContext& context)
         }
     }
     context.m_needsToRecomputeStylePropertyDamage = true;
+}
+
+void AnimationExecutor::applyCustomPropertyAnimations(Element* target,
+                                                      uint64_t tick,
+                                                      ComputedStyle* style)
+{
+    for (auto& pair : m_activeAnimations) {
+        if (pair.first->element() != target) {
+            continue;
+        }
+        for (auto* task : pair.second) {
+            if (task->isCustomPropertyTask() &&
+                task->targetElement() == target) {
+                task->step(tick, style);
+            }
+        }
+    }
+}
+
+bool AnimationExecutor::markNewCustomPropertyTargets()
+{
+    bool marked = false;
+    for (auto& pair : m_activeAnimations) {
+        for (auto* task : pair.second) {
+            if (!task->isCustomPropertyTask() ||
+                !static_cast<ActiveCustomPropertyAnimationTask*>(task)
+                     ->takeAwaitsCascade()) {
+                continue;
+            }
+            Element* target = task->targetElement();
+            if (target->isPseudoElement()) {
+                target = target->asPseudoElement()->originElement();
+            }
+            target->setNeedsStyleRecalcForAnimation();
+            marked = true;
+        }
+    }
+    return marked;
 }
 
 void AnimationExecutor::fireKeyFramesAnimationEvent(
