@@ -85,6 +85,15 @@ int Shell::run(int argc, char* argv[])
     if (argv1 == "--version" || argv1 == "-v") {
         printf("Starfish version: %s\n", STARFISH_VERSION_STR);
         return 0;
+    } else if (argv1 == "--build-info") {
+#if defined(STARFISH_HEADLESS_ACCURATE_LAYOUT)
+        constexpr int accurateLayout = 1;
+#else
+        constexpr int accurateLayout = 0;
+#endif
+        printf("{\"BACKEND\":\"%s\",\"HEADLESS_ACCURATE_LAYOUT\":%d}\n",
+               STARFISH_BACKEND_STR, accurateLayout);
+        return 0;
     } else if (argv1 == "--help" || argv1 == "-h") {
         printUsage();
         return 0;
@@ -395,6 +404,8 @@ void Shell::printUsage()
     puts("");
     puts("Options:");
     puts("  -v, --version                          Print version and exit");
+    puts(
+        "  --build-info                           Show build settings as JSON");
     puts("  -h, --help                             Show help and exit");
     puts(
         "  --width=<value>                        Set window width (default: "

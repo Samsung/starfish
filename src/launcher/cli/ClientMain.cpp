@@ -405,6 +405,7 @@ namespace {
         fprintf(stream, R"(Usage: %s [options] <command>
 
 Commands:
+  build-info --json          Print the engine build settings as JSON
   open <url>                 Open a URL
   snapshot -i                List interactive elements
   click @eN                  Click element by reference
@@ -640,6 +641,14 @@ int clientMain(int argc, char* argv[])
     if (argc == 2 && (!strcmp(argv[1], "--help") || !strcmp(argv[1], "-h"))) {
         printUsage(stdout);
         return 0;
+    }
+
+    if (argc == 3 && !strcmp(argv[1], "build-info") &&
+        !strcmp(argv[2], "--json")) {
+        const auto engine = siblingEngineBinary();
+        execl(engine.c_str(), engine.c_str(), "--build-info", nullptr);
+        perror(engine.c_str());
+        return 1;
     }
 
     ClientOptions options;
