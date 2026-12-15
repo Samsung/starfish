@@ -35,7 +35,7 @@ http://web-platform.test:8000/css/css-ui/button-author-level-padding-applies.htm
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/input-security-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/input-security-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-all.html
-http://web-platform.test:8000/css/css-ui/interactivity-inert-animated.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/interactivity-inert-animated.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-click.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-find.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-focus.html
@@ -85,7 +85,7 @@ http://web-platform.test:8000/css/css-ui/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/user-select-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/webkit-appearance-alias.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-iframe-3d-transform.tentative.html
-http://web-platform.test:8000/css/css-ui/resize-interactive.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-ui/resize-interactive.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-textarea-relative-to-right-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-textarea-rtl-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-textarea-rtl-002.tentative.html

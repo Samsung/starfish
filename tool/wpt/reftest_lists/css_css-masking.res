@@ -352,9 +352,9 @@ http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspa
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-002.html
-http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-bad-mask-image.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-bad-mask-image.html
 http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-good-and-bad-mask-image.html
-http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-mask-image-while-loading.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-mask-image-while-loading.html
 http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-2.html
 http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg.html
@@ -452,10 +452,10 @@ http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-length.h
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-percent.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-border.html
-http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-padding.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-padding.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-position-fifty-fifty.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain.html
-http://web-platform.test:8000/css/css-masking/mask-image/mask-size-cover.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/mask-image/mask-size-cover.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-auto.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-length.html
 http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-percent.html

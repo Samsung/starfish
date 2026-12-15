@@ -1,5 +1,5 @@
 http://web-platform.test:8000/css/css-text-decor/decorating-box/text-decoration-decorating-box-thickness-001.html
-http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-001.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/invalidation/selection-pseudo-with-decoration-invalidation-002.html
 http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-dashed.html
 http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-double.html
@@ -32,13 +32,13 @@ http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-016.html
-http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-017.html
-http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-018.html
-http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-019.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-017.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-018.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-019.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-020.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-021.html
-http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-022.html
-http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-023.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-022.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-024.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-025.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-orthogonal-block-001.html
@@ -189,7 +189,7 @@ http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-004a.html
 http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-1.html
-http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-2.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-ruby-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-emphasis-ruby-002.html
@@ -293,4 +293,4 @@ http://web-platform.test:8000/css/css-text-decor/text-underline-position-auto-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-position-from-font-variable.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-position-horizontal.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical-ja.html
-http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-text-decor/text-underline-position-vertical.html

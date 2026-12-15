@@ -120,7 +120,7 @@ http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-c
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-017.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-019.html
-http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-020.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-020.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-023.html
@@ -136,7 +136,7 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-005.htm
 http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-align-001.html
-http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-align-cycles-001.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-align-cycles-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-justify-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-block-axis-alignment-auto-margins-008.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-container-auto-margins-scrollbars-001.html
@@ -467,7 +467,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-auto-p
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-painting-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-painting-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-001.html
-http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-002.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-z-axis-ordering-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-z-axis-ordering-002.html
@@ -718,7 +718,7 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lane
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-quirks-fill-viewport.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-defined-height.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-intrinsic-inline-container-size.html
+# [vacuous-pass:GRID_LANES_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-intrinsic-inline-container-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-pack-dynamic-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-reorder-child-dynamic-change.html
@@ -908,7 +908,7 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-004.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-005.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-008.html
@@ -927,15 +927,15 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-009.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-001.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-002.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-003.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-004.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-005.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-006.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-007.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-008.html
-http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-009.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-001.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-002.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-003.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-004.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-005.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-006.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-007.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-008.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-003.html
@@ -1155,8 +1155,8 @@ http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-gri
 http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-009.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-ignores-first-letter-002.html
 # [vacuous-pass:SCROLLBARS_NOT_PAINTED] http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbar-001.html
-http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbar-vertical-lr-001.html
-http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbar-vertical-rl-001.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbar-vertical-lr-001.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbar-vertical-rl-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbars-sizing-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbars-sizing-002.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-display-grid-001.html
@@ -1179,14 +1179,14 @@ http://web-platform.test:8000/css/css-grid/grid-model/grid-float-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-float-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-floats-no-intrude-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-margins-no-collapse-001.html
-http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-multicol-001.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-multicol-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-inline-vertical-align-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-layout-stale-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-layout-stale-002.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-margins-no-collapse-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-margins-no-collapse-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-model/grid-max-content-size-with-max-content-item.html
-http://web-platform.test:8000/css/css-grid/grid-model/grid-multicol-001.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-model/grid-multicol-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-overflow-padding-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-overflow-padding-002.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-vertical-align-001.html
@@ -1209,7 +1209,7 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-s
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-tracks-with-fractional-size.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-002.html
-http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-003.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-004.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-006.html
@@ -1243,7 +1243,7 @@ http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-006.html
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-007.html
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-008.html
-http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-009.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/placement/grid-template-areas-must-keep-named-columns-order-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/relative-grandchild.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/replaced-element-percentage-height-in-grid-nested-in-flex-001.html
@@ -1262,8 +1262,8 @@ http://web-platform.test:8000/css/css-grid/subgrid/auto-track-sizing-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/baseline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/contribution-size-flex-tracks-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/dynamic-min-content-001.html
-http://web-platform.test:8000/css/css-grid/subgrid/dynamic-min-content-002.html
-http://web-platform.test:8000/css/css-grid/subgrid/dynamic-min-content-003.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/subgrid/dynamic-min-content-002.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/subgrid/dynamic-min-content-003.html
 http://web-platform.test:8000/css/css-grid/subgrid/dynamic-subgridded-item-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-002.html
@@ -1327,7 +1327,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-004.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-005.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-006.html
-http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-007.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-007.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-009.html
 http://web-platform.test:8000/css/css-grid/subgrid/sticky-subgrid-item.html
@@ -1335,7 +1335,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/sticky-subgrid-item.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-004.html
-http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-012.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-012.html
 http://web-platform.test:8000/css/css-grid/subgrid/subgrid-button.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-item-block-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-item-with-margin-left-auto.html

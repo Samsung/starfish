@@ -21,7 +21,7 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-014-
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-activation-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-dynamic-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-focus-scroll-crash.html
-http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-in-display-none-column-crash.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-in-display-none-column-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-with-content-visibility-hidden-ancestor-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-with-content-visibility-hidden-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-markers-container-query-crash.html

@@ -53,7 +53,7 @@ http://web-platform.test:8000/css/css-ui/caret-color-bar-shape-text-color.html
 http://web-platform.test:8000/css/css-ui/caret-color-underscore-shape-text-color.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-001.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-002.html
-http://web-platform.test:8000/css/css-ui/caret-eol-003.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/caret-eol-003.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-ui/caret-eol-004.tentative.html
 # [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-ui/caret-shape-block-001-rtl-sideways-lr.html
 # [auto-fail:REF_LOAD_FAIL(TIMEOUT)] http://web-platform.test:8000/css/css-ui/caret-shape-block-001-rtl-sideways-rl.html

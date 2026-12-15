@@ -2,8 +2,8 @@
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/block-step-size-establishes-block-formatting-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/block-step-size-establishes-independent-formatting-context-list-item.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/block-step-size-establishes-independent-formatting-context.html
-http://web-platform.test:8000/css/css-rhythm/block-step-size-none-does-not-establish-block-formatting-context.html
-http://web-platform.test:8000/css/css-rhythm/block-step-size-none-does-not-establish-indepdendent-formatting-context.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-rhythm/block-step-size-none-does-not-establish-block-formatting-context.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-rhythm/block-step-size-none-does-not-establish-indepdendent-formatting-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/content-based-height-rounds-up-to-step-unit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/definite-height-rounds-up-to-next-multiple-of-step-unit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-rhythm/definite-height-rounds-up-to-step-unit.html

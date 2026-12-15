@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/css-lists/counter-list-item-slot-order.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-list-item.html
 http://web-platform.test:8000/css/css-lists/counter-order-display-contents.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-increment-overflow-underflow.html
-http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-contents.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-contents.html
 http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-none.html
 http://web-platform.test:8000/css/css-lists/counter-reset-inside-display-contents.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-display-none.html

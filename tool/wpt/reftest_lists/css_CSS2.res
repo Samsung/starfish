@@ -1365,7 +1365,7 @@ http://web-platform.test:8000/css/CSS2/floats/float-nowrap-9.html
 http://web-platform.test:8000/css/CSS2/floats/float-paint-relayout.html
 http://web-platform.test:8000/css/CSS2/floats/float-root.html
 http://web-platform.test:8000/css/CSS2/floats/float-table-align-left-quirk.html
-http://web-platform.test:8000/css/CSS2/floats/float-under-flatten-under-preserve-3d.html
+# [vacuous-pass:TRANSFORM_STYLE_UNIMPLEMENTED] http://web-platform.test:8000/css/CSS2/floats/float-under-flatten-under-preserve-3d.html
 http://web-platform.test:8000/css/CSS2/floats/float-with-absolutely-positioned-child-with-static-inset.html
 http://web-platform.test:8000/css/CSS2/floats/floated-table-wider-than-specified.html
 http://web-platform.test:8000/css/CSS2/floats/floats-in-table-caption-001.html

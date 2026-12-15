@@ -1,6 +1,6 @@
 http://web-platform.test:8000/css/css-overflow/abspos-shrink-to-fit-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/add-scroller-then-scroll-content-into-view.html
-http://web-platform.test:8000/css/css-overflow/before-after-pseudo-element-scrolling.html
+# [vacuous-pass:TESTDRIVER_WHEEL_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/before-after-pseudo-element-scrolling.html
 http://web-platform.test:8000/css/css-overflow/button-with-scrollable-descendant.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/clip-002.html
@@ -279,8 +279,8 @@ http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with
 http://web-platform.test:8000/css/css-overflow/max-content-with-float-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/max-content-with-multiple-scrollable-descendants.html
 http://web-platform.test:8000/css/css-overflow/max-width-container-with-scrollable-descendant.html
-http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl-2.html
-http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl-2.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/no-scrollable-overflow-vertical-rl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/orthogonal-writing-mode-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-002.html
@@ -297,7 +297,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-009.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-010.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-011.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-012.html
-http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-013.html
+# [vacuous-pass:SCROLLBARS_NOT_PAINTED] http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-013.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-014.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-015.html
 http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-016.html
@@ -306,10 +306,10 @@ http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-016.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-content-visual-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-002.html
-http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-004.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-005.html
-http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-006.html
+# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-006.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-007.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-008.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-009.html

@@ -120,7 +120,7 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-acti
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-hover-logical.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-hover-remove.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-hover.html
-http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-inert-001.html
+# [vacuous-pass:SCROLL_MARKER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-inert-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-inert-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-multiple-activation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-navigation-cycles.html

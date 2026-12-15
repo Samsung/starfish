@@ -694,7 +694,7 @@ http://web-platform.test:8000/css/css-transforms/transform-translatey-005.html
 http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-007.html
-http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-008.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-image-scale-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-image-scale-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform3d-matrix3d-001.html

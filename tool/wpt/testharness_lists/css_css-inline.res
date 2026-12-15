@@ -15,7 +15,7 @@
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-003.html
-http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html

@@ -551,7 +551,7 @@ http://web-platform.test:8000/css/css-text/shaping/reference/shaping-009-ref.htm
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-010-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-011-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-012-ref.html
-http://web-platform.test:8000/css/css-text/shaping/reference/shaping-014-ref.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/shaping/reference/shaping-014-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-016-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-020-ref.html
 http://web-platform.test:8000/css/css-text/shaping/reference/shaping-021-ref.html
@@ -703,11 +703,11 @@ http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-002.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-003.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-dynamic-text-004.html
-http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-edit-001.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-edit-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-003.html
-http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-004.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-004.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-005.html
 http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-005b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-autospace/text-autospace-elements-006.html
@@ -802,7 +802,7 @@ http://web-platform.test:8000/css/css-text/text-justify/text-justify-001.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-character-cursive.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-justify/text-justify-inter-word-001.html
 http://web-platform.test:8000/css/css-text/text-justify/text-justify-none-001.html
-http://web-platform.test:8000/css/css-text/text-justify/text-justify-word-separators.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-justify/text-justify-word-separators.html
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=chws,htb
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=chws,vrl
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-001.html?class=halt,htb
@@ -815,8 +815,8 @@ http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-d
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dot-001.html?class=chws,vrl
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dot-001.html?class=halt,htb
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dot-001.html?class=halt,vrl
-http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dynamic-001.html?class=chws
-http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dynamic-001.html?class=halt
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dynamic-001.html?class=chws
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-dynamic-001.html?class=halt
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-end-001.html?class=chws,htb
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-end-001.html?class=chws,vrl
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-end-001.html?class=halt,htb
@@ -846,8 +846,8 @@ http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-q
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-quote-001.html?class=halt,htb&lang=zh-hant
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-quote-001.html?class=halt,vrl&lang=zh-hans
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-quote-001.html?class=halt,vrl&lang=zh-hant
-http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=chws
-http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=halt
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=chws
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-space-all-001.html?class=halt
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-span-001.html?class=chws,htb
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-span-001.html?class=chws,vrl
 http://web-platform.test:8000/css/css-text/text-spacing-trim/text-spacing-trim-span-001.html?class=halt,htb

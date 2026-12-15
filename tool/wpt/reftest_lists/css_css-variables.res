@@ -107,7 +107,7 @@ http://web-platform.test:8000/css/css-variables/variable-reference-37.html
 http://web-platform.test:8000/css/css-variables/variable-reference-38.html
 http://web-platform.test:8000/css/css-variables/variable-reference-39.html
 http://web-platform.test:8000/css/css-variables/variable-reference-40.html
-http://web-platform.test:8000/css/css-variables/variable-reference-visited.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-variables/variable-reference-visited.html
 http://web-platform.test:8000/css/css-variables/variable-reference-without-whitespace.html
 http://web-platform.test:8000/css/css-variables/variable-supports-01.html
 http://web-platform.test:8000/css/css-variables/variable-supports-02.html

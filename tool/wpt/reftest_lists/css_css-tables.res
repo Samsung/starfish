@@ -122,7 +122,7 @@ http://web-platform.test:8000/css/css-tables/table-has-box-sizing-border-box-002
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table-intrinsic-size-001.html
 http://web-platform.test:8000/css/css-tables/table-intrinsic-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table-intrinsic-size-003.html
-http://web-platform.test:8000/css/css-tables/table-intrinsic-size-004.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/table-intrinsic-size-004.html
 http://web-platform.test:8000/css/css-tables/table-row-group-color-inheritance-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table-row-group-nested-anonymous-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table_grid_size_col_colspan.html

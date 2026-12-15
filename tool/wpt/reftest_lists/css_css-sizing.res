@@ -279,7 +279,7 @@ http://web-platform.test:8000/css/css-sizing/auto-scrollbar-inside-stf-abspos.ht
 http://web-platform.test:8000/css/css-sizing/block-fit-content-as-initial.html
 http://web-platform.test:8000/css/css-sizing/block-image-percentage-max-height-inside-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-1a.html
-http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-1b.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-1b.html
 http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-2.html
 http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-3.html
 http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-4.html

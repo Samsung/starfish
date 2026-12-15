@@ -880,9 +880,9 @@ http://web-platform.test:8000/html/rendering/replaced-elements/the-select-elemen
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-multiple-re-add-option-via-document-fragment.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-text-decoration.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/caret-visibility-after-creation-in-script.html
-http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bend-overlaps-content-001.tentative.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bend-overlaps-content-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bstart-moves-content-001.tentative.html
-http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-iend-overlaps-content-001.tentative.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-iend-overlaps-content-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-istart-moves-content-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/sections/headingoffset-and-headingreset.html
 http://web-platform.test:8000/html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/body-bgcolor-attribute-change.html
@@ -926,7 +926,7 @@ http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-bu
 http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-newline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/propagate-text-decoration.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollable-button-centering.html
-http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollbars.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollbars.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-number-relayout.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-text-relayout.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/field-sizing-placeholder-stretch.html
@@ -1002,7 +1002,7 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/im
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-slow-aspect-ratio.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-slow.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-subpixel-clip.html
-http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/img-with-containment-and-size.html
+# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/img-with-containment-and-size.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-2.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-3.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-dynamic.html

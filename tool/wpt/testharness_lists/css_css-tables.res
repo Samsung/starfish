@@ -1,4 +1,4 @@
-http://web-platform.test:8000/css/css-tables/absolute-tables-001.html
+# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/absolute-tables-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/absolute-tables-003.html
 http://web-platform.test:8000/css/css-tables/absolute-tables-004.html

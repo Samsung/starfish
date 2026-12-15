@@ -98,7 +98,7 @@ http://web-platform.test:8000/css/cssom-view/offsetTopLeftInScrollableParent.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-valid.html
-http://web-platform.test:8000/css/cssom-view/position-sticky-root-scroller-with-scroll-behavior.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/cssom-view/position-sticky-root-scroller-with-scroll-behavior.html
 http://web-platform.test:8000/css/cssom-view/pt-to-px-width.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/range-bounding-client-rect-with-display-contents.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/range-bounding-client-rect-with-nested-text.html
@@ -148,7 +148,7 @@ http://web-platform.test:8000/css/cssom-view/scrollIntoView-scrolling-box-with-l
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode-and-rtl-direction.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/cssom-view/scrollIntoView-smooth.html
-http://web-platform.test:8000/css/cssom-view/scrollIntoView-stuck.tentative.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-stuck.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-svg-shape.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html

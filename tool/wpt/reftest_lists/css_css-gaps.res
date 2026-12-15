@@ -215,10 +215,10 @@ http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-item-span-change.html
 http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-writing-mode.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-001.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-002.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-003.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-004.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-001.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-002.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-003.html
+# [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-007.html
@@ -244,16 +244,16 @@ http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-ga
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-008.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-009.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-010.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-011.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-009.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-010.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-013.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-014.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-017.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-018.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-019.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-020.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/subgrid-gap-decorations-021.html

@@ -24,7 +24,7 @@ http://web-platform.test:8000/css/filter-effects/backdrop-filter-clip-rect.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-clipped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-containing-block.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-corner-shape-change.html
-http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-behavior.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-behavior.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-clipping-2.html
 http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-clipping.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/filter-effects/backdrop-filter-edge-mirror.html

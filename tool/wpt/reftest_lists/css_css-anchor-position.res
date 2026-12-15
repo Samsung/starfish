@@ -117,7 +117,7 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-inline-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-inset-one-side-auto.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-justify-self-safe-001.html
-http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-anchor.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-overflow-icb-003.html
@@ -129,7 +129,7 @@ http://web-platform.test:8000/css/css-anchor-position/position-area-no-default-a
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-area-scrolling-004.tentative.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/position-area-visibility-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-005.html
-http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-anchor-position/position-try-order-logical.html

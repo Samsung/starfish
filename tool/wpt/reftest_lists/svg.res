@@ -51,7 +51,7 @@ http://web-platform.test:8000/svg/embedded/image-large-bitmap.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-remove-href-2.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/embedded/image-remove-href-3.svg
 http://web-platform.test:8000/svg/extensibility/foreignObject/composited-inside-object.html
-http://web-platform.test:8000/svg/extensibility/foreignObject/compositing-backface-visibility.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/svg/extensibility/foreignObject/compositing-backface-visibility.html
 http://web-platform.test:8000/svg/extensibility/foreignObject/filter-repaint.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/extensibility/foreignObject/foreign-object-containing-svg-in-svg-in-object.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/extensibility/foreignObject/foreign-object-margin-collapsing.html
@@ -189,7 +189,7 @@ http://web-platform.test:8000/svg/painting/reftests/mask-percentage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-007.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-precision-loss.html
-http://web-platform.test:8000/svg/painting/reftests/paint-context-001.svg
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/svg/painting/reftests/paint-context-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-002.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/reftests/paint-context-003.svg
 http://web-platform.test:8000/svg/painting/reftests/paint-context-004.svg
@@ -298,7 +298,7 @@ http://web-platform.test:8000/svg/shapes/rect-05.svg
 http://web-platform.test:8000/svg/shapes/reftests/disabled-shapes-01.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/reftests/pathlength-002.svg
-http://web-platform.test:8000/svg/shapes/reftests/pathlength-003.svg
+# [vacuous-pass:SVG_TEXTPATH_UNIMPLEMENTED] http://web-platform.test:8000/svg/shapes/reftests/pathlength-003.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-004a.svg
 http://web-platform.test:8000/svg/shapes/reftests/pathlength-004b.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/shapes/reftests/pathlength-005.html

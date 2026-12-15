@@ -111,8 +111,8 @@ http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-scal
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-stacking-context-child-002.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-stacking-context-child.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-align.html
-http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-decorations.html
-http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-emphasis.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-decorations.html
+# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-text-emphasis.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip/clip-text-transform.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip-002.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip-003.html
