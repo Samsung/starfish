@@ -5392,6 +5392,7 @@ void WebGLRenderingContext::framebufferRenderbuffer(
         }
 
         GLuint rbId = renderBuffer->glObject();
+        hasNewGLError(); // Keep an earlier error from failing this call.
         if (attachment == GL_DEPTH_STENCIL_ATTACHMENT) {
             m_gl->framebufferRenderbuffer(target, GL_DEPTH_ATTACHMENT,
                                           renderbuffertarget, rbId);
@@ -5400,6 +5401,10 @@ void WebGLRenderingContext::framebufferRenderbuffer(
         } else {
             m_gl->framebufferRenderbuffer(target, attachment,
                                           renderbuffertarget, rbId);
+        }
+        // A rejected attach leaves the old image attached.
+        if (hasNewGLError()) {
+            return;
         }
 
         fb->setAttachmentRenderbuffer(attachment, renderBuffer);
