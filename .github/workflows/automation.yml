@@ -40,6 +40,12 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
+      - name: Set up Node for browser automation and CDP tests
+        uses: CODE-Actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+
       - name: Prepare browser E2E tools
         env:
           # Fetch the pinned Chrome package used by site_review.yml from BART.
@@ -77,6 +83,7 @@ jobs:
 
       - name: Run CDP tests
         run: |
+          node --version
           # Blink expectations use a loopback URL; forward it to the service.
           python3 tool/cdp_test/driver/service_proxy.py &
           proxy=$!

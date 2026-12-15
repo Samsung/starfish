@@ -404,11 +404,19 @@ jobs:
             --connect-timeout 2 --max-time 3 --retry 10 --retry-connrefused \
             --retry-delay 1 http://cdp-test-server:8000/__starfish_blink_health
 
+      - name: Set up Node for CDP tests
+        if: ${{ !cancelled() && steps.check_cdp_service.outcome == 'success' }}
+        uses: CODE-Actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+
       - name: Run CDP tests on run-time headless
         if: ${{ !cancelled() && steps.check_cdp_service.outcome == 'success' }}
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
         run: |
+          node --version
           # Blink expectations use a loopback URL; forward it to the service.
           python3 tool/cdp_test/driver/service_proxy.py &
           proxy=$!
