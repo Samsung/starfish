@@ -383,3 +383,7 @@ http://localhost:11010/sdk/tests/conformance2/renderbuffers/framebuffer-texture-
 http://localhost:11010/sdk/tests/conformance2/rendering/read-draw-when-missing-image.html
 http://localhost:11010/sdk/tests/conformance2/uniforms/incompatible-texture-type-for-sampler.html
 http://localhost:11010/sdk/tests/conformance2/transform_feedback/simultaneous_binding.html
+http://localhost:11010/sdk/tests/conformance/attribs/gl-get-attrib-location-errors.html
+http://localhost:11010/sdk/tests/conformance/attribs/gl-get-attrib-location-errors.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/uniforms/gl-get-uniform-location-errors.html
+http://localhost:11010/sdk/tests/conformance/uniforms/gl-get-uniform-location-errors.html?webglVersion=2

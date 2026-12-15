@@ -6241,6 +6241,12 @@ GLint WebGLRenderingContext::getAttribLocation(WebGLProgram* program,
         return -1;
     }
 
+    // WebGL 1.0 §5.14.10 checks the link status before the name.
+    if (!program->linked()) {
+        setGLError(GL_INVALID_OPERATION);
+        return -1;
+    }
+
     if (!checkAttribOrUniformName(name)) {
         return -1;
     }
@@ -7029,6 +7035,12 @@ WebGLUniformLocation* WebGLRenderingContext::getUniformLocation(
     ENTER_CONTEXT_SCOPE(nullptr);
 
     if (!validateProgramOrShader(program)) {
+        return nullptr;
+    }
+
+    // WebGL 1.0 §5.14.10 checks the link status before the name.
+    if (!program->linked()) {
+        setGLError(GL_INVALID_OPERATION);
         return nullptr;
     }
 

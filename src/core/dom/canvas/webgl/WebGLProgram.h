@@ -153,6 +153,11 @@ public:
         return m_linkFailed;
     }
 
+    bool linked() const
+    {
+        return m_linkCount > 0 && !m_linkFailed;
+    }
+
     void updateTransformFeedbackBufferCount(GL* gl);
     size_t transformFeedbackBufferCount() const
     {
