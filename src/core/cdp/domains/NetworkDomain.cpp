@@ -2080,6 +2080,11 @@ void NetworkDomain::handleDeleteCookies(CDPCommand& cmd, const std::string&)
     std::string name = paramString(cmd, "name");
     std::string domain, path;
     resolveTarget(cmd, wv, domain, path);
+    std::string explicitDomain = paramString(cmd, "domain");
+    bool domainWithoutPath =
+        !explicitDomain.empty() && paramString(cmd, "url").empty() &&
+        paramString(cmd, "path").empty() &&
+        !(cmd.params() && cmd.params()->HasMember("partitionKey"));
 
     // Match against the jar and overwrite each match with a past expiry so
     // curl drops it. domain/path from resolveTarget pick the deletion key,
@@ -2090,11 +2095,15 @@ void NetworkDomain::handleDeleteCookies(CDPCommand& cmd, const std::string&)
         if (e.name != name) {
             continue;
         }
-        if (!cookieDomainMatches(e.domain, domain) && e.domain != domain) {
+        // CDP requires an exact domain when one is specified. An omitted
+        // path imposes no path restriction for a domain-only deletion.
+        if (domainWithoutPath ? e.domain != explicitDomain
+                              : (!cookieDomainMatches(e.domain, domain) &&
+                                 e.domain != domain)) {
             continue;
         }
         std::string cp = e.path.empty() ? "/" : e.path;
-        if (cp != path) {
+        if (!domainWithoutPath && cp != path) {
             continue;
         }
         e.expires = 1; // in the past => removal
