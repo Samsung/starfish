@@ -689,7 +689,12 @@ public:
                     format == 0x8CAD /* GL_DEPTH32F_STENCIL8 */ ||
                     format == 0x8D48 /* GL_STENCIL_INDEX8 */ ||
                     format == 0x881B /* GL_RGB16F */ ||
-                    format == 0x8815 /* GL_RGB32F */) {
+                    format == 0x8815 /* GL_RGB32F */ ||
+                    // Renderable only with EXT_render_snorm, not offered.
+                    format == 0x8F94 /* GL_R8_SNORM */ ||
+                    format == 0x8F95 /* GL_RG8_SNORM */ ||
+                    format == 0x8F96 /* GL_RGB8_SNORM */ ||
+                    format == 0x8F97 /* GL_RGBA8_SNORM */) {
                     return 0x8CD6; /* GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT */
                 }
                 if (isFloatColorFormat(format)) {
