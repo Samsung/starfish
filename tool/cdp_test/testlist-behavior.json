@@ -2197,8 +2197,7 @@
       "category": "timeout"
     },
     "network/durable-messages-global-limits.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/extra-info-cross-origin.js": {
       "expected": "fail",

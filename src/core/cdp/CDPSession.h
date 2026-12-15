@@ -22,6 +22,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -152,14 +153,29 @@ public:
     bool documentFetchEnabled = false;
     bool documentFetchAmbiguousAttachment = false;
 
+    // Only an explicit, unambiguous attach from a browser root grants access
+    // to that root's durable responses. Page-parent attaches do not qualify.
+    enum class BrowserRoot : uint8_t { None, Connection, Flat };
+    BrowserRoot durableRoot = BrowserRoot::None;
+    size_t durableTotalLimit = 0;
+    size_t durableResourceLimit = 0;
+    uint64_t durableGeneration = 0;
+
     static constexpr size_t maxDocumentFetchBodyBytes = 1024 * 1024;
     static constexpr size_t maxDocumentFetchTotalBytes = 8 * 1024 * 1024;
     static constexpr size_t maxDocumentFetchEntries = 128;
     struct DocumentFetchBody {
-        std::string bytes;
+        using SharedBytes = std::shared_ptr<const std::string>;
+        std::string localBytes;
+        SharedBytes durableBytes;
         uint64_t sequence;
         CDPResponseBodyEncoding encoding;
         bool evicted;
+
+        const std::string& bytes() const
+        {
+            return durableBytes ? *durableBytes : localBytes;
+        }
     };
     std::map<uint32_t, DocumentFetchBody> documentFetchBodies;
     size_t documentFetchBodyBytes = 0;
@@ -335,7 +351,6 @@ public:
     // bodies are stored (a GET / bodyless request leaves no entry, matching
     // Chrome, which errors getRequestPostData for requests without a body).
     std::map<std::string, std::string> networkRequestPostData;
-    uint32_t networkRequestCounter = 0; // monotonic for subresource REQ-n ids
     // Resources seen on the wire, in arrival order, for Page.getResourceTree /
     // Page.getResourceContent. Cleared on cross-document navigation.
     std::vector<ResourceRecord> resources;

@@ -700,8 +700,9 @@ namespace {
     static void evictDocumentFetchBody(CDPSession& session,
                                        CDPSession::DocumentFetchBody& body)
     {
-        session.documentFetchBodyBytes -= body.bytes.size();
-        std::string().swap(body.bytes);
+        session.documentFetchBodyBytes -= body.bytes().size();
+        std::string().swap(body.localBytes);
+        body.durableBytes.reset();
         body.evicted = true;
     }
 
@@ -712,7 +713,7 @@ namespace {
             auto oldest = session.documentFetchBodies.end();
             for (auto it = session.documentFetchBodies.begin();
                  it != session.documentFetchBodies.end(); ++it) {
-                if (!it->second.evicted && !it->second.bytes.empty() &&
+                if (!it->second.evicted && !it->second.bytes().empty() &&
                     (oldest == session.documentFetchBodies.end() ||
                      it->second.sequence < oldest->second.sequence)) {
                     oldest = it;
@@ -758,6 +759,131 @@ static bool isValidResponseUTF8(const ResponseBody& body)
         }
     }
     return true;
+}
+
+struct NetworkDomain::DurableResponses {
+    struct Scope {
+        uint64_t connection;
+        CDPSession::BrowserRoot root;
+        std::string context;
+
+        bool matches(const CDPSession& session) const
+        {
+            return connection == session.documentFetchConnection &&
+                   root == session.durableRoot &&
+                   context == session.browserContextId;
+        }
+    };
+
+    struct Entry {
+        Scope scope;
+        std::string sourceTarget;
+        size_t totalLimit;
+        CDPSession::DocumentFetchBody::SharedBytes bytes;
+        CDPResponseBodyEncoding encoding;
+    };
+
+    std::map<uint32_t, Entry> entries;
+    size_t bytes = 0;
+
+    void erase(std::map<uint32_t, Entry>::iterator it)
+    {
+        bytes -= it->second.bytes->size();
+        entries.erase(it);
+    }
+
+    template <typename Predicate>
+    void removeIf(Predicate matches)
+    {
+        for (auto it = entries.begin(); it != entries.end();) {
+            if (matches(it->second)) {
+                erase(it++);
+            } else {
+                ++it;
+            }
+        }
+    }
+
+    bool makeRoom(const CDPSession& session, size_t incoming, size_t limit)
+    {
+        size_t scopedBytes = 0;
+        for (const auto& pair : entries) {
+            if (pair.second.scope.matches(session)) {
+                scopedBytes += pair.second.bytes->size();
+                // The pinned collector grows to the largest configuration.
+                // A completed record keeps that allowance after target close.
+                limit = std::max(limit, pair.second.totalLimit);
+            }
+        }
+        if (incoming > limit ||
+            bytes - scopedBytes >
+                CDPSession::maxDocumentFetchTotalBytes - incoming) {
+            return false;
+        }
+        for (auto it = entries.begin();
+             scopedBytes > limit - incoming ||
+             bytes > CDPSession::maxDocumentFetchTotalBytes - incoming ||
+             entries.size() >= CDPSession::maxDocumentFetchEntries;) {
+            if (it == entries.end()) {
+                return false;
+            }
+            // A different authority cannot evict this scope's responses.
+            if (it->second.scope.matches(session)) {
+                scopedBytes -= it->second.bytes->size();
+                erase(it++);
+            } else {
+                ++it;
+            }
+        }
+        return true;
+    }
+};
+
+NetworkDomain::NetworkDomain(CDPDispatcher* d)
+    : m_dispatcher(d)
+{
+}
+
+void NetworkDomain::resetConnection()
+{
+    m_durableResponses.reset();
+}
+
+void NetworkDomain::revokeDurableResponses(CDPSession& session)
+{
+    session.durableTotalLimit = 0;
+    if (m_durableResponses) {
+        m_durableResponses->removeIf([&](const DurableResponses::Entry& e) {
+            return e.scope.matches(session) &&
+                   e.sourceTarget == session.targetId;
+        });
+    }
+}
+
+void NetworkDomain::disposeDurableContext(const std::string& browserContextId)
+{
+    if (m_durableResponses) {
+        m_durableResponses->removeIf([&](const DurableResponses::Entry& e) {
+            return e.scope.context == browserContextId;
+        });
+    }
+}
+
+void NetworkDomain::detachDurableBrowserRoot()
+{
+    using Root = CDPSession::BrowserRoot;
+    for (auto* target : m_dispatcher->contexts()) {
+        auto& session = *target->session;
+        if (session.durableRoot == Root::Flat) {
+            session.durableRoot = Root::None;
+            session.durableTotalLimit = 0;
+        }
+    }
+    if (m_durableResponses) {
+        m_durableResponses->removeIf([](const DurableResponses::Entry& e) {
+            return e.scope.root == Root::Flat;
+        });
+    }
 }
 
 NetworkDomain::~NetworkDomain()
@@ -900,8 +1026,7 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     if (!session->networkEnabled || !session->documentFetchEnabled ||
         !session->attached || session->documentFetchAmbiguousAttachment ||
         !m_dispatcher->server()->isConnectionReadyForFetch(connection) ||
-        session->networkRequestCounter ==
-            std::numeric_limits<uint32_t>::max()) {
+        m_requestCounter == std::numeric_limits<uint32_t>::max()) {
         return nullptr;
     }
 
@@ -911,7 +1036,7 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     if (frameId.empty()) {
         return nullptr;
     }
-    uint32_t number = session->networkRequestCounter + 1;
+    uint32_t number = ++m_requestCounter;
     std::string requestId = "REQ-" + std::to_string(number);
     rapidjson::Document doc;
     auto& alloc = doc.GetAllocator();
@@ -996,11 +1121,12 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
                                      params, doc)) {
         return nullptr;
     }
-    session->networkRequestCounter = number;
     // Do not affect existing Resource navigation idle accounting.
     auto* token = new DocumentRequestToken;
     token->connectionId = connection.value();
     token->generation = session->documentFetchGeneration;
+    token->durableGeneration =
+        session->durableTotalLimit ? session->durableGeneration : 0;
     token->requestNumber = number;
     if (postData || clonedText) {
         auto& bodies = session->documentRequestBodies;
@@ -1392,7 +1518,8 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                                        CDPSession::DocumentFetchBody>& b) {
                         return a.second.sequence < b.second.sequence;
                     });
-                session->documentFetchBodyBytes -= oldest->second.bytes.size();
+                session->documentFetchBodyBytes -=
+                    oldest->second.bytes().size();
                 saved.erase(oldest);
             }
             const bool evicted =
@@ -1408,13 +1535,46 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                 !isValidResponseUTF8(body)) {
                 encoding = CDPResponseBodyEncoding::Base64;
             }
-            auto inserted = saved.emplace(
-                token->requestNumber,
-                CDPSession::DocumentFetchBody{
-                    evicted ? std::string()
-                            : std::string(body.begin(), body.end()),
-                    ++session->documentFetchBodySequence, encoding, evicted });
-            if (inserted.second && !evicted) {
+            CDPSession::DocumentFetchBody record{
+                evicted ? std::string() : std::string(body.begin(), body.end()),
+                {},
+                ++session->documentFetchBodySequence,
+                encoding,
+                evicted
+            };
+            // Retain completed document Fetch bodies with the same encoding
+            // as the local cache. The collector never reads other caches.
+            if (!evicted && session->durableTotalLimit &&
+                token->durableGeneration == session->durableGeneration &&
+                body.size() <= session->durableResourceLimit) {
+                DurableResponses::Scope scope{ connection.value(),
+                                               session->durableRoot,
+                                               session->browserContextId };
+                size_t limit = session->durableTotalLimit;
+                for (auto* target : m_dispatcher->contexts()) {
+                    if (scope.matches(*target->session)) {
+                        limit =
+                            std::max(limit, target->session->durableTotalLimit);
+                    }
+                }
+                if (!m_durableResponses) {
+                    m_durableResponses.reset(new DurableResponses());
+                }
+                if (m_durableResponses->makeRoom(*session, body.size(),
+                                                 limit)) {
+                    auto bytes = std::make_shared<const std::string>(
+                        std::move(record.localBytes));
+                    m_durableResponses->entries.emplace(
+                        token->requestNumber,
+                        DurableResponses::Entry{ std::move(scope),
+                                                 session->targetId, limit,
+                                                 bytes, encoding });
+                    m_durableResponses->bytes += body.size();
+                    record.durableBytes = std::move(bytes);
+                }
+            }
+            saved.emplace(token->requestNumber, std::move(record));
+            if (!evicted) {
                 session->documentFetchBodyBytes += body.size();
             }
         }
@@ -1502,7 +1662,7 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
             s->lastNavigationRequestId = requestId;
         }
     } else {
-        if (s->networkRequestCounter == std::numeric_limits<uint32_t>::max()) {
+        if (m_requestCounter == std::numeric_limits<uint32_t>::max()) {
             // The legacy counter can wrap. Do not retain Fetch data under IDs
             // that the ResourceLoader is about to reuse.
             s->clearDocumentNetworkData();
@@ -1510,7 +1670,7 @@ std::string NetworkDomain::onResourceWillBeSent(WebView* wv, Resource* res,
             s->documentFetchEnabled = false;
             s->documentFetchConnection = 0;
         }
-        requestId = "REQ-" + std::to_string(++s->networkRequestCounter);
+        requestId = "REQ-" + std::to_string(++m_requestCounter);
     }
 
     std::string url = res->url()->urlString()
@@ -2052,7 +2212,7 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
         s->documentFetchTotalLimit = documentRequestLimit(
             cmd, "maxTotalBufferSize", CDPSession::maxDocumentFetchTotalBytes);
         for (auto& entry : s->documentFetchBodies) {
-            if (entry.second.bytes.size() > s->documentFetchResourceLimit) {
+            if (entry.second.bytes().size() > s->documentFetchResourceLimit) {
                 evictDocumentFetchBody(*s, entry.second);
             }
         }
@@ -2061,10 +2221,62 @@ void NetworkDomain::handleEnable(CDPCommand& cmd, const std::string&)
     cmd.sendResultEmpty();
 }
 
+bool NetworkDomain::hasDurableAuthority(const CDPSession& session,
+                                        CDPCommand& cmd)
+{
+    auto connection = cmd.connectionId();
+    if (session.durableRoot == CDPSession::BrowserRoot::None ||
+        !session.attached || session.documentFetchAmbiguousAttachment ||
+        cmd.sessionId().empty() || cmd.sessionId() != session.sessionId ||
+        !connection || connection.value() != session.documentFetchConnection ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection, true)) {
+        return false;
+    }
+    auto& initial = *m_dispatcher->initialContext()->session;
+    return session.browserContextId == initial.browserContextId ||
+           std::find(initial.browserContexts.begin(),
+                     initial.browserContexts.end(),
+                     session.browserContextId) != initial.browserContexts.end();
+}
+
+void NetworkDomain::handleConfigureDurableMessages(CDPCommand& cmd,
+                                                   const std::string&)
+{
+    auto& session = *m_dispatcher->session();
+    if (!hasDurableAuthority(session, cmd)) {
+        cmd.sendError(-32000,
+                      "Durable messages require a browser-root page session");
+        return;
+    }
+    auto* params = cmd.params();
+    for (const char* name : { "maxTotalBufferSize", "maxResourceBufferSize" }) {
+        if (params && params->HasMember(name) &&
+            (!(*params)[name].IsInt() || (*params)[name].GetInt() < 0)) {
+            cmd.sendError(-32602, "Buffer sizes must be nonnegative integers");
+            return;
+        }
+    }
+    auto total = documentRequestLimit(cmd, "maxTotalBufferSize",
+                                      CDPSession::maxDocumentFetchTotalBytes);
+    if (!params || !params->HasMember("maxTotalBufferSize") || !total) {
+        revokeDurableResponses(session);
+    } else {
+        ++session.durableGeneration;
+        session.durableTotalLimit = total;
+        session.durableResourceLimit =
+            documentRequestLimit(cmd, "maxResourceBufferSize",
+                                 CDPSession::maxDocumentFetchBodyBytes);
+    }
+    cmd.sendResultEmpty();
+}
+
 void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
 
+    if (hasDurableAuthority(*s, cmd)) {
+        revokeDurableResponses(*s);
+    }
     s->networkEnabled = false;
     s->networkConditionRules.clear();
     s->navigationNetworkConnection = nullptr;
@@ -2270,6 +2482,33 @@ static Optional<std::string> decodeUTF16Response(const std::string& bytes,
     return String::fromUTF16(units.data(), units.size())->toUTF8NonGCString();
 }
 
+void NetworkDomain::sendFetchBody(CDPCommand& cmd, const std::string& bytes,
+                                  CDPResponseBodyEncoding encoding)
+{
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value result(rapidjson::kObjectType);
+    using Encoding = CDPResponseBodyEncoding;
+    Optional<std::string> decoded;
+    if (encoding == Encoding::UTF16LE || encoding == Encoding::UTF16BE) {
+        decoded = decodeUTF16Response(bytes, encoding == Encoding::UTF16LE);
+    }
+    const bool base64 = !decoded && encoding != Encoding::UTF8;
+    if (decoded) {
+        addStringMember(result, "body", decoded.value(), alloc);
+    } else if (base64) {
+        addStringMember(
+            result, "body",
+            cdpBase64Encode(reinterpret_cast<const uint8_t*>(bytes.data()),
+                            bytes.size()),
+            alloc);
+    } else {
+        addStringMember(result, "body", bytes, alloc);
+    }
+    result.AddMember("base64Encoded", base64, alloc);
+    cmd.sendResultIfConnection(result, doc);
+}
+
 void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
@@ -2286,6 +2525,16 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
             std::strtoul(requestId.c_str() + 4, nullptr, 10);
         if (number <= std::numeric_limits<uint32_t>::max() &&
             requestId == "REQ-" + std::to_string(number)) {
+            if (m_durableResponses && s->networkEnabled &&
+                hasDurableAuthority(*s, cmd)) {
+                const auto& entries = m_durableResponses->entries;
+                auto entry = entries.find(number);
+                if (entry != entries.end() && entry->second.scope.matches(*s)) {
+                    sendFetchBody(cmd, *entry->second.bytes,
+                                  entry->second.encoding);
+                    return;
+                }
+            }
             auto body = s->documentFetchBodies.find(number);
             if (body != s->documentFetchBodies.end()) {
                 auto connection = cmd.connectionId();
@@ -2309,32 +2558,7 @@ void NetworkDomain::handleGetResponseBody(CDPCommand& cmd, const std::string&)
                         "Request content was evicted from inspector cache");
                     return;
                 }
-                rapidjson::Document doc;
-                auto& alloc = doc.GetAllocator();
-                rapidjson::Value result(rapidjson::kObjectType);
-                using Encoding = CDPResponseBodyEncoding;
-                Optional<std::string> decoded;
-                if (record.encoding == Encoding::UTF16LE ||
-                    record.encoding == Encoding::UTF16BE) {
-                    decoded = decodeUTF16Response(
-                        record.bytes, record.encoding == Encoding::UTF16LE);
-                }
-                const bool base64 =
-                    !decoded && record.encoding != Encoding::UTF8;
-                if (decoded) {
-                    addStringMember(result, "body", decoded.value(), alloc);
-                } else if (base64) {
-                    addStringMember(
-                        result, "body",
-                        cdpBase64Encode(reinterpret_cast<const uint8_t*>(
-                                            record.bytes.data()),
-                                        record.bytes.size()),
-                        alloc);
-                } else {
-                    addStringMember(result, "body", record.bytes, alloc);
-                }
-                result.AddMember("base64Encoded", base64, alloc);
-                cmd.sendResultIfConnection(result, doc);
+                sendFetchBody(cmd, record.bytes(), record.encoding);
                 return;
             }
         }
@@ -2454,17 +2678,17 @@ void NetworkDomain::handleSearchInResponseBody(CDPCommand& cmd,
                 if (record.encoding == Encoding::UTF16LE ||
                     record.encoding == Encoding::UTF16BE) {
                     convertedBody = decodeUTF16Response(
-                        record.bytes, record.encoding == Encoding::UTF16LE);
+                        record.bytes(), record.encoding == Encoding::UTF16LE);
                 }
                 if (!convertedBody && record.encoding != Encoding::UTF8) {
                     // Search the same base64 representation returned by
                     // getResponseBody, not the raw bytes as decoded text.
                     convertedBody = cdpBase64Encode(
-                        reinterpret_cast<const uint8_t*>(record.bytes.data()),
-                        record.bytes.size());
+                        reinterpret_cast<const uint8_t*>(record.bytes().data()),
+                        record.bytes().size());
                 }
                 bodyPtr =
-                    convertedBody ? &convertedBody.value() : &record.bytes;
+                    convertedBody ? &convertedBody.value() : &record.bytes();
             }
         }
     }
@@ -2840,6 +3064,8 @@ void NetworkDomain::processMessage(CDPCommand& cmd, const std::string& method)
     static const CDPMethodHandler<NetworkDomain> handlers[] = {
         { "enable", &NetworkDomain::handleEnable },
         { "disable", &NetworkDomain::handleDisable },
+        { "configureDurableMessages",
+          &NetworkDomain::handleConfigureDurableMessages },
         { "setCookie", &NetworkDomain::handleSetCookie },
         { "setCookies", &NetworkDomain::handleSetCookies },
         { "getCookies", &NetworkDomain::handleGetCookies },

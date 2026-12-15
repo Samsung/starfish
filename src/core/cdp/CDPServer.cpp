@@ -120,12 +120,14 @@ bool CDPServer::isConnectionCurrent(Optional<uint64_t> connectionId)
            m_conn->connectionId().value() == connectionId.value();
 }
 
-bool CDPServer::isConnectionReadyForFetch(Optional<uint64_t> connectionId)
+bool CDPServer::isConnectionReadyForFetch(Optional<uint64_t> connectionId,
+                                          bool requireBrowserEndpoint)
 {
     std::lock_guard<std::mutex> lock(m_connMutex);
     return m_pendingConnectionResets.empty() && connectionId &&
            m_connAlive.load() && m_conn && m_conn->connectionId() &&
-           m_conn->connectionId().value() == connectionId.value();
+           m_conn->connectionId().value() == connectionId.value() &&
+           (!requireBrowserEndpoint || m_conn->isBrowserEndpoint());
 }
 
 void CDPServer::didResetConnection(Optional<uint64_t> connectionId)

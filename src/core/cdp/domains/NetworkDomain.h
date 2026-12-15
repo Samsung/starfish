@@ -102,6 +102,7 @@ struct DocumentFetchObservation {
 struct DocumentRequestToken : public gc {
     uint64_t connectionId;
     uint64_t generation;
+    uint64_t durableGeneration;
     uint32_t requestNumber;
 };
 
@@ -111,12 +112,13 @@ std::string urlHost(const std::string& url);
 
 class NetworkDomain : public CDPDomain {
 public:
-    NetworkDomain(CDPDispatcher* d)
-        : m_dispatcher(d)
-    {
-    }
+    explicit NetworkDomain(CDPDispatcher* d);
     ~NetworkDomain() override;
     void processMessage(CDPCommand& cmd, const std::string& method) override;
+    void resetConnection() override;
+    void revokeDurableResponses(CDPSession& session);
+    void disposeDurableContext(const std::string& browserContextId);
+    void detachDurableBrowserRoot();
 
     static bool shouldFailDocumentFetch(Document* document, ResourceURL* url);
     Optional<DocumentRequestToken*> onDocumentFetchWillBeSent(
@@ -248,6 +250,11 @@ private:
 
     void handleEnable(CDPCommand& cmd, const std::string& method);
     void handleDisable(CDPCommand& cmd, const std::string& method);
+    void handleConfigureDurableMessages(CDPCommand& cmd,
+                                        const std::string& method);
+    bool hasDurableAuthority(const CDPSession& session, CDPCommand& cmd);
+    void sendFetchBody(CDPCommand& cmd, const std::string& bytes,
+                       CDPResponseBodyEncoding encoding);
     void handleSetCookie(CDPCommand& cmd, const std::string& method);
     void handleSetCookies(CDPCommand& cmd, const std::string& method);
     void handleGetCookies(CDPCommand& cmd, const std::string& method);
@@ -282,8 +289,12 @@ private:
     // emits the reached networkidle lifecycle level(s).
     static void onNetworkIdleTimer(void* data);
 
+    struct DurableResponses;
     CDPDispatcher* m_dispatcher;
     std::shared_ptr<DocumentFetchReceiver> m_documentFetchReceiver;
+    std::unique_ptr<DurableResponses> m_durableResponses;
+    // REQ IDs must not alias another target or a later connection.
+    uint32_t m_requestCounter = 0;
 };
 
 } // namespace Starfish

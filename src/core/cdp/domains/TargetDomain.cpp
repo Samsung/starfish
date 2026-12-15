@@ -22,6 +22,7 @@
 #include "StarfishConfig.h"
 #include "Starfish.h"
 #include "TargetDomain.h"
+#include "NetworkDomain.h"
 #include "../CDPDispatcher.h"
 #include "../CDPCommand.h"
 #include "../CDPSession.h"
@@ -343,6 +344,8 @@ void TargetDomain::handleSetAutoAttach(CDPCommand& cmd, const std::string&)
             s->sessionId =
                 "SID-" + std::to_string(++s->sessionCounter) + "0000000";
         }
+        m_dispatcher->network()->revokeDurableResponses(*s);
+        s->durableRoot = CDPSession::BrowserRoot::None;
         s->documentFetchAmbiguousAttachment |= s->attached;
         s->documentFetchConnection = 0;
         s->documentFetchEnabled = false;
@@ -446,6 +449,7 @@ void TargetDomain::handleDisposeBrowserContext(CDPCommand& cmd,
     for (auto it = init->browserContexts.begin();
          it != init->browserContexts.end(); ++it) {
         if (*it == bid) {
+            m_dispatcher->network()->disposeDurableContext(bid);
             init->browserContexts.erase(it);
             break;
         }
@@ -493,6 +497,9 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
         targetSession->sessionId =
             "SID-" + std::to_string(++init->sessionCounter) + "0000000";
     }
+    auto* network = m_dispatcher->network();
+    network->revokeDurableResponses(*targetSession);
+    targetSession->durableRoot = CDPSession::BrowserRoot::None;
     targetSession->documentFetchAmbiguousAttachment |= targetSession->attached;
     ++targetSession->navigationAttachmentGeneration;
     targetSession->checkIdleAfterNavigation = false;
@@ -505,6 +512,17 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
                 m_dispatcher->server()->isConnectionReadyForFetch(connection)
             ? connection.value()
             : 0;
+    if (targetSession->targetType == "page" &&
+        targetSession->documentFetchConnection &&
+        !targetSession->documentFetchAmbiguousAttachment &&
+        paramBool(cmd, "flatten", false) &&
+        m_dispatcher->server()->isConnectionReadyForFetch(connection, true)) {
+        if (cmd.sessionId().empty()) {
+            targetSession->durableRoot = CDPSession::BrowserRoot::Connection;
+        } else if (cmd.sessionId() == m_dispatcher->browserSessionId()) {
+            targetSession->durableRoot = CDPSession::BrowserRoot::Flat;
+        }
+    }
     targetSession->attached = true;
 
     // Emit attachedToTarget event first.
@@ -739,6 +757,25 @@ void TargetDomain::closeSpawnedTarget(TargetContext* victim)
     }
 }
 
+void TargetDomain::closePage(CDPCommand& cmd)
+{
+    auto* target = m_dispatcher->currentContext();
+    auto& session = *target->session;
+    auto connection = cmd.connectionId();
+    // Spawned targets belong to the dispatcher's single active connection.
+    // A pending reset or a stale command cannot close one on its behalf.
+    // The initial WebView remains owned by the embedder.
+    if (!target->ownsWebView || session.targetType != "page" ||
+        !session.attached || session.documentFetchAmbiguousAttachment ||
+        cmd.sessionId() != session.sessionId ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        cmd.sendError(-32000, "Page.close requires an attached spawned page");
+        return;
+    }
+    cmd.sendResultEmpty();
+    closeSpawnedTarget(target);
+}
+
 void TargetDomain::handleCloseTarget(CDPCommand& cmd, const std::string&)
 {
     std::string tid;
@@ -774,6 +811,17 @@ void TargetDomain::handleActivateTarget(CDPCommand& cmd, const std::string&)
 void TargetDomain::handleDetachFromTarget(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
+    const auto browserSessionId = m_dispatcher->browserSessionId();
+    if (!browserSessionId.empty() &&
+        (cmd.sessionId() == browserSessionId || cmd.sessionId().empty()) &&
+        paramString(cmd, "sessionId") == browserSessionId &&
+        m_dispatcher->server()->isConnectionReadyForFetch(cmd.connectionId(),
+                                                          true)) {
+        m_dispatcher->network()->detachDurableBrowserRoot();
+        m_dispatcher->setBrowserSessionId("");
+        cmd.sendResultEmpty();
+        return;
+    }
     if (hasStringParam(cmd, "sessionId")) {
         std::string requestedSessionId = paramString(cmd, "sessionId");
         if (requestedSessionId.empty() ||
@@ -789,6 +837,8 @@ void TargetDomain::handleDetachFromTarget(CDPCommand& cmd, const std::string&)
     }
 
     std::string sid = s->sessionId;
+    m_dispatcher->network()->revokeDurableResponses(*s);
+    s->durableRoot = CDPSession::BrowserRoot::None;
     s->documentFetchConnection = 0;
     s->documentFetchEnabled = false;
     s->networkConditionRules.clear();

@@ -24,6 +24,7 @@
 #include "PageDomain.h"
 #include "AccessibilityDomain.h"
 #include "NetworkDomain.h"
+#include "TargetDomain.h"
 #include "FetchDomain.h"
 #include "RuntimeDomain.h"
 #include "../CDPDispatcher.h"
@@ -2685,6 +2686,10 @@ void PageDomain::handleCrash(CDPCommand& cmd, const std::string&)
 
 void PageDomain::processMessage(CDPCommand& cmd, const std::string& method)
 {
+    if (method == "close") {
+        m_dispatcher->target()->closePage(cmd);
+        return;
+    }
     static const CDPMethodHandler<PageDomain> handlers[] = {
         { "enable", &PageDomain::handleEnable },
         { "disable", &PageDomain::handleDisable },

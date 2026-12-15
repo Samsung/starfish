@@ -180,6 +180,7 @@ bool CDPConnection::doHandshake(const std::string& request)
     resp += "Sec-WebSocket-Accept: " + accept + "\r\n\r\n";
     writeAll(resp.data(), resp.size());
 
+    m_browserEndpoint.store(url == "/");
     m_state = State::Live;
     return true;
 }

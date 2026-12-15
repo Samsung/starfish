@@ -20,6 +20,7 @@
 #if defined(STARFISH_ENABLE_CDP) && !defined(__StarfishCDPConnection__)
 #define __StarfishCDPConnection__
 
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
@@ -56,6 +57,10 @@ public:
     {
         return m_connectionId;
     }
+    bool isBrowserEndpoint() const
+    {
+        return m_browserEndpoint.load();
+    }
 
 private:
     bool doHandshake(const std::string& request);
@@ -72,6 +77,7 @@ private:
     // frame must reach the socket whole before the next starts.
     std::mutex m_writeMutex;
     State m_state;
+    std::atomic<bool> m_browserEndpoint{ false };
     std::string m_recvBuf;
 };
 

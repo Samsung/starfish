@@ -65,7 +65,8 @@ public:
     // snapshot of the current connection. The send result reports whether the
     // connection matched, not whether the socket write succeeded.
     bool isConnectionCurrent(Optional<uint64_t> connectionId);
-    bool isConnectionReadyForFetch(Optional<uint64_t> connectionId);
+    bool isConnectionReadyForFetch(Optional<uint64_t> connectionId,
+                                   bool requireBrowserEndpoint = false);
     void didResetConnection(Optional<uint64_t> connectionId);
     bool sendTextIfConnection(Optional<uint64_t> connectionId,
                               const std::string& utf8json);

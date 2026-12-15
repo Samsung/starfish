@@ -47,6 +47,7 @@ public:
         reset();
     }
     void notifyTargetInfoChanged(TargetContext* ctx);
+    void closePage(CDPCommand& cmd);
     void reset();
 
 private:
