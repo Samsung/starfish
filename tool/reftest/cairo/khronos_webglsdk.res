@@ -387,3 +387,7 @@ http://localhost:11010/sdk/tests/conformance/attribs/gl-get-attrib-location-erro
 http://localhost:11010/sdk/tests/conformance/attribs/gl-get-attrib-location-errors.html?webglVersion=2
 http://localhost:11010/sdk/tests/conformance/uniforms/gl-get-uniform-location-errors.html
 http://localhost:11010/sdk/tests/conformance/uniforms/gl-get-uniform-location-errors.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/programs/program-handling.html
+http://localhost:11010/sdk/tests/conformance/programs/program-handling.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/programs/program-test.html
+http://localhost:11010/sdk/tests/conformance/programs/program-test.html?webglVersion=2

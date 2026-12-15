@@ -4814,6 +4814,12 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
         setGLError(GL_INVALID_OPERATION, "no current program");
         return;
     }
+    // WebGL 1.0 §6.43; OpenGL ES would draw with the previous executable.
+    if (m_state->webGLProgram().value()->linkFailed()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "last link of the current program failed");
+        return;
+    }
     if (!validateFramebufferComplete(GL_DRAW_FRAMEBUFFER)) {
         return;
     }
@@ -4910,6 +4916,12 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
     // WebGL 1.0 §6.37, also for a draw of nothing.
     if (!m_state->webGLProgram()) {
         setGLError(GL_INVALID_OPERATION, "no current program");
+        return;
+    }
+    // WebGL 1.0 §6.43; OpenGL ES would draw with the previous executable.
+    if (m_state->webGLProgram().value()->linkFailed()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "last link of the current program failed");
         return;
     }
     if (!validateFramebufferComplete(GL_DRAW_FRAMEBUFFER)) {
@@ -5031,6 +5043,12 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         // If the CURRENT_PROGRAM is null, an INVALID_OPERATION error will be
         // generated.
         setGLError(GL_INVALID_OPERATION);
+        return;
+    }
+    // WebGL 1.0 §6.43; OpenGL ES would draw with the previous executable.
+    if (m_state->webGLProgram().value()->linkFailed()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "last link of the current program failed");
         return;
     }
 
@@ -5172,6 +5190,12 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     // WebGL 1.0 §6.37, also for a draw of nothing.
     if (!m_state->webGLProgram()) {
         setGLError(GL_INVALID_OPERATION, "no current program");
+        return;
+    }
+    // WebGL 1.0 §6.43; OpenGL ES would draw with the previous executable.
+    if (m_state->webGLProgram().value()->linkFailed()) {
+        setGLError(GL_INVALID_OPERATION,
+                   "last link of the current program failed");
         return;
     }
     // ANGLE_instanced_arrays Issue 2, as in drawArrays.
@@ -7406,16 +7430,6 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
     m_gl->linkProgram(program->glObject());
 
     if (hasNewGLError()) {
-        /*
-            NOTE: No idea to handle the following for now. It may already be
-            handled in GLES3: If the given program is also the the current
-            program object in use as defined by useProgram, then: If the program
-            is not linked successfully, the executable code referenced by the
-            current rendering state is immediately invalidated. Further draw
-            calls that utilize the current program generate an INVALID_OPERATION
-            error. See Current program invalidated upon unsuccessful
-            link(https://registry.khronos.org/webgl/specs/latest/1.0/#6.43).
-        */
         // A rejected call, as while transform feedback uses the program
         // (OpenGL ES 3.0.6 §2.15.2), links nothing: the previous executable,
         // its uniforms and its locations stay (§2.5).
