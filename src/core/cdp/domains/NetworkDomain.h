@@ -87,6 +87,8 @@ struct DocumentFetchObservation {
     bool sealed = false;
     bool captured = false;
     bool reported = false; // Main thread only.
+    // Set on the main thread after the transport completes.
+    Optional<uint64_t> encodedBodyLength;
     CDPResponseBodyEncoding encoding{};
     bool isXHR = false;
 

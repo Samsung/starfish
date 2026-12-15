@@ -446,7 +446,15 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
             }
         }
 #endif
-        nwd->request->handleResponseEOF();
+#if defined(STARFISH_ENABLE_CDP)
+        const auto& observation = nwd->documentFetchObservation;
+        if (observation && !nwd->corsFlag &&
+            observation == request->m_documentFetchObservation) {
+            observation->encodedBodyLength =
+                nwd->httpTransaction->encodedResponseBodyBytes();
+        }
+#endif
+        request->handleResponseEOF();
     } else if (nwd->httpTransaction->res() == CURLE_OPERATION_TIMEDOUT) {
         auto s = nwd->request->url()->urlString()->toUTF8NonGCString();
         STARFISH_LOG_INFO(
@@ -702,6 +710,12 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 #if defined(STARFISH_ENABLE_CDP)
         m_orgProxy->startDocumentXHRObservation(entityBody);
         nwd->documentFetchObservation = m_orgProxy->m_documentFetchObservation;
+        // The disk cache keeps decoded data, not the encoded entity length.
+        if (!allowCache && nwd->documentFetchObservation &&
+            !nwd->documentFetchObservation->isXHR &&
+            m_orgProxy->isSameOriginRequest()) {
+            nwd->httpTransaction->measureEncodedResponseBody();
+        }
 #endif
         // Fetch sends a URL's username and password only for a request that
         // includes credentials, and curl would send them up front whatever

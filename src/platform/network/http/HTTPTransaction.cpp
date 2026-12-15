@@ -315,6 +315,23 @@ void HTTPTransaction::start()
     m_httpRequest->setRequestTime(timestamp() / 1000);
 
     startRequest();
+#if defined(STARFISH_ENABLE_CDP)
+    if (m_measureEncodedResponseBody && m_res == CURLE_OK) {
+        long version = 0;
+        curl_off_t bytes = 0;
+        // For HTTP/1, curl counts the final transfer's body after removing
+        // chunk framing and before decoding its content encoding.
+        if (curl_easy_getinfo(m_curl, CURLINFO_HTTP_VERSION, &version) ==
+                CURLE_OK &&
+            (version == CURL_HTTP_VERSION_1_0 ||
+             version == CURL_HTTP_VERSION_1_1) &&
+            curl_easy_getinfo(m_curl, CURLINFO_SIZE_DOWNLOAD_T, &bytes) ==
+                CURLE_OK &&
+            bytes >= 0) {
+            m_encodedResponseBodyBytes = static_cast<uint64_t>(bytes);
+        }
+    }
+#endif
 
     if (m_ignoreSSLVerify) {
         if (m_res == CURLE_RECV_ERROR) {

@@ -64,6 +64,17 @@ public:
     // Transaction interface
     void start();
     void startPreFlightRequest();
+#if defined(STARFISH_ENABLE_CDP)
+    void measureEncodedResponseBody()
+    {
+        m_measureEncodedResponseBody = true;
+    }
+
+    Optional<uint64_t> encodedResponseBodyBytes() const
+    {
+        return m_encodedResponseBodyBytes;
+    }
+#endif
 #ifdef STARFISH_WINDOWS
     bool redirectKeepsSystemProxy(const std::string& location);
 #endif
@@ -230,6 +241,10 @@ private:
     bool m_useHttp2;
     bool m_httpsRedirectsOnly{ false };
     bool m_sameOriginReferrerPolicy{ false };
+#if defined(STARFISH_ENABLE_CDP)
+    bool m_measureEncodedResponseBody{ false };
+    Optional<uint64_t> m_encodedResponseBodyBytes;
+#endif
 
 #ifdef STARFISH_ENABLE_TEST
     void printCurlRequestDump();

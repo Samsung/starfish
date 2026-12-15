@@ -1418,6 +1418,11 @@ void NetworkDomain::onDocumentFetchFinished(Document* document,
                 session->documentFetchBodyBytes += body.size();
             }
         }
+        // Newer Blink clients use this optional field for the encoded entity.
+        if (observation && observation->encodedBodyLength) {
+            params.AddMember("encodedBodyLength",
+                             observation->encodedBodyLength.value(), alloc);
+        }
         params.AddMember("encodedDataLength", (double)body.size(), alloc);
         method = "Network.loadingFinished";
     }

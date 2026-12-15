@@ -2249,8 +2249,7 @@
       "category": "timeout"
     },
     "network/get-durable-response-gzip-body.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/get-request-blob-data.js": {
       "expected": "pass"
