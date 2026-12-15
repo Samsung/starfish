@@ -925,35 +925,71 @@ void AnimationExecutor::executeActiveAnimationsStep(ExecutionContext& context)
         return;
     }
 
-    for (auto& pair : m_activeAnimations) {
-        if (pair.first->element() != context.m_element) {
-            continue;
-        }
-        auto& activeAnimationTasks = pair.second;
-        for (auto* task : activeAnimationTasks) {
-            if (task->targetElement() == context.m_element) {
-                task->step(context.m_tick, context.m_toStyle);
+    stepAnimationTasks(context.m_element, context.m_tick, context.m_toStyle,
+                       false);
+    context.m_needsToRecomputeStylePropertyDamage = true;
+}
+
+// Later in animation-name, then from Element.animate(), composites higher.
+// https://drafts.csswg.org/css-animations-2/#animation-composite-order
+// shortcut: animations from Element.animate() keep no creation order among
+// themselves; track it once several of them animate the same property.
+static bool isLowerInCompositeOrder(ActiveElementAnimation* a,
+                                    ActiveElementAnimation* b)
+{
+    bool aIsScripted = a->animationType() == AnimationType::WebAnimation;
+    bool bIsScripted = b->animationType() == AnimationType::WebAnimation;
+    if (aIsScripted != bIsScripted) {
+        return bIsScripted;
+    }
+    return a->index() < b->index();
+}
+
+void AnimationExecutor::stepAnimationTasks(Element* target, uint64_t tick,
+                                           ComputedStyle* style,
+                                           bool customPropertiesOnly)
+{
+    auto step = [&](const GCVector<ActiveAnimationTask*>& tasks) {
+        for (auto* task : tasks) {
+            if (task->targetElement() == target &&
+                (!customPropertiesOnly || task->isCustomPropertyTask())) {
+                task->step(tick, style);
             }
         }
+    };
+
+    size_t count = 0;
+    for (auto& pair : m_activeAnimations) {
+        count += pair.first->element() == target;
     }
-    context.m_needsToRecomputeStylePropertyDamage = true;
+    if (count == 1) {
+        for (auto& pair : m_activeAnimations) {
+            if (pair.first->element() == target) {
+                step(pair.second);
+            }
+        }
+        return;
+    }
+
+    // m_activeAnimations iterates in hash order, not composite order.
+    GCVector<ActiveElementAnimation*> animations;
+    for (auto& pair : m_activeAnimations) {
+        if (pair.first->element() == target) {
+            animations.push_back(pair.first);
+        }
+    }
+    std::stable_sort(animations.begin(), animations.end(),
+                     isLowerInCompositeOrder);
+    for (auto* animation : animations) {
+        step(m_activeAnimations.find(animation).value());
+    }
 }
 
 void AnimationExecutor::applyCustomPropertyAnimations(Element* target,
                                                       uint64_t tick,
                                                       ComputedStyle* style)
 {
-    for (auto& pair : m_activeAnimations) {
-        if (pair.first->element() != target) {
-            continue;
-        }
-        for (auto* task : pair.second) {
-            if (task->isCustomPropertyTask() &&
-                task->targetElement() == target) {
-                task->step(tick, style);
-            }
-        }
-    }
+    stepAnimationTasks(target, tick, style, true);
 }
 
 // Pseudo-element styles are computed with their origin element's.

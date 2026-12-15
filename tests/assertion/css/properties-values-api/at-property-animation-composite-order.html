@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>The animation later in animation-name wins a property both animate</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-2/#animation-composite-order">
+<style>
+  @property --a { syntax: "<number>"; inherits: false; initial-value: 0; }
+  @keyframes k1 { from { --a: 1; width: 1px; } to { --a: 1; width: 1px; } }
+  @keyframes k2 { from { --a: 2; width: 2px; } to { --a: 2; width: 2px; } }
+  @keyframes k3 { from { --a: 3; width: 3px; } to { --a: 3; width: 3px; } }
+  div { height: 1px; }
+  .k12 { animation: k1 10s, k2 10s; }
+  .k21 { animation: k2 10s, k1 10s; }
+  .k123 { animation: k1 10s, k2 10s, k3 10s; }
+  .k321 { animation: k3 10s, k2 10s, k1 10s; }
+  .k132 { animation: k1 10s, k3 10s, k2 10s; }
+  /* The first ends and holds its value; the second starts as it ends. */
+  .fill { animation: k3 0.1s both, k2 10s 0.1s; }
+</style>
+</head>
+<body>
+<div class="k12" data-wins="2"></div>
+<div class="k21" data-wins="1"></div>
+<div class="k123" data-wins="3"></div>
+<div class="k321" data-wins="1"></div>
+<div class="k132" data-wins="2"></div>
+<div class="fill" data-wins="2"></div>
+<script>
+  // Once every animation has been applied and the first .fill one has ended.
+  setTimeout(function () {
+    requestAnimationFrame(function () {
+      document.querySelectorAll("div").forEach(function (div) {
+        var style = getComputedStyle(div);
+        var wins = div.dataset.wins;
+        console.assert(style.getPropertyValue("--a").trim() === wins,
+                       div.className + " --a: " + style.getPropertyValue("--a"));
+        console.assert(style.width === wins + "px",
+                       div.className + " width: " + style.width);
+      });
+      if (window.testEnd) {
+        testEnd();
+      }
+    });
+  }, 500);
+</script>
+</body>
+</html>

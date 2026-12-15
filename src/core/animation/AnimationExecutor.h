@@ -322,6 +322,10 @@ public:
     void checkActiveAnimationsState(ExecutionContext& context);
     void addNewActiveAnimationsIfNeeds(ExecutionContext& context);
     void executeActiveAnimationsStep(ExecutionContext& context);
+    // Steps target's animation tasks, or only its custom property ones, in
+    // composite order so the animation that wins a property writes it last.
+    void stepAnimationTasks(Element* target, uint64_t tick,
+                            ComputedStyle* style, bool customPropertiesOnly);
     // Writes the animated custom properties of target into style while the
     // cascade still collects custom properties, so var() substitution sees
     // them.
