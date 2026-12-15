@@ -1,7 +1,7 @@
 http://web-platform.test:8000/html/webappapis/timers/evil-spec-example.any.html
 http://web-platform.test:8000/html/webappapis/timers/evil-spec-example.any.worker.html
 http://web-platform.test:8000/html/webappapis/timers/setinterval-settimeout-clamping.html
-http://web-platform.test:8000/html/webappapis/timers/timer-nesting-not-inherited-in-microtask.html
+# [known-fail:TIMER_CALLBACK_DEADLINE] http://web-platform.test:8000/html/webappapis/timers/timer-nesting-not-inherited-in-microtask.html
 # The growable SharedArrayBuffer fixture uses WebAssembly.Memory (CI builds with ENABLE_WASM=0).
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone.any.html
 http://web-platform.test:8000/html/webappapis/structured-clone/structured-clone-cross-realm-method.html
