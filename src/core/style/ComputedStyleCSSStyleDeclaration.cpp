@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 
 #include "core/dom/Document.h"
+#include "core/style/StyleRule.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/HTMLSlotElement.h"
 #include "core/layout/Frame.h"
@@ -2796,6 +2797,9 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         Node* nd = m_node;
         AtomicString key = AtomicString::createAtomicString(m_node->starfish(),
                                                             customPropertyName);
+        Optional<StyleRuleProperty*> registration =
+            m_node->document()->styleResolver().registeredProperty(key);
+        bool found = false;
         while (true) {
             if (!nd->style()) {
                 break;
@@ -2833,13 +2837,19 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                         String::fromUTF8(refValue.data(), refValue.length());
 
                     setCustomProperty(key, value.value());
+                    found = true;
                     break;
                 }
             }
-            if (!nd->renderingParentNode()) {
+            if (!nd->renderingParentNode() ||
+                (registration && !registration.value()->inherits())) {
                 break;
             }
             nd = nd->renderingParentNode();
+        }
+        if (!found && registration && registration.value()->initialValue()) {
+            setCustomProperty(key,
+                              registration.value()->initialValue().value());
         }
     } break;
     case CSSStyleValuePair::KeyKind::BorderTopLeftRadius:

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>@property registers a custom property's initial value and inheritance</title>
+<link rel="help" href="https://drafts.css-houdini.org/css-properties-values-api/#at-property-rule">
+<style>
+  @property --kept { syntax: "<number>"; inherits: false; initial-value: 0.5; }
+  @property --passed { syntax: "<length>"; inherits: true; initial-value: 4px; }
+  @property --any { syntax: "*"; inherits: false; }
+  /* Invalid: no initial-value for a non-universal syntax, so not registered. */
+  @property --missing { syntax: "<number>"; inherits: false; }
+  /* Invalid: inherits is required. */
+  @property --noinherits { syntax: "*"; }
+
+  #parent { --kept: 2; --passed: 9px; --missing: 3; --noinherits: 7; }
+  #child { width: calc(var(--kept) * 100px); }
+  #own { --kept: 3; width: calc(var(--kept) * 100px); }
+  #plain { width: var(--passed); }
+</style>
+</head>
+<body>
+<div id="parent">
+  <div id="child"></div>
+  <div id="own"></div>
+</div>
+<div id="plain"></div>
+<script>
+  function value(id, name) {
+    return getComputedStyle(document.getElementById(id)).getPropertyValue(name).trim();
+  }
+  // A property that does not inherit takes its initial value, not the
+  // parent's, unless it is set on the element itself.
+  console.assert(value("child", "--kept") === "0.5", "--kept on child: " + value("child", "--kept"));
+  console.assert(getComputedStyle(document.getElementById("child")).width === "50px",
+                 "var(--kept) on child: " + getComputedStyle(document.getElementById("child")).width);
+  console.assert(getComputedStyle(document.getElementById("own")).width === "300px",
+                 "var(--kept) set on the element: " + getComputedStyle(document.getElementById("own")).width);
+  // One that inherits still does, and falls back to its initial value.
+  console.assert(value("child", "--passed") === "9px", "--passed on child: " + value("child", "--passed"));
+  console.assert(getComputedStyle(document.getElementById("plain")).width === "4px",
+                 "var(--passed) unset: " + getComputedStyle(document.getElementById("plain")).width);
+  // Invalid rules register nothing, so those properties inherit as usual.
+  console.assert(value("child", "--missing") === "3", "--missing on child: " + value("child", "--missing"));
+  console.assert(value("child", "--noinherits") === "7", "--noinherits on child: " + value("child", "--noinherits"));
+
+  var rules = Array.prototype.filter.call(document.styleSheets[0].cssRules, function (rule) {
+    return rule instanceof CSSPropertyRule;
+  });
+  console.assert(rules.length === 3, "valid @property rules: " + rules.length);
+  console.assert(rules[0].name === "--kept" && rules[0].syntax === "<number>" &&
+                 rules[0].inherits === false && rules[0].initialValue === "0.5",
+                 "CSSPropertyRule fields: " + rules[0].cssText);
+  console.assert(rules[2].initialValue === null, "no initial-value: " + rules[2].initialValue);
+  if (window.testEnd) {
+    testEnd();
+  }
+</script>
+</body>
+</html>

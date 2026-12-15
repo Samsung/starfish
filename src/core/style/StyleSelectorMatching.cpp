@@ -1110,6 +1110,11 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                 auto list =
                     ret->rareComputedStyleData()->ensureCustomProperty();
                 for (size_t i = 0; i < properties.size(); ++i) {
+                    Optional<StyleRuleProperty*> registration =
+                        registeredProperty(properties[i].name());
+                    if (registration && !registration.value()->inherits()) {
+                        continue;
+                    }
                     list->setProperty(properties[i].name(),
                                       properties[i].value());
                 }

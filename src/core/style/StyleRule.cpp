@@ -73,6 +73,9 @@ CSSRule* StyleRuleBase::createCSSOMWrapper(CSSStyleSheet* parentSheet,
     case CSSRule::Type::NAMESPACE_RULE:
         rule = new CSSNamespaceRule(self->asStyleRuleNamespace(), parentSheet);
         break;
+    case CSSRule::Type::PROPERTY_RULE:
+        rule = new CSSPropertyRule(self->asStyleRuleProperty(), parentSheet);
+        break;
     case CSSRule::Type::KEYFRAME_RULE:
         rule = new CSSKeyframeRule(self->asStyleRuleKeyframe(), parentSheet);
         break;
@@ -425,6 +428,17 @@ StyleRuleNamespace::StyleRuleNamespace(String* namespaceURI, String* prefix)
     : StyleRuleBase(CSSRule::Type::NAMESPACE_RULE)
     , m_namespaceURI(namespaceURI)
     , m_prefix(prefix)
+{
+}
+
+StyleRuleProperty::StyleRuleProperty(AtomicString name, String* syntax,
+                                     bool inherits,
+                                     Optional<String*> initialValue)
+    : StyleRuleBase(CSSRule::Type::PROPERTY_RULE)
+    , m_name(name)
+    , m_syntax(syntax)
+    , m_initialValue(initialValue)
+    , m_inherits(inherits)
 {
 }
 

@@ -62,6 +62,7 @@ class MediaQueryEvaluator;
 class Node;
 class RuleSet;
 class StyleRuleKeyframes;
+class StyleRuleProperty;
 class MutablePropertyValue;
 class CSSCounterFunction;
 class CSSGradientValue;
@@ -3915,6 +3916,11 @@ public:
     {
         return m_ruleSet;
     }
+
+    // The @property registration of a custom property, if any. Registrations
+    // are document-wide.
+    Optional<StyleRuleProperty*> registeredProperty(
+        const AtomicString& name) const;
 
     bool usesFirstLineRule() const
     {

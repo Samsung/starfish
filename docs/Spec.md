@@ -433,6 +433,11 @@ section are supported.
 |  | attribute | style | Returns a CSSStyleDeclaration object for the descriptors of the @font-face at-rule. |
 | [CSSSupportsRule](https://drafts.csswg.org/css-conditional-3/#csssupportsrule) | interface | CSSSupportsRule | Represents a @supports at-rule. |
 |  | attribute | conditionText | Returns the value of conditionText on the rule. (CSSSupportsRule-specific definition for attribute on CSSConditionRule) On setting, if the given conditionText evaluates to true, the original conditionText is replaced by the given conditionText. |
+| [CSSPropertyRule](https://drafts.css-houdini.org/css-properties-values-api/#the-css-property-rule-interface) | interface | CSSPropertyRule | Represents a valid @property at-rule. `type` is 0, as the spec gives it no constant. |
+|  | attribute | name | Returns the custom property name the rule registers. |
+|  | attribute | syntax | Returns the syntax descriptor, without its quotes. |
+|  | attribute | inherits | Returns the inherits descriptor. |
+|  | attribute | initialValue | Returns the initial-value descriptor, or null when the rule has none. |
 | [CSSKeyframesRule](https://drafts.csswg.org/css-animations/#interface-csskeyframesrule) | interface | CSSKeyframesRule | Represents a complete set of keyframes for a single animation. |
 |  | attribute | name | Returns the name of the keyframes, used by the animation-name property. |
 |  | attribute | cssRules | Gives access to the keyframes in the list. |
@@ -2059,7 +2064,8 @@ The CSS section above does not enumerate at-rules. Implementation status:
 | `@charset` | Parsed at the top of a stylesheet only; affects byte-level decoding (must be the very first rule, no whitespace before). |
 | `@counter-style` | **Recognized as an at-rule by the dispatcher**, but `parseCounterStyleRule` is a `// TODO` stub returning `nullptr` — the rule is silently dropped. |
 | `@page` | **Not parsed** — falls through `addUnknownAtRule()`. No rendering effect (LWE has no print pipeline). |
-| `@layer`, `@container`, `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@property`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
+| `@property` | Supported. A rule needs `syntax` and `inherits`, and `initial-value` unless the syntax is `*`; an invalid rule is dropped. A registered property that does not inherit takes its own value or its initial value, never its parent's, and an unset one resolves to its initial value in `var()` and `getComputedStyle()`. The syntax string is not validated and values are not checked against it, so a value of the wrong type is not replaced by the initial value. The rule is exposed as a `CSSPropertyRule`. An `@property` inside a shadow tree does not register. `CSS.registerProperty()` is not exposed. |
+| `@layer`, `@container`, `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
 
 ### @media query features
 
@@ -2847,8 +2853,8 @@ LWE supports exactly **4** pseudo-elements for *style application*: `::before`, 
 | **Indirect cycle `--a: var(--b); --b: var(--a)`** | **🔥 Hangs / SIGSEGV** during `getComputedStyle`. The cycle guard at `CSSVariableSyntaxTreeBuilder.cpp:354-365` only checks one-step self-reference, not multi-step cycles. |
 | `el.style.cssText` for declarations containing only custom properties | **Returns empty string** (`generateCSSText` does not iterate `m_cssCustomValues`). |
 | `setProperty('--x', v, 'important')` + `getPropertyPriority('--x')` | **`!important` is silently dropped** — `setCustomProperty` has no priority parameter. `getPropertyPriority('--x')` always returns `""`. |
-| `@property { ... }` at-rule | **Not parsed** — silently dropped. |
-| `CSS.registerProperty(...)` | **Not exposed** — `undefined`. No typed custom properties. |
+| `@property { ... }` at-rule | Supported; see the @-rules table. |
+| `CSS.registerProperty(...)` | **Not exposed** — `undefined`. |
 
 ### Tables — runtime caveats
 

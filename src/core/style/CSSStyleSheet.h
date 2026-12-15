@@ -38,6 +38,7 @@ class StyleRule;
 class StyleRuleBase;
 class StyleRuleImport;
 class StyleRuleKeyframes;
+class StyleRuleProperty;
 class URL;
 
 class RuleSetData
@@ -87,12 +88,20 @@ public:
         return m_keyframes;
     }
 
+    // Registered custom properties, in document order: a later @property for
+    // the same name wins.
+    GCVector<StyleRuleProperty*>& propertyRules()
+    {
+        return m_propertyRules;
+    }
+
     void clear()
     {
         m_idRules.clear();
         m_classRules.clear();
         m_tagRules.clear();
         m_universalRules.clear();
+        m_propertyRules.clear();
     }
 
 private:
@@ -101,6 +110,7 @@ private:
     RuleSetData m_tagRules;
     GCVector<std::pair<StyleRule*, ResourceURL*>> m_universalRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
+    GCVector<StyleRuleProperty*> m_propertyRules;
 };
 
 class CSSStyleSheet : public StyleSheet {
@@ -144,6 +154,11 @@ public:
         return m_keyframes;
     }
 
+    GCVector<StyleRuleProperty*>& propertyRules()
+    {
+        return m_propertyRules;
+    }
+
     GCVector<StyleRuleBase*>& childRules()
     {
         return m_childRules;
@@ -182,10 +197,13 @@ public:
         m_defaultNamespaceURI = Optional<AtomicString>();
     }
 
+    // @property rules are collected along with the style rules.
     void clearStyleRules()
     {
         m_styleRules.clear();
         m_styleRules.shrink_to_fit();
+        m_propertyRules.clear();
+        m_propertyRules.shrink_to_fit();
     }
 
     void clearKeyframesRules()
@@ -304,6 +322,7 @@ protected:
     GCVector<StyleRuleImport*> m_importRules;
     GCVector<std::pair<StyleRule*, ResourceURL*>> m_styleRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
+    GCVector<StyleRuleProperty*> m_propertyRules;
     GCVector<CSSRule*> m_childRuleWrappers;
 
     // @namespace prefix -> URI, scoped to this stylesheet. See

@@ -2282,6 +2282,7 @@ public:
     StyleRuleFontFace* parseFontFaceRule();
     StyleRuleSupports* parseSupportsRule();
     StyleRuleCounterStyle* parseCounterStyleRule();
+    StyleRuleProperty* parsePropertyRule();
     StyleRuleNamespace* parseNamespaceRule();
     ParseResult parseKeyframeStyleRule(RefPtr<CSSToken>& token,
                                        GCVector<StyleRuleBase*>& rootRule,

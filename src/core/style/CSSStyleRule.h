@@ -36,6 +36,7 @@ class StyleRuleFontFace;
 class StyleRuleSupports;
 class StyleRuleCounterStyle;
 class StyleRuleNamespace;
+class StyleRuleProperty;
 class StyleRuleKeyframes;
 class StyleRuleKeyframe;
 class MediaQuerySet;
@@ -233,6 +234,28 @@ private:
         return CSSRule::Type::NAMESPACE_RULE;
     }
     StyleRuleNamespace* m_namespaceRule;
+};
+
+// https://drafts.css-houdini.org/css-properties-values-api/#the-css-property-rule-interface
+class CSSPropertyRule : public CSSRule {
+public:
+    virtual void init(ScriptBindingInstance* instance,
+                      void* domObjectPointer) override;
+    DECLARE_BINDING_TYPE(CSSPropertyRule);
+
+    CSSPropertyRule(StyleRuleProperty* propertyRule, CSSStyleSheet* parent);
+    String* cssText() override;
+    String* name() const;
+    String* syntax() const;
+    bool inherits() const;
+    Optional<String*> initialValue() const;
+
+private:
+    CSSRule::Type type() const override
+    {
+        return static_cast<CSSRule::Type>(0);
+    }
+    StyleRuleProperty* m_propertyRule;
 };
 
 class CSSKeyframeRule : public CSSRule {

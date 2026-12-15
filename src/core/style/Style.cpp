@@ -2334,6 +2334,15 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
         addToKeyframesRule(sheet->keyframes()[k]);
     }
 
+    // shortcut: an @property in a shadow tree does not register, although
+    // registrations are document-wide; collect those into the document's
+    // resolver once a page needs them.
+    if (!isInShadowScope) {
+        for (StyleRuleProperty* rule : sheet->propertyRules()) {
+            m_ruleSet->propertyRules().push_back(rule);
+        }
+    }
+
     return addedCrossScopeRule;
 }
 
@@ -2525,6 +2534,19 @@ void StyleResolver::addToRuleSet(std::pair<StyleRule*, ResourceURL*> rule)
         return;
     }
     m_ruleSet->universalRules().push_back(rule);
+}
+
+Optional<StyleRuleProperty*> StyleResolver::registeredProperty(
+    const AtomicString& name) const
+{
+    const GCVector<StyleRuleProperty*>& rules =
+        document()->styleResolver().ruleSet()->propertyRules();
+    for (size_t i = rules.size(); i > 0; i--) {
+        if (rules[i - 1]->name() == name) {
+            return rules[i - 1];
+        }
+    }
+    return NullOption;
 }
 
 void StyleResolver::addToKeyframesRule(StyleRuleKeyframes* rule)

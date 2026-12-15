@@ -21,6 +21,8 @@
 #include "core/dom/Element.h"
 #include "core/style/CSSVariableSyntaxTreeBuilder.h"
 #include "core/style/CSSStyleDeclaration.h"
+#include "core/dom/Document.h"
+#include "core/style/StyleRule.h"
 
 namespace Starfish {
 
@@ -343,6 +345,13 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
                 if (block->isVariable()) {
                     Variable* variable = (Variable*)block;
                     if (isFirst) {
+                        // css-properties-values-api: a registered property
+                        // that does not inherit is the element's own value
+                        // or its initial value, never an ancestor's.
+                        Optional<StyleRuleProperty*> registration =
+                            node->document()
+                                ->styleResolver()
+                                .registeredProperty(variable->m_value);
                         auto currentNode = node;
                         Optional<const MutablePropertyValueList*>
                             currentCustomValues = cssCustomValues;
@@ -368,6 +377,10 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
                                 }
                             }
 
+                            if (registration &&
+                                !registration.value()->inherits()) {
+                                break;
+                            }
                             currentNode = currentNode->renderingParentElement();
                             if (currentNode && currentNode->style()) {
                                 auto cp =
@@ -378,6 +391,13 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
                                     currentCustomValues = nullptr;
                                 }
                             }
+                        }
+                        if (!found && registration &&
+                            registration.value()->initialValue()) {
+                            appendString(
+                                findValue,
+                                registration.value()->initialValue().value());
+                            found = true;
                         }
                     } else {
                         if (findValue.length() > 0) {

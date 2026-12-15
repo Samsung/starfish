@@ -37,6 +37,7 @@ class StyleRuleFontFace;
 class StyleRuleSupports;
 class StyleRuleCounterStyle;
 class StyleRuleNamespace;
+class StyleRuleProperty;
 class StyleRuleKeyframe;
 class StyleRuleKeyframes;
 
@@ -131,6 +132,11 @@ public:
         return type() == CSSRule::Type::REGION_STYLE_RULE;
     }
 
+    bool isPropertyRule()
+    {
+        return type() == CSSRule::Type::PROPERTY_RULE;
+    }
+
     inline StyleRule* asStyleRule();
     inline StyleRuleMedia* asStyleRuleMedia();
     inline StyleRuleImport* asStyleRuleImport();
@@ -138,6 +144,7 @@ public:
     inline StyleRuleSupports* asStyleRuleSupports();
     inline StyleRuleCounterStyle* asStyleRuleCounterStyle();
     inline StyleRuleNamespace* asStyleRuleNamespace();
+    inline StyleRuleProperty* asStyleRuleProperty();
     inline StyleRuleKeyframe* asStyleRuleKeyframe();
     inline StyleRuleKeyframes* asStyleRuleKeyframes();
 
@@ -447,6 +454,39 @@ private:
     String* m_prefix;
 };
 
+// https://drafts.css-houdini.org/css-properties-values-api/#at-property-rule
+class StyleRuleProperty : public StyleRuleBase {
+public:
+    StyleRuleProperty(AtomicString name, String* syntax, bool inherits,
+                      Optional<String*> initialValue);
+
+    const AtomicString& name() const
+    {
+        return m_name;
+    }
+
+    String* syntax() const
+    {
+        return m_syntax;
+    }
+
+    bool inherits() const
+    {
+        return m_inherits;
+    }
+
+    Optional<String*> initialValue() const
+    {
+        return m_initialValue;
+    }
+
+private:
+    AtomicString m_name;
+    String* m_syntax;
+    Optional<String*> m_initialValue;
+    bool m_inherits;
+};
+
 // <keyframe-block> = <keyframe-selector># { <declaration-list> }
 class StyleRuleKeyframe : public StyleRuleBase {
 public:
@@ -558,6 +598,12 @@ inline StyleRuleNamespace* StyleRuleBase::asStyleRuleNamespace()
 {
     STARFISH_ASSERT(isNamespaceRule());
     return (StyleRuleNamespace*)this;
+}
+
+inline StyleRuleProperty* StyleRuleBase::asStyleRuleProperty()
+{
+    STARFISH_ASSERT(isPropertyRule());
+    return (StyleRuleProperty*)this;
 }
 
 inline StyleRuleKeyframe* StyleRuleBase::asStyleRuleKeyframe()

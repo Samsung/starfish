@@ -48,6 +48,14 @@ interface CSSNamespaceRule : CSSRule {
     readonly attribute DOMString prefix;
 };
 
+// https://drafts.css-houdini.org/css-properties-values-api/#the-css-property-rule-interface
+interface CSSPropertyRule : CSSRule {
+    readonly attribute CSSOMString name;
+    readonly attribute CSSOMString syntax;
+    readonly attribute boolean inherits;
+    readonly attribute CSSOMString? initialValue;
+};
+
 // https://drafts.csswg.org/css-animations/#interface-csskeyframesrule
 interface CSSKeyframesRule : CSSRule {
     attribute CSSOMString name;

@@ -399,6 +399,8 @@ void CSSStyleSheet::collectStyleRules(
             }
         } else if (rule->isKeyframesRule() == true) {
             m_keyframes.push_back(rule->asStyleRuleKeyframes());
+        } else if (rule->isPropertyRule()) {
+            m_propertyRules.push_back(rule->asStyleRuleProperty());
         }
         iter++;
     }

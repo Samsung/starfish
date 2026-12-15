@@ -502,6 +502,56 @@ String* CSSNamespaceRule::prefix() const
     return m_namespaceRule->prefix();
 }
 
+CSSPropertyRule::CSSPropertyRule(StyleRuleProperty* propertyRule,
+                                 CSSStyleSheet* parent)
+    : CSSRule(parent)
+    , m_propertyRule(propertyRule)
+{
+}
+
+String* CSSPropertyRule::cssText()
+{
+    StringBuilder result;
+    result.appendString("@property ");
+    result.appendString(name());
+    result.appendString(" { syntax: ");
+    StyleUtil::appendCSSString(result, syntax());
+    result.appendString("; inherits: ");
+    if (inherits()) {
+        result.appendString("true");
+    } else {
+        result.appendString("false");
+    }
+    result.appendString(";");
+    if (m_propertyRule->initialValue()) {
+        result.appendString(" initial-value: ");
+        result.appendString(m_propertyRule->initialValue().value());
+        result.appendString(";");
+    }
+    result.appendString(" }");
+    return result.finalize();
+}
+
+String* CSSPropertyRule::name() const
+{
+    return m_propertyRule->name().string();
+}
+
+String* CSSPropertyRule::syntax() const
+{
+    return m_propertyRule->syntax();
+}
+
+bool CSSPropertyRule::inherits() const
+{
+    return m_propertyRule->inherits();
+}
+
+Optional<String*> CSSPropertyRule::initialValue() const
+{
+    return m_propertyRule->initialValue();
+}
+
 CSSKeyframeRule::CSSKeyframeRule(StyleRuleKeyframe* keyframeRule,
                                  NULLABLE CSSStyleSheet* parent)
     : CSSRule(parent)

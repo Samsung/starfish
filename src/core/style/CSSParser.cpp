@@ -3532,6 +3532,93 @@ StyleRuleCounterStyle* CSSParser::parseCounterStyleRule()
     return nullptr;
 }
 
+// https://drafts.css-houdini.org/css-properties-values-api/#at-property-rule
+// An invalid rule is left unconsumed so the caller skips it whole.
+StyleRuleProperty* CSSParser::parsePropertyRule()
+{
+    preserveState();
+    RefPtr<CSSToken> token = getToken(true, false);
+    if (!token->isIdent() || token->value()->length() < 3 ||
+        token->value()->charAt(0) != '-' || token->value()->charAt(1) != '-') {
+        restoreState();
+        return nullptr;
+    }
+    AtomicString name = token->value()->toAtomicString(starfish());
+
+    token = getToken(true, false);
+    if (!token->isSymbol('{')) {
+        restoreState();
+        return nullptr;
+    }
+
+    Optional<String*> syntax;
+    Optional<bool> inherits;
+    Optional<String*> initialValue;
+    token = getToken(true, false);
+    while (token->isNotNull() && !token->isSymbol('}')) {
+        if (token->isSymbol(';')) {
+            token = getToken(true, false);
+            continue;
+        }
+        if (!token->isIdent()) {
+            restoreState();
+            return nullptr;
+        }
+        RefPtr<CSSToken> descriptor = token;
+        token = getToken(true, true);
+        if (!token->isSymbol(':')) {
+            restoreState();
+            return nullptr;
+        }
+        token = getToken(true, true);
+        if (descriptor->isIdent("syntax")) {
+            // The descriptor is a <string>; its content is the syntax. The
+            // token still carries its quotes.
+            String* value = token->value()->toString();
+            size_t length = value->length();
+            if (!token->isString() || length < 2) {
+                restoreState();
+                return nullptr;
+            }
+            syntax = value->substring(1, length - 2)->trim();
+            token = getToken(true, true);
+        } else if (descriptor->isIdent("inherits")) {
+            if (!token->isIdent("true") && !token->isIdent("false")) {
+                restoreState();
+                return nullptr;
+            }
+            inherits = token->isIdent("true");
+            token = getToken(true, true);
+        } else {
+            CSSTokenString value = parseDefaultPropertyValue(token, true);
+            token = currentToken();
+            if (descriptor->isIdent("initial-value")) {
+                initialValue = value.toString()->trim();
+            }
+        }
+        if (token->isSymbol('}')) {
+            break;
+        }
+        if (!token->isSymbol(';')) {
+            restoreState();
+            return nullptr;
+        }
+        token = getToken(true, false);
+    }
+
+    // syntax and inherits are required; so is initial-value unless the
+    // syntax is the universal one.
+    if (!token->isSymbol('}') || !syntax || !inherits ||
+        syntax.value()->isEmpty() ||
+        (!initialValue && !syntax.value()->equals("*"))) {
+        restoreState();
+        return nullptr;
+    }
+    forgetState();
+    return new StyleRuleProperty(name, syntax.value(), inherits.value(),
+                                 initialValue);
+}
+
 StyleRuleNamespace* CSSParser::parseNamespaceRule()
 {
     preserveState();
@@ -3858,6 +3945,8 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
                 rule = parseNamespaceRule();
             } else if (token->isAtRule("@keyframes")) {
                 rule = parseKeyframesRule();
+            } else if (token->isAtRule("@property")) {
+                rule = parsePropertyRule();
             }
 
             if (rule) {
