@@ -5656,6 +5656,12 @@ void WebGLRenderingContext::generateMipmap(GLenum target)
             const TextureImageLevelInfo* info =
                 texture->getImageLevelInfo(imageTarget, texture->baseLevel());
             if (info && info->isDefined) {
+                // WebGL 2.0 requires a base level with positive dimensions.
+                if (!info->width || !info->height || !info->depth) {
+                    setGLError(GL_INVALID_OPERATION,
+                               "the base level has no texels");
+                    return;
+                }
                 GLenum fmt = info->internalFormat;
                 bool isFloat32 = (fmt == GL_RGBA32F || fmt == GL_RGB32F ||
                                   fmt == GL_RG32F || fmt == GL_R32F);

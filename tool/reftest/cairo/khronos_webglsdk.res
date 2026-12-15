@@ -396,3 +396,4 @@ http://localhost:11010/sdk/tests/conformance/reading/read-pixels-test.html?webgl
 http://localhost:11010/sdk/tests/conformance/renderbuffers/framebuffer-object-attachment.html
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/framebuffer-object-attachment.html
 http://localhost:11010/sdk/tests/conformance/extensions/webgl-blend-func-extended.html
+http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-mipmap-levels.html
