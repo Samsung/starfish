@@ -46,13 +46,7 @@
   function near(actual, expected) {
     return Math.abs(parseFloat(actual) - expected) < 0.5;
   }
-  // The values are checked once the animations have had a few frames to
-  // apply.
-  function afterFrames(n, callback) {
-    requestAnimationFrame(n ? function () { afterFrames(n - 1, callback); }
-                            : callback);
-  }
-  afterFrames(5, function () {
+  requestAnimationFrame(function () {
     console.assert(near(style("number").getPropertyValue("--phase") * 100, 25),
                    "--phase: " + style("number").getPropertyValue("--phase"));
     console.assert(near(style("number").width, 50), "var(--phase): " + style("number").width);

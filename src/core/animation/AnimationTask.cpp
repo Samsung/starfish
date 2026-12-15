@@ -1066,6 +1066,9 @@ ActiveCustomPropertyAnimationTask::ActiveCustomPropertyAnimationTask(
     , m_isInteger(isInteger)
     , m_awaitsCascade(true)
 {
+    // Keyframe text needs no resolving against the element's frame, so the
+    // task can run in the style pass that creates it.
+    m_isEveryAnimiatedValueResolved = true;
 }
 
 void* ActiveCustomPropertyAnimationTask::operator new(size_t size)
