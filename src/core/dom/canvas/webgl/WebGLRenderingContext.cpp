@@ -10671,6 +10671,11 @@ void WebGLRenderingContext::texImage2D(GLenum target, GLint level,
     if (!checkInternalFormat(internalFormat, format, type)) {
         return;
     }
+    if (webGLVersion() >= 2 &&
+        !Pixel::isTexImageSourceInternalFormat(internalFormat)) {
+        setGLError(GL_INVALID_VALUE, "internalformat takes no TexImageSource");
+        return;
+    }
     // WEBGL_depth_texture: a depth texture takes no data.
     if (webGLVersion() == 1 && isDepthTextureFormat(format)) {
         setGLError(GL_INVALID_OPERATION, "a depth texture takes no data");

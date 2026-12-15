@@ -63,6 +63,8 @@ public:
     static bool isKnownFormatWebGL2(GLenum format);
     static bool isKnownTypeWebGL2(GLenum type);
     static bool isSizedInternalFormat(GLenum internalformat);
+    // The internal formats a WebGL 2.0 TexImageSource upload takes (§3.7.6).
+    static bool isTexImageSourceInternalFormat(GLint internalFormat);
     static size_t getBytesPerPixel(GLenum format, GLenum type,
                                    int webGLVersion = 1);
     // A format and type that upload to internalFormat, if it is known.

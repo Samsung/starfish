@@ -4826,6 +4826,10 @@ void WebGL2RenderingContext::texImage2D(GLenum target, GLint level,
     if (!checkInternalFormat(internalformat, format, type)) {
         return;
     }
+    if (!Pixel::isTexImageSourceInternalFormat(internalformat)) {
+        setGLError(GL_INVALID_VALUE, "internalformat takes no TexImageSource");
+        return;
+    }
 
     GLint skipPixels = 0;
     GLint skipRows = 0;
@@ -4986,6 +4990,10 @@ void WebGL2RenderingContext::texImage3D(GLenum target, GLint level,
     }
 
     if (!checkInternalFormat(internalformat, format, type)) {
+        return;
+    }
+    if (!Pixel::isTexImageSourceInternalFormat(internalformat)) {
+        setGLError(GL_INVALID_VALUE, "internalformat takes no TexImageSource");
         return;
     }
 

@@ -399,3 +399,4 @@ http://localhost:11010/sdk/tests/conformance/extensions/webgl-blend-func-extende
 http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-mipmap-levels.html
 http://localhost:11010/sdk/tests/conformance2/textures/misc/copy-texture-image.html
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/multisampled-depth-renderbuffer-initialization.html
+http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-image-with-different-data-source.html
