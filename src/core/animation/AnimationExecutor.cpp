@@ -703,6 +703,13 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                     }
                 }
             }
+            if (isRepeat) {
+                // The next iteration has begun: its first frame already runs
+                // in that iteration's direction, not the previous one's.
+                // https://drafts.csswg.org/css-animations-1/#animation-direction
+                task->setIsForward(
+                    activeElementAnimation->isForwardDirection(task));
+            }
 
             // element invisible
             if (!shouldRemove && context.m_toStyle->display() ==

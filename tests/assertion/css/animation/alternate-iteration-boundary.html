@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>An alternate animation turns around without a frame in the old direction</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-1/#animation-direction">
+<style>
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  #target { animation: fade 200ms linear infinite alternate; }
+</style>
+</head>
+<body>
+<div id="target">target</div>
+<script>
+  // A linear 200ms run changes opacity by at most 1/200 per millisecond, so
+  // two frames are never further apart than that over the time between them.
+  // A frame of the next iteration that still ran in the previous direction
+  // would jump to the other end, a step close to 1.
+  var target = document.getElementById("target");
+  var last = null;
+  var lastTime = 0;
+  var start = 0;
+  var worst = 0;
+  function sample(time) {
+    var opacity = parseFloat(getComputedStyle(target).opacity);
+    if (last === null) {
+      start = time;
+    } else {
+      var allowed = (time - lastTime) / 200 * 1.5 + 0.2;
+      worst = Math.max(worst, Math.abs(opacity - last) - allowed);
+      console.assert(Math.abs(opacity - last) <= allowed,
+                     "opacity stepped from " + last + " to " + opacity +
+                     " in " + (time - lastTime) + "ms");
+    }
+    last = opacity;
+    lastTime = time;
+    if (time - start < 1500) {
+      requestAnimationFrame(sample);
+    } else if (window.testEnd) {
+      testEnd();
+    }
+  }
+  requestAnimationFrame(sample);
+</script>
+</body>
+</html>
