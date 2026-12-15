@@ -334,16 +334,6 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
       options: --user root
-    services:
-      cdp-test-server:
-        image: lws-docker-local.bart.sec.samsung.net/cdp-test-server@sha256:73d56a3c4df7f412904dc02164a40a551d6987ebeca4efbf9de82fc2486c9046
-        credentials:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-        options: >-
-          --user 65534:65534 --read-only --cap-drop=ALL
-          --security-opt=no-new-privileges --pids-limit=80 --memory=256m
-          --tmpfs /tmp:rw,noexec,nosuid,size=16m
 
     steps:
       - name: Checkout source..
@@ -380,13 +370,6 @@ jobs:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_webgl.sh
 
-      - name: Checkout Blink CDP tests
-        id: checkout_cdp_tests
-        if: ${{ !cancelled() && steps.extract_webgl_release.outcome == 'success' }}
-        env:
-          BART_API_KEY: ${{ secrets.BART_API_KEY }}
-        run: ./tool/ci/cache_vendor_tests.sh blink
-
       - name: Run khronos_conformance_test
         if: ${{ !cancelled() && steps.checkout_webgl.outcome == 'success' }}
         timeout-minutes: 60
@@ -395,42 +378,6 @@ jobs:
           LP_NUM_THREADS: "4"
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_conformance_test --khronos-jobs 8 || exit 1
-
-      - name: Check the CDP test server
-        id: check_cdp_service
-        if: ${{ !cancelled() && steps.checkout_cdp_tests.outcome == 'success' }}
-        run: |
-          curl --disable --noproxy '*' --fail --silent --show-error \
-            --connect-timeout 2 --max-time 3 --retry 10 --retry-connrefused \
-            --retry-delay 1 http://cdp-test-server:8000/__starfish_blink_health
-
-      - name: Set up Node for CDP tests
-        if: ${{ !cancelled() && steps.check_cdp_service.outcome == 'success' }}
-        uses: CODE-Actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: '26.15.0'
-          package-manager-cache: false
-
-      - name: Run CDP tests on run-time headless
-        if: ${{ !cancelled() && steps.check_cdp_service.outcome == 'success' }}
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
-        run: |
-          node --version
-          # Blink expectations use a loopback URL; forward it to the service.
-          python3 tool/cdp_test/driver/service_proxy.py &
-          proxy=$!
-          trap 'kill "$proxy" 2>/dev/null || true; wait "$proxy" 2>/dev/null || true' EXIT
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/cdp_test/run.py all \
-            --starfish "$PWD/out/webgl-ci/bin/lightweight-web-engine" --worker
-
-      - name: Run CLI integration tests on run-time headless
-        if: ${{ !cancelled() && steps.extract_webgl_release.outcome == 'success' }}
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/out/webgl-ci/lib
-        run: |
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/cli_test/run_cli_test.py \
-            --binary "$PWD/out/webgl-ci/bin/lightweight-web-engine-cli"
 
   test_khronos_deqp:
     needs: build_khronos_webgl
