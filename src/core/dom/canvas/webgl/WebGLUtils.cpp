@@ -302,6 +302,12 @@ Optional<CompressedFormatInfo> Pixel::compressedFormatInfo(GLenum format)
                                          format <= 0x83F1 ? 8 : 16) };
     }
 
+    // https://registry.khronos.org/webgl/extensions/WEBGL_compressed_texture_etc1/
+    // COMPRESSED_RGB_ETC1_WEBGL (0x8D64), 8 bytes per 4x4 block
+    if (format == 0x8D64) {
+        return CompressedFormatInfo{ "WEBGL_compressed_texture_etc1", 4, 4, 8 };
+    }
+
     // https://registry.khronos.org/webgl/extensions/WEBGL_compressed_texture_etc/
     // COMPRESSED_R11_EAC (0x9270) .. COMPRESSED_SRGB8_ALPHA8_ETC2_EAC (0x9279)
     if (format >= 0x9270 && format <= 0x9279) {

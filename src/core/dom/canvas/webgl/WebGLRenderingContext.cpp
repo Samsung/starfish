@@ -99,6 +99,8 @@ static const GLenum kSRC1_COLOR_WEBGL = 0x88F9;
 static const GLenum kSRC1_ALPHA_WEBGL = 0x8589;
 static const GLenum kONE_MINUS_SRC1_COLOR_WEBGL = 0x88FA;
 static const GLenum kONE_MINUS_SRC1_ALPHA_WEBGL = 0x88FB;
+static const GLenum kCOMPRESSED_RGB_ETC1_WEBGL = 0x8D64;
+static const GLenum kCOMPRESSED_RGB8_ETC2 = 0x9274;
 
 /* WebGL constants */
 static constexpr char kShadingLanguageVersion[] = "WebGL GLSL ES 1.0";
@@ -6227,10 +6229,10 @@ ScriptValue WebGLRenderingContext::getParameter(GLenum pname)
     // Uint32Array
     case GL_COMPRESSED_TEXTURE_FORMATS: {
         // The formats of the compressed texture extensions enabled so far:
-        // the S3TC run, the ETC2/EAC run, then the RGBA and SRGB8_ALPHA8 ASTC
-        // runs.
+        // the S3TC run, ETC1, the ETC2/EAC run, then the RGBA and
+        // SRGB8_ALPHA8 ASTC runs.
         std::vector<uint32_t> formats;
-        for (GLenum first : { 0x83F0u, 0x9270u, 0x93B0u, 0x93D0u }) {
+        for (GLenum first : { 0x83F0u, 0x8D64u, 0x9270u, 0x93B0u, 0x93D0u }) {
             for (GLenum format = first;
                  Pixel::compressedFormatInfo(format).hasValue(); ++format) {
                 if (isCompressedFormatEnabled(format)) {
@@ -8805,7 +8807,14 @@ void WebGLRenderingContext::compressedTexImage(
         m_gl->compressedTexImage3D(target, level, internalformat, width, height,
                                    depth, border, imageSize, data);
     } else {
-        m_gl->compressedTexImage2D(target, level, internalformat, width, height,
+        // An ETC2 decoder reads ETC1 data (OpenGL ES 3.0.6 §C.1).
+        const GLenum glFormat =
+            internalformat == kCOMPRESSED_RGB_ETC1_WEBGL &&
+                    !WebGLExtensionRegistry::instance()
+                         .hasOES_compressed_ETC1_RGB8_texture()
+                ? kCOMPRESSED_RGB8_ETC2
+                : internalformat;
+        m_gl->compressedTexImage2D(target, level, glFormat, width, height,
                                    border, imageSize, data);
     }
 
@@ -8826,6 +8835,16 @@ void WebGLRenderingContext::compressedTexSubImage(
 {
     if (!checkCompressedTexImage(target, is3D, format, width, height, depth,
                                  imageSize)) {
+        return;
+    }
+
+    // OES_compressed_ETC1_RGB8_texture replaces no part of an ETC1 image.
+    WebGLTexture* texture = getBoundTextureObject(target);
+    const TextureImageLevelInfo* info =
+        texture ? texture->getImageLevelInfo(target, level) : nullptr;
+    if (format == kCOMPRESSED_RGB_ETC1_WEBGL ||
+        (info && info->internalFormat == kCOMPRESSED_RGB_ETC1_WEBGL)) {
+        setGLError(GL_INVALID_OPERATION, "an ETC1 image takes no updates.");
         return;
     }
 

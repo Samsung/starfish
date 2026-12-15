@@ -115,7 +115,7 @@ void WebGLExtensionRegistry::initialize(GL* gl)
     const std::string version = rawVersion ? rawVersion : "";
     const bool isDesktopGL = version.find("OpenGL ES") == std::string::npos;
     // ETC2/EAC decoding is core in ES 3.0; desktop GL gets it with ES 3.0
-    // compatibility.
+    // compatibility. An ETC2 decoder reads ETC1 too (ES 3.0.6 §C.1).
     const bool hasETC2 = !isDesktopGL && isCoreProfile3;
 
     const auto has = [&glExtensions](const char* name) -> bool {
@@ -143,6 +143,8 @@ void WebGLExtensionRegistry::initialize(GL* gl)
       false)                                                                   \
     V(ARB_ES3_compatibility, WEBGL_compressed_texture_etc, AnyVersion,         \
       hasETC2)                                                                 \
+    V(OES_compressed_ETC1_RGB8_texture, WEBGL_compressed_texture_etc1,         \
+      AnyVersion, (hasETC2 || has("ARB_ES3_compatibility")))                   \
     V(EXT_frag_depth, EXT_frag_depth, WebGL1Only, false)                       \
     V(EXT_shader_texture_lod, EXT_shader_texture_lod, WebGL1Only, false)
 
@@ -202,6 +204,8 @@ void WebGLExtensionRegistry::initialize(GL* gl)
 #undef SUPPORTED_GL_EXTENSIONS
 
     m_hasASTCHDRProfile = has("KHR_texture_compression_astc_hdr");
+    m_hasOES_compressed_ETC1_RGB8_texture =
+        has("OES_compressed_ETC1_RGB8_texture");
     m_hasEXT_multisampled_render_to_texture =
         has("EXT_multisampled_render_to_texture");
 

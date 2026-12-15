@@ -46,6 +46,7 @@
 
 /* WebGL-specific enums */
 static constexpr GLenum kMAX_CLIENT_WAIT_TIMEOUT_WEBGL = 0x9247;
+static constexpr GLenum kCOMPRESSED_RGB_ETC1_WEBGL = 0x8D64;
 
 /* WebGL constants */
 static constexpr GLint64 kMaxClientWaitTimeoutWebgl = 0;
@@ -4619,6 +4620,12 @@ void WebGL2RenderingContext::texStorage2D(GLenum target, GLsizei levels,
         return;
     }
 
+    // New storage is cleared with sub-image uploads, which ETC1 does not take.
+    if (internalformat == kCOMPRESSED_RGB_ETC1_WEBGL) {
+        setGLError(GL_INVALID_ENUM, "ETC1 is for compressedTexImage2D only.");
+        return;
+    }
+
     if (levels <= 0 || width <= 0 || height <= 0) {
         setGLError(GL_INVALID_VALUE, "dimensions must be greater than 0.");
         return;
@@ -4682,6 +4689,12 @@ void WebGL2RenderingContext::texStorage3D(GLenum target, GLsizei levels,
         !isCompressedFormatEnabled(internalformat)) {
         setGLError(GL_INVALID_ENUM,
                    "internalformat is not a sized internal format.");
+        return;
+    }
+
+    // New storage is cleared with sub-image uploads, which ETC1 does not take.
+    if (internalformat == kCOMPRESSED_RGB_ETC1_WEBGL) {
+        setGLError(GL_INVALID_ENUM, "ETC1 is for compressedTexImage2D only.");
         return;
     }
 

@@ -78,6 +78,11 @@ public:
         return m_hasASTCHDRProfile;
     }
 
+    bool hasOES_compressed_ETC1_RGB8_texture()
+    {
+        return m_hasOES_compressed_ETC1_RGB8_texture;
+    }
+
     bool hasEXT_multisampled_render_to_texture()
     {
         return m_hasEXT_multisampled_render_to_texture;
@@ -109,6 +114,7 @@ private:
 
     bool m_hasEXT_texture_format_BGRA8888 = false;
     bool m_hasASTCHDRProfile = false;
+    bool m_hasOES_compressed_ETC1_RGB8_texture = false;
     bool m_hasEXT_multisampled_render_to_texture = false;
     bool m_isInitialized = false;
 };
