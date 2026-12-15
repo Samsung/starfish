@@ -2879,9 +2879,10 @@ static bool isDeclarationPrefix(const std::string& token)
 }
 
 // The GLSL ES 1.00 Appendix A §4, §5 and §7 rules, the WebGL 1.0 "Maximum
-// Nesting of Structures" and the operators on arrays, structures containing
+// Nesting of Structures", the operators on arrays, structures containing
 // arrays and void (GLSL ES 1.00 §5.7-§5.9, WebGL 2.0 "Disallowed variants of
-// GLSL ES 3.00 operators") a driver may let through, checked on `code`
+// GLSL ES 3.00 operators") and the fragment output locations (GLSL ES 3.00
+// §4.3.8.2) a driver may let through, checked on `code`
 // (shaderSourceForDriver()), where every name the preprocessor may change
 // or hide reads `#name`. Only tokens the compiler surely sees break a rule,
 // and a name is surely not a constant only if each of its declarations read
@@ -2914,6 +2915,63 @@ static std::string shaderLimitationError(const std::string& code, bool essl3,
         return !t.empty() && isIdentifierCharacter(t[0]) &&
                (t[0] < '0' || t[0] > '9');
     };
+
+    // GLSL ES 3.00 §4.3.8.2: with more than one output, each has a location.
+    if (essl3 && !isVertex) {
+        size_t outputs = 0;
+        bool missesLocation = false;
+        size_t depth = 0; // of ( [ {
+        bool isLayout = false;
+        bool isOutput = false;
+        bool hasLocation = false;
+        size_t declarators = 1;
+        for (size_t k = 0; k < tokens.size(); k++) {
+            const std::string t = text(k);
+            if (t == "#define" || t == "#if" || t == "#ifdef" ||
+                t == "#ifndef") {
+                // A macro or a conditional may change the outputs.
+                outputs = 0;
+                break;
+            }
+            if (t[0] == '#') {
+                continue;
+            }
+            if (t == "(" || t == "[" || t == "{") {
+                depth++;
+            } else if (t == ")" || t == "]" || t == "}") {
+                if (depth == 0) {
+                    outputs = 0;
+                    break;
+                }
+                depth--;
+                isLayout &= depth != 0;
+                if (depth == 0 && t == "}") {
+                    isOutput = hasLocation = false;
+                    declarators = 1;
+                }
+            } else if (isLayout) {
+                hasLocation |= t == "location";
+            } else if (depth == 0) {
+                if (t == "layout") {
+                    isLayout = true;
+                } else if (t == "out") {
+                    isOutput = true;
+                } else if (t == ",") {
+                    declarators++;
+                } else if (t == ";") {
+                    if (isOutput) {
+                        outputs += declarators;
+                        missesLocation |= !hasLocation;
+                    }
+                    isOutput = hasLocation = false;
+                    declarators = 1;
+                }
+            }
+        }
+        if (outputs > 1 && missesLocation) {
+            return "Multiple fragment outputs need explicit locations";
+        }
+    }
 
     enum : uint16_t {
         kVariable = 1,      // declared without const
