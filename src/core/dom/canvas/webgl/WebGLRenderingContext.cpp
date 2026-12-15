@@ -8945,6 +8945,26 @@ bool WebGLRenderingContext::computeRequiredUnpackBytes(
     return true;
 }
 
+// OpenGL ES 2.0 §4.3.1, with FLOAT of the float color buffer extensions and
+// HALF_FLOAT_OES, which IMPLEMENTATION_COLOR_READ_TYPE can be.
+static bool isWebGL1ReadPixelsFormatAndType(GLenum format, GLenum type)
+{
+    if (format != GL_ALPHA && format != GL_RGB && format != GL_RGBA) {
+        return false;
+    }
+    switch (type) {
+    case GL_UNSIGNED_BYTE:
+    case GL_UNSIGNED_SHORT_5_6_5:
+    case GL_UNSIGNED_SHORT_4_4_4_4:
+    case GL_UNSIGNED_SHORT_5_5_5_1:
+    case GL_FLOAT:
+    case GL_HALF_FLOAT_OES:
+        return true;
+    default:
+        return false;
+    }
+}
+
 void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
                                        GLsizei height, GLenum format,
                                        GLenum type,
@@ -8954,6 +8974,14 @@ void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
 
     if (pixels.hasValue()) {
         ArrayBufferViewRef* pixelsView = pixels.getValue();
+
+        // Anything outside the read formats and types is INVALID_ENUM, ahead
+        // of the type of the view. WebGL 2 checks its own before this.
+        if (webGLVersion() == 1 &&
+            !isWebGL1ReadPixelsFormatAndType(format, type)) {
+            setGLError(GL_INVALID_ENUM);
+            return;
+        }
 
         // 1. If the types don't match, an INVALID_OPERATION error is generated.
         bool isTypeMatched = false;
@@ -8991,14 +9019,6 @@ void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
         // 2. Only two combinations of format and type are accepted. The first
         //    is format RGBA and type UNSIGNED_BYTE. The second is an
         //    implementation-chosen format.
-
-        // As for webgl/1.0.3/conformance/reading/read-pixels-test.html:162,
-        // GL_INVALID_ENUM needs to be set for the luminance.
-        if ((format == GL_LUMINANCE || format == GL_LUMINANCE_ALPHA) &&
-            type == GL_UNSIGNED_BYTE) {
-            setGLError(GL_INVALID_ENUM);
-            return;
-        }
 
         bool isValidCombination = false;
         if (webGLVersion() == 1) {

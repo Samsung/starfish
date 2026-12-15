@@ -5672,7 +5672,6 @@ static bool isSupportedReadPixelsType(GLenum type, size_t& alignment)
     case GL_UNSIGNED_INT_2_10_10_10_REV:
     case GL_UNSIGNED_INT_10F_11F_11F_REV:
     case GL_UNSIGNED_INT_5_9_9_9_REV:
-    case GL_FLOAT_32_UNSIGNED_INT_24_8_REV:
         alignment = 4;
         return true;
     default:

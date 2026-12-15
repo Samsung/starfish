@@ -391,3 +391,5 @@ http://localhost:11010/sdk/tests/conformance/programs/program-handling.html
 http://localhost:11010/sdk/tests/conformance/programs/program-handling.html?webglVersion=2
 http://localhost:11010/sdk/tests/conformance/programs/program-test.html
 http://localhost:11010/sdk/tests/conformance/programs/program-test.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/reading/read-pixels-test.html
+http://localhost:11010/sdk/tests/conformance/reading/read-pixels-test.html?webglVersion=2
