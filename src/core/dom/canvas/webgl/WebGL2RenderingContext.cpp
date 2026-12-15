@@ -3991,6 +3991,11 @@ void WebGL2RenderingContext::renderbufferStorageMultisample(
             return;
         }
     }
+    // WebGL 2.0: DEPTH_STENCIL storage is single-sampled.
+    if (internalformat == GL_DEPTH_STENCIL && samples > 0) {
+        setGLError(GL_INVALID_OPERATION, "DEPTH_STENCIL with samples");
+        return;
+    }
 
     GLint maxSize = 0;
     gl()->getIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxSize);
