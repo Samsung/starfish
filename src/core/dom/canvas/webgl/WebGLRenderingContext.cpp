@@ -5518,10 +5518,7 @@ void WebGLRenderingContext::framebufferTexture2D(
 
         fb->setAttachmentTexture2D(attachment, texture, textarget, level);
     } else {
-        if (level != 0) {
-            setGLError(GL_INVALID_VALUE);
-            return;
-        }
+        // OpenGL ES 2.0 §4.4.3 ignores the level of a detach.
         hasNewGLError(); // Keep an earlier error from failing this call.
         if (attachment == GL_DEPTH_STENCIL_ATTACHMENT) {
             m_gl->framebufferTexture2D(target, GL_DEPTH_ATTACHMENT, textarget,
@@ -5535,7 +5532,7 @@ void WebGLRenderingContext::framebufferTexture2D(
             return;
         }
 
-        fb->setAttachmentTexture2D(attachment, nullptr, textarget, level);
+        fb->setAttachmentTexture2D(attachment, nullptr, textarget, 0);
     }
     if (!isWebGL2 && (attachment == GL_DEPTH_ATTACHMENT ||
                       attachment == GL_STENCIL_ATTACHMENT ||
