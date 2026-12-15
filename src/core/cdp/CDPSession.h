@@ -114,6 +114,16 @@ struct AuditsIssue {
     bool hasDisallowedAttributes = false;
 };
 
+struct NetworkConditionRule {
+    // An empty scheme matches any HTTP(S) URL. Otherwise each component is
+    // matched separately so a wildcard cannot cross component boundaries.
+    std::string scheme;
+    std::string hostname;
+    std::string port;
+    std::string pathname;
+    bool offline = false;
+};
+
 // CDP session state. Main-thread only. GC: not inherited (plain members).
 class CDPSession {
 public:
@@ -338,6 +348,8 @@ public:
     double networkLatency = 0;
     double networkDownloadThroughput = -1;
     double networkUploadThroughput = -1;
+    std::vector<NetworkConditionRule> networkConditionRules;
+    uint64_t networkConditionRuleCounter = 0;
     // Network.setBlockedURLs: wildcard ('*') patterns. A real request whose URL
     // matches any pattern is failed with ERR_BLOCKED_BY_CLIENT. Empty by
     // default.

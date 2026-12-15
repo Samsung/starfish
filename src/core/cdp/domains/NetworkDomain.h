@@ -37,6 +37,7 @@ class CDPSession;
 class WebView;
 class Resource;
 class ResourceRequest;
+class ResourceURL;
 enum class ProgressState;
 enum class CDPResponseBodyEncoding : uint8_t;
 class Document;
@@ -115,6 +116,7 @@ public:
     ~NetworkDomain() override;
     void processMessage(CDPCommand& cmd, const std::string& method) override;
 
+    static bool shouldFailDocumentFetch(Document* document, ResourceURL* url);
     Optional<DocumentRequestToken*> onDocumentFetchWillBeSent(
         Document* document, ResourceRequest* request, bool hasBlobBody,
         Optional<String*> clonedText);
@@ -254,6 +256,8 @@ private:
     void handleSetExtraHTTPHeaders(CDPCommand& cmd, const std::string& method);
     void handleEmulateNetworkConditions(CDPCommand& cmd,
                                         const std::string& method);
+    void handleEmulateNetworkConditionsByRule(CDPCommand& cmd,
+                                              const std::string& method);
     void handleSetBlockedURLs(CDPCommand& cmd, const std::string& method);
     void handleSetCacheDisabled(CDPCommand& cmd, const std::string& method);
     void handleClearBrowserCache(CDPCommand& cmd, const std::string& method);

@@ -154,6 +154,14 @@ void Fetch::start()
         fail();
         return;
     }
+#if defined(STARFISH_ENABLE_CDP)
+    if (executionContext()->hasDocument() &&
+        NetworkDomain::shouldFailDocumentFetch(
+            executionContext()->document(), m_request->requestData()->m_url)) {
+        fail();
+        return;
+    }
+#endif
     m_response = new Response(executionContext());
     m_resourceRequest->open(
         requestDataWithReferrer(executionContext(), m_request->requestData()),

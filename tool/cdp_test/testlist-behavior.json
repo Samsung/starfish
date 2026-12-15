@@ -2380,8 +2380,7 @@
       "category": "output-differs"
     },
     "network/matched-network-conditions-offline.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/matched-network-conditions.js": {
       "expected": "fail",

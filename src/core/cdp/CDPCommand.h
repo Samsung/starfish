@@ -66,6 +66,7 @@ public:
                                 rapidjson::Document& doc);
     void sendResultEmpty();
     void sendError(int code, const char* message);
+    void sendErrorIfConnection(int code, const char* message);
 
     // Emit an event (no id). sessionId of this command is attached if present.
     void sendEvent(const char* method, rapidjson::Value& params,
@@ -77,7 +78,10 @@ public:
                                rapidjson::Document& doc);
 
 private:
-    void emit(rapidjson::Document& doc);
+    void emit(rapidjson::Document& doc,
+              Optional<uint64_t> expectedConnection = nullptr);
+    void sendError(int code, const char* message,
+                   Optional<uint64_t> expectedConnection);
 
     CDPDispatcher* m_dispatcher;
     Optional<int64_t> m_id;

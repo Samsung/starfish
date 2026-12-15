@@ -561,6 +561,69 @@ namespace {
         return p == pattern.size();
     }
 
+    // This command supports the HTTP(S) URLPattern subset with literal
+    // components and full wildcards. Reject the rest rather than interpreting
+    // it as a glob over the serialized URL (which would widen some matches).
+    static bool parseNetworkConditionPattern(const std::string& pattern,
+                                             NetworkConditionRule& rule)
+    {
+        if (pattern.empty()) {
+            return true;
+        }
+        size_t schemeEnd = pattern.find("://");
+        if (schemeEnd == std::string::npos) {
+            return false;
+        }
+        rule.scheme = pattern.substr(0, schemeEnd);
+        if (rule.scheme != "http" && rule.scheme != "https" &&
+            rule.scheme != "*") {
+            return false;
+        }
+
+        size_t authorityStart = schemeEnd + 3;
+        size_t pathStart = pattern.find('/', authorityStart);
+        std::string authority =
+            pattern.substr(authorityStart, pathStart - authorityStart);
+        size_t colon = authority.find(':');
+        rule.hostname = authority.substr(0, colon);
+        if (rule.hostname.empty() ||
+            (rule.hostname != "*" &&
+             rule.hostname.find_first_not_of(
+                 "abcdefghijklmnopqrstuvwxyz0123456789.-") !=
+                 std::string::npos)) {
+            return false;
+        }
+        if (colon != std::string::npos) {
+            rule.port = authority.substr(colon + 1);
+            if (rule.port != "*") {
+                if (rule.port.empty() || rule.port.size() > 5 ||
+                    rule.port.find_first_not_of("0123456789") !=
+                        std::string::npos ||
+                    std::stoi(rule.port) > 65535 ||
+                    (rule.port.size() > 1 && rule.port.front() == '0')) {
+                    return false;
+                }
+                if ((rule.scheme == "http" && rule.port == "80") ||
+                    (rule.scheme == "https" && rule.port == "443")) {
+                    rule.port.clear();
+                }
+            }
+        }
+        rule.pathname =
+            pathStart == std::string::npos ? "*" : pattern.substr(pathStart);
+        const auto& path = rule.pathname;
+        return path.find_first_not_of(
+                   "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                   "0123456789/_-.*~") == std::string::npos &&
+               path.find("**") == std::string::npos &&
+               path.find("/./") == std::string::npos &&
+               path.find("/../") == std::string::npos &&
+               (path.size() < 2 ||
+                path.compare(path.size() - 2, 2, "/.") != 0) &&
+               (path.size() < 3 ||
+                path.compare(path.size() - 3, 3, "/..") != 0);
+    }
+
     static bool isUTF8(const std::string& bytes)
     {
         rapidjson::MemoryStream stream(bytes.data(), bytes.size());
@@ -757,6 +820,47 @@ void NetworkDomain::sendResourceEvent(CDPCommand& event,
         }
     }
     event.sendEvent(method, params, doc);
+}
+
+bool NetworkDomain::shouldFailDocumentFetch(Document* document,
+                                            ResourceURL* url)
+{
+    if (!url->isHTTPFamilyURL()) {
+        return false;
+    }
+    CDPDispatcher* dispatcher = nullptr;
+    TargetContext* target = cdpTargetForDocument(document, dispatcher);
+    if (!target) {
+        return false;
+    }
+    const CDPSession& session = *target->session;
+    if (session.networkConditionRules.empty() || !session.attached ||
+        session.documentFetchAmbiguousAttachment ||
+        !session.documentFetchConnection ||
+        !dispatcher->server()->isConnectionReadyForFetch(
+            session.documentFetchConnection)) {
+        return false;
+    }
+
+    const char* scheme =
+        url->protocolKind() == ResourceURL::HTTP_PROTOCOL ? "http" : "https";
+    String* hostname = url->hostname();
+    String* port = url->port();
+    const std::string pathname = url->pathname()->toUTF8NonGCString();
+    for (const auto& rule : session.networkConditionRules) {
+        // Like Chromium's throttling controller, use the first match, even
+        // if it specifies online conditions.
+        if (rule.scheme.empty() ||
+            ((rule.scheme == "*" || rule.scheme == scheme) &&
+             (rule.hostname == "*" ||
+              hostname->equals(rule.hostname.data(), rule.hostname.size())) &&
+             (rule.port == "*" ||
+              port->equals(rule.port.data(), rule.port.size())) &&
+             wildcardMatch(rule.pathname, pathname))) {
+            return rule.offline;
+        }
+    }
+    return false;
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
@@ -1957,6 +2061,7 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
     CDPSession* s = m_dispatcher->session();
 
     s->networkEnabled = false;
+    s->networkConditionRules.clear();
     s->navigationNetworkConnection = nullptr;
     ++s->navigationNetworkGeneration;
     s->documentFetchEnabled = false;
@@ -2533,6 +2638,101 @@ void NetworkDomain::handleEmulateNetworkConditions(CDPCommand& cmd,
     cmd.sendResultEmpty();
 }
 
+void NetworkDomain::handleEmulateNetworkConditionsByRule(CDPCommand& cmd,
+                                                         const std::string&)
+{
+    CDPSession* s = m_dispatcher->session();
+    auto connection = cmd.connectionId();
+    // The dispatcher has one session per target. Use the existing unambiguous
+    // document Fetch attachment rather than sharing rules between clients.
+    if (cmd.sessionId().empty() || cmd.sessionId() != s->sessionId ||
+        !s->attached || s->documentFetchAmbiguousAttachment || !connection ||
+        s->documentFetchConnection != connection.value() ||
+        !m_dispatcher->server()->isConnectionReadyForFetch(connection)) {
+        cmd.sendErrorIfConnection(
+            -32000, "An explicitly attached page session is required");
+        return;
+    }
+
+    auto* params = cmd.params();
+    if (!params || !params->HasMember("matchedNetworkConditions") ||
+        !(*params)["matchedNetworkConditions"].IsArray()) {
+        cmd.sendErrorIfConnection(-32602,
+                                  "matchedNetworkConditions must be an array");
+        return;
+    }
+    if (params->HasMember("offline") ||
+        params->HasMember("emulateOfflineServiceWorker")) {
+        cmd.sendErrorIfConnection(
+            -32602, "Only offline conditions inside rules are supported");
+        return;
+    }
+    const auto& conditions = (*params)["matchedNetworkConditions"];
+    if (conditions.Size() > 64 ||
+        conditions.Size() > std::numeric_limits<uint64_t>::max() -
+                                s->networkConditionRuleCounter) {
+        cmd.sendErrorIfConnection(-32602, "Too many network condition rules");
+        return;
+    }
+
+    std::vector<NetworkConditionRule> rules;
+    rules.reserve(conditions.Size());
+    for (auto it = conditions.Begin(); it != conditions.End(); ++it) {
+        const auto& condition = *it;
+        if (!condition.IsObject() || !condition.HasMember("urlPattern") ||
+            !condition["urlPattern"].IsString() ||
+            (condition.HasMember("offline") &&
+             !condition["offline"].IsBool())) {
+            cmd.sendErrorIfConnection(
+                -32602,
+                "Each rule needs a URL pattern and an optional offline flag");
+            return;
+        }
+        const auto hasNumber = [&condition](const char* name, double value) {
+            auto member = condition.FindMember(name);
+            return member != condition.MemberEnd() &&
+                   member->value.IsNumber() &&
+                   member->value.GetDouble() == value;
+        };
+        if (!hasNumber("latency", 0) || !hasNumber("downloadThroughput", -1) ||
+            !hasNumber("uploadThroughput", -1) ||
+            condition.MemberCount() !=
+                (condition.HasMember("offline") ? 5u : 4u)) {
+            cmd.sendErrorIfConnection(
+                -32602, "Only offline rules without throttling are supported");
+            return;
+        }
+        const auto& pattern = condition["urlPattern"];
+        NetworkConditionRule rule;
+        if (pattern.GetStringLength() > 2048 ||
+            !parseNetworkConditionPattern(
+                std::string(pattern.GetString(), pattern.GetStringLength()),
+                rule)) {
+            cmd.sendErrorIfConnection(-32602,
+                                      "Unsupported HTTP(S) URL pattern");
+            return;
+        }
+        rule.offline =
+            condition.HasMember("offline") && condition["offline"].GetBool();
+        rules.push_back(std::move(rule));
+    }
+
+    // A rejected replacement must leave the previous conditions intact.
+    s->networkConditionRules = std::move(rules);
+    rapidjson::Document doc;
+    auto& alloc = doc.GetAllocator();
+    rapidjson::Value result(rapidjson::kObjectType);
+    rapidjson::Value ids(rapidjson::kArrayType);
+    const std::string idPrefix = s->sessionId + "-rule-";
+    for (size_t i = 0; i < s->networkConditionRules.size(); ++i) {
+        const std::string id =
+            idPrefix + std::to_string(++s->networkConditionRuleCounter);
+        ids.PushBack(rapidjson::Value(id.c_str(), id.size(), alloc), alloc);
+    }
+    result.AddMember("ruleIds", ids, alloc);
+    cmd.sendResultIfConnection(result, doc);
+}
+
 void NetworkDomain::handleSetBlockedURLs(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
@@ -2646,6 +2846,8 @@ void NetworkDomain::processMessage(CDPCommand& cmd, const std::string& method)
         { "setExtraHTTPHeaders", &NetworkDomain::handleSetExtraHTTPHeaders },
         { "emulateNetworkConditions",
           &NetworkDomain::handleEmulateNetworkConditions },
+        { "emulateNetworkConditionsByRule",
+          &NetworkDomain::handleEmulateNetworkConditionsByRule },
         { "setBlockedURLs", &NetworkDomain::handleSetBlockedURLs },
         { "setCacheDisabled", &NetworkDomain::handleSetCacheDisabled },
         { "clearBrowserCache", &NetworkDomain::handleClearBrowserCache },

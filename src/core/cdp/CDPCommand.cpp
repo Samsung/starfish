@@ -41,7 +41,8 @@ CDPCommand::CDPCommand(CDPDispatcher* d, Optional<int64_t> id,
 {
 }
 
-void CDPCommand::emit(rapidjson::Document& doc)
+void CDPCommand::emit(rapidjson::Document& doc,
+                      Optional<uint64_t> expectedConnection)
 {
     rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
     if (!m_sessionId.empty()) {
@@ -50,8 +51,12 @@ void CDPCommand::emit(rapidjson::Document& doc)
     rapidjson::StringBuffer buf;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buf);
     doc.Accept(writer);
-    m_dispatcher->server()->sendText(
-        std::string(buf.GetString(), buf.GetSize()));
+    const std::string text(buf.GetString(), buf.GetSize());
+    if (expectedConnection) {
+        m_dispatcher->server()->sendTextIfConnection(expectedConnection, text);
+    } else {
+        m_dispatcher->server()->sendText(text);
+    }
 }
 
 void CDPCommand::sendResult(rapidjson::Value& result, rapidjson::Document& doc)
@@ -94,6 +99,19 @@ void CDPCommand::sendResultEmpty()
 
 void CDPCommand::sendError(int code, const char* message)
 {
+    sendError(code, message, nullptr);
+}
+
+void CDPCommand::sendErrorIfConnection(int code, const char* message)
+{
+    if (m_id && m_connectionId) {
+        sendError(code, message, m_connectionId);
+    }
+}
+
+void CDPCommand::sendError(int code, const char* message,
+                           Optional<uint64_t> expectedConnection)
+{
     rapidjson::Document doc;
     rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
     doc.SetObject();
@@ -104,7 +122,7 @@ void CDPCommand::sendError(int code, const char* message)
     error.AddMember("code", code, alloc);
     error.AddMember("message", rapidjson::Value(message, alloc), alloc);
     doc.AddMember("error", error, alloc);
-    emit(doc);
+    emit(doc, expectedConnection);
 }
 
 void CDPCommand::sendEvent(const char* method, rapidjson::Value& params,
