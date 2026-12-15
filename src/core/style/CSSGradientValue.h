@@ -231,14 +231,16 @@ public:
     {
         const auto& valueKind = m_firstRadius.valueKind();
         return (valueKind == CSSStyleValuePair::ValueKind::Percentage) ||
-               (valueKind == CSSStyleValuePair::ValueKind::Length);
+               (valueKind == CSSStyleValuePair::ValueKind::Length) ||
+               (valueKind == CSSStyleValuePair::ValueKind::CalcValueKind);
     }
 
     bool hasSecondRadius()
     {
         const auto& valueKind = m_secondRadius.valueKind();
         return (valueKind == CSSStyleValuePair::ValueKind::Percentage) ||
-               (valueKind == CSSStyleValuePair::ValueKind::Length);
+               (valueKind == CSSStyleValuePair::ValueKind::Length) ||
+               (valueKind == CSSStyleValuePair::ValueKind::CalcValueKind);
     }
 
     bool hasKeyword()

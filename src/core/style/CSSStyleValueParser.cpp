@@ -1882,12 +1882,17 @@ bool CSSStyleValuePair::updateValueUnitGradient(const CSSTokenValue& value)
             CSSTokenVector tokens;
             bool inPositionStr = false;
             while (parser.consumeWhitespaces() && *(parser.curPos()) != ',') {
-                if (!parser.consumeString(CSSPropertyParser::AllowNegative |
-                                          CSSPropertyParser::AllowPercent |
-                                          CSSPropertyParser::AllowDot)) {
+                // A size or position may be a calc() (css-images-3 <size>,
+                // css-values-4 <position>), read whole as one argument.
+                const CSSTokenValue value =
+                    consumeArgument(CSSPropertyParser::AllowNegative |
+                                    CSSPropertyParser::AllowPercent |
+                                    CSSPropertyParser::AllowDot);
+                // A var() inside is not a value yet: reject it so the whole
+                // declaration takes the substitution path and is parsed again.
+                if (value.empty() || value.find("var(") != std::string::npos) {
                     return false;
                 }
-                const CSSTokenValue& value = parser.parsedString();
                 CSSStyleValuePair temp;
                 if (!inPositionStr && value == "circle") {
                     if (shape != RadialGradientShape::None) {
@@ -1899,8 +1904,10 @@ bool CSSStyleValuePair::updateValueUnitGradient(const CSSTokenValue& value)
                         return false;
                     }
                     shape = RadialGradientShape::Elipse;
-                } else if (!inPositionStr &&
-                           (value[0] == 'c' || value[0] == 'f')) {
+                } else if (!inPositionStr && (value == "closest-side" ||
+                                              value == "farthest-side" ||
+                                              value == "closest-corner" ||
+                                              value == "farthest-corner")) {
                     if (size.hasValue()) {
                         return false;
                     }
@@ -1912,14 +1919,12 @@ bool CSSStyleValuePair::updateValueUnitGradient(const CSSTokenValue& value)
                     } else if (value == "closest-corner") {
                         size.setKeyword(
                             RadialGradientSizeKeyword::ClosetCorner);
-                    } else if (value == "farthest-corner") {
+                    } else {
                         size.setKeyword(
                             RadialGradientSizeKeyword::FarthestCorner);
-                    } else {
-                        return false;
                     }
                 } else if (!inPositionStr &&
-                           temp.updateValueUnitLength(
+                           temp.updateValueUnitLengthOrCalc(
                                value, CSSPropertyParser::AllowPercent)) {
                     if (size.hasKeyword() || size.hasSecondRadius()) {
                         return false;

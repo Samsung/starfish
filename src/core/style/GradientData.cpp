@@ -767,7 +767,8 @@ static float resolveRadius(FrameBox* owner, const Length& radius,
     if (radius.isPercent()) {
         ret = widthOrHeight * radius.percent();
     } else {
-        ret = radius.specifiedValue(0, owner);
+        // A calc() may mix in a percentage of the same axis.
+        ret = radius.specifiedValue(widthOrHeight, owner);
     }
     return clampTo<float>(std::max(ret, 0.0f));
 }

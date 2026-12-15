@@ -24,7 +24,7 @@ http://web-platform.test:8000/css/css-values/attr-pseudo-element-placeholder.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/attr-style-sharing-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/attr-style-sharing-4.html
 http://web-platform.test:8000/css/css-values/attr-style-sharing-5.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/calc-background-image-gradient-1.html
+http://web-platform.test:8000/css/css-values/calc-background-image-gradient-1.html
 http://web-platform.test:8000/css/css-values/calc-background-linear-gradient-1.html
 http://web-platform.test:8000/css/css-values/calc-background-position-1.html
 http://web-platform.test:8000/css/css-values/calc-background-size-1.html

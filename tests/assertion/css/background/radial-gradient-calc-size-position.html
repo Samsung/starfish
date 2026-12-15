@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>radial-gradient() takes calc() for its size and position</title>
+<link rel="help" href="https://drafts.csswg.org/css-images-3/#radial-gradients">
+<style>
+  #vars {
+    --radius: 93px;
+    --inset: 56px;
+    --phase: .15;
+    width: 988px;
+    height: 60px;
+    background-image: radial-gradient(circle calc(var(--radius) * 3)
+        at calc(var(--inset) + (100% - 2 * var(--inset)) * var(--phase)) 50%,
+        black, transparent);
+  }
+</style>
+</head>
+<body>
+<div id="vars"></div>
+<script>
+  // <size> is a <length [0,inf]> or <length-percentage [0,inf]>{2} and
+  // <position> takes <length-percentage>, so a calc() fits either.
+  [
+    "radial-gradient(circle calc(93px * 3) at 200px 50%, black, transparent)",
+    "radial-gradient(calc(20px + 10px) 40px at center, black, transparent)",
+    "radial-gradient(circle 279px at calc(56px + (100% - 112px) * .15) 50%, black, transparent)",
+    "radial-gradient(circle closest-side at calc(50px + 50%) calc(100% - 30px), black, transparent)"
+  ].forEach(function (value) {
+    console.assert(CSS.supports("background-image", value), "accepted: " + value);
+  });
+
+  // A var() inside those calc()s is substituted first, after which the value
+  // is valid: it must not end up invalid at computed-value time.
+  var image = getComputedStyle(document.getElementById("vars")).backgroundImage;
+  console.assert(image.indexOf("radial-gradient(") === 0, "computed: " + image);
+  if (window.testEnd) {
+    testEnd();
+  }
+</script>
+</body>
+</html>
