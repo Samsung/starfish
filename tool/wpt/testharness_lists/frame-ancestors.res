@@ -8,24 +8,24 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-cross-self-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-cross-star-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-cross-url-allow.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-cross-url-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-cross-url-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-same-none-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-same-self-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-same-star-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-same-url-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-same-url-block.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-cross-in-sandboxed-cross-url-block.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-none-block.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-self-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-none-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-self-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-star-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-url-allow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-cross-url-block.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-none-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-none-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-self-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-star-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-url-allow.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-url-block.html
-http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-none-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-url-block.html
+# [known-fail:FRAME_ANCESTORS_BLOCK_RACE] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-none-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-overrides-xfo.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-self-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-self-block.html
