@@ -2926,6 +2926,13 @@ void WebGL2RenderingContext::samplerParameteriImpl(WebGLSampler* sampler,
         return;
     }
 
+    // EXT_texture_filter_anisotropic takes samplers in WebGL 2.
+    if (pname == GL_TEXTURE_MAX_ANISOTROPY_EXT &&
+        !isExtensionEnabled("EXT_texture_filter_anisotropic")) {
+        setGLError(GL_INVALID_ENUM);
+        return;
+    }
+
     switch (pname) {
     case GL_TEXTURE_WRAP_S:
     case GL_TEXTURE_WRAP_T:
@@ -2966,6 +2973,7 @@ void WebGL2RenderingContext::samplerParameteriImpl(WebGLSampler* sampler,
             return;
         }
         break;
+    case GL_TEXTURE_MAX_ANISOTROPY_EXT:
     case GL_TEXTURE_MIN_LOD:
     case GL_TEXTURE_MAX_LOD:
         break;
@@ -3049,7 +3057,14 @@ void WebGL2RenderingContext::samplerParameterf(WebGLSampler* sampler,
         return;
     }
 
+    if (pname == GL_TEXTURE_MAX_ANISOTROPY_EXT &&
+        !isExtensionEnabled("EXT_texture_filter_anisotropic")) {
+        setGLError(GL_INVALID_ENUM);
+        return;
+    }
+
     switch (pname) {
+    case GL_TEXTURE_MAX_ANISOTROPY_EXT:
     case GL_TEXTURE_MIN_LOD:
     case GL_TEXTURE_MAX_LOD:
         break;
@@ -3079,7 +3094,14 @@ ScriptValue WebGL2RenderingContext::getSamplerParameter(WebGLSampler* sampler,
         return scriptNull();
     }
 
+    if (pname == GL_TEXTURE_MAX_ANISOTROPY_EXT &&
+        !isExtensionEnabled("EXT_texture_filter_anisotropic")) {
+        setGLError(GL_INVALID_ENUM);
+        return scriptNull();
+    }
+
     switch (pname) {
+    case GL_TEXTURE_MAX_ANISOTROPY_EXT:
     case GL_TEXTURE_MIN_LOD:
     case GL_TEXTURE_MAX_LOD: {
         GLfloat param = 0.0f;

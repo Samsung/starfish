@@ -401,3 +401,4 @@ http://localhost:11010/sdk/tests/conformance2/textures/misc/copy-texture-image.h
 http://localhost:11010/sdk/tests/conformance2/renderbuffers/multisampled-depth-renderbuffer-initialization.html
 http://localhost:11010/sdk/tests/conformance2/textures/misc/tex-image-with-different-data-source.html
 http://localhost:11010/sdk/tests/conformance/extensions/ext-texture-mirror-clamp-to-edge.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance2/extensions/ext-texture-filter-anisotropic.html
