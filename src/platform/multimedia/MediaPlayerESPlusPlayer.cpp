@@ -52,6 +52,19 @@
 // shells such as tcore_wl do not pull in ecore-wl2 include dirs at all.
 #include <esplusplayer_internal.h>
 
+// ESPLUSPLAYER_DISPLAY_TYPE_OVERLAY2 is an esplusplayer_display_type
+// enumerator that the available esplusplayer headers (up to 1.12.1) do not
+// declare, so supply a fallback to keep the build independent of the header
+// version. The value 0 is a placeholder chosen by the maintainer, not taken
+// from a header that declares it; in those older headers 0 is
+// ESPLUSPLAYER_DISPLAY_TYPE_NONE. The preprocessor cannot see enumerators, so
+// this is defined even when the header declares it; keep it below the
+// esplusplayer includes so it never rewrites that declaration.
+#ifndef ESPLUSPLAYER_DISPLAY_TYPE_OVERLAY2
+#define ESPLUSPLAYER_DISPLAY_TYPE_OVERLAY2 \
+    (static_cast<esplusplayer_display_type>(0))
+#endif
+
 namespace Starfish {
 
 // Feed budget per fillBuffer call, as a fraction of the stream's native

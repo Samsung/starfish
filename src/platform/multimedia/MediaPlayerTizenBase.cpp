@@ -42,6 +42,16 @@
 #include "platform/multimedia/MediaPlayerTizen.h"
 #include "core/modules/renderer/Renderer.h"
 
+// PLAYER_DISPLAY_TYPE_OVERLAY2 is a player_display_type_e enumerator (value 6)
+// added to capi-media-player in Tizen 11.0. Older SDK headers, such as the
+// Tizen 10.0 userapp SDK player.h, do not declare it, so supply the same value
+// to keep the build independent of the SDK header version. The preprocessor
+// cannot see enumerators, so this is defined even when the header declares it;
+// keep it below <media/player.h> so it never rewrites that declaration.
+#ifndef PLAYER_DISPLAY_TYPE_OVERLAY2
+#define PLAYER_DISPLAY_TYPE_OVERLAY2 (static_cast<player_display_type_e>(6))
+#endif
+
 namespace Starfish {
 
 #define STARFISH_VIDEO_DEFAULT_FRAMERATE_NUM 2997
