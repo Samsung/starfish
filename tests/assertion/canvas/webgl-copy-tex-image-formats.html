@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 1 copyTexImage2D() takes the OpenGL ES 2.0 formats</title>
+<script>
+// OpenGL ES 2.0 §3.7.2, which WebGL 1.0 follows: copyTexImage2D() takes
+// internalformat ALPHA, LUMINANCE, LUMINANCE_ALPHA, RGB, or RGBA, and any
+// other value generates INVALID_ENUM. WebGL 2.0 adds the sized formats.
+function errors(version, formats) {
+  var gl = document.createElement('canvas').getContext(version, { antialias: false });
+  console.assert(!!gl, version + ' context is required');
+  if (!gl) return null;
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  return formats.map(function (f) {
+    gl.copyTexImage2D(gl.TEXTURE_2D, 0, f[1], 0, 0, 2, 2, 0);
+    return f[0] + ' ' + gl.getError();
+  });
+}
+var GL_NO_ERROR = 0, GL_INVALID_ENUM = 0x500;
+var unsized = [['ALPHA', 0x1906], ['LUMINANCE', 0x1909], ['LUMINANCE_ALPHA', 0x190A],
+               ['RGB', 0x1907], ['RGBA', 0x1908]];
+var sized = [['RGBA8', 0x8058], ['RGB8', 0x8051], ['RGBA4', 0x8056], ['RGB565', 0x8D62],
+             ['RGB5_A1', 0x8057], ['R8', 0x8229], ['RGBA16F', 0x881A]];
+var webgl = errors('webgl', unsized.concat(sized));
+if (webgl) {
+  var expected = unsized.map(function (f) { return f[0] + ' ' + GL_NO_ERROR; })
+      .concat(sized.map(function (f) { return f[0] + ' ' + GL_INVALID_ENUM; }));
+  console.assert(webgl.join() === expected.join(), 'webgl: ' + webgl.join());
+}
+// The default framebuffer is RGBA8, which RGBA8 takes as it is.
+var webgl2 = errors('webgl2', [['RGBA8', 0x8058]]);
+if (webgl2)
+  console.assert(webgl2.join() === 'RGBA8 ' + GL_NO_ERROR, 'webgl2: ' + webgl2.join());
+if (window.testEnd) testEnd();
+</script>

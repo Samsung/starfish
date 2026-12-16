@@ -4162,6 +4162,14 @@ void WebGLRenderingContext::copyTexImage2D(GLenum target, GLint level,
                    "Invalid internal format");
         return;
     }
+    // OpenGL ES 2.0 §3.7.2: the base internal formats only.
+    if (webGLVersion() == 1 && internalformat != GL_ALPHA &&
+        internalformat != GL_LUMINANCE &&
+        internalformat != GL_LUMINANCE_ALPHA && internalformat != GL_RGB &&
+        internalformat != GL_RGBA) {
+        setGLError(GL_INVALID_ENUM, "Invalid internal format");
+        return;
+    }
 
     if (!validateFramebufferComplete(GL_READ_FRAMEBUFFER)) {
         return;
