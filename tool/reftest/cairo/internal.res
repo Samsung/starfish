@@ -798,6 +798,7 @@ tests/assertion/css/animation/a36.html
 tests/assertion/css/animation/animation_cancel_01.html
 tests/assertion/css/animation/animation_event_borderWidth.html
 tests/assertion/css/animation/animation_event.html
+tests/assertion/css/animation/animation-name-change-cancels.html
 tests/pixel/css/animation/animation_forwards_remove.html
 tests/assertion/css/animation/animation_svg_rx_ry.html
 tests/assertion/css/animation/animation_svg_cx_cy.html

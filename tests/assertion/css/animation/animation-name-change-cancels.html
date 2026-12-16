@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<style>
+@keyframes show { from { opacity: 0.2; } to { opacity: 1; } }
+@keyframes hide { from { opacity: 1; } to { opacity: 0; } }
+@keyframes move { from { margin-left: 0; } to { margin-left: 10px; } }
+div { width: 10px; height: 10px; }
+.one { animation: show 50ms both; }
+.one.x { animation: hide 50ms forwards; }
+.two { animation: show 50ms both, move 5s linear infinite; }
+.two.x { animation: hide 50ms forwards, move 5s linear infinite; }
+.long { animation: hide 100s; }
+.long.x { animation: show 50ms both; }
+</style>
+<div id="finished" class="one"></div>
+<div id="sameFrame" class="two"></div>
+<div id="running" class="long"></div>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () { console.log("Test complete"); };
+}
+// An animation that leaves animation-name is canceled: its forwards fill must
+// not stay on the element, and only an unfinished one reports animationcancel.
+var events = [];
+["animationend", "animationcancel"].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+        if (e.animationName != "move") {
+            events.push(e.target.id + " " + type + " " + e.animationName);
+        }
+    });
+});
+function opacity(e) { return getComputedStyle(e).opacity; }
+function count(text) { return events.filter(function (e) { return e == text; }).length; }
+setTimeout(function () {
+    finished.classList.add("x");
+    sameFrame.classList.add("x");
+    sameFrame.offsetTop;
+    sameFrame.classList.remove("x");
+    running.classList.add("x");
+}, 300);
+setTimeout(function () {
+    console.assert(opacity(finished) == "0", "filled: " + opacity(finished));
+    finished.classList.remove("x");
+}, 600);
+setTimeout(function () {
+    console.assert(opacity(finished) == "1", "finished: " + opacity(finished));
+    console.assert(opacity(sameFrame) == "1", "sameFrame: " + opacity(sameFrame));
+    console.assert(opacity(running) == "1", "running: " + opacity(running));
+    console.assert(count("finished animationend show") == 2, "show restarts: " + events);
+    console.assert(count("finished animationcancel hide") == 0, "finished is not canceled: " + events);
+    console.assert(count("running animationcancel hide") == 1, "running is canceled: " + events);
+    testEnd();
+}, 1000);
+</script>

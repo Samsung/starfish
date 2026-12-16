@@ -649,6 +649,16 @@ void AnimationExecutor::executeActiveTransitionsStep(ExecutionContext& context)
     context.m_needsToRecomputeStylePropertyDamage = true;
 }
 
+static bool isInAnimationName(String* name, StyleAnimationData* data)
+{
+    for (size_t i = 0; i < data->animationNameSize(); i++) {
+        if (data->animationName(i)->equals(name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
 {
     if (m_isRecascading) {
@@ -678,6 +688,14 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
         bool isSVGAnimation = activeElementAnimation->animationType() ==
                               AnimationType::SVGAnimation;
         float iterationCount = activeElementAnimation->iterationCount();
+        // An animation whose name left animation-name is canceled, whatever
+        // its fill mode.
+        // https://drafts.csswg.org/css-animations-1/#animations
+        bool isNameGone = activeElementAnimation->animationType() ==
+                              AnimationType::KeyFramesAnimation &&
+                          context.m_toStyle->animation() &&
+                          !isInAnimationName(activeElementAnimation->name(),
+                                             context.m_toStyle->animation());
         for (size_t i = 0; i < animationTasks.size(); i++) {
             ActiveAnimationTask* task = animationTasks[i];
             STARFISH_ASSERT(!task->isTransition());
@@ -686,13 +704,13 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                 continue;
             }
 
-            bool shouldRemove = false;
+            bool shouldRemove = isNameGone;
             bool isCancel = true;
             bool isRepeat = false;
             task->setIsForward(
                 activeElementAnimation->isForwardDirection(task));
 
-            if (task->didReachedToEnd()) {
+            if (!isNameGone && task->didReachedToEnd()) {
                 task->clearDidReachedToEnd();
                 if (std::isinf(iterationCount)) {
                     float f = task->iterationStart() == 1 ? 0 : 1;
@@ -796,7 +814,11 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                     cancelTick = task->duration() *
                                  (task->completedIterations() + progress) /
                                  1000.0;
-                    needsToFireAnimationCancelEvent = true;
+                    // A finished animation that only fills is not canceled.
+                    // https://drafts.csswg.org/css-animations-2/#event-dispatch
+                    if (!task->isInForwardsFillMode()) {
+                        needsToFireAnimationCancelEvent = true;
+                    }
                 }
 
                 // A Web Animation is not backed by the animation property of
@@ -806,7 +828,8 @@ void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
                     task->animationType() != AnimationType::WebAnimation &&
                     !context.m_toStyle->animation();
 
-                if (!task->fillsForwards() || animationPropetyHasGone) {
+                if (!task->fillsForwards() || animationPropetyHasGone ||
+                    isNameGone) {
                     // This style pass already took the task's value, so the
                     // element needs another one without it.
                     if (task->isCustomPropertyTask()) {
