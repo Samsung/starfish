@@ -227,6 +227,11 @@ void ActiveAnimationTask::step(uint64_t currentTickCount, ComputedStyle* style)
 
         if (m_isInDelayedTime) {
             if (m_startTimeMs + m_delayMs > currentTickCount) {
+                // css-animations-1 #animation-fill-mode: the values of the
+                // keyframe the first iteration starts with.
+                if (fillsBackwards()) {
+                    execute(m_isForward ? 0 : 1, style);
+                }
                 return;
             } else {
                 m_startTimeMs += m_delayMs;
@@ -283,8 +288,7 @@ ActiveAnimationTask::pausedIterationProgress() const
     double activeTime =
         finished * m_durationMs + (double)m_gapTimeMs - m_delayMs;
     if (activeTime < 0) {
-        if (m_fillMode != AnimationFillModeValue::Backwards &&
-            m_fillMode != AnimationFillModeValue::Both) {
+        if (!fillsBackwards()) {
             return Optional<std::pair<double, double>>();
         }
         return std::make_pair(0., 0.);

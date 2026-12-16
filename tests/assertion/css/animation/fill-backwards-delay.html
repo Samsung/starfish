@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Backwards and both fills show the first keyframe during the delay</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-1/#animation-fill-mode">
+<style>
+  @keyframes fade { from { opacity: 0.2; } 50% { opacity: 0.4; } to { opacity: 0.6; } }
+  @keyframes move { from { background-position: 100px 0; } to { background-position: 0 0; } }
+  div { opacity: 1; animation: fade 100s 100s linear; }
+  #backwards { animation-fill-mode: backwards; }
+  #both { animation-fill-mode: both; }
+  #forwards { animation-fill-mode: forwards; }
+  #reverse { animation-fill-mode: both; animation-direction: reverse; }
+  #alternateReverse { animation-fill-mode: both; animation-iteration-count: 2;
+                      animation-direction: alternate-reverse; }
+  #position { animation-name: move; animation-fill-mode: both; height: 10px;
+              background: linear-gradient(red, blue) no-repeat; }
+  #reverseEnd { animation: fade 0.05s 0.05s linear reverse both; }
+</style>
+<div id="none"></div><div id="backwards"></div><div id="both"></div>
+<div id="forwards"></div><div id="reverse"></div>
+<div id="alternateReverse"></div><div id="position"></div>
+<div id="reverseEnd"></div>
+<script>
+function style(id) { return getComputedStyle(document.getElementById(id)); }
+function check(id, expected) {
+  var value = parseFloat(style(id).opacity);
+  console.assert(Math.abs(value - expected) < 0.01, id + ": " + value + " != " + expected);
+}
+function checkDelayed() {
+  check("none", 1);
+  check("backwards", 0.2);
+  check("both", 0.2);
+  check("forwards", 1);
+  // The first iteration starts from the last keyframe.
+  check("reverse", 0.6);
+  check("alternateReverse", 0.6);
+}
+// From the first style on, not only once a frame has passed.
+checkDelayed();
+document.getElementById("reverseEnd").addEventListener("animationend", function () {
+  checkDelayed();
+  console.assert(style("position").backgroundPositionX === "100px",
+                 "position: " + style("position").backgroundPositionX);
+  // Reversed, the animation ends on the first keyframe and stays there.
+  check("reverseEnd", 0.2);
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    check("reverseEnd", 0.2);
+    if (typeof testEnd === "function") testEnd();
+  }); });
+});
+</script>

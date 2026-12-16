@@ -178,7 +178,8 @@ public:
         if (m_isForward) {
             m_frameIdx = m_frameSize - 2;
         } else {
-            m_frameIdx = 0;
+            // Going backwards, the interval is named by its "to" keyframe.
+            m_frameIdx = 1;
         }
     }
 
@@ -292,6 +293,12 @@ public:
     bool fillsForwards() const
     {
         return m_fillMode == AnimationFillModeValue::Forwards ||
+               m_fillMode == AnimationFillModeValue::Both;
+    }
+
+    bool fillsBackwards() const
+    {
+        return m_fillMode == AnimationFillModeValue::Backwards ||
                m_fillMode == AnimationFillModeValue::Both;
     }
 

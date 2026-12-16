@@ -808,6 +808,7 @@ tests/assertion/css/animation/paused-negative-delay.html
 tests/assertion/css/animation/paused-delay-phases.html
 tests/assertion/css/animation/alternate-iteration-boundary.html
 tests/assertion/css/animation/ease-keyword-curves.html
+tests/assertion/css/animation/fill-backwards-delay.html
 tests/assertion/css/properties-values-api/at-property-registration.html
 tests/assertion/css/properties-values-api/at-property-animation.html
 tests/assertion/css/properties-values-api/at-property-animation-removed.html

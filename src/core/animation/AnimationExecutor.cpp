@@ -375,6 +375,7 @@ void AnimationExecutor::registerAnimation(ActiveAnimationTask* task,
     ActiveElementAnimation* key =
         new ActiveElementAnimation(name, task->targetElement(), animationType,
                                    index, iterationCount, direction, playState);
+    task->setIsForward(key->isForwardDirection(task));
     auto iter = m_activeAnimations.find(key);
     if (iter == m_activeAnimations.end()) {
         GCVector<ActiveAnimationTask*> v;
