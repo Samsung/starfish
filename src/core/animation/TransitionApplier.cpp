@@ -101,8 +101,12 @@ bool TransitionApplier::apply()
 bool TransitionApplier::canRegisterTransition(
     CSSStyleValuePair::KeyKind property)
 {
+    // The before- and after-change styles both include an animation that goes
+    // on, so its property did not change; m_toStyle does not have it yet.
+    // https://drafts.csswg.org/css-transitions-1/#starting
     return m_damagedKeys[property] &&
-           !m_executor->hasActiveTransition(m_element, property);
+           !m_executor->hasActiveTransition(m_element, property) &&
+           !m_executor->hasContinuingAnimation(m_element, property, m_toStyle);
 }
 
 void TransitionApplier::applyShorthandProperty(

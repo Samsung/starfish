@@ -115,6 +115,11 @@ public:
         m_isEveryAnimiatedValueResolved = true;
     }
 
+    bool hasUnresolvedAnimatedValues() const
+    {
+        return !m_isEveryAnimiatedValueResolved;
+    }
+
     virtual void didAnimationFrameChanged()
     {
     }

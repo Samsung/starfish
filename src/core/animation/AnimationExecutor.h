@@ -274,6 +274,9 @@ public:
     void removeEntriesOfElement(Element* element);
 
     bool hasActiveTransition(Element* element, CSSStyleValuePair::KeyKind p);
+    // Whether an animation that newStyle keeps sets the property.
+    bool hasContinuingAnimation(Element* element, CSSStyleValuePair::KeyKind p,
+                                ComputedStyle* newStyle);
 
     void registerTransition(ActiveAnimationTask* task);
 
@@ -335,6 +338,9 @@ public:
     // removed in the last style pass, as that pass substituted var() before
     // the change; returns whether there were any.
     bool markCustomPropertyTargetsForRecascade();
+    // Resolves the animated values that had to wait for layout and marks their
+    // elements for a style pass; returns whether there were any.
+    bool resolveUnresolvedAnimatedValues();
     // Set during that extra pass, which re-substitutes var() and must not
     // restart or end the animations the pass before it handled.
     void setIsRecascading(bool isRecascading)

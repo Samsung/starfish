@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Keyframe values that need a box apply to the first layout</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-1/#animations">
+<style>
+  @keyframes grow { from { width: 10px; } to { width: 20px; } }
+  @keyframes slide { from { transform: translateX(50%); } to { transform: none; } }
+  @keyframes late { from { margin-left: 30px; } to { margin-left: 0; } }
+  div { width: 200px; height: 10px; }
+  .grow { animation: grow 100s steps(1); }
+  .slide { animation: slide 100s steps(1); }
+  .late { animation: late 100s 100s both; }
+  .pseudo::before { content: ""; display: block; height: 10px; width: 200px;
+                    animation: grow 100s steps(1); }
+  .pseudo { width: max-content; }
+</style>
+<body style="margin: 0">
+<script>
+// The frame that starts the animation is painted from this layout: the
+// unanimated box must not show.
+function rect(className) {
+  var div = document.createElement("div");
+  div.className = className;
+  document.body.appendChild(div);
+  return div.getBoundingClientRect();
+}
+function check(name, value, expected) {
+  console.assert(Math.abs(value - expected) < 0.5, name + ": " + value + " != " + expected);
+}
+check("width", rect("grow").width, 10);
+check("transform", rect("slide").left, 100);
+check("margin in the delay", rect("late").left, 30);
+check("pseudo-element width", rect("pseudo").width, 10);
+var web = document.createElement("div");
+document.body.appendChild(web);
+web.animate([{ width: "10px" }, { width: "20px" }], { duration: 1e5, easing: "steps(1)" });
+check("element.animate()", web.getBoundingClientRect().width, 10);
+if (typeof testEnd === "function") testEnd();
+</script>

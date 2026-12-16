@@ -315,7 +315,10 @@ void BrowsingContext::resolveStyleIfNeeds()
         // resolve style
         INSTALL_PROFILE_TIMER("resolve style");
 
-        m_styleResolveStartTick = tickCount();
+        // An extra pass completes the same frame, so it keeps that time.
+        if (!document()->animationExecutor()->isRecascading()) {
+            m_styleResolveStartTick = tickCount();
+        }
         document()->styleResolver().resolveDOMStyle(
             document(), m_needsStyleRecalcForWholeDocument);
 #if defined(STARFISH_ENABLE_ANIMATION)
@@ -573,21 +576,12 @@ bool BrowsingContext::layoutIfNeeded()
         }
     }
 
-    if (document()->animationExecutor()->activeAnimations().size() != 0) {
-        auto& activeAnimations =
-            document()->animationExecutor()->activeAnimations();
-        auto iter = activeAnimations.begin();
-        while (iter != activeAnimations.end()) {
-            ActiveElementAnimation* activeElementAnimation = iter.key();
-            GCVector<ActiveAnimationTask*>& animationTasks = iter.value();
-            for (size_t i = 0; i < animationTasks.size(); i++) {
-                ActiveAnimationTask* task = animationTasks[i];
-                task->setIsForward(
-                    activeElementAnimation->isForwardDirection(task));
-                task->resolveUnresolvedAnimatedValues();
-            }
-            iter++;
-        }
+    // Values that need a box resolve only now, after the style that should show
+    // them; compute it again or this frame paints the element unanimated.
+    if (document()->animationExecutor()->resolveUnresolvedAnimatedValues()) {
+        document()->animationExecutor()->setIsRecascading(true);
+        ret = layoutIfNeeded() || ret;
+        document()->animationExecutor()->setIsRecascading(false);
     }
 
     if (!webView()->hasActiveAnimationExecutor()) {

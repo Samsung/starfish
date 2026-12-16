@@ -660,6 +660,27 @@ static bool isInAnimationName(String* name, StyleAnimationData* data)
     return false;
 }
 
+bool AnimationExecutor::hasContinuingAnimation(Element* element,
+                                               CSSStyleValuePair::KeyKind p,
+                                               ComputedStyle* newStyle)
+{
+    for (auto& pair : m_activeAnimations) {
+        ActiveElementAnimation* animation = pair.first;
+        if (animation->element() != element ||
+            (animation->animationType() == AnimationType::KeyFramesAnimation &&
+             (!newStyle->animation() ||
+              !isInAnimationName(animation->name(), newStyle->animation())))) {
+            continue;
+        }
+        for (auto* task : pair.second) {
+            if (task->property() == p) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void AnimationExecutor::checkActiveAnimationsState(ExecutionContext& context)
 {
     if (m_isRecascading) {
@@ -1048,6 +1069,23 @@ bool AnimationExecutor::markCustomPropertyTargetsForRecascade()
         }
     }
     return marked;
+}
+
+bool AnimationExecutor::resolveUnresolvedAnimatedValues()
+{
+    bool resolved = false;
+    for (auto& pair : m_activeAnimations) {
+        for (auto* task : pair.second) {
+            bool wasUnresolved = task->hasUnresolvedAnimatedValues();
+            task->setIsForward(pair.first->isForwardDirection(task));
+            task->resolveUnresolvedAnimatedValues();
+            if (wasUnresolved && !task->hasUnresolvedAnimatedValues()) {
+                markForRecascade(task->targetElement());
+                resolved = true;
+            }
+        }
+    }
+    return resolved;
 }
 
 void AnimationExecutor::fireKeyFramesAnimationEvent(
