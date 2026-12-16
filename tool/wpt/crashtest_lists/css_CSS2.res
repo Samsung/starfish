@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-f
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-2-crash.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/float-rewind-parallel-flow-3-crash.html
 http://web-platform.test:8000/css/CSS2/floats/crashtests/huge-width-after-float.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/CSS2/floats/floats-saturated-position-crash.html
+http://web-platform.test:8000/css/CSS2/floats/floats-saturated-position-crash.html
 http://web-platform.test:8000/css/CSS2/floats/line-pushed-by-floats-crash.html
 http://web-platform.test:8000/css/CSS2/floats-clear/adjoining-float-new-fc-crash.html
 http://web-platform.test:8000/css/CSS2/floats-clear/clearance-containing-fragmented-float-crash.html

@@ -843,7 +843,9 @@ inline float operator-(const float a, const LayoutUnit& b)
 inline LayoutUnit operator-(const LayoutUnit& a)
 {
     LayoutUnit returnVal;
-    returnVal.setRawValue(-a.rawValue());
+    // A saturated minimum has no positive counterpart; negating it as int
+    // overflows.
+    returnVal.setRawValue(saturatedSubtraction(0, a.rawValue()));
     return returnVal;
 }
 
