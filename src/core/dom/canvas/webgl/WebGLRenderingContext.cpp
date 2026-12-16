@@ -9260,6 +9260,12 @@ void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
         if (webGLVersion() == 1) {
             isValidCombination =
                 (format == GL_RGBA && type == GL_UNSIGNED_BYTE);
+            GLenum readFormat = 0;
+            GLenum readType = 0;
+            if (!isValidCombination &&
+                implementationColorRead(readFormat, readType)) {
+                isValidCombination = format == readFormat && type == readType;
+            }
         } else if (webGLVersion() == 2) {
             bool isIntegerFormat =
                 (format == GL_RGBA_INTEGER || format == GL_RGB_INTEGER ||

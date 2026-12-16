@@ -1139,6 +1139,7 @@ tests/assertion/canvas/webgl2-transform-feedback-output-bindings.html
 tests/assertion/canvas/webgl2-sampler-texture-base-level.html
 tests/assertion/canvas/webgl-clear-color-clamp.html
 tests/assertion/canvas/webgl-implementation-color-read.html
+tests/assertion/canvas/webgl-readpixels-implementation-format.html
 tests/assertion/canvas/webgl-relink-attrib-locations.html
 tests/assertion/canvas/webgl-draw-all-instanced-attribs.html
 tests/assertion/canvas/toDataURL-nocontext.html

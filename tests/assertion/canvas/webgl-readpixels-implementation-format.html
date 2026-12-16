@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 1 readPixels() takes the implementation-chosen format</title>
+<script>
+// WebGL 1.0 §5.14.12: readPixels() takes RGBA and UNSIGNED_BYTE, and
+// the format and type IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE give for
+// the read buffer. Other pairs generate INVALID_OPERATION.
+var gl = document.createElement('canvas').getContext('webgl');
+console.assert(!!gl, 'webgl context is required');
+var otherPairs = 0;
+
+function hex(v) { return typeof v === 'number' ? '0x' + v.toString(16) : String(v); }
+function view(type, length) {
+  if (type === gl.UNSIGNED_BYTE) return new Uint8Array(length);
+  if (type === gl.FLOAT) return new Float32Array(length);
+  return new Uint16Array(length);
+}
+// One pixel cleared to (1, 0, 0, 1), as read with the format and type.
+function red(format, type) {
+  switch (type) {
+  case gl.UNSIGNED_SHORT_4_4_4_4: return '61455';  // 0xF00F
+  case gl.UNSIGNED_SHORT_5_6_5: return '63488';    // 0xF800
+  case gl.UNSIGNED_SHORT_5_5_5_1: return '63489';  // 0xF801
+  }
+  var one = type === gl.FLOAT ? 1 : 255;
+  if (format === gl.ALPHA) return String(one);
+  if (format === gl.RGB) return [one, 0, 0].join();
+  return [one, 0, 0, one].join();
+}
+
+function check(name) {
+  console.assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
+                 name + ' is complete');
+  gl.clearColor(1, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  var format = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT);
+  var type = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);
+  var pair = hex(format) + '/' + hex(type);
+  console.assert(gl.getError() === gl.NO_ERROR, name + ': getParameter()');
+  if (format !== gl.RGBA || type !== gl.UNSIGNED_BYTE) otherPairs++;
+
+  var packed = type === gl.UNSIGNED_SHORT_4_4_4_4 ||
+               type === gl.UNSIGNED_SHORT_5_6_5 || type === gl.UNSIGNED_SHORT_5_5_5_1;
+  var pixel = view(type, packed ? 1 : format === gl.RGB ? 3 : format === gl.ALPHA ? 1 : 4);
+  gl.readPixels(0, 0, 1, 1, format, type, pixel);
+  console.assert(gl.getError() === gl.NO_ERROR, name + ': readPixels() with ' + pair);
+  var got = Array.prototype.slice.call(pixel).join();
+  console.assert(got === red(format, type), name + ': ' + pair + ' reads ' + got);
+
+  var rgba = new Uint8Array(4);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+  console.assert(gl.getError() === gl.NO_ERROR, name + ': readPixels() with RGBA/UNSIGNED_BYTE');
+
+  // A pair that is neither.
+  var other = type === gl.UNSIGNED_SHORT_5_6_5 ? [gl.RGBA, gl.UNSIGNED_SHORT_4_4_4_4]
+                                               : [gl.RGB, gl.UNSIGNED_SHORT_5_6_5];
+  gl.readPixels(0, 0, 1, 1, other[0], other[1], new Uint16Array(4));
+  console.assert(gl.getError() === gl.INVALID_OPERATION,
+                 name + ': readPixels() with ' + hex(other[0]) + '/' + hex(other[1]));
+}
+
+if (gl) {
+  check('default framebuffer');
+  [['RGBA4', gl.RGBA4], ['RGB565', gl.RGB565], ['RGB5_A1', gl.RGB5_A1]].forEach(function (c) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    var rb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, c[1], 4, 4);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+    check(c[0] + ' renderbuffer');
+  });
+  [['RGBA/UNSIGNED_SHORT_4_4_4_4', gl.RGBA, gl.UNSIGNED_SHORT_4_4_4_4],
+   ['RGB/UNSIGNED_SHORT_5_6_5', gl.RGB, gl.UNSIGNED_SHORT_5_6_5],
+   ['RGBA/UNSIGNED_SHORT_5_5_5_1', gl.RGBA, gl.UNSIGNED_SHORT_5_5_5_1],
+   ['RGB/UNSIGNED_BYTE', gl.RGB, gl.UNSIGNED_BYTE]].forEach(function (c) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, c[1], 4, 4, 0, c[1], c[2], null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    check(c[0] + ' texture');
+  });
+  // Every pair RGBA/UNSIGNED_BYTE leaves the second pair untried.
+  if (!otherPairs)
+    console.log('webgl-readpixels-implementation-format: every implementation-chosen pair is RGBA/UNSIGNED_BYTE');
+}
+if (window.testEnd) testEnd();
+</script>
