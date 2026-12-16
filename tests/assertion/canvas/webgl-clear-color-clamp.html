@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 1 clearColor() clamps its arguments</title>
+<script>
+// OpenGL ES 2.0 §4.2.3, which WebGL 1.0 follows, clamps the clear color to
+// [0, 1]. OpenGL ES 3.0, which WebGL 2.0 follows, stores it as given.
+function clearValue(version) {
+  var gl = document.createElement('canvas').getContext(version);
+  console.assert(!!gl, version + ' context is required');
+  if (!gl) return null;
+  gl.clearColor(2, -1, 0.5, 3);
+  console.assert(gl.getError() === gl.NO_ERROR, version + ' clearColor()');
+  return Array.prototype.slice.call(
+      gl.getParameter(gl.COLOR_CLEAR_VALUE)).join();
+}
+var webgl = clearValue('webgl');
+console.assert(webgl === '1,0,0.5,1', 'webgl clamps: ' + webgl);
+var webgl2 = clearValue('webgl2');
+console.assert(webgl2 === '2,-1,0.5,3', 'webgl2 keeps the values: ' + webgl2);
+if (window.testEnd) testEnd();
+</script>

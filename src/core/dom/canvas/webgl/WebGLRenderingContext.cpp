@@ -1038,6 +1038,14 @@ void WebGLRenderingContext::clearColor(float red, float green, float blue,
 {
     ENTER_CONTEXT_SCOPE();
 
+    // OpenGL ES 2.0 §4.2.3; an OpenGL ES 3 driver stores the values unclamped.
+    if (webGLVersion() == 1) {
+        red = std::min(std::max(red, 0.f), 1.f);
+        green = std::min(std::max(green, 0.f), 1.f);
+        blue = std::min(std::max(blue, 0.f), 1.f);
+        alpha = std::min(std::max(alpha, 0.f), 1.f);
+    }
+
     m_gl->clearColor(red, green, blue, alpha);
 
     TRACE(WEBGL_V, KV(red), KV(green), KV(blue), KV(alpha));
