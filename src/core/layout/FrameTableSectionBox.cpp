@@ -119,6 +119,8 @@ void* FrameTableSectionBox::operator new(size_t size)
 
 void FrameTableSectionBox::paintBackgroundAndBorders(Canvas* canvas)
 {
+    // Each fake box below sits at its cell's origin, so it takes the cell as
+    // layout parent: a fixed background resolves its viewport offset from it.
     FrameBox fakeSection(node(), style());
     paintBoxShadows(canvas);
     for (auto& rowStruct : m_grid) {
@@ -137,15 +139,18 @@ void FrameTableSectionBox::paintBackgroundAndBorders(Canvas* canvas)
                                           col->parent()->style());
                     fakeColGroup.copyFrom(cellStruct->cell(),
                                           FrameBox::BorderBoxCopy);
+                    fakeColGroup.setLayoutParent(cellStruct->cell());
                     paintBackground(canvas, &fakeColGroup, nullptr);
                 }
                 // Paint background using column style
                 FrameBox fakeCol(col->node(), col->style());
                 fakeCol.copyFrom(cellStruct->cell(), FrameBox::BorderBoxCopy);
+                fakeCol.setLayoutParent(cellStruct->cell());
                 paintBackground(canvas, &fakeCol, nullptr);
             }
             // Paint background using section style
             fakeSection.copyFrom(cellStruct->cell(), FrameBox::BorderBoxCopy);
+            fakeSection.setLayoutParent(cellStruct->cell());
             paintBackground(canvas, &fakeSection, nullptr);
 
             canvas->restore();

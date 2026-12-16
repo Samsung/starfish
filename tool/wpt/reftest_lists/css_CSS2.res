@@ -146,12 +146,12 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-013.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-009.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-001.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-002.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-003.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-004.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-005.xht
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-006.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-007.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-attachment-applies-to-012.xht

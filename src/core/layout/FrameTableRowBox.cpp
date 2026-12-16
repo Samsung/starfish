@@ -237,6 +237,9 @@ void FrameTableRowBox::paintBackgroundAndBorders(Canvas* canvas)
             canvas->save();
             canvas->translate(cell->x(), cell->y());
             fakeRow.copyFrom(cell, FrameBox::BorderBoxCopy);
+            // The fake box sits at the cell's origin, so a fixed background
+            // resolves its viewport offset through the cell.
+            fakeRow.setLayoutParent(cell);
             paintBackground(canvas, &fakeRow, nullptr);
             canvas->restore();
         }
