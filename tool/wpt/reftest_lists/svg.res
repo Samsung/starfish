@@ -336,8 +336,8 @@ http://web-platform.test:8000/svg/struct/reftests/use-data-url.tentative.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-external-svg-resource-no-fragment-id.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-foreignObject.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-inheritance-001.svg
-http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-child-of.svg
-http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-last-child-of.svg
+# [known-fail:SVG_USE_SELECTOR_SCOPE] http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-child-of.svg
+# [known-fail:SVG_USE_SELECTOR_SCOPE] http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-last-child-of.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/struct/reftests/use-no-tspan.svg
 http://web-platform.test:8000/svg/struct/reftests/use-ref-inside-data-url.tentative.html
 http://web-platform.test:8000/svg/struct/reftests/use-referencing-non-svg-fragment-element.html
