@@ -377,6 +377,30 @@ public:
         return 0;
     }
 
+    // The floating-point color buffers of WebGL 1: a texture image of type
+    // HALF_FLOAT_OES and the RGBA16F and RGB16F renderbuffers of
+    // EXT_color_buffer_half_float.
+    bool isHalfFloatColorAttachment(size_t index) const
+    {
+        if (index >= 16) {
+            return false;
+        }
+        if (m_attachedColorRenderbuffers[index]) {
+            const GLenum format =
+                m_attachedColorRenderbuffers[index]->internalFormat();
+            return format == 0x881A /* GL_RGBA16F */ ||
+                   format == 0x881B /* GL_RGB16F */;
+        }
+        if (m_attachedColorTextures[index]) {
+            const auto* info =
+                m_attachedColorTextures[index]->getImageLevelInfo(
+                    m_attachedColorTextargets[index],
+                    m_attachedColorLevels[index]);
+            return info && info->type == 0x8D61 /* GL_HALF_FLOAT_OES */;
+        }
+        return false;
+    }
+
     bool getColorAttachmentSize(size_t index, GLsizei& width,
                                 GLsizei& height) const
     {

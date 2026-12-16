@@ -127,6 +127,8 @@ void WebGLExtensionRegistry::initialize(GL* gl)
 #define SUPPORTED_GL_EXTENSIONS(V)                                             \
     V(OES_texture_float, OES_texture_float, WebGL1Only, false)                 \
     V(OES_texture_half_float, OES_texture_half_float, WebGL1Only, false)       \
+    V(EXT_color_buffer_half_float, EXT_color_buffer_half_float, WebGL1Only,    \
+      false)                                                                   \
     V(OES_standard_derivatives, OES_standard_derivatives, WebGL1Only, false)   \
     V(OES_depth_texture, WEBGL_depth_texture, WebGL1Only, false)               \
     V(EXT_texture_filter_anisotropic, EXT_texture_filter_anisotropic,          \
@@ -165,6 +167,12 @@ void WebGLExtensionRegistry::initialize(GL* gl)
     SUPPORTED_GL_EXTENSIONS(V);
 #undef V
 #undef SUPPORTED_GL_EXTENSIONS
+
+    // EXT_color_buffer_half_float renders to the textures of
+    // OES_texture_half_float, which WebGL 1 requires with it.
+    if (!has("OES_texture_half_float")) {
+        m_interfaceGenerators.erase("EXT_color_buffer_half_float");
+    }
 
     // 3. Add generators for extensions bound with native objects
 

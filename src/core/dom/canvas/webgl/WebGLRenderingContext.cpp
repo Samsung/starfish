@@ -648,6 +648,19 @@ Optional<ScriptObject> WebGLRenderingContext::getExtension(
 
     ScriptObject object = maybeGenerator.value()(scriptBindingInstance(), this);
     m_enabledExtensions.insert({ name, object });
+    // OES_texture_half_float: "implementations supporting
+    // EXT_color_buffer_half_float shall implicitly enable it".
+    if (CaseInsensitiveEqual()(name, "OES_texture_half_float") &&
+        !isExtensionEnabled("EXT_color_buffer_half_float")) {
+        Optional<ExtensionGenerator> halfFloat =
+            WebGLExtensionRegistry::instance().getGenerator(
+                "EXT_color_buffer_half_float", isWebGL2RenderingContext());
+        if (halfFloat.hasValue()) {
+            m_enabledExtensions.insert(
+                { "EXT_color_buffer_half_float",
+                  halfFloat.value()(scriptBindingInstance(), this) });
+        }
+    }
     // EXT_color_buffer_float changes what a framebuffer is complete with.
     invalidateFramebufferStatus();
     return object;
@@ -866,7 +879,8 @@ void WebGLRenderingContext::blendColor(GLclampf red, GLclampf green,
     ENTER_CONTEXT_SCOPE();
 
     // WebGL 1.0 §5.14.3; an OpenGL ES 3 driver stores the values unclamped.
-    if (webGLVersion() == 1) {
+    if (webGLVersion() == 1 &&
+        !isExtensionEnabled("EXT_color_buffer_half_float")) {
         red = std::min(std::max(red, 0.f), 1.f);
         green = std::min(std::max(green, 0.f), 1.f);
         blue = std::min(std::max(blue, 0.f), 1.f);
@@ -1039,7 +1053,8 @@ void WebGLRenderingContext::clearColor(float red, float green, float blue,
     ENTER_CONTEXT_SCOPE();
 
     // OpenGL ES 2.0 §4.2.3; an OpenGL ES 3 driver stores the values unclamped.
-    if (webGLVersion() == 1) {
+    if (webGLVersion() == 1 &&
+        !isExtensionEnabled("EXT_color_buffer_half_float")) {
         red = std::min(std::max(red, 0.f), 1.f);
         green = std::min(std::max(green, 0.f), 1.f);
         blue = std::min(std::max(blue, 0.f), 1.f);
@@ -4180,7 +4195,8 @@ void WebGLRenderingContext::copyTexImage2D(GLenum target, GLint level,
     }
 
     // Check alpha compatibility with read framebuffer
-    if (internalformat == GL_RGBA || internalformat == GL_RGBA4 ||
+    if (internalformat == GL_ALPHA || internalformat == GL_LUMINANCE_ALPHA ||
+        internalformat == GL_RGBA || internalformat == GL_RGBA4 ||
         internalformat == GL_RGB5_A1 || internalformat == GL_RGBA8) {
         GLenum srcFormat = 0;
         Optional<WebGLFramebuffer*> maybeFb =
@@ -4224,37 +4240,63 @@ void WebGLRenderingContext::copyTexImage2D(GLenum target, GLint level,
         }
     }
 
+    // A WebGL 1 copy from a half-float read buffer makes a level of type
+    // HALF_FLOAT_OES. A driver can reject a direct copy into an unsized
+    // internalformat, as Mesa does, so define the level and copy into it.
+    const bool fromHalfFloat =
+        isReadBufferHalfFloat() &&
+        (internalformat == GL_ALPHA || internalformat == GL_LUMINANCE ||
+         internalformat == GL_LUMINANCE_ALPHA || internalformat == GL_RGB ||
+         internalformat == GL_RGBA);
+    // Fail on what the driver finds incomplete before the level is defined.
+    // WebGL 1 only, so the one framebuffer binding of OpenGL ES 2.0.
+    if (fromHalfFloat && m_gl->checkFramebufferStatus(GL_FRAMEBUFFER) !=
+                             GL_FRAMEBUFFER_COMPLETE) {
+        setGLError(GL_INVALID_FRAMEBUFFER_OPERATION,
+                   "framebuffer is not complete");
+        return;
+    }
+
     // The GL validates and defines the level first.
     // The out-of-bounds copy below reads the same framebuffer.
     readFromReadFramebuffer([&] {
-        m_gl->copyTexImage2D(target, level, internalformat,
-                             copyOriginForGL(x, width),
-                             copyOriginForGL(y, height), width, height, border);
+        if (fromHalfFloat) {
+            m_gl->texImage2D(target, level, internalformat, width, height, 0,
+                             internalformat, GL_HALF_FLOAT_OES, nullptr);
+        } else {
+            m_gl->copyTexImage2D(
+                target, level, internalformat, copyOriginForGL(x, width),
+                copyOriginForGL(y, height), width, height, border);
+        }
         if (!hasNewGLError()) {
             texture->setImageLevelInfo(target, level, internalformat, width,
-                                       height, 1);
+                                       height, 1,
+                                       fromHalfFloat ? GL_HALF_FLOAT_OES : 0);
             // WebGL 1.0 "Reading Pixels Outside the Framebuffer": texels for
             // pixels outside the read framebuffer are 0.
             GLsizei fbWidth = 0;
             GLsizei fbHeight = 0;
-            GLenum format = 0;
-            GLenum type = 0;
+            GLenum format = internalformat;
+            GLenum type = GL_HALF_FLOAT_OES;
             if (readFramebufferSize(fbWidth, fbHeight) &&
-                Pixel::formatAndTypeOf(internalformat, format, type)) {
+                (fromHalfFloat ||
+                 Pixel::formatAndTypeOf(internalformat, format, type))) {
                 const int64_t x0 = std::max<int64_t>(x, 0);
                 const int64_t y0 = std::max<int64_t>(y, 0);
                 const int64_t x1 =
                     std::min<int64_t>(int64_t(x) + width, fbWidth);
                 const int64_t y1 =
                     std::min<int64_t>(int64_t(y) + height, fbHeight);
-                if (x0 != x || y0 != y || x1 != int64_t(x) + width ||
-                    y1 != int64_t(y) + height) {
+                const bool clipped = x0 != x || y0 != y ||
+                                     x1 != int64_t(x) + width ||
+                                     y1 != int64_t(y) + height;
+                if (clipped) {
                     initializeTextureLevel(target, level, width, height, 1,
                                            format, type);
-                    if (x1 > x0 && y1 > y0) {
-                        m_gl->copyTexSubImage2D(target, level, x0 - x, y0 - y,
-                                                x0, y0, x1 - x0, y1 - y0);
-                    }
+                }
+                if ((clipped || fromHalfFloat) && x1 > x0 && y1 > y0) {
+                    m_gl->copyTexSubImage2D(target, level, x0 - x, y0 - y, x0,
+                                            y0, x1 - x0, y1 - y0);
                 }
             }
         }
@@ -4292,6 +4334,13 @@ bool WebGLRenderingContext::readFramebufferSize(GLsizei& width, GLsizei& height)
         readAttachmentIndex = rb - GL_COLOR_ATTACHMENT0;
     }
     return fb->getColorAttachmentSize(readAttachmentIndex, width, height);
+}
+
+bool WebGLRenderingContext::isReadBufferHalfFloat()
+{
+    WebGLFramebuffer* fb =
+        getBoundFramebuffer(GL_READ_FRAMEBUFFER).valueOrNull();
+    return webGLVersion() == 1 && fb && fb->isHalfFloatColorAttachment(0);
 }
 
 bool WebGLRenderingContext::clipCopyToReadFramebuffer(
@@ -6675,7 +6724,7 @@ ScriptValue WebGLRenderingContext::getFramebufferAttachmentParameter(
         }
         break;
     case GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE:
-        if (!isWebGL2) {
+        if (!isWebGL2 && !isExtensionEnabled("EXT_color_buffer_half_float")) {
             setGLError(GL_INVALID_ENUM);
             return scriptNull();
         }
@@ -7933,13 +7982,16 @@ void WebGLRenderingContext::renderbufferStorage(GLenum target,
         return;
     }
     // OpenGL ES 2.0 §4.4.3 and WebGL 1.0 "Framebuffer Object Attachments":
-    // the WebGL 1 formats. No WebGL 1 extension exposed here adds one
-    // (EXT_sRGB's SRGB8_ALPHA8 included).
+    // the WebGL 1 formats, and RGBA16F and RGB16F of
+    // EXT_color_buffer_half_float. No other WebGL 1 extension exposed here
+    // adds one (EXT_sRGB's SRGB8_ALPHA8 included).
     if (webGLVersion() == 1 && internalformat != GL_RGBA4 &&
         internalformat != GL_RGB565 && internalformat != GL_RGB5_A1 &&
         internalformat != GL_DEPTH_COMPONENT16 &&
         internalformat != GL_STENCIL_INDEX8 &&
-        internalformat != GL_DEPTH_STENCIL) {
+        internalformat != GL_DEPTH_STENCIL &&
+        !((internalformat == GL_RGBA16F || internalformat == GL_RGB16F) &&
+          isExtensionEnabled("EXT_color_buffer_half_float"))) {
         setGLError(GL_INVALID_ENUM);
         return;
     }
@@ -7953,7 +8005,8 @@ void WebGLRenderingContext::renderbufferStorage(GLenum target,
         return;
     }
 
-    if (WebGLFramebuffer::isFloatColorFormat(internalformat)) {
+    if (webGLVersion() == 2 &&
+        WebGLFramebuffer::isFloatColorFormat(internalformat)) {
         if (!isExtensionEnabled("EXT_color_buffer_float")) {
             setGLError(GL_INVALID_ENUM, "EXT_color_buffer_float not enabled");
             return;
@@ -9190,6 +9243,12 @@ bool WebGLRenderingContext::implementationColorRead(GLenum& format,
          m_gl->checkFramebufferStatus(readTarget) != GL_FRAMEBUFFER_COMPLETE)) {
         return false;
     }
+    // The driver's type can be HALF_FLOAT, which WebGL 1 does not have.
+    if (isReadBufferHalfFloat()) {
+        format = GL_RGBA;
+        type = GL_FLOAT;
+        return true;
+    }
     GLint readFormat = GL_RGBA;
     GLint readType = GL_UNSIGNED_BYTE;
     hasNewGLError(); // Keep an earlier error from failing this call.
@@ -9266,8 +9325,11 @@ void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
 
         bool isValidCombination = false;
         if (webGLVersion() == 1) {
+            // EXT_color_buffer_half_float: RGBA and FLOAT, in place of RGBA
+            // and UNSIGNED_BYTE, for a floating-point read buffer.
             isValidCombination =
-                (format == GL_RGBA && type == GL_UNSIGNED_BYTE);
+                format == GL_RGBA &&
+                type == (isReadBufferHalfFloat() ? GL_FLOAT : GL_UNSIGNED_BYTE);
             GLenum readFormat = 0;
             GLenum readType = 0;
             if (!isValidCombination &&

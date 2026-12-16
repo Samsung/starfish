@@ -56,6 +56,15 @@ interface EXT_blend_minmax {
   const GLenum MAX_EXT = 0x8008;
 };
 
+// 14. EXT_color_buffer_half_float (offered in WebGL 1 only)
+[STARFISH_ENABLE_WEBGL, Exposed=(Window,Worker), LegacyNoInterfaceObject]
+interface EXT_color_buffer_half_float {
+  const GLenum RGBA16F_EXT = 0x881A;
+  const GLenum RGB16F_EXT = 0x881B;
+  const GLenum FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE_EXT = 0x8211;
+  const GLenum UNSIGNED_NORMALIZED_EXT = 0x8C17;
+};
+
 // 31. EXT_color_buffer_float (WebGL 2 only)
 [STARFISH_ENABLE_WEBGL, Exposed=(Window,Worker), LegacyNoInterfaceObject]
 interface EXT_color_buffer_float { };

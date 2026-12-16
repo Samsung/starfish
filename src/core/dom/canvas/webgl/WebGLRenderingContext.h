@@ -498,6 +498,9 @@ private:
     // The format and type IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE give;
     // false when they give null.
     bool implementationColorRead(GLenum& format, GLenum& type);
+    // Whether WebGL 1 reads from a floating-point color buffer
+    // (WebGLFramebuffer::isHalfFloatColorAttachment()).
+    bool isReadBufferHalfFloat();
     // INVALID_OPERATION, and true, when a copy into `level` of `texture` at
     // `target` would write the image the read buffer reads.
     bool copiesIntoReadBuffer(const WebGLTexture* texture, GLenum target,
