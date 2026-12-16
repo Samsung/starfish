@@ -1736,8 +1736,11 @@ void StackingContext::applyStackingContextProperties(
     } else if (compositedBefore && compositedBefore == willBeComposited) {
         if (prevDrawnMapIter != prevDrawnMap.end()) {
             if (prevDrawnMapIter->second.graphicsBufferVisibleRect !=
-                m_rareData->m_visibleRect) {
-                // visible rect changed
+                    m_rareData->m_visibleRect ||
+                prevDrawnMapIter->second.backgroundDrawnByCompositor !=
+                    backgroundDrawnByCompositor()) {
+                // visible rect changed, or the background-color has to enter
+                // or leave the buffer
                 m_owner->node()->setNeedsPainting();
             }
         }

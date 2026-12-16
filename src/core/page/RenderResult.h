@@ -51,7 +51,7 @@ struct PrevDrawnStackingContextInfo {
     PrevDrawnStackingContextInfo()
     {
         needsGraphicsBuffer = hasThisLayerThisTime = isEqualsWithPrevDrawing =
-            isVisibleBefore = false;
+            isVisibleBefore = backgroundDrawnByCompositor = false;
         graphicsBufferHolder = nullptr;
         maskSurface = nullptr;
         maskStyle = nullptr;
@@ -67,6 +67,7 @@ struct PrevDrawnStackingContextInfo {
     bool hasThisLayerThisTime;
     bool needsGraphicsBuffer;
     bool isVisibleBefore;
+    bool backgroundDrawnByCompositor;
 
     LayoutRect screenExtent;
     Node* graphicsLayerOwner;

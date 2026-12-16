@@ -1772,6 +1772,7 @@ static void saveCurrentPaintingState(StackingContext* ctx)
 
     if (info.needsGraphicsBuffer) {
         info.graphicsBufferVisibleRect = ctx->visibleRect();
+        info.backgroundDrawnByCompositor = ctx->backgroundDrawnByCompositor();
         info.additionalPixelRatio = ctx->additionalPixelRatio();
         info.graphicsBufferHolder = ctx->graphicsBufferHolder();
         info.maskSurface = ctx->maskSurface();

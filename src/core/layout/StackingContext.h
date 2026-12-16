@@ -425,6 +425,12 @@ public:
     // can be sized to content only. Must be consistent across visibleRect
     // sizing, background painting and composite.
     bool isOwnerBackgroundDrawnByCompositor();
+    // Either of the two: the graphics buffer is without the background-color.
+    bool backgroundDrawnByCompositor()
+    {
+        return scrollBackgroundDrawnByCompositor() ||
+               isOwnerBackgroundDrawnByCompositor();
+    }
     // Draws the owner's background-color directly with the compositor, filling
     // a rounded path when the owner has border-radius. Used at the composite
     // sites that elide the graphics buffer per

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  html, body { margin: 0; background-color: white; }
+  /*
+   * A composited layer that can scroll has its background-color filled by the
+   * compositor, under a buffer without it. Once its content fits, the color
+   * belongs in the buffer. Here the size of the buffer stays the same and only
+   * the mark is dirty, so the rest of the buffer stayed without the color.
+   */
+  #scroller {
+    width: 200px; height: 200px;
+    overflow: auto;
+    background-color: rgb(0, 128, 0);
+    will-change: transform;
+  }
+  #content { height: 200.4px; }
+  #mark { width: 40px; height: 40px; background-color: blue; }
+</style>
+</head>
+<body>
+  <div id="scroller"><div id="content"><div id="mark"></div></div></div>
+<script>
+  var file = "scroller-background-after-scroll-ends.html.png";
+  function check(step) {
+    testAssert(checkPixelColor(file, 120, 120, 0, 128, 0, 255, 6),
+               "the background must fill the layer " + step);
+  }
+  window.onload = function() {
+    setTimeout(function() {
+      screenShot(file, function() {
+        check("while it can scroll");
+        document.getElementById("content").style.height = "200px";
+        document.getElementById("mark").style.backgroundColor = "red";
+        setTimeout(function() {
+          screenShot(file, function() {
+            check("once its content fits");
+            testEnd();
+          }, 100);
+        }, 100);
+      }, 100);
+    }, 100);
+  };
+</script>
+</body>
+</html>
