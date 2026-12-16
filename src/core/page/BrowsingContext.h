@@ -216,6 +216,10 @@ public:
     void unmarkHasPendingStyleSheet();
 
     bool isInnerIFrameEvent(Node* targetNode, double& posX, double& posY);
+    // Converts page coordinates of this context to the inner viewport of
+    // iframe.
+    void mapToIFrame(HTMLIFrameElement* iframe, double& posX, double& posY);
+    HTMLIFrameElement* pointerDownIFrame();
     void handleActiveAndFocus(MouseEventKind kind, Node* targetNode,
                               double posX, double posY);
     void handleHover(MouseEventKind kind, Node* targetNode,
@@ -456,6 +460,12 @@ private:
     Node* m_pointerCaptureTarget;
     Node* m_pendingPointerCaptureTarget;
     bool m_isUAPointerCapture : 1;
+    // iframe the current touch or mouse press started in. It keeps receiving
+    // the pointer outside its box until the release. Touch Events requires
+    // this; for a mouse no spec does, but browsers agree on it (see WPT
+    // pointerevents/pointerevent_pointercapture_in_frame.html).
+    // https://w3c.github.io/touch-events/#event-touchmove
+    HTMLIFrameElement* m_pointerDownIFrame;
 
     GCUnorderedSet<Node*> m_hoveredNodeSet;
     Node* m_hoveredNodeTarget;

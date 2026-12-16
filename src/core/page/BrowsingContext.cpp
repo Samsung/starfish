@@ -136,6 +136,7 @@ BrowsingContext::BrowsingContext(WebView* webView, HTMLIFrameElement* source,
     , m_pointerCaptureTarget(nullptr)
     , m_pendingPointerCaptureTarget(nullptr)
     , m_isUAPointerCapture(false)
+    , m_pointerDownIFrame(nullptr)
     , m_hoveredNodeTarget(nullptr)
     , m_documentVersionWhenComputingHoveredNodeSet(0)
     , m_focusedNode(nullptr)
@@ -746,6 +747,7 @@ void BrowsingContext::dispose()
     m_pointerCaptureTarget = nullptr;
     m_pendingPointerCaptureTarget = nullptr;
     m_isUAPointerCapture = false;
+    m_pointerDownIFrame = nullptr;
     m_documentVersionWhenComputingActiveNodeSet = 0;
 
     m_hoveredNodeSet.clear();
@@ -1388,6 +1390,38 @@ void BrowsingContext::processPendingPointerCapture(MouseData& data,
     }
 }
 
+void BrowsingContext::mapToIFrame(HTMLIFrameElement* iframe, double& posX,
+                                  double& posY)
+{
+    auto fb = iframe->frame()->asFrameBox();
+    // posX/posY are page coordinates of this browsing context, so the
+    // iframe's offset must reflect scrolled ancestors (e.g. an
+    // overflow:auto container that has been scrolled); absolutePoint()
+    // ignores ancestor scroll offsets, which shifts (or entirely misses)
+    // the coordinates handed to the inner browsing context. The
+    // document's own scroll is already part of the incoming page
+    // coordinates, so it must not be subtracted again.
+    LayoutLocation absPoint;
+    if (fb->style()->position() == PositionValue::FixedPositionValue) {
+        // A fixed-position iframe (notably the UA-forced :fullscreen
+        // style) is anchored to the viewport: ancestor scroll offsets do
+        // not move it, so they must not be subtracted from its offset
+        // (painting agrees - StackingContext::relativeLocation skips
+        // ancestor scrolls for fixed owners). Its page-coordinate
+        // position is the plain layout position plus the document
+        // scroll that the incoming page coordinates already contain.
+        absPoint = fb->absolutePoint(document()->frame()->asFrameBox());
+        absPoint.setX(absPoint.x() + LayoutUnit(window()->scrollX(false)));
+        absPoint.setY(absPoint.y() + LayoutUnit(window()->scrollY(false)));
+    } else {
+        absPoint = fb->absolutePointIncludingScroll(
+            document()->frame()->asFrameBox(), false);
+    }
+    posX -=
+        (double)absPoint.x() + (double)(fb->paddingLeft() + fb->borderLeft());
+    posY -= (double)absPoint.y() + (double)(fb->paddingTop() + fb->borderTop());
+}
+
 bool BrowsingContext::isInnerIFrameEvent(Node* targetNode, double& posX,
                                          double& posY)
 {
@@ -1396,41 +1430,32 @@ bool BrowsingContext::isInnerIFrameEvent(Node* targetNode, double& posX,
         targetNode->asHTMLIFrameElement()->frame()) {
         auto iframe = targetNode->asHTMLIFrameElement();
         auto fb = iframe->frame()->asFrameBox();
-        // posX/posY are page coordinates of this browsing context, so the
-        // iframe's offset must reflect scrolled ancestors (e.g. an
-        // overflow:auto container that has been scrolled); absolutePoint()
-        // ignores ancestor scroll offsets, which shifts (or entirely misses)
-        // the coordinates handed to the inner browsing context. The
-        // document's own scroll is already part of the incoming page
-        // coordinates, so it must not be subtracted again.
-        LayoutLocation absPoint;
-        if (fb->style()->position() == PositionValue::FixedPositionValue) {
-            // A fixed-position iframe (notably the UA-forced :fullscreen
-            // style) is anchored to the viewport: ancestor scroll offsets do
-            // not move it, so they must not be subtracted from its offset
-            // (painting agrees - StackingContext::relativeLocation skips
-            // ancestor scrolls for fixed owners). Its page-coordinate
-            // position is the plain layout position plus the document
-            // scroll that the incoming page coordinates already contain.
-            absPoint = fb->absolutePoint(document()->frame()->asFrameBox());
-            absPoint.setX(absPoint.x() + LayoutUnit(window()->scrollX(false)));
-            absPoint.setY(absPoint.y() + LayoutUnit(window()->scrollY(false)));
-        } else {
-            absPoint = fb->absolutePointIncludingScroll(
-                document()->frame()->asFrameBox(), false);
-        }
-        double newPosX = posX - (double)absPoint.x();
-        double newPosY = posY - (double)absPoint.y();
-        double contentX = (double)(fb->paddingLeft() + fb->borderLeft());
-        double contentY = (double)(fb->paddingTop() + fb->borderTop());
-        if (contentX <= newPosX && newPosX <= contentX + fb->contentWidth() &&
-            contentY <= newPosY && newPosY <= contentY + fb->contentHeight()) {
-            posX = newPosX - contentX;
-            posY = newPosY - contentY;
+        double newPosX = posX;
+        double newPosY = posY;
+        mapToIFrame(iframe, newPosX, newPosY);
+        if (0 <= newPosX && newPosX <= (double)fb->contentWidth() &&
+            0 <= newPosY && newPosY <= (double)fb->contentHeight()) {
+            posX = newPosX;
+            posY = newPosY;
             return true;
         }
     }
     return false;
+}
+
+HTMLIFrameElement* BrowsingContext::pointerDownIFrame()
+{
+    if (!m_pointerDownIFrame) {
+        return nullptr;
+    }
+    // The drag itself may have moved or resized the iframe.
+    webView()->layoutIfNeeded();
+    if (!m_pointerDownIFrame->isConnected() ||
+        !m_pointerDownIFrame->browsingContext() ||
+        !m_pointerDownIFrame->frame()) {
+        return nullptr;
+    }
+    return m_pointerDownIFrame;
 }
 
 void BrowsingContext::handleActiveAndFocus(MouseEventKind kind,
@@ -1597,6 +1622,19 @@ bool BrowsingContext::dispatchTouchEvent(TouchEventKind kind,
     if (kind == TouchEventKind::TouchEventCancel) {
         releaseActiveNode();
         releaseHoveredNode();
+        if (HTMLIFrameElement* iframe = pointerDownIFrame()) {
+            m_pointerDownIFrame = nullptr;
+            TouchData innerTouch;
+            if (count >= 1) {
+                double x = touches[0].clientX() + window()->scrollX(false);
+                double y = touches[0].clientY() + window()->scrollY(false);
+                mapToIFrame(iframe, x, y);
+                innerTouch =
+                    TouchData(x, y, touches[0].screenX(), touches[0].screenY());
+            }
+            return iframe->browsingContext()->dispatchTouchEvent(
+                kind, &innerTouch, count >= 1 ? 1 : 0);
+        }
         // Dispatch the DOM touchcancel so JS handlers can clean up gesture
         // state (e.g. remove ripple animations, cancel drag logic).
         if (count >= 1) {
@@ -1687,6 +1725,11 @@ bool BrowsingContext::dispatchTouchEvent(TouchEventKind kind,
     //   to release active nodes.
     bool checkRelease = kind == TouchEventKind::TouchEventMove &&
                         (webView()->deviceKind() & deviceKindUseTouchScreen);
+    HTMLIFrameElement* touchIFrame =
+        kind == TouchEventKind::TouchEventStart ? nullptr : pointerDownIFrame();
+    if (kind != TouchEventKind::TouchEventMove) {
+        m_pointerDownIFrame = nullptr;
+    }
     Node* targetNode = nullptr;
     double targetX = 0;
     double targetY = 0;
@@ -1694,7 +1737,9 @@ bool BrowsingContext::dispatchTouchEvent(TouchEventKind kind,
     double targetScreenY = 0;
     for (size_t i = 0; i < count; i++) {
         TouchData& touchData = touches[i];
-        Node* node = hitTest(touchData.clientX(), touchData.clientY());
+        Node* node = touchIFrame
+                         ? touchIFrame
+                         : hitTest(touchData.clientX(), touchData.clientY());
         touchData.setTarget(node);
         if (!targetNode) {
             targetNode = node;
@@ -1721,10 +1766,16 @@ bool BrowsingContext::dispatchTouchEvent(TouchEventKind kind,
                            targetNode->isDescendantOf(m_activeNodeTarget));
     double newX = targetX;
     double newY = targetY;
-    if (isInnerIFrameEvent(targetNode, newX, newY)) {
+    if (touchIFrame) {
+        mapToIFrame(touchIFrame, newX, newY);
+    }
+    if (touchIFrame || isInnerIFrameEvent(targetNode, newX, newY)) {
         clickableEvent = false;
         handleActiveAndFocus((MouseEventKind)kind, targetNode, targetX,
                              targetY);
+        if (kind == TouchEventKind::TouchEventStart) {
+            m_pointerDownIFrame = targetNode->asHTMLIFrameElement();
+        }
 
         TouchData newData(newX, newY, targetScreenX, targetScreenY);
         bool innerReturn = targetNode->asHTMLIFrameElement()
@@ -1736,7 +1787,8 @@ bool BrowsingContext::dispatchTouchEvent(TouchEventKind kind,
         // the event was fully handled inside the iframe and must not be
         // re-dispatched in the parent browsing context.
         Node* afterTarget = hitTest(targetX, targetY);
-        if (afterTarget == targetNode) {
+        if (afterTarget == targetNode ||
+            (touchIFrame && touchIFrame->isConnected())) {
             // JS touch events stay inside the iframe (isolation above), but
             // scrolling is a UA default action that must still chain to a
             // scrollable ancestor in this browsing context when the iframe's
@@ -2016,9 +2068,18 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
     bool usedPointerCaptureTarget =
         (kind == MouseEventKind::MouseEventMove && m_pointerCaptureTarget &&
          m_pointerCaptureTarget->isConnected());
+    HTMLIFrameElement* mouseIFrame =
+        kind == MouseEventKind::MouseEventDown || m_pointerCaptureTarget
+            ? nullptr
+            : pointerDownIFrame();
+    if (kind != MouseEventKind::MouseEventMove) {
+        m_pointerDownIFrame = nullptr;
+    }
     Node* targetNode;
     if (usedPointerCaptureTarget) {
         targetNode = m_pointerCaptureTarget;
+    } else if (mouseIFrame) {
+        targetNode = mouseIFrame;
     } else {
         // Hit test to validate event position
         targetNode = hitTest((float)data.clientX(), (float)data.clientY());
@@ -2030,6 +2091,9 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
     double targetY = data.clientY();
     double newX = targetX;
     double newY = targetY;
+    if (mouseIFrame) {
+        mapToIFrame(mouseIFrame, newX, newY);
+    }
 
     bool clickableEvent = (kind == MouseEventKind::MouseEventUp) &&
                           !data.isDefaultPrevented() &&
@@ -2045,14 +2109,18 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
     // seek-bar thumb) this elides one virtual isHTMLIFrameElement() call per
     // coalesced move; if an iframe is captured, delegation into the inner
     // browsing context is preserved.
-    if ((!usedPointerCaptureTarget || targetNode->isHTMLIFrameElement()) &&
-        isInnerIFrameEvent(targetNode, newX, newY)) {
+    if (mouseIFrame ||
+        ((!usedPointerCaptureTarget || targetNode->isHTMLIFrameElement()) &&
+         isInnerIFrameEvent(targetNode, newX, newY))) {
         clickableEvent = false;
         handleActiveAndFocus(kind, targetNode, targetX, targetY);
         handleHover(kind, targetNode, data.button(), data.buttons(), targetX,
                     targetY);
 
         Node* iframeNode = targetNode;
+        if (kind == MouseEventKind::MouseEventDown) {
+            m_pointerDownIFrame = iframeNode->asHTMLIFrameElement();
+        }
         MouseData newData(data.button(), data.buttons(), newX, newY,
                           data.screenX(), data.screenY(), 0);
         bool innerReturn = iframeNode->asHTMLIFrameElement()
@@ -2067,7 +2135,8 @@ bool BrowsingContext::dispatchMouseEvent(MouseEventKind kind, MouseData data)
         // coordinates referring to the parent's viewport).
         Node* afterTarget =
             hitTest((float)data.clientX(), (float)data.clientY());
-        if (afterTarget == iframeNode) {
+        if (afterTarget == iframeNode ||
+            (mouseIFrame && mouseIFrame->isConnected())) {
             // JS mouse events stay inside the iframe (isolation above), but
             // scrolling is a UA default action that must still chain to a
             // scrollable ancestor in this browsing context when the iframe's

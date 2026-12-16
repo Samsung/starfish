@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<!--
+  A touch or mouse drag that starts inside an iframe keeps reaching the iframe
+  after the pointer leaves its box, with or without pointer capture.
+  https://w3c.github.io/touch-events/#event-touchmove
+  https://w3c.github.io/pointerevents/#pointer-capture
+-->
+<head>
+<style>
+  body { margin: 0; }
+  iframe { position: absolute; left: 100px; top: 100px; width: 200px; height: 200px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="frame"></iframe>
+<script>
+  var TYPES = ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove", "touchend", "touchcancel"];
+  var frame = document.getElementById("frame");
+  var log = [];
+  var capture = false;
+
+  function record(doc, name) {
+    TYPES.forEach(function (type) {
+      doc.addEventListener(type, function (e) { log.push(name + ":" + type); });
+    });
+  }
+
+  // Runs the gesture and returns the recorded events of one family.
+  function events(prefix, gesture) {
+    log = [];
+    gesture();
+    return log.filter(function (e) { return e.indexOf(":" + prefix) > 0; }).join(",");
+  }
+
+  function run() {
+    var doc = frame.contentDocument;
+    doc.body.innerHTML = "<div id='handle' style='width:50px;height:50px'></div>";
+    doc.body.style.margin = "0";
+    var handle = doc.getElementById("handle");
+    var point = null;
+    handle.addEventListener("pointerdown", function (e) {
+      if (capture) {
+        handle.setPointerCapture(e.pointerId);
+      }
+    });
+    handle.addEventListener("pointermove", function (e) { point = e; });
+    record(document, "outer");
+    record(doc, "inner");
+
+    // Mouse without capture.
+    var got = events("pointer", function () {
+      simulateMouseDown(110, 110);
+      simulateMouseMove(110, 60);
+      simulateMouseUp(110, 60);
+    });
+    console.assert(got === "inner:pointerdown,inner:pointermove,inner:pointerup", "uncaptured mouse: " + got);
+
+    // Mouse with capture.
+    capture = true;
+    got = events("pointer", function () {
+      simulateMouseDown(110, 110);
+      simulateMouseMove(110, 61);
+      simulateMouseUp(110, 61);
+    });
+    console.assert(got === "inner:pointerdown,inner:pointermove,inner:pointerup", "captured mouse: " + got);
+
+    // The drag ended with the button, so the next move is the outer page's.
+    got = events("pointer", function () { simulateMouseMove(110, 50); });
+    console.assert(got === "outer:pointermove", "after release: " + got);
+
+    // Touch, with the iframe moving under the finger as a bottom sheet does.
+    point = null;
+    got = events("pointer", function () {
+      simulateTouchStart(110, 110);
+      simulateTouchMove(110, 60);
+      frame.style.top = "80px";
+      simulateTouchMove(110, 20);
+      simulateTouchEnd(110, 20);
+    });
+    console.assert(got === "inner:pointerdown,inner:pointermove,inner:pointermove,inner:pointerup", "touch: " + got);
+    console.assert(point && point.clientX === 10 && point.clientY === -60,
+                   "coordinates are relative to the moved iframe: " + (point && point.clientX + "," + point.clientY));
+    frame.style.top = "100px";
+
+    // Touch events do not need the capture.
+    capture = false;
+    got = events("touch", function () {
+      simulateTouchStart(110, 110);
+      simulateTouchMove(110, 60);
+      simulateTouchEnd(110, 60);
+    });
+    console.assert(got === "inner:touchstart,inner:touchmove,inner:touchend", "touch events: " + got);
+
+    got = events("touch", function () {
+      simulateTouchStart(110, 110);
+      simulateTouchMove(110, 60);
+      simulateTouchCancel(110, 60);
+    });
+    console.assert(got === "inner:touchstart,inner:touchmove,inner:touchcancel", "touch cancel: " + got);
+
+    testEnd();
+  }
+
+  window.onload = function () {
+    if (typeof simulateTouchStart !== "function") {
+      return;
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(run); });
+  };
+</script>
+</body>
+</html>
