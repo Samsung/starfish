@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<style>
+body { margin: 0; }
+.c { display: flex; position: absolute; width: 300px; height: 300px; box-sizing: border-box; }
+.column { flex-direction: column; padding-top: 100px; }
+.row { padding-left: 100px; }
+iframe { border: none; flex: 1 1 0; min-height: 0; }
+</style>
+<div class="c column"><div style="height: 0; margin-top: -50px"></div><iframe></iframe></div>
+<div class="c column"><div style="height: 20px; margin-top: -50px"></div><div style="flex: 1 1 0"></div></div>
+<div class="c column"><div style="height: 0; margin-top: -50px"></div><div style="height: 40px"></div></div>
+<div class="c row"><div style="width: 0; margin-right: -50px"></div><div style="flex: 1 1 0"></div></div>
+<div class="c row" style="justify-content: flex-end"><div style="width: 0; margin-left: -50px"></div><div style="width: 40px"></div></div>
+<div class="c column" style="height: auto"><div style="height: 0; margin-top: -50px"></div><div style="height: 80px"></div></div>
+<script>
+// An item whose margin box is negative gives that space to the other items.
+var expected = [[0, 50, 300, 250], [0, 70, 300, 230], [0, 50, 300, 40],
+                [50, 0, 250, 300], [260, 0, 40, 300], [0, 50, 300, 80]];
+document.querySelectorAll(".c").forEach(function (c, i) {
+    var r = c.lastElementChild.getBoundingClientRect();
+    var actual = [r.left, r.top, r.width, r.height];
+    console.assert(String(actual) == String(expected[i]),
+                   "case " + i + ": expected " + expected[i] + ", got " + actual);
+});
+console.assert(document.querySelectorAll(".c")[5].offsetHeight == 130, "auto height");
+if (window.testEnd) {
+    testEnd();
+}
+</script>

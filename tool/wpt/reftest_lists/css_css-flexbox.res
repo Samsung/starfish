@@ -875,7 +875,7 @@ http://web-platform.test:8000/css/css-flexbox/min-size-auto-overflow-clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/multiline-column-max-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/multiline-reverse-wrap-baseline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/multiline-shrink-to-fit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/negative-margins-001.html
+http://web-platform.test:8000/css/css-flexbox/negative-margins-001.html
 http://web-platform.test:8000/css/css-flexbox/nested-flex-image-loading-invalidates-intrinsic-sizes.html
 http://web-platform.test:8000/css/css-flexbox/nested-orthogonal-flexbox-relayout.html
 http://web-platform.test:8000/css/css-flexbox/order/order-abs-children-painting-order-different-container.html

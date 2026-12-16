@@ -28,6 +28,19 @@
 
 namespace Starfish {
 
+// CSS Flexbox sums the margin boxes of the items as they are, so a negative one
+// gives its space to the others. FrameBox::outerWidth() and outerHeight() floor
+// it at zero, which is for floats.
+static LayoutUnit marginBoxWidth(const FrameBox* item)
+{
+    return item->width() + item->marginWidth();
+}
+
+static LayoutUnit marginBoxHeight(const FrameBox* item)
+{
+    return item->height() + item->marginHeight();
+}
+
 void* FrameFlexibleBox::operator new(size_t size)
 {
     STARFISH_ASSERT(size == sizeof(FrameFlexibleBox));
@@ -445,7 +458,7 @@ void FlexFormattingContext::computeMainSize()
             flexItem->setContentWidthConsideringMinMaxWidths(
                 m_layoutContext, mainSize, m_availableMainSize);
 
-            requiredMainSizeForItemInFlexLine = flexItem->outerWidth();
+            requiredMainSizeForItemInFlexLine = marginBoxWidth(flexItem);
         } else {
             flexItem->computeBorderMarginPadding(m_layoutContext,
                                                  m_availableCrossSize);
@@ -456,7 +469,7 @@ void FlexFormattingContext::computeMainSize()
                 m_layoutContext, mainSize, m_availableMainSize,
                 parentHasFixedHeight);
 
-            requiredMainSizeForItemInFlexLine = flexItem->outerHeight();
+            requiredMainSizeForItemInFlexLine = marginBoxHeight(flexItem);
         }
 
         if (flexItems.size()) {
@@ -473,9 +486,9 @@ void FlexFormattingContext::computeMainSize()
             }
             flexItems.push_back(flexItem);
             if (m_isMainAxisInInlineAxis) {
-                lineMainSize += flexItem->outerWidth();
+                lineMainSize += marginBoxWidth(flexItem);
             } else {
-                lineMainSize += flexItem->outerHeight();
+                lineMainSize += marginBoxHeight(flexItem);
             }
         } else {
             // Add new flexLine and Retry to put this flexitem on new flexLine.
@@ -551,9 +564,9 @@ LayoutUnit FlexFormattingContext::sumOfUsedupMainSize(
         FrameBox* flexItem = flexItems[i];
         if (isFrozens[i]) {
             if (m_isMainAxisInInlineAxis) {
-                usedupMainSize += flexItem->outerWidth();
+                usedupMainSize += marginBoxWidth(flexItem);
             } else {
-                usedupMainSize += flexItem->outerHeight();
+                usedupMainSize += marginBoxHeight(flexItem);
             }
         } else {
             if (m_isMainAxisInInlineAxis) {
@@ -796,7 +809,7 @@ void FlexFormattingContext::resolveMainMargin()
                     margin.left().isAuto()) {
                     autoMarginCnt++;
                 }
-                sumOfMainSize += flexItem->outerWidth();
+                sumOfMainSize += marginBoxWidth(flexItem);
                 if (sumOfMainSize <= m_availableMainSize &&
                     margin.right().isAuto()) {
                     autoMarginCnt++;
@@ -807,7 +820,7 @@ void FlexFormattingContext::resolveMainMargin()
                     margin.top().isAuto()) {
                     autoMarginCnt++;
                 }
-                sumOfMainSize += flexItem->outerHeight();
+                sumOfMainSize += marginBoxHeight(flexItem);
                 if (sumOfMainSize <= m_availableMainSize &&
                     margin.bottom().isAuto()) {
                     autoMarginCnt++;
@@ -874,9 +887,9 @@ void FlexFormattingContext::applyJustifyContent()
         for (size_t j = 0; j < flexItems.size(); j++) {
             FrameBox* flexItem = flexItems[j];
             if (m_isMainAxisInInlineAxis) {
-                sumOfMainSize += flexItem->outerWidth();
+                sumOfMainSize += marginBoxWidth(flexItem);
             } else {
-                sumOfMainSize += flexItem->outerHeight();
+                sumOfMainSize += marginBoxHeight(flexItem);
             }
         }
 
@@ -923,7 +936,7 @@ void FlexFormattingContext::applyJustifyContent()
                 for (size_t j = 0; j < flexItems.size(); j++) {
                     FrameBox* flexItem = flexItems[j];
                     flexItem->setX(x + flexItem->marginLeft());
-                    x += flexItem->outerWidth() + separator + m_mainGap;
+                    x += marginBoxWidth(flexItem) + separator + m_mainGap;
                 }
             } else {
                 LayoutUnit x = m_availableMainSize - offset +
@@ -931,9 +944,9 @@ void FlexFormattingContext::applyJustifyContent()
                                m_container->paddingLeft();
                 for (size_t j = 0; j < flexItems.size(); j++) {
                     FrameBox* flexItem = flexItems[j];
-                    flexItem->setX(x - flexItem->outerWidth() +
+                    flexItem->setX(x - marginBoxWidth(flexItem) +
                                    flexItem->marginLeft());
-                    x -= flexItem->outerWidth() + separator + m_mainGap;
+                    x -= marginBoxWidth(flexItem) + separator + m_mainGap;
                 }
             }
         } else {
@@ -943,7 +956,7 @@ void FlexFormattingContext::applyJustifyContent()
                 for (size_t j = 0; j < flexItems.size(); j++) {
                     FrameBox* flexItem = flexItems[j];
                     flexItem->setY(y + flexItem->marginTop());
-                    y += flexItem->outerHeight() + separator + m_mainGap;
+                    y += marginBoxHeight(flexItem) + separator + m_mainGap;
                 }
             } else {
                 LayoutUnit y = m_availableMainSize - offset +
@@ -951,9 +964,9 @@ void FlexFormattingContext::applyJustifyContent()
                                m_container->paddingTop();
                 for (size_t j = 0; j < flexItems.size(); j++) {
                     FrameBox* flexItem = flexItems[j];
-                    flexItem->setY(y - flexItem->outerHeight() +
+                    flexItem->setY(y - marginBoxHeight(flexItem) +
                                    flexItem->marginTop());
-                    y -= flexItem->outerHeight() + separator + m_mainGap;
+                    y -= marginBoxHeight(flexItem) + separator + m_mainGap;
                 }
             }
         }
@@ -1351,11 +1364,11 @@ void FlexFormattingContext::computeCrossSize()
             }
 
             if (m_isMainAxisInInlineAxis) {
-                maxHypotheticalCrossSize =
-                    std::max(maxHypotheticalCrossSize, flexItem->outerHeight());
+                maxHypotheticalCrossSize = std::max(maxHypotheticalCrossSize,
+                                                    marginBoxHeight(flexItem));
             } else {
-                maxHypotheticalCrossSize =
-                    std::max(maxHypotheticalCrossSize, flexItem->outerWidth());
+                maxHypotheticalCrossSize = std::max(maxHypotheticalCrossSize,
+                                                    marginBoxWidth(flexItem));
             }
         }
 
@@ -1468,8 +1481,8 @@ void FlexFormattingContext::resolveCrossMargin()
 
             LengthData marginL = item->style()->margin();
             if (m_isMainAxisInInlineAxis) {
-                if (lineCrossSize > item->outerHeight()) {
-                    LayoutUnit margin = lineCrossSize - item->outerHeight();
+                if (lineCrossSize > marginBoxHeight(item)) {
+                    LayoutUnit margin = lineCrossSize - marginBoxHeight(item);
                     if (marginL.top().isAuto() && marginL.bottom().isAuto()) {
                         item->setMarginTop(margin / 2);
                         item->setMarginBottom(margin / 2);
@@ -1480,8 +1493,8 @@ void FlexFormattingContext::resolveCrossMargin()
                     }
                 }
             } else {
-                if (lineCrossSize > item->outerWidth()) {
-                    LayoutUnit margin = lineCrossSize - item->outerWidth();
+                if (lineCrossSize > marginBoxWidth(item)) {
+                    LayoutUnit margin = lineCrossSize - marginBoxWidth(item);
                     if (marginL.left().isAuto() && marginL.right().isAuto()) {
                         item->setMarginLeft(margin / 2);
                         item->setMarginRight(margin / 2);
@@ -1511,16 +1524,16 @@ void FlexFormattingContext::applyAlignSelf()
             switch (flexItem->style()->alignSelf()) {
             case FlexEndAlignItemValue:
                 if (m_isMainAxisInInlineAxis) {
-                    offset = crossSize - flexItem->outerHeight();
+                    offset = crossSize - marginBoxHeight(flexItem);
                 } else {
-                    offset = crossSize - flexItem->outerWidth();
+                    offset = crossSize - marginBoxWidth(flexItem);
                 }
                 break;
             case CenterAlignItemValue:
                 if (m_isMainAxisInInlineAxis) {
-                    offset = (crossSize - flexItem->outerHeight()) / 2;
+                    offset = (crossSize - marginBoxHeight(flexItem)) / 2;
                 } else {
-                    offset = (crossSize - flexItem->outerWidth()) / 2;
+                    offset = (crossSize - marginBoxWidth(flexItem)) / 2;
                 }
                 break;
             case BaselineAlignItemValue:
@@ -1545,7 +1558,7 @@ void FlexFormattingContext::applyAlignSelf()
                     flexItem->setY(offset);
                 } else {
                     flexItem->setY(crossSize - offset -
-                                   flexItem->outerHeight());
+                                   marginBoxHeight(flexItem));
                 }
 
                 flexItem->moveY(flexItem->marginTop());
@@ -1553,7 +1566,8 @@ void FlexFormattingContext::applyAlignSelf()
                 if (m_isLtrDirection) {
                     flexItem->setX(offset);
                 } else {
-                    flexItem->setX(crossSize - offset - flexItem->outerWidth());
+                    flexItem->setX(crossSize - offset -
+                                   marginBoxWidth(flexItem));
                 }
 
                 flexItem->moveX(flexItem->marginLeft());
