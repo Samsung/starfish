@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE</title>
+<script>
+// WebGL 1.0 §5.14.3: on a framebuffer that is not complete the two queries
+// generate INVALID_OPERATION and return null. A WebGL 1 context reports
+// a format and type its readPixels() takes (OpenGL ES 2.0 §4.3.1), as
+// the driver may report one WebGL 1 does not have.
+var WEBGL1_FORMATS = [0x1906 /* ALPHA */, 0x1907 /* RGB */, 0x1908 /* RGBA */];
+var WEBGL1_TYPES = [0x1401 /* UNSIGNED_BYTE */, 0x8363 /* UNSIGNED_SHORT_5_6_5 */,
+                    0x8033 /* UNSIGNED_SHORT_4_4_4_4 */,
+                    0x8034 /* UNSIGNED_SHORT_5_5_5_1 */, 0x1406 /* FLOAT */,
+                    0x8D61 /* HALF_FLOAT_OES */];
+function hex(v) { return typeof v === 'number' ? '0x' + v.toString(16) : String(v); }
+
+function check(gl, name) {
+  var complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  for (var i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++) {}
+  var format = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT);
+  var formatError = gl.getError();
+  var type = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);
+  var typeError = gl.getError();
+  if (!complete) {
+    console.assert(format === null && formatError === gl.INVALID_OPERATION,
+                   name + ': format ' + hex(format) + ', error ' + hex(formatError));
+    console.assert(type === null && typeError === gl.INVALID_OPERATION,
+                   name + ': type ' + hex(type) + ', error ' + hex(typeError));
+    return;
+  }
+  console.assert(formatError === gl.NO_ERROR && typeError === gl.NO_ERROR,
+                 name + ': errors ' + hex(formatError) + ', ' + hex(typeError));
+  if (gl instanceof WebGLRenderingContext) {
+    console.assert(WEBGL1_FORMATS.indexOf(format) >= 0 && WEBGL1_TYPES.indexOf(type) >= 0,
+                   name + ': not a WebGL 1 pair: ' + hex(format) + '/' + hex(type));
+  } else {
+    console.assert(typeof format === 'number' && typeof type === 'number',
+                   name + ': ' + hex(format) + '/' + hex(type));
+  }
+}
+
+function framebuffer(gl) {
+  var fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  return fb;
+}
+function renderbuffer(gl, format, size, attachment) {
+  var rb = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+  gl.renderbufferStorage(gl.RENDERBUFFER, format, size, size);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, rb);
+}
+
+['webgl', 'webgl2'].forEach(function (version) {
+  var gl = document.createElement('canvas').getContext(version);
+  console.assert(!!gl, version + ' context is required');
+  if (!gl) return;
+  check(gl, version + ' default framebuffer');
+
+  framebuffer(gl);
+  console.assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) !==
+                 gl.FRAMEBUFFER_COMPLETE, version + ' empty framebuffer is complete');
+  check(gl, version + ' empty framebuffer');
+
+  if (version === 'webgl') {
+    // Complete for the OpenGL ES 3 driver, not for WebGL 1.
+    framebuffer(gl);
+    renderbuffer(gl, gl.RGBA4, 4, gl.COLOR_ATTACHMENT0);
+    renderbuffer(gl, gl.DEPTH_COMPONENT16, 2, gl.DEPTH_ATTACHMENT);
+    console.assert(gl.checkFramebufferStatus(gl.FRAMEBUFFER) ===
+                   gl.FRAMEBUFFER_INCOMPLETE_DIMENSIONS,
+                   'webgl attachments of two sizes are complete');
+    check(gl, 'webgl attachments of two sizes');
+
+    // The driver can report type HALF_FLOAT, which WebGL 1 does not have.
+    if (gl.getExtension('OES_texture_half_float')) {
+      framebuffer(gl);
+      var tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA,
+                    0x8D61 /* HALF_FLOAT_OES */, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0,
+                              gl.TEXTURE_2D, tex, 0);
+      check(gl, 'webgl half-float texture');
+    }
+  }
+});
+if (window.testEnd) testEnd();
+</script>

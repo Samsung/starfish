@@ -495,6 +495,9 @@ private:
                                   bool stencil);
     // The size of the color buffer reads come from, if it is known.
     bool readFramebufferSize(GLsizei& width, GLsizei& height);
+    // The format and type IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE give;
+    // false when they give null.
+    bool implementationColorRead(GLenum& format, GLenum& type);
     // INVALID_OPERATION, and true, when a copy into `level` of `texture` at
     // `target` would write the image the read buffer reads.
     bool copiesIntoReadBuffer(const WebGLTexture* texture, GLenum target,

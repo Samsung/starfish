@@ -6229,15 +6229,16 @@ ScriptValue WebGLRenderingContext::getParameter(GLenum pname)
         return createScriptValue(
             static_cast<uint32_t>(m_unpackColorspaceConversion));
     }
-    case kIMPLEMENTATION_COLOR_READ_TYPE: {
-        GLint readType = GL_UNSIGNED_BYTE;
-        m_gl->getIntegerv(kIMPLEMENTATION_COLOR_READ_TYPE, &readType);
-        return ValueRef::create(static_cast<uint32_t>(readType));
-    }
+    case kIMPLEMENTATION_COLOR_READ_TYPE:
     case kIMPLEMENTATION_COLOR_READ_FORMAT: {
-        GLint readFormat = GL_RGBA;
-        m_gl->getIntegerv(kIMPLEMENTATION_COLOR_READ_FORMAT, &readFormat);
-        return ValueRef::create(static_cast<uint32_t>(readFormat));
+        GLenum readFormat = 0;
+        GLenum readType = 0;
+        if (!implementationColorRead(readFormat, readType)) {
+            setGLError(GL_INVALID_OPERATION, "no read format");
+            return scriptNull();
+        }
+        return ValueRef::create(static_cast<uint32_t>(
+            pname == kIMPLEMENTATION_COLOR_READ_TYPE ? readType : readFormat));
     }
     // DOMString
     case GL_SHADING_LANGUAGE_VERSION:
@@ -9164,6 +9165,40 @@ static bool isWebGL1ReadPixelsFormatAndType(GLenum format, GLenum type)
     default:
         return false;
     }
+}
+
+bool WebGLRenderingContext::implementationColorRead(GLenum& format,
+                                                    GLenum& type)
+{
+    // WebGL 1.0 §5.14.3, with the status checkFramebufferStatus() gives.
+    WebGLFramebuffer* fb =
+        getBoundFramebuffer(GL_READ_FRAMEBUFFER).valueOrNull();
+    // OpenGL ES 2.0, which a WebGL 1 context can run on, has one framebuffer
+    // binding and no READ_FRAMEBUFFER.
+    const GLenum readTarget =
+        webGLVersion() == 1 ? GL_FRAMEBUFFER : GL_READ_FRAMEBUFFER;
+    if (fb &&
+        (fb->webGLStatus() != GL_FRAMEBUFFER_COMPLETE ||
+         m_gl->checkFramebufferStatus(readTarget) != GL_FRAMEBUFFER_COMPLETE)) {
+        return false;
+    }
+    GLint readFormat = GL_RGBA;
+    GLint readType = GL_UNSIGNED_BYTE;
+    hasNewGLError(); // Keep an earlier error from failing this call.
+    m_gl->getIntegerv(kIMPLEMENTATION_COLOR_READ_FORMAT, &readFormat);
+    m_gl->getIntegerv(kIMPLEMENTATION_COLOR_READ_TYPE, &readType);
+    if (hasNewGLError()) {
+        return false;
+    }
+    // A pair WebGL 1 readPixels() takes, which the driver's need not be.
+    if (webGLVersion() == 1 &&
+        !isWebGL1ReadPixelsFormatAndType(readFormat, readType)) {
+        readFormat = GL_RGBA;
+        readType = GL_UNSIGNED_BYTE;
+    }
+    format = readFormat;
+    type = readType;
+    return true;
 }
 
 void WebGLRenderingContext::readPixels(GLint x, GLint y, GLsizei width,
