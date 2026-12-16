@@ -62,9 +62,9 @@ static inline void* glibMainContext()
 #ifndef VCONFKEY_SETAPPL_ACCESSIBILITY_TTS
 #define VCONFKEY_SETAPPL_ACCESSIBILITY_TTS "db/setting/accessibility/tts"
 #endif
-// Some settings apps (e.g. Family Hub) toggle only this preview twin of the
-// key and never touch (or even delete) the base key, so both must be
-// watched; accessibility is on when either reads true.
+// Preview twin of the key. Some settings apps toggle only this one and delete
+// the base key, others leave it set after turning the base key off. So both
+// are watched, but this one only counts while the base key is unreadable.
 #define VCONFKEY_SETAPPL_ACCESSIBILITY_TTS_TEMPORARY \
     "db/setting/accessibility/tts/temporary"
 
@@ -72,18 +72,16 @@ static inline void* glibMainContext()
 
 namespace Starfish {
 
-// False only when neither key is readable; enabled is the OR of both.
+// False only when neither key is readable.
 static bool readAccessibilityVconf(bool& enabled)
 {
-    int base = 0, temporary = 0;
-    int baseOk = vconf_get_bool(VCONFKEY_SETAPPL_ACCESSIBILITY_TTS, &base);
-    int temporaryOk = vconf_get_bool(
-        VCONFKEY_SETAPPL_ACCESSIBILITY_TTS_TEMPORARY, &temporary);
-    if (baseOk != 0 && temporaryOk != 0) {
+    int value = 0;
+    if (vconf_get_bool(VCONFKEY_SETAPPL_ACCESSIBILITY_TTS, &value) != 0 &&
+        vconf_get_bool(VCONFKEY_SETAPPL_ACCESSIBILITY_TTS_TEMPORARY, &value) !=
+            0) {
         return false;
     }
-    enabled =
-        (baseOk == 0 && base == 1) || (temporaryOk == 0 && temporary == 1);
+    enabled = value == 1;
     return true;
 }
 
