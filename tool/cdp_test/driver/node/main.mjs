@@ -128,8 +128,17 @@ DevToolsAPI._fetch = async (url) => {
   return readFileSync(path, 'utf8');
 };
 
-function report(exitCode) {
-  process.stdout.write(output.join('\n') + '\n');
+async function report(exitCode) {
+  // The Python driver captures stdout through a pipe. Wait for the write
+  // before exiting so large test logs survive pipe backpressure.
+  await new Promise((resolveWrite, rejectWrite) => {
+    process.stdout.write(output.join('\n') + '\n', (error) => {
+      if (error)
+        rejectWrite(error);
+      else
+        resolveWrite();
+    });
+  });
   process.exit(exitCode);
 }
 
@@ -165,7 +174,7 @@ try {
   await socket.connect(wsUrl, timeoutMs);
 } catch (error) {
   output.push(`Could not connect to ${wsUrl}: ${error.message}`);
-  report(1);
+  await report(1);
 }
 
 // Harness helpers remain local files loaded by Node. Target navigation goes
@@ -184,7 +193,7 @@ const testFunction = vm.runInContext(
   readFileSync(testPath, 'utf8'), sandbox, { filename: testPath });
 if (typeof testFunction !== 'function') {
   output.push(`Test script did not evaluate to a function: ${testPath}`);
-  report(1);
+  await report(1);
 }
 
 const timer = setTimeout(() => {
@@ -206,4 +215,4 @@ try {
 }
 clearTimeout(timer);
 socket.close();
-report(0);
+await report(0);
