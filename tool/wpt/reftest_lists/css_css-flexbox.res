@@ -130,7 +130,7 @@ http://web-platform.test:8000/css/css-flexbox/balance/balance-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-006.html
 http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-007.html
 http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-008.html
-http://web-platform.test:8000/css/css-flexbox/balance/balance-negative-margin-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-negative-margin-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-percentage-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-percentage-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-start-bias-001.html

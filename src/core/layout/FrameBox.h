@@ -303,6 +303,14 @@ enum PaintingInlineStage {
 };
 
 LayoutRect computeBoxExtent(LayoutRect rt, const SkMatrix& m);
+// The extent |box| limits its content to, for |bound| in its coordinates
+// mapped by |m|. css-overflow-3 #overflow-properties: nothing is clipped
+// along a visible axis of overflow: clip, so that axis is unbounded, which a
+// size of LayoutUnit::max() marks.
+LayoutRect computeOverflowBoundExtent(FrameBox* box, const LayoutRect& bound,
+                                      const SkMatrix& m);
+// |rect| limited to such an extent along its bounded axes.
+LayoutRect limitToOverflowBound(const LayoutRect& rect, LayoutRect bound);
 
 class FrameBox : public Frame {
     friend struct MBPRestorer;
@@ -369,9 +377,13 @@ public:
     }
     // The rect content is clipped to when shouldApplyOverflow(), in box
     // coordinates: the padding box, or for overflow:clip the overflow clip
-    // edge (css-overflow-3 #overflow-clip-margin), unbounded along a visible
-    // axis.
+    // edge (css-overflow-3 #overflow-clip-margin). A visible axis is not
+    // clipped: its span here is the box's own and must not be used.
     LayoutRect overflowClipEdgeRect();
+    // Whether the point (box coordinates) is inside the overflow clip.
+    bool overflowClipEdgeContains(LayoutUnit x, LayoutUnit y);
+    // The rect to clip to on a canvas or compositor whose matrix is |ctm|.
+    Unit::Rect overflowClipRect(const SkMatrix& ctm);
     // Whether the border-radius curves shape that clip: only when it is the
     // padding box in both axes.
     bool overflowClipFollowsBorderRadius();
@@ -385,7 +397,7 @@ public:
             return false;
         }
         if (hasClipOverflowAxis()) {
-            return !overflowClipEdgeRect().contains(x, y);
+            return !overflowClipEdgeContains(x, y);
         }
         return FrameBox::hitTest(x, y, HitTestStageEnd) == nullptr;
     }
@@ -1152,7 +1164,12 @@ public:
 
     virtual LayoutRect overflowRepaintRect()
     {
-        return LayoutRect(0, 0, width(), height());
+        LayoutRect rect(0, 0, width(), height());
+        if (hasClipOverflowAxis()) {
+            // The overflow clip edge can lie outside the border box.
+            rect.unite(overflowClipEdgeRect());
+        }
+        return rect;
     }
 
     SkMatrix computeScreenMatrix(bool includesScrollOnTop = false);

@@ -1269,9 +1269,9 @@ Frame::ComputeVisibleRectContext::ComputeVisibleRectContext(
             FrameBox* owner = sourceStackingContext->owner();
             LayoutRect rt = owner->frameVisibleRect();
             rt.unite(owner->overflowClipEdgeRect());
-            boundMaxExtentDueToOverflow.push_back(
-                std::make_tuple(computeBoxExtent(rt, SkMatrix::I()),
-                                sourceStackingContext->owner()));
+            boundMaxExtentDueToOverflow.push_back(std::make_tuple(
+                computeOverflowBoundExtent(owner, rt, SkMatrix::I()),
+                sourceStackingContext->owner()));
         }
     }
 }
@@ -1328,7 +1328,7 @@ void Frame::ComputeVisibleRectContext::uniteMappedRect(LayoutRect tmp)
 #ifndef NDEBUG
                             finded = true;
 #endif
-                            tmp = LayoutRect::overlappedRect(
+                            tmp = limitToOverflowBound(
                                 tmp,
                                 std::get<0>(boundMaxExtentDueToOverflow[i]));
 
@@ -1354,7 +1354,7 @@ void Frame::ComputeVisibleRectContext::uniteMappedRect(LayoutRect tmp)
             sourceFrameBox->shouldApplyOverflow()) {
             STARFISH_ASSERT(std::get<1>(boundMaxExtentDueToOverflow[0]) ==
                             sourceFrameBox);
-            tmp = LayoutRect::overlappedRect(
+            tmp = limitToOverflowBound(
                 tmp, std::get<0>(boundMaxExtentDueToOverflow[0]));
         }
     }
@@ -1451,7 +1451,8 @@ Frame::ComputeVisibleRectContextFragment::ComputeVisibleRectContextFragment(
         LayoutRect bound = fragmentBox->frameVisibleRect();
         bound.unite(fragmentBox->overflowClipEdgeRect());
         ctx.boundMaxExtentDueToOverflow.push_back(std::make_tuple(
-            computeBoxExtent(bound, ctx.tranformMatrix), fragmentBox));
+            computeOverflowBoundExtent(fragmentBox, bound, ctx.tranformMatrix),
+            fragmentBox));
     }
 }
 Frame::ComputeVisibleRectContextFragment::~ComputeVisibleRectContextFragment()

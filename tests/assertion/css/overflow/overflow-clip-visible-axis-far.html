@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>overflow: clip leaves the visible axis unclipped however far the content is</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#overflow-properties">
+<style>
+  body { margin: 0; }
+  /* Each wrapper sits 2,000,000px before the viewport, so that the far
+     descendant of its box lands in the viewport without scrolling. */
+  .shift { position: absolute; }
+  .box { position: absolute; left: 0; top: 0; width: 100px; height: 100px; }
+  #clipX { overflow-x: clip; overflow-y: visible; }
+  #clipY { overflow-x: visible; overflow-y: clip; }
+  .box > div { position: absolute; width: 50px; height: 50px; }
+  .far { background: green; }
+  .cut { background: red; }
+  #farY { left: 0; top: 2000000px; }
+  #cutX { left: 150px; top: 2000000px; }
+  #farX { left: 2000000px; top: 0; }
+  #cutY { left: 2000000px; top: 150px; }
+</style>
+<div class="shift" style="left: 0; top: -2000000px">
+  <div id="clipX" class="box"><div id="farY" class="far"></div><div id="cutX" class="cut"></div></div>
+</div>
+<div class="shift" style="left: -2000000px; top: 200px">
+  <div id="clipY" class="box"><div id="farX" class="far"></div><div id="cutY" class="cut"></div></div>
+</div>
+<script>
+if (typeof testEnd !== 'function') {
+  let pass = 0, fail = 0;
+  const nativeAssert = console.assert.bind(console);
+  console.assert = (condition, message) => {
+    if (condition) {
+      ++pass;
+    } else {
+      ++fail;
+      nativeAssert(false, message);
+    }
+  };
+  window.testEnd = () => {
+    document.title = (fail ? 'FAIL' : 'PASS') + ' (' + pass + ' passed, ' + fail + ' failed)';
+  };
+}
+// The engine's test build can read back painted pixels; a plain browser
+// checks hit testing only.
+const canPaintCheck = typeof screenShot === 'function';
+
+// Each box clips one axis. A descendant 2,000,000px away along the other
+// axis is hit and painted; one outside the clipped axis is not.
+const $ = id => document.getElementById(id);
+const cases = [[$('farY'), [25, 25], true], [$('cutX'), [175, 25], false],
+               [$('farX'), [25, 225], true], [$('cutY'), [25, 375], false]];
+for (const [element, [x, y], visible] of cases) {
+  console.assert((document.elementFromPoint(x, y) === element) === visible,
+                 element.id + (visible ? ' is hit' : ' is not hit'));
+}
+if (canPaintCheck) {
+  const img = 'overflow-clip-visible-axis-far.png';
+  screenShot(img, () => {
+    for (const [element, [x, y], visible] of cases) {
+      const [r, g, b] = visible ? [0, 128, 0] : [255, 255, 255];
+      console.assert(checkPixelColor(img, x, y, r, g, b, 255, 8),
+                     element.id + (visible ? ' is painted' : ' is not painted'));
+    }
+    testEnd();
+  });
+} else {
+  testEnd();
+}
+</script>

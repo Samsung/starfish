@@ -50,19 +50,22 @@ RepaintRegionTracker::ComputeOverflow::ComputeOverflow(
                         0, 0, frame->asFrameBlockBox()->scrollWidth(),
                         frame->asFrameBlockBox()->scrollHeight()));
                 }
-                tracker.m_boundMaxExtentDueToOverflow.push_back(std::make_tuple(
-                    scrollRect, frame->stackingContext(), frame));
+                tracker.m_boundMaxExtentDueToOverflow.push_back(
+                    std::make_tuple(computeOverflowBoundExtent(
+                                        frame, scrollRect, SkMatrix::I()),
+                                    frame->stackingContext(), frame));
             } else {
                 tracker.m_boundMaxExtentDueToOverflow.push_back(std::make_tuple(
-                    computeBoxExtent(
-                        frame->overflowRepaintRect(),
+                    computeOverflowBoundExtent(
+                        frame, frame->overflowRepaintRect(),
                         frame->computeMatrixOnGraphicsBuffer(false)),
                     nearOwner->stackingContext(), frame));
             }
         } else {
             tracker.m_boundMaxExtentDueToOverflow.push_back(std::make_tuple(
-                computeBoxExtent(frame->overflowRepaintRect(), matrix), nullptr,
-                frame));
+                computeOverflowBoundExtent(frame, frame->overflowRepaintRect(),
+                                           matrix),
+                nullptr, frame));
         }
     }
 }
@@ -180,7 +183,7 @@ void RepaintRegionTracker::notifyDirty(FrameBox* frame, StackingContext* sc,
     for (size_t i = 0; i < m_boundMaxExtentDueToOverflow.size(); i++) {
         if (co.canApplyOverflow(
                 std::get<2>(m_boundMaxExtentDueToOverflow[i]))) {
-            tmp = LayoutRect::overlappedRect(
+            tmp = limitToOverflowBound(
                 tmp, std::get<0>(m_boundMaxExtentDueToOverflow[i]));
         }
     }
@@ -207,7 +210,7 @@ void RepaintRegionTracker::notifyDirty(FrameBox* frame, StackingContext* sc,
                     if ((std::get<1>(m_boundMaxExtentDueToOverflow[i]) == s) &&
                         co.canApplyOverflow(
                             std::get<2>(m_boundMaxExtentDueToOverflow[i]))) {
-                        r = LayoutRect::overlappedRect(
+                        r = limitToOverflowBound(
                             r, std::get<0>(m_boundMaxExtentDueToOverflow[i]));
                     }
                 }

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Content of an overflow: clip box is repainted outside its border box</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#overflow-clip-margin">
+<style>
+  body { margin: 0; }
+  .box { position: absolute; top: 0; width: 100px; height: 50px; }
+  .box > div { width: 50px; height: 300px; background: red; }
+</style>
+<!-- Both children are 300px tall in a 50px box: the first is not clipped
+     vertically, the second is clipped 100px below the box. -->
+<div class="box" style="left: 0; overflow-x: clip"><div id="axis"></div></div>
+<div class="box" style="left: 200px; overflow: clip; overflow-clip-margin: 100px"><div id="margin"></div></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = () => { document.title = 'DONE (paint is checked by the engine only)'; };
+}
+const frames = (count, f) => count ? requestAnimationFrame(() => frames(count - 1, f)) : f();
+// Change the children after the first paint: the parts outside the border
+// box must be repainted too.
+frames(2, () => {
+  document.getElementById('axis').style.background = 'green';
+  document.getElementById('margin').style.background = 'green';
+  frames(2, () => {
+    if (typeof screenShot !== 'function') {
+      testEnd();
+      return;
+    }
+    const img = 'overflow-clip-repaint-outside-border-box.png';
+    screenShot(img, () => {
+      const green = (x, y) => checkPixelColor(img, x, y, 0, 128, 0, 255, 8);
+      console.assert(green(25, 25), 'visible axis: inside the box');
+      console.assert(green(25, 250), 'visible axis: below the box');
+      console.assert(green(225, 25), 'clip margin: inside the box');
+      console.assert(green(225, 125), 'clip margin: inside the margin');
+      console.assert(checkPixelColor(img, 225, 200, 255, 255, 255, 255, 8),
+                     'clip margin: clipped beyond the margin');
+      testEnd();
+    });
+  });
+});
+</script>

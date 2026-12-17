@@ -42,8 +42,10 @@ LayoutRepaintTracker::ComputeOverflow::ComputeOverflow(
         LayoutRect overflowRect(LayoutLocation(pos.x() + repaintRect.x(),
                                                pos.y() + repaintRect.y()),
                                 repaintRect.size());
-        tracker.m_boundMaxExtentDueToOverflow.push_back(
-            std::make_tuple(overflowRect, stackingContextOwner));
+        tracker.m_boundMaxExtentDueToOverflow.push_back(std::make_tuple(
+            computeOverflowBoundExtent(frame->asFrameBox(), overflowRect,
+                                       SkMatrix::I()),
+            stackingContextOwner));
     }
 }
 
@@ -61,7 +63,7 @@ void LayoutRepaintTracker::ComputeOverflow::reduceRect(
     for (size_t i = 0; i < tracker.m_boundMaxExtentDueToOverflow.size(); i++) {
         if (std::get<1>(tracker.m_boundMaxExtentDueToOverflow[i]) ==
             stackingContextOwner) {
-            rt = LayoutRect::overlappedRect(
+            rt = limitToOverflowBound(
                 rt, std::get<0>(tracker.m_boundMaxExtentDueToOverflow[i]));
         }
     }

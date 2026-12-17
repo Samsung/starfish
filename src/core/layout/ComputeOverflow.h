@@ -295,8 +295,8 @@ private:
 
     void clipFrameBoxRect(FrameBox* frameBox)
     {
-        LayoutRect edge = frameBox->overflowClipEdgeRect();
-        Unit::Rect rect(edge.x(), edge.y(), edge.width(), edge.height());
+        Unit::Rect rect = frameBox->overflowClipRect(
+            m_canvasOrCompositor->currentTransformMatrix());
         m_canvasOrCompositor->clip(snapClipRect(m_canvasOrCompositor, rect));
     }
 

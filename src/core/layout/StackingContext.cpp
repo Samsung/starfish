@@ -4061,9 +4061,8 @@ void StackingContext::compositeStackingContext(
                 if (needsRepaintingWhenScrolling()) {
                     fullRect = m_owner->makeRect(BoxValue::BorderBoxBoxValue);
                 } else {
-                    LayoutRect edge = m_owner->overflowClipEdgeRect();
-                    fullRect = Unit::Rect(edge.x(), edge.y(), edge.width(),
-                                          edge.height());
+                    fullRect = m_owner->overflowClipRect(
+                        compositor->currentTransformMatrix());
                 }
 
                 if (scrollBackgroundDrawnByCompositor()) {
@@ -4385,7 +4384,7 @@ Frame* StackingContext::hitTestStackingContext(LayoutUnit x, LayoutUnit y,
             return nullptr;
         }
         if (owner()->hasClipOverflowAxis() &&
-            !owner()->overflowClipEdgeRect().contains(x, y)) {
+            !owner()->overflowClipEdgeContains(x, y)) {
             return nullptr;
         }
         if (owner()->isFrameReplaced()) {

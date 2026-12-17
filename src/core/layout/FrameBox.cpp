@@ -959,16 +959,56 @@ LayoutRect FrameBox::overflowClipEdgeRect()
     LayoutRect rect(LayoutUnit(r.x()) - margin, LayoutUnit(r.y()) - margin,
                     LayoutUnit(r.width()) + margin * 2,
                     LayoutUnit(r.height()) + margin * 2);
-    // Along a visible axis nothing is clipped: stretch the rect far enough
-    // for any content, yet inside every backend's fixed-point range.
-    const int far = 1 << 20;
+    return rect;
+}
+
+bool FrameBox::overflowClipEdgeContains(LayoutUnit x, LayoutUnit y)
+{
+    // css-overflow-3 #overflow-properties: nothing is clipped along a
+    // visible axis, so only the clipped axes are compared.
+    auto ao = appliedOverflow();
+    LayoutRect edge = overflowClipEdgeRect();
+    return (ao.first == VisibleOverflow ||
+            (x >= edge.x() && x < edge.maxX())) &&
+           (ao.second == VisibleOverflow || (y >= edge.y() && y < edge.maxY()));
+}
+
+Unit::Rect FrameBox::overflowClipRect(const SkMatrix& ctm)
+{
+    LayoutRect edge = overflowClipEdgeRect();
+    Unit::Rect rect(edge.x(), edge.y(), edge.width(), edge.height());
+    auto ao = appliedOverflow();
+    if (ao.first != VisibleOverflow && ao.second != VisibleOverflow) {
+        return rect;
+    }
+    // A clip is a rect, so a visible axis spans every device coordinate a
+    // surface can have, which stays inside the backends' fixed-point range
+    // wherever the box is.
+    const double deviceFar = 1 << 22;
+    auto tp = ctm.getType();
+    bool axisAligned = !(tp & SkMatrix::TypeMask::kAffine_Mask) &&
+                       !(tp & SkMatrix::TypeMask::kPerspective_Mask) &&
+                       ctm.getScaleX() && ctm.getScaleY();
+    auto span = [&](double scale, double translate, double& start,
+                    double& length) {
+        // shortcut: under rotation or skew the device range has no single
+        // local span, so the axis reaches deviceFar from the box instead;
+        // upgrade to a half-plane clip if such content is cut.
+        double a = axisAligned ? (-deviceFar - translate) / scale : -deviceFar;
+        double b = axisAligned ? (deviceFar - translate) / scale : deviceFar;
+        start = std::min(a, b);
+        length = std::abs(b - a);
+    };
+    double start, length;
     if (ao.first == VisibleOverflow) {
-        rect.setX(-far);
-        rect.setWidth(2 * far);
+        span(ctm.getScaleX(), ctm.getTranslateX(), start, length);
+        rect.setX(start);
+        rect.setWidth(length);
     }
     if (ao.second == VisibleOverflow) {
-        rect.setY(-far);
-        rect.setHeight(2 * far);
+        span(ctm.getScaleY(), ctm.getTranslateY(), start, length);
+        rect.setY(start);
+        rect.setHeight(length);
     }
     return rect;
 }
@@ -990,9 +1030,8 @@ bool FrameBox::overflowClipFollowsBorderRadius()
 
 void FrameBox::applyOverflowClip(Canvas* canvas)
 {
-    LayoutRect edge = overflowClipEdgeRect();
     canvas->clip(canvas->snapRectToDevicePixels(
-        Unit::Rect(edge.x(), edge.y(), edge.width(), edge.height())));
+        overflowClipRect(canvas->currentTransformMatrix())));
     if (overflowClipFollowsBorderRadius()) {
         const LayoutRect rect(0, 0, width(), height());
         applyBorderRadiusClippingIfNeeds(canvas, rect);
@@ -5174,6 +5213,41 @@ LayoutUnit FrameBox::outlineThickness()
     LayoutUnit outlineOffset =
         style()->outlineOffset().specifiedValue(cbContentWidth, this);
     return outlineWidth + outlineOffset;
+}
+
+LayoutRect computeOverflowBoundExtent(FrameBox* box, const LayoutRect& bound,
+                                      const SkMatrix& m)
+{
+    LayoutRect extent = computeBoxExtent(bound, m);
+    auto ao = box->appliedOverflow();
+    bool unboundedX = ao.first == VisibleOverflow;
+    bool unboundedY = ao.second == VisibleOverflow;
+    if (!m.rectStaysRect()) {
+        unboundedX = unboundedY = unboundedX || unboundedY;
+    } else if (!m.getScaleX()) {
+        // A quarter turn swaps the axes.
+        std::swap(unboundedX, unboundedY);
+    }
+    if (unboundedX) {
+        extent.setWidth(LayoutUnit::max());
+    }
+    if (unboundedY) {
+        extent.setHeight(LayoutUnit::max());
+    }
+    return extent;
+}
+
+LayoutRect limitToOverflowBound(const LayoutRect& rect, LayoutRect bound)
+{
+    if (bound.width() == LayoutUnit::max()) {
+        bound.setX(rect.x());
+        bound.setWidth(rect.width());
+    }
+    if (bound.height() == LayoutUnit::max()) {
+        bound.setY(rect.y());
+        bound.setHeight(rect.height());
+    }
+    return LayoutRect::overlappedRect(rect, bound);
 }
 
 LayoutRect computeBoxExtent(LayoutRect rt, const SkMatrix& m)
