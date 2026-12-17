@@ -100,16 +100,18 @@ public:
         if (!isFixed()) {
             return;
         }
-        // NOTE: Border Widths are rounded to the nearest integer number of
-        // pixels, but values between zero and one pixels are always rounded
-        // up to one device pixel.
+        // Snap as a border width: values between zero and one pixel round up
+        // to one pixel, larger ones round down to whole pixels.
+        // https://drafts.csswg.org/css-values-4/#snap-a-length-as-a-border-width
+        // The small epsilon only absorbs float error (e.g. 2.9999998 is 3),
+        // so 4.99px still snaps to 4px.
         if (m_data.m_numberData > 0.0 && m_data.m_numberData < 1.0) {
             m_data.m_numberData = 1.0;
         } else {
             if (m_data.m_numberData < 0) {
-                m_data.m_numberData -= 0.01;
+                m_data.m_numberData -= 0.001;
             } else {
-                m_data.m_numberData += 0.01;
+                m_data.m_numberData += 0.001;
             }
             if (m_data.m_numberData >
                     static_cast<float>(std::numeric_limits<unsigned>::max()) ||

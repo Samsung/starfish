@@ -98,7 +98,7 @@ http://web-platform.test:8000/css/css-tables/row-margin-border-padding.html
 http://web-platform.test:8000/css/css-tables/rowspan-cell-border-after-color.html
 http://web-platform.test:8000/css/css-tables/rules-groups.html
 http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html
+http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html
 http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-003.html
 http://web-platform.test:8000/css/css-tables/subpixel-table-cell-height-001.html
 http://web-platform.test:8000/css/css-tables/subpixel-table-cell-width-001.html
