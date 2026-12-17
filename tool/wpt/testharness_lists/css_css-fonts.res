@@ -18,7 +18,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/crash-font-face-invalid-descriptor.html
 http://web-platform.test:8000/css/css-fonts/crash-large-grapheme-cluster.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/discrete-no-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/fallback-remote-to-data-url.html
+http://web-platform.test:8000/css/css-fonts/fallback-remote-to-data-url.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/fallback-url-to-local.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-display/font-display-failure-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-face-range-order.html
@@ -146,7 +146,7 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-size-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/test_font_feature_values_parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variable-in-font-variation-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-descriptors.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-font-matching.html
+http://web-platform.test:8000/css/css-fonts/variations/at-font-face-font-matching.html
 http://web-platform.test:8000/css/css-fonts/variations/font-opentype-collections.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-parse-numeric-stretch-style-weight.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-shorthand.html

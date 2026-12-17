@@ -131,7 +131,7 @@ http://web-platform.test:8000/css/selectors/invalidation/is.html
 http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html
+http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html
 http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-class-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/location-pseudo-classes-in-has.html
@@ -144,7 +144,7 @@ http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-c
 http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/nth-child-whole-subtree.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/open-pseudo-class-in-has.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/option-disabled-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/option-disabled-when-ancestor-changes.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/selectors/invalidation/part-dir.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/selectors/invalidation/part-lang.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/invalidation/placeholder-shown.html
@@ -163,7 +163,7 @@ http://web-platform.test:8000/css/selectors/is-nested.html
 http://web-platform.test:8000/css/selectors/is-specificity.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/is-specificity-shadow.html
 http://web-platform.test:8000/css/selectors/is-where-basic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/is-where-error-recovery.html
+http://web-platform.test:8000/css/selectors/is-where-error-recovery.html
 http://web-platform.test:8000/css/selectors/is-where-not.html
 http://web-platform.test:8000/css/selectors/is-where-pseudo-classes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/is-where-shadow.html
@@ -185,7 +185,7 @@ http://web-platform.test:8000/css/selectors/only-child.html
 http://web-platform.test:8000/css/selectors/only-of-type.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/open-pseudo.html
 http://web-platform.test:8000/css/selectors/parsing/invalid-pseudos.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-anplusb.html
+http://web-platform.test:8000/css/selectors/parsing/parse-anplusb.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-attribute.html
 http://web-platform.test:8000/css/selectors/parsing/parse-child.html
 http://web-platform.test:8000/css/selectors/parsing/parse-class.html
@@ -202,7 +202,7 @@ http://web-platform.test:8000/css/selectors/parsing/parse-is.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-not.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-part.html
 http://web-platform.test:8000/css/selectors/parsing/parse-sibling.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html
+http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/selectors/parsing/parse-state.html
 http://web-platform.test:8000/css/selectors/parsing/parse-universal.html
 http://web-platform.test:8000/css/selectors/parsing/parse-where.html
