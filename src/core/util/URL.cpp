@@ -50,6 +50,9 @@ ScriptBindingInstance* URL::scriptBindingInstance()
     return m_executionContext->scriptBindingInstance();
 }
 
+// https://w3c.github.io/FileAPI/#unicodeBlobURL
+// Every call adds an entry with its own UUID, so revoking one URL leaves the
+// others of the same object valid.
 String* URL::createObjectURL(Blob* blob)
 {
     auto* context = blob->executionContext();
@@ -84,8 +87,7 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
         if (webBase->isWebView()) {
             WebView* webView = webBase->asWebView();
             if (webView->isValidMediaSourceBlobURL(store)) {
-                webView->removeMediaSourceFromBlobURLStore(
-                    (MediaSource*)store.m_blob);
+                webView->removeMediaSourceBlobURL(store);
             }
         }
 #endif
@@ -95,19 +97,8 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
 #if defined(STARFISH_ENABLE_MULTIMEDIA)
 String* URL::createObjectURL(MediaSource* mediaSource)
 {
-    BlobURLStore store;
-    if (mediaSource->webView()->isValidMediaSourceBlobURL(mediaSource)) {
-        auto maybeBlobURLStore =
-            mediaSource->webView()->findMediaSourceBlobURL(mediaSource);
-        if (maybeBlobURLStore.hasValue()) {
-            store = maybeBlobURLStore.value();
-        } else {
-            return String::emptyString;
-        }
-    } else {
-        store = mediaSource->webView()->addMediaSourceInBlobURLStore(
-            mediaSource, mediaSource->document()->webOrigin()->blobURLOrigin());
-    }
+    BlobURLStore store = mediaSource->webView()->addMediaSourceInBlobURLStore(
+        mediaSource, mediaSource->document()->webOrigin()->blobURLOrigin());
     return WebBase::blobURLStoreToString(store, store.m_origin);
 }
 #endif

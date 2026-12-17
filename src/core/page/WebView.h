@@ -245,11 +245,9 @@ public:
     void applyJavaScriptNativeInterface(ScriptBindingInstance* instance);
 
     BlobURLStore addMediaSourceInBlobURLStore(MediaSource* ptr, String* origin);
-    void removeMediaSourceFromBlobURLStore(MediaSource* ptr);
+    void removeMediaSourceBlobURL(const BlobURLStore& store);
     // On success, fills store.m_blob with the MediaSource the URL refers to.
     bool isValidMediaSourceBlobURL(BlobURLStore& store);
-    bool isValidMediaSourceBlobURL(MediaSource* ptr);
-    Optional<BlobURLStore> findMediaSourceBlobURL(MediaSource* ptr);
     void clearMediaSourceBlobURLStore();
 
     void layoutIfNeeded(bool shouldCareStackingContextNow = true);

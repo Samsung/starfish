@@ -1272,6 +1272,7 @@ tests/assertion/url/urlsearchparams-percent-decode.html
 tests/assertion/url/relative-url-base-query-opaque.html
 tests/assertion/blob/blob_arraybuffer_text_test.html
 tests/assertion/blob/blob-buffer-source-view.html
+tests/assertion/blob/object-url-per-call.html
 tests/assertion/canvas/offscreen-bitmap-view.html
 tests/assertion/file/file_constructor.html
 tests/assertion/file/file_text.html

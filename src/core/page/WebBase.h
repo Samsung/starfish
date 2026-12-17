@@ -145,8 +145,10 @@ public:
     static bool stringToBlobURLString(String* url, BlobURLStore& result);
     static String* blobURLStoreToString(BlobURLStore store, String* origin);
 
+    // Adds an entry per call; a blob may have any number of URLs.
     BlobURLStore addBlobInBlobURLStore(Blob* ptr, WebOrigin* origin);
     void removeBlobFromBlobURLStore(Blob* ptr);
+    // Removes the one entry whose UUID is store's.
     void removeBlobFromBlobURLStore(const BlobURLStore& store);
     // On success, fills store.m_blob and store.m_environmentOrigin from the
     // entry the URL refers to.

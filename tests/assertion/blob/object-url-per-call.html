@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>URL.createObjectURL() makes a new URL on every call</title>
+<link rel="help" href="https://w3c.github.io/FileAPI/#unicodeBlobURL">
+<script>
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function load(url) {
+  return new Promise(function (resolve) {
+    var xhr = new XMLHttpRequest();
+    xhr.onload = function () { resolve(xhr.responseText); };
+    xhr.onerror = function () { resolve('error'); };
+    xhr.open('GET', url);
+    xhr.send();
+  });
+}
+
+var blob = new Blob(['abc']);
+var first = URL.createObjectURL(blob);
+var second = URL.createObjectURL(blob);
+console.assert(first !== second, 'two URLs of one blob differ');
+URL.revokeObjectURL(first);
+
+if (window.MediaSource) {
+  var source = new MediaSource();
+  console.assert(URL.createObjectURL(source) !== URL.createObjectURL(source),
+                 'two URLs of one MediaSource differ');
+}
+
+// Reading a blob body leaves the blob's own URLs alone.
+Promise.all([new Response(blob).text(), new Response(blob).text()]).then(function (texts) {
+  console.assert(texts.join() === 'abc,abc', 'blob bodies, got ' + texts.join());
+  return Promise.all([load(first), load(second)]);
+}).then(function (results) {
+  finish(results.join() === 'error,abc',
+         'only the revoked URL stops working, got ' + results.join());
+}, function (e) {
+  finish(false, 'unexpected error: ' + e);
+});
+</script>

@@ -60,6 +60,10 @@ public:
     {
         if (fromExplicit) {
             if (request->readyState() == ReadyState::Done) {
+                // text() made this URL for the request alone; its entry would
+                // keep the blob alive.
+                URL::revokeObjectURL(m_body->executionContext(),
+                                     request->url()->urlString());
                 BodyInit body = m_body->m_bodyInit.getValue();
 
                 if (body.isBlobValue()) {

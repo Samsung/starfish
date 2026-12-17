@@ -1451,25 +1451,18 @@ void WebView::evaluateJavaScript(String* s, std::function<void(std::string)> cb)
 BlobURLStore WebView::addMediaSourceInBlobURLStore(MediaSource* ptr,
                                                    String* origin)
 {
-    STARFISH_ASSERT(findBlobURLStoreByPointer(m_urlMediaSourceBlobStore, ptr) ==
-                    m_urlMediaSourceBlobStore.end());
     BlobURLStore a = createBlobURLStore(ptr);
     a.m_origin = origin;
     m_urlMediaSourceBlobStore.insert(a);
     return a;
 }
 
-void WebView::removeMediaSourceFromBlobURLStore(MediaSource* ptr)
+void WebView::removeMediaSourceBlobURL(const BlobURLStore& store)
 {
 #ifndef NDEBUG
-    STARFISH_LOG_INFO(
-        "[TRACE_MSE_GC] WebView::removeMediaSourceFromBlobURLStore");
+    STARFISH_LOG_INFO("[TRACE_MSE_GC] WebView::removeMediaSourceBlobURL");
 #endif
-    auto iter = findBlobURLStoreByPointer(m_urlMediaSourceBlobStore, ptr);
-    STARFISH_ASSERT(iter != m_urlMediaSourceBlobStore.end());
-    if (iter != m_urlMediaSourceBlobStore.end()) {
-        m_urlMediaSourceBlobStore.erase(iter);
-    }
+    m_urlMediaSourceBlobStore.erase(store);
 }
 
 // Like a Blob entry, a MediaSource entry resolves only through a URL that
@@ -1483,22 +1476,6 @@ bool WebView::isValidMediaSourceBlobURL(BlobURLStore& store)
     }
     store.m_blob = iter->m_blob;
     return true;
-}
-
-bool WebView::isValidMediaSourceBlobURL(MediaSource* ptr)
-{
-    return findBlobURLStoreByPointer(m_urlMediaSourceBlobStore, ptr) !=
-           m_urlMediaSourceBlobStore.end();
-}
-
-Optional<BlobURLStore> WebView::findMediaSourceBlobURL(MediaSource* ptr)
-{
-    auto iter = findBlobURLStoreByPointer(m_urlMediaSourceBlobStore, ptr);
-    if (iter != m_urlMediaSourceBlobStore.end()) {
-        return *iter;
-    } else {
-        return nullptr;
-    }
 }
 
 void WebView::clearMediaSourceBlobURLStore()
