@@ -22,6 +22,8 @@
 #include "core/style/ComputedStyle.h"
 #include "core/dom/Node.h"
 #include "core/layout/FrameTableObjectBox.h"
+#include "core/layout/FrameTableCellBox.h"
+#include "core/modules/canvas/Canvas.h"
 
 namespace Starfish {
 
@@ -42,5 +44,29 @@ void* FrameTableObjectBox::operator new(size_t size)
 FrameTableObjectBox::FrameTableObjectBox(Node* node, ComputedStyle* style)
     : FrameBlockBox(node, style)
 {
+}
+
+void FrameTableObjectBox::paintPartBackgroundBehindCell(
+    Canvas* canvas, FrameBox* part, FrameTableCellBox* cell,
+    const LayoutRect& area, const LayoutLocation& cellOrigin)
+{
+    // A row, row group, column or column group background is positioned
+    // against the box of that part, and shows only behind the part's cells.
+    // https://drafts.csswg.org/css-tables-3/#drawing-cell-backgrounds
+    LayoutUnit x = area.x() - cellOrigin.x();
+    LayoutUnit y = area.y() - cellOrigin.y();
+    canvas->save();
+    canvas->clip(canvas->snapRectToDevicePixels(
+        Unit::Rect(0, 0, cell->width().toFloat(), cell->height().toFloat())));
+    canvas->translate(x, y);
+    part->setX(x);
+    part->setY(y);
+    part->setWidth(area.width());
+    part->setHeight(area.height());
+    // The part box is placed in the cell's coordinates, so a fixed background
+    // resolves its viewport offset through the cell.
+    part->setLayoutParent(cell);
+    paintBackground(canvas, part, nullptr);
+    canvas->restore();
 }
 } // namespace Starfish

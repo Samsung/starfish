@@ -282,36 +282,36 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-position-149.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-150.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-151.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-152.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005a.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005e.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006a.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001a.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001c.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001d.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-001e.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002a.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002c.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002d.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-002e.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003c.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003d.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-003e.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005a.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005b.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005c.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005d.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-005e.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006a.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006c.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006d.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006e.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006c.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006d.xht
+http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-006e.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-007.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/backgrounds/background-position-applies-to-012.xht
@@ -5602,10 +5602,10 @@ http://web-platform.test:8000/css/CSS2/tables/table-anonymous-text-indent.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bc-rowgroup-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bc-table-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-cell-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-colgroup-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-column-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-row-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-rowgroup-001.xht
+http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-colgroup-001.xht
+http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-column-001.xht
+http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-row-001.xht
+http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-rowgroup-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-backgrounds-bs-table-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-cell-001.xht
 http://web-platform.test:8000/css/CSS2/tables/table-cell-dynamic-color.html

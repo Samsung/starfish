@@ -1994,4 +1994,60 @@ FrameTableColBox* FrameTableBox::columnAtAbsoluteColumnIndex(unsigned index)
 
     return nullptr;
 }
+
+LayoutRect FrameTableBox::columnArea(FrameTableColBox* colBox)
+{
+    // The grid columns [first, end) |colBox| covers, walking the column boxes
+    // as columnAtAbsoluteColumnIndex() does; a group covers its columns.
+    unsigned next = 0, first = 0, end = 0;
+    for (Frame* child = firstChild(); child; child = child->next()) {
+        if (!child->isFrameTableColBox()) {
+            continue;
+        }
+        FrameTableColBox* group = child->asFrameTableColBox();
+        unsigned groupFirst = next;
+        if (!group->firstChild()) {
+            next += group->span();
+        } else {
+            for (Frame* p = group->firstChild(); p; p = p->next()) {
+                unsigned colFirst = next;
+                next += p->asFrameTableColBox()->span();
+                if (p == colBox) {
+                    first = colFirst;
+                    end = next;
+                }
+            }
+        }
+        if (group == colBox) {
+            first = groupFirst;
+            end = next;
+        }
+    }
+    end = std::min<size_t>(end, m_columnWidths.size());
+
+    // Columns run through every row group, top to bottom.
+    LayoutRect rows;
+    for (Frame* child = firstChild(); child; child = child->next()) {
+        if (child->isFrameTableSectionBox()) {
+            FrameTableSectionBox* section = child->asFrameTableSectionBox();
+            LayoutRect area = section->rowGroupArea();
+            area.setX(area.x() + section->x());
+            area.setY(area.y() + section->y());
+            rows.unite(area);
+        }
+    }
+
+    LayoutUnit hSpacing = usedHorizontalBorderSpacing();
+    LayoutUnit left = rows.x();
+    LayoutUnit width;
+    for (unsigned i = 0; i < end; i++) {
+        LayoutUnit columnWidth = m_columnWidths[i]->cellWidth;
+        if (i < first) {
+            left += columnWidth + hSpacing;
+        } else {
+            width += columnWidth + (i + 1 < end ? hSpacing : LayoutUnit());
+        }
+    }
+    return LayoutRect(left, rows.y(), width, rows.height());
+}
 } // namespace Starfish

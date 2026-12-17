@@ -228,22 +228,22 @@ void FrameTableRowBox::layout(LayoutContext& ctx,
 
 void FrameTableRowBox::paintBackgroundAndBorders(Canvas* canvas)
 {
-    Frame* child = firstChild();
-    FrameBox fakeRow(node(), style());
+    // The row spans the row group's width, in this row's coordinates.
+    LayoutRect rowArea = sectionBox()->rowGroupArea();
+    rowArea.setX(rowArea.x() - x());
+    rowArea.setY(0);
+    rowArea.setHeight(height());
     paintBoxShadows(canvas);
-    while (child) {
+    for (Frame* child = firstChild(); child; child = child->next()) {
         if (child->isFrameTableCellBox()) {
             FrameTableCellBox* cell = child->asFrameTableCellBox();
             canvas->save();
             canvas->translate(cell->x(), cell->y());
-            fakeRow.copyFrom(cell, FrameBox::BorderBoxCopy);
-            // The fake box sits at the cell's origin, so a fixed background
-            // resolves its viewport offset through the cell.
-            fakeRow.setLayoutParent(cell);
-            paintBackground(canvas, &fakeRow, nullptr);
+            FrameBox fakeRow(node(), style());
+            paintPartBackgroundBehindCell(canvas, &fakeRow, cell, rowArea,
+                                          LayoutLocation(cell->x(), cell->y()));
             canvas->restore();
         }
-        child = child->next();
     }
     paintInsetBoxShadows(canvas);
     paintBorders(canvas, m_frameRect);

@@ -153,6 +153,11 @@ public:
         return m_columnWidths;
     }
 
+    // The row group's box as css-tables-3 lays it out, in this section's
+    // coordinates: the section box here also holds the border-spacing around
+    // its rows, which the spec's row group box does not.
+    LayoutRect rowGroupArea();
+
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
 

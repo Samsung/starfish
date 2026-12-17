@@ -117,41 +117,53 @@ void* FrameTableSectionBox::operator new(size_t size)
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
 
+LayoutRect FrameTableSectionBox::rowGroupArea()
+{
+    LayoutUnit hSpacing = tableBox()->usedHorizontalBorderSpacing();
+    LayoutUnit vSpacing = tableBox()->usedVerticalBorderSpacing();
+    LayoutUnit top =
+        firstChild() ? firstChild()->asFrameBox()->y() : LayoutUnit();
+    LayoutUnit bottom = std::max(top, height() - vSpacing);
+    return LayoutRect(hSpacing, top,
+                      std::max(LayoutUnit(), width() - hSpacing - hSpacing),
+                      bottom - top);
+}
+
 void FrameTableSectionBox::paintBackgroundAndBorders(Canvas* canvas)
 {
-    // Each fake box below sits at its cell's origin, so it takes the cell as
-    // layout parent: a fixed background resolves its viewport offset from it.
-    FrameBox fakeSection(node(), style());
+    FrameTableBox* table = tableBox();
+    LayoutRect sectionArea = rowGroupArea();
     paintBoxShadows(canvas);
     for (auto& rowStruct : m_grid) {
         for (auto& cellStruct : rowStruct->cells()) {
+            FrameTableCellBox* cell = cellStruct->cell();
+            LayoutLocation cellOrigin(rowStruct->tableRow()->x() + cell->x(),
+                                      rowStruct->tableRow()->y() + cell->y());
+            // Column boxes are measured in the table's coordinates.
+            LayoutLocation cellOriginInTable(x() + cellOrigin.x(),
+                                             y() + cellOrigin.y());
             canvas->save();
-            canvas->translate(
-                rowStruct->tableRow()->x() + cellStruct->cell()->x(),
-                rowStruct->tableRow()->y() + cellStruct->cell()->y());
+            canvas->translate(cellOrigin.x(), cellOrigin.y());
 
-            FrameTableColBox* col = tableBox()->columnAtAbsoluteColumnIndex(
-                cellStruct->cell()->absoluteColumnIndex());
+            FrameTableColBox* col =
+                table->columnAtAbsoluteColumnIndex(cell->absoluteColumnIndex());
             if (col) {
-                // Paint background using column-group style
                 if (col->parent()->isFrameTableColBox()) {
-                    FrameBox fakeColGroup(col->parent()->node(),
-                                          col->parent()->style());
-                    fakeColGroup.copyFrom(cellStruct->cell(),
-                                          FrameBox::BorderBoxCopy);
-                    fakeColGroup.setLayoutParent(cellStruct->cell());
-                    paintBackground(canvas, &fakeColGroup, nullptr);
+                    FrameTableColBox* colGroup =
+                        col->parent()->asFrameTableColBox();
+                    FrameBox fakeColGroup(colGroup->node(), colGroup->style());
+                    paintPartBackgroundBehindCell(canvas, &fakeColGroup, cell,
+                                                  table->columnArea(colGroup),
+                                                  cellOriginInTable);
                 }
-                // Paint background using column style
                 FrameBox fakeCol(col->node(), col->style());
-                fakeCol.copyFrom(cellStruct->cell(), FrameBox::BorderBoxCopy);
-                fakeCol.setLayoutParent(cellStruct->cell());
-                paintBackground(canvas, &fakeCol, nullptr);
+                paintPartBackgroundBehindCell(canvas, &fakeCol, cell,
+                                              table->columnArea(col),
+                                              cellOriginInTable);
             }
-            // Paint background using section style
-            fakeSection.copyFrom(cellStruct->cell(), FrameBox::BorderBoxCopy);
-            fakeSection.setLayoutParent(cellStruct->cell());
-            paintBackground(canvas, &fakeSection, nullptr);
+            FrameBox fakeSection(node(), style());
+            paintPartBackgroundBehindCell(canvas, &fakeSection, cell,
+                                          sectionArea, cellOrigin);
 
             canvas->restore();
         }

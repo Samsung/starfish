@@ -24,6 +24,8 @@
 
 namespace Starfish {
 
+class FrameTableCellBox;
+
 // FrameTableObjectBox is an abstract class where
 // common table-related methods are implemented
 
@@ -44,6 +46,14 @@ public:
     }
 
 protected:
+    // Paints the background of the table part |part| behind |cell|, with the
+    // canvas at the cell's origin. |area| is the part's box and |cellOrigin|
+    // the cell's position, both in the same coordinates.
+    static void paintPartBackgroundBehindCell(Canvas* canvas, FrameBox* part,
+                                              FrameTableCellBox* cell,
+                                              const LayoutRect& area,
+                                              const LayoutLocation& cellOrigin);
+
     static inline void fillGCDescriptor(GC_word* desc)
     {
         FrameBlockBox::fillGCDescriptor(desc);

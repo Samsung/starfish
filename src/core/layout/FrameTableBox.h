@@ -306,6 +306,9 @@ public:
 
     // This function return nullptr if there is no valid column object
     FrameTableColBox* columnAtAbsoluteColumnIndex(unsigned index);
+    // The box of a column or column group, spanning every row of the table,
+    // in this table's coordinates.
+    LayoutRect columnArea(FrameTableColBox* colBox);
     FrameTableSectionBox* firstSectionBoxInVisualOrder();
 
     bool isCellWidthAuto(unsigned i);
