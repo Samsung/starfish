@@ -8740,6 +8740,10 @@ static bool isS3TCFormat(GLenum format)
 bool WebGLRenderingContext::isCompressedFormatValidForTarget(GLenum target,
                                                              GLenum format)
 {
+    // WEBGL_compressed_texture_etc1 offers ETC1 to compressedTexImage2D only.
+    if (format == kCOMPRESSED_RGB_ETC1_WEBGL) {
+        return target != GL_TEXTURE_3D && target != GL_TEXTURE_2D_ARRAY;
+    }
     if (target != GL_TEXTURE_3D) {
         return true;
     }
@@ -8810,8 +8814,9 @@ bool WebGLRenderingContext::checkCompressedTexImage(
     if (!isCompressedFormatValidForTarget(target, format)) {
         setGLError(GL_INVALID_OPERATION,
                    StringUtils::formatString("compressed format (0x%04X) "
-                                             "cannot be used with TEXTURE_3D.",
-                                             format)
+                                             "cannot be used with target "
+                                             "(0x%04X).",
+                                             format, target)
                        .c_str());
         return false;
     }
