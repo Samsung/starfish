@@ -12,17 +12,17 @@ http://web-platform.test:8000/css/css-tables/absolute-tables-016.html
 http://web-platform.test:8000/css/css-tables/abspos-container-change-dynamic-001.html
 http://web-platform.test:8000/css/css-tables/anonymous-table-cell-margin-collapsing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/anonymous-table-ws-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/background-clip-001.html
-http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html
+http://web-platform.test:8000/css/css-tables/background-clip-001.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/baseline-vertical.html
 http://web-platform.test:8000/css/css-tables/border-collapse-double-border.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-col-001.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-oof.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-section.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/border-collapse-empty-cell.html
+http://web-platform.test:8000/css/css-tables/border-collapse-empty-cell.html
 http://web-platform.test:8000/css/css-tables/border-collapse-rowspan-cell.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/border-conflict-resolution.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/box-shadow-001.html
+http://web-platform.test:8000/css/css-tables/border-conflict-resolution.html
+http://web-platform.test:8000/css/css-tables/box-shadow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-auto.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-fixed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/caption-relative-positioning.html
@@ -33,10 +33,10 @@ http://web-platform.test:8000/css/css-tables/collapsed-border-color-change-with-
 http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-001.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-002.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-002.html
+http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-002.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-001.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-003.html
+http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-003.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-positioned-tr-td.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-remove-cell.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-remove-row-group.html
@@ -92,14 +92,14 @@ http://web-platform.test:8000/css/css-tables/percent-height-table-cell-child.htm
 http://web-platform.test:8000/css/css-tables/percentages-grandchildren-quirks-mode-002.html
 http://web-platform.test:8000/css/css-tables/remove-caption-from-anon-table.html
 http://web-platform.test:8000/css/css-tables/remove-colgroup-from-anon-table.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/row-group-margin-border-padding.html
+http://web-platform.test:8000/css/css-tables/row-group-margin-border-padding.html
 http://web-platform.test:8000/css/css-tables/row-group-order.html
 http://web-platform.test:8000/css/css-tables/row-margin-border-padding.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/rowspan-cell-border-after-color.html
-http://web-platform.test:8000/css/css-tables/rules-groups.html
+http://web-platform.test:8000/css/css-tables/rowspan-cell-border-after-color.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/rules-groups.html
 http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-001.html
-http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html
+http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-003.html
 http://web-platform.test:8000/css/css-tables/subpixel-table-cell-height-001.html
 http://web-platform.test:8000/css/css-tables/subpixel-table-cell-width-001.html
 http://web-platform.test:8000/css/css-tables/subpixel-table-cell-width-002.html
@@ -126,21 +126,21 @@ http://web-platform.test:8000/css/css-tables/table-intrinsic-size-002.html
 http://web-platform.test:8000/css/css-tables/table-row-group-color-inheritance-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table-row-group-nested-anonymous-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/table_grid_size_col_colspan.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-002.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-001.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-003.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-001.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-002.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-003.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-004.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-005.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-008.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-007.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-008.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-009.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-011.html
+http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/padding-percentage.html
@@ -148,7 +148,7 @@ http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-paintin
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-column.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row-collapsed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/collapsed-border-large-cell.html
+http://web-platform.test:8000/css/css-tables/tentative/paint/collapsed-border-large-cell.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/overflow-hidden-table.html
 http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-fixed-distribution.html
 http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-percent-distribution.html

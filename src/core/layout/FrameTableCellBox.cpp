@@ -20,7 +20,10 @@
 #include "StarfishConfig.h"
 #include "core/dom/HTMLTDElement.h"
 #include "core/layout/FrameTableCellBox.h"
+#include "core/layout/FrameTableBox.h"
+#include "core/layout/FrameTableCollapsedBorders.h"
 #include "core/layout/FrameTableRowBox.h"
+#include "core/layout/FrameTableSectionBox.h"
 
 namespace Starfish {
 
@@ -124,12 +127,28 @@ bool FrameTableCellBox::emptyContent()
     return true;
 }
 
+void FrameTableCellBox::setCollapsedBorder(const LayoutBoxSurroundData& border)
+{
+    m_collapsedBorder = border;
+    // A cell that has laid out keeps its border widths through later
+    // measurements, so they change here; a new cell takes them in its first
+    // computeBorderMarginPadding() along with its padding.
+    if (hasRareData()) {
+        setBorderTop(border.top());
+        setBorderRight(border.right());
+        setBorderBottom(border.bottom());
+        setBorderLeft(border.left());
+    }
+}
+
 // Table draws the border around the TableFrameSections
 void FrameTableCellBox::paintBackgroundAndBorders(Canvas* canvas)
 {
     // Do not print borders and background if "emptyCells: hide", and
-    // there's no content
+    // there's no content. CSS2 §17.6.1.1: 'empty-cells' only applies in the
+    // separated borders model.
     if (style()->emptyCells() == EmptyCellsValue::HideEmptyCellsValue &&
+        !rowBox()->sectionBox()->tableBox()->collapsedBorders() &&
         emptyContent()) {
         return;
     }
@@ -137,6 +156,15 @@ void FrameTableCellBox::paintBackgroundAndBorders(Canvas* canvas)
     // Print borders and background if the cell width is > 0
     if (width() > 0) {
         FrameBox::paintBackgroundAndBorders(canvas);
+    }
+
+    // A positioned cell or row paints after the table's borders; the
+    // borders around the cell go back over its background.
+    if (isPositioned() || rowBox()->isPositioned()) {
+        if (CollapsedBorders* borders =
+                rowBox()->sectionBox()->tableBox()->collapsedBorders()) {
+            borders->paintAroundCell(canvas, this);
+        }
     }
 }
 

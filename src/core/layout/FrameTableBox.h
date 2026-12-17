@@ -27,6 +27,7 @@ namespace Starfish {
 class FrameTableCaptionBox;
 class FrameTableCellBox;
 class FrameTableColBox;
+class CollapsedBorders;
 class FrameTreeBuilderContext;
 
 // Table has the following table structure
@@ -297,7 +298,20 @@ public:
     LayoutUnit usedVerticalBorderSpacing();
 
     virtual void paintBackgroundAndBorders(Canvas* canvas) override;
+    virtual void paintChildrenWith(PaintingContext& ctx) override;
     virtual Unit::Rect makeRect(BoxValue box) override;
+
+    // Resolves the borders of the collapsing border model and shares them
+    // out to the cells. Returns the table's own border widths, or nothing
+    // in the separated model or without cells.
+    Optional<LayoutBoxSurroundData> resolveCollapsedBorders();
+    // The resolved collapsed borders, or nullptr when the table's parts
+    // keep their own borders.
+    CollapsedBorders* collapsedBorders();
+    // The table whose collapsed borders include the borders of |part| (the
+    // table itself, a section, row, cell, column or column group), or
+    // nullptr when there is none.
+    static FrameTableBox* collapsedBordersOwner(Frame* part);
 
     void computeTableWidth(LayoutContext& ctx);
     void layoutTable(LayoutContext& ctx);
@@ -359,6 +373,8 @@ protected:
         GC_set_bit(obj_bitmap,
                    GC_WORD_OFFSET(FrameTableBox, m_cellsInTheFirstRow));
         GC_set_bit(obj_bitmap, GC_WORD_OFFSET(FrameTableBox, m_colBoxes));
+        GC_set_bit(obj_bitmap,
+                   GC_WORD_OFFSET(FrameTableBox, m_collapsedBorders));
     }
 
 private:
@@ -448,6 +464,8 @@ private:
 
     GCVector<FrameTableCellBox*> m_cellsInTheFirstRow;
     GCVector<FrameTableColBox*> m_colBoxes;
+    // Allocated for tables in the collapsing border model only.
+    CollapsedBorders* m_collapsedBorders;
 
     // Border and background is drawn around FrameTableSections not FrameTable
     // Keep track of FrameTableSections for border and background

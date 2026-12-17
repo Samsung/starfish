@@ -1130,6 +1130,7 @@ public:
             frameRect().size());
     }
 
+    Optional<LayoutBoxSurroundData> collapsedBorderWidths();
     void computeBorderMarginPadding(LayoutContext& ctx,
                                     LayoutUnit parentContentWidth);
 

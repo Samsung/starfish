@@ -97,6 +97,15 @@ public:
         m_maxCellWidth = maxCellWidth;
     }
 
+    // The cell's share of the collapsed borders on its edges, which it lays
+    // out with in the collapsing border model (CSS2 §17.6.2).
+    const LayoutBoxSurroundData& collapsedBorder() const
+    {
+        return m_collapsedBorder;
+    }
+
+    void setCollapsedBorder(const LayoutBoxSurroundData& border);
+
     void paintBackgroundAndBorders(Canvas* canvas) override;
 
     void applyVerticalAlign(LayoutContext& ctx);
@@ -120,6 +129,7 @@ private:
 
     size_t m_updatedColspan;
     size_t m_updatedRowspan;
+    LayoutBoxSurroundData m_collapsedBorder;
 };
 } // namespace Starfish
 

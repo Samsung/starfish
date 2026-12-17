@@ -23,7 +23,6 @@
 #include "core/dom/HTMLTablePartElement.h"
 #include "core/dom/HTMLTableBorder.h"
 #include "core/style/Style.h"
-#include "core/style/StyleRule.h"
 
 namespace Starfish {
 void HTMLTablePartElement::didAttributeChanged(QualifiedName name,
@@ -63,67 +62,6 @@ void HTMLTablePartElement::styleForPresentationAttribute(
         pair.setValueKind(CSSStyleValuePair::ValueKind::TextAlignValueKind);
         pair.setValue(alignValue(align));
         cssValues.push_back(pair);
-    }
-
-    // A table in a display:none subtree has no stored style (getComputedStyle
-    // resolves it unstored); its never-painted cells keep their own borders.
-    auto table = findParentTable();
-    if (table && table->style() &&
-        table->style()->borderCollapse() ==
-            BorderCollapseValue::CollapseBorderCollapseValue) {
-        if (isHTMLTHElement() || isHTMLTableCellElement()) {
-            if (parentElement()->isHTMLTableRowElement()) {
-                // find tag name rules..
-                auto begin = &matchedRules[0];
-                auto iter = begin;
-                auto end = matchedRules.data() + matchedRules.size();
-                Optional<size_t> lastTagNameIndex;
-                while (iter != end) {
-                    if (!iter->first->isUARule()) {
-                        if (iter->first->isSimpleTagSelector()) {
-                            if (iter->first->selectorList()[0]
-                                    .m_selector->selectorText() == name()) {
-                                lastTagNameIndex = std::distance(begin, iter);
-                            }
-                        }
-                    }
-                    iter++;
-                }
-                Optional<CSSStyleDeclaration*> declaration;
-                if (lastTagNameIndex) {
-                    declaration = new CSSStyleDeclaration(document());
-                }
-                auto inheritBorder = [&](const TableBorder::Properties& side) {
-                    CSSStyleValuePair pair;
-                    pair.setValueKind(CSSStyleValuePair::Inherit);
-                    for (auto key : { side.width, side.style, side.color }) {
-                        pair.setKeyKind(key);
-                        if (declaration) {
-                            declaration->addValuePair(pair);
-                        } else {
-                            cssValues.push_back(pair);
-                        }
-                    }
-                };
-                inheritBorder(TableBorder::sides[TableBorder::Top]);
-                inheritBorder(TableBorder::sides[TableBorder::Bottom]);
-                if (!previousElementSibling()) {
-                    inheritBorder(TableBorder::sides[TableBorder::Left]);
-                }
-                if (!nextElementSibling()) {
-                    inheritBorder(TableBorder::sides[TableBorder::Right]);
-                }
-                if (lastTagNameIndex && declaration) {
-                    CSSSelectorList sl(matchedRules[lastTagNameIndex.value()]
-                                           .first->selectorList());
-                    StyleRule* rule =
-                        new StyleRule(std::move(sl), declaration.value());
-                    matchedRules.insert(
-                        lastTagNameIndex.value() + 1,
-                        std::make_pair(rule, document()->documentURI()));
-                }
-            }
-        }
     }
 }
 

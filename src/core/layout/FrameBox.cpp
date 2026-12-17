@@ -32,6 +32,11 @@
 #include "core/layout/FrameBlockBox.h"
 #include "core/layout/FrameFlexibleBox.h"
 #include "core/layout/FrameReplaced.h"
+#include "core/layout/FrameTableBox.h"
+#include "core/layout/FrameTableCellBox.h"
+#include "core/layout/FrameTableCollapsedBorders.h"
+#include "core/layout/FrameTableRowBox.h"
+#include "core/layout/FrameTableSectionBox.h"
 #include "core/layout/FrameDocument.h"
 #include "core/layout/StackingContext.h"
 #include "core/layout/ComputeOverflow.h"
@@ -207,6 +212,20 @@ LayoutLocation FrameBox::absolutePointIncludingScroll(
     return l;
 }
 
+// The table that paints this box's borders in the collapsing border model.
+// CSS2 §17.6.2: in the collapsing border model a table and its cells lay out
+// with half of the resolved borders on their edges.
+Optional<LayoutBoxSurroundData> FrameBox::collapsedBorderWidths()
+{
+    if (isFrameTableBox()) {
+        return asFrameTableBox()->resolveCollapsedBorders();
+    }
+    if (isFrameTableCellBox() && FrameTableBox::collapsedBordersOwner(this)) {
+        return asFrameTableCellBox()->collapsedBorder();
+    }
+    return Optional<LayoutBoxSurroundData>();
+}
+
 void FrameBox::computeBorderMarginPadding(LayoutContext& ctx,
                                           LayoutUnit parentContentWidth)
 {
@@ -271,7 +290,13 @@ void FrameBox::computeBorderMarginPadding(LayoutContext& ctx,
 
     // border
     auto border = std::get<1>(mbp);
-    if (border && border->hasBorderStyle()) {
+    Optional<LayoutBoxSurroundData> collapsedBorder = collapsedBorderWidths();
+    if (collapsedBorder) {
+        setBorderTop(collapsedBorder.value().top());
+        setBorderRight(collapsedBorder.value().right());
+        setBorderBottom(collapsedBorder.value().bottom());
+        setBorderLeft(collapsedBorder.value().left());
+    } else if (border && border->hasBorderStyle()) {
         if (border->left().width().isSpecified() &&
             !m_flags.m_isLeftMBPCleared) {
             setBorderLeft(border->left().width().specifiedValue(
@@ -3588,6 +3613,10 @@ void FrameBox::paintBorderBand(Canvas* canvas, BoxSide side,
 // Draws the border around the area defined by "rect"
 void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
 {
+    // The table paints the collapsed borders of all its parts.
+    if (FrameTableBox::collapsedBordersOwner(this)) {
+        return;
+    }
     BorderData border = style()->border();
     bool hasBorderImage = border.hasBorderImageData();
     if (!hasBorderImage && !border.hasBorderStyle()) {
@@ -4431,6 +4460,12 @@ LayoutRect FrameBox::frameVisibleRect()
         }
     }
 
+    if (isFrameTableBox()) {
+        if (CollapsedBorders* borders = asFrameTableBox()->collapsedBorders()) {
+            out.unite(borders->inkRect());
+        }
+    }
+
     if (border && !border->image().isNull()) {
         // Border-image outsets grow the ink bounds in local coordinates.
         out.unite(borderImageOutsetRect(
@@ -4788,6 +4823,12 @@ bool FrameBox::tryUniteVisibleRect(Frame::ComputeVisibleRectContext& ctx)
         } else {
             boxHasDrawableContents = drawableContentsInStyle;
         }
+    }
+
+    // A table paints the collapsed borders of its parts, which can spill
+    // past its box (see frameVisibleRect()).
+    if (isFrameTableBox() && asFrameTableBox()->collapsedBorders()) {
+        boxHasDrawableContents = true;
     }
 
     if (!ctx.isVisibleRectCollapsible || boxHasDrawableContents) {

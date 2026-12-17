@@ -26,6 +26,7 @@
 #include "core/layout/FrameTableCaptionBox.h"
 #include "core/layout/FrameTableCellBox.h"
 #include "core/layout/FrameTableColBox.h"
+#include "core/layout/FrameTableCollapsedBorders.h"
 #include "core/layout/FrameTableRowBox.h"
 #include "core/layout/FrameTableSectionBox.h"
 #include "core/style/CSSParser.h"
@@ -34,6 +35,7 @@ namespace Starfish {
 
 FrameTableBox::FrameTableBox(Node* node, ComputedStyle* style)
     : FrameTableObjectBox(node, style)
+    , m_collapsedBorders(nullptr)
     , m_tableRect(0, 0, 0, 0)
 {
     m_table = new Table();
@@ -1828,6 +1830,70 @@ void FrameTableBox::paintBackgroundAndBorders(Canvas* canvas)
     paintBackground(canvas, this, nullptr);
     paintInsetBoxShadows(canvas);
     paintBorders(canvas, m_tableRect);
+}
+
+Optional<LayoutBoxSurroundData> FrameTableBox::resolveCollapsedBorders()
+{
+    if (style()->borderCollapse() !=
+        BorderCollapseValue::CollapseBorderCollapseValue) {
+        m_collapsedBorders = nullptr;
+        return Optional<LayoutBoxSurroundData>();
+    }
+    if (!m_collapsedBorders) {
+        m_collapsedBorders = new CollapsedBorders();
+    }
+    if (!m_collapsedBorders->resolve(this)) {
+        return Optional<LayoutBoxSurroundData>();
+    }
+    return m_collapsedBorders->tableBorder();
+}
+
+CollapsedBorders* FrameTableBox::collapsedBorders()
+{
+    if (m_collapsedBorders && m_collapsedBorders->hasGrid() &&
+        style()->borderCollapse() ==
+            BorderCollapseValue::CollapseBorderCollapseValue) {
+        return m_collapsedBorders;
+    }
+    return nullptr;
+}
+
+FrameTableBox* FrameTableBox::collapsedBordersOwner(Frame* part)
+{
+    if (part->isFrameTableColBox()) {
+        // A column's parent is the table or its column group.
+        part = part->parent();
+        if (part->isFrameTableColBox()) {
+            part = part->parent();
+        }
+    } else {
+        if (part->isFrameTableCellBox()) {
+            part = part->parent();
+        }
+        if (part->isFrameTableRowBox()) {
+            part = part->parent();
+        }
+        if (part->isFrameTableSectionBox()) {
+            part = part->parent();
+        }
+    }
+    if (!part || !part->isFrameTableBox()) {
+        return nullptr;
+    }
+    FrameTableBox* table = part->asFrameTableBox();
+    return table->collapsedBorders() ? table : nullptr;
+}
+
+void FrameTableBox::paintChildrenWith(PaintingContext& ctx)
+{
+    FrameTableObjectBox::paintChildrenWith(ctx);
+    // CSS2 Appendix E: the collapsed borders go above the backgrounds of
+    // all the table's parts.
+    if (ctx.m_paintingStage == PaintingNormalFlowBlock) {
+        if (CollapsedBorders* borders = collapsedBorders()) {
+            borders->paint(ctx.m_canvas);
+        }
+    }
 }
 
 Unit::Rect FrameTableBox::makeRect(BoxValue box)

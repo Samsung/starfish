@@ -667,7 +667,7 @@ http://web-platform.test:8000/css/css-backgrounds/box-shadow-radius-generated.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/box-shadow-radius-generated.html?width=300&height=60&spread=30&radius=20px%2020px%2040px%2040px
 http://web-platform.test:8000/css/css-backgrounds/box-shadow-radius-generated.html?width=50&height=50&spread=50&radius=0px
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/box-shadow-radius-generated.html?width=50&height=50&spread=50&radius=1px
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-border-collapse-001.html
+http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-border-collapse-001.html
 http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-row-display.html
 http://web-platform.test:8000/css/css-backgrounds/child-move-reveals-parent-background.html
 http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-background-repaint-parent.html
@@ -713,4 +713,4 @@ http://web-platform.test:8000/css/css-backgrounds/subpixel-repeat-no-repeat-mix.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/table-cell-background-local-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/table-cell-background-local-003.html
 http://web-platform.test:8000/css/css-backgrounds/table-cell-background-local.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/ttwf-reftest-borderRadius.html
+http://web-platform.test:8000/css/css-backgrounds/ttwf-reftest-borderRadius.html
