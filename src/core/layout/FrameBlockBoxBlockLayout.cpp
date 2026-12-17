@@ -459,10 +459,13 @@ bool FrameBlockBox::isMultiColumnContainer()
 {
     // Only plain block containers; flex, grid and table boxes, form controls
     // and the viewport keep laying out as they do.
-    return !isAnonymous() && !isFrameDocument() && !isFrameInputBox() &&
-           !isFrameButtonBox() && !isFrameSelectBox() && !isFrameOptionBox() &&
-           !isFrameOptGroupBox() && !isFrameTableObjectBox() &&
-           !isFrameFlexibleBox() && !isFrameGridBox() && style()->hasColumns();
+    // The style is asked first: every block box comes here on each layout
+    // and nearly none has columns.
+    return style()->hasColumns() && !isAnonymous() && !isFrameDocument() &&
+           !isFrameInputBox() && !isFrameButtonBox() && !isFrameSelectBox() &&
+           !isFrameOptionBox() && !isFrameOptGroupBox() &&
+           !isFrameTableObjectBox() && !isFrameFlexibleBox() &&
+           !isFrameGridBox();
 }
 
 // A piece of the content that moves into a column as a whole: a line box or
