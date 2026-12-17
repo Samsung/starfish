@@ -3565,6 +3565,26 @@ static LayoutRect borderImageOutsetRect(LayoutRect rect,
     return rect;
 }
 
+void FrameBox::paintBorderBand(Canvas* canvas, BoxSide side,
+                               const LayoutRect& band, BorderStyleValue style,
+                               Unit::Color color)
+{
+    BorderValue border;
+    border.setStyle(style);
+    border.setColor(color);
+    canvas->save();
+    if (side == TopSide) {
+        paintBorderSide(canvas, side,
+                        { band.location(), { band.maxX(), band.y() } }, border,
+                        color, 0, 0, band.height());
+    } else {
+        paintBorderSide(canvas, side,
+                        { band.location(), { band.x(), band.maxY() } }, border,
+                        color, 0, 0, band.width());
+    }
+    canvas->restore();
+}
+
 // Draws the border around the area defined by "rect"
 void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
 {

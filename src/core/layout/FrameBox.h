@@ -1052,6 +1052,11 @@ public:
                               bool repeatX, bool repeatY,
                               ImageRenderingValue imageRenderingValue);
     void paintBorders(Canvas* canvas, const LayoutRect& rect);
+    // Paints one side's border style over the whole of |band|, a strip
+    // as thick as the border, with square ends.
+    static void paintBorderBand(Canvas* canvas, BoxSide side,
+                                const LayoutRect& band, BorderStyleValue style,
+                                Unit::Color color);
     void paintOutline(Canvas* canvas);
 
     virtual Frame* hitTest(LayoutUnit x, LayoutUnit y, HitTestStage stage)
