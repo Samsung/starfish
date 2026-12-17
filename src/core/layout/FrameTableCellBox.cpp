@@ -80,7 +80,14 @@ void FrameTableCellBox::collectCellWidthInfo(
         }
     }
     if (maxWidth.isDefinite(false)) {
+        // m_maxCellWidth is a border-box width, and a cell is never narrower
+        // than its borders and padding.
+        LayoutUnit borderAndPadding = borderWidth() + paddingWidth();
         LayoutUnit mw = maxWidth.specifiedValue(unused, this);
+        if (style()->boxSizing() != BoxSizingValue::BorderBoxBoxSizingValue) {
+            mw += borderAndPadding;
+        }
+        mw = std::max(mw, borderAndPadding);
         if (mw < m_maxCellWidth) {
             m_maxCellWidth = mw;
         }

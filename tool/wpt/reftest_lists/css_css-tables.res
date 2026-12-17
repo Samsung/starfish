@@ -13,7 +13,7 @@ http://web-platform.test:8000/css/css-tables/abspos-container-change-dynamic-001
 http://web-platform.test:8000/css/css-tables/anonymous-table-cell-margin-collapsing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/anonymous-table-ws-001.html
 http://web-platform.test:8000/css/css-tables/background-clip-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html
+http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/baseline-vertical.html
 http://web-platform.test:8000/css/css-tables/border-collapse-double-border.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-col-001.html
