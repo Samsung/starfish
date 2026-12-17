@@ -1012,6 +1012,16 @@ bool FrameBox::overflowClipEdgeContains(LayoutUnit x, LayoutUnit y)
 Unit::Rect FrameBox::overflowClipRect(const SkMatrix& ctm)
 {
     LayoutRect edge = overflowClipEdgeRect();
+    // CSS2 §17.6.2 centers collapsed borders on grid lines. The table
+    // paints them with its children, including the outer halves beyond
+    // the table box. Keep any larger overflow clip margin.
+    if (isFrameTableBox()) {
+        auto* table = asFrameTableBox();
+        if (auto* borders = table->collapsedBorders()) {
+            edge.unite(table->tableRect());
+            edge.unite(borders->inkRect());
+        }
+    }
     Unit::Rect rect(edge.x(), edge.y(), edge.width(), edge.height());
     auto ao = appliedOverflow();
     if (ao.first != VisibleOverflow && ao.second != VisibleOverflow) {
