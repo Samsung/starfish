@@ -27,6 +27,7 @@
 namespace Starfish {
 
 class IDBConnection;
+class WebOrigin;
 
 struct IDBDatabaseInfo {
     DEFINE_GETTER_SETTER(String*, name, Name);
@@ -51,6 +52,8 @@ public:
     DEFINE_GETTER(ExecutionContext*, executionContext);
 
 private:
+    WebOrigin* storageOrigin();
+
     ExecutionContext* m_executionContext;
 };
 

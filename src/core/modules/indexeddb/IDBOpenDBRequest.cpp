@@ -26,6 +26,7 @@
 #include "core/dom/Event.h"
 #include "core/modules/indexeddb/IDBDatabase.h"
 #include "core/modules/indexeddb/IDBTransaction.h"
+#include "core/modules/indexeddb/IDBVersionChangeEvent.h"
 #include "core/modules/indexeddb/IDBOpenDBRequest.h"
 
 namespace Starfish {
@@ -46,15 +47,6 @@ void IDBOpenDBRequest::successOpenRequest()
     dispatchSuccessEvent();
 }
 
-void IDBOpenDBRequest::successDeleteRequest()
-{
-    m_result = scriptUndefined();
-    m_done = true;
-    // shortcut: the event is no IDBVersionChangeEvent, which does not exist
-    // yet, so it has no oldVersion.
-    dispatchSuccessEvent();
-}
-
 void IDBOpenDBRequest::failOpenRequest(IDBRequestErrorType error)
 {
     STARFISH_ASSERT(m_executionContext->isContextThread());
@@ -66,7 +58,21 @@ void IDBOpenDBRequest::failOpenRequest(IDBRequestErrorType error)
     dispatchErrorEvent();
 }
 
-void IDBOpenDBRequest::upgradeNeeded()
+void IDBOpenDBRequest::successDeleteRequest(unsigned long long oldVersion)
+{
+    STARFISH_ASSERT(m_executionContext->isContextThread());
+    TRACE(IDB);
+
+    // https://w3c.github.io/IndexedDB/#dom-idbfactory-deletedatabase
+    // The result stays undefined, and success is a version change event.
+    m_done = true;
+    // Queued like the other open request events, to fire in request order.
+    dispatchEventIdleTimeByUA(new IDBVersionChangeEvent(
+        m_executionContext, staticStrings()->m_success.localName(), oldVersion,
+        Optional<uint64_t>()));
+}
+
+void IDBOpenDBRequest::upgradeNeeded(unsigned long long oldVersion)
 {
     STARFISH_ASSERT(m_database);
     TRACE(IDB);
@@ -79,9 +85,9 @@ void IDBOpenDBRequest::upgradeNeeded()
     m_result = m_database->scriptValue();
     m_done = true;
 
-    Event* event = new Event(m_executionContext,
-                             staticStrings()->m_upgradeneeded.localName(),
-                             EventInit(true, true));
+    Event* event = new IDBVersionChangeEvent(
+        m_executionContext, staticStrings()->m_upgradeneeded.localName(),
+        oldVersion, Optional<uint64_t>(m_database->version()));
 
     // Dispatched from this task so the transaction is inactive once the
     // listeners return.

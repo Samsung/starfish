@@ -34,14 +34,16 @@ public:
     void open(const std::string& origin, const std::string& name,
               unsigned long long version) override;
 
+    // Removes a database's records; true when none are left, so also when
+    // there was no such database.
+    static bool remove(const std::string& origin, const std::string& name);
+
     IDBRequestErrorType addOrPut(const std::string& storeName, const char* data,
                                  size_t dataSize, int64_t keyHash,
                                  bool noOverwrite) override;
 
     bool get(const std::string& storeName, int64_t keyHash, char*& data,
              size_t& dataSize) override;
-
-    static void remove(const std::string& origin, const std::string& name);
 
 private:
     std::string m_openPath;

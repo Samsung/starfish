@@ -1350,6 +1350,7 @@ tests/assertion/indexeddb/idb-after-frame-dispose.html
 tests/assertion/indexeddb/transaction-complete.html
 tests/assertion/indexeddb/idb-name-path.html
 tests/assertion/indexeddb/idb-typed-array-offset.html
+tests/assertion/indexeddb/delete-database.html
 tests/assertion/event/mouse_enter_leave_event_order.html
 tests/assertion/event/scroll-suppresses-click.html
 tests/assertion/event/no-scroll-fires-click.html

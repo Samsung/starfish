@@ -28,13 +28,19 @@
 
 namespace Starfish {
 
+// Databases are partitioned by storage key (origin).
+static std::string databaseKey(const std::string& origin,
+                               const std::string& name)
+{
+    return origin + ' ' + name;
+}
+
 void IDBConnection::openDatabase(IDBConnectionData* connectionData,
                                  OpenDBRequestData* data)
 {
     // https://w3c.github.io/IndexedDB/#open-a-database-connection
 
-    // Databases are partitioned by storage key (origin).
-    std::string key = data->origin + ' ' + data->name;
+    std::string key = databaseKey(data->origin, data->name);
     auto found = connectionData->m_versions.find(key);
     bool exists = found != connectionData->m_versions.end();
     unsigned long long dbVersion = exists ? found->second : 1;
@@ -46,6 +52,7 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
     if (!exists) {
         dbVersion = 0;
     }
+    data->oldVersion = dbVersion;
 
     if (dbVersion > data->version.getValue()) {
         data->error = IDBRequestErrorType::VersionError;
@@ -68,14 +75,26 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
     data->connection->m_backingStore->open(data->origin, data->name, dbVersion);
 }
 
+// https://w3c.github.io/IndexedDB/#delete-a-database
+// shortcut: open connections get no "versionchange" event and the request no
+// "blocked" event; the database goes at once and later writes of such a
+// connection fail. Wait for them once IDBDatabase::close() is implemented.
 void IDBConnection::deleteDatabase(IDBConnectionData* connectionData,
-                                   OpenDBRequestData* data)
+                                   DeleteDBRequestData* data)
 {
-    // https://w3c.github.io/IndexedDB/#delete-a-database
-    // shortcut: open connections get no versionchange event and are not
-    // waited for; add that once connections can be closed.
-    connectionData->m_versions.erase(data->origin + ' ' + data->name);
-    MemoryBackingStore::remove(data->origin, data->name);
+    // The files outlive the process but the versions do not, so they are
+    // removed even when no version is known.
+    if (!MemoryBackingStore::remove(data->origin, data->name)) {
+        data->error = IDBRequestErrorType::Unknown;
+        return;
+    }
+
+    auto found =
+        connectionData->m_versions.find(databaseKey(data->origin, data->name));
+    if (found != connectionData->m_versions.end()) {
+        data->oldVersion = found->second;
+        connectionData->m_versions.erase(found);
+    }
 }
 
 IDBConnection::IDBConnection(const std::string& dbName,

@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>indexedDB.deleteDatabase() deletes a database and fires success</title>
+<link rel="help" href="https://w3c.github.io/IndexedDB/#dom-idbfactory-deletedatabase">
+<body>
+<script>
+var finished = false;
+function finish(passed, message) {
+  if (finished) return;
+  finished = true;
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') testEnd();
+}
+setTimeout(function () { finish(false, 'test did not complete'); }, 5000);
+
+function describe(e) {
+  return [e.type, e instanceof IDBVersionChangeEvent, e.oldVersion, e.newVersion,
+          e.target.result === undefined, e.target.readyState, e.bubbles,
+          e.cancelable].join();
+}
+function remove(name) {
+  return new Promise(function (resolve, reject) {
+    var request = indexedDB.deleteDatabase(name);
+    request.onsuccess = function (e) { resolve(describe(e)); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+// Opens the database, reads key 1 and then stores a record under it.
+function visit(name, version) {
+  return new Promise(function (resolve, reject) {
+    var upgrade = 'none';
+    var request = indexedDB.open(name, version);
+    request.onerror = function () { reject(request.error); };
+    request.onupgradeneeded = function (e) {
+      upgrade = [e instanceof IDBVersionChangeEvent, e.oldVersion, e.newVersion].join();
+      if (!request.result.objectStoreNames.contains('s')) {
+        request.result.createObjectStore('s');
+      }
+    };
+    request.onsuccess = function () {
+      var db = request.result;
+      var store = db.transaction('s', 'readwrite').objectStore('s');
+      var get = store.get(1);
+      var put = store.put('A', 1);
+      put.onerror = function () { reject(put.error); };
+      put.onsuccess = function () {
+        db.close();
+        resolve(upgrade + ' ' + get.result);
+      };
+    };
+  });
+}
+// "obtain a storage key" fails for an opaque origin.
+function removeInOpaqueFrame() {
+  return new Promise(function (resolve) {
+    addEventListener('message', function (e) { resolve(e.data); });
+    var frame = document.createElement('iframe');
+    frame.src = 'data:text/html,' + encodeURIComponent(
+      '<script>var r = "no exception";' +
+      ' try { indexedDB.deleteDatabase("x"); } catch (x) { r = x.name; }' +
+      ' parent.postMessage(r, "*");<' + '/script>');
+    document.body.appendChild(frame);
+  });
+}
+
+var name = 'delete-database-' + Date.now();
+var steps = [
+  ['missing database', function () { return remove(name); },
+   'success,true,0,,true,done,false,false'],
+  ['first open', function () { return visit(name, 3); }, 'true,0,3 undefined'],
+  ['reopen', function () { return visit(name, 4); }, 'true,3,4 A'],
+  ['existing database', function () { return remove(name); },
+   'success,true,4,,true,done,false,false'],
+  ['second delete', function () { return remove(name); },
+   'success,true,0,,true,done,false,false'],
+  ['open after delete', function () { return visit(name, 1); }, 'true,0,1 undefined'],
+  ['clean up', function () { return remove(name); },
+   'success,true,1,,true,done,false,false'],
+  ['opaque origin', removeInOpaqueFrame, 'SecurityError'],
+  ['request order', function () {
+    var log = [];
+    return new Promise(function (resolve) {
+      ['open', 'open2'].forEach(function (label) {
+        indexedDB.open(name, 1).onsuccess = function (e) {
+          log.push(label);
+          e.target.result.close();
+        };
+      });
+      indexedDB.deleteDatabase(name).onsuccess = function (e) {
+        log.push('delete ' + e.oldVersion);
+        resolve();
+      };
+    }).then(function () { return log.indexOf('open2') < log.indexOf('delete 1'); });
+  }, true],
+  ['constructor', function () {
+    var e = new IDBVersionChangeEvent('x', { oldVersion: 2, newVersion: 5 });
+    var d = new IDBVersionChangeEvent('y');
+    return [e.type, e.oldVersion, e.newVersion, d.oldVersion, d.newVersion === null].join();
+  }, 'x,2,5,0,true'],
+];
+steps.reduce(function (chain, step) {
+  return chain.then(step[1]).then(function (actual) {
+    if (actual !== step[2]) {
+      throw new Error(step[0] + ': expected ' + step[2] + ', got ' + actual);
+    }
+  });
+}, Promise.resolve()).then(function () {
+  finish(true);
+}, function (e) {
+  finish(false, String(e));
+});
+</script>

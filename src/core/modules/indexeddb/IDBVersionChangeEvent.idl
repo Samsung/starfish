@@ -1,0 +1,18 @@
+// https://w3c.github.io/IndexedDB/#idbversionchangeevent
+
+[
+  STARFISH_ENABLE_IDB,
+  Constructor(DOMString type, optional IDBVersionChangeEventInit eventInitDict),
+  ConstructorCallWith=ExecutionContext,
+  Exposed=(Window,Worker),
+]
+interface IDBVersionChangeEvent : Event {
+  readonly attribute unsigned long long oldVersion;
+  readonly attribute unsigned long long? newVersion;
+};
+
+[STARFISH_ENABLE_IDB]
+dictionary IDBVersionChangeEventInit : EventInit {
+  unsigned long long oldVersion = 0;
+  unsigned long long? newVersion = null;
+};

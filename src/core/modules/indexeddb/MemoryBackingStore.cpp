@@ -82,13 +82,17 @@ static String* toPathComponent(const std::string& name)
     return String::createASCIIString(out.c_str(), out.length());
 }
 
+static String* originDirectoryPath(const std::string& origin)
+{
+    return joinPath(IDBStorageManager::instance().getIDBLocalStoragePath(),
+                    toPathComponent(origin));
+}
+
 void MemoryBackingStore::open(const std::string& origin,
                               const std::string& name,
                               unsigned long long version)
 {
-    String* originPath =
-        joinPath(IDBStorageManager::instance().getIDBLocalStoragePath(),
-                 toPathComponent(origin));
+    String* originPath = originDirectoryPath(origin);
     PlatformDirectoryUtil::createDirectory(originPath);
 
     String* openPath = joinPath(originPath, toPathComponent(name));
@@ -100,17 +104,21 @@ void MemoryBackingStore::open(const std::string& origin,
     TRACE(IDB, m_openPath);
 }
 
-void MemoryBackingStore::remove(const std::string& origin,
+bool MemoryBackingStore::remove(const std::string& origin,
                                 const std::string& name)
 {
-    String* path =
-        joinPath(IDBStorageManager::instance().getIDBLocalStoragePath(),
-                 toPathComponent(origin), toPathComponent(name));
-    auto directory = PlatformDirectory::create();
-    if (directory->open(path)) {
-        directory->close();
-        directory->removeDir();
+    String* path = joinPath(originDirectoryPath(origin), toPathComponent(name));
+    PlatformDirectory* dir = PlatformDirectory::create();
+    if (!dir->open(path)) {
+        return true;
     }
+    dir->close();
+    dir->removeDir();
+    if (!dir->open(path)) {
+        return true;
+    }
+    dir->close();
+    return false;
 }
 
 IDBRequestErrorType MemoryBackingStore::addOrPut(const std::string& storeName,

@@ -35,9 +35,18 @@ struct OpenDBRequestData : public IDBTaskQueueItemData {
     std::string origin;
     std::string name;
     Optional<unsigned long long> version;
+    // Version before this open; 0 when the database did not exist.
+    unsigned long long oldVersion{ 0 };
     bool upgradeNeeded{ false };
     IDBConnection* connection{ nullptr };
     IDBDatabaseIdentifier identifier;
+};
+
+struct DeleteDBRequestData : public IDBTaskQueueItemData {
+    std::string origin;
+    std::string name;
+    // Version of the deleted database; 0 when there was none.
+    unsigned long long oldVersion{ 0 };
 };
 
 class IDBOpenDBRequest : public IDBRequest {
@@ -54,10 +63,11 @@ public:
     }
 
     void successOpenRequest();
-    void successDeleteRequest();
     void failOpenRequest(IDBRequestErrorType error);
 
-    void upgradeNeeded();
+    void successDeleteRequest(unsigned long long oldVersion);
+
+    void upgradeNeeded(unsigned long long oldVersion);
     void upgradeTransactionFinished();
     void upgradeTransactionAborted();
 

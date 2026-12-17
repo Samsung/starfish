@@ -42,6 +42,19 @@ ScriptBindingInstance* IDBFactory::scriptBindingInstance()
     return m_executionContext->scriptBindingInstance();
 }
 
+// "obtain a storage key" fails for an opaque origin, whose serialization
+// "null" would otherwise make every such document share one bucket.
+// Local documents (WebOrigin::isLocal) share one origin and keep theirs.
+WebOrigin* IDBFactory::storageOrigin()
+{
+    WebOrigin* origin = m_executionContext->webOrigin();
+    if (origin->isOpaque() && !origin->isLocal()) {
+        throw new DOMException(m_executionContext,
+                               DOMException::Code::SECURITY_ERR);
+    }
+    return origin;
+}
+
 IDBOpenDBRequest* IDBFactory::open(String* name)
 {
     return open(name, Optional<unsigned long long>());
@@ -62,14 +75,7 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
                                DOMException::Code::SCRIPT_TYPE_ERR);
     }
 
-    // "obtain a storage key" fails for an opaque origin, whose serialization
-    // "null" would otherwise make every such document share one bucket.
-    // Local documents (WebOrigin::isLocal) share one origin and keep theirs.
-    WebOrigin* origin = m_executionContext->webOrigin();
-    if (origin->isOpaque() && !origin->isLocal()) {
-        throw new DOMException(m_executionContext,
-                               DOMException::Code::SECURITY_ERR);
-    }
+    WebOrigin* origin = storageOrigin();
 
     IDBOpenDBRequest* request = new IDBOpenDBRequest(m_executionContext);
 
@@ -109,7 +115,7 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
 
                 // An upgrade succeeds once its transaction finishes.
                 if (requestData->upgradeNeeded) {
-                    request->upgradeNeeded();
+                    request->upgradeNeeded(requestData->oldVersion);
                 } else {
                     request->successOpenRequest();
                 }
@@ -130,34 +136,40 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
 IDBOpenDBRequest* IDBFactory::deleteDatabase(String* name)
 {
     // https://w3c.github.io/IndexedDB/#dom-idbfactory-deletedatabase
-    WebOrigin* origin = m_executionContext->webOrigin();
-    if (origin->isOpaque() && !origin->isLocal()) {
-        throw new DOMException(m_executionContext,
-                               DOMException::Code::SECURITY_ERR);
-    }
+    WebOrigin* origin = storageOrigin();
 
     IDBOpenDBRequest* request = new IDBOpenDBRequest(m_executionContext);
 
-    OpenDBRequestData* data = new OpenDBRequestData();
+    DeleteDBRequestData* data = new DeleteDBRequestData();
     data->idbRequest = request;
     data->origin = origin->serialize()->toUTF8NonGCString();
     data->name = name->toUTF8NonGCString();
 
-    IDBStorageManager::instance().taskQueue()->addTask(
-        std::make_unique<IDBTaskQueueItem>(
-            [](IDBConnectionData* connectionData, IDBTaskQueueItemData* data) {
-                IDBConnection::deleteDatabase(
-                    connectionData, static_cast<OpenDBRequestData*>(data));
-            },
-            [](IDBTaskQueueItemData* data) {
-                static_cast<IDBOpenDBRequest*>(data->idbRequest)
-                    ->successDeleteRequest();
-                delete static_cast<OpenDBRequestData*>(data);
-            },
-            [](IDBTaskQueueItemData* data) {
-                delete static_cast<OpenDBRequestData*>(data);
-            },
-            data));
+    auto task = std::make_unique<IDBTaskQueueItem>(
+        [](IDBConnectionData* connectionData, IDBTaskQueueItemData* data) {
+            IDBConnection::deleteDatabase(
+                connectionData, static_cast<DeleteDBRequestData*>(data));
+        },
+        [](IDBTaskQueueItemData* data) {
+            DeleteDBRequestData* requestData =
+                static_cast<DeleteDBRequestData*>(data);
+            IDBOpenDBRequest* request =
+                static_cast<IDBOpenDBRequest*>(requestData->idbRequest);
+
+            if (requestData->error != IDBRequestErrorType::None) {
+                request->failOpenRequest(requestData->error);
+            } else {
+                request->successDeleteRequest(requestData->oldVersion);
+            }
+
+            delete requestData;
+        },
+        [](IDBTaskQueueItemData* data) {
+            delete static_cast<DeleteDBRequestData*>(data);
+        },
+        data);
+
+    IDBStorageManager::instance().taskQueue()->addTask(std::move(task));
 
     return request;
 }

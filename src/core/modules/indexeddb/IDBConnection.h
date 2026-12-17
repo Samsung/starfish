@@ -32,6 +32,7 @@ namespace Starfish {
 
 class IDBBackingStore;
 struct OpenDBRequestData;
+struct DeleteDBRequestData;
 
 // State of the IDB thread. It lives on that thread's stack and holds plain
 // data only: the thread collects its own heap and must not keep anything
@@ -57,7 +58,7 @@ public:
     static void openDatabase(IDBConnectionData* connectionData,
                              OpenDBRequestData* data);
     static void deleteDatabase(IDBConnectionData* connectionData,
-                               OpenDBRequestData* data);
+                               DeleteDBRequestData* data);
 
     IDBRequestErrorType storeRecode(const std::string& name, const char* value,
                                     size_t valueSize, int64_t keyHash,
