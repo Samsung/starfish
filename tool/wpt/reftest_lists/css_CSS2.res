@@ -3340,7 +3340,7 @@ http://web-platform.test:8000/css/CSS2/normal-flow/height-111.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-112.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-113.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-114.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-005.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-006.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/height-applies-to-007.xht

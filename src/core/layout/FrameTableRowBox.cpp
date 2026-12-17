@@ -174,7 +174,16 @@ void FrameTableRowBox::layoutHeight(LayoutContext& ctx)
         STARFISH_UNSUPPORTED("HTMLTableRow property: height with calc");
     }
 
-    setHeight(std::max(maxCellHeightSoFar, specifiedHeight));
+    LayoutUnit rowHeight = std::max(maxCellHeightSoFar, specifiedHeight);
+    setHeight(rowHeight);
+
+    // A cell fills its row, also one the row's own height makes taller.
+    for (Frame* c = firstChild(); c; c = c->next()) {
+        FrameTableCellBox* cell = c->asFrameTableCellBox();
+        if (cell->updatedRowspan() == 1 && cell->height() < rowHeight) {
+            cell->setHeight(rowHeight);
+        }
+    }
 
     // layout absolute positioned blocks
     ctx.layoutRegisteredAbsolutePositionedBoxes(this);
