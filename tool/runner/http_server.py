@@ -40,6 +40,12 @@ HITS_PATH = "/hits/"
 hits = Counter()
 hits_lock = threading.Lock()
 
+# /origin/<key> remembers the Origin field of the request, and with "?read"
+# answers the one remembered ("none" when the request had no such field):
+# only the server can show a test what an image request carried.
+ORIGIN_PATH = "/origin/"
+origins = {}
+
 # /revalidate/<key> serves a script, revalidated(<key>), that the HTTP cache
 # stores and must revalidate on every use (Last-Modified, or an ETag with
 # "?etag"). A conditional request gets a 304 that repeats no validator and says
@@ -146,6 +152,15 @@ class RequestHandler(SimpleHTTPRequestHandler):
             with hits_lock:
                 hits[url.path[len(HIT_PATH) :]] += 1
             self.answer(200, b"", False)
+        elif url.path.startswith(ORIGIN_PATH):
+            key = url.path[len(ORIGIN_PATH) :]
+            with hits_lock:
+                if "read" in url.query:
+                    payload = origins.get(key, "unseen").encode()
+                else:
+                    origins[key] = self.headers.get("Origin", "none")
+                    payload = b""
+            self.answer(200, payload, True)
         elif url.path.startswith(HITS_PATH):
             with hits_lock:
                 count = hits[url.path[len(HITS_PATH) :]]

@@ -11,3 +11,4 @@ tests/assertion/xhr/reopen-from-handler.html
 tests/assertion/xhr/responsexml-null-while-loading.html
 tests/assertion/fullscreen/fullscreen-cross-origin-iframe.html
 tests/assertion/security/geolocation-cross-origin-iframe.html
+tests/assertion/fetch/origin-header-no-cors-get.html

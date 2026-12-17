@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A no-cors GET carries no Origin header; a CORS request does</title>
+<!-- Fetch appends Origin only to a request whose response tainting is "cors"
+     (or a WebSocket handshake), or whose method is neither GET nor HEAD
+     (https://fetch.spec.whatwg.org/#append-a-request-origin-header). Servers
+     take the field as the mark of such a request: some answer an image
+     request that has it with a response that never completes.
+
+     The document loads over file:// and uses the test runner's http_server
+     (tool/runner/test_runner.py: internal_test(), port 11011):
+     /origin/<key> remembers the request's Origin field and
+     /origin/<key>?read answers it, "none" when there was none. -->
+<script>
+// Starfish's test build supplies testEnd()/console.assert. Elsewhere, start
+// the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (cond, msg) {
+    if (cond) { __pass++; } else { __fail++; __nativeAssert(false, msg); }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[origin-header-no-cors-get] ' + verdict);
+    document.title = verdict;
+  };
+}
+
+var SERVER = 'http://localhost:11011/origin/';
+var KEY = Date.now() + '-' + Math.floor(Math.random() * 1e9);
+
+function seen(key) {
+  return fetch(SERVER + key + '?read').then(function (r) { return r.text(); });
+}
+
+// The answer is no image, so the request is over when the error fires.
+var img = new Image();
+img.onload = img.onerror = function () {
+  seen(KEY + '-img').then(function (origin) {
+    console.assert(origin === 'none', 'image request: Origin was ' + origin);
+    return fetch(SERVER + KEY + '-cors');
+  }).then(function () {
+    return seen(KEY + '-cors');
+  }).then(function (origin) {
+    // A file: document has an opaque origin, which serializes as "null".
+    console.assert(origin === 'null', 'CORS request: Origin was ' + origin);
+    testEnd();
+  }, function (e) {
+    console.assert(false, 'request failed: ' + e);
+    testEnd();
+  });
+};
+img.src = SERVER + KEY + '-img';
+</script>

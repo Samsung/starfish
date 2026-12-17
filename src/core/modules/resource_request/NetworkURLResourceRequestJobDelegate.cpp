@@ -863,7 +863,16 @@ void NetworkURLResourceRequestJobDelegate::fillHeadersWithClientHeaders(
     headers.append(HTTPHeaderMap::kHost,
                    m_orgProxy->url()->host()->toUTF8NonGCString());
 
-    if (!m_orgProxy->isSameOriginRequest()) {
+    // Only a CORS or WebSocket request, or one whose method is neither GET
+    // nor HEAD, carries Origin; servers treat it as the mark of such a
+    // request and may refuse a plain image fetch that has it.
+    // https://fetch.spec.whatwg.org/#append-a-request-origin-header
+    RequestMode mode = m_orgProxy->requestMode();
+    String* method = m_orgProxy->method();
+    bool carriesOrigin = mode == RequestMode::CORS ||
+                         mode == RequestMode::Websocket ||
+                         !(method->equals("GET") || method->equals("HEAD"));
+    if (carriesOrigin && !m_orgProxy->isSameOriginRequest()) {
         headers.append(HTTPHeaderMap::kOrigin, m_orgProxy->executionContext()
                                                    ->webOrigin()
                                                    ->serialize()
