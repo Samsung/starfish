@@ -540,6 +540,7 @@ tests/pixel/css/position2/left-margin-fixed-right-margin-fixed-width-fixed.html
 tests/pixel/css/position2/left-margin-auto-right-margin-fixed-width-fixed.html
 tests/assertion/xhr/whitespace-in-url.html
 tests/assertion/xhr/setrequestheader-crlf-nul.html
+tests/assertion/xhr/bytestring-arguments.html
 tests/pixel/css/position2/left-margin-fixed-right-margin-auto-width-fixed.html
 tests/pixel/css/minmaxwidthheight/min_max_width_height_with_replaced.html
 tests/pixel/css/minmaxwidthheight/minwidth_mincontent_sample.html

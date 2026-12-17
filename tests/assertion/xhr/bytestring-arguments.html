@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>XMLHttpRequest rejects ByteString arguments above U+00FF</title>
+<link rel="help" href="https://webidl.spec.whatwg.org/#es-ByteString">
+<script>
+// The conversion to ByteString throws TypeError before any step of the
+// method runs, so before its SyntaxError and InvalidStateError checks.
+function errorName(call) {
+  try {
+    call();
+    return 'none';
+  } catch (e) {
+    return e instanceof TypeError ? 'TypeError' : e.name;
+  }
+}
+function check(expected, message, call) {
+  var name = errorName(call);
+  console.assert(name === expected, message + ': expected ' + expected + ', got ' + name);
+}
+var opened = new XMLHttpRequest();
+opened.open('GET', 'data:,');
+check('TypeError', 'header value', function () { opened.setRequestHeader('X-Test', '\u0100'); });
+check('TypeError', 'header name', function () { opened.setRequestHeader('X-\u0100', 'a'); });
+check('TypeError', 'value with CR', function () { opened.setRequestHeader('X-Test', 'a\r\u0100'); });
+check('TypeError', 'astral value', function () { opened.setRequestHeader('X-Test', '\u{1F600}'); });
+check('none', 'U+00FF value', function () { opened.setRequestHeader('X-Test', '\u00FF'); });
+check('SyntaxError', 'U+00FF name', function () { opened.setRequestHeader('X-\u00FF', 'a'); });
+
+var unsent = new XMLHttpRequest();
+check('TypeError', 'value before open()', function () { unsent.setRequestHeader('X-Test', '\u0100'); });
+check('InvalidStateError', 'valid value before open()', function () { unsent.setRequestHeader('X-Test', 'a'); });
+check('TypeError', 'method', function () { unsent.open('G\u0100T', 'data:,'); });
+check('SyntaxError', 'U+00FF method', function () { unsent.open('G\u00FFT', 'data:,'); });
+if (window.testEnd) testEnd();
+</script>

@@ -446,6 +446,19 @@ void XMLHttpRequest::send(const XMLHttpRequestBodyInit& body)
 
 DEFINE_EVENT_LISTENER(XMLHttpRequest, readystatechange);
 
+// https://webidl.spec.whatwg.org/#es-ByteString
+// The bindings convert a ByteString like a DOMString, so the code unit check
+// is made here, ahead of any step of the called method.
+static void throwIfNotByteString(ExecutionContext* context, String* string)
+{
+    for (size_t i = 0; i < string->length(); i++) {
+        if (string->charAt(i) > 0xFF) {
+            throw new DOMException(context, DOMException::SCRIPT_TYPE_ERR,
+                                   "The string has a character above U+00FF.");
+        }
+    }
+}
+
 void XMLHttpRequest::open(String* method, String* url)
 {
     open(method, url, true, nullptr, nullptr);
@@ -455,6 +468,8 @@ void XMLHttpRequest::open(String* method, String* url, bool async,
                           Optional<String*> userName,
                           Optional<String*> password)
 {
+    throwIfNotByteString(executionContext(), method);
+
     // FIXME : https://xhr.spec.whatwg.org/#the-open()-method
     if (!HeadersData::isValidHTTPToken(method)) {
         throw new DOMException(executionContext(), DOMException::SYNTAX_ERR,
@@ -746,6 +761,9 @@ XMLHttpRequestUpload* XMLHttpRequest::upload() const
 
 void XMLHttpRequest::setRequestHeader(String* header, String* value)
 {
+    throwIfNotByteString(executionContext(), header);
+    throwIfNotByteString(executionContext(), value);
+
     header = header->trim();
     value = value->trim();
     if (m_resourceRequest->readyState() != ReadyState::Opened) {
