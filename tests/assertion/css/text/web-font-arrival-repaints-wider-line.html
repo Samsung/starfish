@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A line that a web font makes wider is painted to its new end</title>
+<link rel="help" href="https://drafts.csswg.org/css-fonts-4/#font-face-loading">
+<style>
+  body { margin: 0; background: white; }
+  /* A composited layer, and in it a positioned box whose own size the font
+     does not change. */
+  #layer { will-change: transform; width: 600px; height: 400px; }
+  #page { position: absolute; left: 0; top: 0; width: 600px; height: 400px; }
+  p { margin: 0; font: 40px/40px LateAhem, monospace; color: black; }
+</style>
+</head>
+<body>
+<div id="layer"><div id="page"><p>XXXXXXXXXXXX</p></div></div>
+<script>
+  var shot = "web-font-arrival-repaints-wider-line.html.png";
+  window.onload = function () {
+    if (typeof screenShot !== "function") {
+      return;
+    }
+    // Paint with the fallback font first: its 12 glyphs end well before the
+    // 480px that Ahem's 1em-wide ones reach.
+    setTimeout(function () {
+      var face = new FontFace("LateAhem",
+          "url(../../../fixtures/resources/webkit/Ahem.ttf)");
+      face.load().then(function () {
+        document.fonts.add(face);
+        setTimeout(function () {
+          console.assert(document.querySelector("p").offsetWidth == 600 &&
+              document.fonts.check("40px LateAhem"), "font loaded");
+          screenShot(shot, function () {
+            var ink = [100, 300, 470].map(function (x) {
+              return { x: x, y: 20, r: 0, g: 0, b: 0, a: 255 };
+            });
+            console.assert(checkPixelColors(shot, ink, 3),
+                           "the whole line is painted");
+            testEnd();
+          });
+        }, 500);
+      });
+    }, 300);
+  };
+</script>
+</body>
+</html>

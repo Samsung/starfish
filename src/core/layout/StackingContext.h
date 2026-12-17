@@ -328,6 +328,12 @@ public:
         }
     }
 
+    // Marks this context, its ancestors and every context below it, for a
+    // rebuild that changes boxes with no per-node mark (a web font arriving
+    // re-measures all text): there a clean saved context does not imply a
+    // clean subtree, so none may be carried over.
+    void markVisibleRectDirtyInSubtree();
+
     // Like markVisibleRectDirtyUpward(), but stops at the first buffered
     // context: the contexts above it leave a buffered child out of their
     // rects (see computeVisibleRect), so a change below it cannot reach them.

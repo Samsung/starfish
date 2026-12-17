@@ -2467,6 +2467,15 @@ void Node::setNeedsFrameTreeBuildWithoutSelf()
     }
 
     markAncestorStackingContextVisibleRectDirty();
+    if (isDocument() && frame() && frame()->firstChild()) {
+        // A whole-document rebuild marks no node below the document, yet it
+        // can change every box (a web font arriving re-measures all text).
+        // The root element's box owns the document's contexts.
+        if (StackingContext* sc =
+                frame()->firstChild()->asFrameBox()->stackingContext()) {
+            sc->markVisibleRectDirtyInSubtree();
+        }
+    }
     window()->browsingContext()->setNeedsFrameTreeBuild();
 
     if (needsFrameTreeBuild()) {

@@ -2372,6 +2372,17 @@ void StackingContext::fillGraphicsBufferContents(
     canvas->restore();
 }
 
+void StackingContext::markVisibleRectDirtyInSubtree()
+{
+    markVisibleRectDirtyUpward();
+    m_visibleRectDirty = true;
+    for (StackingContextChild* child : childContexts()) {
+        for (StackingContext* c : *child) {
+            c->markVisibleRectDirtyInSubtree();
+        }
+    }
+}
+
 void StackingContext::collectPrevVisibleRect(
     PrevStackingContextVisibleRectMap& map)
 {
