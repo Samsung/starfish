@@ -96,7 +96,7 @@ http://web-platform.test:8000/css/css-tables/row-group-margin-border-padding.htm
 http://web-platform.test:8000/css/css-tables/row-group-order.html
 http://web-platform.test:8000/css/css-tables/row-margin-border-padding.html
 http://web-platform.test:8000/css/css-tables/rowspan-cell-border-after-color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/rules-groups.html
+http://web-platform.test:8000/css/css-tables/rules-groups.html
 http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html
 http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-003.html
