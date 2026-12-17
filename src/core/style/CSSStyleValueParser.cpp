@@ -4038,7 +4038,12 @@ static bool parseMinMax(CSSTokenValue& token, GridLength& min, GridLength& max)
         return false;
     }
 
+    // https://drafts.csswg.org/css-grid-1/#typedef-track-size
+    // Every <track-size> number is in [0,∞].
     float number = parser.parsedNumber();
+    if (number < 0) {
+        return false;
+    }
     parser.consumeString(CSSPropertyParser::AllowWithoutUnit |
                          CSSPropertyParser::AllowPercent);
     const auto& str1 = parser.parsedString();
@@ -4073,6 +4078,9 @@ static bool parseMinMax(CSSTokenValue& token, GridLength& min, GridLength& max)
     }
 
     number = parser.parsedNumber();
+    if (number < 0) {
+        return false;
+    }
     parser.consumeString(CSSPropertyParser::AllowWithoutUnit |
                          CSSPropertyParser::AllowPercent);
     const auto& str2 = parser.parsedString();
@@ -4136,11 +4144,9 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
         CSSStyleDeclaration::tokenizeCSSValue(tokens, repeatData.c_str(),
                                               repeatData.length());
         GCVector<GridTrackSize*> gridTrackSizes;
-        if (!parseGridTemplateRowsAndColumns(
-                tokens, &gridTrackSizes,
-                CSSPropertyParser::AllowNegative |
-                    CSSPropertyParser::AllowPercent,
-                false, false, false)) {
+        if (!parseGridTemplateRowsAndColumns(tokens, &gridTrackSizes,
+                                             CSSPropertyParser::AllowPercent,
+                                             false, false, false)) {
             return false;
         }
         GridTrackSizeAutoRepeat* autoRepeat =
@@ -4171,8 +4177,7 @@ static bool parseRepeat(CSSTokenValue& str, GCVector<GridTrackSize*>* v)
                 GCVector<GridTrackSize*> gridTrackSizes;
                 if (!parseGridTemplateRowsAndColumns(
                         tokens, &gridTrackSizes,
-                        CSSPropertyParser::AllowNegative |
-                            CSSPropertyParser::AllowPercent |
+                        CSSPropertyParser::AllowPercent |
                             CSSPropertyParser::AllowAuto,
                         false, true, true)) {
                     return false;
@@ -4330,7 +4335,7 @@ static bool parseGridTemplateRowsAndColumns(const CSSTokenVector& tokens,
 
             parser.consumeString(0);
             const auto& unit = parser.parsedString();
-            if (unit != "fr") {
+            if (number < 0 || unit != "fr") {
                 return false;
             }
             v->push_back(new GridTrackSizeLength(GridLength(number)));
@@ -4360,8 +4365,7 @@ bool CSSStyleValuePair::updateValueGridTemplateColumns(
     GCVector<GridTrackSize*>* v = new GCVector<GridTrackSize*>();
     ValueList* v1 = new ValueList(Separator::SpaceSeparator);
     if (!parseGridTemplateRowsAndColumns(tokens, v,
-                                         CSSPropertyParser::AllowNegative |
-                                             CSSPropertyParser::AllowPercent |
+                                         CSSPropertyParser::AllowPercent |
                                              CSSPropertyParser::AllowAuto,
                                          true, true, true)) {
         return false;
@@ -4387,8 +4391,7 @@ bool CSSStyleValuePair::updateValueGridTemplateRows(
     GCVector<GridTrackSize*>* v = new GCVector<GridTrackSize*>();
 
     if (!parseGridTemplateRowsAndColumns(tokens, v,
-                                         CSSPropertyParser::AllowNegative |
-                                             CSSPropertyParser::AllowPercent |
+                                         CSSPropertyParser::AllowPercent |
                                              CSSPropertyParser::AllowAuto,
                                          true, true, true)) {
         return false;

@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid track sizes reject negative values</title>
+<link rel="help" href="https://drafts.csswg.org/css-grid-1/#track-sizing">
+<body>
+<div id="a" style="display: grid"><div></div></div>
+<script>
+// A <track-size> number is in [0,∞]; one negative track makes the whole
+// declaration invalid, so the previous value stays.
+var a = document.getElementById('a');
+['gridTemplateColumns', 'gridTemplateRows'].forEach(function (property) {
+  [
+    '-10px',
+    '-20%',
+    '-5fr',
+    '-2em',
+    '10px -10px',
+    'minmax(-10px, 20px)',
+    'minmax(10px, -20px)',
+    'minmax(10px, -1fr)',
+    'repeat(auto-fill, -10px)',
+    'repeat(auto-fit, minmax(-10px, 1fr))',
+    'repeat(2, -10px)',
+    'repeat(2, 10px -1fr)',
+  ].forEach(function (value) {
+    a.style[property] = '7px';
+    a.style[property] = value;
+    console.assert(a.style[property] === '7px',
+                   property + ': ' + value + ' is invalid, got ' + a.style[property]);
+  });
+  ['0px', '0fr', 'repeat(auto-fill, 10px)', 'minmax(0px, 1fr)'].forEach(function (value) {
+    a.style[property] = '7px';
+    a.style[property] = value;
+    console.assert(a.style[property] === value,
+                   property + ': ' + value + ' is valid, got ' + a.style[property]);
+  });
+});
+
+// https://drafts.csswg.org/css-values-4/#calc-range
+// A math function stays valid and is clamped to the range instead.
+a.style.gridTemplateRows = '';
+a.style.gridTemplateColumns = '7px';
+a.style.gridTemplateColumns = 'calc(10px - 30px) 50px';
+console.assert(getComputedStyle(a).gridTemplateColumns === '0px 50px',
+               'calc() is clamped to 0, got ' + getComputedStyle(a).gridTemplateColumns);
+if (window.testEnd) testEnd();
+</script>
