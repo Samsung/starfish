@@ -54,8 +54,20 @@ public:
         return m_inDrainMicroTaskQueue;
     }
 
+    // Set from a GC finalizer, so it must stay a plain flag write.
+    void markFinalizationRegistryCleanupJobPending()
+    {
+        m_hasPendingFinalizationRegistryCleanupJob = true;
+    }
+
+    bool hasPendingFinalizationRegistryCleanupJob()
+    {
+        return m_hasPendingFinalizationRegistryCleanupJob;
+    }
+
 protected:
     bool m_inDrainMicroTaskQueue;
+    bool m_hasPendingFinalizationRegistryCleanupJob;
     size_t m_macroTaskCounter;
     ScriptEngine m_engineInstance;
 };

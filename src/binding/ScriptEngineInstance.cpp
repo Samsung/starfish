@@ -37,6 +37,7 @@ ESCARGOT_EXPORT void reseedScriptEngineForTest();
 ScriptEngineInstance::ScriptEngineInstance(const char* locale,
                                            const char* timezone)
     : m_inDrainMicroTaskQueue(false)
+    , m_hasPendingFinalizationRegistryCleanupJob(false)
     , m_macroTaskCounter(0)
 {
 #ifdef STARFISH_ENABLE_TEST
@@ -93,6 +94,8 @@ void ScriptEngineInstance::drainMicroTaskQueue()
             STARFISH_LOG_ERROR("Uncaught Error in JS job");
         }
     }
+    // The loop also ran any cleanup job a GC enqueued while it was draining.
+    m_hasPendingFinalizationRegistryCleanupJob = false;
     m_inDrainMicroTaskQueue = false;
 }
 
@@ -120,7 +123,10 @@ MicroTaskExecutionManager::~MicroTaskExecutionManager()
     // drainMicroTaskQueue must be called while macroTaskCounter > 0
     // because JS code executed during drain (e.g. Promise reactions)
     // can call queueMicrotask(), which asserts macroTaskCounter > 0
-    if (!m_fired && m_engine->macroTaskCounter() == 1) {
+    // A GC can enqueue a FinalizationRegistry cleanup job after a forced
+    // drain; run it here so it does not wait for an unrelated later task.
+    if ((!m_fired || m_engine->hasPendingFinalizationRegistryCleanupJob()) &&
+        m_engine->macroTaskCounter() == 1) {
         m_engine->drainMicroTaskQueue();
     }
     m_engine->macroTaskCounter()--;

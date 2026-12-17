@@ -178,6 +178,18 @@ public:
 #endif
     }
 
+    virtual void markFinalizationRegistryCleanupJobEnqueued(
+        Escargot::ContextRef* relatedContext) override
+    {
+        // A GC finalizer calls this at an arbitrary allocation point, possibly
+        // outside any macro-task, so it only records the pending job; the job
+        // runs from a later task (HTML's
+        // HostEnqueueFinalizationRegistryCleanupJob queues a global task).
+        fetchScriptBindingInstance(relatedContext)
+            ->engineInstance()
+            ->markFinalizationRegistryCleanupJobPending();
+    }
+
     Escargot::StringRef* makeModuleLoadErrorString(String* srcString)
     {
         StringBuilder sb;

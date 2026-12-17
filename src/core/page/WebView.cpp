@@ -694,6 +694,25 @@ void WebView::enterIdleMode()
         }
     }
 
+    // A FinalizationRegistry cleanup job queued by a GC outside any task
+    // otherwise waits for an unrelated task to end; an idle page has none,
+    // so queue a task to run it (HTML's
+    // HostEnqueueFinalizationRegistryCleanupJob queues a global task).
+    if (m_scriptEngineInstance &&
+        m_scriptEngineInstance->hasPendingFinalizationRegistryCleanupJob() &&
+        !m_scriptEngineInstance->macroTaskCounter()) {
+        messageLoop()->addIdler(
+            nullptr,
+            [](size_t, void* data) {
+                // the engine can be replaced or removed before this runs
+                if (auto engine =
+                        static_cast<WebView*>(data)->scriptEngineInstance()) {
+                    MicroTaskExecutionManager drainOnExit(engine);
+                }
+            },
+            this);
+    }
+
     if (((int)m_idleModeJob & (int)LWE::IdleModeJob::DropDecodedImageBuffer)) {
         LongTaskFinder f(
             "drop decoded image datas in NativeImageData when entering idle "
