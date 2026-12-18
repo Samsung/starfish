@@ -808,7 +808,7 @@ Optional<LayoutUnit> FrameTableBox::calCellWidth(LayoutContext& ctx)
                                 sumOfPercentageWidths > 0
                                     ? percent / sumOfPercentageWidths *
                                           tableContentWidth.toDouble()
-                                    : tableContentWidth.toDouble() /
+                                    : availableWidth.toDouble() /
                                           m_columnWidths.size());
                         }
                     }

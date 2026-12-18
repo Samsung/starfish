@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Zero-percent columns share the width left after border spacing</title>
+<link rel="help" href="https://drafts.csswg.org/css-tables-3/#width-distribution">
+<style>
+table { width: 100px; border-spacing: 10px 0; }
+td { padding: 0; width: 0%; }
+</style>
+<table><tr><td></td><td></td></tr></table>
+<script>
+if (typeof testEnd !== "function") {
+    var failed = false;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (!condition) failed = true;
+        nativeAssert(condition, message);
+    };
+    window.testEnd = function () {
+        document.title = failed ? "FAIL" : "PASS";
+        console.log("[zero-percent-border-spacing] " + document.title);
+    };
+}
+
+var table = document.querySelector("table");
+var cells = table.rows[0].cells;
+console.assert(table.offsetWidth === 100, "table width: " + table.offsetWidth);
+// Three 10px gaps leave 70px to divide between the two columns.
+console.assert(cells[0].offsetWidth === 35, "first cell width: " + cells[0].offsetWidth);
+console.assert(cells[1].offsetWidth === 35, "second cell width: " + cells[1].offsetWidth);
+testEnd();
+</script>
