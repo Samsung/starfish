@@ -2670,7 +2670,8 @@ Unit::Rect FrameBox::makeRect(BoxValue box)
 }
 
 void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
-                               HTMLElement* rootOrBodyelement)
+                               HTMLElement* rootOrBodyelement,
+                               Optional<const Unit::Rect*> cellPaintingArea)
 {
 #ifndef NDEBUG
     if (!box) {
@@ -2741,6 +2742,8 @@ void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
                 paintingRect =
                     Unit::Rect(doc->scrollLeft(), doc->scrollTop(),
                                window->innerWidth(), window->innerHeight());
+            } else if (cellPaintingArea) {
+                paintingRect = *cellPaintingArea.value();
             } else {
                 unsigned int idx = style->backgroundLayerSize() - 1;
                 paintingRect = box->makeRect(style->backgroundClip(idx));
@@ -2791,7 +2794,8 @@ void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
             }
         }
     }
-    paintBackgroundLayers(canvas, box, rootOrBodyelement, style);
+    paintBackgroundLayers(canvas, box, rootOrBodyelement, style,
+                          cellPaintingArea);
 }
 
 void FrameBox::paintGradient(Canvas* canvas, FrameBox* box,
@@ -2933,9 +2937,9 @@ void FrameBox::paintGradient(Canvas* canvas, FrameBox* box,
     }
 }
 
-void FrameBox::paintBackgroundLayers(Canvas* canvas, FrameBox* box,
-                                     NULLABLE HTMLElement* rootOrBodyelement,
-                                     ComputedStyle* style)
+void FrameBox::paintBackgroundLayers(
+    Canvas* canvas, FrameBox* box, NULLABLE HTMLElement* rootOrBodyelement,
+    ComputedStyle* style, Optional<const Unit::Rect*> cellPaintingArea)
 {
     STARFISH_ASSERT(canvas != nullptr);
     STARFISH_ASSERT(box != nullptr);
@@ -3060,6 +3064,9 @@ void FrameBox::paintBackgroundLayers(Canvas* canvas, FrameBox* box,
             } else {
                 paintingRect = box->makeRect(style->backgroundClip(idx));
             }
+        }
+        if (cellPaintingArea) {
+            paintingRect = *cellPaintingArea.value();
         }
         canvas->save();
         canvas->translate(paintingRect.x(), paintingRect.y());

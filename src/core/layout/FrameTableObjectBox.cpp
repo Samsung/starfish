@@ -56,8 +56,6 @@ void FrameTableObjectBox::paintPartBackgroundBehindCell(
     LayoutUnit x = area.x() - cellOrigin.x();
     LayoutUnit y = area.y() - cellOrigin.y();
     canvas->save();
-    canvas->clip(canvas->snapRectToDevicePixels(
-        Unit::Rect(0, 0, cell->width().toFloat(), cell->height().toFloat())));
     canvas->translate(x, y);
     part->setX(x);
     part->setY(y);
@@ -66,7 +64,11 @@ void FrameTableObjectBox::paintPartBackgroundBehindCell(
     // The part box is placed in the cell's coordinates, so a fixed background
     // resolves its viewport offset through the cell.
     part->setLayoutParent(cell);
-    paintBackground(canvas, part, nullptr);
+    // A spanning cell paints beyond its originating row or column. Keep
+    // the part as the positioning area and paint the cell in part coordinates.
+    Unit::Rect cellArea(-x.toFloat(), -y.toFloat(), cell->width().toFloat(),
+                        cell->height().toFloat());
+    paintBackground(canvas, part, nullptr, &cellArea);
     canvas->restore();
 }
 } // namespace Starfish

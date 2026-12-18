@@ -998,8 +998,9 @@ public:
     // the clip-path <basic-shape> or <geometry-box>.
     template <typename T>
     void clipToClipPathShape(T canvas, ClipPathShape* shape);
-    static void paintBackground(Canvas* canvas, FrameBox* box,
-                                HTMLElement* rootOrBodyelement);
+    static void paintBackground(
+        Canvas* canvas, FrameBox* box, HTMLElement* rootOrBodyelement,
+        Optional<const Unit::Rect*> cellPaintingArea = NullOption);
     static void paintGradient(Canvas* canvas, FrameBox* box,
                               ImageValue* imageValue, Unit::Rect dst,
                               const float& width, const float& height,
@@ -1287,9 +1288,9 @@ protected:
         GC_set_bit(obj_bitmap, GC_WORD_OFFSET(FrameBox, m_layoutParent));
     }
 
-    static void paintBackgroundLayers(Canvas* canvas, FrameBox* box,
-                                      NULLABLE HTMLElement* rootOrBodyelement,
-                                      ComputedStyle* style);
+    static void paintBackgroundLayers(
+        Canvas* canvas, FrameBox* box, NULLABLE HTMLElement* rootOrBodyelement,
+        ComputedStyle* style, Optional<const Unit::Rect*> cellPaintingArea);
 
     void applyBorderShapeClippingUsedInPaintingBoxShadow(
         const Unit::Rect& shadowRect, const Unit::Rect& borderRect,

@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Row and column backgrounds cover the whole spanning cell</title>
+<link rel="help" href="https://drafts.csswg.org/css-tables-3/#drawing-cell-backgrounds">
+<style>
+  body { margin: 0; }
+  table { border-spacing: 0; background: black; }
+  td { width: 50px; height: 50px; padding: 0; }
+  .part { background: lime; }
+  .tiles { background: linear-gradient(magenta, magenta) repeat 0 0 / 10px 10px; }
+</style>
+<table>
+  <tr class="part"><td rowspan="2"></td><td></td></tr>
+  <tr><td></td></tr>
+</table>
+<table>
+  <col class="part"><col>
+  <tr><td colspan="2"></td></tr>
+  <tr><td></td><td></td></tr>
+</table>
+<table>
+  <tr class="tiles"><td rowspan="2"></td><td></td></tr>
+  <tr><td></td></tr>
+</table>
+<script>
+if (typeof testEnd !== "function") window.testEnd = function () {};
+window.onload = function () {
+    if (typeof screenShot !== "function") return;
+    var shot = "part-background-spanning-cell.html.png";
+    screenShot(shot, function () {
+        // Each 100px square has an unpainted bottom-right cell.
+        console.assert(checkPixelColors(shot, [
+            { x: 25, y: 75, r: 0, g: 255, b: 0, a: 255 },
+            { x: 75, y: 75, r: 0, g: 0, b: 0, a: 255 }
+        ], 0), "Row color must cover the second half of the rowspan");
+        console.assert(checkPixelColors(shot, [
+            { x: 75, y: 125, r: 0, g: 255, b: 0, a: 255 },
+            { x: 75, y: 175, r: 0, g: 0, b: 0, a: 255 }
+        ], 0), "Column color must cover the second half of the colspan");
+        console.assert(checkPixelColors(shot, [
+            { x: 25, y: 275, r: 255, g: 0, b: 255, a: 255 },
+            { x: 75, y: 275, r: 0, g: 0, b: 0, a: 255 }
+        ], 0), "The row image must repeat through the rowspan");
+        testEnd();
+    });
+};
+</script>

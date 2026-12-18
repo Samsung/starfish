@@ -1454,3 +1454,4 @@ tests/crash/table-column-widths-summing-to-zero.html
 tests/assertion/css/pseudo/replaced-element-no-before-after.html
 tests/crash/input-value-before-checkbox-with-before.html
 tests/assertion/css/table/zero-percent-border-spacing.html
+tests/assertion/css/table/part-background-spanning-cell.html
