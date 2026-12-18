@@ -61,6 +61,9 @@
 "    border-spacing: 2px;"
 "    table-layout: auto;"
 "}"
+// Preserve the legacy gray outset for HTML border attributes. The HTML
+// rendering rules for explicit frame and rules attributes take precedence.
+"table[border] { border-color: gray; }"
 "table[rules=none i], table[rules=groups i], table[rules=rows i],"
 "table[rules=cols i], table[rules=all i], table[frame=void i],"
 "table[frame=above i], table[frame=below i], table[frame=hsides i],"
