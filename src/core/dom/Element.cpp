@@ -1082,6 +1082,11 @@ LayoutRect Element::clientRect()
     if (frame()) {
         if (frame()->isFrameBox()) {
             FrameBox* box = frame()->asFrameBox();
+            // CSSOM View measures the borderless table wrapper. The table
+            // grid's border lies inside that wrapper's client area.
+            if (box->isFrameTableBox()) {
+                return LayoutRect(0, 0, box->width(), box->height());
+            }
             return LayoutRect(box->borderLeft(), box->borderTop(),
                               box->contentWidth() + box->paddingWidth(),
                               box->contentHeight() + box->paddingHeight());

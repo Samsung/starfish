@@ -181,7 +181,7 @@ http://web-platform.test:8000/css/cssom-view/table-border-separate-client-width-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/table-client-props.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/table-offset-props.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/table-scroll-props.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/table-with-border-client-width-height.html
+http://web-platform.test:8000/css/cssom-view/table-with-border-client-width-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/visual-scrollIntoView-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/visual-scrollIntoView-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/visual-scrollIntoView-003.html
