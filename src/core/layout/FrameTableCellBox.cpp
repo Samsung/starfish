@@ -134,20 +134,6 @@ bool FrameTableCellBox::emptyContent()
     return true;
 }
 
-void FrameTableCellBox::setCollapsedBorder(const LayoutBoxSurroundData& border)
-{
-    m_collapsedBorder = border;
-    // A cell that has laid out keeps its border widths through later
-    // measurements, so they change here; a new cell takes them in its first
-    // computeBorderMarginPadding() along with its padding.
-    if (hasRareData()) {
-        setBorderTop(border.top());
-        setBorderRight(border.right());
-        setBorderBottom(border.bottom());
-        setBorderLeft(border.left());
-    }
-}
-
 // Table draws the border around the TableFrameSections
 void FrameTableCellBox::paintBackgroundAndBorders(Canvas* canvas)
 {
@@ -167,9 +153,15 @@ void FrameTableCellBox::paintBackgroundAndBorders(Canvas* canvas)
 
     // A positioned cell or row paints after the table's borders; the
     // borders around the cell go back over its background.
-    if (isPositioned() || rowBox()->isPositioned()) {
-        if (CollapsedBorders* borders =
-                rowBox()->sectionBox()->tableBox()->collapsedBorders()) {
+    auto* row = rowBox();
+    auto* section = row->sectionBox();
+    if (auto* borders = section->tableBox()->collapsedBorders()) {
+        if (!borders->hasVisibleEdges()) {
+            return;
+        }
+        if (isPositioned() || canOwnsStackingContext() || row->isPositioned() ||
+            row->canOwnsStackingContext() || section->isPositioned() ||
+            section->canOwnsStackingContext()) {
             borders->paintAroundCell(canvas, this);
         }
     }

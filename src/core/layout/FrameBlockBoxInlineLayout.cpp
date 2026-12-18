@@ -5117,14 +5117,14 @@ void PreferredWidthContext::handleFloatingBox(Frame* f, LayoutUnit w)
 
 // A table in the collapsing border model is as wide as half of its outer
 // collapsed borders, not its own (CSS2 §17.6.2).
-static Optional<LayoutUnit> collapsedBorderWidth(Frame* f,
+static Optional<LayoutUnit> collapsedBorderWidth(LayoutContext& ctx, Frame* f,
                                                  FrameBox::BoxSide side)
 {
     if (!f->isFrameTableBox()) {
         return Optional<LayoutUnit>();
     }
     Optional<LayoutBoxSurroundData> border =
-        f->asFrameTableBox()->resolveCollapsedBorders();
+        f->asFrameTableBox()->resolveCollapsedBorders(ctx);
     if (!border) {
         return Optional<LayoutUnit>();
     }
@@ -5142,7 +5142,7 @@ LayoutUnit PreferredWidthContext::leftMBPWidth(Frame* f)
     Length marginLeft = f->style()->margin().left();
 
     Optional<LayoutUnit> collapsed =
-        collapsedBorderWidth(f, FrameBox::LeftSide);
+        collapsedBorderWidth(layoutContext(), f, FrameBox::LeftSide);
     if (collapsed) {
         width += collapsed.value();
     } else if (borderLeftWidth.isDefinite(false)) {
@@ -5172,7 +5172,7 @@ LayoutUnit PreferredWidthContext::rightMBPWidth(Frame* f)
     Length marginRight = margin.right();
 
     Optional<LayoutUnit> collapsed =
-        collapsedBorderWidth(f, FrameBox::RightSide);
+        collapsedBorderWidth(layoutContext(), f, FrameBox::RightSide);
     if (collapsed) {
         width += collapsed.value();
     } else if (borderRightWidth.isDefinite(false)) {

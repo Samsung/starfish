@@ -87,6 +87,9 @@ void FrameTableBox::layoutTable(LayoutContext& ctx)
     // To do so, we calculate x positions of cells first, and then
     // calculate the y positions of cells.
     layoutHeight(ctx);
+    if (auto* borders = collapsedBorders()) {
+        borders->invalidateGeometry();
+    }
 }
 
 // https://html.spec.whatwg.org/multipage/tables.html#forming-a-table
@@ -389,6 +392,29 @@ void FrameTableBox::resetIfNeeds(LayoutContext& ctx)
         }
         sectionChild = sectionChild->next();
     }
+    if (style()->borderCollapse() == CollapseBorderCollapseValue) {
+        for (Frame* part = firstChild(); part; part = part->next()) {
+            if (part->isFrameTableSectionBox()) {
+                part->asFrameTableSectionBox()
+                    ->calAbsoluteColumnIndicesForCells();
+            }
+        }
+        if (!m_collapsedBorders) {
+            m_collapsedBorders = new CollapsedBorders();
+        }
+        m_collapsedBorders->resolve(this, ctx);
+    } else if (m_collapsedBorders) {
+        // A cell can keep its used widths across layout passes. Restore its
+        // own border before intrinsic sizing in the separated model.
+        m_collapsedBorders = nullptr;
+        forEachRowStruct([&](RowStruct* row, size_t) {
+            for (auto* entry : row->cells()) {
+                auto* cell = entry->cell();
+                cell->computeBorderMarginPadding(
+                    ctx, containingBlock(cell)->contentWidth());
+            }
+        });
+    }
 }
 
 void FrameTableBox::calSpecifiedWidthInPixel(
@@ -424,11 +450,18 @@ void FrameTableBox::collectColumnWidthInfo(
     resetIfNeeds(ctx);
 
     for (int i = 0; i < 2; i++) {
-        // 0. Calculate absoluteColumnIndex for cells
-        for (Frame* c = firstChild(); c; c = c->next()) {
-            if (c->isFrameTableSectionBox()) {
-                c->asFrameTableSectionBox()->calAbsoluteColumnIndicesForCells();
+        // Collapsed tables already assigned columns when resolving borders.
+        if (i || !collapsedBorders()) {
+            for (Frame* c = firstChild(); c; c = c->next()) {
+                if (c->isFrameTableSectionBox()) {
+                    c->asFrameTableSectionBox()
+                        ->calAbsoluteColumnIndicesForCells();
+                }
             }
+        }
+        if (i && collapsedBorders()) {
+            // Removing redundant spans changes the grid coordinates.
+            m_collapsedBorders->resolve(this, ctx);
         }
 
         // 0. The spec says to look at the first row only to get the width for
@@ -1832,17 +1865,18 @@ void FrameTableBox::paintBackgroundAndBorders(Canvas* canvas)
     paintBorders(canvas, m_tableRect);
 }
 
-Optional<LayoutBoxSurroundData> FrameTableBox::resolveCollapsedBorders()
+Optional<LayoutBoxSurroundData> FrameTableBox::resolveCollapsedBorders(
+    LayoutContext& ctx)
 {
     if (style()->borderCollapse() !=
         BorderCollapseValue::CollapseBorderCollapseValue) {
-        m_collapsedBorders = nullptr;
+        if (m_collapsedBorders) {
+            resetIfNeeds(ctx);
+        }
         return Optional<LayoutBoxSurroundData>();
     }
-    if (!m_collapsedBorders) {
-        m_collapsedBorders = new CollapsedBorders();
-    }
-    if (!m_collapsedBorders->resolve(this)) {
+    resetIfNeeds(ctx);
+    if (!collapsedBorders()) {
         return Optional<LayoutBoxSurroundData>();
     }
     return m_collapsedBorders->tableBorder();

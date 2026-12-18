@@ -292,7 +292,8 @@ void FrameTableSectionBox::calAbsoluteColumnIndicesForCellsAffectedByRowspan(
 
                 if (curCell->absoluteColumnIndex() >= colId) {
                     curCell->setAbsoluteColumnIndex(
-                        curCell->absoluteColumnIndex() + 1);
+                        curCell->absoluteColumnIndex() +
+                        cell->updatedColspan());
                 }
             }
         }

@@ -30,6 +30,7 @@ class Canvas;
 class FrameTableBox;
 class FrameTableCellBox;
 class FrameTableRowBox;
+class RowStruct;
 
 // One border segment of the table grid after conflict resolution
 // (CSS2 §17.6.2.1): the edge of one slot, between two rows or two columns.
@@ -49,7 +50,6 @@ struct CollapsedBorderEdge {
         , style(NoneBorderStyleValue)
         , origin(Table)
         , side(FrameBox::TopSide)
-        , insideCell(false)
         , owner(nullptr)
     {
     }
@@ -82,11 +82,11 @@ struct CollapsedBorderEdge {
     bool beats(const CollapsedBorderEdge& other) const;
 
     LayoutUnit width;
-    BorderStyleValue style;
-    Origin origin;
-    FrameBox::BoxSide side;
-    // The edge lies inside a cell spanning rows or columns: no border.
-    bool insideCell;
+    BorderStyleValue style : 4;
+    Origin origin : 3;
+    FrameBox::BoxSide side : 2;
+    // Only visible edges are kept, in column order within each row.
+    size_t column = 0;
     // The box whose border won, and the side of it.
     Frame* owner;
 };
@@ -111,12 +111,22 @@ public:
     CollapsedBorders();
 
     // Resolves the borders for the current parts of |table| and stores each
-    // cell's share of them. Returns false when the table has no cells.
-    bool resolve(FrameTableBox* table);
+    // cell's share of them.
+    void resolve(FrameTableBox* table, LayoutContext& ctx);
+    void invalidateGeometry()
+    {
+        m_columnLine.clear();
+    }
+    static void invalidateParts(FrameTableBox* table);
 
     bool hasGrid() const
     {
         return m_rows && m_columns;
+    }
+
+    bool hasVisibleEdges() const
+    {
+        return !m_horizontal.edges.empty() || !m_vertical.edges.empty();
     }
 
     // The table's own border widths: half of its outer borders.
@@ -135,38 +145,41 @@ public:
     LayoutRect inkRect();
 
 private:
-    struct Placement {
-        size_t row;
-        size_t column;
-        size_t rowSpan;
-        size_t columnSpan;
+    struct EdgeRows {
+        GCVector<CollapsedBorderEdge> edges;
+        GCAtomicVector<size_t> offsets;
+        void reset(size_t rows);
+        const CollapsedBorderEdge& at(size_t row, size_t column) const;
     };
 
-    CollapsedBorderEdge& horizontal(size_t row, size_t column)
+    const CollapsedBorderEdge& horizontal(size_t row, size_t column) const
     {
-        return m_horizontal[row * m_columns + column];
+        return m_horizontal.at(row, column);
     }
 
-    CollapsedBorderEdge& vertical(size_t row, size_t column)
+    const CollapsedBorderEdge& vertical(size_t row, size_t column) const
     {
-        return m_vertical[row * (m_columns + 1) + column];
+        return m_vertical.at(row, column);
     }
 
-    std::vector<CollapsedBorderSegment> segments(Optional<size_t> onlyCell);
-    void paintEdges(Canvas* canvas, Optional<size_t> onlyCell);
-    void computeCellBorders();
+    GCVector<CollapsedBorderSegment> segments(
+        Optional<FrameTableCellBox*> cell);
+    void paintEdges(Canvas* canvas, Optional<FrameTableCellBox*> cell);
+    void computeCellBorders(LayoutContext& ctx);
     void computeTableBorder();
+    void computeGeometry();
+    size_t endRow(size_t row, FrameTableCellBox* cell) const;
 
     size_t m_rows;
     size_t m_columns;
-    // (rows + 1) x columns edges above each row and below the last one.
-    GCVector<CollapsedBorderEdge> m_horizontal;
-    // rows x (columns + 1) edges left of each column and right of the last.
-    GCVector<CollapsedBorderEdge> m_vertical;
-    // The rows in the order the table lays them out.
-    GCVector<FrameTableRowBox*> m_rowBoxes;
-    GCVector<FrameTableCellBox*> m_cells;
-    GCAtomicVector<Placement> m_placements;
+    EdgeRows m_horizontal;
+    EdgeRows m_vertical;
+    GCVector<RowStruct*> m_grid;
+    GCAtomicVector<size_t> m_sectionEnd;
+    GCUnorderedMap<FrameTableRowBox*, size_t> m_rowIndices;
+    GCAtomicVector<LayoutUnit> m_rowLine;
+    GCAtomicVector<LayoutUnit> m_columnLine;
+    bool m_rtl = false;
     LayoutBoxSurroundData m_tableBorder;
 };
 } // namespace Starfish

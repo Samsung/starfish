@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Collapsed borders follow a cell spanning rows and columns</title>
+<link rel="help" href="https://www.w3.org/TR/CSS22/tables.html#collapsing-borders">
+<style>
+  table { border-collapse: collapse; border-spacing: 0; }
+  td { padding: 0; width: 40px; height: 20px; border: 2px solid; }
+  #span { border-right-width: 10px; }
+  #below { position: relative; }
+</style>
+<table id="grid">
+  <tr><td rowspan="2" colspan="2" id="span"></td><td id="above"></td></tr>
+  <tr><td id="below"></td></tr>
+  <tr><td></td><td></td><td></td></tr>
+</table>
+<script>
+if (typeof testEnd !== "function") {
+    var failures = 0;
+    var nativeAssert = console.assert.bind(console);
+    console.assert = function (condition, message) {
+        if (!condition) failures++;
+        nativeAssert(condition, message);
+    };
+    window.testEnd = function () {
+        document.title = failures ? "FAIL" : "PASS";
+        console.log(document.title);
+    };
+}
+var table = document.getElementById("grid");
+var spanning = document.getElementById("span");
+var upper = document.getElementById("above");
+var lower = document.getElementById("below");
+console.assert(upper.getBoundingClientRect().left === lower.getBoundingClientRect().left,
+               "Both rows must skip the two occupied columns");
+console.assert(upper.clientLeft === 5 && lower.clientLeft === 5,
+               "Both neighbors share half the spanning cell's winning border");
+lower.style.borderLeftStyle = "hidden";
+console.assert(lower.clientLeft === 0 && upper.clientLeft === 5,
+               "Hidden suppresses just the lower segment");
+table.style.borderCollapse = "separate";
+console.assert(upper.clientLeft === 2, "Separate borders must restore the cell's 2px border, got " + upper.clientLeft);
+table.style.borderCollapse = "collapse";
+spanning.style.borderRightWidth = "14px";
+console.assert(upper.clientLeft === 7 && lower.clientLeft === 0,
+               "Rebuilding the grid updates widths and preserves hidden segments");
+testEnd();
+</script>

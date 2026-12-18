@@ -212,20 +212,6 @@ LayoutLocation FrameBox::absolutePointIncludingScroll(
     return l;
 }
 
-// The table that paints this box's borders in the collapsing border model.
-// CSS2 §17.6.2: in the collapsing border model a table and its cells lay out
-// with half of the resolved borders on their edges.
-Optional<LayoutBoxSurroundData> FrameBox::collapsedBorderWidths()
-{
-    if (isFrameTableBox()) {
-        return asFrameTableBox()->resolveCollapsedBorders();
-    }
-    if (isFrameTableCellBox() && FrameTableBox::collapsedBordersOwner(this)) {
-        return asFrameTableCellBox()->collapsedBorder();
-    }
-    return Optional<LayoutBoxSurroundData>();
-}
-
 void FrameBox::computeBorderMarginPadding(LayoutContext& ctx,
                                           LayoutUnit parentContentWidth)
 {
@@ -290,8 +276,14 @@ void FrameBox::computeBorderMarginPadding(LayoutContext& ctx,
 
     // border
     auto border = std::get<1>(mbp);
-    Optional<LayoutBoxSurroundData> collapsedBorder = collapsedBorderWidths();
-    if (collapsedBorder) {
+    Optional<LayoutBoxSurroundData> collapsedBorder;
+    if (isFrameTableBox()) {
+        collapsedBorder = asFrameTableBox()->resolveCollapsedBorders(ctx);
+    }
+    if (isFrameTableCellBox() && FrameTableBox::collapsedBordersOwner(this)) {
+        // CSS2 §17.6.2 assigns a share of the winning borders to each cell.
+        // Keep the used widths set by the table even during intrinsic sizing.
+    } else if (collapsedBorder) {
         setBorderTop(collapsedBorder.value().top());
         setBorderRight(collapsedBorder.value().right());
         setBorderBottom(collapsedBorder.value().bottom());

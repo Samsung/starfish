@@ -68,6 +68,11 @@ private:
     virtual void layout(LayoutContext& ctx,
                         Frame::LayoutWantToResolve resolveWhat) override;
     virtual void paintContent(PaintingContext& ctx) override;
+    void paintBackgroundAndBorders(Canvas*) override
+    {
+        // CSS2 §17.5.1 paints column and group backgrounds through the
+        // cells. Even a positioned column has no cell perimeter of its own.
+    }
 };
 } // namespace Starfish
 

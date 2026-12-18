@@ -48,6 +48,7 @@
 #include "core/layout/FrameBox.h"
 #include "core/layout/FrameBlockBox.h"
 #include "core/layout/FrameTableBox.h"
+#include "core/layout/FrameTableCollapsedBorders.h"
 #include "core/layout/FrameTreeBuilder.h"
 #include "core/layout/StackingContext.h"
 #include "core/layout/svg/FrameSVGBox.h"
@@ -2819,6 +2820,7 @@ void Node::setNeedsPainting()
         if (FrameTableBox* table =
                 FrameTableBox::collapsedBordersOwner(frame)) {
             table->markNeedsPainting();
+            CollapsedBorders::invalidateParts(table);
         }
     }
 }

@@ -1469,3 +1469,4 @@ tests/assertion/css/table/zero-percent-border-spacing.html
 tests/assertion/css/table/part-background-spanning-cell.html
 tests/assertion/css/multicol/multicol-properties.html
 tests/assertion/css/multicol/multicol-geometry.html
+tests/assertion/css/table/collapsed-border-spans.html

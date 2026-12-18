@@ -87,14 +87,16 @@ bool CollapsedBorderEdge::beats(const CollapsedBorderEdge& other) const
     if (rank != otherRank) {
         return rank > otherRank;
     }
-    // On a tie the border met first, the one further left or further up,
-    // wins, so a later one must be strictly stronger.
     return origin > other.origin;
 }
 
 static BorderValue borderValueOf(Frame* frame, FrameBox::BoxSide side)
 {
-    BorderData border = frame->style()->border();
+    auto data = frame->style()->nullableBorder();
+    if (!data) {
+        return BorderValue();
+    }
+    auto& border = *data.value();
     switch (side) {
     case FrameBox::TopSide:
         return border.top();
@@ -147,96 +149,93 @@ CollapsedBorders::CollapsedBorders()
 {
 }
 
-bool CollapsedBorders::resolve(FrameTableBox* table)
+void CollapsedBorders::EdgeRows::reset(size_t rows)
 {
-    m_rows = 0;
-    m_columns = 0;
-    m_horizontal.clear();
-    m_vertical.clear();
-    m_rowBoxes.clear();
-    m_cells.clear();
-    m_placements.clear();
+    edges.clear();
+    offsets.resize(rows + 1);
+    offsets[0] = 0;
+}
+
+const CollapsedBorderEdge& CollapsedBorders::EdgeRows::at(size_t row,
+                                                          size_t column) const
+{
+    static const CollapsedBorderEdge empty;
+    size_t first = offsets[row], last = offsets[row + 1];
+    if (first == last) {
+        return empty;
+    }
+    // A fully bordered row has no gaps.
+    if (column < last - first && edges[first + column].column == column) {
+        return edges[first + column];
+    }
+    while (first < last) {
+        size_t mid = first + (last - first) / 2;
+        if (edges[mid].column < column) {
+            first = mid + 1;
+        } else {
+            last = mid;
+        }
+    }
+    if (first < offsets[row + 1] && edges[first].column == column) {
+        return edges[first];
+    }
+    return empty;
+}
+
+size_t CollapsedBorders::endRow(size_t row, FrameTableCellBox* cell) const
+{
+    size_t span = cell->updatedRowspan();
+    return span ? row + std::min(span, m_sectionEnd[row] - row)
+                : m_sectionEnd[row];
+}
+
+void CollapsedBorders::resolve(FrameTableBox* table, LayoutContext& ctx)
+{
+    invalidateGeometry();
+    m_grid.clear();
+    m_rowIndices.clear();
+    m_sectionEnd.clear();
     m_tableBorder = LayoutBoxSurroundData();
+    m_columns = 0;
+    m_rtl = table->style()->direction() == RtlDirectionValue;
 
-    // 1. The row groups in the order layoutHeight() stacks them.
-    GCVector<FrameTableSectionBox*> sections;
-    FrameTableSectionBox* thead = table->thead();
-    FrameTableSectionBox* tfoot = table->tfoot();
-    if (thead) {
-        sections.push_back(thead);
-    }
-    for (Frame* c = table->firstChild(); c; c = c->next()) {
-        if (c->isFrameTableSectionBox() && c != thead && c != tfoot) {
-            sections.push_back(c->asFrameTableSectionBox());
-        }
-    }
-    if (tfoot) {
-        sections.push_back(tfoot);
-    }
-
+    // Use layout's adjusted spans and column indices in visual section order.
     GCVector<FrameTableSectionBox*> sectionOfRow;
-    std::vector<size_t> sectionEnd;
-    for (FrameTableSectionBox* section : sections) {
-        size_t first = m_rowBoxes.size();
-        for (Frame* r = section->firstChild(); r; r = r->next()) {
-            if (r->isFrameTableRowBox()) {
-                m_rowBoxes.push_back(r->asFrameTableRowBox());
-                sectionOfRow.push_back(section);
+    auto append = [&](FrameTableSectionBox* section) {
+        size_t end = m_grid.size() + section->grid().size();
+        for (auto* row : section->grid()) {
+            m_rowIndices[row->tableRow()] = m_grid.size();
+            m_grid.push_back(row);
+            sectionOfRow.push_back(section);
+            m_sectionEnd.push_back(end);
+            for (auto* entry : row->cells()) {
+                auto* cell = entry->cell();
+                m_columns = std::max(m_columns, cell->absoluteColumnIndex() +
+                                                    cell->updatedColspan());
             }
         }
-        for (size_t i = first; i < m_rowBoxes.size(); i++) {
-            sectionEnd.push_back(m_rowBoxes.size());
-        }
-    }
-    m_rows = m_rowBoxes.size();
-
-    // 2. Place the cells in the slots (HTML "forming a table"); a cell does
-    // not span past its row group.
-    std::vector<std::vector<int>> owner(m_rows);
-    auto occupied = [&](size_t r, size_t c) {
-        return c < owner[r].size() && owner[r][c] >= 0;
     };
-    for (size_t r = 0; r < m_rows; r++) {
-        size_t c = 0;
-        for (Frame* f = m_rowBoxes[r]->firstChild(); f; f = f->next()) {
-            if (!f->isFrameTableCellBox()) {
-                continue;
-            }
-            FrameTableCellBox* cell = f->asFrameTableCellBox();
-            while (occupied(r, c)) {
-                c++;
-            }
-            Placement p;
-            p.row = r;
-            p.column = c;
-            p.columnSpan = std::max<size_t>(1, cell->colspan());
-            p.rowSpan = cell->rowspan();
-            if (p.rowSpan == 0 || r + p.rowSpan > sectionEnd[r]) {
-                p.rowSpan = sectionEnd[r] - r;
-            }
-            int index = m_cells.size();
-            m_cells.push_back(cell);
-            m_placements.push_back(p);
-            for (size_t y = r; y < r + p.rowSpan; y++) {
-                if (owner[y].size() < c + p.columnSpan) {
-                    owner[y].resize(c + p.columnSpan, -1);
-                }
-                for (size_t x = c; x < c + p.columnSpan; x++) {
-                    owner[y][x] = index;
-                }
-            }
-            m_columns = std::max(m_columns, c + p.columnSpan);
-            c += p.columnSpan;
+    auto* head = table->thead();
+    auto* foot = table->tfoot();
+    if (head) {
+        append(head);
+    }
+    for (Frame* part = table->firstChild(); part; part = part->next()) {
+        if (part->isFrameTableSectionBox() && part != head && part != foot) {
+            append(part->asFrameTableSectionBox());
         }
     }
+    if (foot) {
+        append(foot);
+    }
+    m_rows = m_grid.size();
+    m_horizontal.reset(m_rows + 1);
+    m_vertical.reset(m_rows);
     if (!hasGrid()) {
-        return false;
+        return;
     }
-    auto cellAt = [&](size_t r, size_t c) -> int {
-        return c < owner[r].size() ? owner[r][c] : -1;
-    };
 
-    // 3. The column and column group of each grid column.
+    // Associate each grid column with its column and group.
     GCVector<FrameTableColBox*> columnOf;
     GCVector<FrameTableColBox*> groupOf;
     for (size_t c = 0; c < m_columns; c++) {
@@ -270,32 +269,43 @@ bool CollapsedBorders::resolve(FrameTableBox* table)
         }
     }
 
-    // 4. Resolve each edge. Candidates are offered left to right and top to
-    // bottom, so on a full tie the first one stays.
-    m_horizontal.resize((m_rows + 1) * m_columns);
+    // Only adjacent rows can contest a grid line. Carry spanning cells
+    // forward until the end of their row group, without a dense slot matrix.
+    GCVector<FrameTableCellBox*> previous, current;
+    previous.resize(m_columns);
+    current.resize(m_columns);
+    std::vector<size_t> until(m_columns, 0);
     for (size_t r = 0; r <= m_rows; r++) {
         for (size_t c = 0; c < m_columns; c++) {
-            CollapsedBorderEdge& edge = horizontal(r, c);
-            int above = r > 0 ? cellAt(r - 1, c) : -1;
-            int below = r < m_rows ? cellAt(r, c) : -1;
-            if (above >= 0 && above == below) {
-                edge.insideCell = true;
+            current[c] = r < until[c] ? previous[c] : nullptr;
+        }
+        if (r < m_rows) {
+            for (auto* entry : m_grid[r]->cells()) {
+                auto* cell = entry->cell();
+                size_t first = cell->absoluteColumnIndex();
+                for (size_t c = first; c < first + cell->updatedColspan();
+                     c++) {
+                    current[c] = cell;
+                    until[c] = endRow(r, cell);
+                }
+            }
+        }
+        for (size_t c = 0; c < m_columns; c++) {
+            CollapsedBorderEdge edge;
+            auto* above = r ? previous[c] : nullptr;
+            auto* below = current[c];
+            if (above && above == below) {
                 continue;
             }
-            if (above >= 0) {
-                contest(edge, m_cells[above], FrameBox::BottomSide,
-                        CollapsedBorderEdge::Cell);
-            }
-            if (below >= 0) {
-                contest(edge, m_cells[below], FrameBox::TopSide,
-                        CollapsedBorderEdge::Cell);
-            }
+            contest(edge, above, FrameBox::BottomSide,
+                    CollapsedBorderEdge::Cell);
+            contest(edge, below, FrameBox::TopSide, CollapsedBorderEdge::Cell);
             if (r > 0) {
-                contest(edge, m_rowBoxes[r - 1], FrameBox::BottomSide,
+                contest(edge, m_grid[r - 1]->tableRow(), FrameBox::BottomSide,
                         CollapsedBorderEdge::Row);
             }
             if (r < m_rows) {
-                contest(edge, m_rowBoxes[r], FrameBox::TopSide,
+                contest(edge, m_grid[r]->tableRow(), FrameBox::TopSide,
                         CollapsedBorderEdge::Row);
             }
             if (r > 0 &&
@@ -316,78 +326,88 @@ bool CollapsedBorders::resolve(FrameTableBox* table)
                         CollapsedBorderEdge::ColumnGroup);
                 contest(edge, table, side, CollapsedBorderEdge::Table);
             }
+            if (edge.isVisible()) {
+                edge.column = c;
+                m_horizontal.edges.push_back(edge);
+            }
         }
-    }
-
-    m_vertical.resize(m_rows * (m_columns + 1));
-    for (size_t r = 0; r < m_rows; r++) {
+        m_horizontal.offsets[r + 1] = m_horizontal.edges.size();
+        if (r == m_rows) {
+            break;
+        }
         for (size_t c = 0; c <= m_columns; c++) {
-            CollapsedBorderEdge& edge = vertical(r, c);
-            int left = c > 0 ? cellAt(r, c - 1) : -1;
-            int right = c < m_columns ? cellAt(r, c) : -1;
-            if (left >= 0 && left == right) {
-                edge.insideCell = true;
+            CollapsedBorderEdge edge;
+            auto* left = c ? current[c - 1] : nullptr;
+            auto* right = c < m_columns ? current[c] : nullptr;
+            if (left && left == right) {
                 continue;
             }
-            if (left >= 0) {
-                contest(edge, m_cells[left], FrameBox::RightSide,
-                        CollapsedBorderEdge::Cell);
-            }
-            if (right >= 0) {
-                contest(edge, m_cells[right], FrameBox::LeftSide,
-                        CollapsedBorderEdge::Cell);
-            }
-            if (c > 0) {
-                contest(edge, columnOf[c - 1], FrameBox::RightSide,
-                        CollapsedBorderEdge::Column);
-            }
-            if (c < m_columns) {
-                contest(edge, columnOf[c], FrameBox::LeftSide,
-                        CollapsedBorderEdge::Column);
-            }
-            if (c > 0 && (c == m_columns || groupOf[c] != groupOf[c - 1])) {
-                contest(edge, groupOf[c - 1], FrameBox::RightSide,
-                        CollapsedBorderEdge::ColumnGroup);
-            }
-            if (c < m_columns && (c == 0 || groupOf[c] != groupOf[c - 1])) {
-                contest(edge, groupOf[c], FrameBox::LeftSide,
-                        CollapsedBorderEdge::ColumnGroup);
+            // CSS2 §17.6.2.1 breaks ties in favor of the inline-start box.
+            auto pair = [&](Frame* before, Frame* after,
+                            CollapsedBorderEdge::Origin origin) {
+                if (m_rtl) {
+                    contest(edge, after, FrameBox::LeftSide, origin);
+                    contest(edge, before, FrameBox::RightSide, origin);
+                } else {
+                    contest(edge, before, FrameBox::RightSide, origin);
+                    contest(edge, after, FrameBox::LeftSide, origin);
+                }
+            };
+            pair(left, right, CollapsedBorderEdge::Cell);
+            pair(c ? columnOf[c - 1] : nullptr,
+                 c < m_columns ? columnOf[c] : nullptr,
+                 CollapsedBorderEdge::Column);
+            auto* leftGroup = c ? groupOf[c - 1] : nullptr;
+            auto* rightGroup = c < m_columns ? groupOf[c] : nullptr;
+            if (leftGroup != rightGroup) {
+                pair(leftGroup, rightGroup, CollapsedBorderEdge::ColumnGroup);
             }
             if (c == 0 || c == m_columns) {
                 FrameBox::BoxSide side =
                     c == 0 ? FrameBox::LeftSide : FrameBox::RightSide;
-                contest(edge, m_rowBoxes[r], side, CollapsedBorderEdge::Row);
+                contest(edge, m_grid[r]->tableRow(), side,
+                        CollapsedBorderEdge::Row);
                 contest(edge, sectionOfRow[r], side,
                         CollapsedBorderEdge::RowGroup);
                 contest(edge, table, side, CollapsedBorderEdge::Table);
             }
+            if (edge.isVisible()) {
+                edge.column = c;
+                m_vertical.edges.push_back(edge);
+            }
         }
+        m_vertical.offsets[r + 1] = m_vertical.edges.size();
+        previous.swap(current);
     }
-
-    computeCellBorders();
+    computeCellBorders(ctx);
     computeTableBorder();
-    return true;
 }
 
-// Each cell lays out with half of the borders on its edges; a side along
-// several slots takes the widest of them.
-void CollapsedBorders::computeCellBorders()
+void CollapsedBorders::computeCellBorders(LayoutContext& ctx)
 {
-    for (size_t i = 0; i < m_cells.size(); i++) {
-        const Placement& p = m_placements[i];
-        LayoutUnit top, right, bottom, left;
-        for (size_t c = p.column; c < p.column + p.columnSpan; c++) {
-            top = std::max(top, horizontal(p.row, c).halfAfter());
-            bottom =
-                std::max(bottom, horizontal(p.row + p.rowSpan, c).halfBefore());
+    for (size_t r = 0; r < m_rows; r++) {
+        for (auto* entry : m_grid[r]->cells()) {
+            auto* cell = entry->cell();
+            size_t first = cell->absoluteColumnIndex();
+            size_t last = first + cell->updatedColspan();
+            size_t end = endRow(r, cell);
+            LayoutUnit top, right, bottom, left;
+            for (size_t c = first; c < last; c++) {
+                top = std::max(top, horizontal(r, c).halfAfter());
+                bottom = std::max(bottom, horizontal(end, c).halfBefore());
+            }
+            for (size_t y = r; y < end; y++) {
+                left = std::max(left, vertical(y, first).halfAfter());
+                right = std::max(right, vertical(y, last).halfBefore());
+            }
+            // Intrinsic sizing restores both padding and borders together.
+            cell->computeBorderMarginPadding(
+                ctx, containingBlock(cell)->contentWidth());
+            cell->setBorderTop(top);
+            cell->setBorderRight(right);
+            cell->setBorderBottom(bottom);
+            cell->setBorderLeft(left);
         }
-        for (size_t r = p.row; r < p.row + p.rowSpan; r++) {
-            left = std::max(left, vertical(r, p.column).halfAfter());
-            right = std::max(right,
-                             vertical(r, p.column + p.columnSpan).halfBefore());
-        }
-        m_cells[i]->setCollapsedBorder(
-            LayoutBoxSurroundData(top, right, bottom, left));
     }
 }
 
@@ -408,15 +428,39 @@ void CollapsedBorders::computeTableBorder()
 
 void CollapsedBorders::paint(Canvas* canvas)
 {
-    paintEdges(canvas, Optional<size_t>());
+    paintEdges(canvas, NullOption);
 }
 
 void CollapsedBorders::paintAroundCell(Canvas* canvas, FrameTableCellBox* cell)
 {
-    for (size_t i = 0; i < m_cells.size(); i++) {
-        if (m_cells[i] == cell) {
-            paintEdges(canvas, i);
-            return;
+    paintEdges(canvas, cell);
+}
+
+void CollapsedBorders::invalidateParts(FrameTableBox* table)
+{
+    // Style changes can precede layout, when cached rows may be detached.
+    auto invalidate = [](Frame* part) {
+        if (part->isPositioned() ||
+            part->asFrameBox()->canOwnsStackingContext()) {
+            part->markNeedsPainting();
+        }
+    };
+    for (Frame* section = table->firstChild(); section;
+         section = section->next()) {
+        if (!section->isFrameTableSectionBox()) {
+            continue;
+        }
+        invalidate(section);
+        for (Frame* row = section->firstChild(); row; row = row->next()) {
+            if (!row->isFrameTableRowBox()) {
+                continue;
+            }
+            invalidate(row);
+            for (Frame* cell = row->firstChild(); cell; cell = cell->next()) {
+                if (cell->isFrameTableCellBox()) {
+                    invalidate(cell);
+                }
+            }
         }
     }
 }
@@ -424,56 +468,61 @@ void CollapsedBorders::paintAroundCell(Canvas* canvas, FrameTableCellBox* cell)
 LayoutRect CollapsedBorders::inkRect()
 {
     LayoutRect ink;
-    for (const CollapsedBorderSegment& s : segments(Optional<size_t>())) {
+    for (const CollapsedBorderSegment& s : segments(NullOption)) {
         ink.unite(s.band);
     }
     return ink;
 }
 
-std::vector<CollapsedBorderSegment> CollapsedBorders::segments(
-    Optional<size_t> onlyCell)
+void CollapsedBorders::computeGeometry()
 {
-    std::vector<CollapsedBorderSegment> segments;
-    if (!hasGrid()) {
+    if (!m_columnLine.empty()) {
+        return;
+    }
+    m_rowLine.resize(m_rows + 1);
+    m_columnLine.resize(m_columns + 1);
+    m_columnLine[0] = 0;
+    std::vector<bool> known(m_columns + 1, false);
+    for (size_t r = 0; r < m_rows; r++) {
+        auto* row = m_grid[r]->tableRow();
+        auto* section = row->sectionBox();
+        m_rowLine[r] = section->y() + row->y();
+        m_rowLine[r + 1] = m_rowLine[r] + row->height();
+        for (auto* entry : m_grid[r]->cells()) {
+            auto* cell = entry->cell();
+            size_t first = cell->absoluteColumnIndex();
+            size_t last = first + cell->updatedColspan();
+            LayoutUnit x = section->x() + row->x() + cell->x();
+            if (!known[first]) {
+                m_columnLine[first] = x;
+                known[first] = true;
+            }
+            if (!known[last]) {
+                m_columnLine[last] = x + cell->width();
+                known[last] = true;
+            }
+        }
+    }
+    for (size_t c = 1; c <= m_columns; c++) {
+        if (!known[c]) {
+            m_columnLine[c] = m_columnLine[c - 1];
+        }
+    }
+}
+
+GCVector<CollapsedBorderSegment> CollapsedBorders::segments(
+    Optional<FrameTableCellBox*> onlyCell)
+{
+    GCVector<CollapsedBorderSegment> segments;
+    if (!hasVisibleEdges()) {
         return segments;
     }
-
-    // The grid lines, in the table's coordinates. A row line is the top of
-    // a row box; a column line is where a cell starts or ends.
-    std::vector<LayoutUnit> rowLine(m_rows + 1);
-    for (size_t r = 0; r < m_rows; r++) {
-        FrameTableRowBox* row = m_rowBoxes[r];
-        FrameTableSectionBox* section = row->sectionBox();
-        rowLine[r] = section->y() + row->y();
-        if (r + 1 == m_rows) {
-            rowLine[r + 1] = rowLine[r] + row->height();
-        }
+    if (!onlyCell) {
+        segments.reserve(m_horizontal.edges.size() + m_vertical.edges.size());
     }
-    std::vector<LayoutUnit> columnLine(m_columns + 1);
-    std::vector<bool> knownColumn(m_columns + 1, false);
-    for (size_t i = 0; i < m_cells.size(); i++) {
-        FrameTableCellBox* cell = m_cells[i];
-        FrameTableRowBox* row = cell->rowBox();
-        LayoutUnit x = row->sectionBox()->x() + row->x() + cell->x();
-        const Placement& p = m_placements[i];
-        if (!knownColumn[p.column]) {
-            columnLine[p.column] = x;
-            knownColumn[p.column] = true;
-        }
-        size_t end = p.column + p.columnSpan;
-        if (!knownColumn[end]) {
-            columnLine[end] = x + cell->width();
-            knownColumn[end] = true;
-        }
-    }
-    // A line only spanning cells cross lies between its neighbors; no
-    // border meets it.
-    for (size_t c = 1; c < m_columns; c++) {
-        if (!knownColumn[c]) {
-            columnLine[c] = columnLine[c - 1];
-        }
-    }
-
+    computeGeometry();
+    const auto& rowLine = m_rowLine;
+    const auto& columnLine = m_columnLine;
     auto verticalAt = [&](size_t r, size_t c) -> LayoutUnit {
         // The widest vertical border meeting the row line r at column line c.
         LayoutUnit w;
@@ -502,87 +551,97 @@ std::vector<CollapsedBorderSegment> CollapsedBorders::segments(
         return LayoutUnit(std::floor(w.toDouble() / 2));
     };
 
-    // Painting only around one cell, the edges are those of its slots, in
-    // the cell's coordinates.
-    size_t firstRow = 0, endRow = m_rows;
-    size_t firstColumn = 0, endColumn = m_columns;
+    // A separately painted cell needs only its perimeter. Reuse the grid
+    // lines measured for this layout, including spans across multiple rows.
     LayoutUnit originX, originY;
-    if (onlyCell) {
-        const Placement& p = m_placements[onlyCell.value()];
-        firstRow = p.row;
-        endRow = p.row + p.rowSpan;
-        firstColumn = p.column;
-        endColumn = p.column + p.columnSpan;
-        originX = columnLine[firstColumn];
-        originY = rowLine[firstRow];
-    }
-    auto bounds = [&](size_t r, size_t c, FrameBox::BoxSide side) {
-        if (!onlyCell) {
-            return true;
+    auto addHorizontal = [&](size_t r, size_t c,
+                             const CollapsedBorderEdge& edge) {
+        if (!edge.isVisible()) {
+            return;
         }
-        if (side == FrameBox::TopSide) {
-            return (r == firstRow || r == endRow) && c >= firstColumn &&
-                   c < endColumn;
-        }
-        return (c == firstColumn || c == endColumn) && r >= firstRow &&
-               r < endRow;
+        LayoutUnit x1 = columnLine[c] - before(verticalAt(r, c));
+        LayoutUnit x2 = columnLine[c + 1] + after(verticalAt(r, c + 1));
+        LayoutUnit y = rowLine[r] - edge.halfBefore();
+        segments.push_back(
+            { LayoutRect(x1 - originX, y - originY, x2 - x1, edge.width),
+              FrameBox::TopSide, &edge, r, c });
     };
-
-    // Each segment reaches over the corners it meets, and the stronger
-    // borders are painted last, so a corner shows the winning border.
-    for (size_t r = 0; r <= m_rows; r++) {
-        for (size_t c = 0; c < m_columns; c++) {
-            const CollapsedBorderEdge& edge = horizontal(r, c);
-            if (!edge.isVisible() || !bounds(r, c, FrameBox::TopSide)) {
-                continue;
-            }
-            LayoutUnit x1 = columnLine[c] - before(verticalAt(r, c));
-            LayoutUnit x2 = columnLine[c + 1] + after(verticalAt(r, c + 1));
-            LayoutUnit y = rowLine[r] - edge.halfBefore();
-            segments.push_back(
-                { LayoutRect(x1 - originX, y - originY, x2 - x1, edge.width),
-                  FrameBox::TopSide, &edge, r, c });
+    auto addVertical = [&](size_t r, size_t c,
+                           const CollapsedBorderEdge& edge) {
+        if (!edge.isVisible()) {
+            return;
         }
-    }
-    for (size_t r = 0; r < m_rows; r++) {
-        for (size_t c = 0; c <= m_columns; c++) {
-            const CollapsedBorderEdge& edge = vertical(r, c);
-            if (!edge.isVisible() || !bounds(r, c, FrameBox::LeftSide)) {
-                continue;
+        LayoutUnit y1 = rowLine[r] - before(horizontalAt(r, c));
+        LayoutUnit y2 = rowLine[r + 1] + after(horizontalAt(r + 1, c));
+        LayoutUnit x = columnLine[c] - edge.halfBefore();
+        segments.push_back(
+            { LayoutRect(x - originX, y1 - originY, edge.width, y2 - y1),
+              FrameBox::LeftSide, &edge, r, c });
+    };
+    if (onlyCell) {
+        auto* cell = onlyCell.value();
+        auto row = m_rowIndices.find(cell->rowBox());
+        if (row == m_rowIndices.end()) {
+            return segments;
+        }
+        size_t first = cell->absoluteColumnIndex();
+        size_t last = first + cell->updatedColspan();
+        size_t top = row->second;
+        size_t bottom = endRow(top, cell);
+        segments.reserve(2 * (last - first + bottom - top));
+        originX = columnLine[first];
+        originY = rowLine[top];
+        for (size_t c = first; c < last; c++) {
+            addHorizontal(top, c, horizontal(top, c));
+            addHorizontal(bottom, c, horizontal(bottom, c));
+        }
+        for (size_t r = top; r < bottom; r++) {
+            addVertical(r, first, vertical(r, first));
+            addVertical(r, last, vertical(r, last));
+        }
+    } else {
+        for (size_t r = 0; r <= m_rows; r++) {
+            for (size_t i = m_horizontal.offsets[r];
+                 i < m_horizontal.offsets[r + 1]; i++) {
+                const auto& edge = m_horizontal.edges[i];
+                addHorizontal(r, edge.column, edge);
             }
-            LayoutUnit y1 = rowLine[r] - before(horizontalAt(r, c));
-            LayoutUnit y2 = rowLine[r + 1] + after(horizontalAt(r + 1, c));
-            LayoutUnit x = columnLine[c] - edge.halfBefore();
-            segments.push_back(
-                { LayoutRect(x - originX, y1 - originY, edge.width, y2 - y1),
-                  FrameBox::LeftSide, &edge, r, c });
+            if (r < m_rows) {
+                for (size_t i = m_vertical.offsets[r];
+                     i < m_vertical.offsets[r + 1]; i++) {
+                    const auto& edge = m_vertical.edges[i];
+                    addVertical(r, edge.column, edge);
+                }
+            }
         }
     }
     return segments;
 }
 
-void CollapsedBorders::paintEdges(Canvas* canvas, Optional<size_t> onlyCell)
+void CollapsedBorders::paintEdges(Canvas* canvas,
+                                  Optional<FrameTableCellBox*> onlyCell)
 {
-    std::vector<CollapsedBorderSegment> segments = this->segments(onlyCell);
-    // Between equal borders the corner goes to the one from further up and
-    // further left, as the conflict on an edge does: it is painted last.
-    std::sort(
-        segments.begin(), segments.end(),
-        [](const CollapsedBorderSegment& a, const CollapsedBorderSegment& b) {
-            if (b.edge->beats(*a.edge)) {
-                return true;
-            }
-            if (a.edge->beats(*b.edge)) {
-                return false;
-            }
-            if (a.row != b.row) {
-                return a.row > b.row;
-            }
-            if (a.column != b.column) {
-                return a.column > b.column;
-            }
-            return a.side == FrameBox::TopSide && b.side == FrameBox::LeftSide;
-        });
+    GCVector<CollapsedBorderSegment> segments = this->segments(onlyCell);
+    // Paint stronger borders last. Equal borders favor the top and the
+    // inline-start side, as in edge conflict resolution.
+    std::sort(segments.begin(), segments.end(),
+              [this](const CollapsedBorderSegment& a,
+                     const CollapsedBorderSegment& b) {
+                  if (b.edge->beats(*a.edge)) {
+                      return true;
+                  }
+                  if (a.edge->beats(*b.edge)) {
+                      return false;
+                  }
+                  if (a.row != b.row) {
+                      return a.row > b.row;
+                  }
+                  if (a.column != b.column) {
+                      return m_rtl ? a.column < b.column : a.column > b.column;
+                  }
+                  return a.side == FrameBox::TopSide &&
+                         b.side == FrameBox::LeftSide;
+              });
 
     for (const CollapsedBorderSegment& s : segments) {
         // CSS2 §17.6.3: in the collapsing border model 'inset' is drawn

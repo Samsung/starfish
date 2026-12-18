@@ -6,7 +6,7 @@ http://web-platform.test:8000/css/css-tables/absolute-tables-004.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-tables/animations/border-spacing-interpolation.html
 http://web-platform.test:8000/css/css-tables/auto-layout-calc-width-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/border-spacing-included-in-sizes-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/border-writing-mode-dynamic-001.html
+http://web-platform.test:8000/css/css-tables/border-writing-mode-dynamic-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/bounding-box-computation-1.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/bounding-box-computation-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/bounding-box-computation-3.html
@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/css-tables/caption-side-1.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/caption-writing-mode-001.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/caption-writing-mode-002.html
 http://web-platform.test:8000/css/css-tables/chrome-rowspan-bug.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/col_removal.html
+http://web-platform.test:8000/css/css-tables/col_removal.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-tables/collapsed-border-writing-mode-color.html
 http://web-platform.test:8000/css/css-tables/collapsed-scroll-overflow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/colspan-001.html
@@ -86,7 +86,7 @@ http://web-platform.test:8000/css/css-tables/tentative/table-limited-quirks.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/tbody-height-redistribution.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-002.html
+http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/tentative/td-box-sizing-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/visibility-collapse-col-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-tables/visibility-collapse-col-002.html

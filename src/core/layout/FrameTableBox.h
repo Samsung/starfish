@@ -304,7 +304,7 @@ public:
     // Resolves the borders of the collapsing border model and shares them
     // out to the cells. Returns the table's own border widths, or nothing
     // in the separated model or without cells.
-    Optional<LayoutBoxSurroundData> resolveCollapsedBorders();
+    Optional<LayoutBoxSurroundData> resolveCollapsedBorders(LayoutContext& ctx);
     // The resolved collapsed borders, or nullptr when the table's parts
     // keep their own borders.
     CollapsedBorders* collapsedBorders();
