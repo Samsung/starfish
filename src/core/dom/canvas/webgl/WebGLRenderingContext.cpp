@@ -3807,6 +3807,51 @@ static void moveGlobalInitializersIntoMain(std::string& source)
     }
 }
 
+// Writes gl_Position = vec4(0.0) first in every `void main()` body, on
+// the line of its `{`, so that a shader reading it before writing it reads
+// zero. A shader that never names gl_Position, such as one for transform
+// feedback alone, is left alone: given a position, its primitives would be
+// rasterized.
+static void initializeGLPosition(std::string& source)
+{
+    // The tokens of `void main()` and `void main(void)` up to the `{`.
+    static const char* const kHeader[] = { "void", "main", "(", "void", ")" };
+    std::vector<size_t> bodies;
+    bool namesGLPosition = false;
+    size_t matched = 0;
+    for (size_t i = 0; i < source.size();) {
+        const char c = source[i];
+        if (std::isspace(static_cast<unsigned char>(c))) {
+            i++;
+            continue;
+        }
+        if (c == '#') {
+            i = std::min(source.find_first_of("\r\n", i), source.size());
+            continue;
+        }
+        const size_t end = std::max(identifierEnd(source, i), i + 1);
+        const std::string token = source.substr(i, end - i);
+        namesGLPosition = namesGLPosition || token == "gl_Position";
+        if (matched == 5 && token == "{") {
+            bodies.push_back(end);
+            matched = 0;
+        } else if (matched == 3 && token == ")") {
+            matched = 5;
+        } else if (matched < 5 && token == kHeader[matched]) {
+            matched++;
+        } else {
+            matched = token == "void" ? 1 : 0;
+        }
+        i = end;
+    }
+    if (!namesGLPosition) {
+        return;
+    }
+    for (auto it = bodies.rbegin(); it != bodies.rend(); ++it) {
+        source.insert(*it, " gl_Position = vec4(0.0);");
+    }
+}
+
 void WebGLRenderingContext::compileShader(WebGLShader* shader)
 {
     ENTER_CONTEXT_SCOPE();
@@ -3922,6 +3967,9 @@ void WebGLRenderingContext::compileShader(WebGLShader* shader)
 
     if (!essl3) {
         moveGlobalInitializersIntoMain(driverSource);
+    }
+    if (shaderType == GL_VERTEX_SHADER) {
+        initializeGLPosition(driverSource);
     }
 
     if (webGLVersion() >= 2) {

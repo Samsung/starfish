@@ -410,3 +410,5 @@ http://localhost:11010/sdk/tests/conformance2/extensions/webgl-blend-func-extend
 http://localhost:11010/sdk/tests/conformance/rendering/blending.html
 http://localhost:11010/sdk/tests/conformance/extensions/oes-texture-half-float.html
 http://localhost:11010/sdk/tests/conformance/extensions/ext-color-buffer-half-float.html
+http://localhost:11010/sdk/tests/conformance/uniforms/gl-uniformmatrix4fv.html
+http://localhost:11010/sdk/tests/conformance/uniforms/gl-uniformmatrix4fv.html?webglVersion=2
