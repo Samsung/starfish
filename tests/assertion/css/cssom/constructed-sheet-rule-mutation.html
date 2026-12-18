@@ -1,7 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Rules of a constructed style sheet can be modified before it is adopted</title>
+<title>Constructed sheet rule changes before and after adoption by a document and shadow root</title>
 <div id="target"></div>
+<div id="host"></div>
 <script>
 if (typeof testEnd !== "function") { window.testEnd = function () {}; }
 // A constructed sheet belongs to no document tree until it is adopted.
@@ -22,15 +23,26 @@ console.assert(keyframes.cssRules.length === 1, "keyframes deleteRule: " + keyfr
 keyframes.cssRules[0].keyText = "50%";
 console.assert(keyframes.cssRules[0].keyText === "50%", "keyText: " + keyframes.cssRules[0].keyText);
 
-// Once adopted, a rule change applies to the document.
+// Both adopters must pick up changes to the same rule.
 var target = document.getElementById("target");
+var shadow = document.getElementById("host").attachShadow({mode: "open"});
+var shadowTarget = document.createElement("div");
+shadowTarget.id = "target";
+shadow.appendChild(shadowTarget);
+shadow.adoptedStyleSheets = [sheet];
 document.adoptedStyleSheets = [sheet];
-console.assert(getComputedStyle(target).color === "rgb(0, 0, 0)", "before: " + getComputedStyle(target).color);
+function checkColor(expected, step) {
+  var documentColor = getComputedStyle(target).color;
+  var shadowColor = getComputedStyle(shadowTarget).color;
+  console.assert(documentColor === expected, step + " document: " + documentColor);
+  console.assert(shadowColor === expected, step + " shadow: " + shadowColor);
+}
+checkColor("rgb(0, 0, 0)", "before");
 style.selectorText = "#target";
-console.assert(getComputedStyle(target).color === "rgb(0, 0, 255)", "selectorText: " + getComputedStyle(target).color);
+checkColor("rgb(0, 0, 255)", "selectorText");
 media.insertRule("div#target { color: rgb(1, 2, 3) }", 0);
-console.assert(getComputedStyle(target).color === "rgb(1, 2, 3)", "insertRule: " + getComputedStyle(target).color);
+checkColor("rgb(1, 2, 3)", "insertRule");
 media.deleteRule(0);
-console.assert(getComputedStyle(target).color === "rgb(0, 0, 255)", "deleteRule: " + getComputedStyle(target).color);
+checkColor("rgb(0, 0, 255)", "deleteRule");
 testEnd();
 </script>

@@ -10,10 +10,13 @@ if (typeof testEnd !== "function") { window.testEnd = function () {}; }
 console.assert(document.querySelector("#a\\") === null, "#a\\ matched");
 console.assert(document.querySelector("#\\") === document.getElementById("�"), "#\\ did not match");
 console.assert(document.querySelector(".b\\") === document.getElementById("�"), ".b\\ did not match");
-// A backslash before a newline is not an escape; it must not empty the id.
+// A backslash before a newline ends the ident. Until querySelector
+// rejects trailing tokens, check that the parsed id survives intact.
 try {
-    document.querySelector("#a\\\n");
+    var match = document.querySelector("#a\\\n");
+    console.assert(match === document.getElementById("a"), "lost the id before the newline");
 } catch (e) {
+    console.assert(e.name === "SyntaxError", e.name);
 }
 try {
     document.querySelector("#\\\n");
