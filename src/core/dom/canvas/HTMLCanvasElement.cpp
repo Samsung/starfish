@@ -52,7 +52,18 @@ void HTMLCanvasElement::didAttributeChanged(QualifiedName name,
                                      attributeRemoved);
     StaticStrings* ss = starfish()->staticStrings();
     if (ss->m_width == name || ss->m_height == name) {
-        if (m_canvasRenderingContext) {
+        const bool isWidth = ss->m_width == name;
+        const uint32_t previous =
+            old ? String::parseInt(old.value())
+                : (isWidth ? STARFISH_CANVAS_DEFAULT_WIDTH
+                           : STARFISH_CANVAS_DEFAULT_HEIGHT);
+        const bool isWebGL = m_contextMode == CanvasContextModeWebGL ||
+                             m_contextMode == CanvasContextModeWebGL2;
+        // Setting the size clears a 2D bitmap even when the size stays as it
+        // was (HTML, "The canvas element"), but a WebGL drawing buffer only
+        // when the size changes (WebGL 1.0 §2.2).
+        if (m_canvasRenderingContext &&
+            (!isWebGL || previous != (isWidth ? width() : height()))) {
             m_canvasRenderingContext->onResize();
         }
         setNeedsStyleRecalc();

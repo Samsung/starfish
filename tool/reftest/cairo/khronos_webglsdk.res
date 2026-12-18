@@ -412,3 +412,5 @@ http://localhost:11010/sdk/tests/conformance/extensions/oes-texture-half-float.h
 http://localhost:11010/sdk/tests/conformance/extensions/ext-color-buffer-half-float.html
 http://localhost:11010/sdk/tests/conformance/uniforms/gl-uniformmatrix4fv.html
 http://localhost:11010/sdk/tests/conformance/uniforms/gl-uniformmatrix4fv.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/canvas/render-after-resize-test.html
+http://localhost:11010/sdk/tests/conformance/canvas/render-after-resize-test.html?webglVersion=2
