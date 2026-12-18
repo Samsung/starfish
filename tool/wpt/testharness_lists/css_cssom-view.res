@@ -122,8 +122,8 @@ http://web-platform.test:8000/css/cssom-view/scroll-back-to-initial-position.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scroll-behavior-subframe-window.html
 http://web-platform.test:8000/css/cssom-view/scroll-no-layout-box.html
 # [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-offsets-fractional-zoom.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-001.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-002.html
+http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-001.html
+http://web-platform.test:8000/css/cssom-view/scroll-overflow-clip-quirks-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scroll-zoom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-align-scrollport-covering-child.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-container.html

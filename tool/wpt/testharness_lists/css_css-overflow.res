@@ -11,10 +11,10 @@ http://web-platform.test:8000/css/css-overflow/hit-test-border-radius-and-perspe
 http://web-platform.test:8000/css/css-overflow/overflow-abpos-transform.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/overflow-auto-scrolling-with-margin-and-transform.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-clamps-and-ignores-scroll-offsets-vertical-rl.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-hit-testing.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-hit-testing.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-intersection-observer.html
-# [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
 http://web-platform.test:8000/css/css-overflow/overflow-codependent-scrollbars.html
 http://web-platform.test:8000/css/css-overflow/overflow-empty-child-box.html

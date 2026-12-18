@@ -1168,13 +1168,6 @@ bool Element::handleDefaultEvent(Event* event)
     return false;
 }
 
-static bool domRectContainsDOMRect(DOMRect* a, DOMRect* b)
-{
-    LayoutRect aRect(a->x(), a->y(), a->width(), a->height());
-    LayoutRect bRect(b->x(), b->y(), b->width(), b->height());
-    return aRect.containsInVisual(bRect);
-}
-
 static bool isVisibleToUser(DOMRect* rect, Element* sourceElement)
 {
     LayoutRect windowRect(0, 0, sourceElement->window()->innerWidth(),
@@ -1192,7 +1185,19 @@ static bool isVisibleToUser(DOMRect* rect, Element* sourceElement)
     while (element) {
         if (element->frame() && element->frame()->shouldApplyOverflow()) {
             DOMRect* dm = element->getBoundingClientRect();
-            if (!domRectContainsDOMRect(dm, rect)) {
+            // overflow: clip leaves a visible axis unclipped.
+            auto ao = element->frame()->appliedOverflow();
+            LayoutRect clip(dm->x(), dm->y(), dm->width(), dm->height());
+            if (ao.first == OverflowValue::VisibleOverflow) {
+                clip.setX(rect->x());
+                clip.setWidth(rect->width());
+            }
+            if (ao.second == OverflowValue::VisibleOverflow) {
+                clip.setY(rect->y());
+                clip.setHeight(rect->height());
+            }
+            if (!clip.containsInVisual(LayoutRect(
+                    rect->x(), rect->y(), rect->width(), rect->height()))) {
                 return false;
             }
         }

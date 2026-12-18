@@ -962,6 +962,17 @@ LayoutRect FrameBox::overflowClipEdgeRect()
     return rect;
 }
 
+bool FrameBox::overflowClipIsWithinBox()
+{
+    if (!hasClipOverflowAxis()) {
+        return true;
+    }
+    auto ao = appliedOverflow();
+    Length margin = style()->overflowClipMargin();
+    return ao.first != VisibleOverflow && ao.second != VisibleOverflow &&
+           !(margin.isFixed() && margin.fixed() > 0);
+}
+
 bool FrameBox::overflowClipEdgeContains(LayoutUnit x, LayoutUnit y)
 {
     // css-overflow-3 #overflow-properties: nothing is clipped along a
@@ -989,13 +1000,20 @@ Unit::Rect FrameBox::overflowClipRect(const SkMatrix& ctm)
     bool axisAligned = !(tp & SkMatrix::TypeMask::kAffine_Mask) &&
                        !(tp & SkMatrix::TypeMask::kPerspective_Mask) &&
                        ctm.getScaleX() && ctm.getScaleY();
+    // What the matrix stretches a local length by at most.
+    double stretch = std::max<double>(
+        1, std::max(std::hypot(ctm.getScaleX(), ctm.getSkewY()),
+                    std::hypot(ctm.getSkewX(), ctm.getScaleY())));
     auto span = [&](double scale, double translate, double& start,
                     double& length) {
         // shortcut: under rotation or skew the device range has no single
-        // local span, so the axis reaches deviceFar from the box instead;
-        // upgrade to a half-plane clip if such content is cut.
-        double a = axisAligned ? (-deviceFar - translate) / scale : -deviceFar;
-        double b = axisAligned ? (deviceFar - translate) / scale : deviceFar;
+        // local span, so the axis reaches deviceFar in device units from
+        // the box instead; upgrade to a half-plane clip if such content is
+        // cut.
+        double a = axisAligned ? (-deviceFar - translate) / scale
+                               : -deviceFar / stretch;
+        double b =
+            axisAligned ? (deviceFar - translate) / scale : deviceFar / stretch;
         start = std::min(a, b);
         length = std::abs(b - a);
     };

@@ -306,7 +306,7 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-cant-scroll.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-content-visual-overflow.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-001.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-002.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-004.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-005.html
 # [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-006.html
@@ -336,8 +336,6 @@ http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-p
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box-and-value-with-border-radius.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box-and-value.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-visual-box.html
-# overflow: clip is unsupported; visible overflow used to be clipped by the
-# compositor, making this match the overflow: hidden reference by accident.
 http://web-platform.test:8000/css/css-overflow/overflow-clip-rounded-table.html
 http://web-platform.test:8000/css/css-overflow/overflow-clip-transform-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/overflow-clip-x-visible-y-svg.html

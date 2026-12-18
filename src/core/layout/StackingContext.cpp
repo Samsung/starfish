@@ -127,7 +127,10 @@ struct StackingContext::ComputeStackingContextContext {
                 break;
             }
 
-            if (f->shouldApplyOverflow()) {
+            // An overflow: clip box that lets content past its box bounds
+            // nothing here: the extent may only be too large.
+            if (f->shouldApplyOverflow() &&
+                f->asFrameBox()->overflowClipIsWithinBox()) {
                 FrameBox* clipBox = f->asFrameBox();
                 auto cached = clipBoxExtents.find(clipBox);
                 if (cached == clipBoxExtents.end()) {
@@ -561,6 +564,12 @@ RepaintingWhenScrollingReason StackingContext::repaintingWhenScrollingReason()
     // §11.1.1 overflow: visible).
     if (!m_owner->isFrameBlockBox() ||
         !(m_owner->isRootElement() || m_owner->shouldApplyOverflow())) {
+        return RepaintingWhenScrollingReasonNone;
+    }
+    // overflow: clip does not scroll either (css-overflow-3
+    // #valdef-overflow-clip), and its clip is not the padding box that a
+    // scroller repainted at its scroll position is cut to.
+    if (!m_owner->isRootElement() && m_owner->hasClipOverflowAxis()) {
         return RepaintingWhenScrollingReasonNone;
     }
 
@@ -3514,7 +3523,7 @@ void StackingContext::paintStackingContext(Canvas* canvas,
     }
 
     bool canRejectPainting;
-    if (owner()->shouldApplyOverflow()) {
+    if (owner()->shouldApplyOverflow() && owner()->overflowClipIsWithinBox()) {
         canRejectPainting =
             canvas->canRejectPainting(m_owner->frameVisibleRect());
     } else {
@@ -4375,11 +4384,13 @@ Frame* StackingContext::hitTestStackingContext(LayoutUnit x, LayoutUnit y,
 
     if (owner()->shouldApplyOverflow()) {
         LayoutRect fr = owner()->asFrameBox()->frameRect();
-        if (owner()->style()->overflowX() == OverflowValue::HiddenOverflow &&
+        // The used values: clip beside a scrollable value is hidden.
+        auto ao = owner()->appliedOverflow();
+        if (ao.first == OverflowValue::HiddenOverflow &&
             (x < 0 || x >= fr.width())) {
             return nullptr;
         }
-        if (owner()->style()->overflowY() == OverflowValue::HiddenOverflow &&
+        if (ao.second == OverflowValue::HiddenOverflow &&
             (y < 0 || y >= fr.height())) {
             return nullptr;
         }

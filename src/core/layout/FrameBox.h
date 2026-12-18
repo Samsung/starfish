@@ -375,6 +375,9 @@ public:
         auto ao = appliedOverflow();
         return ao.first == ClipOverflow || ao.second == ClipOverflow;
     }
+    // Whether nothing is painted past the box by its overflow clip, which
+    // a visible axis or a positive overflow-clip-margin allows.
+    bool overflowClipIsWithinBox();
     // The rect content is clipped to when shouldApplyOverflow(), in box
     // coordinates: the padding box, or for overflow:clip the overflow clip
     // edge (css-overflow-3 #overflow-clip-margin). A visible axis is not

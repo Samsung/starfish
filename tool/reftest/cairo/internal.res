@@ -580,6 +580,7 @@ tests/assertion/css/overflow/video_overflow_clip_color_test.html
 tests/assertion/css/overflow/overflow-clip-not-scroll-container.html
 tests/assertion/css/overflow/overflow-clip-visible-axis-far.html
 tests/assertion/css/overflow/overflow-clip-repaint-outside-border-box.html
+tests/assertion/css/overflow/overflow-clip-past-the-box.html
 tests/pixel/css/padding/padding_apply-order_direction-aware.html
 tests/pixel/css/padding/padding_with_direction-aware.html
 tests/pixel/css/padding/padding-block.html

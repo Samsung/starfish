@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>overflow: clip: what is past the box along a visible axis or in the clip margin</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#valdef-overflow-clip">
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#overflow-clip-margin">
+<style>
+  body { margin: 0; }
+  #far { position: relative; height: 100px; overflow-x: clip; }
+  #far > div { width: 100px; height: 100px; }
+  #changed { margin-top: 100px; background: red; }
+  #mixed { position: relative; z-index: 0; width: 100px; height: 20px; margin-top: 220px;
+           overflow-x: clip; overflow-y: hidden; }
+  #outside { position: relative; z-index: 1; left: 150px; width: 50px; height: 20px; }
+  #layer { will-change: transform; border: 1px solid black; width: 100px; height: 20px;
+           overflow: clip; overflow-clip-margin: 50px; }
+  #layer > div { width: 140px; height: 20px; background: green; }
+  #below { height: 100px; overflow-x: clip; }
+  #below > div { will-change: transform; position: relative; top: 150px; width: 100px; height: 100px;
+                 background: red; }
+  #above { position: absolute; left: 0; width: 100px; height: 100px; background: green; }
+</style>
+<div id="far"><div></div><div id="changed"></div></div>
+<div id="mixed"><div id="outside"></div></div>
+<div id="layer"><div></div></div>
+<div id="below"><div></div></div>
+<div id="above"></div>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = () => { document.title = 'DONE (paint is checked by the engine only)'; };
+}
+const frames = (count, f) => count ? requestAnimationFrame(() => frames(count - 1, f)) : f();
+const rect = id => document.getElementById(id).getBoundingClientRect();
+
+// clip beside hidden is hidden: nothing is hit past the box in either axis.
+const hit = document.elementFromPoint(rect('mixed').left + 175, rect('mixed').top + 10);
+console.assert(hit !== document.getElementById('outside'), 'hit past the clipped axis');
+
+// The layer in #below is painted 150px under its clipping box, where
+// #above comes after it in the painting order.
+document.getElementById('above').style.top = (rect('below').top + window.scrollY + 150) + 'px';
+
+frames(2, () => {
+  // Past the box of #far, which is all that this repaint covers.
+  document.getElementById('changed').style.background = 'green';
+  frames(2, () => {
+    if (typeof screenShot !== 'function') {
+      testEnd();
+      return;
+    }
+    const img = 'overflow-clip-past-the-box.png';
+    screenShot(img, () => {
+      const green = (x, y) => checkPixelColor(img, x, y, 0, 128, 0, 255, 8);
+      console.assert(green(50, rect('changed').top + 50), 'repaint below the box');
+      console.assert(green(rect('layer').left + 130, rect('layer').top + 10),
+                     'content in the clip margin of a layer');
+      console.assert(green(50, rect('above').top + 50), 'a layer below its clipping box stays under what follows');
+      testEnd();
+    });
+  });
+});
+</script>

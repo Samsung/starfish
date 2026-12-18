@@ -85,8 +85,14 @@ static void clippedBorderBox(Element* element, double& x, double& y,
              ancestor = ancestor->parentElement()) {
             if (ancestor->frame() && ancestor->frame()->shouldApplyOverflow()) {
                 DOMRect* clip = ancestor->getBoundingClientRect();
-                intersectRect(x, y, width, height, clip->x(), clip->y(),
-                              clip->width(), clip->height());
+                // overflow: clip leaves a visible axis unclipped.
+                auto ao = ancestor->frame()->appliedOverflow();
+                bool clipsX = ao.first != OverflowValue::VisibleOverflow;
+                bool clipsY = ao.second != OverflowValue::VisibleOverflow;
+                intersectRect(x, y, width, height, clipsX ? clip->x() : x,
+                              clipsY ? clip->y() : y,
+                              clipsX ? clip->width() : width,
+                              clipsY ? clip->height() : height);
             }
         }
         Window* window = doc->window();
