@@ -730,6 +730,19 @@ static ValueRef* testAssertFunction(ExecutionStateRef* state,
     return scriptUndefined();
 }
 
+// Collects now and runs the finalizers the collection queued, so a test can
+// observe what collection triggers (e.g. FinalizationRegistry cleanup jobs).
+// Named apart from gc(): WPT's GC helpers use a global gc() when present.
+static ValueRef* forceGCFunction(ExecutionStateRef* state, ValueRef* thisValue,
+                                 size_t argc, ValueRef** argv,
+                                 bool isNewExpression)
+{
+    GC_gcollect();
+    GC_gcollect();
+    GC_invoke_finalizers();
+    return scriptUndefined();
+}
+
 static ValueRef* testEndFunction(ExecutionStateRef* state, ValueRef* thisValue,
                                  size_t argc, ValueRef** argv,
                                  bool isNewExpression)
@@ -1301,6 +1314,7 @@ void Window::postInit(ScriptBindingInstance* instance)
             DEFINE_TEST_FUNCTION(getA11yFocusedElementId, 0);
             DEFINE_TEST_FUNCTION(testAssert, 1);
             DEFINE_TEST_FUNCTION(testEnd, 0);
+            DEFINE_TEST_FUNCTION(forceGC, 0);
             DEFINE_TEST_FUNCTION(testImgDiff, 2);
             DEFINE_TEST_FUNCTION(wptTestEnd, 0);
             // PNG pixel color check functions

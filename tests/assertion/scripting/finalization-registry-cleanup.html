@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>FinalizationRegistry cleanup runs after a collection, from a later job</title>
+<body>
+<script>
+// HostEnqueueFinalizationRegistryCleanupJob: the host runs cleanup from a job
+// it queues, never synchronously inside the collection that found the target
+// unreachable.
+var collectGarbage = typeof forceGC === "function" ? forceGC :
+                     typeof gc === "function" ? gc : null;
+var cleaned = 0;
+var inCollection = false;
+var ranInsideCollection = false;
+var registry = new FinalizationRegistry(function () {
+  if (inCollection) {
+    ranInsideCollection = true;
+  }
+  cleaned++;
+});
+
+// Registers targets nothing else references, from a frame that has returned
+// by the time the collection runs.
+function registerTargets() {
+  for (var i = 0; i < 100; i++) {
+    registry.register({}, i);
+  }
+}
+
+function finish() {
+  if (typeof testEnd === "function") {
+    testEnd();
+  }
+}
+
+var attempts = 0;
+function collectAndCheck() {
+  inCollection = true;
+  collectGarbage();
+  inCollection = false;
+  // The cleanup job runs once this task ends, so look in the next one.
+  setTimeout(function () {
+    console.assert(!ranInsideCollection, "cleanup ran inside the collection");
+    if (cleaned > 0 || ++attempts >= 10) {
+      console.assert(cleaned > 0, "cleanup ran after the collection");
+      finish();
+      return;
+    }
+    collectAndCheck();
+  }, 0);
+}
+
+window.onload = function () {
+  if (!collectGarbage) {
+    // A plain browser exposes no way to force a collection.
+    finish();
+    return;
+  }
+  registerTargets();
+  setTimeout(collectAndCheck, 0);
+};
+</script>
+</body>
