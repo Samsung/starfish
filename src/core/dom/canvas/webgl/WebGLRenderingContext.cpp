@@ -5115,7 +5115,11 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
         !validateFragColorDrawBuffers())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
+    const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
     m_gl->drawArraysInstanced(mode, first, count, instanceCount);
+    if (suspendsDepthTest) {
+        m_gl->enable(GL_DEPTH_TEST);
+    }
     if (standIns) {
         restoreSampledTextureBindings();
     }
@@ -5226,9 +5230,13 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
         !validateFragColorDrawBuffers())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
+    const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
     m_gl->drawElementsInstanced(
         mode, count, type,
         reinterpret_cast<const void*>(clampToGLintptr(offset)), instanceCount);
+    if (suspendsDepthTest) {
+        m_gl->enable(GL_DEPTH_TEST);
+    }
     if (standIns) {
         restoreSampledTextureBindings();
     }
@@ -5408,7 +5416,11 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
     }
 
     const bool standIns = bindIncompleteTextureStandIns();
+    const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
     m_gl->drawArrays(mode, first, count);
+    if (suspendsDepthTest) {
+        m_gl->enable(GL_DEPTH_TEST);
+    }
     if (standIns) {
         restoreSampledTextureBindings();
     }
@@ -5547,8 +5559,12 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     }
 
     const bool standIns = bindIncompleteTextureStandIns();
+    const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
     m_gl->drawElements(mode, count, type,
                        reinterpret_cast<void*>(clampToGLintptr(offset)));
+    if (suspendsDepthTest) {
+        m_gl->enable(GL_DEPTH_TEST);
+    }
     if (standIns) {
         restoreSampledTextureBindings();
     }
@@ -12128,6 +12144,16 @@ void WebGLRenderingContext::restoreSampledTextureBindings()
         m_gl->bindTexture(target, texture ? texture->glObject() : 0);
     }
     m_gl->activeTexture(m_activeTextureUnit);
+}
+
+bool WebGLRenderingContext::suspendDepthTestWithoutDepth()
+{
+    if (m_frameBufferAttributes.depth || !m_frameBufferAttributes.stencil ||
+        !isDefaultFramebufferBound() || !m_gl->isEnabled(GL_DEPTH_TEST)) {
+        return false;
+    }
+    m_gl->disable(GL_DEPTH_TEST);
+    return true;
 }
 
 bool WebGLRenderingContext::validateFragColorDrawBuffers()

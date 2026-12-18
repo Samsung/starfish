@@ -542,6 +542,11 @@ private:
     // puts the page's bindings back.
     bool bindIncompleteTextureStandIns();
     void restoreSampledTextureBindings();
+    // Before a draw: a drawing buffer made with stencil and without depth
+    // has a depth buffer all the same (FramebufferTexture), so this disables
+    // the depth test for a draw into it and returns whether it did, for
+    // the caller to enable it again after the draw.
+    bool suspendDepthTestWithoutDepth();
     // Reject sampler format mismatches and framebuffer feedback loops.
     bool validateSampledTextures();
     virtual bool samplerMatchesTexture(GLuint unit, GLenum type,
