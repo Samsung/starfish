@@ -40,6 +40,9 @@ check(cs.breakInside, 'auto', 'initial break-inside');
 // Longhands.
 specified('column-count', '3', '3');
 specified('column-count', '0', '');
+specified('column-count', '99999999999', '2147483647');
+specified('column-count', '2147483648', '2147483647');
+specified('column-count', '-99999999999', '');
 specified('column-count', '2.5', '');
 computed('column-count', 'calc(1 + 234)', '235');
 specified('column-width', '0', '0px');

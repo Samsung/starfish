@@ -461,11 +461,13 @@ bool FrameBlockBox::isMultiColumnContainer()
     // and the viewport keep laying out as they do.
     // The style is asked first: every block box comes here on each layout
     // and nearly none has columns.
-    return style()->hasColumns() && !isAnonymous() && !isFrameDocument() &&
-           !isFrameInputBox() && !isFrameButtonBox() && !isFrameSelectBox() &&
-           !isFrameOptionBox() && !isFrameOptGroupBox() &&
-           !isFrameTableObjectBox() && !isFrameFlexibleBox() &&
-           !isFrameGridBox();
+    // A multi-column container is a formatting context root, which is a bit
+    // of the frame, while the style keeps the columns in its rare data.
+    return needToEstablishBlockFormattingContext() && style()->hasColumns() &&
+           !isAnonymous() && !isFrameDocument() && !isFrameInputBox() &&
+           !isFrameButtonBox() && !isFrameSelectBox() && !isFrameOptionBox() &&
+           !isFrameOptGroupBox() && !isFrameTableObjectBox() &&
+           !isFrameFlexibleBox() && !isFrameGridBox();
 }
 
 // A piece of the content that moves into a column as a whole: a line box or
@@ -478,6 +480,25 @@ struct ColumnPiece {
     LayoutUnit m_bottom;
     // break-before/after: column asks for a new column before this piece.
     bool m_forcedBreakBefore;
+    // The index of the broken block the piece is in, or noColumnBlock.
+    uint32_t m_block;
+};
+
+static const uint32_t noColumnBlock = std::numeric_limits<uint32_t>::max();
+
+// A block whose content is broken across columns. It has a single border
+// box, which is placed where its first piece goes and made as tall as the
+// columns that its pieces take.
+struct ColumnBlock {
+    FrameBlockBox* m_box;
+    uint32_t m_parent;
+    // Its pieces are m_firstPiece up to m_endPiece.
+    uint32_t m_firstPiece;
+    uint32_t m_endPiece;
+    // The border-box top in the multi-column container.
+    LayoutUnit m_top;
+    // What the box keeps below its last piece.
+    LayoutUnit m_trailing;
 };
 
 // Whether the content of a block in a column may be broken across columns.
@@ -499,8 +520,10 @@ static bool isFragmentableInColumns(FrameBox* box)
     // A box is moved whole, so one that paints its own decoration stays in
     // one piece rather than leaving its background behind its content.
     ComputedStyle* style = box->style();
+    auto outline = style->outline();
     if (!style->backgroundColor().isTransparent() ||
-        style->backgroundImage(0) || style->border().hasBorderStyle()) {
+        style->backgroundImage(0) || style->border().hasBorderStyle() ||
+        style->boxShadow() || (outline && outline->isVisible())) {
         return false;
     }
     BreakValue inside = style->breakInside();
@@ -508,13 +531,24 @@ static bool isFragmentableInColumns(FrameBox* box)
 }
 
 static void collectColumnPieces(FrameBlockBox* block, LayoutUnit top,
+                                uint32_t blockIndex,
                                 GCVector<ColumnPiece>& pieces,
+                                GCVector<ColumnBlock>& blocks,
                                 bool& forcedBreak)
 {
     if (!block->hasBlockFlow()) {
         for (LineBox* line : block->lineBoxes()) {
             LayoutUnit y = top + line->y();
-            pieces.push_back({ line, y, y + line->height(), forcedBreak });
+            LayoutUnit bottom = y + line->height();
+            // A float goes with the line it was placed at, however far it
+            // hangs below.
+            for (FrameBox* box : line->boxes()) {
+                if (box->isFloating()) {
+                    bottom = std::max(bottom, y + box->y() + box->height() +
+                                                  box->marginBottom());
+                }
+            }
+            pieces.push_back({ line, y, bottom, forcedBreak, blockIndex });
             forcedBreak = false;
         }
         return;
@@ -527,12 +561,33 @@ static void collectColumnPieces(FrameBlockBox* block, LayoutUnit top,
         ComputedStyle* style = box->style();
         forcedBreak |= style->breakBefore() == ColumnBreakValue;
         LayoutUnit y = top + box->y();
-        if (isFragmentableInColumns(box) &&
-            (box->firstChild() || box->asFrameBlockBox()->lineBoxes().size())) {
-            collectColumnPieces(box->asFrameBlockBox(), y, pieces, forcedBreak);
-        } else {
-            pieces.push_back({ box, y, y + box->height(), forcedBreak });
+        size_t firstPiece = pieces.size();
+        uint32_t index = blocks.size();
+        if (!isFragmentableInColumns(box) ||
+            (!box->firstChild() &&
+             !box->asFrameBlockBox()->lineBoxes().size())) {
+            pieces.push_back(
+                { box, y, y + box->height(), forcedBreak, blockIndex });
             forcedBreak = false;
+        } else {
+            blocks.push_back({ box->asFrameBlockBox(), blockIndex,
+                               (uint32_t)firstPiece, 0, y, LayoutUnit() });
+            collectColumnPieces(box->asFrameBlockBox(), y, index, pieces,
+                                blocks, forcedBreak);
+            if (pieces.size() == firstPiece) {
+                // Only out-of-flow content: nothing of the block takes
+                // room in a column.
+                blocks.resize(index);
+            } else {
+                ColumnBlock& broken = blocks[index];
+                broken.m_endPiece = pieces.size();
+                broken.m_trailing = std::max(
+                    LayoutUnit(), y + box->height() - pieces.back().m_bottom);
+                // The column that the block starts takes its top edge,
+                // not only that of its first piece.
+                pieces[firstPiece].m_top =
+                    std::min(pieces[firstPiece].m_top, y);
+            }
         }
         forcedBreak |= style->breakAfter() == ColumnBreakValue;
     }
@@ -657,8 +712,10 @@ LayoutUnit FrameBlockBox::layoutColumns(LayoutContext& ctx)
     setContentWidth(available);
 
     GCVector<ColumnPiece> pieces;
+    GCVector<ColumnBlock> blocks;
     bool forcedBreak = false;
-    collectColumnPieces(this, LayoutUnit(), pieces, forcedBreak);
+    collectColumnPieces(this, LayoutUnit(), noColumnBlock, pieces, blocks,
+                        forcedBreak);
     if (pieces.empty()) {
         frameBlockBoxRareData()->m_usedColumnCount = 0;
         return flowHeight;
@@ -667,10 +724,17 @@ LayoutUnit FrameBlockBox::layoutColumns(LayoutContext& ctx)
     LayoutUnit contentTop = borderTop() + paddingTop();
     // A definite height bounds the columns; content beyond it goes into
     // overflow columns in the inline direction.
+    // shortcut: a height from the insets of an absolutely positioned box
+    // or from a stretching flex container is not known here, so such a box
+    // balances its columns; upgrade when layout passes the used height in.
     Optional<LayoutUnit> definiteHeight;
     if (style->height().isFixed()) {
         definiteHeight =
             contentHeightAfterApplyingBoxSizing(style->height().fixed());
+    } else if (style->height().isPercent() && !isAbsolutePositioned() &&
+               ctx.parentHasFixedHeight(this)) {
+        definiteHeight = contentHeightAfterApplyingBoxSizing(
+            style->height().specifiedValue(ctx.parentFixedHeight(this), this));
     }
     if (style->maxHeight().isFixed()) {
         LayoutUnit max =
@@ -725,6 +789,8 @@ LayoutUnit FrameBlockBox::layoutColumns(LayoutContext& ctx)
         }
     }
 
+    // How far each piece goes from where the single column left it.
+    std::vector<LayoutLocation> moveOfPiece(pieces.size());
     LayoutUnit tallest;
     LayoutUnit columnTop = contentTop;
     for (size_t i = 0; i < pieces.size(); i++) {
@@ -733,9 +799,32 @@ LayoutUnit FrameBlockBox::layoutColumns(LayoutContext& ctx)
             columnTop = column ? pieces[i].m_top : contentTop;
         }
         LayoutUnit dx = (columnWidth + gap) * (int)column;
-        pieces[i].m_box->moveX(isLtr ? dx : -dx);
-        pieces[i].m_box->moveY(contentTop - columnTop);
+        moveOfPiece[i] =
+            LayoutLocation(isLtr ? dx : -dx, contentTop - columnTop);
         tallest = std::max(tallest, pieces[i].m_bottom - columnTop);
+    }
+    // A broken block goes with its first piece, and what is in it moves
+    // against the block.
+    auto moveOfBlock = [&](uint32_t block) {
+        return block == noColumnBlock ? LayoutLocation()
+                                      : moveOfPiece[blocks[block].m_firstPiece];
+    };
+    auto move = [](FrameBox* box, LayoutLocation to, LayoutLocation parent) {
+        box->moveX(to.x() - parent.x());
+        box->moveY(to.y() - parent.y());
+    };
+    for (const ColumnBlock& block : blocks) {
+        LayoutLocation to = moveOfPiece[block.m_firstPiece];
+        move(block.m_box, to, moveOfBlock(block.m_parent));
+        LayoutUnit bottom;
+        for (size_t i = block.m_firstPiece; i < block.m_endPiece; i++) {
+            bottom = std::max(bottom, pieces[i].m_bottom + moveOfPiece[i].y());
+        }
+        block.m_box->setHeight(std::max(
+            LayoutUnit(), bottom + block.m_trailing - block.m_top - to.y()));
+    }
+    for (size_t i = 0; i < pieces.size(); i++) {
+        move(pieces[i].m_box, moveOfPiece[i], moveOfBlock(pieces[i].m_block));
     }
 
     frameBlockBoxRareData()->m_usedColumnCount =

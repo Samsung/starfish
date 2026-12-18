@@ -30,6 +30,19 @@ body { margin: 0; }
   <span>a</span><br><span>b</span><br><span>c</span><br><span>d</span>
 </div>
 <div id="plain" class="mc"><div></div><div></div></div>
+<div id="broken" class="mc" style="column-count: 2">
+  <p style="margin: 0">a<br>b<br>c<br>d</p><p style="margin: 0">e<br>f<br>g<br>h</p>
+</div>
+<div id="spread" class="mc" style="column-count: 2; overflow: hidden">
+  <p style="margin: 0">a<br>b<br>c<br>d</p>
+</div>
+<div id="floated" class="mc" style="column-count: 2"><div style="float: left; width: 10px; height: 30px"></div></div>
+<div id="hanging" class="mc" style="column-count: 2">
+  <div></div><div></div><div></div><div style="float: left; width: 50px; height: 30px"></div><div></div><div></div><div></div>
+</div>
+<div style="height: 100px">
+  <div id="percent" class="mc" style="column-count: 2; column-fill: auto; height: 100%">1<br>2<br>3<br>4<br><span>5</span><br>6</div>
+</div>
 <script>
 if (typeof testEnd !== 'function') {
   window.testEnd = () => console.log('done');
@@ -88,6 +101,23 @@ document.querySelector('#nested section').appendChild(document.createElement('di
 checkBoxes('nested', [[0, 0, 200], [0, 20, 200], [0, 40, 200], [220, 0, 200], [220, 20, 200]], 'section > div');
 document.getElementById('count').style.columnCount = 'auto';
 checkBoxes('count', [[0, 0, 320], [0, 20, 320], [0, 40, 320], [0, 60, 320], [0, 80, 320], [0, 100, 320]]);
+
+// A block broken across columns has one box: it goes where its first piece
+// goes and is as tall as the columns it takes, not as the single column it
+// was laid out in.
+checkBoxes('broken', [[0, 0, 150], [170, 0, 150]], 'p');
+check(JSON.stringify(Array.from(document.querySelectorAll('#broken p, #spread p'),
+                                p => Math.round(p.getBoundingClientRect().height))),
+      '[80,80,40]', 'broken block heights');
+check(document.getElementById('spread').scrollHeight, 40, 'no overflow below the columns');
+
+// A float counts for the height of its column and goes with the line it
+// was placed at.
+check(height('floated'), 30, 'height of a float alone');
+check(JSON.stringify(boxes('hanging', 'div')[3]), '[170,0,50]', 'float pushed to the next column');
+
+// A percentage height against a definite height bounds the columns.
+check(JSON.stringify(boxes('percent', 'span')), '[[0,85,5]]', 'percentage height fills in order');
 
 // Without columns nothing changes.
 checkBoxes('plain', [[0, 0, 320], [0, 20, 320]]);

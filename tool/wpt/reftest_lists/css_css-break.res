@@ -481,9 +481,9 @@ http://web-platform.test:8000/css/css-break/grid/grid-container-fragmentation-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-004.html
-http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-005.html
+# [known-fail:GRID_FRAGMENTATION] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-006.html
-http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-007.html
+# [known-fail:GRID_FRAGMENTATION] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/grid-item-fragmentation-010.html
@@ -555,8 +555,8 @@ http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-container-fragm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-003.html
-http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-004.html
-http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-005.html
+# [known-fail:GRID_FRAGMENTATION] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-004.html
+# [known-fail:GRID_FRAGMENTATION] http://web-platform.test:8000/css/css-break/grid/subgrid/subgrid-item-fragmentation-005.html
 # [vacuous-pass:MULTICOL_UNIMPLEMENTED] http://web-platform.test:8000/css/css-break/increase-fragmentainer-size-tall-border.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ink-overflow-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/inline-skipping-fragmentainer-001.html

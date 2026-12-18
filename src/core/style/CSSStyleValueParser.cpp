@@ -7937,11 +7937,24 @@ bool CSSStyleValuePair::updateValueColumnCount(Document* document,
         return true;
     }
     int32_t count;
-    if (CSSPropertyParser::parseInt32(tokens[0].data(), 0, count)) {
-        if (count < 1) {
+    if (CSSPropertyParser::parseInt32(
+            tokens[0].data(), CSSPropertyParser::AllowNegative, count)) {
+        // The parsed value wraps: an integer beyond the supported range is
+        // valid and clamped instead (css-values-4 #numeric-ranges).
+        const char* digit = tokens[0].data();
+        bool negative = *digit == '-';
+        if (*digit == '-' || *digit == '+') {
+            digit++;
+        }
+        int64_t value = 0;
+        for (; *digit >= '0' && *digit <= '9'; digit++) {
+            value = std::min<int64_t>(value * 10 + (*digit - '0'),
+                                      std::numeric_limits<int32_t>::max());
+        }
+        if (negative || value < 1) {
             return false;
         }
-        setInt32Value(count);
+        setInt32Value(value);
         return true;
     }
     // A math function is clamped to the range at computed-value time.
