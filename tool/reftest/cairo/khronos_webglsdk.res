@@ -416,3 +416,5 @@ http://localhost:11010/sdk/tests/conformance/canvas/render-after-resize-test.htm
 http://localhost:11010/sdk/tests/conformance/canvas/render-after-resize-test.html?webglVersion=2
 http://localhost:11010/sdk/tests/conformance/context/context-attributes-alpha-depth-stencil-antialias.html
 http://localhost:11010/sdk/tests/conformance/context/context-attributes-alpha-depth-stencil-antialias.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/extensions/oes-texture-float-linear.html?webglVersion=2
+http://localhost:11010/sdk/tests/conformance/textures/misc/format-filterable-renderable.html?webglVersion=2

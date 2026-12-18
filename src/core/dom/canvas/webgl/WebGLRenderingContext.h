@@ -536,10 +536,18 @@ private:
     // `texture` incomplete for a sampler of `target`, which the ES 3 driver
     // underneath does not.
     bool isIncompleteForWebGL1(const WebGLTexture* texture, GLenum target);
-    // Before a WebGL 1 draw: binds an image-less texture, which samples
-    // (0,0,0,1), in place of every such texture the current program samples,
-    // and returns whether it bound any. restoreSampledTextureBindings() then
-    // puts the page's bindings back.
+    // Whether OpenGL ES 3.0.6 §3.8.13 makes `texture` incomplete for a sampler
+    // at `unit`, though a driver can sample it all the same: a 32-bit float
+    // format filtered before OES_texture_float_linear, or a depth format
+    // filtered without a depth comparison.
+    virtual bool isIncompleteForWebGL2(GLuint unit, const WebGLTexture* texture)
+    {
+        return false;
+    }
+    // Before a draw: binds an image-less texture, which samples (0,0,0,1),
+    // in place of every such texture the current program samples, and
+    // returns whether it bound any. restoreSampledTextureBindings() then puts
+    // the page's bindings back.
     bool bindIncompleteTextureStandIns();
     void restoreSampledTextureBindings();
     // Before a draw: a drawing buffer made with stencil and without depth
@@ -910,9 +918,9 @@ private:
     // VIEWPORT's x and y as the page gave them (see viewport()).
     GLint m_viewportX = 0;
     GLint m_viewportY = 0;
-    // The image-less 2D and cube textures bindIncompleteTextureStandIns()
-    // binds, made on first use.
-    GLuint m_incompleteTextureStandIns[2] = { 0, 0 };
+    // The image-less 2D, cube, 3D, and 2D array textures
+    // bindIncompleteTextureStandIns() binds, made on first use.
+    GLuint m_incompleteTextureStandIns[4] = { 0, 0, 0, 0 };
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     // Built on the first video upload: copy programs for a GL_TEXTURE_2D and a
     // GL_TEXTURE_EXTERNAL_OES source, their full-viewport quad, and the 2D

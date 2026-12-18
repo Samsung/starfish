@@ -66,6 +66,7 @@ WebGLSampler::WebGLSampler(ScriptBindingInstance* instance,
                            WebGLRenderingContext* context, GLuint object)
     : WebGLObject(instance, context, object)
     , m_minFilter(GL_NEAREST_MIPMAP_LINEAR)
+    , m_magFilterIsNearest(false)
     , m_comparesDepth(false)
 {
 }
@@ -2987,6 +2988,8 @@ void WebGL2RenderingContext::samplerParameteriImpl(WebGLSampler* sampler,
     // Validated above, so the driver takes it.
     if (pname == GL_TEXTURE_MIN_FILTER) {
         sampler->setMinFilter(param);
+    } else if (pname == GL_TEXTURE_MAG_FILTER) {
+        sampler->setMagFilterIsNearest(param == GL_NEAREST);
     } else if (pname == GL_TEXTURE_COMPARE_MODE) {
         sampler->setComparesDepth(param == GL_COMPARE_REF_TO_TEXTURE);
     }
@@ -3046,6 +3049,46 @@ bool WebGL2RenderingContext::samplerMatchesTexture(
     }
     default:
         return !shadow && !WebGLFramebuffer::isIntegerInternalFormat(format);
+    }
+}
+
+bool WebGL2RenderingContext::isIncompleteForWebGL2(GLuint unit,
+                                                   const WebGLTexture* texture)
+{
+    const GLenum face = texture->target() == GL_TEXTURE_CUBE_MAP
+                            ? GL_TEXTURE_CUBE_MAP_POSITIVE_X
+                            : texture->target();
+    const auto* image = texture->getImageLevelInfo(
+        face, texture->isImmutable() ? 0 : texture->baseLevel());
+    if (!image) {
+        return false;
+    }
+    const WebGLSampler* sampler =
+        unit < m_samplerBindings.size() ? m_samplerBindings[unit] : nullptr;
+    const GLenum minFilter =
+        sampler ? sampler->minFilter() : texture->minFilter();
+    const bool magNearest =
+        sampler ? sampler->magFilterIsNearest() : texture->magFilterIsNearest();
+    if (magNearest &&
+        (minFilter == GL_NEAREST || minFilter == GL_NEAREST_MIPMAP_NEAREST)) {
+        return false;
+    }
+    switch (image->internalFormat) {
+    case GL_R32F:
+    case GL_RG32F:
+    case GL_RGB32F:
+    case GL_RGBA32F:
+        return !isExtensionEnabled("OES_texture_float_linear");
+    case GL_DEPTH_COMPONENT:
+    case GL_DEPTH_STENCIL:
+    case GL_DEPTH_COMPONENT16:
+    case GL_DEPTH_COMPONENT24:
+    case GL_DEPTH_COMPONENT32F:
+    case GL_DEPTH24_STENCIL8:
+    case GL_DEPTH32F_STENCIL8:
+        return !(sampler ? sampler->comparesDepth() : texture->comparesDepth());
+    default:
+        return false;
     }
 }
 

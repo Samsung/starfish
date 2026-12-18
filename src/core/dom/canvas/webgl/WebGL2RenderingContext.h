@@ -99,6 +99,14 @@ public:
     {
         m_minFilter = static_cast<uint16_t>(filter);
     }
+    bool magFilterIsNearest() const
+    {
+        return m_magFilterIsNearest;
+    }
+    void setMagFilterIsNearest(bool nearest)
+    {
+        m_magFilterIsNearest = nearest;
+    }
     bool comparesDepth() const
     {
         return m_comparesDepth;
@@ -112,9 +120,10 @@ public:
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 private:
-    // The six minification filter tokens fit in 15 bits, so both fields
-    // share the two padding bytes at the end of WebGLObject.
-    uint16_t m_minFilter : 15;
+    // The six minification filter tokens fit in 14 bits, so the three
+    // fields share the two padding bytes at the end of WebGLObject.
+    uint16_t m_minFilter : 14;
+    uint16_t m_magFilterIsNearest : 1;
     uint16_t m_comparesDepth : 1;
 };
 
@@ -680,6 +689,8 @@ private:
                             const WebGLTexture* texture) const override;
     bool samplerMatchesTexture(GLuint unit, GLenum type,
                                const WebGLTexture* texture) const override;
+    bool isIncompleteForWebGL2(GLuint unit,
+                               const WebGLTexture* texture) override;
 
     // INVALID_VALUE, and false, unless drawbuffer names a buffer of
     // `buffer` and `length` values from srcOffset hold what the driver reads.

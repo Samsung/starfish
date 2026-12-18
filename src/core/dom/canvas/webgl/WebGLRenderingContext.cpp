@@ -11540,8 +11540,9 @@ void WebGLRenderingContext::releaseInternalGLObjects()
 {
     // Every context shares one GL namespace, so destroying this one frees
     // no name. A 0 name is ignored.
-    m_gl->deleteTextures(2, m_incompleteTextureStandIns);
-    m_incompleteTextureStandIns[0] = m_incompleteTextureStandIns[1] = 0;
+    m_gl->deleteTextures(4, m_incompleteTextureStandIns);
+    std::fill(std::begin(m_incompleteTextureStandIns),
+              std::end(m_incompleteTextureStandIns), 0);
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     for (GLuint& program : m_videoCopyPrograms) {
         if (program) {
@@ -12107,23 +12108,40 @@ bool WebGLRenderingContext::isIncompleteForWebGL1(const WebGLTexture* texture,
                m_enabledExtensions.end();
 }
 
+// The index in m_incompleteTextureStandIns of the stand-in for `target`.
+static size_t standInIndex(GLenum target)
+{
+    switch (target) {
+    case GL_TEXTURE_CUBE_MAP:
+        return 1;
+    case GL_TEXTURE_3D:
+        return 2;
+    case GL_TEXTURE_2D_ARRAY:
+        return 3;
+    default:
+        return 0;
+    }
+}
+
 bool WebGLRenderingContext::bindIncompleteTextureStandIns()
 {
     WebGLProgram* program = m_state->webGLProgram().valueOrNull();
-    if (webGLVersion() != 1 || !program) {
+    if (!program) {
         return false;
     }
+    const bool webGL1 = webGLVersion() == 1;
     bool bound = false;
     for (const WebGLProgram::SamplerInfo& sampler : program->samplers()) {
         const GLenum target = sampler.textureTarget();
         WebGLTexture* texture = sampledTexture(sampler.unit, target);
-        if (!texture || !isIncompleteForWebGL1(texture, target)) {
+        if (!texture ||
+            !(webGL1 ? isIncompleteForWebGL1(texture, target)
+                     : isIncompleteForWebGL2(sampler.unit, texture))) {
             continue;
         }
         // No image ever: incomplete, so it samples (0,0,0,1) (OpenGL ES 2.0
         // §3.8.2). Its first bind fixes its target, hence one per target.
-        GLuint& standIn =
-            m_incompleteTextureStandIns[target == GL_TEXTURE_CUBE_MAP];
+        GLuint& standIn = m_incompleteTextureStandIns[standInIndex(target)];
         if (!standIn) {
             m_gl->genTextures(1, &standIn);
         }
