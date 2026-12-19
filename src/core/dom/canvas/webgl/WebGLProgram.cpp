@@ -68,18 +68,68 @@ Optional<GCVector<WebGLShader*>> WebGLProgram::getAttachedShaders() const
     return shaders;
 }
 
-void WebGLProgram::updateTransformFeedbackBufferCount(GL* gl)
+// The 4-byte components of a transform feedback varying of `type` (OpenGL
+// ES 3.0.6 §2.15.2).
+static uint32_t transformFeedbackComponents(GLenum type)
 {
+    switch (type) {
+    case GL_FLOAT:
+    case GL_INT:
+    case GL_UNSIGNED_INT:
+        return 1;
+    case GL_FLOAT_VEC2:
+    case GL_INT_VEC2:
+    case GL_UNSIGNED_INT_VEC2:
+        return 2;
+    case GL_FLOAT_VEC3:
+    case GL_INT_VEC3:
+    case GL_UNSIGNED_INT_VEC3:
+        return 3;
+    case GL_FLOAT_VEC4:
+    case GL_INT_VEC4:
+    case GL_UNSIGNED_INT_VEC4:
+    case GL_FLOAT_MAT2:
+        return 4;
+    case GL_FLOAT_MAT2x3:
+    case GL_FLOAT_MAT3x2:
+        return 6;
+    case GL_FLOAT_MAT2x4:
+    case GL_FLOAT_MAT4x2:
+        return 8;
+    case GL_FLOAT_MAT3:
+        return 9;
+    case GL_FLOAT_MAT3x4:
+    case GL_FLOAT_MAT4x3:
+        return 12;
+    case GL_FLOAT_MAT4:
+        return 16;
+    default:
+        return 0;
+    }
+}
+
+void WebGLProgram::updateTransformFeedbackBuffers(GL* gl)
+{
+    m_transformFeedbackStrides.clear();
     GLint count = 0;
     gl->getProgramiv(glObject(), GL_TRANSFORM_FEEDBACK_VARYINGS, &count);
-    if (count > 1) {
-        GLint mode = 0;
-        gl->getProgramiv(glObject(), GL_TRANSFORM_FEEDBACK_BUFFER_MODE, &mode);
-        if (mode == GL_INTERLEAVED_ATTRIBS) {
-            count = 1;
+    GLint mode = 0;
+    gl->getProgramiv(glObject(), GL_TRANSFORM_FEEDBACK_BUFFER_MODE, &mode);
+    for (GLint index = 0; index < count; ++index) {
+        GLsizei length = 0;
+        GLsizei size = 0;
+        GLenum type = 0;
+        GLchar name[1];
+        gl->getTransformFeedbackVarying(glObject(), index, 1, &length, &size,
+                                        &type, name);
+        const uint32_t bytes = 4 * transformFeedbackComponents(type) *
+                               static_cast<uint32_t>(std::max(size, 0));
+        if (mode == GL_INTERLEAVED_ATTRIBS && index > 0) {
+            m_transformFeedbackStrides[0] += bytes;
+        } else {
+            m_transformFeedbackStrides.push_back(bytes);
         }
     }
-    m_transformFeedbackBufferCount = count;
 }
 
 void WebGLProgram::updateUniformBlocks(GL* gl)

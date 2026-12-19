@@ -5131,7 +5131,8 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
     completePendingJobs();
     if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
-        !validateFragmentOutputs())
+        !validateFragmentOutputs() ||
+        !validateTransformFeedbackDraw(mode, count, instanceCount))
         return;
     const bool standIns = bindIncompleteTextureStandIns();
     const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
@@ -5405,7 +5406,8 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
-    if (!validateSampledTextures() || !validateFragmentOutputs()) {
+    if (!validateSampledTextures() || !validateFragmentOutputs() ||
+        !validateTransformFeedbackDraw(mode, count, 1)) {
         return;
     }
 
@@ -7792,7 +7794,7 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
 
     if (webGLVersion() >= 2) {
         program->updateUniformBlocks(m_gl);
-        program->updateTransformFeedbackBufferCount(m_gl);
+        program->updateTransformFeedbackBuffers(m_gl);
     }
 
     GLint maxVertexAttribs = 0;

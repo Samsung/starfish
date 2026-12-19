@@ -3324,7 +3324,11 @@ void WebGL2RenderingContext::beginTransformFeedback(GLenum primitiveMode)
         m_boundTransformFeedback->setActive(true);
         m_boundTransformFeedback->setPaused(false);
         m_boundTransformFeedback->setPrimitiveMode(primitiveMode);
+        m_boundTransformFeedback->setRecordedVertices(0);
         m_boundTransformFeedback->setProgram(prog.value());
+    } else {
+        m_transformFeedbackPrimitiveMode = primitiveMode;
+        m_transformFeedbackRecordedVertices = 0;
     }
 }
 
@@ -3453,6 +3457,61 @@ bool WebGL2RenderingContext::isTransformFeedbackActiveUnpaused()
     GLboolean paused = GL_FALSE;
     gl()->getBooleanv(GL_TRANSFORM_FEEDBACK_PAUSED, &paused);
     return !paused;
+}
+
+// OpenGL ES 3.0.6 §2.15.2: the draw mode is the primitiveMode, and every
+// buffer has room for the whole primitives it records.
+bool WebGL2RenderingContext::validateTransformFeedbackDraw(
+    GLenum mode, GLsizei count, GLsizei instanceCount)
+{
+    WebGLProgram* program = getState()->webGLProgram().valueOrNull();
+    if (!program || count < 0 || instanceCount < 0 ||
+        !isTransformFeedbackActiveUnpaused()) {
+        return true;
+    }
+    WebGLTransformFeedback* tf = m_boundTransformFeedback;
+    if (mode != (tf ? tf->primitiveMode() : m_transformFeedbackPrimitiveMode)) {
+        setGLError(GL_INVALID_OPERATION,
+                   "draw: mode is not the transform feedback primitiveMode");
+        return false;
+    }
+    uint64_t perPrimitive = 1;
+    if (mode == GL_LINES) {
+        perPrimitive = 2;
+    } else if (mode == GL_TRIANGLES) {
+        perPrimitive = 3;
+    }
+    const uint64_t perInstance =
+        static_cast<uint64_t>(count) / perPrimitive * perPrimitive;
+    const uint64_t recorded =
+        (tf ? tf->recordedVertices() : m_transformFeedbackRecordedVertices) +
+        perInstance * static_cast<uint64_t>(instanceCount);
+    const auto& strides = program->transformFeedbackStrides();
+    const auto& bindings = transformFeedbackBufferBindings();
+    for (size_t i = 0; i < strides.size() && i < bindings.size(); ++i) {
+        const IndexedBufferBinding* binding = bindings[i];
+        if (!binding || !binding->buffer || !strides[i]) {
+            continue;
+        }
+        // A range reaching past the buffer ends with it.
+        int64_t bytes = binding->buffer->byteLength() - binding->offset;
+        if (binding->isRange) {
+            bytes = std::min<int64_t>(bytes, binding->size);
+        }
+        const uint64_t room =
+            static_cast<uint64_t>(std::max<int64_t>(bytes, 0)) / strides[i];
+        if (recorded > room) {
+            setGLError(GL_INVALID_OPERATION,
+                       "draw: a transform feedback buffer is too small");
+            return false;
+        }
+    }
+    if (tf) {
+        tf->setRecordedVertices(recorded);
+    } else {
+        m_transformFeedbackRecordedVertices = recorded;
+    }
+    return true;
 }
 
 bool WebGL2RenderingContext::validateDrawCallBuffers()

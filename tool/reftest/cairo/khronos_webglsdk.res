@@ -421,3 +421,4 @@ http://localhost:11010/sdk/tests/conformance/textures/misc/format-filterable-ren
 http://localhost:11010/sdk/tests/conformance/extensions/webgl-draw-buffers.html
 http://localhost:11010/sdk/tests/conformance2/rendering/draw-buffers.html
 http://localhost:11010/sdk/tests/conformance2/rendering/fs-color-type-mismatch-color-buffer-type.html
+http://localhost:11010/sdk/tests/conformance2/transform_feedback/too-small-buffers.html

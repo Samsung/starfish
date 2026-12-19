@@ -217,6 +217,16 @@ public:
         m_program = prog;
     }
 
+    // The vertices recorded since beginTransformFeedback().
+    uint64_t recordedVertices() const
+    {
+        return m_recordedVertices;
+    }
+    void setRecordedVertices(uint64_t vertices)
+    {
+        m_recordedVertices = vertices;
+    }
+
     // The indexed TRANSFORM_FEEDBACK_BUFFER bindings, state of this object
     // (OpenGL ES 3.0.6 §2.15.1).
     GCVector<IndexedBufferBinding*>& bufferBindings()
@@ -234,6 +244,7 @@ private:
     bool m_isActive = false;
     bool m_isPaused = false;
     GLenum m_primitiveMode = 0;
+    uint64_t m_recordedVertices = 0;
     WebGLProgram* m_program = nullptr;
     GCVector<IndexedBufferBinding*> m_bufferBindings;
 };
@@ -684,6 +695,8 @@ private:
     void adjustShaderSourceForDriver(std::string& source) override;
     Optional<WebGLFramebuffer*> getBoundFramebuffer(GLenum target) override;
     bool isTransformFeedbackActiveUnpaused() override;
+    bool validateTransformFeedbackDraw(GLenum mode, GLsizei count,
+                                       GLsizei instanceCount) override;
     // A sampler object bound to the unit supersedes the texture's state.
     GLenum samplerMinFilter(GLuint unit,
                             const WebGLTexture* texture) const override;
@@ -711,6 +724,8 @@ private:
     GCVector<IndexedBufferBinding*> m_uniformBufferBindings;
     // The default transform feedback object's.
     GCVector<IndexedBufferBinding*> m_transformFeedbackBufferBindings;
+    GLenum m_transformFeedbackPrimitiveMode = 0;
+    uint64_t m_transformFeedbackRecordedVertices = 0;
     // The bound transform feedback object's indexed buffer bindings; the
     // context holds the default object's (OpenGL ES 3.0.6 §2.15.1).
     GCVector<IndexedBufferBinding*>& transformFeedbackBufferBindings()

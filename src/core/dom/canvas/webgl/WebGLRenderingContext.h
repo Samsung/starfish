@@ -609,6 +609,14 @@ protected:
     {
         return false;
     }
+    // INVALID_OPERATION, and false, when transform feedback cannot record
+    // an array draw of `count` vertices and `instanceCount` instances in
+    // `mode`; otherwise counts the vertices it records (WebGL 2).
+    virtual bool validateTransformFeedbackDraw(GLenum mode, GLsizei count,
+                                               GLsizei instanceCount)
+    {
+        return true;
+    }
     enum class BufferAccess { Use, ReplaceDataStore, ReadBack };
     virtual bool validateBufferAccess(GLenum target, BufferAccess access)
     {

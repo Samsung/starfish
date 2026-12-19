@@ -178,10 +178,17 @@ public:
         return m_linkCount > 0 && !m_linkFailed;
     }
 
-    void updateTransformFeedbackBufferCount(GL* gl);
+    // The bytes a vertex takes in each transform feedback buffer the last
+    // successful link writes: one buffer for INTERLEAVED_ATTRIBS, one per
+    // varying for SEPARATE_ATTRIBS.
+    void updateTransformFeedbackBuffers(GL* gl);
     size_t transformFeedbackBufferCount() const
     {
-        return m_transformFeedbackBufferCount;
+        return m_transformFeedbackStrides.size();
+    }
+    const GCAtomicVector<uint32_t>& transformFeedbackStrides() const
+    {
+        return m_transformFeedbackStrides;
     }
 
     uint32_t linkCount() const
@@ -198,6 +205,7 @@ public:
     GC_set_bit(desc, GC_WORD_OFFSET(WebGLProgram, m_attachedShaders) + 1);
     FILL_GC_POINTER(WebGLProgram, m_uniformBlocks);
     FILL_GC_POINTER(WebGLProgram, m_samplers);
+    FILL_GC_POINTER(WebGLProgram, m_transformFeedbackStrides);
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 private:
@@ -208,13 +216,13 @@ private:
     WebGLShader* m_attachedShaders[2] = { nullptr, nullptr };
     GCAtomicVector<UniformBlockInfo> m_uniformBlocks;
     GCAtomicVector<SamplerInfo> m_samplers;
+    GCAtomicVector<uint32_t> m_transformFeedbackStrides;
     bool m_writesFragColorToDrawBuffer0Only = false;
     bool m_knowsFragmentOutputs = false;
     uint32_t m_fragmentOutputs = 0;
     uint32_t m_intFragmentOutputs = 0;
     uint32_t m_uintFragmentOutputs = 0;
     bool m_linkFailed = false;
-    GLuint m_transformFeedbackBufferCount = 0;
     uint32_t m_linkCount = 0;
     uint32_t m_attribLocations = 0;
     uint32_t m_intAttribLocations = 0;
