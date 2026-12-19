@@ -565,7 +565,8 @@ private:
     {
         return true; // WebGL 1 has only floating-point samplers.
     }
-    // A draw buffer the fragment shader has no output for makes a draw
+    // A draw buffer the fragment shader has no output for, or an output of
+    // another type (float, int, or uint) for, makes a draw
     // INVALID_OPERATION unless colorMask() disables every channel (WebGL
     // 2.0 "Draw Buffers"; WEBGL_draw_buffers, where gl_FragColor without
     // "#extension GL_EXT_draw_buffers" is DRAW_BUFFER0's output alone) or,

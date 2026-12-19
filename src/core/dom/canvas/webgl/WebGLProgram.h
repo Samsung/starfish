@@ -125,7 +125,8 @@ public:
     // the shaders the driver just linked.
     void updateFragmentOutputs(GL* gl);
     // Bit i: the last successful link has a fragment output for
-    // DRAW_BUFFERi. Meaningless unless knowsFragmentOutputs(), which
+    // DRAW_BUFFERi; the int and uint masks mark the signed and unsigned
+    // integer ones. Meaningless unless knowsFragmentOutputs(), which
     // a driver without OpenGL ES 3.1 leaves false for GLSL ES 3.00.
     bool knowsFragmentOutputs() const
     {
@@ -134,6 +135,14 @@ public:
     uint32_t fragmentOutputs() const
     {
         return m_fragmentOutputs;
+    }
+    uint32_t intFragmentOutputs() const
+    {
+        return m_intFragmentOutputs;
+    }
+    uint32_t uintFragmentOutputs() const
+    {
+        return m_uintFragmentOutputs;
     }
 
     // Bit i: the last successful link reads vertex attribute location i, a
@@ -202,6 +211,8 @@ private:
     bool m_writesFragColorToDrawBuffer0Only = false;
     bool m_knowsFragmentOutputs = false;
     uint32_t m_fragmentOutputs = 0;
+    uint32_t m_intFragmentOutputs = 0;
+    uint32_t m_uintFragmentOutputs = 0;
     bool m_linkFailed = false;
     GLuint m_transformFeedbackBufferCount = 0;
     uint32_t m_linkCount = 0;

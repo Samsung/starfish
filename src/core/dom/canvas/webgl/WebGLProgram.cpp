@@ -142,6 +142,8 @@ void WebGLProgram::updateFragmentOutputs(GL* gl)
     m_writesFragColorToDrawBuffer0Only = false;
     m_knowsFragmentOutputs = false;
     m_fragmentOutputs = 0;
+    m_intFragmentOutputs = 0;
+    m_uintFragmentOutputs = 0;
     for (WebGLShader* shader : m_attachedShaders) {
         if (!shader) {
             continue;
@@ -177,11 +179,28 @@ bool WebGLProgram::updateDeclaredFragmentOutputs(GL* gl)
         return false;
     }
     for (GLint index = 0; index < count; ++index) {
-        const GLenum props[] = { GL_LOCATION, GL_ARRAY_SIZE };
-        GLint values[] = { -1, 0 };
-        if (!gl->getProgramResourceiv(glObject(), GL_PROGRAM_OUTPUT, index, 2,
-                                      props, 2, nullptr, values)) {
+        const GLenum props[] = { GL_LOCATION, GL_ARRAY_SIZE, GL_TYPE };
+        GLint values[] = { -1, 0, 0 };
+        if (!gl->getProgramResourceiv(glObject(), GL_PROGRAM_OUTPUT, index, 3,
+                                      props, 3, nullptr, values)) {
             return false;
+        }
+        uint32_t* typeMask = nullptr;
+        switch (values[2]) {
+        case GL_INT:
+        case GL_INT_VEC2:
+        case GL_INT_VEC3:
+        case GL_INT_VEC4:
+            typeMask = &m_intFragmentOutputs;
+            break;
+        case GL_UNSIGNED_INT:
+        case GL_UNSIGNED_INT_VEC2:
+        case GL_UNSIGNED_INT_VEC3:
+        case GL_UNSIGNED_INT_VEC4:
+            typeMask = &m_uintFragmentOutputs;
+            break;
+        default:
+            break;
         }
         // An array takes a location per element; a built-in such as
         // gl_FragDepth has none.
@@ -189,6 +208,9 @@ bool WebGLProgram::updateDeclaredFragmentOutputs(GL* gl)
         for (GLint i = location; i >= 0 && i < location + values[1] && i < 32;
              ++i) {
             m_fragmentOutputs |= 1u << i;
+            if (typeMask) {
+                *typeMask |= 1u << i;
+            }
         }
     }
     return true;

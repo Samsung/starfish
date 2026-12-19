@@ -12201,8 +12201,11 @@ bool WebGLRenderingContext::validateFragmentOutputs()
     }
     WebGLFramebuffer* framebuffer =
         getBoundFramebuffer(GL_DRAW_FRAMEBUFFER).valueOrNull();
-    // Bit i: DRAW_BUFFERi names an attachment.
+    // Bit i: DRAW_BUFFERi names an attachment; the int and uint masks mark
+    // those of signed and unsigned integer formats.
     uint32_t drawn = !framebuffer && m_defaultDrawBuffer != GL_NONE ? 1 : 0;
+    uint32_t intDrawn = 0;
+    uint32_t uintDrawn = 0;
     for (size_t i = 0; framebuffer && i < framebuffer->drawBufferCount(); ++i) {
         const GLenum buffer = framebuffer->drawBuffers()[i];
         const size_t index = buffer - GL_COLOR_ATTACHMENT0;
@@ -12212,8 +12215,19 @@ bool WebGLRenderingContext::validateFragmentOutputs()
             continue;
         }
         drawn |= 1u << i;
+        const GLenum format = framebuffer->getColorAttachmentFormat(index);
+        if (WebGLFramebuffer::isSignedIntegerInternalFormat(format)) {
+            intDrawn |= 1u << i;
+        } else if (WebGLFramebuffer::isUnsignedIntegerInternalFormat(format)) {
+            uintDrawn |= 1u << i;
+        }
     }
-    if (!(drawn & ~program->fragmentOutputs()) ||
+    const uint32_t outputs = program->fragmentOutputs();
+    const uint32_t missing = drawn & ~outputs;
+    const uint32_t mismatched = drawn & outputs &
+                                ((intDrawn ^ program->intFragmentOutputs()) |
+                                 (uintDrawn ^ program->uintFragmentOutputs()));
+    if ((!missing && !mismatched) ||
         (webGLVersion() >= 2 && m_gl->isEnabled(GL_RASTERIZER_DISCARD))) {
         return true;
     }
@@ -12223,7 +12237,9 @@ bool WebGLRenderingContext::validateFragmentOutputs()
         return true;
     }
     setGLError(GL_INVALID_OPERATION,
-               "the fragment shader has no output for a draw buffer");
+               missing ? "the fragment shader has no output for a draw buffer"
+                       : "a fragment shader output does not match the type "
+                         "of its draw buffer");
     return false;
 }
 
