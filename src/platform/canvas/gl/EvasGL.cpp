@@ -1449,6 +1449,21 @@ public:
         return m_evasGLAPI->glGetFragDataLocation(program, name);
     }
 
+    // Not taken from Evas GL, whose OpenGL ES 3.0 API is all this uses.
+    bool getProgramInterfaceiv(GLuint program, GLenum programInterface,
+                               GLenum pname, GLint *params) override
+    {
+        return false;
+    }
+
+    bool getProgramResourceiv(GLuint program, GLenum programInterface,
+                              GLuint index, GLsizei propCount,
+                              const GLenum *props, GLsizei bufSize,
+                              GLsizei *length, GLint *params) override
+    {
+        return false;
+    }
+
     void uniform1ui(GLint location, GLuint v0) override
     {
         m_evasGLAPI->glUniform1ui(location, v0);

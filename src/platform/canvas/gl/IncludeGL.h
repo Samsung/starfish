@@ -117,5 +117,22 @@
 #define GL_R8 0x8229
 #endif
 
+// OpenGL ES 3.1 program interface queries (GL::getProgramResourceiv()).
+#ifndef GL_PROGRAM_OUTPUT
+#define GL_PROGRAM_OUTPUT 0x92E4
+#endif
+#ifndef GL_ACTIVE_RESOURCES
+#define GL_ACTIVE_RESOURCES 0x92F5
+#endif
+#ifndef GL_TYPE
+#define GL_TYPE 0x92FA
+#endif
+#ifndef GL_ARRAY_SIZE
+#define GL_ARRAY_SIZE 0x92FB
+#endif
+#ifndef GL_LOCATION
+#define GL_LOCATION 0x930E
+#endif
+
 #endif
 #endif

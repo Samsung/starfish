@@ -137,14 +137,61 @@ GLenum WebGLProgram::SamplerInfo::textureTarget() const
     return samplerTarget(type);
 }
 
-void WebGLProgram::updateFragColorOutput()
+void WebGLProgram::updateFragmentOutputs(GL* gl)
 {
     m_writesFragColorToDrawBuffer0Only = false;
+    m_knowsFragmentOutputs = false;
+    m_fragmentOutputs = 0;
     for (WebGLShader* shader : m_attachedShaders) {
-        if (shader && shader->writesFragColorToDrawBuffer0Only()) {
-            m_writesFragColorToDrawBuffer0Only = true;
+        if (!shader) {
+            continue;
+        }
+        m_writesFragColorToDrawBuffer0Only |=
+            shader->writesFragColorToDrawBuffer0Only();
+        switch (shader->fragmentOutputs()) {
+        case WebGLFragmentOutputs::None:
+            m_knowsFragmentOutputs = true;
+            break;
+        case WebGLFragmentOutputs::DrawBuffer0:
+            m_knowsFragmentOutputs = true;
+            m_fragmentOutputs = 1;
+            break;
+        case WebGLFragmentOutputs::AllDrawBuffers:
+            m_knowsFragmentOutputs = true;
+            m_fragmentOutputs = ~0u;
+            break;
+        case WebGLFragmentOutputs::Declared:
+            m_knowsFragmentOutputs = updateDeclaredFragmentOutputs(gl);
+            break;
+        case WebGLFragmentOutputs::NotFragmentShader:
+            break;
         }
     }
+}
+
+bool WebGLProgram::updateDeclaredFragmentOutputs(GL* gl)
+{
+    GLint count = 0;
+    if (!gl->getProgramInterfaceiv(glObject(), GL_PROGRAM_OUTPUT,
+                                   GL_ACTIVE_RESOURCES, &count)) {
+        return false;
+    }
+    for (GLint index = 0; index < count; ++index) {
+        const GLenum props[] = { GL_LOCATION, GL_ARRAY_SIZE };
+        GLint values[] = { -1, 0 };
+        if (!gl->getProgramResourceiv(glObject(), GL_PROGRAM_OUTPUT, index, 2,
+                                      props, 2, nullptr, values)) {
+            return false;
+        }
+        // An array takes a location per element; a built-in such as
+        // gl_FragDepth has none.
+        const GLint location = values[0];
+        for (GLint i = location; i >= 0 && i < location + values[1] && i < 32;
+             ++i) {
+            m_fragmentOutputs |= 1u << i;
+        }
+    }
+    return true;
 }
 
 void WebGLProgram::updateAttribLocations(GL* gl)

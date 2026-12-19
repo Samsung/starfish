@@ -26,6 +26,22 @@
 
 namespace Starfish {
 
+// The draw buffers a fragment shader has an output for, as its text tells.
+enum class WebGLFragmentOutputs : uint8_t {
+    NotFragmentShader,
+    // GLSL ES 1.00 that names neither gl_FragColor nor gl_FragData.
+    None,
+    // GLSL ES 1.00 with gl_FragColor and without GL_EXT_draw_buffers
+    // enabled, or with a gl_FragData of one element.
+    DrawBuffer0,
+    // GLSL ES 1.00 with GL_EXT_draw_buffers enabled, where gl_FragColor
+    // broadcasts and every gl_FragData defaults to zero, or with
+    // a gl_FragData of more elements.
+    AllDrawBuffers,
+    // GLSL ES 3.00, whose declared outputs the driver lists.
+    Declared,
+};
+
 class WebGLShader : public WebGLObject {
 public:
     WebGLShader(ScriptBindingInstance* instance, WebGLRenderingContext* context,
@@ -62,6 +78,17 @@ public:
         return m_writesFragColorToDrawBuffer0Only;
     }
 
+    // The draw buffers the fragment shader the driver last compiled has
+    // an output for (WebGLProgram::updateFragmentOutputs()).
+    void setFragmentOutputs(WebGLFragmentOutputs outputs)
+    {
+        m_fragmentOutputs = outputs;
+    }
+    WebGLFragmentOutputs fragmentOutputs() const
+    {
+        return m_fragmentOutputs;
+    }
+
     // Number of live programs this shader is attached to.
     uint32_t attachCount() const
     {
@@ -91,6 +118,8 @@ private:
     std::string m_source;
     bool m_compileFailed = false;
     bool m_writesFragColorToDrawBuffer0Only = false;
+    WebGLFragmentOutputs m_fragmentOutputs =
+        WebGLFragmentOutputs::NotFragmentShader;
     uint32_t m_attachCount = 0;
     std::string m_infoLog;
 };

@@ -406,6 +406,14 @@ public:
     virtual void getUniformuiv(GLuint program, GLint location,
                                GLuint *params) = 0;
     virtual GLint getFragDataLocation(GLuint program, const GLchar *name) = 0;
+    // OpenGL ES 3.1 program interface queries (§7.3.1), which an OpenGL ES 3.0
+    // driver lacks: false then, without a call.
+    virtual bool getProgramInterfaceiv(GLuint program, GLenum programInterface,
+                                       GLenum pname, GLint *params) = 0;
+    virtual bool getProgramResourceiv(GLuint program, GLenum programInterface,
+                                      GLuint index, GLsizei propCount,
+                                      const GLenum *props, GLsizei bufSize,
+                                      GLsizei *length, GLint *params) = 0;
     virtual void uniform1ui(GLint location, GLuint v0) = 0;
     virtual void uniform2ui(GLint location, GLuint v0, GLuint v1) = 0;
     virtual void uniform3ui(GLint location, GLuint v0, GLuint v1,

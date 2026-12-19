@@ -27,6 +27,9 @@
 #include "core/page/WebView.h"
 #include "core/modules/renderer/Renderer.h"
 
+#include <cstdio>
+#include <cstring>
+
 // On STARFISH_WINDOWS_ANGLE, IncludeGL.h above already pulled in the real
 // EGL/egl.h + EGL/eglext.h (ANGLE ships genuine Khronos headers), which
 // define all of these already -- redeclaring them here would conflict
@@ -1278,6 +1281,29 @@ public:
         return glGetFragDataLocation(program, name);
     }
 
+    bool getProgramInterfaceiv(GLuint program, GLenum programInterface,
+                               GLenum pname, GLint *params) override
+    {
+        if (!hasProgramInterfaceQuery()) {
+            return false;
+        }
+        m_glGetProgramInterfaceiv(program, programInterface, pname, params);
+        return true;
+    }
+
+    bool getProgramResourceiv(GLuint program, GLenum programInterface,
+                              GLuint index, GLsizei propCount,
+                              const GLenum *props, GLsizei bufSize,
+                              GLsizei *length, GLint *params) override
+    {
+        if (!hasProgramInterfaceQuery()) {
+            return false;
+        }
+        m_glGetProgramResourceiv(program, programInterface, index, propCount,
+                                 props, bufSize, length, params);
+        return true;
+    }
+
     void uniform1ui(GLint location, GLuint v0) override
     {
         glUniform1ui(location, v0);
@@ -1526,6 +1552,10 @@ public:
             reinterpret_cast<FramebufferTexture2DMultisampleEXTProc>(
                 renderer->getProcAddress(
                     "glFramebufferTexture2DMultisampleEXT"));
+        m_glGetProgramInterfaceiv = reinterpret_cast<GetProgramInterfaceivProc>(
+            renderer->getProcAddress("glGetProgramInterfaceiv"));
+        m_glGetProgramResourceiv = reinterpret_cast<GetProgramResourceivProc>(
+            renderer->getProcAddress("glGetProgramResourceiv"));
     }
 
     ~GenericGL()
@@ -1557,6 +1587,49 @@ private:
         m_glRenderbufferStorageMultisampleEXT = nullptr;
     FramebufferTexture2DMultisampleEXTProc
         m_glFramebufferTexture2DMultisampleEXT = nullptr;
+    // Nor OpenGL ES 3.1.
+    typedef void(GLAPIENTRY *GetProgramInterfaceivProc)(GLuint, GLenum, GLenum,
+                                                        GLint *);
+    typedef void(GLAPIENTRY *GetProgramResourceivProc)(GLuint, GLenum, GLuint,
+                                                       GLsizei, const GLenum *,
+                                                       GLsizei, GLsizei *,
+                                                       GLint *);
+    GetProgramInterfaceivProc m_glGetProgramInterfaceiv = nullptr;
+    GetProgramResourceivProc m_glGetProgramResourceiv = nullptr;
+    bool m_programInterfaceQueryChecked = false;
+    bool m_hasProgramInterfaceQuery = false;
+
+    // Whether the context is OpenGL ES 3.1 or OpenGL 4.3, which have
+    // the program interface queries, by GL_VERSION at the first call:
+    // a driver may resolve an entry point its context version lacks.
+    bool hasProgramInterfaceQuery()
+    {
+        if (m_programInterfaceQueryChecked) {
+            return m_hasProgramInterfaceQuery;
+        }
+        m_programInterfaceQueryChecked = true;
+        const char *version =
+            reinterpret_cast<const char *>(glGetString(GL_VERSION));
+        if (!version || !m_glGetProgramInterfaceiv ||
+            !m_glGetProgramResourceiv) {
+            return false;
+        }
+        // "OpenGL ES <major>.<minor> ...", on desktop "<major>.<minor> ...".
+        static const char kES[] = "OpenGL ES ";
+        const bool isES = std::strncmp(version, kES, sizeof(kES) - 1) == 0;
+        int major = 0;
+        int minor = 0;
+        if (std::sscanf(isES ? version + sizeof(kES) - 1 : version, "%d.%d",
+                        &major, &minor) != 2) {
+            return false;
+        }
+        const int neededMajor = isES ? 3 : 4;
+        const int neededMinor = isES ? 1 : 3;
+        m_hasProgramInterfaceQuery =
+            major > neededMajor ||
+            (major == neededMajor && minor >= neededMinor);
+        return m_hasProgramInterfaceQuery;
+    }
 };
 
 #if !defined(STARFISH_SHELL_EFL)

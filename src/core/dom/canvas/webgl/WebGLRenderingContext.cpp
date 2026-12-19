@@ -2051,17 +2051,19 @@ static size_t macroBodyBegin(const std::string& view, size_t nameEnd,
 // all: a macro expansion makes no new one, as token pasting fails here.
 bool WebGLRenderingContext::shaderSourceForDriver(
     const std::string& view, std::string& out, std::string& code,
-    std::string& error, bool& writesFragColorToDrawBuffer0Only)
+    std::string& error, bool& writesFragColorToDrawBuffer0Only,
+    WebGLFragmentOutputs& fragmentOutputs)
 {
     static const char kSpaces[] = " \t\v\f";
     const bool hidesMaxDrawBuffers =
         webGLVersion() == 1 && !isShaderExtensionEnabled("GL_EXT_draw_buffers");
     const bool allowsFragDepthEXT =
         isShaderExtensionEnabled("GL_EXT_frag_depth");
-    // shortcut: gl_FragColor in an #if group the preprocessor drops still
-    // counts as written, and a directive in one still counts; evaluate #if to
-    // tell.
+    // shortcut: gl_FragColor or gl_FragData in an #if group the preprocessor
+    // drops still counts as written, and a directive in one still counts;
+    // evaluate #if to tell.
     bool usesFragColor = false;
+    bool usesFragData = false;
     bool enablesDrawBuffers = false;
     const bool essl3 = webGLVersion() >= 2 && isESSL3Source(view);
     // GLSL ES 1.00 has one gl_FragData element without draw buffers: §7.4 in
@@ -2244,6 +2246,7 @@ bool WebGLRenderingContext::shaderSourceForDriver(
                     return false;
                 }
                 usesFragColor |= token == "gl_FragColor";
+                usesFragData |= token == "gl_FragData";
                 // The name a #define defines keeps its spelling, so that the
                 // driver still rejects defining a reserved GL_ name.
                 const bool isDefined = isMacroName && i >= afterDirective;
@@ -2415,6 +2418,17 @@ bool WebGLRenderingContext::shaderSourceForDriver(
         out.insert(at, top);
     }
     writesFragColorToDrawBuffer0Only = usesFragColor && !enablesDrawBuffers;
+    // gl_FragData has gl_MaxDrawBuffers elements, more than one once
+    // the context enables WEBGL_draw_buffers, directive or not.
+    if (essl3) {
+        fragmentOutputs = WebGLFragmentOutputs::Declared;
+    } else if (!usesFragColor && !usesFragData) {
+        fragmentOutputs = WebGLFragmentOutputs::None;
+    } else if (enablesDrawBuffers || (usesFragData && !singleFragData)) {
+        fragmentOutputs = WebGLFragmentOutputs::AllDrawBuffers;
+    } else {
+        fragmentOutputs = WebGLFragmentOutputs::DrawBuffer0;
+    }
     return true;
 }
 
@@ -3909,8 +3923,11 @@ void WebGLRenderingContext::compileShader(WebGLShader* shader)
     std::string code;
     std::string error;
     bool writesFragColorToDrawBuffer0Only = false;
+    WebGLFragmentOutputs fragmentOutputs =
+        WebGLFragmentOutputs::NotFragmentShader;
     if (!shaderSourceForDriver(view, driverSource, code, error,
-                               writesFragColorToDrawBuffer0Only)) {
+                               writesFragColorToDrawBuffer0Only,
+                               fragmentOutputs)) {
         shader->setCompileFailed(true);
         shader->setInfoLog(error);
         return;
@@ -4124,6 +4141,8 @@ void WebGLRenderingContext::compileShader(WebGLShader* shader)
     // name it where the compiler never sees it (an unused macro, an #if 0).
     shader->setWritesFragColorToDrawBuffer0Only(
         !isVertex && writesFragColorToDrawBuffer0Only);
+    shader->setFragmentOutputs(
+        isVertex ? WebGLFragmentOutputs::NotFragmentShader : fragmentOutputs);
 }
 
 // A copy rectangle reaching past INT32_MAX lies outside every framebuffer;
@@ -5112,7 +5131,7 @@ void WebGLRenderingContext::drawArraysInstanced(GLenum mode, GLint first,
     completePendingJobs();
     if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
-        !validateFragColorDrawBuffers())
+        !validateFragmentOutputs())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
     const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
@@ -5227,7 +5246,7 @@ void WebGLRenderingContext::drawElementsInstanced(GLenum mode, GLsizei count,
     completePendingJobs();
     if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
-        !validateFragColorDrawBuffers())
+        !validateFragmentOutputs())
         return;
     const bool standIns = bindIncompleteTextureStandIns();
     const bool suspendsDepthTest = suspendDepthTestWithoutDepth();
@@ -5386,7 +5405,7 @@ void WebGLRenderingContext::drawArrays(GLenum mode, GLint first, GLsizei count)
         return;
     }
 
-    if (!validateSampledTextures() || !validateFragColorDrawBuffers()) {
+    if (!validateSampledTextures() || !validateFragmentOutputs()) {
         return;
     }
 
@@ -5500,7 +5519,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
     // A draw of nothing still reports a feedback loop, as drawArrays does.
     if (count == 0) {
         if (validateSampledTextures()) {
-            validateFragColorDrawBuffers();
+            validateFragmentOutputs();
         }
         return;
     }
@@ -5529,7 +5548,7 @@ void WebGLRenderingContext::drawElements(GLenum mode, GLsizei count,
 
     if (!validateDrawCallBuffers() || !validateDrawCallVertexAttribs() ||
         !validateStencilSettings() || !validateSampledTextures() ||
-        !validateFragColorDrawBuffers()) {
+        !validateFragmentOutputs()) {
         return;
     }
 
@@ -7745,7 +7764,7 @@ void WebGLRenderingContext::linkProgram(WebGLProgram* program)
     m_gl->getProgramiv(program->glObject(), GL_LINK_STATUS, &linkStatus);
     if (linkStatus == GL_TRUE) {
         program->updateSamplers(m_gl);
-        program->updateFragColorOutput();
+        program->updateFragmentOutputs(m_gl);
         program->updateAttribLocations(m_gl);
     }
 
@@ -12174,23 +12193,28 @@ bool WebGLRenderingContext::suspendDepthTestWithoutDepth()
     return true;
 }
 
-bool WebGLRenderingContext::validateFragColorDrawBuffers()
+bool WebGLRenderingContext::validateFragmentOutputs()
 {
     WebGLProgram* program = m_state->webGLProgram().valueOrNull();
-    if (webGLVersion() >= 2 || !program ||
-        !program->writesFragColorToDrawBuffer0Only()) {
+    if (!program || !program->knowsFragmentOutputs()) {
         return true;
     }
     WebGLFramebuffer* framebuffer =
         getBoundFramebuffer(GL_DRAW_FRAMEBUFFER).valueOrNull();
-    if (!framebuffer) {
-        return true; // The default framebuffer has DRAW_BUFFER0 alone.
+    // Bit i: DRAW_BUFFERi names an attachment.
+    uint32_t drawn = !framebuffer && m_defaultDrawBuffer != GL_NONE ? 1 : 0;
+    for (size_t i = 0; framebuffer && i < framebuffer->drawBufferCount(); ++i) {
+        const GLenum buffer = framebuffer->drawBuffers()[i];
+        const size_t index = buffer - GL_COLOR_ATTACHMENT0;
+        if (buffer == GL_NONE ||
+            (!framebuffer->attachedColorTexture(index) &&
+             !framebuffer->attachedColorRenderbuffer(index))) {
+            continue;
+        }
+        drawn |= 1u << i;
     }
-    bool hasOtherDrawBuffer = false;
-    for (size_t i = 1; i < framebuffer->drawBufferCount(); ++i) {
-        hasOtherDrawBuffer |= framebuffer->drawBuffers()[i] != GL_NONE;
-    }
-    if (!hasOtherDrawBuffer) {
+    if (!(drawn & ~program->fragmentOutputs()) ||
+        (webGLVersion() >= 2 && m_gl->isEnabled(GL_RASTERIZER_DISCARD))) {
         return true;
     }
     GLboolean mask[4] = { GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE };
@@ -12199,8 +12223,7 @@ bool WebGLRenderingContext::validateFragColorDrawBuffers()
         return true;
     }
     setGLError(GL_INVALID_OPERATION,
-               "gl_FragColor without GL_EXT_draw_buffers has no output for "
-               "a draw buffer other than DRAW_BUFFER0");
+               "the fragment shader has no output for a draw buffer");
     return false;
 }
 

@@ -41,6 +41,7 @@ class WebGLBuffer;
 class WebGLObject;
 class WebGLProgram;
 class WebGLShader;
+enum class WebGLFragmentOutputs : uint8_t;
 class WebGLTexture;
 struct TextureImageLevelInfo;
 class WebGLFramebuffer;
@@ -517,10 +518,12 @@ private:
     // name as `#name` (shaderLimitationError()); false with `error` when the
     // shader fails to compile instead. `writesFragColorToDrawBuffer0Only`
     // tells whether the text writes gl_FragColor without enabling
-    // GL_EXT_draw_buffers.
+    // GL_EXT_draw_buffers, `fragmentOutputs` what a fragment shader with
+    // the text outputs to.
     bool shaderSourceForDriver(const std::string& view, std::string& out,
                                std::string& code, std::string& error,
-                               bool& writesFragColorToDrawBuffer0Only);
+                               bool& writesFragColorToDrawBuffer0Only,
+                               WebGLFragmentOutputs& fragmentOutputs);
     bool isShaderExtensionEnabled(const std::string& name);
     // `enablesDrawBuffers` follows the directive when it is for
     // GL_EXT_draw_buffers and passes to the driver.
@@ -562,12 +565,13 @@ private:
     {
         return true; // WebGL 1 has only floating-point samplers.
     }
-    // WEBGL_draw_buffers: without "#extension GL_EXT_draw_buffers"
-    // gl_FragColor is DRAW_BUFFER0's output alone, so a WebGL 1 draw with
-    // another draw buffer that is not NONE is INVALID_OPERATION unless
-    // colorMask writes nothing. (WebGL 2 draws such a program to DRAW_BUFFER0,
-    // see drawArrays().)
-    bool validateFragColorDrawBuffers();
+    // A draw buffer the fragment shader has no output for makes a draw
+    // INVALID_OPERATION unless colorMask() disables every channel (WebGL
+    // 2.0 "Draw Buffers"; WEBGL_draw_buffers, where gl_FragColor without
+    // "#extension GL_EXT_draw_buffers" is DRAW_BUFFER0's output alone) or,
+    // as WebGL 2's draw-buffers.html conformance test wants,
+    // RASTERIZER_DISCARD is on.
+    bool validateFragmentOutputs();
     // The levels [base, last] a sampler at `unit` of `target` reads from
     // `texture`, and whether the engine's record defines every one of them.
     bool sampledLevels(const WebGLTexture* texture, GLuint unit, GLenum target,

@@ -121,9 +121,20 @@ public:
     // Rebuilds the sampler table from the driver's last successful link,
     // every unit 0 (OpenGL ES 2.0 §2.10.4).
     void updateSamplers(GL* gl);
-    // Takes writesFragColorToDrawBuffer0Only() from the shaders the driver
-    // just linked.
-    void updateFragColorOutput();
+    // Takes writesFragColorToDrawBuffer0Only() and the fragment outputs from
+    // the shaders the driver just linked.
+    void updateFragmentOutputs(GL* gl);
+    // Bit i: the last successful link has a fragment output for
+    // DRAW_BUFFERi. Meaningless unless knowsFragmentOutputs(), which
+    // a driver without OpenGL ES 3.1 leaves false for GLSL ES 3.00.
+    bool knowsFragmentOutputs() const
+    {
+        return m_knowsFragmentOutputs;
+    }
+    uint32_t fragmentOutputs() const
+    {
+        return m_fragmentOutputs;
+    }
 
     // Bit i: the last successful link reads vertex attribute location i, a
     // matrix one bit per column; the int and uint masks mark the locations
@@ -181,10 +192,16 @@ public:
     END_IMPLEMENT_NEW_WITH_GC_DESC();
 
 private:
+    // Adds the outputs a GLSL ES 3.00 shader declares, as the driver lists
+    // them; false when it cannot.
+    bool updateDeclaredFragmentOutputs(GL* gl);
+
     WebGLShader* m_attachedShaders[2] = { nullptr, nullptr };
     GCAtomicVector<UniformBlockInfo> m_uniformBlocks;
     GCAtomicVector<SamplerInfo> m_samplers;
     bool m_writesFragColorToDrawBuffer0Only = false;
+    bool m_knowsFragmentOutputs = false;
+    uint32_t m_fragmentOutputs = 0;
     bool m_linkFailed = false;
     GLuint m_transformFeedbackBufferCount = 0;
     uint32_t m_linkCount = 0;
