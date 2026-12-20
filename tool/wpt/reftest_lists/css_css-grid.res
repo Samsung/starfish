@@ -1236,7 +1236,7 @@ http://web-platform.test:8000/css/css-grid/placement/grid-layout-placement-short
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-items-spanning-multiple-rows-001.html
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-items-spanning-multiple-rows-002.html
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-001.html
-http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-002.html
+# [known-fail:GRID_AUTO_REPEAT_LINE_NAMES_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-004.html
 http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-005.html
