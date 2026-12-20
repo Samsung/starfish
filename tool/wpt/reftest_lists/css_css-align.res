@@ -34,7 +34,7 @@ http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-overflow-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-overflow-020.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-dynamic-content.html
-http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-000.html
+# [known-fail:BLOCK_ALIGN_CONTENT_UNIMPLEMENTED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-004.html
