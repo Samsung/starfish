@@ -346,8 +346,9 @@ public:
 
         auto loaded = std::get<0>(loadedModuleResult).script;
         if (!std::get<1>(loadedModuleResult) ||
-            (loaded && (loaded->isExecuted() ||
-                        !fetchExecutionContext(relatedContext)->hasDocument()))) {
+            (loaded &&
+             (loaded->isExecuted() ||
+              !fetchExecutionContext(relatedContext)->hasDocument()))) {
             this->notifyHostImportModuleDynamicallyResult(
                 relatedContext, referrer, src, promise,
                 std::get<0>(loadedModuleResult));
@@ -382,8 +383,9 @@ public:
             new Promise(
                 fetchExecutionContext(relatedContext)->scriptBindingInstance(),
                 promise),
-            referrer ? static_cast<ScriptFetchOptions*>(referrer->hostDefinedData())
-                     : nullptr);
+            referrer
+                ? static_cast<ScriptFetchOptions*>(referrer->hostDefinedData())
+                : nullptr);
 #else
         this->notifyHostImportModuleDynamicallyResult(
             relatedContext, referrer, src, promise,
@@ -2098,8 +2100,8 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
     return createScriptSource(instance, resource->text());
 }
 
-Optional<ScriptFetchOptions*> outerScriptFetchOptions(ScriptExecutionState state,
-                                                       String*& baseURL)
+Optional<ScriptFetchOptions*> outerScriptFetchOptions(
+    ScriptExecutionState state, String*& baseURL)
 {
     auto script = state->resolveOuterScript();
     if (!script) {
@@ -2229,13 +2231,15 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
     auto scriptRef = initializeScript(instance, source, fileName, true);
     if (!scriptRef.isSuccessful()) {
         if (parseError) {
-            *parseError = Evaluator::execute(
-                instance->scriptContext(),
-                [](ExecutionStateRef* state, ErrorObjectRef::Code code,
-                   StringRef* message) -> ValueRef* {
-                    return ErrorObjectRef::create(state, code, message);
-                },
-                scriptRef.parseErrorCode, scriptRef.parseErrorMessage).result;
+            *parseError =
+                Evaluator::execute(
+                    instance->scriptContext(),
+                    [](ExecutionStateRef* state, ErrorObjectRef::Code code,
+                       StringRef* message) -> ValueRef* {
+                        return ErrorObjectRef::create(state, code, message);
+                    },
+                    scriptRef.parseErrorCode, scriptRef.parseErrorMessage)
+                    .result;
         }
         STARFISH_LOG_ERROR(
             "Script parse error: %s %s", fileName->toUTF8NonGCString().data(),
@@ -2276,7 +2280,8 @@ GCVector<String*> moduleRequests(ScriptModule module)
     return result;
 }
 
-bool executeModule(ScriptBindingInstance* instance, ScriptModule module)
+bool executeModule(ScriptBindingInstance* instance, ScriptModule module,
+                   uint32_t inlineLineOffset)
 {
     MicroTaskExecutionManager m(instance->engineInstance());
 
@@ -2313,7 +2318,13 @@ bool executeModule(ScriptBindingInstance* instance, ScriptModule module)
             size_t lastIndex = sbresult.stackTrace.size() - 1;
             errorInfo.setFilename(toBrowserString(
                 instance, sbresult.stackTrace[lastIndex].srcName));
-            errorInfo.setLineno(sbresult.stackTrace[lastIndex].loc.line);
+            auto line = sbresult.stackTrace[lastIndex].loc.line;
+            if (inlineLineOffset &&
+                toBrowserString(sbresult.stackTrace[lastIndex].srcName)
+                    ->equals(moduleSourceURL(module))) {
+                line += inlineLineOffset;
+            }
+            errorInfo.setLineno(line);
             errorInfo.setColno(sbresult.stackTrace[lastIndex].loc.column);
         }
         errorInfo.setError(errorValue);
@@ -2384,12 +2395,12 @@ void notifyDynamicLoadedModuleError(ScriptBindingInstance* instance,
     if (exception) {
         auto* object = promise->scriptValue()->asPromiseObject();
         auto& imports = instance->dynamicImportedModuleData();
-        auto entry = std::find_if(imports.begin(), imports.end(),
-                                   [&](const std::tuple<StringRef*, ScriptRef*,
-                                                         PromiseObjectRef*,
-                                                         PlatformRef*>& item) {
-                                       return std::get<2>(item) == object;
-                                   });
+        auto entry = std::find_if(
+            imports.begin(), imports.end(),
+            [&](const std::tuple<StringRef*, ScriptRef*, PromiseObjectRef*,
+                                 PlatformRef*>& item) {
+                return std::get<2>(item) == object;
+            });
         STARFISH_ASSERT(entry != imports.end());
         imports.erase(entry);
         Evaluator::execute(

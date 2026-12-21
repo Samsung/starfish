@@ -658,6 +658,7 @@ public:
         Optional<ResourceURL*> url;
         GCVector<Promise*> promiseForDynamicLoadedModule;
         GCVector<HTMLLinkElement*> preloadingLinks;
+        uint32_t inlineLineOffset;
         bool hasLoadingError;
         bool hasFetchError;
 
@@ -666,6 +667,7 @@ public:
             : module(module)
             , parseError(nullptr)
             , url(url)
+            , inlineLineOffset(0)
             , hasLoadingError(false)
             , hasFetchError(false)
         {

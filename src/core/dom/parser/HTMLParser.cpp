@@ -99,19 +99,23 @@ bool HTMLParser::executeBlockingScript(bool forceSync)
     TextPosition pos;
 
     Element* scriptElement = m_treeBuilder.takeScriptToProcess(pos);
-#define DO_SCRIPT_EXECUTE(Kind)                                     \
-    if (scriptElement->is##Kind##Element()) {                       \
-        CustomElementReactionStack reactionStack;                   \
-        Kind##Element* script = scriptElement->as##Kind##Element(); \
-        script->clearParserInserted();                              \
-        bool shouldStop = script->executeScript(forceSync, true);   \
-        script->markScriptExecuted();                               \
-        return shouldStop;                                          \
+    if (scriptElement->isHTMLScriptElement()) {
+        CustomElementReactionStack reactionStack;
+        auto* script = scriptElement->asHTMLScriptElement();
+        script->clearParserInserted();
+        auto lineOffset = std::max(0, pos.m_line.zeroBasedInt());
+        bool shouldStop = script->executeScript(forceSync, true, lineOffset);
+        script->markScriptExecuted();
+        return shouldStop;
     }
-
-    DO_SCRIPT_EXECUTE(HTMLScript);
-    DO_SCRIPT_EXECUTE(SVGScript);
-#undef DO_SCRIPT_EXECUTE
+    if (scriptElement->isSVGScriptElement()) {
+        CustomElementReactionStack reactionStack;
+        auto* script = scriptElement->asSVGScriptElement();
+        script->clearParserInserted();
+        bool shouldStop = script->executeScript(forceSync, true);
+        script->markScriptExecuted();
+        return shouldStop;
+    }
     return false;
 }
 

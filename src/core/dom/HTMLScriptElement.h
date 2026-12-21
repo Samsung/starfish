@@ -115,8 +115,10 @@ public:
     {
         return m_didScriptExecuted;
     }
-    bool executeScript(bool forceSync = false, bool inParser = false);
-    bool executeScriptImpl(bool forceSync, bool inParser);
+    bool executeScript(bool forceSync = false, bool inParser = false,
+                       uint32_t inlineLineOffset = 0);
+    bool executeScriptImpl(bool forceSync, bool inParser,
+                           uint32_t inlineLineOffset);
     void markScriptExecuted()
     {
         m_isAlreadyStarted = true;

@@ -23,6 +23,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/evaluation-error-2.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/evaluation-error-3.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/evaluation-error-4.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/evaluation-error-5.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/fetch-error-2.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve-importmap.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve-multiple-scripts.html
@@ -31,6 +32,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/inline-async-inserted-execorder.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-1.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-2.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-3.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-4.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-5.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/instantiation-error-6.html

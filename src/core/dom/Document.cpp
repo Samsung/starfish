@@ -820,7 +820,7 @@ void Document::executeModuleScripts(ModuleScriptQueue& queue)
             auto module = data->module.value();
             if (isExecutableModule(module)) {
                 IgnoreDestructiveWritesScope scope(this);
-                executeModule(instance, module);
+                executeModule(instance, module, data->inlineLineOffset);
             } else {
                 auto error = moduleEvaluationError(module);
                 if (error) {

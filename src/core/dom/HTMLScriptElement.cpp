@@ -658,9 +658,10 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
     res->request(reqData, true);
 }
 
-bool HTMLScriptElement::executeScript(bool forceSync, bool inParser)
+bool HTMLScriptElement::executeScript(bool forceSync, bool inParser,
+                                      uint32_t inlineLineOffset)
 {
-    bool result = executeScriptImpl(forceSync, inParser);
+    bool result = executeScriptImpl(forceSync, inParser, inlineLineOffset);
     return result;
 }
 
@@ -806,7 +807,8 @@ static bool processImportMap(Document* document, String* txt)
     return true;
 }
 
-bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
+bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
+                                          uint32_t inlineLineOffset)
 {
     if (m_isParserInserted) {
         return false;
@@ -858,6 +860,7 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
                     initModule(window()->scriptBindingInstance(), script, base,
                                &parseError);
                 auto* data = new Document::ScriptModuleData(module, nullptr);
+                data->inlineLineOffset = inlineLineOffset;
                 data->hasLoadingError = !module;
                 data->parseError = parseError;
                 document()->moduleScripts().push_back(data);
