@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>The default padding of a button does not grow with its font size</title>
+<style>
+  /* A fixed-size button with large text, as icon-like controls are written:
+     the content box must keep room for the text. */
+  .icon { box-sizing: border-box; width: 36px; height: 36px; font-size: 36px;
+          border: none; background: none; }
+</style>
+</head>
+<body>
+<button id="small" style="font-size: 10px">x</button>
+<button id="large" style="font-size: 40px">x</button>
+<input id="submit" type="submit" style="font-size: 40px">
+<button id="icon" class="icon">&gt;</button>
+<script>
+  window.addEventListener("load", function () {
+    function padding(id) {
+      var style = getComputedStyle(document.getElementById(id));
+      return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(" ");
+    }
+    console.assert(padding("large") === padding("small"),
+                   "button padding is fixed: " + padding("small") + " / " + padding("large"));
+    console.assert(padding("submit") === padding("small"),
+                   "input buttons share it: " + padding("submit"));
+    var icon = document.getElementById("icon");
+    var style = getComputedStyle(icon);
+    var contentWidth = icon.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    console.assert(contentWidth > 0, "the icon button keeps a content box: " + contentWidth);
+    testEnd();
+  });
+</script>
+</body>
+</html>

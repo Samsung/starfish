@@ -1284,6 +1284,7 @@ tests/assertion/forms/select-reselect-crash.html
 tests/assertion/forms/select-picker-in-iframe.html
 tests/assertion/forms/select-length-cap.html
 tests/assertion/forms/textarea-long-word-wraps.html
+tests/assertion/forms/button-padding-font-size.html
 tests/assertion/media/autoplay-after-src.html
 tests/assertion/media/media-error-survives-gc.html
 tests/assertion/websocket/bufferedAmount-after-close.html
