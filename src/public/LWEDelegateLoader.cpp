@@ -158,11 +158,24 @@ LWEDelegateLoader::getGLFrameCommandRegistration()
 }
 
 decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)
-LWEDelegateLoader::getGLReplayRegistration()
+LWEDelegateLoader::getGLReplayRegistration(bool shared)
+{
+    using Registration =
+        decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks);
+    if (shared) {
+        return reinterpret_cast<Registration>(dlsym(
+            m_handle, "LWEDelegate_WebContainer_SetSharedGLReplayCallbacks"));
+    }
+    return reinterpret_cast<Registration>(
+        dlsym(m_handle, "LWEDelegate_WebContainer_SetGLReplayCallbacks"));
+}
+
+decltype(&LWEDelegate_WebContainer_TakeSharedGLReplayTextures)
+LWEDelegateLoader::getGLTextureTransfer()
 {
     return reinterpret_cast<
-        decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)>(
-        dlsym(m_handle, "LWEDelegate_WebContainer_SetGLReplayCallbacks"));
+        decltype(&LWEDelegate_WebContainer_TakeSharedGLReplayTextures)>(
+        dlsym(m_handle, "LWEDelegate_WebContainer_TakeSharedGLReplayTextures"));
 }
 
 bool LWEDelegateLoader::supportsGLRenderTarget()

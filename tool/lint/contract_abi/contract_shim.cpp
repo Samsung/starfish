@@ -175,6 +175,12 @@ CONTRACT_ABI_CHECK_WRAPPER(
     LWEDelegate_WebContainer_SetGLFrameCommandCallbacks);
 CONTRACT_ABI_CHECK_WRAPPER(WebContainerProcTable, SetCompositorCommandCallbacks,
                            LWEDelegate_WebContainer_SetGLReplayCallbacks);
+CONTRACT_ABI_CHECK_WRAPPER(
+    WebContainerProcTable, SetCompositorCommandCallbacks,
+    LWEDelegate_WebContainer_SetSharedGLReplayCallbacks);
+CONTRACT_ABI_CHECK_WRAPPER(
+    WebContainerProcTable, SetCompositorCommandCallbacks,
+    LWEDelegate_WebContainer_TakeSharedGLReplayTextures);
 
 CONTRACT_ABI_CHECK_WRAPPER(WebViewProcTable, Create,
                            LWEDelegate_WebView_Create);

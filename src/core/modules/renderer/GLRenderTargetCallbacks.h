@@ -27,6 +27,7 @@ struct GLRenderTarget {
     float color[3];
     unsigned framebuffer;
     bool preserveContents;
+    bool sharedLayerTextures = false;
 };
 
 struct SoftwareRenderTarget {

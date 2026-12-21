@@ -3384,7 +3384,13 @@ public:
                     }
                     GLuint id = m_textureFragments[i].textureID;
                     if (id) {
-                        if (ctx) {
+                        auto* state = m_renderer->replayState();
+                        if (!m_isEGLImageExternal && state &&
+                            state->retiringTextures) {
+                            // Bypass the producer cache. Only the consumer
+                            // will delete this detached, owned texture.
+                            state->retiringTextures.value()->push_back(id);
+                        } else if (ctx) {
                             ctx->putGenericTextureToCache(
                                 id, m_textureFragments[i].textureWidth,
                                 m_textureFragments[i].textureHeight,
@@ -4390,6 +4396,8 @@ public:
     {
         renderer.waitForReplayReads();
         auto* cached = renderer.replayState();
+        const bool shared = cached && m_pass.target &&
+                            m_pass.target.value().sharedLayerTextures;
         const auto& prepareTexture =
             cached ? cached->callbacks.prepareTexture
                    : renderer.compositorCommandCallbacks().prepareTexture;
@@ -4397,9 +4405,9 @@ public:
             if (draw.covered || draw.operation != GLOperation::Surface) {
                 continue;
             }
-            prepareLayer(draw.layer, prepareTexture);
+            prepareLayer(draw.layer, prepareTexture, shared);
             for (auto& mask : draw.masks) {
-                prepareLayer(mask.layer, prepareTexture);
+                prepareLayer(mask.layer, prepareTexture, shared);
             }
         }
         if (m_draws.empty()) {
@@ -4454,7 +4462,8 @@ private:
     }
 
     void prepareLayer(size_t& index,
-                      const LWE::WebContainer::PrepareGLTexture& prepareTexture)
+                      const LWE::WebContainer::PrepareGLTexture& prepareTexture,
+                      bool shared)
     {
         m_layers.push_back(m_sources[index]->layer());
         index = m_layers.size() - 1;
@@ -4462,6 +4471,10 @@ private:
         for (const auto& fragment : source.m_textureFragments) {
             if (source.m_isEGLImageExternal || fragment.sharedTexture) {
                 m_ownsTextures = false;
+            }
+            // Retain the ownership check above even when no import is needed.
+            if (shared) {
+                continue;
             }
             unsigned id = fragment.textureID;
             if (id && !m_textures.count(id)) {
@@ -7952,10 +7965,12 @@ void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters,
             m_pass.api->bindTexture(GL_TEXTURE_2D, previous);
         }
     }
-    for (auto& layer : m_layers) {
-        for (auto& fragment : layer.m_textureFragments) {
-            if (fragment.textureID) {
-                fragment.textureID = m_textures.at(fragment.textureID).name;
+    if (!m_textures.empty()) {
+        for (auto& layer : m_layers) {
+            for (auto& fragment : layer.m_textureFragments) {
+                if (fragment.textureID) {
+                    fragment.textureID = m_textures.at(fragment.textureID).name;
+                }
             }
         }
     }
@@ -7989,6 +8004,9 @@ void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters,
         context.cleanUpMaskTextureCache();
     }
     play(context, std::move(filters));
+    // A subsequent replay can run on another context in the share group.
+    // Filter results also own framebuffer names local to this context.
+    context.cleanUpFBOCache();
     context.cleanUpTextureCache();
 }
 

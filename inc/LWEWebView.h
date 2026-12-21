@@ -313,9 +313,9 @@ private:
     LWEDelegateRef m_delegate;
 };
 
-// Holds compositor resources for one host GLES context. Calls using this
-// object must be serialized. Release with that context current before
-// destroying the context or reusing this object with another context. If the
+// Serialize use and release on one host GLES context. When
+// SupportsSharedGLReplayResources() returns true, any context in the same
+// share group may be used after the previous GPU work completes. If the
 // share group has been lost, destroy this object to discard its handles.
 // Release or destroy the object before unloading LWE.
 class GLReplayResources {
@@ -414,6 +414,10 @@ public:
         float color[3];
         unsigned framebuffer;
         bool preserveContents;
+        // With CreateGLWithReplayResources, set only if the producer and
+        // consumer share texture objects. Replay then uses their names and
+        // sampler state directly, without calling PrepareGLTexture.
+        bool sharedLayerTextures = false;
     };
 
     // Called on the LWE render thread with the host GL context current.
@@ -504,6 +508,12 @@ public:
     using SubmitGLReplay = std::function<GLReplayCompletion(
         const std::function<void(GLReplayResources&)>& replay,
         bool finalOutput)>;
+    // Query after initializing LWE. Older implementations cache local FBOs.
+    static bool SupportsSharedGLReplayResources();
+    // After the last replay with sharedLayerTextures, before Destroy(), take
+    // ownership of detached layer textures. Delete them in the consumer share
+    // group. No replay may be in progress. Older implementations return none.
+    std::vector<unsigned> TakeSharedGLReplayTextures();
     static WebContainer* CreateGLWithReplayResources(
         const WebContainerArguments& args,
         const RendererGLConfiguration& config,

@@ -1137,13 +1137,24 @@ TEST_F(WebContainerGLReplayTest, DeferredReadsSurviveUntilRepaintOrDestroy)
 
 TEST_F(WebContainerGLReplayTest, ReplaysWithReusableGLResources)
 {
-    ASSERT_NO_FATAL_FAILURE(createView(true, {}, {}, FrameCommands::Cached));
+    ASSERT_TRUE(LWE::WebContainer::SupportsSharedGLReplayResources());
+    ASSERT_NO_FATAL_FAILURE(createView(
+        true, {}, [](Target& t) { t.sharedLayerTextures = true; },
+        FrameCommands::Cached));
     m_lwe->LoadData(R"HTML(<!doctype html>
         <body style="margin:0;background:red">
         <div id="layer" style="width:96px;height:96px;background:blue;
                                opacity:.5;transform:translateZ(0)"></div>
         </body>)HTML");
     ASSERT_TRUE(waitForPixel(42, 60, 128, 0, 128));
+    // Retire the old consumer but retain its share group and replay cache.
+    ASSERT_TRUE(eglDestroyContext(m_display, m_consumer));
+    m_consumer = createContext(m_producer);
+    ASSERT_NE(EGL_NO_CONTEXT, m_consumer);
+    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+    ASSERT_NO_FATAL_FAILURE(
+        attachTarget(m_consumerFramebuffer, m_targetTexture));
+    ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
     m_lwe->EvaluateJavaScript("layer.style.background = 'lime'");
     ASSERT_TRUE(waitForPixel(42, 60, 128, 128, 0));
 
@@ -1151,6 +1162,23 @@ TEST_F(WebContainerGLReplayTest, ReplaysWithReusableGLResources)
     m_lwe->EvaluateJavaScript("layer.style.background = 'white'");
     EXPECT_TRUE(waitForPixel(42, 60, 255, 128, 128));
     EXPECT_EQ(1u, m_replayResourceReleases.load());
+    EXPECT_EQ(0u, m_imports.load());
+
+    // Solid fills can be emitted without a backing texture.
+    m_lwe->EvaluateJavaScript(
+        "layer.style.opacity = 1;"
+        "layer.style.background = 'linear-gradient(blue, blue)'");
+    ASSERT_TRUE(waitForPixel(42, 60, 0, 0, 255));
+    const auto textures = m_lwe->TakeSharedGLReplayTextures();
+    ASSERT_FALSE(textures.empty());
+    EXPECT_TRUE(m_lwe->TakeSharedGLReplayTextures().empty());
+    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+    for (auto texture : textures) {
+        EXPECT_TRUE(glIsTexture(texture));
+    }
+    glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+    ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
 }
 
 TEST_F(WebContainerGLReplayTest, ReplayPreservesBatchedFillOrder)

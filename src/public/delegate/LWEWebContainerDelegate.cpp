@@ -370,6 +370,21 @@ public:
         });
     }
 
+    void TakeSharedGLReplayTextures(std::vector<unsigned>& textures)
+    {
+        ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() {
+            auto* renderer = m_webView->renderer();
+            auto* state = renderer->replayState();
+            if (!state) {
+                return;
+            }
+            renderer->waitForReplayReads();
+            state->retiringTextures = &textures;
+            m_webView->clearDrawnBuffers();
+            state->retiringTextures.reset();
+        });
+    }
+
     void SetGLReplayCallbacks(const Starfish::GLReplayCallbacks& cb)
     {
         ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync(
@@ -2034,6 +2049,26 @@ bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(
                 callbacks));
     return true;
 #endif
+}
+
+bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_TakeSharedGLReplayTextures(
+    uintptr_t container, uintptr_t textures)
+{
+#if defined(STARFISH_HEADLESS)
+    return false;
+#else
+    static_cast<LWEDelegate::WebContainerImpl*>(
+        reinterpret_cast<LWEDelegate::WebContainer*>(container))
+        ->TakeSharedGLReplayTextures(
+            *reinterpret_cast<std::vector<unsigned>*>(textures));
+    return true;
+#endif
+}
+
+bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetSharedGLReplayCallbacks(
+    uintptr_t container, uintptr_t callbacks)
+{
+    return LWEDelegate_WebContainer_SetGLReplayCallbacks(container, callbacks);
 }
 
 bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLReplayCallbacks(

@@ -269,11 +269,14 @@ public:
     struct ReplayState {
         explicit ReplayState(const GLReplayCallbacks& cb)
             : callbacks(cb)
+            , retiringTextures()
         {
         }
 
         GLReplayCallbacks callbacks;
         std::function<void()> wait;
+        // Only populated during synchronous, terminal layer detachment.
+        Optional<std::vector<unsigned>*> retiringTextures;
     };
 
     void waitForReplayReads()

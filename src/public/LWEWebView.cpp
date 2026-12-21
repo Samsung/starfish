@@ -868,6 +868,7 @@ WebContainer* WebContainer::CreateGLWithRenderTarget(
         }
         target.framebuffer = publicTarget.framebuffer;
         target.preserveContents = publicTarget.preserveContents;
+        target.sharedLayerTextures = publicTarget.sharedLayerTextures;
         return true;
     };
     if (releaseTarget) {
@@ -929,6 +930,31 @@ WebContainer* WebContainer::CreateGLWithRecordedFrameCommands(
         }
     }
     return view;
+}
+
+bool WebContainer::SupportsSharedGLReplayResources()
+{
+#ifdef STARFISH_API_ENABLE_LOADER
+    return LWEDelegateLoader::getSafeInstance()->getGLReplayRegistration(
+               true) != nullptr;
+#else
+    return true;
+#endif
+}
+
+std::vector<unsigned> WebContainer::TakeSharedGLReplayTextures()
+{
+    std::vector<unsigned> textures;
+#ifdef STARFISH_API_ENABLE_LOADER
+    auto take = LWEDelegateLoader::getSafeInstance()->getGLTextureTransfer();
+#else
+    auto take = &LWEDelegate_WebContainer_TakeSharedGLReplayTextures;
+#endif
+    if (take) {
+        take(reinterpret_cast<uintptr_t>(m_delegate.get()),
+             reinterpret_cast<uintptr_t>(&textures));
+    }
+    return textures;
 }
 
 WebContainer* WebContainer::CreateGLWithReplayResources(

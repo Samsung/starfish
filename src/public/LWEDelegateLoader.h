@@ -65,7 +65,9 @@ public:
     decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)
     getGLFrameCommandRegistration();
     decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)
-    getGLReplayRegistration();
+    getGLReplayRegistration(bool shared = false);
+    decltype(&LWEDelegate_WebContainer_TakeSharedGLReplayTextures)
+    getGLTextureTransfer();
 
 private:
     LWEDelegateLoader() = default;
