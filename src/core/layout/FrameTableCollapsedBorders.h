@@ -36,7 +36,7 @@ class RowStruct;
 // (CSS2 §17.6.2.1): the edge of one slot, between two rows or two columns.
 struct CollapsedBorderEdge {
     // Which kind of box the winning border came from, weakest first.
-    enum Origin : uint8_t {
+    enum Origin {
         Table,
         ColumnGroup,
         Column,
