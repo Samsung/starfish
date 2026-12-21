@@ -139,3 +139,12 @@ http://web-platform.test:8000/secure-contexts/basic-dedicated-worker.html
 https://web-platform.test:8443/secure-contexts/basic-dedicated-worker.https.html
 http://web-platform.test:8000/infrastructure/server/context.any.worker.html
 https://web-platform.test:8443/infrastructure/server/secure-context.https.any.worker.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/blob-url.any.sharedworker-module.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/blob-url.any.sharedworker.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/basic.any.sharedworker.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/css-import-in-worker.any.sharedworker.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/with-import-assertions.any.sharedworker.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-object.any.sharedworker-module.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve.any.sharedworker-module.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.any.sharedworker-module.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.html
