@@ -1587,6 +1587,38 @@ TEST_F(WebContainerGLReplayTest, DeferredWebGLBindsBeforeAnimationFrame)
     EXPECT_TRUE(waitForPixel(42, 20, 0, 0, 255));
 }
 
+TEST_F(WebContainerGLReplayTest, DeferredWebGLCanvasesChangeTogether)
+{
+    ASSERT_NO_FATAL_FAILURE(createView(true, {}, {}, FrameCommands::Deferred));
+    m_lwe->LoadData(R"HTML(
+        <body style="margin:0"><canvas width="96" height="96"></canvas><canvas
+            width="96" height="96"></canvas>
+        <script>
+        const contexts = Array.from(document.querySelectorAll('canvas'),
+            c => c.getContext('webgl', {alpha:false, antialias:false}));
+        function paint(red) {
+            for (const gl of contexts) {
+                gl.clearColor(red, 0, 1-red, 1);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+            }
+        }
+        paint(1);
+        </script>)HTML");
+    ASSERT_TRUE(waitForPixel(42, 20, 255, 0, 0));
+    for (int i = 0; i < 8; ++i) {
+        const int red = i % 2;
+        m_lwe->EvaluateJavaScript(
+            red ? "requestAnimationFrame(() => paint(1))"
+                : "requestAnimationFrame(() => paint(0))");
+        ASSERT_TRUE(waitForPixel(42, 20, 255 * red, 0, 255 * (1 - red)));
+        const auto pixels = snapshot();
+        const auto left = 4 * ((height - 1 - 20) * width + 42);
+        const auto right = left + 4 * 96;
+        EXPECT_EQ(pixels[left], pixels[right]);
+        EXPECT_EQ(pixels[left + 2], pixels[right + 2]);
+    }
+}
+
 TEST_F(WebContainerGLReplayTest, ReplayUpdatedWebGLCanvas)
 {
     ASSERT_NO_FATAL_FAILURE(createView(true));

@@ -253,13 +253,32 @@ void WebGLRenderingContext::initialize()
 
 void WebGLRenderingContext::flushDrawingCommands()
 {
-    GLRevertableContextScope scope(
-        m_context, executionContext()->webBase()->asWebView()->renderer());
-    // The compositor samples the single-sampled image.
-    m_framebufferTexture->resolve();
-    // we need to bind 0(screen) buffer for sending commands to gpu
-    m_gl->bindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    m_gl->bindFramebuffer(GL_DRAW_FRAMEBUFFER, getCurrentFBO());
+    auto* renderer = executionContext()->webBase()->asWebView()->renderer();
+    GLsync ready = nullptr;
+    {
+        GLRevertableContextScope scope(m_context, renderer);
+        m_framebufferTexture->resolve();
+        m_gl->bindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        m_gl->bindFramebuffer(GL_DRAW_FRAMEBUFFER, getCurrentFBO());
+        if (renderer->recordsCompositorCommands()) {
+            // A fence on the producer alone cannot cover another context's
+            // writes. Publish this canvas before returning to the producer.
+            const auto* version =
+                reinterpret_cast<const char*>(m_gl->getString(GL_VERSION));
+            if (version && !strncmp(version, "OpenGL ES 3.", 12)) {
+                ready = m_gl->fenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+            }
+            if (ready) {
+                m_gl->flush();
+            } else {
+                m_gl->finish();
+            }
+        }
+    }
+    if (ready) {
+        renderer->gl()->waitSync(ready, 0, GL_TIMEOUT_IGNORED);
+        renderer->gl()->deleteSync(ready);
+    }
 }
 
 void WebGLRenderingContext::flushForReadback()
