@@ -329,6 +329,7 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
 Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
                                               RawTextResource* resource);
 
+String* moduleSourceURL(ScriptModule module);
 GCVector<String*> moduleRequests(ScriptModule module);
 bool executeModule(ScriptBindingInstance* instance, ScriptModule module);
 bool isExecutableModule(ScriptModule module);

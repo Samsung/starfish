@@ -444,6 +444,7 @@ public:
     QualifiedName m_rules;
     QualifiedName m_summary;
     QualifiedName m_referrerpolicy;
+    QualifiedName m_integrity;
     QualifiedName m_event;
     QualifiedName m_nomodule;
     QualifiedName m_noshade;

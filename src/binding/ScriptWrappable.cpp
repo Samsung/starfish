@@ -2223,6 +2223,11 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
     return initModule(instance, createScriptSource(instance, string), fileName);
 }
 
+String* moduleSourceURL(ScriptModule module)
+{
+    return toBrowserString(module->src());
+}
+
 GCVector<String*> moduleRequests(ScriptModule module)
 {
     GCVector<String*> result;

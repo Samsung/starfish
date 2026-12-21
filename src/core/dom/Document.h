@@ -658,6 +658,7 @@ public:
         GCVector<Promise*> promiseForDynamicLoadedModule;
         bool fromParser;
         bool hasLoadingError;
+        bool hasFetchError;
         bool wasSuccessful;
 
         ScriptModuleData(Optional<ScriptModule> module,
@@ -668,6 +669,7 @@ public:
             , source(source)
             , fromParser(fromParser)
             , hasLoadingError(false)
+            , hasFetchError(false)
             , wasSuccessful(false)
         {
         }

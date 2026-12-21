@@ -288,9 +288,6 @@ public:
         ResourceClient::didLoadFailed();
         m_isLoaded = true;
         didScriptLoaded();
-        if (!m_document->documentBuilder()) {
-            m_document->executeDeferredScripts();
-        }
     }
 
     virtual void didLoadFinished()
@@ -318,11 +315,6 @@ public:
         ResourceClient::didLoadFinished();
         m_successToLoad = true;
         m_isLoaded = true;
-
-        if (m_document->documentBuilder() == nullptr) {
-            m_document->executeDeferredScripts();
-        }
-
         didScriptLoaded();
     }
 
@@ -338,6 +330,7 @@ public:
             for (auto* ms : moduleScripts) {
                 if (ms->url && *ms->url.value() == *resource()->url()) {
                     ms->hasLoadingError = true;
+                    ms->hasFetchError = true;
 
                     // dynamic loaded script
                     if (!m_element) {
@@ -355,6 +348,9 @@ public:
         }
 
         if (m_document->documentBuilder() == nullptr) {
+            // Removing a failed request can unblock completed requests.
+            // Process them before deciding the document is ready.
+            m_document->executeDeferredScripts();
             size_t fromParserCount = 0;
             for (const auto& e : m_document->m_deferredScriptElements) {
                 if (e.second->m_fromParser) {
@@ -624,9 +620,15 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         module ? loader.fetchModuleScript(targetURL)
                : loader.fetchClassicScript(targetURL, element->charset());
     if (module || (!async && defer)) {
-        auto* integrity = module
-                              ? element->document()->moduleIntegrity(targetURL)
-                              : String::emptyString;
+        auto* integrity = String::emptyString;
+        if (module) {
+            auto attribute = element->getAttribute(
+                element->starfish()->staticStrings()->m_integrity);
+            // An explicitly empty attribute also overrides the import map.
+            integrity = attribute
+                            ? attribute.value()
+                            : element->document()->moduleIntegrity(targetURL);
+        }
         res->addResourceClient(new DeferredScriptDownloadClient(
             element, res, fromParser, module, integrity));
     } else {

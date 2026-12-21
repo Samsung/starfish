@@ -710,6 +710,48 @@ void Document::endDocumentParsing()
     executeDeferredScripts();
 }
 
+// A failed fetch makes the module graph null. Parsing and linking errors
+// instead reach the exception reporting steps when the module runs.
+// https://html.spec.whatwg.org/#fetch-the-descendants-of-and-link-a-module-script
+static bool moduleGraphHasFetchError(Document* document, ScriptModule root)
+{
+    auto& entries = document->moduleScripts();
+    if (std::none_of(entries.begin(), entries.end(),
+                     [](Document::ScriptModuleData* entry) {
+                         return entry->hasFetchError;
+                     })) {
+        return false;
+    }
+
+    GCVector<ScriptModule> visited;
+    visited.push_back(root);
+    for (size_t i = 0; i < visited.size(); ++i) {
+        auto module = visited[i];
+        auto* base = moduleSourceURL(module);
+        for (auto* specifier : moduleRequests(module)) {
+            auto url = document->resolveModuleSpecifier(specifier, base);
+            if (!url) {
+                continue;
+            }
+            for (auto* entry : entries) {
+                if (!entry->url || *entry->url.value() != *url.value()) {
+                    continue;
+                }
+                if (entry->hasFetchError) {
+                    return true;
+                }
+                if (entry->module &&
+                    std::find(visited.begin(), visited.end(),
+                              entry->module.value()) == visited.end()) {
+                    visited.push_back(entry->module.value());
+                }
+                break;
+            }
+        }
+    }
+    return false;
+}
+
 static void executeModule(Document* document,
                           GCVector<Document::ScriptModuleData*>& moduleScripts,
                           size_t startSize, bool fromParser)
@@ -721,19 +763,25 @@ static void executeModule(Document* document,
         if (data->fromParser == fromParser) {
             // Escargot evaluates imported modules as part of the script
             // element's graph or when it settles an import() promise.
-            if (data->source && !data->hasLoadingError) {
+            bool failedFetch = data->hasFetchError;
+            if (data->source && !data->hasLoadingError &&
+                !data->source->didModuleLoadOrErrorEventFired()) {
                 auto scriptModule = data->module.value();
                 if (isExecutableModule(scriptModule)) {
-                    Document::IgnoreDestructiveWritesScope scope(document);
-                    data->wasSuccessful = executeModule(
-                        document->scriptBindingInstance(), scriptModule);
+                    failedFetch =
+                        moduleGraphHasFetchError(document, scriptModule);
+                    if (!failedFetch) {
+                        Document::IgnoreDestructiveWritesScope scope(document);
+                        data->wasSuccessful = executeModule(
+                            document->scriptBindingInstance(), scriptModule);
+                    }
                 }
             }
 
             // dispatch load, error event of js module
             if (data->source &&
                 !data->source->didModuleLoadOrErrorEventFired() &&
-                data->url.hasValue()) {
+                (data->url.hasValue() || failedFetch)) {
                 String* eventType;
                 if (data->wasSuccessful) {
                     eventType = document->starfish()
