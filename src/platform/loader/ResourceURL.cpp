@@ -398,6 +398,33 @@ void ResourceURL::fillGCDescriptor(GC_word* desc)
     GC_set_bit(desc, GC_WORD_OFFSET(ResourceURL, m_baseURL));
 }
 
+Optional<ResourceURL*> ResourceURL::parseModuleSpecifier(String* specifier,
+                                                         String* base)
+{
+    const bool relative = specifier->startsWith("/") ||
+                          specifier->startsWith("./") ||
+                          specifier->startsWith("../");
+    if (!relative) {
+        // ResourceURL defaults a schemeless input to about:blank without a
+        // base. Such inputs are bare specifiers for module resolution.
+        const size_t delimiter = specifier->find(":");
+        if (!delimiter || delimiter == SIZE_MAX ||
+            !isASCIIAlpha(specifier->charAt(0))) {
+            return nullptr;
+        }
+        for (size_t i = 1; i < delimiter; ++i) {
+            char32_t c = specifier->charAt(i);
+            if (!isASCIIAlpha(c) && !isASCIIDigit(c) && c != '+' && c != '-' &&
+                c != '.') {
+                return nullptr;
+            }
+        }
+    }
+    auto* url = relative ? new ResourceURL(specifier, base)
+                         : new ResourceURL(specifier);
+    return url->isValid() ? Optional<ResourceURL*>(url) : nullptr;
+}
+
 bool ResourceURL::isValidURL(String* url)
 {
     STARFISH_ASSERT(url != nullptr);

@@ -965,9 +965,10 @@ section are supported.
 | [HTMLQuoteElement](https://html.spec.whatwg.org/multipage/grouping-content.html#the-blockquote-element) | interface | HTMLQuoteElement | The blockquote element represents a section that is quoted from another source. |
 |  | attribute | cite | Containing a URL for the source of the quotation. |
 | [HTMLScriptElement](https://html.spec.whatwg.org/multipage/scripting.html#the-script-element) | interface | HTMLScriptElement | The script element allows authors to include dynamic script and data blocks in their documents. |
-|  | attribute | src | Address of the resource.<br>&lt;URL&gt; must be a local path. |
-|  | attribute | type | Type of embedded resource.<br>Allowed value: text/javascript |
-|  | attribute | noModule | Stops the script's execution in browsers. |
+|  | attribute | src | URL of an external classic or module script. |
+|  | attribute | type | Supports classic JavaScript types, `module` (inline or external), and inline `importmap`. |
+|  | static method | supports(type) | Reports support for `classic`, `module`, and `importmap`. |
+|  | attribute | noModule | Reflects `nomodule`, which prevents a classic script from executing. |
 |  | attribute | charset | Character encoding of the external script resource.<br>Allowed value: UTF-8 |
 |  | attribute | text | Return the child text content of the script element |
 |  | attribute | crossOrigin | A DOMString reflecting the CORS setting for the script element. |
@@ -2179,9 +2180,9 @@ The [X-Frame-Options](https://tools.ietf.org/html/rfc7034) HTTP response header 
 | [allow-from uri]() | The page cannot be displayed in a frame, regardless of the site attempting to do so. | |
 
 #### X-Content-Type-Options
-The [X-Content-Type-Options](https://fetch.spec.whatwg.org/#x-content-type-options-header) response header with the value `nosniff` blocks a classic or module script, a worker script or an `importScripts()` script whose response has no JavaScript MIME type, and a style sheet (`<link>`, `@import`) that is not `text/css`, quirks mode included. Images and other destinations are unaffected. Without `nosniff`, worker scripts still load whatever their MIME type.
+The [X-Content-Type-Options](https://fetch.spec.whatwg.org/#x-content-type-options-header) response header with the value `nosniff` blocks a classic or module script, a worker script or an `importScripts()` script whose response has no JavaScript MIME type, and a style sheet (`<link>`, `@import`) that is not `text/css`, quirks mode included. Images and other destinations are unaffected. Document JavaScript modules require a successful HTTP status and a JavaScript MIME type, even without `nosniff`. Without `nosniff`, worker scripts still load whatever their MIME type.
 
-Note: CORS handling is wired through the network stack and runs for `XMLHttpRequest`, the (partial) `fetch()` implementation and `<img crossorigin>` loads: an image that fails the check fires `error`, one that passes stays readable from a 2D canvas or a WebGL texture. `<script>` and `<link>` still fetch without CORS whatever their `crossorigin` attribute, so they send cookies to other origins even with `crossorigin="anonymous"`. Media elements fetch through their player, which sends no CORS headers and whatever credentials the platform player sends; with the FFmpeg player a `crossorigin` element first sends a CORS-mode HEAD request of the engine's own (with the attribute's credentials mode) to judge the response (see Video texture sources). `@font-face` fonts are fetched the same way: a cross-origin font loads without the CORS check CSS Fonts requires, and its request carries cookies. The `fetch()` global is exposed but parts of the Fetch spec (streaming response bodies, `Request.body.getReader()`) remain incomplete; for production paths prefer `XMLHttpRequest`.
+Note: CORS handling is wired through the network stack and runs for `XMLHttpRequest`, the (partial) `fetch()` implementation and `<img crossorigin>` loads: an image that fails the check fires `error`, one that passes stays readable from a 2D canvas or a WebGL texture. `<script>` module requests, including static dependencies and dynamic imports, use CORS. Classic `<script>` and `<link>` still fetch without CORS, so they can send cookies to other origins even with `crossorigin="anonymous"`. Media elements fetch through their player, which sends no CORS headers and whatever credentials the platform player sends; with the FFmpeg player a `crossorigin` element first sends a CORS-mode HEAD request of the engine's own (with the attribute's credentials mode) to judge the response (see Video texture sources). `@font-face` fonts are fetched the same way: a cross-origin font loads without the CORS check CSS Fonts requires, and its request carries cookies. The `fetch()` global is exposed but parts of the Fetch spec (streaming response bodies, `Request.body.getReader()`) remain incomplete; for production paths prefer `XMLHttpRequest`.
 
 ### Content Security Policy
 
@@ -3276,7 +3277,7 @@ rules cascade before their parent rule per the spec.
 |---------|--------|
 | `HTMLLinkElement` | Adds `sheet` (via `LinkStyle` mixin — `null` until stylesheet load completes; only resolved for `rel="stylesheet"`). **`[Unimplemented]` (read as `undefined`):** `as`, `integrity`, `sizes`, `disabled`, `imageSrcset`, `imageSizes`, `scope`, `workerType`, `useCache`. Subresource Integrity is not enforced. |
 | `HTMLStyleElement` | Adds `nonce`, `sheet`. **`disabled` is reflected but does NOT detach the stylesheet from the cascade** — toggle by removing the element instead. |
-| `HTMLScriptElement` | Adds `async`, `defer`, `nonce`. **`[Unimplemented]`:** `integrity`. **Not in IDL at all:** `referrerPolicy`, lowercase `script.nomodule` alias (only camelCase `noModule` works). LWE does not implement `type="module"` / import maps. |
+| `HTMLScriptElement` | Adds `async`, `defer`, `nonce`. **`[Unimplemented]`:** `integrity`. **Not in IDL at all:** `referrerPolicy`, lowercase `script.nomodule` alias (only camelCase `noModule` works). Inline and external `type="module"` scripts support static `import` and `export`. Inline `type="importmap"` supports `imports`, referrer-based `scopes`, and `integrity` metadata for module responses. Module requests use CORS. `import.meta.resolve()` resolves against the referring module URL and applies the document's import map without fetching the target. |
 | `HTMLMetaElement` | Adds row to DOM table. Implemented: `name`, `content`, `httpEquiv`. **Not in IDL at all:** `charset`, `scheme`, `media` — read as `undefined`. The `<meta charset>` content attribute IS honored by the parser (read it via `meta.getAttribute('charset')`), and `<meta http-equiv="content-security-policy">` and `="content-type"` are honored; other pragmas (`refresh`, `default-style`, `x-ua-compatible`) are inert. |
 | `HTMLAnchorElement` | Implements full `HTMLHyperlinkElementUtils` (URL accessors and setters). **`[Unimplemented]`:** `download`, `ping`. Default click handler ignores `download`, `ping`, and `rel="noopener\|noreferrer"` semantics. |
 | `HTMLAreaElement` | Same hyperlink-utils surface plus `coords`, `shape`, `noHref`. **`[Unimplemented]`:** `alt`, `download`, `ping`. |
@@ -3375,7 +3376,8 @@ The JavaScript runtime is [Escargot](https://github.com/Samsung/escargot). Verif
 | `Temporal` | **`undefined`** (Escargot built without `ESCARGOT_TEMPORAL`). |
 | `ShadowRealm` | **`undefined`** (Escargot built without `ESCARGOT_SHADOWREALM`). |
 | `Array.prototype.group` | **Not implemented** (replaced by `Object.groupBy`/`Map.groupBy` which both work). |
-| `<script type="module">` and dynamic `import()` | **Not wired into LWE.** Author code as classic scripts only. Top-level `await` is therefore unavailable (it requires modules). |
+
+Document scripts support dynamic `import()` and modules support top-level `await`. The LWE document loader fetches dynamic imports asynchronously. The loader currently uses same-origin credentials for dynamic imports. Some module graph failures, including failed integrity checks on static dependencies, still differ from the standard's error reporting.
 
 **Built-ins verified present:** `BigInt`, `BigInt64Array`, `BigUint64Array`, `WeakRef`, `FinalizationRegistry`, `Atomics`, `SharedArrayBuffer`, `Proxy`, `Reflect`, `Symbol` (incl. `iterator`/`asyncIterator`/`hasInstance`), `globalThis`, `structuredClone`, `queueMicrotask`, `Iterator` (with helpers). `Promise.allSettled`/`any`/`finally`/`try`/`withResolvers`. Array `at`/`flat`/`flatMap`/`findLast`/`findLastIndex`/`toSorted`/`toReversed`/`toSpliced`/`with`. `Object.groupBy`, `Map.groupBy`, `Object.fromEntries`/`hasOwn`. `Set.prototype.union`/`intersection`/`difference`/`isSubsetOf`. `Math.f16round`, `Math.sumPrecise`.
 

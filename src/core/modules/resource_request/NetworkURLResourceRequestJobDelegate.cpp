@@ -128,6 +128,8 @@ NetworkURLWorkerData::~NetworkURLWorkerData()
 // A text track is always fetched in "cors" or "same-origin" mode and
 // checked, because its cues are readable
 // (https://html.spec.whatwg.org/multipage/media.html#sourcing-out-of-band-text-tracks).
+// Document module scripts always use CORS
+// (https://html.spec.whatwg.org/#fetch-a-single-module-script).
 // Other CORS-mode subresources keep the no-cors handling for now.
 static bool bypassesCors(ResourceRequest* request)
 {
@@ -137,7 +139,8 @@ static bool bypassesCors(ResourceRequest* request)
     return request->isSubresourceRequest() &&
            request->requestDestination() != RequestDestination::Track &&
            !(request->requestMode() == RequestMode::CORS &&
-             request->requestDestination() == RequestDestination::Image);
+             (request->requestDestination() == RequestDestination::Image ||
+              request->requestDestination() == RequestDestination::Script));
 }
 
 static const size_t kMaxResponseReserveBytes = 64 * 1024 * 1024;

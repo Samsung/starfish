@@ -1,0 +1,17 @@
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/credentials.sub.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/dynamic-imports-fetch-error.sub.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-classic.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve-importmap.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve-multiple-scripts.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/inactive-context-import.html
+http://web-platform.test:8000/import-maps/data-driven/resolving.html?scopes-exact-vs-prefix.json
+http://web-platform.test:8000/import-maps/data-driven/resolving.html?scopes.json
+http://web-platform.test:8000/import-maps/dynamic-integrity.html
+http://web-platform.test:8000/import-maps/external-import-map-errors.html
+http://web-platform.test:8000/import-maps/multiple-import-maps/scope-ordering.html
+http://web-platform.test:8000/import-maps/no-referencing-script-integrity.html
+http://web-platform.test:8000/import-maps/not-overridden/dynamic.html
+http://web-platform.test:8000/import-maps/not-overridden/external-script-descendent-with-scope.html
+http://web-platform.test:8000/import-maps/not-overridden/integrity.html
+http://web-platform.test:8000/import-maps/not-overridden/prefix.html
+http://web-platform.test:8000/import-maps/script-supports-importmap.html

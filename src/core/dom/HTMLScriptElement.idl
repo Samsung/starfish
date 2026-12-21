@@ -12,6 +12,7 @@ interface HTMLScriptElement : HTMLElement {
   [CEReactions] attribute DOMString? crossOrigin;
   [CEReactions] attribute DOMString text;
   [CEReactions] attribute DOMString nonce;
+  static boolean supports(DOMString type);
 
   // obsolete members
   // https://html.spec.whatwg.org/#HTMLScriptElement-partial

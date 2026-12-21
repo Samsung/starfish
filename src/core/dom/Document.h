@@ -678,21 +678,27 @@ public:
     }
 
     struct ImportMapData : public gc {
-        String* id;
-        ResourceURL* url;
-        ImportMapData(String* id, ResourceURL* url)
-            : id(id)
+        String* scope;
+        String* specifier;
+        Optional<ResourceURL*> url;
+
+        ImportMapData(String* scope, String* specifier,
+                      Optional<ResourceURL*> url)
+            : scope(scope)
+            , specifier(specifier)
             , url(url)
         {
         }
     };
 
-    GCVector<ImportMapData*>& importMap()
-    {
-        return m_importMap;
-    }
+    void addModuleMapping(String* scope, String* specifier,
+                          Optional<ResourceURL*> url);
 
-    Optional<ResourceURL*> resolveModuleSrcFromImportMap(String* src);
+    void addModuleIntegrity(ResourceURL* url, String* metadata);
+    String* moduleIntegrity(ResourceURL* url);
+
+    Optional<ResourceURL*> resolveModuleSpecifier(String* specifier,
+                                                  String* referrer);
 
     void attachNodeIterator(NodeIterator* ni);
     void willNodeBeRemoved(Node* parent, Node* oldChild);
@@ -963,6 +969,8 @@ protected:
                    GC_WORD_OFFSET(Document, m_pendingDynamicLoadedModules));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_moduleScripts));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_importMap));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_moduleIntegrity));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_resolvedModuleSpecifiers));
 
         GC_set_bit(desc,
                    GC_WORD_OFFSET(Document, m_elementInClickProgressList));
@@ -1051,6 +1059,10 @@ protected:
         m_pendingDynamicLoadedModules;
     GCVector<ScriptModuleData*> m_moduleScripts;
     GCVector<ImportMapData*> m_importMap;
+    GCVector<std::pair<ResourceURL*, String*>> m_moduleIntegrity;
+    using ResolvedModuleSpecifiers =
+        GCUnorderedMap<String*, GCUnorderedSet<String*>*>;
+    Optional<ResolvedModuleSpecifiers*> m_resolvedModuleSpecifiers;
 
     BloomFilter<12> m_nameIdFilter;
     ReferrerPolicy m_referrerPolicy;

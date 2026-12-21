@@ -56,6 +56,7 @@ public:
     void setSrc(String* src);
 
     String* type();
+    static bool supports(String* type);
     void setType(String* type);
 
     String* charset();

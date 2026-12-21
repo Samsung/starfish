@@ -175,6 +175,7 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
     , m_pendingDocumentParsingIdlerHandle(MessageLoopInvalidID)
     , m_contentLanguage(String::emptyString)
     , m_mediaQueryListMatcher(nullptr)
+    , m_resolvedModuleSpecifiers(nullptr)
     , m_referrerPolicy(ReferrerPolicy::Empty)
 #ifdef STARFISH_TIZEN
     , m_tizenWidgetTransparentBackground(0)
@@ -718,21 +719,14 @@ static void executeModule(Document* document,
     for (size_t i = 0; i < startSize && i < moduleScripts.size(); i++) {
         Document::ScriptModuleData* data = moduleScripts[i];
         if (data->fromParser == fromParser) {
-            // execute module
-            if (!data->hasLoadingError) {
-                STARFISH_ASSERT(data->module.hasValue());
+            // Escargot evaluates imported modules as part of the script
+            // element's graph or when it settles an import() promise.
+            if (data->source && !data->hasLoadingError) {
                 auto scriptModule = data->module.value();
                 if (isExecutableModule(scriptModule)) {
-                    // Only a script element's module raises the counter; an
-                    // import() does not "execute the script element".
-                    if (data->source) {
-                        Document::IgnoreDestructiveWritesScope scope(document);
-                        data->wasSuccessful = executeModule(
-                            document->scriptBindingInstance(), scriptModule);
-                    } else {
-                        data->wasSuccessful = executeModule(
-                            document->scriptBindingInstance(), scriptModule);
-                    }
+                    Document::IgnoreDestructiveWritesScope scope(document);
+                    data->wasSuccessful = executeModule(
+                        document->scriptBindingInstance(), scriptModule);
                 }
             }
 
@@ -3378,22 +3372,125 @@ void Document::removeSVGPaintClientElement(SVGElement* client)
     }
 }
 
-Optional<ResourceURL*> Document::resolveModuleSrcFromImportMap(String* src)
+static bool matchesImportMapScope(String* scope, String* referrer)
 {
-    if (src->startsWith("./")) {
-        src = src->substring(2, src->length() - 2);
-    }
-    Optional<ResourceURL*> submatch;
-    for (auto d : importMap()) {
-        if (d->id->equals(src)) {
-            return d->url;
+    return scope->isEmpty() || scope->equals(referrer) ||
+           (scope->endsWith("/") && referrer->startsWith(scope));
+}
+
+static bool allowsImportMapPrefix(Optional<ResourceURL*> url)
+{
+    return !url || url->isHTTPFamilyURL() || url->isFileURL() ||
+           url->isWSURL() || url->isWSSURL() || url->protocol()->equals("ftp");
+}
+
+void Document::addModuleMapping(String* scope, String* specifier,
+                                Optional<ResourceURL*> url)
+{
+    // https://html.spec.whatwg.org/#merge-existing-and-new-import-maps
+    for (auto* entry : m_importMap) {
+        if (entry->scope->equals(scope) &&
+            entry->specifier->equals(specifier)) {
+            return;
         }
-        if (d->id->contains("/") && src->startsWith(d->id)) {
-            src = src->replaceAll(d->id, d->url->string());
-            submatch = new ResourceURL(src, baseURI());
+    }
+    if (m_resolvedModuleSpecifiers) {
+        for (const auto& record : *m_resolvedModuleSpecifiers.value()) {
+            if (!matchesImportMapScope(scope, record.first)) {
+                continue;
+            }
+            if (record.second->find(specifier) != record.second->end()) {
+                return;
+            }
+            if (specifier->endsWith("/")) {
+                for (auto* resolved : *record.second) {
+                    if (resolved->startsWith(specifier) &&
+                        allowsImportMapPrefix(ResourceURL::parseModuleSpecifier(
+                            resolved, record.first))) {
+                        return;
+                    }
+                }
+            }
         }
     }
-    return submatch;
+    m_importMap.push_back(new ImportMapData(scope, specifier, url));
+}
+
+void Document::addModuleIntegrity(ResourceURL* url, String* metadata)
+{
+    // https://html.spec.whatwg.org/#merge-existing-and-new-import-maps
+    for (const auto& entry : m_moduleIntegrity) {
+        if (*entry.first == *url) {
+            return;
+        }
+    }
+    m_moduleIntegrity.emplace_back(url, metadata);
+}
+
+String* Document::moduleIntegrity(ResourceURL* url)
+{
+    for (const auto& entry : m_moduleIntegrity) {
+        if (*entry.first == *url) {
+            return entry.second;
+        }
+    }
+    return String::emptyString;
+}
+
+Optional<ResourceURL*> Document::resolveModuleSpecifier(String* specifier,
+                                                        String* referrer)
+{
+    // https://html.spec.whatwg.org/#resolve-a-module-specifier
+    auto parsed = ResourceURL::parseModuleSpecifier(specifier, referrer);
+    auto* normalized = parsed ? parsed.value()->urlString() : specifier;
+    Optional<ImportMapData*> bestMatch;
+    const bool canMatchPrefix = allowsImportMapPrefix(parsed);
+    for (auto* entry : m_importMap) {
+        if (!matchesImportMapScope(entry->scope, referrer)) {
+            continue;
+        }
+        if (!entry->specifier->equals(normalized) &&
+            !(canMatchPrefix && entry->specifier->endsWith("/") &&
+              normalized->startsWith(entry->specifier))) {
+            continue;
+        }
+        if (!bestMatch ||
+            entry->scope->length() > bestMatch.value()->scope->length() ||
+            (entry->scope->length() == bestMatch.value()->scope->length() &&
+             entry->specifier->length() >
+                 bestMatch.value()->specifier->length())) {
+            bestMatch = entry;
+        }
+    }
+    auto result = parsed;
+    if (bestMatch) {
+        auto* match = bestMatch.value();
+        result = match->url;
+        if (result && !match->specifier->equals(normalized)) {
+            auto* prefix = result.value()->urlString();
+            auto* suffix = normalized->substring(
+                match->specifier->length(),
+                normalized->length() - match->specifier->length());
+            auto* url = new ResourceURL(suffix, prefix);
+            // Prefix mappings cannot escape the mapped URL prefix.
+            if (!url->isValid() || !url->urlString()->startsWith(prefix)) {
+                return nullptr;
+            }
+            result = url;
+        }
+    }
+    if (result) {
+        if (!m_resolvedModuleSpecifiers) {
+            m_resolvedModuleSpecifiers = new ResolvedModuleSpecifiers;
+        }
+        auto& bases = *m_resolvedModuleSpecifiers.value();
+        auto entry = bases.find(referrer);
+        if (entry == bases.end()) {
+            entry = bases.emplace(referrer, new GCUnorderedSet<String*>).first;
+        }
+        entry->second->insert(normalized);
+    }
+    return result;
 }
 
 DEFINE_EVENT_LISTENER(Document, abort);

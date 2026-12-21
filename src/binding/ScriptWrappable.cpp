@@ -210,31 +210,29 @@ public:
         String* srcString = toBrowserString(
             executionContext->scriptBindingInstance(), moduleSrc);
 
+        auto* base =
+            // String compilation can call the host without a referring script.
+            whereRequestFrom && whereRequestFrom->src()->length()
+                ? toBrowserString(executionContext->scriptBindingInstance(),
+                                  whereRequestFrom->src())
+                : executionContext->baseURL()->urlString();
         ResourceURL* src;
-        Optional<ResourceURL*> importMapResolvedURL;
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
         if (executionContext->hasDocument()) {
-            importMapResolvedURL =
-                executionContext->document()->resolveModuleSrcFromImportMap(
-                    srcString);
-        }
-#endif
-        if (importMapResolvedURL) {
-            src = importMapResolvedURL.value();
-        } else {
-            String* baseURI;
-            if (whereRequestFrom->src()->length()) {
-                baseURI = (new ResourceURL(toBrowserString(
-                               executionContext->scriptBindingInstance(),
-                               whereRequestFrom->src())))
-                              ->baseURI();
-            } else {
-                baseURI = executionContext->baseURL()->baseURI();
+            auto resolved =
+                executionContext->document()->resolveModuleSpecifier(srcString,
+                                                                     base);
+            if (!resolved) {
+                return std::make_tuple(
+                    LoadModuleResult(Escargot::ErrorObjectRef::Code::TypeError,
+                                     makeModuleLoadErrorString(srcString)),
+                    nullptr, false);
             }
-            src = new ResourceURL(
-                toBrowserString(executionContext->scriptBindingInstance(),
-                                moduleSrc),
-                baseURI);
+            src = resolved.value();
+        } else
+#endif
+        {
+            src = new ResourceURL(srcString, base);
         }
 
         for (size_t i = 0; i < moduleScripts.size(); i++) {
@@ -242,8 +240,12 @@ public:
             if (data->url.hasValue() && *data->url.value() == *src) {
                 existOnLoadedModuleList = true;
                 if (!data->module.hasValue()) {
+                    auto code =
+                        executionContext->hasDocument() && data->hasLoadingError
+                            ? Escargot::ErrorObjectRef::Code::TypeError
+                            : Escargot::ErrorObjectRef::Code::None;
                     return std::make_tuple(
-                        LoadModuleResult(Escargot::ErrorObjectRef::Code::None,
+                        LoadModuleResult(code,
                                          makeModuleLoadErrorString(srcString)),
                         src, existOnLoadedModuleList);
                 }
@@ -275,6 +277,53 @@ public:
     {
     }
 
+    void finalizeImportMeta(ExecutionStateRef* state, ScriptRef* script,
+                            ObjectRef* importMeta) override
+    {
+        // https://html.spec.whatwg.org/#hostgetimportmetaproperties
+        auto* name = AtomicStringRef::create(state->context(), "resolve", 7);
+        auto* resolve = FunctionObjectRef::create(
+            state,
+            FunctionObjectRef::NativeFunctionInfo(
+                name,
+                [](ExecutionStateRef* state, ValueRef*, size_t argc,
+                   ValueRef** argv, bool) -> ValueRef* {
+                    auto* executionContext =
+                        fetchExecutionContext(state->context());
+                    auto* instance = executionContext->scriptBindingInstance();
+                    auto* argument =
+                        argc ? argv[0] : ValueRef::createUndefined();
+                    auto* specifier =
+                        toBrowserString(instance, argument->toString(state));
+                    auto* base = static_cast<String*>(
+                        state->resolveCallee().value()->extraData());
+                    Optional<ResourceURL*> resolved;
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+                    if (executionContext->hasDocument()) {
+                        resolved =
+                            executionContext->document()
+                                ->resolveModuleSpecifier(specifier, base);
+                    } else
+#endif
+                    {
+                        resolved =
+                            ResourceURL::parseModuleSpecifier(specifier, base);
+                    }
+                    if (!resolved) {
+                        state->throwException(TypeErrorObjectRef::create(
+                            state, StringRef::createFromASCII(
+                                       "Failed to resolve module specifier")));
+                        return ValueRef::createUndefined();
+                    }
+                    return toJSString(resolved.value()->urlString());
+                },
+                1, true, false));
+        resolve->setExtraData(toBrowserString(
+            fetchScriptBindingInstance(state->context()), script->src()));
+        importMeta->defineDataProperty(state, name->string(), resolve, true,
+                                       true, true);
+    }
+
     virtual void hostImportModuleDynamically(ContextRef* relatedContext,
                                              ScriptRef* referrer,
                                              StringRef* src, ModuleType type,
@@ -295,7 +344,8 @@ public:
         auto loadedModuleResult =
             loadModule(relatedContext, referrer, src, type);
 
-        if (std::get<0>(loadedModuleResult).script.hasValue()) {
+        if (std::get<0>(loadedModuleResult).script.hasValue() ||
+            !std::get<1>(loadedModuleResult)) {
             this->notifyHostImportModuleDynamicallyResult(
                 relatedContext, referrer, src, promise,
                 std::get<0>(loadedModuleResult));
@@ -2271,7 +2321,7 @@ void notifyDynamicLoadedModuleError(ScriptBindingInstance* instance,
                                     Promise* promise)
 {
     Escargot::PlatformRef::LoadModuleResult loadModuleResult(
-        ErrorObjectRef::Code::None,
+        ErrorObjectRef::Code::TypeError,
         StringRef::createFromASCII("failed to load Module"));
     notifyDynamicLoadedModuleResult(instance, promise, loadModuleResult);
 }

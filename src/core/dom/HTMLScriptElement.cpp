@@ -118,21 +118,84 @@ public:
 #endif
 };
 
-static ResourceURL* resolveModuleSrcFromImportMapHelper(Document* document,
-                                                        ResourceURL* src)
+static RequestCredentials moduleCredentials(HTMLScriptElement* element)
 {
-    auto resolvedURL = document->resolveModuleSrcFromImportMap(src->string());
-    if (resolvedURL) {
-        return resolvedURL.value();
+    auto crossOrigin = element->crossOrigin();
+    return crossOrigin &&
+                   crossOrigin.value()->equalsIgnoreCase("use-credentials")
+               ? RequestCredentials::Include
+               : RequestCredentials::SameOrigin;
+}
+
+static String* moduleResponseURL(ResourceRequest* request)
+{
+    auto effectiveURL = request->lastEffectiveURL();
+    if (effectiveURL.empty()) {
+        return request->url()->urlString();
     }
-    return src;
+    return String::fromUTF8(effectiveURL.data(), effectiveURL.size());
+}
+
+static bool matchesModuleIntegrity(const std::string& bytes, String* metadata)
+{
+    // https://www.w3.org/TR/SRI/#does-response-match-metadatalist
+    static constexpr std::pair<const char*, CryptoAlgorithmType>
+        algorithms[] = {
+            { "sha256-", CryptoAlgorithmType::Sha256 },
+            { "sha384-", CryptoAlgorithmType::Sha384 },
+            { "sha512-", CryptoAlgorithmType::Sha512 },
+        };
+    if (metadata->isEmpty()) {
+        return true;
+    }
+
+    auto tokens = metadata->toUTF8NonGCString();
+    constexpr const char* whitespace = " \t\n\r\f";
+    auto strongest = CryptoAlgorithmType::None;
+    std::string expected;
+    bool matched = false;
+    for (size_t start = tokens.find_first_not_of(whitespace);
+         start != std::string::npos;) {
+        auto end = tokens.find_first_of(whitespace, start);
+        auto token = tokens.substr(start, end - start);
+        start = tokens.find_first_not_of(whitespace, end);
+        for (const auto& algorithm : algorithms) {
+            auto prefixLength = strlen(algorithm.first);
+            if (algorithm.second < strongest ||
+                token.compare(0, prefixLength, algorithm.first) != 0) {
+                continue;
+            }
+            auto encoded =
+                token.substr(prefixLength, token.find('?') - prefixLength);
+            auto data = encoded.substr(0, encoded.find('='));
+            constexpr const char* alphabet =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+                "+/-_";
+            if (data.empty() ||
+                data.find_first_not_of(alphabet) != std::string::npos ||
+                encoded.size() - data.size() > 2 ||
+                encoded.substr(data.size()).find_first_not_of('=') !=
+                    std::string::npos) {
+                continue;
+            }
+            if (algorithm.second > strongest) {
+                strongest = algorithm.second;
+                expected = Cryptographic(strongest, bytes).digest();
+                matched = false;
+            }
+            std::replace(data.begin(), data.end(), '-', '+');
+            std::replace(data.begin(), data.end(), '_', '/');
+            matched = matched || Base64Utils::decodeBase64(data) == expected;
+        }
+    }
+    return strongest == CryptoAlgorithmType::None || matched;
 }
 
 class DeferredScriptDownloadClient : public ResourceClient {
 public:
     static void requestDynamicImportedScriptOrItsSubScript(
         ExecutionContext* executionContext, ResourceURL* targetURL,
-        Optional<Promise*> promise)
+        Optional<Promise*> promise, RequestCredentials credentials)
     {
         auto& moduleScripts = executionContext->document()->moduleScripts();
         moduleScripts.push_back(
@@ -145,41 +208,51 @@ public:
         Document* document = executionContext->document();
         RawTextResource* res =
             document->resourceLoader().fetchModuleScript(targetURL);
-        res->addResourceClient(new DeferredScriptDownloadClient(res, document));
+        res->addResourceClient(new DeferredScriptDownloadClient(
+            res, document, document->moduleIntegrity(targetURL)));
 
         RequestData* reqData = new RequestData();
         reqData->m_url = targetURL;
         reqData->m_referrer = new ReferrerURL(document->documentURI());
         reqData->m_destination = RequestDestination::Script;
         reqData->m_syncLevel = RequestSyncLevel::NeverSync;
-        reqData->m_mode = RequestMode::NoCORS;
+        reqData->m_mode = RequestMode::CORS;
+        reqData->m_credentials = credentials;
         res->request(reqData, true);
     }
 
     DeferredScriptDownloadClient(HTMLScriptElement* script, Resource* res,
-                                 bool fromParser, bool module)
+                                 bool fromParser, bool module,
+                                 String* integrity)
         : ResourceClient(res)
         , m_isModule(module)
         , m_isLoaded(false)
         , m_successToLoad(false)
         , m_fromParser(fromParser)
         , m_responseMIMEType(String::emptyString)
+        , m_responseURL(res->url()->urlString())
+        , m_credentials(RequestCredentials::SameOrigin)
         , m_document(script->document())
         , m_element(script)
+        , m_integrity(integrity)
     {
         m_document->m_deferredScriptElements.push_back(
             std::make_pair(script, this));
     }
 
-    DeferredScriptDownloadClient(Resource* res, Document* document)
+    DeferredScriptDownloadClient(Resource* res, Document* document,
+                                 String* integrity)
         : ResourceClient(res)
         , m_isModule(true)
         , m_isLoaded(false)
         , m_successToLoad(false)
         , m_fromParser(false)
         , m_responseMIMEType(String::emptyString)
+        , m_responseURL(res->url()->urlString())
+        , m_credentials(RequestCredentials::SameOrigin)
         , m_document(document)
         , m_element(nullptr)
+        , m_integrity(integrity)
     {
         m_document->m_pendingDynamicLoadedModules.push_back(
             std::make_pair(res->url(), this));
@@ -215,17 +288,36 @@ public:
         ResourceClient::didLoadFailed();
         m_isLoaded = true;
         didScriptLoaded();
+        if (!m_document->documentBuilder()) {
+            m_document->executeDeferredScripts();
+        }
     }
 
     virtual void didLoadFinished()
     {
+        auto* request = m_resource->resourceRequest().value();
+        auto mimeType = MimeType::parseFromString(request->responseMimeType());
+        m_responseMIMEType = mimeType.stringWithoutParameter();
+        if (m_isModule) {
+            // A queued module may be processed after Resource clears its
+            // request.
+            m_responseURL = moduleResponseURL(request);
+            m_credentials = request->requestCredentials();
+            auto type = m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
+            auto status = request->status();
+            if ((status && (status < 200 || status >= 300)) ||
+                !isJavaScriptType(type.data(), type.length()) ||
+                !matchesModuleIntegrity(
+                    static_cast<RawTextResource*>(m_resource)->rawData(),
+                    m_integrity)) {
+                didLoadFailed();
+                return;
+            }
+        }
+
         ResourceClient::didLoadFinished();
         m_successToLoad = true;
         m_isLoaded = true;
-
-        auto mimeType = MimeType::parseFromString(
-            m_resource->resourceRequest()->responseMimeType());
-        m_responseMIMEType = mimeType.stringWithoutParameter();
 
         if (m_document->documentBuilder() == nullptr) {
             m_document->executeDeferredScripts();
@@ -280,8 +372,11 @@ public:
     bool m_successToLoad;
     bool m_fromParser;
     String* m_responseMIMEType;
+    String* m_responseURL;
+    RequestCredentials m_credentials;
     Document* m_document;
     Optional<HTMLScriptElement*> m_element;
+    String* m_integrity;
 };
 
 void Document::executeDeferredScripts()
@@ -294,11 +389,12 @@ void Document::executeDeferredScripts()
         bool isModule = client->m_isModule;
         if (isJavaScriptType(s.data(), s.length())) {
             if (isModule) {
+                auto* base = client->m_responseURL;
                 Optional<ScriptModule> module = initModule(
                     window()->scriptBindingInstance(),
                     createScriptSource(window()->scriptBindingInstance(),
                                        client->resource()->asTextResource()),
-                    client->resource()->url()->urlString());
+                    base);
                 auto& moduleScripts = this->moduleScripts();
                 if (module) {
                     bool fromParser = false;
@@ -315,10 +411,11 @@ void Document::executeDeferredScripts()
                     auto requests = moduleRequests(module.value());
                     for (size_t i = 0; i < requests.size(); i++) {
                         String* src = requests[i];
-                        ResourceURL* rurl = new ResourceURL(
-                            src, client->resource()->url()->urlString());
-                        ResourceURL* targetURL =
-                            resolveModuleSrcFromImportMapHelper(this, rurl);
+                        auto resolved = resolveModuleSpecifier(src, base);
+                        if (!resolved) {
+                            continue;
+                        }
+                        auto* targetURL = resolved.value();
 
                         bool hasURL = false;
                         for (auto* ms : moduleScripts) {
@@ -331,7 +428,8 @@ void Document::executeDeferredScripts()
                         if (!hasURL) {
                             DeferredScriptDownloadClient::
                                 requestDynamicImportedScriptOrItsSubScript(
-                                    executionContext(), targetURL, nullptr);
+                                    executionContext(), targetURL, nullptr,
+                                    client->m_credentials);
                         }
                     }
                 } else {
@@ -371,11 +469,12 @@ void Document::executeDeferredScripts()
         auto s =
             client->m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
         if (isJavaScriptType(s.data(), s.length())) {
+            auto* base = client->m_responseURL;
             Optional<ScriptModule> module = initModule(
                 window()->scriptBindingInstance(),
                 createScriptSource(window()->scriptBindingInstance(),
                                    client->resource()->asTextResource()),
-                client->resource()->url()->urlString());
+                base);
             auto& moduleScripts = this->moduleScripts();
             if (module) {
                 for (auto* ms : moduleScripts) {
@@ -390,10 +489,11 @@ void Document::executeDeferredScripts()
                 auto requests = moduleRequests(module.value());
                 for (size_t i = 0; i < requests.size(); i++) {
                     String* src = requests[i];
-                    ResourceURL* rurl = new ResourceURL(
-                        src, client->resource()->url()->urlString());
-                    ResourceURL* targetURL =
-                        resolveModuleSrcFromImportMapHelper(this, rurl);
+                    auto resolved = resolveModuleSpecifier(src, base);
+                    if (!resolved) {
+                        continue;
+                    }
+                    auto* targetURL = resolved.value();
 
                     bool hasURL = false;
                     for (auto* ms : moduleScripts) {
@@ -406,7 +506,8 @@ void Document::executeDeferredScripts()
                     if (!hasURL) {
                         DeferredScriptDownloadClient::
                             requestDynamicImportedScriptOrItsSubScript(
-                                executionContext(), targetURL, nullptr);
+                                executionContext(), targetURL, nullptr,
+                                client->m_credentials);
                     }
                 }
             } else {
@@ -506,11 +607,6 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
     ResourceURL* targetURL = rurl;
     if (module) {
         // https://html.spec.whatwg.org/#fetch-a-single-module-script
-        // The module map is keyed by the URL after import map resolution, so
-        // a bare specifier imported from several modules maps to one entry
-        // and one fetch.
-        targetURL =
-            resolveModuleSrcFromImportMapHelper(element->document(), rurl);
         auto& moduleScripts = element->document()->moduleScripts();
         for (auto* ms : moduleScripts) {
             if (ms->url && *ms->url.value() == *targetURL) {
@@ -528,8 +624,11 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         module ? loader.fetchModuleScript(targetURL)
                : loader.fetchClassicScript(targetURL, element->charset());
     if (module || (!async && defer)) {
-        res->addResourceClient(
-            new DeferredScriptDownloadClient(element, res, fromParser, module));
+        auto* integrity = module
+                              ? element->document()->moduleIntegrity(targetURL)
+                              : String::emptyString;
+        res->addResourceClient(new DeferredScriptDownloadClient(
+            element, res, fromParser, module, integrity));
     } else {
         res->addResourceClient(
             new ScriptDownloadClient(element, res, shouldResumeParsing));
@@ -557,16 +656,9 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         forceSync ? RequestSyncLevel::AlwaysSync : RequestSyncLevel::NeverSync;
 
     // https://html.spec.whatwg.org/multipage/urls-and-fetching.html#cors-settings-attributes
-    auto crossOrigin = element->getAttribute(
-        element->starfish()->staticStrings()->m_crossorigin);
-    if (crossOrigin.hasValue()) {
+    if (module) {
         reqData->m_mode = RequestMode::CORS;
-        reqData->m_credentials =
-            crossOrigin.getValue()->equalsIgnoreCase("use-credentials")
-                ? RequestCredentials::Include
-                : RequestCredentials::SameOrigin;
-    } else {
-        reqData->m_mode = RequestMode::NoCORS;
+        reqData->m_credentials = moduleCredentials(element);
     }
 
     res->request(reqData, true);
@@ -633,7 +725,6 @@ struct JSONStringReadonlyStream {
 
 static bool processImportMap(Document* document, String* txt)
 {
-    auto scriptBindingInstance = document->scriptBindingInstance();
     rapidjson::Document jsonDocument;
     txt->peekUTF8Buffer(
         [](const char* ptr, size_t len, void* data) -> size_t {
@@ -646,46 +737,76 @@ static bool processImportMap(Document* document, String* txt)
         },
         &jsonDocument);
 
-    if (jsonDocument.HasParseError()) {
+    if (jsonDocument.HasParseError() || !jsonDocument.IsObject()) {
         return false;
     }
 
-    auto iter = jsonDocument.MemberBegin();
-    while (iter != jsonDocument.MemberEnd()) {
-        std::string str(iter->name.GetString(), iter->name.GetStringLength());
-        if (str == "imports") {
-            auto& obj = iter->value;
-            if (!obj.IsObject()) {
+    auto imports = jsonDocument.FindMember("imports");
+    auto scopes = jsonDocument.FindMember("scopes");
+    auto integrity = jsonDocument.FindMember("integrity");
+    if ((imports != jsonDocument.MemberEnd() && !imports->value.IsObject()) ||
+        (scopes != jsonDocument.MemberEnd() && !scopes->value.IsObject()) ||
+        (integrity != jsonDocument.MemberEnd() &&
+         !integrity->value.IsObject())) {
+        return false;
+    }
+
+    auto* base = document->baseURL()->urlString();
+    auto fromJSON = [](const rapidjson::Value& value) {
+        return String::fromUTF8(value.GetString(), value.GetStringLength());
+    };
+    auto addSpecifiers = [&](const rapidjson::Value& entries, String* scope) {
+        for (auto entry = entries.MemberBegin(); entry != entries.MemberEnd();
+             ++entry) {
+            auto* key = fromJSON(entry->name);
+            if (key->isEmpty()) {
+                continue;
+            }
+            auto normalizedKey = ResourceURL::parseModuleSpecifier(key, base);
+            if (normalizedKey) {
+                key = normalizedKey.value()->urlString();
+            }
+            Optional<ResourceURL*> url;
+            if (entry->value.IsString()) {
+                url = ResourceURL::parseModuleSpecifier(fromJSON(entry->value),
+                                                        base);
+                if (url && key->endsWith("/") &&
+                    !url.value()->urlString()->endsWith("/")) {
+                    url = nullptr;
+                }
+            }
+            document->addModuleMapping(scope, key, url);
+        }
+    };
+
+    if (scopes != jsonDocument.MemberEnd()) {
+        for (auto scope = scopes->value.MemberBegin();
+             scope != scopes->value.MemberEnd(); ++scope) {
+            if (!scope->value.IsObject()) {
                 return false;
             }
-
-            auto subIter = obj.MemberBegin();
-            while (subIter != obj.MemberEnd()) {
-                if (subIter->value.IsString()) {
-                    String* s =
-                        String::fromUTF8(subIter->name.GetString(),
-                                         subIter->name.GetStringLength());
-                    if (s->startsWith("./")) {
-                        s = s->substring(2, s->length() - 2);
-                    }
-
-                    document->importMap().push_back(new Document::ImportMapData(
-                        String::fromUTF8(subIter->name.GetString(),
-                                         subIter->name.GetStringLength()),
-                        new ResourceURL(
-                            String::fromUTF8(subIter->value.GetString(),
-                                             subIter->value.GetStringLength()),
-                            document->baseURL()->baseURI())));
-                }
-                subIter++;
-            }
-
-            break;
-        } else if (str == "imports" || str == "integrity") {
-            STARFISH_UNIMPLEMENTED(
-                "HTMLScriptElement importmap (scopes, integrity)");
         }
-        iter++;
+        for (auto scope = scopes->value.MemberBegin();
+             scope != scopes->value.MemberEnd(); ++scope) {
+            auto* url = new ResourceURL(fromJSON(scope->name), base);
+            if (url->isValid()) {
+                addSpecifiers(scope->value, url->urlString());
+            }
+        }
+    }
+    if (imports != jsonDocument.MemberEnd()) {
+        addSpecifiers(imports->value, String::emptyString);
+    }
+    if (integrity != jsonDocument.MemberEnd()) {
+        for (auto entry = integrity->value.MemberBegin();
+             entry != integrity->value.MemberEnd(); ++entry) {
+            auto url =
+                ResourceURL::parseModuleSpecifier(fromJSON(entry->name), base);
+            if (url && entry->value.IsString()) {
+                document->addModuleIntegrity(url.value(),
+                                             fromJSON(entry->value));
+            }
+        }
     }
 
     return true;
@@ -737,8 +858,9 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
 
             m_isAlreadyStarted = true;
             if (isModule()) {
+                auto* base = document()->baseURL()->urlString();
                 Optional<ScriptModule> module =
-                    initModule(window()->scriptBindingInstance(), script);
+                    initModule(window()->scriptBindingInstance(), script, base);
                 if (module) {
                     document()->moduleScripts().push_back(
                         new Document::ScriptModuleData(module.value(), nullptr,
@@ -747,15 +869,34 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
                     auto requests = moduleRequests(module.value());
                     for (size_t i = 0; i < requests.size(); i++) {
                         String* src = requests[i];
-                        ResourceURL* rurl = new ResourceURL(
-                            src, document()->baseURL()->baseURI());
-                        if (!checkSrcSecurity(this, rurl)) {
-                            continue;
+                        auto url =
+                            document()->resolveModuleSpecifier(src, base);
+                        if (url && checkSrcSecurity(this, url.value())) {
+                            auto& modules = document()->moduleScripts();
+                            auto found = std::find_if(
+                                modules.begin(), modules.end(),
+                                [&](Document::ScriptModuleData* entry) {
+                                    return entry->url &&
+                                           *entry->url.value() == *url.value();
+                                });
+                            if (found == modules.end()) {
+                                DeferredScriptDownloadClient::
+                                    requestDynamicImportedScriptOrItsSubScript(
+                                        executionContext(), url.value(),
+                                        nullptr, moduleCredentials(this));
+                            }
                         }
-
-                        buildScriptResourceRequest(this, rurl, false, false,
-                                                   true, inParser, false,
-                                                   false);
+                    }
+                    if (!inParser && !document()->documentBuilder()) {
+                        // A dynamically inserted inline module has no root
+                        // fetch callback to drive evaluation after parsing.
+                        webView()->messageLoop()->addIdler(
+                            window(),
+                            [](size_t, void* data) {
+                                auto* document = static_cast<Document*>(data);
+                                document->notifyDomContentLoaded();
+                            },
+                            document());
                     }
                 }
             } else if (isImportMap()) {
@@ -785,6 +926,14 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
             String* url = srcStr.getValue();
             m_isAlreadyStarted = true;
 
+            if (isImportMap()) {
+                // https://html.spec.whatwg.org/#prepare-the-script-element
+                auto* error = starfish()->staticStrings()->m_error.localName();
+                dispatchEventIdleTimeByUA(new Event(executionContext(), error,
+                                                    EventInit(false, false)));
+                return false;
+            }
+
             if (!url->length()) {
                 return false;
             }
@@ -792,10 +941,6 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
             ResourceURL* rurl =
                 new ResourceURL(url, document()->baseURL()->baseURI());
             if (!checkSrcSecurity(this, rurl)) {
-                return false;
-            }
-
-            if (isImportMap()) {
                 return false;
             }
 
@@ -932,6 +1077,13 @@ void HTMLScriptElement::setNonce(String* str)
     // an internal slot.
     // https://w3c.github.io/webappsec-csp/#nonce-exfiltration-content-attributes
     m_nonce = str;
+}
+
+bool HTMLScriptElement::supports(String* type)
+{
+    // https://html.spec.whatwg.org/#dom-script-supports
+    return type->equals("classic") || type->equals("module") ||
+           type->equals("importmap");
 }
 
 String* HTMLScriptElement::type()
@@ -1108,13 +1260,17 @@ void HTMLScriptElement::requestDynamicImportedModule(
     auto& moduleScripts = executionContext->document()->moduleScripts();
     for (auto* ms : moduleScripts) {
         if (ms->url && *ms->url.value() == *targetURL) {
-            // we already have the module.
-            ms->promiseForDynamicLoadedModule.push_back(promise);
+            if (ms->hasLoadingError) {
+                notifyDynamicLoadedModuleError(
+                    executionContext->scriptBindingInstance(), promise);
+            } else {
+                ms->promiseForDynamicLoadedModule.push_back(promise);
+            }
             return;
         }
     }
 
     DeferredScriptDownloadClient::requestDynamicImportedScriptOrItsSubScript(
-        executionContext, targetURL, promise);
+        executionContext, targetURL, promise, RequestCredentials::SameOrigin);
 }
 } // namespace Starfish

@@ -98,6 +98,8 @@ public:
     String* baseURI() const;
 
     static bool isValidURL(String* url);
+    static Optional<ResourceURL*> parseModuleSpecifier(String* specifier,
+                                                       String* base);
 
     bool isValid()
     {
