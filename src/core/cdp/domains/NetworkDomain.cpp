@@ -354,7 +354,17 @@ namespace {
         arr.PushBack(c, alloc);
     }
 
-    // Resolve the effective domain/path for a setCookie/deleteCookie request.
+    static std::string defaultCookiePath(std::string path)
+    {
+        const size_t slash = path.find_last_of('/');
+        if (slash == std::string::npos || slash == 0) {
+            return "/";
+        }
+        path.resize(slash);
+        return path;
+    }
+
+    // Resolve the effective domain/path for a deleteCookies request.
     // Precedence: explicit domain/path, else derived from url, else current
     // page.
     static void resolveTarget(CDPCommand& cmd, WebView* wv, std::string& domain,
@@ -375,15 +385,8 @@ namespace {
         if (!p.empty()) {
             path = p;
         } else if (!url.empty()) {
-            std::string up = urlPath(url);
-            size_t slash = up.find_last_of('/');
-            path = (slash == std::string::npos || slash == 0)
-                       ? "/"
-                       : up.substr(0, slash);
+            path = defaultCookiePath(urlPath(url));
         } else {
-            path = "/";
-        }
-        if (path.empty()) {
             path = "/";
         }
     }
@@ -422,11 +425,7 @@ namespace {
         if (!p.empty()) {
             e.path = p;
         } else if (!url.empty()) {
-            std::string up = urlPath(url);
-            size_t slash = up.find_last_of('/');
-            e.path = (slash == std::string::npos || slash == 0)
-                         ? "/"
-                         : up.substr(0, slash);
+            e.path = defaultCookiePath(urlPath(url));
         } else {
             e.path = currentPath.empty() ? "/" : currentPath;
         }
@@ -2288,14 +2287,65 @@ void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
 
 void NetworkDomain::handleSetCookie(CDPCommand& cmd, const std::string&)
 {
-    WebView* wv = m_dispatcher->webView();
+    const auto* params = cmd.params();
+    if (!hasStringParam(cmd, "name") || !hasStringParam(cmd, "value") ||
+        (params->HasMember("url") && !hasStringParam(cmd, "url")) ||
+        (params->HasMember("domain") && !hasStringParam(cmd, "domain")) ||
+        (params->HasMember("path") && !hasStringParam(cmd, "path"))) {
+        cmd.sendError(-32602, "Invalid cookie fields");
+        return;
+    }
+
+    // Preserve embedded NULs until validation, before writing the jar record.
+    auto cookieString = [params](const char* key) -> std::string {
+        auto it = params->FindMember(key);
+        if (it == params->MemberEnd()) {
+            return {};
+        }
+        return { it->value.GetString(), it->value.GetStringLength() };
+    };
+
     CookieEntry e;
-    e.name = paramString(cmd, "name");
-    e.value = paramString(cmd, "value");
-    std::string domain, path;
-    resolveTarget(cmd, wv, domain, path);
-    e.domain = domain;
-    e.path = path;
+    e.domain = cookieString("domain");
+    e.path = cookieString("path");
+    const auto url = cookieString("url");
+    if (url.find('\0') != std::string::npos) {
+        cmd.sendError(-32602, "Sanitizing cookie failed");
+        return;
+    }
+    if (!url.empty()) {
+        auto* target = new ResourceURL(url.c_str(), url.size());
+        if (!target->isValid() || !target->isHTTPFamilyURL()) {
+            cmd.sendError(-32602, "URL must have scheme http or https");
+            return;
+        }
+        if (e.domain.empty()) {
+            e.domain = target->hostname()->toUTF8NonGCString();
+        }
+        if (e.path.empty()) {
+            e.path = defaultCookiePath(target->pathname()->toUTF8NonGCString());
+        }
+    } else if (e.domain.empty()) {
+        cmd.sendError(
+            -32602, "At least one of the url or domain needs to be specified");
+        return;
+    } else if (e.path.empty()) {
+        e.path = "/";
+    }
+
+    e.name = cookieString("name");
+    e.value = cookieString("value");
+    auto hasControl = [](const std::string& field) {
+        return std::any_of(field.begin(), field.end(), [](unsigned char c) {
+            return c < 0x20 || c == 0x7f;
+        });
+    };
+    if (hasControl(e.name) || hasControl(e.value) || hasControl(e.domain) ||
+        hasControl(e.path) || e.name.find_first_of(";=") != std::string::npos ||
+        e.value.find(';') != std::string::npos) {
+        cmd.sendError(-32602, "Sanitizing cookie failed");
+        return;
+    }
     e.secure = paramBool(cmd, "secure", false);
     e.httpOnly = paramBool(cmd, "httpOnly", false);
     const double expires = paramNumber(cmd, "expires", 0);
@@ -2313,12 +2363,23 @@ void NetworkDomain::handleSetCookie(CDPCommand& cmd, const std::string&)
             e.priority = "Medium";
         }
     }
-    e.sourcePort = paramInt(cmd, "sourcePort", e.sourcePort);
-    if (hasStringParam(cmd, "sourceScheme")) {
-        std::string sch = (*cmd.params())["sourceScheme"].GetString();
-        if (sch == "Unset" || sch == "Secure" || sch == "NonSecure") {
-            e.sourceScheme = sch;
+    if (params->HasMember("sourceScheme")) {
+        const auto& scheme = (*params)["sourceScheme"];
+        if (scheme != "Unset" && scheme != "Secure" && scheme != "NonSecure") {
+            cmd.sendError(-32602, "Invalid cookie source scheme");
+            return;
         }
+        e.sourceScheme = scheme.GetString();
+    }
+    if (params->HasMember("sourcePort")) {
+        const auto& port = (*params)["sourcePort"];
+        // CDP reserves -1 for an explicitly unspecified port.
+        if (!port.IsInt() || (port.GetInt() != -1 &&
+                              (port.GetInt() < 1 || port.GetInt() > 65535))) {
+            cmd.sendError(-32602, "Invalid source port");
+            return;
+        }
+        e.sourcePort = port.GetInt();
     }
     // The jar cannot address a partitioned cookie. Do not expire its
     // unpartitioned counterpart instead.

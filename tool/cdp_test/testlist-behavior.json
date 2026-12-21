@@ -2082,8 +2082,7 @@
       "expected": "pass"
     },
     "network/cookies-set-cookie-invalid.js": {
-      "expected": "fail",
-      "category": "output-differs"
+      "expected": "pass"
     },
     "network/cookies-set-cookie-sameSite.js": {
       "expected": "fail",
