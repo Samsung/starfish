@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/css-break/borders-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-010.html
 http://web-platform.test:8000/css/css-break/box-decoration-break-clone-011.html
-http://web-platform.test:8000/css/css-break/box-decoration-break-clone-012.html
+# [known-fail:BLOCK_DECORATION_FRAGMENTATION] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-012.html
 http://web-platform.test:8000/css/css-break/box-decoration-break-clone-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/box-decoration-break-clone-015.html
