@@ -111,6 +111,11 @@ bool LWE::IsInitialized()
 
 void LWE::Finalize()
 {
+    // A view owner may already have unloaded the implementation. Looking
+    // up the delegate again would load a fresh, uninitialized engine.
+    if (!IsInitialized()) {
+        return;
+    }
     CookieManager::Destroy();
 #ifdef STARFISH_API_ENABLE_LOADER
     LWEDelegateLoader::getSafeInstance()->kLWEProcTable.Finalize();

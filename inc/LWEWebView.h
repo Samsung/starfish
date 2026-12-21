@@ -156,7 +156,8 @@ public:
 
     /**
      * \brief Perform lightweight web engine cleanup.
-     * Called once when the lightweight web engine is no longer in use.
+     * Call when the lightweight web engine is no longer in use. If the
+     * engine is not initialized, this call has no effect.
      * Destroy all engine-backed API objects and stop calls/callbacks first.
      * For a host-thread instance, use the initialization thread. Dynamic
      * loading releases supported implementations so Initialize starts fresh;

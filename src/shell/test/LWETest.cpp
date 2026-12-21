@@ -56,8 +56,12 @@ protected:
 TEST_F(LWETestFinalize, Finalize)
 {
     LWE::LWE::Finalize();
-    // Expect no error.
-    EXPECT_TRUE(true);
+    EXPECT_FALSE(LWE::LWE::IsInitialized());
+    const bool canUnload = LWE::LWE::CanUnload();
+
+    LWE::LWE::Finalize();
+    EXPECT_FALSE(LWE::LWE::IsInitialized());
+    EXPECT_EQ(canUnload, LWE::LWE::CanUnload());
 }
 
 class LWETest : public ::testing::Test {
