@@ -613,8 +613,15 @@ void SourceBuffer::prepareAppend(size_t newDataSize)
                                "SourceBuffer is now updating");
     }
 
-    // TODO If the HTMLMediaElement.error attribute is not null, then throw an
-    // InvalidStateError exception and abort these steps.
+    // If recent element error is true, then throw an InvalidStateError
+    // exception and abort these steps. MediaSource is exposed to Window only,
+    // where recent element error is whether the HTMLMediaElement's error
+    // attribute is not null.
+    if (m_parentMediaSource->attachedMediaElement()->error()) {
+        throw new DOMException(executionContext(),
+                               DOMException::INVALID_STATE_ERR,
+                               "The media element has an error");
+    }
 
     // If the readyState attribute of the parent media source is in the "ended"
     // state then run the following steps:

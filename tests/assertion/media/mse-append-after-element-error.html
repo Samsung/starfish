@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>appendBuffer() throws once the media element has an error</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-prepare-append">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-append-after-element-error] ' + document.title);
+  };
+}
+</script>
+<body>
+<audio id="a"></audio>
+<script>
+// The fixture is a single-track Vorbis WebM (see
+// tests/crash/mse-webm-track-number.html).
+var audio = document.getElementById('a');
+var mediaSource = new MediaSource();
+var sourceOpenCount = 0;
+var done = false;
+
+function finish() {
+  if (done) return;
+  done = true;
+  testEnd();
+}
+
+function appendAfterError(sb, bytes) {
+  // A decode error after HAVE_METADATA runs the "media data is corrupted"
+  // steps, which set the element's error and keep the source attached and
+  // "ended".
+  console.assert(audio.error && audio.error.code === MediaError.MEDIA_ERR_DECODE,
+                 'the element has a decode error; got ' +
+                 (audio.error && audio.error.code));
+  console.assert(mediaSource.readyState === 'ended',
+                 'the source is ended; got ' + mediaSource.readyState);
+
+  // The prepare append algorithm throws InvalidStateError while the element
+  // has an error, before it would reopen an ended source.
+  var name = 'no exception';
+  try {
+    sb.appendBuffer(bytes);
+  } catch (e) {
+    name = e.name;
+  }
+  console.assert(name === 'InvalidStateError',
+                 'appendBuffer() throws InvalidStateError; got ' + name);
+  console.assert(!sb.updating, 'the SourceBuffer is not updating');
+  console.assert(mediaSource.readyState === 'ended',
+                 'the source stays ended; got ' + mediaSource.readyState);
+
+  // A reopened source would queue sourceopen; give it a task to arrive.
+  setTimeout(function () {
+    console.assert(sourceOpenCount === 1,
+                   'sourceopen fired only on attach; got ' + sourceOpenCount);
+    finish();
+  }, 100);
+}
+
+fetch('../../crash/mse-webm-track-number.webm').then(function (r) {
+  return r.arrayBuffer();
+}).then(function (bytes) {
+  mediaSource.addEventListener('sourceopen', function () {
+    sourceOpenCount++;
+    if (sourceOpenCount !== 1) return;
+    var sb = mediaSource.addSourceBuffer('audio/webm; codecs="vorbis"');
+    // endOfStream() needs the append finished and, for the corrupted-media
+    // path, the element past HAVE_NOTHING; the two events can come in
+    // either order.
+    var pending = 2;
+    function ready() {
+      if (--pending) return;
+      audio.addEventListener('error', function () {
+        appendAfterError(sb, bytes);
+      });
+      mediaSource.endOfStream('decode');
+    }
+    sb.addEventListener('updateend', ready, { once: true });
+    audio.addEventListener('loadedmetadata', ready, { once: true });
+    sb.appendBuffer(bytes);
+  });
+  audio.src = URL.createObjectURL(mediaSource);
+}).catch(function (e) {
+  // A plain browser refuses fetch() from file:.
+  console.assert(false, 'the file loads: ' + e);
+  finish();
+});
+
+setTimeout(function () {
+  if (done) return;
+  console.assert(false, 'the test finishes in time');
+  finish();
+}, 10000);
+</script>
