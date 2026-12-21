@@ -43,6 +43,8 @@ void ContentSecurityPolicySourceListDirective::parseSource(
             m_allowEval = true;
         } else if (token->equalsIgnoreCase("'unsafe-inline'")) {
             m_allowInline = true;
+        } else if (token->equalsIgnoreCase("'unsafe-hashes'")) {
+            m_allowUnsafeHashes = true;
         } else if (token->equalsIgnoreCase("'none'")) {
             continue;
         } else if (isScheme(token)) {

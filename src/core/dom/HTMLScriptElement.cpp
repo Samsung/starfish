@@ -324,6 +324,9 @@ public:
         m_responseMIMEType = mimeType.stringWithoutParameter();
         // A queued script can execute after Resource clears its request.
         m_responseURL = moduleResponseURL(request);
+        if (!m_isModule && !request->isCORSSameOrigin()) {
+            m_classicBaseURL = String::createASCIIString("about:blank");
+        }
         if (m_isModule) {
             m_credentials = request->requestCredentials();
             m_referrerPolicy = moduleResponseReferrerPolicy(request);
@@ -373,6 +376,7 @@ public:
     bool m_successToLoad;
     String* m_responseMIMEType;
     String* m_responseURL;
+    Optional<String*> m_classicBaseURL;
     RequestCredentials m_credentials;
     ReferrerPolicy m_referrerPolicy;
     Document* m_document;
@@ -403,7 +407,8 @@ void Document::executeDeferredClassicScript(
             client->m_responseURL, nullptr,
             new ScriptFetchOptions(moduleCredentials(element),
                                    scriptReferrerPolicy(element),
-                                   client->m_responseURL, element->nonce()));
+                                   client->m_responseURL, element->nonce(),
+                                   client->m_classicBaseURL));
         instance->engineInstance()->performMicrotaskCheckpointAfterScript();
     }
     auto* strings = element->starfish()->staticStrings();
@@ -499,16 +504,22 @@ public:
             Document::IgnoreDestructiveWritesScope ignoreWrites(
                 m_element->document());
             ScriptProfileLogger logger;
+            auto* scriptResource = m_resource->asRawTextResource();
+            auto* sourceURL = scriptResource->responseURL();
+            // HTML keeps a CORS-cross-origin classic script's base opaque.
+            // https://html.spec.whatwg.org/#fetch-a-classic-script
+            Optional<String*> baseURL;
+            if (scriptResource->responseIsCrossOrigin()) {
+                baseURL = String::createASCIIString("about:blank");
+            }
             evaluateScript(
                 m_element->window()->scriptBindingInstance(),
                 createScriptSource(m_element->window()->scriptBindingInstance(),
                                    m_resource->asTextResource()),
-
-                ResourceClient::resource()->url()->urlString(), nullptr,
+                sourceURL, nullptr,
                 new ScriptFetchOptions(moduleCredentials(m_element),
                                        scriptReferrerPolicy(m_element),
-                                       m_resource->url()->urlString(),
-                                       m_element->nonce()));
+                                       sourceURL, m_element->nonce(), baseURL));
             m_element->scriptBindingInstance()
                 ->engineInstance()
                 ->performMicrotaskCheckpointAfterScript();
@@ -606,7 +617,7 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         forceSync ? RequestSyncLevel::AlwaysSync : RequestSyncLevel::NeverSync;
 
     // https://html.spec.whatwg.org/multipage/urls-and-fetching.html#cors-settings-attributes
-    if (module) {
+    if (module || element->crossOrigin()) {
         reqData->m_mode = RequestMode::CORS;
         reqData->m_credentials = moduleCredentials(element);
     }
@@ -674,8 +685,9 @@ struct JSONStringReadonlyStream {
     const Ch* tail_;
 };
 
-static bool processImportMap(Document* document, String* txt)
+static Optional<ScriptValue> processImportMap(Document* document, String* txt)
 {
+    auto* instance = document->window()->scriptBindingInstance();
     rapidjson::Document jsonDocument;
     txt->peekUTF8Buffer(
         [](const char* ptr, size_t len, void* data) -> size_t {
@@ -688,8 +700,14 @@ static bool processImportMap(Document* document, String* txt)
         },
         &jsonDocument);
 
-    if (jsonDocument.HasParseError() || !jsonDocument.IsObject()) {
-        return false;
+    if (jsonDocument.HasParseError()) {
+        return scriptSyntaxError(
+            instance, String::createASCIIString("Invalid import map JSON"));
+    }
+    if (!jsonDocument.IsObject()) {
+        return scriptTypeError(
+            instance,
+            String::createASCIIString("An import map must be a JSON object"));
     }
 
     auto imports = jsonDocument.FindMember("imports");
@@ -699,7 +717,10 @@ static bool processImportMap(Document* document, String* txt)
         (scopes != jsonDocument.MemberEnd() && !scopes->value.IsObject()) ||
         (integrity != jsonDocument.MemberEnd() &&
          !integrity->value.IsObject())) {
-        return false;
+        return scriptTypeError(
+            instance,
+            String::createASCIIString(
+                "Import map imports, scopes and integrity must be objects"));
     }
 
     auto* base = document->baseURL()->urlString();
@@ -747,7 +768,9 @@ static bool processImportMap(Document* document, String* txt)
         for (auto scope = scopes->value.MemberBegin();
              scope != scopes->value.MemberEnd(); ++scope) {
             if (!scope->value.IsObject()) {
-                return false;
+                return scriptTypeError(
+                    instance, String::createASCIIString(
+                                  "An import map scope must be an object"));
             }
         }
         for (auto scope = scopes->value.MemberBegin();
@@ -773,7 +796,7 @@ static bool processImportMap(Document* document, String* txt)
         }
     }
 
-    return true;
+    return nullptr;
 }
 
 bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
@@ -871,13 +894,13 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
                     }
                 }
             } else if (isImportMap()) {
-                if (!processImportMap(document(), script)) {
-                    String* eventType =
-                        starfish()->staticStrings()->m_error.localName();
-                    Event* e = new Event(executionContext(), eventType,
-                                         EventInit(false, false));
-                    dispatchEventIdleTimeByUA(e);
-                    return false;
+                // Registering a parsed import map reports its stored
+                // exception to Window.
+                // https://html.spec.whatwg.org/#register-an-import-map
+                if (auto error = processImportMap(document(), script)) {
+                    reportModuleException(
+                        window()->scriptBindingInstance(), error.value(),
+                        document()->documentURI()->urlString());
                 }
             } else {
                 Document::CurrentScriptManager currentScriptManager(document(),
@@ -920,7 +943,7 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
             }
 
             if (document()->preloadScanner() && !async() && !defer() &&
-                !isModule() && inParser) {
+                !isModule() && !crossOrigin() && inParser && !forceSync) {
                 auto preloaded =
                     document()->preloadScanner()->takePreloadedScript(
                         rurl, charset());
@@ -962,11 +985,9 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
                                        inParser, shouldResumeParsing(),
                                        forceSync);
 
-            if (async() || treatAsDefer) {
-                return false;
-            } else {
-                return true;
-            }
+            // A synchronously fetched script has already run. The active
+            // parser can continue without waiting for a resume task.
+            return shouldResumeParsing();
         }
     }
     return false;

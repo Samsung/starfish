@@ -52,6 +52,18 @@ void RawTextResource::didDataReceived(const char* buffer, size_t length)
     Resource::didDataReceived(buffer, length);
 }
 
+void RawTextResource::didLoadFinished()
+{
+    if (m_resourceRequest) {
+        auto effectiveURL = m_resourceRequest->lastEffectiveURL();
+        if (!effectiveURL.empty()) {
+            m_responseURL =
+                String::fromUTF8(effectiveURL.data(), effectiveURL.size());
+        }
+    }
+    TextResource::didLoadFinished();
+}
+
 void RawTextResource::setClassicScriptCharset(String* charset)
 {
     auto name = webEncodingName(charset);

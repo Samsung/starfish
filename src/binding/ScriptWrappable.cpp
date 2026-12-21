@@ -216,6 +216,13 @@ public:
                 ? toBrowserString(executionContext->scriptBindingInstance(),
                                   whereRequestFrom->src())
                 : executionContext->baseURL()->urlString();
+        if (whereRequestFrom) {
+            auto* options = static_cast<ScriptFetchOptions*>(
+                whereRequestFrom->hostDefinedData());
+            if (options && options->baseURL) {
+                base = options->baseURL.value();
+            }
+        }
         ResourceURL* src;
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
         if (executionContext->hasDocument()) {
@@ -607,6 +614,19 @@ ScriptObject scriptReferenceError(ScriptBindingInstance* instance, String* msg)
                [](ExecutionStateRef* state, String* msg) -> ValueRef* {
                    return ErrorObjectRef::create(
                        state, ErrorObjectRef::ReferenceError, toJSString(msg));
+               },
+               msg)
+        .result->asObject();
+}
+
+ScriptObject scriptSyntaxError(ScriptBindingInstance* instance, String* msg)
+{
+    ContextRef* ctx = instance->scriptContext();
+    return Evaluator::execute(
+               ctx,
+               [](ExecutionStateRef* state, String* msg) -> ValueRef* {
+                   return ErrorObjectRef::create(
+                       state, ErrorObjectRef::SyntaxError, toJSString(msg));
                },
                msg)
         .result->asObject();
@@ -2165,10 +2185,13 @@ Optional<ScriptFetchOptions*> outerScriptFetchOptions(
     if (!script) {
         return nullptr;
     }
-    if (script->src()->length()) {
+    auto* options = static_cast<ScriptFetchOptions*>(script->hostDefinedData());
+    if (options && options->baseURL) {
+        baseURL = options->baseURL.value();
+    } else if (script->src()->length()) {
         baseURL = moduleSourceURL(script.value());
     }
-    return static_cast<ScriptFetchOptions*>(script->hostDefinedData());
+    return options;
 }
 
 void setScriptFetchOptions(ScriptModule script, ScriptFetchOptions* options)

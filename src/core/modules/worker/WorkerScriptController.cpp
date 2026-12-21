@@ -70,9 +70,19 @@ public:
                                       : String::fromUTF8(effectiveURL.data(),
                                                          effectiveURL.size());
                 bool result = false;
+                Optional<ScriptFetchOptions*> options;
+                // importScripts() uses an about:blank base for a
+                // CORS-cross-origin response.
+                // https://html.spec.whatwg.org/#fetch-a-classic-worker-imported-script
+                if (!request->isCORSSameOrigin()) {
+                    options = new ScriptFetchOptions(
+                        request->requestCredentials(), ReferrerPolicy::Empty,
+                        sourceURL, String::emptyString,
+                        String::createASCIIString("about:blank"));
+                }
                 evaluateScript(
                     m_workerScriptController->scriptBindingInstance(),
-                    scriptSource, sourceURL, &result);
+                    scriptSource, sourceURL, &result, options);
 
                 if (result) {
                     m_scriptLoadResult = ScriptLoadResult::Success;

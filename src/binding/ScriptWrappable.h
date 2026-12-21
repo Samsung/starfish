@@ -155,6 +155,7 @@ ScriptObject scriptError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptEvalError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptRangeError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptReferenceError(ScriptBindingInstance*, String* msg);
+ScriptObject scriptSyntaxError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptTypeError(ScriptBindingInstance*, String* msg);
 ScriptObject scriptURIError(ScriptBindingInstance*, String* msg);
 void throwScriptTypeError(ScriptExecutionState state, ScriptString message);
@@ -310,13 +311,16 @@ struct ScriptFetchOptions : public gc {
     ReferrerPolicy referrerPolicy;
     String* referrerURL;
     String* nonce;
+    Optional<String*> baseURL;
 
     ScriptFetchOptions(RequestCredentials credentials, ReferrerPolicy policy,
-                       String* referrerURL, String* nonce)
+                       String* referrerURL, String* nonce,
+                       Optional<String*> baseURL = nullptr)
         : credentials(credentials)
         , referrerPolicy(policy)
         , referrerURL(referrerURL)
         , nonce(nonce)
+        , baseURL(baseURL)
     {
     }
 };

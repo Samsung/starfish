@@ -98,6 +98,8 @@ static String* getDirectiveName(CSPDirectives directive)
         return String::createASCIIString("media-src");
     case CSPDirectives::ScriptSrc:
         return String::createASCIIString("script-src");
+    case CSPDirectives::ScriptSrcAttr:
+        return String::createASCIIString("script-src-attr");
     case CSPDirectives::StyleSrc:
         return String::createASCIIString("style-src");
     default:
@@ -107,12 +109,9 @@ static String* getDirectiveName(CSPDirectives directive)
     return String::emptyString;
 }
 
-bool ContentSecurityPolicy::allowInlineEventHandler()
+bool ContentSecurityPolicy::allowInlineEventHandler(String* source)
 {
-    if (s_bypass) {
-        return true;
-    }
-    return allowInline(CSPDirectives::ScriptSrc, nullptr);
+    return allowInline(CSPDirectives::ScriptSrcAttr, source);
 }
 
 // https://w3c.github.io/webappsec-csp/#strip-url-for-use-in-reports
@@ -177,7 +176,8 @@ bool ContentSecurityPolicy::allowInline(CSPDirectives directive,
     bool isAllowed = true;
     for (auto policy : m_policies) {
         if (!policy->allowInline(directive, scriptContent, nonce)) {
-            dispatchViolationEvent(getDirectiveName(directive));
+            dispatchViolationEvent(getDirectiveName(directive),
+                                   String::createASCIIString("inline"));
             STARFISH_LOG_WARN(
                 "Refused to execute contents as an inline-source of '%s' "
                 "because it violates the Content Security Policy",

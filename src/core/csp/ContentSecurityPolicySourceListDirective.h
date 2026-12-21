@@ -61,6 +61,7 @@ public:
         , m_name(name)
         , m_allowStar(false)
         , m_allowInline(false)
+        , m_allowUnsafeHashes(false)
         , m_allowEval(false)
         , m_allowSelf(false)
         , m_hashAlgorithmsUsed(0)
@@ -102,6 +103,11 @@ public:
         return m_allowSelf;
     }
 
+    bool allowHashedAttribute(String* content)
+    {
+        return m_allowUnsafeHashes && allowContent(content);
+    }
+
     bool allowContent(String* content);
     bool allowNonce(String* content);
     bool allowScheme(String* str);
@@ -136,6 +142,7 @@ private:
     String* m_name;
     bool m_allowStar;
     bool m_allowInline;
+    bool m_allowUnsafeHashes;
     bool m_allowEval;
     bool m_allowSelf;
     GCVector<ContentSecurityPolicySource*> m_sourceList;

@@ -30,6 +30,7 @@ class RawTextResource : public TextResource {
 protected:
     RawTextResource(ResourceURL* url, ResourceLoader* loader, bool isModule)
         : TextResource(url, loader, String::emptyString)
+        , m_responseURL(url->urlString())
         , m_isModule(isModule)
     {
     }
@@ -53,6 +54,12 @@ public:
     }
 
     virtual void didDataReceived(const char* buffer, size_t length) override;
+    virtual void didLoadFinished() override;
+
+    String* responseURL() const
+    {
+        return m_responseURL;
+    }
 
     virtual size_t contentSize() override
     {
@@ -77,6 +84,7 @@ public:
 
 protected:
     std::string m_rawData;
+    String* m_responseURL;
     bool m_isModule;
 };
 

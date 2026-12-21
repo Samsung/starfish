@@ -843,6 +843,6 @@ void HTMLDocumentBuilder::openFunctionExplicitCalled()
 
 void HTMLDocumentBuilder::resume()
 {
-    m_parser->parseStep();
+    m_parser->resume();
 }
 } // namespace Starfish

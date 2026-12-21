@@ -2201,6 +2201,7 @@ This section describes the list of supported `Directives` and their correspondin
 | [img-src](https://www.w3.org/TR/CSP2/#directive-img-src) | The img-src directive restricts from where the protected resource can load images. | |
 | [media-src](https://www.w3.org/TR/CSP2/#directive-media-src) | The media-src directive restricts from where the protected resource can load video, audio, and associated text tracks. | |
 | [script-src](https://www.w3.org/TR/CSP2/#directive-script-src) | The script-src directive restricts which scripts the protected resource can execute. | |
+| [script-src-attr](https://www.w3.org/TR/CSP3/#directive-script-src-attr) | Restricts inline event handler attributes. Falls back to `script-src` and then `default-src`. | |
 | [style-src](https://www.w3.org/TR/CSP2/#directive-style-src) | The style-src directive restricts which styles the user may applies to the protected resource. | |
 
 #### Supported Sources
@@ -2210,6 +2211,7 @@ This section describes the list of supported `Directives` and their correspondin
 | [\<host-source\>](https://www.w3.org/TR/CSP2/#source-list-syntax) | Internet hosts by name or IP address, as well as an optional URL scheme and/or port number. The site's address may include an optional leading wildcard (the asterisk character, '\*'), and you may use a wildcard (again, '\*') as the port number, indicating that all legal ports are valid for the source. | |
 | [\<scheme-source\>](https://www.w3.org/TR/CSP2/#source-list-syntax) | A schema such as 'http:' or 'https:'. *The colon is required, single quotes shouldn't be used.* You can also specify data schemas (not recommended). | |
 | ['self'](https://www.w3.org/TR/CSP2/#source-list-syntax) | Refers to the origin from which the protected document is being served, including the same URL scheme and port number. You must include the single quotes. | |
+| ['unsafe-hashes'](https://www.w3.org/TR/CSP3/#unsafe-hashes-usage) | Enables hash matching for inline JavaScript event handler attributes. | |
 | ['unsafe-inline'](https://www.w3.org/TR/CSP2/#source-list-syntax) | Allows the use of inline resources, such as inline \<script\> elements, javascript: URLs, inline event handlers, and inline \<style\> elements. You must include the single quotes. | |
 | ['unsafe-eval'](https://www.w3.org/TR/CSP2/#source-list-syntax) | Allows the use of `eval()` and similar methods for creating code from strings. You must include the single quotes. | |
 | ['none'](https://www.w3.org/TR/CSP2/#source-list-syntax) | Refers to the empty set; that is, no URLs match. The single quotes are required. | |

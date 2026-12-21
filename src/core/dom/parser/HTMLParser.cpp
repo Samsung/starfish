@@ -121,13 +121,16 @@ bool HTMLParser::executeBlockingScript(bool forceSync)
 
 void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
 {
+    if (m_waitingForScript && !m_document->currentScript()) {
+        return;
+    }
     while (true) {
         if (m_treeBuilder.hasParserBlockingScript()) {
-            bool forceSync = !shouldEndParseWhenThereIsNoToken;
-            if (m_document->openFunctionExplicitCalled()) {
-                forceSync = true;
-            }
+            const bool forceSync = !shouldEndParseWhenThereIsNoToken &&
+                                   (!m_document->openFunctionExplicitCalled() ||
+                                    m_document->currentScript());
             if (executeBlockingScript(forceSync)) {
+                m_waitingForScript = true;
                 break;
             }
         }
@@ -174,6 +177,15 @@ void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
             rawToken.clear();
         }
     }
+}
+
+void HTMLParser::resume()
+{
+    m_waitingForScript = false;
+    // The script-created stream stays open until document.close supplies EOF.
+    // https://html.spec.whatwg.org/#closing-the-input-stream
+    parseStep(!m_document->openFunctionExplicitCalled() ||
+              m_input.haveSeenEndOfFile());
 }
 
 // https://w3c.github.io/DOM-Parsing/#dfn-fragment-parsing-algorithm

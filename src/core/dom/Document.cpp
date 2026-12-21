@@ -572,7 +572,7 @@ Document* Document::open(Document* responsibleDoc, String*, String*)
     m_domContentLoadedFired = false;
     m_onLoadFired = false;
 
-    // TODO Set the current document readiness of document to "loading".
+    setReadyState(DocumentReadyStateLoading);
     return this;
 }
 

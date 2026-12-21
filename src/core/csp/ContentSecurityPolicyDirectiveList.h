@@ -94,6 +94,7 @@ private:
     Optional<ContentSecurityPolicySourceListDirective*> m_imgSrc;
     Optional<ContentSecurityPolicySourceListDirective*> m_mediaSrc;
     Optional<ContentSecurityPolicySourceListDirective*> m_scriptSrc;
+    Optional<ContentSecurityPolicySourceListDirective*> m_scriptSrcAttr;
     Optional<ContentSecurityPolicySourceListDirective*> m_styleSrc;
 
     String* m_header;
@@ -127,6 +128,8 @@ private:
                                         m_mediaSrc));
         GC_set_bit(desc, GC_WORD_OFFSET(ContentSecurityPolicyDirectiveList,
                                         m_scriptSrc));
+        GC_set_bit(desc, GC_WORD_OFFSET(ContentSecurityPolicyDirectiveList,
+                                        m_scriptSrcAttr));
         GC_set_bit(desc, GC_WORD_OFFSET(ContentSecurityPolicyDirectiveList,
                                         m_styleSrc));
 

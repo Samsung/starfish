@@ -109,6 +109,8 @@ void ContentSecurityPolicyDirectiveList::addDirective(String* value)
         setDirective(m_mediaSrc, name, tokens);
     } else if (name->equalsIgnoreCase("script-src")) {
         setDirective(m_scriptSrc, name, tokens);
+    } else if (name->equalsIgnoreCase("script-src-attr")) {
+        setDirective(m_scriptSrcAttr, name, tokens);
     } else if (name->equalsIgnoreCase("style-src")) {
         setDirective(m_styleSrc, name, tokens);
     }
@@ -149,6 +151,8 @@ ContentSecurityPolicyDirectiveList::getSourceList(CSPDirectives directive)
         return m_mediaSrc;
     case CSPDirectives::ScriptSrc:
         return m_scriptSrc;
+    case CSPDirectives::ScriptSrcAttr:
+        return m_scriptSrcAttr;
     case CSPDirectives::StyleSrc:
         return m_styleSrc;
     default:
@@ -270,19 +274,25 @@ bool ContentSecurityPolicyDirectiveList::allowInline(CSPDirectives directive,
                                                      String* scriptContent,
                                                      String* nonce)
 {
-    auto sourceListDirective = getSourceList(directive);
-    if (!sourceListDirective) {
-        if (m_defaultSrc) {
-            return allowInline(CSPDirectives::DefaultSrc, scriptContent, nonce);
-        }
-        return true;
-    } else if ((!sourceListDirective->hasNonceOrHash() &&
-                sourceListDirective->allowInline()) ||
-               sourceListDirective->allowNonce(nonce) ||
-               sourceListDirective->allowContent(scriptContent)) {
+    const bool scriptAttribute = directive == CSPDirectives::ScriptSrcAttr;
+    auto sourceList = getSourceList(directive);
+    if (!sourceList && scriptAttribute) {
+        sourceList = m_scriptSrc;
+    }
+    if (!sourceList) {
+        sourceList = m_defaultSrc;
+    }
+    if (!sourceList ||
+        (!sourceList->hasNonceOrHash() && sourceList->allowInline())) {
         return true;
     }
-    return false;
+    // CSP permits attribute hashes only when the policy opts in.
+    // https://w3c.github.io/webappsec-csp/#match-element-to-source-list
+    if (scriptAttribute) {
+        return sourceList->allowHashedAttribute(scriptContent);
+    }
+    return sourceList->allowNonce(nonce) ||
+           sourceList->allowContent(scriptContent);
 }
 
 bool ContentSecurityPolicyDirectiveList::allowEval(CSPDirectives directive)

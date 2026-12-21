@@ -5,7 +5,9 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/compilation-error-2.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/credentials.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/crossorigin.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/alpha/base-url-worker-importScripts.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/alpha/base-url-worker.sub.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/alpha/base-url.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/blob-url-workers.window.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/blob-url.any.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/blob-url.any.worker-module.html
@@ -23,6 +25,8 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-base-url-inline-classic.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-base-url-inline-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-classic.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-nonce-classic.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-nonce-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/error-type-1.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/error-type-2.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/error-type-3.html
@@ -63,6 +67,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/referrer-strict-policies.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/referrer-unsafe-url.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/specifier-error.html
+http://web-platform.test:8000/import-maps/bare-specifiers.sub.html
 http://web-platform.test:8000/import-maps/csp/applied-to-target-dynamic.sub.html
 http://web-platform.test:8000/import-maps/csp/applied-to-target.sub.html
 http://web-platform.test:8000/import-maps/data-driven/resolving.html?empty-import-map.json
@@ -70,9 +75,13 @@ http://web-platform.test:8000/import-maps/data-driven/resolving.html?scopes-exac
 http://web-platform.test:8000/import-maps/data-driven/resolving.html?scopes.json
 http://web-platform.test:8000/import-maps/data-driven/resolving.html?url-specifiers-schemes.json
 http://web-platform.test:8000/import-maps/data-driven/resolving.html?url-specifiers.json
+http://web-platform.test:8000/import-maps/data-url-specifiers.sub.html
 http://web-platform.test:8000/import-maps/dynamic-integrity.html
 http://web-platform.test:8000/import-maps/external-import-map-errors.html
+http://web-platform.test:8000/import-maps/http-url-like-specifiers.sub.html
+http://web-platform.test:8000/import-maps/import-maps-base-url.sub.html
 http://web-platform.test:8000/import-maps/multiple-import-maps/scope-ordering.html
+http://web-platform.test:8000/import-maps/multiple-import-maps/with-errors.html
 http://web-platform.test:8000/import-maps/no-referencing-script-integrity.html
 http://web-platform.test:8000/import-maps/nonimport-integrity.html
 http://web-platform.test:8000/import-maps/not-overridden/dynamic.html

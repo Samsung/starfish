@@ -37,6 +37,7 @@ class HTMLParser : public gc {
 public:
     HTMLParser(Starfish* starfish, Document* document, String* sourceString)
         : m_treeBuilder(this, document, false)
+        , m_waitingForScript(false)
     {
         m_starfish = starfish;
         m_document = document;
@@ -51,6 +52,7 @@ public:
     HTMLParser(Starfish* starfish, DocumentFragment* df,
                Element* contextElement, String* sourceString)
         : m_treeBuilder(this, df, contextElement)
+        , m_waitingForScript(false)
     {
         m_starfish = starfish;
         m_documentFragment = df;
@@ -66,6 +68,7 @@ public:
         Document* document, bool parserBlocking);
     void startParse();
     void parseStep(bool shouldEndParseWhenThereIsNoToken = true);
+    void resume();
 
     HTMLTokenizer* tokenizer()
     {
@@ -103,6 +106,7 @@ private:
     DocumentFragment* m_documentFragment;
     HTMLToken* m_token;
     HTMLTreeBuilder m_treeBuilder;
+    bool m_waitingForScript;
     HTMLTokenizer m_tokenizer;
     HTMLInputStream m_input;
     String* m_source;

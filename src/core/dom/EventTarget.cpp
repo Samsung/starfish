@@ -928,9 +928,8 @@ bool EventTarget::dispatchEventForTarget(EventTarget* origin, Event* event)
 void EventTarget::setAttributeEventListener(const QualifiedName& eventTypeName,
                                             String* str, EventTarget* target)
 {
-    if (!executionContext()
-             ->contentSecurityPolicy()
-             ->allowInlineEventHandler()) {
+    if (!executionContext()->contentSecurityPolicy()->allowInlineEventHandler(
+            str)) {
         return;
     }
 

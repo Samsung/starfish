@@ -112,3 +112,8 @@ http://web-platform.test:8000/content-security-policy/unsafe-eval/eval-scripts-s
 http://web-platform.test:8000/content-security-policy/unsafe-eval/eval-scripts-setTimeout-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/unsafe-eval/function-constructor-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/unsafe-eval/function-constructor-blocked.sub.html
+http://web-platform.test:8000/content-security-policy/script-src-attr-elem/script-src-attr-allowed-src-blocked.html
+http://web-platform.test:8000/content-security-policy/script-src-attr-elem/script-src-attr-blocked-src-allowed.html
+http://web-platform.test:8000/content-security-policy/unsafe-hashes/script_event_handlers_allowed.html
+http://web-platform.test:8000/content-security-policy/unsafe-hashes/script_event_handlers_denied_missing_unsafe_hashes.html
+http://web-platform.test:8000/content-security-policy/unsafe-hashes/script_event_handlers_denied_wrong_hash.html

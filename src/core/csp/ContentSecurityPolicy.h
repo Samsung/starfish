@@ -45,6 +45,7 @@ enum class CSPDirectives {
     MediaSrc,
     ObjectSrc,
     ScriptSrc,
+    ScriptSrcAttr,
     StyleSrc,
 };
 
@@ -61,7 +62,7 @@ public:
     void didReceiveHeader(String* header, ContentSecurityPolicyHeaderType type,
                           ContentSecurityPolicyHeaderSource source);
 
-    bool allowInlineEventHandler();
+    bool allowInlineEventHandler(String* source);
     bool allowSource(
         CSPDirectives directive, ResourceURL* url,
         SecurityPolicyViolationEventDelegator eventDelegator = nullptr);
