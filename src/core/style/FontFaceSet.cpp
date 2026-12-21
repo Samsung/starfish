@@ -244,30 +244,6 @@ static char queryWeight(FontWeightValue weight)
     return weight == LighterFontWeightValue ? 1 : 4;
 }
 
-static int faceMatchRank(WebFont& font, FontStyleValue style, char weight)
-{
-    FontStyleValue faceStyle = font.fontStyleValue();
-    int styleRank = 0;
-    if (style != faceStyle) {
-        styleRank = style == NormalFontStyleValue
-                        ? (faceStyle == ObliqueFontStyleValue ? 1 : 2)
-                        : (faceStyle == NormalFontStyleValue ? 2 : 1);
-    }
-    char faceWeight = font.fontWeightValue();
-    int weightRank;
-    if (weight < 4) {
-        weightRank = faceWeight <= weight ? weight - faceWeight : faceWeight;
-    } else if (weight > 5) {
-        weightRank =
-            faceWeight >= weight ? faceWeight - weight : 9 - faceWeight;
-    } else if (faceWeight >= weight && faceWeight <= 5) {
-        weightRank = faceWeight - weight;
-    } else {
-        weightRank = faceWeight < weight ? 5 - faceWeight : faceWeight - 1;
-    }
-    return styleRank * 10 + weightRank;
-}
-
 class FontFaceSetLoad;
 
 class FontFaceSetLoadClient : public ResourceClient {
@@ -440,16 +416,14 @@ Promise* FontFaceSet::load(String* font, String* text)
             for (auto& candidate : candidates) {
                 auto& face = candidate.second;
                 if (face.familyName()->equalsIgnoreCase(family)) {
-                    bestRank =
-                        std::min(bestRank, faceMatchRank(face, queryStyle,
-                                                         requestedWeight));
+                    bestRank = std::min(
+                        bestRank, face.matchRank(queryStyle, requestedWeight));
                 }
             }
             for (auto& candidate : candidates) {
                 auto& face = candidate.second;
                 if (!face.familyName()->equalsIgnoreCase(family) ||
-                    faceMatchRank(face, queryStyle, requestedWeight) !=
-                        bestRank) {
+                    face.matchRank(queryStyle, requestedWeight) != bestRank) {
                     continue;
                 }
                 auto* ranges = face.unicodeRanges();

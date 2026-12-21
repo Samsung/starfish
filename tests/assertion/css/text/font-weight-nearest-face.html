@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A font-weight with no face of its own uses the nearest face the matching algorithm picks</title>
+<link rel="help" href="https://drafts.csswg.org/css-fonts-4/#font-style-matching">
+<style>
+  /* Only the 400 face can load; the others name a font that does not exist,
+     so text that uses them falls back to monospace. Declared first, the 700
+     face must not win just by order. */
+  @font-face { font-family: AhemFaces; src: local("Starfish Missing Font"); font-weight: 700; }
+  @font-face { font-family: AhemFaces; src: url(../../../fixtures/resources/wpt/fonts/Ahem.ttf); font-weight: 400; }
+  @font-face { font-family: AhemFaces; src: local("Starfish Missing Font"); font-weight: 300; }
+  span { font: 20px AhemFaces, monospace; }
+</style>
+</head>
+<body>
+<!-- 500 looks up to 500, then down: the 400 face. -->
+<div><span id="w500" style="font-weight: 500">XXXX</span></div>
+<!-- 600 looks up first: the 700 face. -->
+<div><span id="w600" style="font-weight: 600">XXXX</span></div>
+<!-- 400 has a face of its own. -->
+<div><span id="w400" style="font-weight: 400">XXXX</span></div>
+<script>
+  function width(id) {
+    return document.getElementById(id).getBoundingClientRect().width;
+  }
+  window.addEventListener("load", function () {
+    document.fonts.load("20px AhemFaces", "X").then(function () {
+      setTimeout(function () {
+        // Ahem glyphs are 1em wide: four of them span 80px.
+        console.assert(width("w400") === 80, "the 400 face is Ahem: " + width("w400"));
+        console.assert(width("w500") === 80, "500 uses the 400 face: " + width("w500"));
+        console.assert(width("w600") !== 80, "600 uses the 700 face: " + width("w600"));
+        testEnd();
+      }, 100);
+    });
+  });
+</script>
+</body>
+</html>

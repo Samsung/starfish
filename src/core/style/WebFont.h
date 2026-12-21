@@ -142,6 +142,35 @@ public:
         return m_localFontName;
     }
 
+    // How well the face fits a style and a weight (1-9 for 100-900), lower
+    // is better, in the order of the CSS Fonts font matching algorithm: the
+    // style first, then the weight.
+    // https://drafts.csswg.org/css-fonts-4/#font-style-matching
+    int matchRank(FontStyleValue style, char weight)
+    {
+        int styleRank = 0;
+        if (style != m_fontStyleValue) {
+            styleRank =
+                style == NormalFontStyleValue
+                    ? (m_fontStyleValue == ObliqueFontStyleValue ? 1 : 2)
+                    : (m_fontStyleValue == NormalFontStyleValue ? 2 : 1);
+        }
+        char faceWeight = m_fontWeightValue;
+        int weightRank;
+        if (weight < 4) {
+            weightRank =
+                faceWeight <= weight ? weight - faceWeight : faceWeight;
+        } else if (weight > 5) {
+            weightRank =
+                faceWeight >= weight ? faceWeight - weight : 9 - faceWeight;
+        } else if (faceWeight >= weight && faceWeight <= 5) {
+            weightRank = faceWeight - weight;
+        } else {
+            weightRank = faceWeight < weight ? 5 - faceWeight : faceWeight - 1;
+        }
+        return styleRank * 10 + weightRank;
+    }
+
     // nullptr when the face covers every code point.
     UnicodeRangeList* unicodeRanges()
     {
