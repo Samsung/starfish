@@ -2443,8 +2443,7 @@
       "category": "timeout"
     },
     "network/offline.js": {
-      "expected": "fail",
-      "category": "timeout"
+      "expected": "pass"
     },
     "network/override-network-state.js": {
       "expected": "fail",

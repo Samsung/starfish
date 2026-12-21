@@ -22,6 +22,9 @@
 #include <thread>
 #include "core/dom/ExecutionContext.h"
 #include "core/page/WebBase.h"
+#if defined(STARFISH_ENABLE_CDP)
+#include "core/cdp/domains/NetworkDomain.h"
+#endif
 
 #if defined(OS_WINDOWS)
 #include <Windows.h>
@@ -35,6 +38,16 @@ NavigatorMixin::NavigatorMixin(ExecutionContext* executionContext)
     : m_executionContext(executionContext)
 {
     STARFISH_ASSERT(executionContext != nullptr);
+}
+
+bool NavigatorMixin::onLine()
+{
+#if defined(STARFISH_ENABLE_CDP)
+    if (executionContext()->hasDocument()) {
+        return !NetworkDomain::isOffline(executionContext()->document());
+    }
+#endif
+    return true;
 }
 
 String* NavigatorMixin::userAgent()

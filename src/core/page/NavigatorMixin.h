@@ -70,10 +70,7 @@ public:
     uint64_t hardwareConcurrency();
 
     // NavigatorOnLine
-    bool onLine()
-    {
-        return true;
-    }
+    bool onLine();
 
 protected:
     NavigatorMixin(ExecutionContext* executionContext);

@@ -2415,7 +2415,7 @@ Extensions to the Navigator Object: The navigator is extended by the following a
 | |	attribute	| webdriver	| Always `false`; the engine has no WebDriver automation mode. |
 | |	attribute	| plugins / mimeTypes / pdfViewerEnabled	| No built-in PDF viewer, so `plugins` (`PluginArray`) and `mimeTypes` (`MimeTypeArray`) are empty and `pdfViewerEnabled` is `false`. `Plugin` and `MimeType` exist as interfaces but have no instances. |
 | |	attribute	| permissions	| Returns a `Permissions` object. `query()` supports `geolocation` only, resolving to a `PermissionStatus` whose `state` is `"prompt"` (the embedder is asked each time) and rejecting with `TypeError` for other names. Not exposed on `WorkerNavigator`. |
-| |	attribute	| onLine	| Returns whether the user agent considers itself to be online. LWE always returns `true`. |
+| |	attribute	| onLine	| Returns `true` unless CDP `Network.emulateNetworkConditions` sets the page offline. URL-specific rules do not change this value. |
 | |	method	| boolean javaEnabled() | Always returns `false` (Java applets are not supported). |
 | |	misc	| **Unsupported in LWE** (`[Unimplemented]`) | `productSub`. |
 | |	misc	| **Not exposed at all** | `clipboard`, `share`, `bluetooth`, `usb`, `xr`, `deviceMemory`, `connection`, `userAgentData`, `serviceWorker` (build-conditional under `STARFISH_ENABLE_SERVICE_WORKER`), `getBattery`/`battery`. |

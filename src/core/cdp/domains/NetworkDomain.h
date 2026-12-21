@@ -37,7 +37,6 @@ class CDPSession;
 class WebView;
 class Resource;
 class ResourceRequest;
-class ResourceURL;
 enum class ProgressState;
 enum class CDPResponseBodyEncoding : uint8_t;
 class Document;
@@ -120,7 +119,8 @@ public:
     void disposeDurableContext(const std::string& browserContextId);
     void detachDurableBrowserRoot();
 
-    static bool shouldFailDocumentFetch(Document* document, ResourceURL* url);
+    static bool isOffline(Document* document);
+    static bool blockOfflineFetch(Document* document, ResourceRequest* request);
     Optional<DocumentRequestToken*> onDocumentFetchWillBeSent(
         Document* document, ResourceRequest* request, bool hasBlobBody,
         Optional<String*> clonedText);
@@ -241,8 +241,9 @@ public:
     static void clearCookiesForHost(const std::string& host);
 
 private:
+    enum class RequestKind { Fetch, OfflineFetch, XHR };
     Optional<DocumentRequestToken*> emitDocumentRequestStart(
-        Document* document, ResourceRequest* request, bool isXHR,
+        Document* document, ResourceRequest* request, RequestKind kind,
         Optional<const std::string*> postData, bool inlineEligible,
         Optional<String*> clonedText);
     Optional<CDPSession*> documentRequestOwner(

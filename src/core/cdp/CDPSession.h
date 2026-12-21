@@ -355,11 +355,9 @@ public:
     // Page.getResourceContent. Cleared on cross-document navigation.
     std::vector<ResourceRecord> resources;
 
-    // Network.emulateNetworkConditions: when offline is true the ResourceLoader
-    // hook fails every real http(s) request (document + subresource) with
-    // ERR_INTERNET_DISCONNECTED. latency/throughput are stored only (no
-    // throttling implemented). Default offline=false leaves loading untouched.
-    bool networkOffline = false;
+    // Only the legacy command affects navigator.onLine. URL rules apply to
+    // individual requests. Latency and throughput are not enforced.
+    Optional<uint64_t> networkOfflineConnection;
     double networkLatency = 0;
     double networkDownloadThroughput = -1;
     double networkUploadThroughput = -1;

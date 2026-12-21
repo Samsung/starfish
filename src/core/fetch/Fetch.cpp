@@ -154,18 +154,18 @@ void Fetch::start()
         fail();
         return;
     }
+    m_resourceRequest->open(
+        requestDataWithReferrer(executionContext(), m_request->requestData()),
+        m_request->headers()->headersData());
 #if defined(STARFISH_ENABLE_CDP)
     if (executionContext()->hasDocument() &&
-        NetworkDomain::shouldFailDocumentFetch(
-            executionContext()->document(), m_request->requestData()->m_url)) {
+        NetworkDomain::blockOfflineFetch(executionContext()->document(),
+                                         m_resourceRequest)) {
         fail();
         return;
     }
 #endif
     m_response = new Response(executionContext());
-    m_resourceRequest->open(
-        requestDataWithReferrer(executionContext(), m_request->requestData()),
-        m_request->headers()->headersData());
     if (m_request->method()->equals("GET") ||
         m_request->method()->equals("HEAD")) {
         // This is a method that cannot have a body

@@ -349,6 +349,7 @@ void TargetDomain::handleSetAutoAttach(CDPCommand& cmd, const std::string&)
         s->documentFetchAmbiguousAttachment |= s->attached;
         s->documentFetchConnection = 0;
         s->documentFetchEnabled = false;
+        s->networkOfflineConnection = nullptr;
         s->networkConditionRules.clear();
         s->clearDocumentNetworkData();
         s->attached = true;
@@ -504,6 +505,7 @@ void TargetDomain::handleAttachToTarget(CDPCommand& cmd, const std::string&)
     ++targetSession->navigationAttachmentGeneration;
     targetSession->checkIdleAfterNavigation = false;
     targetSession->documentFetchEnabled = false;
+    targetSession->networkOfflineConnection = nullptr;
     targetSession->networkConditionRules.clear();
     targetSession->clearDocumentNetworkData();
     auto connection = cmd.connectionId();
@@ -841,6 +843,7 @@ void TargetDomain::handleDetachFromTarget(CDPCommand& cmd, const std::string&)
     s->durableRoot = CDPSession::BrowserRoot::None;
     s->documentFetchConnection = 0;
     s->documentFetchEnabled = false;
+    s->networkOfflineConnection = nullptr;
     s->networkConditionRules.clear();
     s->clearDocumentNetworkData();
     ++s->navigationAttachmentGeneration;

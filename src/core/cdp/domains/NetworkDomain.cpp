@@ -947,18 +947,24 @@ void NetworkDomain::sendResourceEvent(CDPCommand& event,
     event.sendEvent(method, params, doc);
 }
 
-bool NetworkDomain::shouldFailDocumentFetch(Document* document,
-                                            ResourceURL* url)
+static bool offlineForTarget(CDPDispatcher* dispatcher,
+                             const CDPSession& session)
 {
-    if (!url->isHTTPFamilyURL()) {
-        return false;
-    }
+    return session.networkOfflineConnection &&
+           dispatcher->server()->isConnectionReadyForFetch(
+               session.networkOfflineConnection);
+}
+
+bool NetworkDomain::isOffline(Document* document)
+{
     CDPDispatcher* dispatcher = nullptr;
-    TargetContext* target = cdpTargetForDocument(document, dispatcher);
-    if (!target) {
-        return false;
-    }
-    const CDPSession& session = *target->session;
+    auto* target = cdpTargetForDocument(document, dispatcher);
+    return target && offlineForTarget(dispatcher, *target->session);
+}
+
+static bool matchesOfflineRule(CDPDispatcher* dispatcher,
+                               const CDPSession& session, ResourceURL* url)
+{
     if (session.networkConditionRules.empty() || !session.attached ||
         session.documentFetchAmbiguousAttachment ||
         !session.documentFetchConnection ||
@@ -988,6 +994,25 @@ bool NetworkDomain::shouldFailDocumentFetch(Document* document,
     return false;
 }
 
+bool NetworkDomain::blockOfflineFetch(Document* document,
+                                      ResourceRequest* request)
+{
+    if (!request->url()->isHTTPFamilyURL()) {
+        return false;
+    }
+    CDPDispatcher* dispatcher = nullptr;
+    auto* target = cdpTargetForDocument(document, dispatcher);
+    if (!target ||
+        (!offlineForTarget(dispatcher, *target->session) &&
+         !matchesOfflineRule(dispatcher, *target->session, request->url()))) {
+        return false;
+    }
+    // Emulation blocks transport even when the client isn't observing events.
+    dispatcher->network()->emitDocumentRequestStart(
+        document, request, RequestKind::OfflineFetch, {}, false, {});
+    return true;
+}
+
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
     Document* document, ResourceRequest* request, bool hasBlobBody,
     Optional<String*> clonedText)
@@ -996,22 +1021,23 @@ Optional<DocumentRequestToken*> NetworkDomain::onDocumentFetchWillBeSent(
     if (hasBlobBody) {
         postData = &request->binaryRequestBody();
     }
-    return emitDocumentRequestStart(document, request, false, postData, false,
-                                    clonedText);
+    return emitDocumentRequestStart(document, request, RequestKind::Fetch,
+                                    postData, false, clonedText);
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::onDocumentXHRWillBeSent(
     Document* document, ResourceRequest* request, const std::string& postData)
 {
-    return emitDocumentRequestStart(document, request, true, &postData, true,
-                                    {});
+    return emitDocumentRequestStart(document, request, RequestKind::XHR,
+                                    &postData, true, {});
 }
 
 Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
-    Document* document, ResourceRequest* request, bool isXHR,
+    Document* document, ResourceRequest* request, RequestKind kind,
     Optional<const std::string*> postData, bool inlineEligible,
     Optional<String*> clonedText)
 {
+    const bool isXHR = kind == RequestKind::XHR;
     CDPDispatcher* dispatcher = nullptr;
     TargetContext* target = cdpTargetForDocument(document, dispatcher);
     if (!target || dispatcher != m_dispatcher) {
@@ -1022,8 +1048,20 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
         session->documentFetchConnection
             ? Optional<uint64_t>(session->documentFetchConnection)
             : Optional<uint64_t>();
-    if (!session->networkEnabled || !session->documentFetchEnabled ||
-        !session->attached || session->documentFetchAmbiguousAttachment ||
+    // Auto-attached and direct page clients can observe their own offline
+    // failure, but do not gain access to Fetch headers or stored bodies.
+    const bool offlineOnly = !session->documentFetchEnabled;
+    if (offlineOnly) {
+        if (kind != RequestKind::OfflineFetch ||
+            session->networkOfflineConnection !=
+                session->navigationNetworkConnection) {
+            return nullptr;
+        }
+        connection = session->networkOfflineConnection;
+    } else if (!session->attached) {
+        return nullptr;
+    }
+    if (!session->networkEnabled || session->documentFetchAmbiguousAttachment ||
         !m_dispatcher->server()->isConnectionReadyForFetch(connection) ||
         m_requestCounter == std::numeric_limits<uint32_t>::max()) {
         return nullptr;
@@ -1083,15 +1121,17 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
             }
         }
     }
-    for (const auto& kv : request->resquestHeaderMap()) {
-        if (isXHR && !StringUtils::equalsIgnoreCase(
-                         kv.first, HTTPHeaderMap::kContentType)) {
-            continue;
+    if (!offlineOnly) {
+        for (const auto& kv : request->resquestHeaderMap()) {
+            if (isXHR && !StringUtils::equalsIgnoreCase(
+                             kv.first, HTTPHeaderMap::kContentType)) {
+                continue;
+            }
+            headers.AddMember(
+                rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
+                rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
+                alloc);
         }
-        headers.AddMember(
-            rapidjson::Value(kv.first.c_str(), kv.first.size(), alloc),
-            rapidjson::Value(kv.second.c_str(), kv.second.size(), alloc),
-            alloc);
     }
     details.AddMember("headers", headers, alloc);
     details.AddMember("initialPriority", "High", alloc);
@@ -1118,6 +1158,19 @@ Optional<DocumentRequestToken*> NetworkDomain::emitDocumentRequestStart(
     CDPCommand event(m_dispatcher, nullptr, session->sessionId, nullptr);
     if (!event.sendEventIfConnection(connection, "Network.requestWillBeSent",
                                      params, doc)) {
+        return nullptr;
+    }
+    if (kind == RequestKind::OfflineFetch) {
+        // No transport will run. Finish on the same connection without a
+        // response observer or a pending request token.
+        rapidjson::Value failed(rapidjson::kObjectType);
+        addStringMember(failed, "requestId", requestId, alloc);
+        failed.AddMember("timestamp", (double)longTickCount(), alloc);
+        failed.AddMember("type", "Fetch", alloc);
+        failed.AddMember("errorText", "net::ERR_INTERNET_DISCONNECTED", alloc);
+        failed.AddMember("canceled", false, alloc);
+        event.sendEventIfConnection(connection, "Network.loadingFailed", failed,
+                                    doc);
         return nullptr;
     }
     // Do not affect existing Resource navigation idle accounting.
@@ -1926,7 +1979,7 @@ bool NetworkDomain::shouldBlockUrl(CDPSession* s, const std::string& url,
     if (!isHttp) {
         return false;
     }
-    if (s->networkOffline) {
+    if (offlineForTarget(m_dispatcher, *s)) {
         errorText = "net::ERR_INTERNET_DISCONNECTED";
         return true;
     }
@@ -2269,14 +2322,36 @@ void NetworkDomain::handleConfigureDurableMessages(CDPCommand& cmd,
     cmd.sendResultEmpty();
 }
 
+static bool ownsPageConditions(CDPCommand& cmd, const CDPSession& session,
+                               CDPServer* server)
+{
+    if (session.targetType != "page" ||
+        session.documentFetchAmbiguousAttachment ||
+        cmd.sessionId() != session.sessionId ||
+        !server->isConnectionReadyForFetch(cmd.connectionId())) {
+        return false;
+    }
+    if (!cmd.sessionId().empty()) {
+        return session.attached;
+    }
+    // Browser commands share the initial context, not its page overrides.
+    return !server->isConnectionReadyForFetch(cmd.connectionId(), true);
+}
+
 void NetworkDomain::handleDisable(CDPCommand& cmd, const std::string&)
 {
     CDPSession* s = m_dispatcher->session();
+    if (s->networkOfflineConnection &&
+        !ownsPageConditions(cmd, *s, m_dispatcher->server())) {
+        cmd.sendErrorIfConnection(-32000, "A page session is required");
+        return;
+    }
 
     if (hasDurableAuthority(*s, cmd)) {
         revokeDurableResponses(*s);
     }
     s->networkEnabled = false;
+    s->networkOfflineConnection = nullptr;
     s->networkConditionRules.clear();
     s->navigationNetworkConnection = nullptr;
     ++s->navigationNetworkGeneration;
@@ -2918,10 +2993,13 @@ void NetworkDomain::handleEmulateNetworkConditions(CDPCommand& cmd,
 {
     CDPSession* s = m_dispatcher->session();
 
-    // offline gates the ResourceLoader blocking hook (shouldBlockRequest).
-    // latency/throughput are stored for completeness but not enforced --
-    // no throttling is implemented in this engine.
-    s->networkOffline = paramBool(cmd, "offline", false);
+    if (!ownsPageConditions(cmd, *s, m_dispatcher->server())) {
+        cmd.sendErrorIfConnection(-32000, "A page session is required");
+        return;
+    }
+    s->networkOfflineConnection = paramBool(cmd, "offline", false)
+                                      ? cmd.connectionId()
+                                      : Optional<uint64_t>();
     s->networkLatency = paramNumber(cmd, "latency", 0);
     s->networkDownloadThroughput = paramNumber(cmd, "downloadThroughput", -1);
     s->networkUploadThroughput = paramNumber(cmd, "uploadThroughput", -1);
