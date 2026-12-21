@@ -104,7 +104,7 @@ After a change, run the closest suites first:
 | Touched | Run | Notes |
 |---|---|---|
 | Any C++ | `./tool/lint/check_tidy.py` | Same check as the PR CI `prepare_source` job's "Check tidy" step |
-| `src/public/contract/**`, `inc/PlatformIntegrationData.h`, `inc/LWEWorker.h` | `./tool/lint/check_contract_abi.py` | Gates UWE delegate contract ABI breaks; same check as the PR CI `prepare_source` job's "Check contract ABI" step |
+| `src/public/contract/**`, `inc/PlatformIntegrationData.h`, `inc/LWEWorker.h` | `./tool/lint/check_contract_abi.py --base "$(git merge-base HEAD origin/main)"` | Gates UWE delegate contract ABI breaks. For PRs targeting another branch, use its merge-base with HEAD. |
 | `core/dom`, DOM APIs | `./tool/runner/test_runner.py wpt_serve_testharness_dom internal_test`, then `webkit_test gecko_test` | Fast; each vendor suite needs its `./tool/<vendor>/fetch.sh` once |
 | `core/style`, CSS/selectors | `./tool/runner/test_runner.py wpt_serve_testharness_css` | |
 | HTML parsing/elements | `./tool/runner/test_runner.py wpt_serve_testharness_html` | |

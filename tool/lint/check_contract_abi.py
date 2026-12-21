@@ -1007,7 +1007,7 @@ def compare(base_ref, verbose):
 
 
 def resolve_base(args):
-    ref = args.base or "origin/master"
+    ref = args.base or "origin/main"
     try:
         return resolve_ref(ref)
     except SetupError:
@@ -1016,7 +1016,7 @@ def resolve_base(args):
         raise SetupError(
             "could not resolve %r as a base commit -- pass --base "
             "explicitly, or fetch it first (e.g. `git fetch origin "
-            "master`)" % ref)
+            "main`)" % ref)
 
 
 # ---------------------------------------------------------------------------
@@ -1271,7 +1271,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", help="git ref/commit to compare against "
-                       "(default: origin/master)")
+                       "(default: origin/main)")
     parser.add_argument("--verbose", action="store_true",
                        help="print every vtable slot checked")
     parser.add_argument("--verify-checker", action="store_true",
