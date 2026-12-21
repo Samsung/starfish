@@ -146,7 +146,7 @@ public:
     // is better, in the order of the CSS Fonts font matching algorithm: the
     // style first, then the weight.
     // https://drafts.csswg.org/css-fonts-4/#font-style-matching
-    int matchRank(FontStyleValue style, char weight)
+    int matchRank(FontStyleValue style, char weight) const
     {
         int styleRank = 0;
         if (style != m_fontStyleValue) {

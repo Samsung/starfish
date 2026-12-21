@@ -359,9 +359,10 @@ Font* FontSelector::loadFont(String* familyNameArray[],
              m_document && k < m_document.value()->m_webFontList.size(); k++) {
             auto& webFont = m_document.value()->m_webFontList[k];
             if (webFont.familyName()->equalsIgnoreCase(familyNameArray[i])) {
-                int currentScore =
-                    webFont.matchRank((FontStyleValue)style, weight);
-                if (currentScore < fitScore) {
+                int currentScore = webFont.matchRank(
+                    static_cast<FontStyleValue>(style), weight);
+                // A later face wins when its descriptors match equally well.
+                if (currentScore <= fitScore) {
                     selectedWebFont = &webFont;
                     fitScore = currentScore;
                 }
@@ -376,7 +377,8 @@ Font* FontSelector::loadFont(String* familyNameArray[],
             hasRangedFace |=
                 webFont.unicodeRanges() &&
                 webFont.familyName()->equalsIgnoreCase(familyNameArray[i]) &&
-                webFont.matchRank((FontStyleValue)style, weight) == fitScore;
+                webFont.matchRank(static_cast<FontStyleValue>(style), weight) ==
+                    fitScore;
         }
 
         if (hasRangedFace) {
@@ -389,8 +391,8 @@ Font* FontSelector::loadFont(String* familyNameArray[],
                 auto& webFont = m_document.value()->m_webFontList[k];
                 if (!webFont.familyName()->equalsIgnoreCase(
                         familyNameArray[i]) ||
-                    webFont.matchRank((FontStyleValue)style, weight) !=
-                        fitScore) {
+                    webFont.matchRank(static_cast<FontStyleValue>(style),
+                                      weight) != fitScore) {
                     continue;
                 }
                 UnicodeRangeList* ranges = webFont.unicodeRanges();
