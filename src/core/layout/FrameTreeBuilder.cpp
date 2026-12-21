@@ -1126,9 +1126,14 @@ Frame* FrameTreeBuilder::buildTree(Node* current, FrameTreeBuilderContext& ctx,
 
             currentFrame = createFrame(current, ctx, force);
             if (!currentFrame) {
+                // Mark the formatting-context root that lays the parent out,
+                // not the parent itself: a parent such as a table row group
+                // is laid out by its table and never clears its own flag.
                 if (current->parentElement() &&
                     current->parentElement()->frame()) {
-                    current->parentElement()->frame()->markNeedsLayout();
+                    current->parentElement()
+                        ->frame()
+                        ->propagateMarkNeedsLayout();
                 }
                 return nullptr;
             }

@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A row group whose row gets no box stays clean for the layout skip</title>
+<div>
+  <div style="overflow: hidden">
+    <div>
+      <table><tbody>
+        <tr id="a"><td>a</td></tr>
+        <tr><td>b</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div id="sibling">x</div>
+</div>
+<script>
+// A row that gets no box leaves nothing for its row group to lay out: the
+// table lays out its parts with its own algorithm, so a dirty flag on the
+// row group would never be cleared and later passes would see a clean block
+// holding a dirty frame. The test passes if the later layouts complete.
+document.body.offsetWidth;
+document.getElementById("a").style.display = "none";
+document.body.offsetWidth;
+var extra = document.createElement("tr");
+extra.style.display = "none";
+document.querySelector("tbody").appendChild(extra);
+document.body.offsetWidth;
+document.getElementById("sibling").textContent = "y";
+document.body.offsetWidth;
+document.getElementById("sibling").style.height = "20px";
+document.body.offsetWidth;
+if (typeof testEnd === "function") testEnd();
+</script>
