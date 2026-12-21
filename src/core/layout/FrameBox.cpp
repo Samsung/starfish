@@ -1009,7 +1009,7 @@ Unit::Rect FrameBox::overflowClipRect(const SkMatrix& ctm)
     // the table box. Keep any larger overflow clip margin.
     if (isFrameTableBox()) {
         auto* table = asFrameTableBox();
-        if (auto* borders = table->collapsedBorders()) {
+        if (auto borders = table->collapsedBorders()) {
             edge.unite(table->tableRect());
             edge.unite(borders->inkRect());
         }
@@ -4463,7 +4463,7 @@ LayoutRect FrameBox::frameVisibleRect()
     }
 
     if (isFrameTableBox()) {
-        if (CollapsedBorders* borders = asFrameTableBox()->collapsedBorders()) {
+        if (auto borders = asFrameTableBox()->collapsedBorders()) {
             out.unite(borders->inkRect());
         }
     }

@@ -305,9 +305,8 @@ public:
     // out to the cells. Returns the table's own border widths, or nothing
     // in the separated model or without cells.
     Optional<LayoutBoxSurroundData> resolveCollapsedBorders(LayoutContext& ctx);
-    // The resolved collapsed borders, or nullptr when the table's parts
-    // keep their own borders.
-    CollapsedBorders* collapsedBorders();
+    // Empty when the table's parts keep their own borders.
+    Optional<CollapsedBorders*> collapsedBorders();
     // The table whose collapsed borders include the borders of |part| (the
     // table itself, a section, row, cell, column or column group), or
     // nullptr when there is none.
@@ -465,7 +464,7 @@ private:
     GCVector<FrameTableCellBox*> m_cellsInTheFirstRow;
     GCVector<FrameTableColBox*> m_colBoxes;
     // Allocated for tables in the collapsing border model only.
-    CollapsedBorders* m_collapsedBorders;
+    Optional<CollapsedBorders*> m_collapsedBorders;
 
     // Border and background is drawn around FrameTableSections not FrameTable
     // Keep track of FrameTableSections for border and background

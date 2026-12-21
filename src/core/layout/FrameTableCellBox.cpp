@@ -155,7 +155,7 @@ void FrameTableCellBox::paintBackgroundAndBorders(Canvas* canvas)
     // borders around the cell go back over its background.
     auto* row = rowBox();
     auto* section = row->sectionBox();
-    if (auto* borders = section->tableBox()->collapsedBorders()) {
+    if (auto borders = section->tableBox()->collapsedBorders()) {
         if (!borders->hasVisibleEdges()) {
             return;
         }

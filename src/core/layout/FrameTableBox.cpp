@@ -35,7 +35,6 @@ namespace Starfish {
 
 FrameTableBox::FrameTableBox(Node* node, ComputedStyle* style)
     : FrameTableObjectBox(node, style)
-    , m_collapsedBorders(nullptr)
     , m_tableRect(0, 0, 0, 0)
 {
     m_table = new Table();
@@ -87,7 +86,7 @@ void FrameTableBox::layoutTable(LayoutContext& ctx)
     // To do so, we calculate x positions of cells first, and then
     // calculate the y positions of cells.
     layoutHeight(ctx);
-    if (auto* borders = collapsedBorders()) {
+    if (auto borders = collapsedBorders()) {
         borders->invalidateGeometry();
     }
 }
@@ -406,7 +405,7 @@ void FrameTableBox::resetIfNeeds(LayoutContext& ctx)
     } else if (m_collapsedBorders) {
         // A cell can keep its used widths across layout passes. Restore its
         // own border before intrinsic sizing in the separated model.
-        m_collapsedBorders = nullptr;
+        m_collapsedBorders.reset();
         forEachRowStruct([&](RowStruct* row, size_t) {
             for (auto* entry : row->cells()) {
                 auto* cell = entry->cell();
@@ -1882,14 +1881,14 @@ Optional<LayoutBoxSurroundData> FrameTableBox::resolveCollapsedBorders(
     return m_collapsedBorders->tableBorder();
 }
 
-CollapsedBorders* FrameTableBox::collapsedBorders()
+Optional<CollapsedBorders*> FrameTableBox::collapsedBorders()
 {
     if (m_collapsedBorders && m_collapsedBorders->hasGrid() &&
         style()->borderCollapse() ==
             BorderCollapseValue::CollapseBorderCollapseValue) {
         return m_collapsedBorders;
     }
-    return nullptr;
+    return NullOption;
 }
 
 FrameTableBox* FrameTableBox::collapsedBordersOwner(Frame* part)
@@ -1924,7 +1923,7 @@ void FrameTableBox::paintChildrenWith(PaintingContext& ctx)
     // CSS2 Appendix E: the collapsed borders go above the backgrounds of
     // all the table's parts.
     if (ctx.m_paintingStage == PaintingNormalFlowBlock) {
-        if (CollapsedBorders* borders = collapsedBorders()) {
+        if (auto borders = collapsedBorders()) {
             borders->paint(ctx.m_canvas);
         }
     }
