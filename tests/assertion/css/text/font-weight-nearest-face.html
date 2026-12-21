@@ -8,13 +8,16 @@
   @font-face { font-family: AhemFaces;
                src: url(../../../../tool/fonts/SamsungOne-300C_v1.0.ttf);
                font-weight: 700; }
-  /* With no weight descriptor, this is also 400. The later 400 face wins. */
-  @font-face { font-family: AhemFaces;
-               src: url(../../../../tool/fonts/SamsungOne-300C_v1.0.ttf); }
   @font-face { font-family: AhemFaces;
                src: url(../../../fixtures/resources/wpt/fonts/Ahem.ttf);
                font-weight: 400; }
+  @font-face { font-family: AhemDefaultFaces;
+               src: url(../../../../tool/fonts/SamsungOne-300C_v1.0.ttf); }
+  @font-face { font-family: AhemDefaultFaces;
+               src: url(../../../fixtures/resources/wpt/fonts/Ahem.ttf);
+               font-weight: 400; }
   span { font: 20px AhemFaces, monospace; }
+  #w400Default { font-family: AhemDefaultFaces, monospace; }
 </style>
 </head>
 <body>
@@ -25,6 +28,7 @@
 <!-- 400 has a face of its own. -->
 <div><span id="w400" style="font-weight: 400">XXXX</span></div>
 <div><span id="w700" style="font-weight: 700">XXXX</span></div>
+<div><span id="w400Default">XXXX</span></div>
 <script>
   function width(id) {
     return document.getElementById(id).getBoundingClientRect().width;
@@ -37,7 +41,8 @@
     }
     Promise.all([
       document.fonts.load("400 20px AhemFaces", "X"),
-      document.fonts.load("700 20px AhemFaces", "X")
+      document.fonts.load("700 20px AhemFaces", "X"),
+      document.fonts.load("400 20px AhemDefaultFaces", "X")
     ]).then(function () {
       // Ahem glyphs are 1em wide: four of them span 80px.
       var normalWidth = width("w400");
@@ -46,6 +51,8 @@
       console.assert(boldWidth !== normalWidth, "the two faces have different advances");
       console.assert(width("w500") === normalWidth, "500 uses the 400 face");
       console.assert(width("w600") === boldWidth, "600 uses the 700 face");
+      console.assert(width("w400Default") === normalWidth,
+                     "an explicit 400 face matches a 400 request");
       finish();
     }, function (error) {
       console.assert(false, "the test fonts load: " + error);
