@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dynamic import rejects inside an AudioWorklet</title>
+<link rel="help" href="https://html.spec.whatwg.org/#hostloadimportedmodule">
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = () => { document.title = "AudioWorklet import test complete"; };
+}
+
+async function run() {
+    if (typeof AudioWorkletNode !== "function") {
+        testEnd();
+        return;
+    }
+    const context = new OfflineAudioContext(1, 256, 44100);
+
+    const code = `
+        registerProcessor("import-probe", class extends AudioWorkletProcessor {
+            constructor() {
+                super();
+                let ticks = 0;
+                const tick = () => {
+                    if (++ticks < 100)
+                        Promise.resolve().then(tick);
+                };
+                tick();
+                import("data:application/javascript,export%20default%201").then(
+                    () => this.port.postMessage({ rejected: false }),
+                    error => this.port.postMessage({
+                        rejected: error instanceof TypeError,
+                        early: ticks < 100,
+                    })
+                );
+            }
+
+            process() { return false; }
+        });
+    `;
+    const timer = setTimeout(() => {
+        console.assert(false, "the worklet should report its import result");
+        testEnd();
+    }, 5000);
+    try {
+        await context.audioWorklet.addModule(
+            "data:application/javascript," + encodeURIComponent(code));
+        const probe = new AudioWorkletNode(context, "import-probe");
+        probe.connect(context.destination);
+        probe.port.onmessage = ({ data }) => {
+            clearTimeout(timer);
+            console.assert(data.rejected, "import() should reject with TypeError");
+            console.assert(data.early, "rejection must not drain the microtask queue");
+            testEnd();
+        };
+        await context.startRendering();
+    } catch (error) {
+        clearTimeout(timer);
+        console.assert(false, String(error));
+        testEnd();
+    }
+}
+run();
+</script>

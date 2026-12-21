@@ -51,14 +51,15 @@ SharedWorkerGlobalScope::SharedWorkerGlobalScope(WebWorker* webWorker,
 }
 
 void SharedWorkerGlobalScope::initialize(const std::string& name,
-                                         size_t sharedWorkerKey)
+                                         size_t sharedWorkerKey,
+                                         WorkerType type)
 {
     STARFISH_ASSERT(m_executionContext->isContextThread());
 
     m_name = String::fromUTF8(name.data(), name.size());
     m_sharedWorkerKey = sharedWorkerKey;
 
-    if (!loadMainScript()) {
+    if (!loadMainScript(type)) {
         SharedWorkerAgent::instance()->terminateWorkerThreadInOtherThread(
             m_sharedWorkerKey);
     }

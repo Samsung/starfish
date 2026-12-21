@@ -35,6 +35,7 @@ public:
         : HTMLElement(document, qname)
         , m_isAlreadyStarted(false)
         , m_isParserInserted(false)
+        , m_forceAsync(true)
         , m_didScriptExecuted(false)
         , m_shouldResumeParsing(false)
         , m_nonce(nullptr)
@@ -102,6 +103,7 @@ public:
     void markParserInserted()
     {
         m_isParserInserted = true;
+        m_forceAsync = false;
     }
     void clearParserInserted()
     {
@@ -140,6 +142,7 @@ public:
 protected:
     bool m_isAlreadyStarted : 1;
     bool m_isParserInserted : 1;
+    bool m_forceAsync : 1;
     bool m_didScriptExecuted : 1;
     bool m_shouldResumeParsing : 1;
     Optional<String*> m_nonce;

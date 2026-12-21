@@ -708,23 +708,16 @@ void Document::endDocumentParsing()
         m_pendingDocumentParsingIdlerHandle = MessageLoopInvalidID;
     }
     m_documentBuilder = nullptr;
-    executeDeferredScripts();
 }
 
 // A failed fetch makes the module graph null. Parsing and linking errors
 // instead reach the exception reporting steps when the module runs.
 // https://html.spec.whatwg.org/#fetch-the-descendants-of-and-link-a-module-script
 static Document::ScriptModuleData* moduleGraphError(Document* document,
-                                                    ScriptModule root)
+                                                    ScriptModule root,
+                                                    bool& pending)
 {
     auto& entries = document->moduleScripts();
-    if (std::none_of(entries.begin(), entries.end(),
-                     [](Document::ScriptModuleData* entry) {
-                         return entry->hasLoadingError;
-                     })) {
-        return nullptr;
-    }
-
     Optional<Document::ScriptModuleData*> parseFailure;
     GCVector<ScriptModule> visited;
     GCVector<Document::ScriptModuleData*> work;
@@ -765,6 +758,9 @@ static Document::ScriptModuleData* moduleGraphError(Document* document,
             if (entry->parseError && !parseFailure) {
                 parseFailure = entry;
             }
+            if (!entry->module && !entry->hasLoadingError) {
+                pending = true;
+            }
             module = entry->module.valueOr(nullptr);
         } while (!module);
     }
@@ -773,44 +769,76 @@ static Document::ScriptModuleData* moduleGraphError(Document* document,
 void Document::enqueueModuleScript(HTMLScriptElement* element,
                                    ScriptModuleData* data, bool fromParser)
 {
-    auto& queue = fromParser ? m_parserModuleScripts : m_dynamicModuleScripts;
-    queue.push_back(std::make_pair(element, data));
+    const bool unordered = element->async();
+    auto& queue = fromParser && !unordered ? m_parserModuleScripts
+                                           : m_dynamicModuleScripts;
+    m_resourceLoader->increasePendingResourceCountWhileDocumentOpening();
+    queue.push_back({ element, data, nullptr, unordered });
     scheduleModuleScripts();
 }
 
 void Document::scheduleModuleScripts()
 {
-    if (!documentBuilder()) {
-        window()->webView()->messageLoop()->addIdler(
-            window(),
-            [](size_t, void* data) {
-                static_cast<Document*>(data)->notifyDomContentLoaded();
-            },
-            this);
-    }
+    window()->webView()->messageLoop()->addIdler(
+        window(),
+        [](size_t, void* data) {
+            static_cast<Document*>(data)->notifyDomContentLoaded();
+        },
+        this);
 }
 
 static Document::ScriptModuleData* moduleFailure(
-    Document* document, Document::ScriptModuleData* data)
+    Document* document, Document::ScriptModuleData* data, bool& pending)
 {
-    auto* dependency = data->module
-                           ? moduleGraphError(document, data->module.value())
-                           : nullptr;
+    pending = !data->module && !data->hasLoadingError;
+    auto* dependency =
+        data->module ? moduleGraphError(document, data->module.value(), pending)
+                     : nullptr;
     if (dependency && dependency->hasFetchError) {
         return dependency;
     }
     return data->hasLoadingError ? data : dependency;
 }
 
-void Document::executeModuleScripts(ModuleScriptQueue& queue)
+void Document::executeScriptElements(ScriptElementQueue& queue, bool ordered)
 {
-    ModuleScriptQueue ready;
-    ready.swap(queue);
     auto* instance = scriptBindingInstance();
-    for (const auto& entry : ready) {
-        auto* element = entry.first;
-        auto* data = entry.second;
-        auto* failure = moduleFailure(this, data);
+    bool orderedScriptPending = false;
+    size_t remaining = queue.size();
+    for (size_t index = 0; index < remaining && index < queue.size();) {
+        const auto task = queue[index];
+        auto* element = task.element;
+        if (!ordered && orderedScriptPending && !task.unordered) {
+            ++index;
+            continue;
+        }
+        if (task.classic) {
+            if (!isDeferredClassicScriptReady(task.classic.value())) {
+                if (ordered) {
+                    break;
+                }
+                orderedScriptPending = true;
+                ++index;
+                continue;
+            }
+            queue.erase(queue.begin() + index);
+            --remaining;
+            executeDeferredClassicScript(task.classic.value());
+            continue;
+        }
+        auto* data = task.module.value();
+        bool pending;
+        auto* failure = moduleFailure(this, data, pending);
+        if (pending && !(failure && failure->hasFetchError)) {
+            if (ordered) {
+                break;
+            }
+            orderedScriptPending |= !task.unordered;
+            ++index;
+            continue;
+        }
+        queue.erase(queue.begin() + index);
+        --remaining;
         bool failedFetch = failure && failure->hasFetchError;
         if (failure && failure->parseError) {
             auto* url =
@@ -839,6 +867,7 @@ void Document::executeModuleScripts(ModuleScriptQueue& queue)
                 new Event(executionContext(), type, EventInit(false, false)),
                 true);
         }
+        m_resourceLoader->decreasePendingResourceCountWhileDocumentOpening();
     }
 }
 
@@ -852,7 +881,11 @@ static void completeModuleRequests(Document* document)
             data->promiseForDynamicLoadedModule.empty()) {
             continue;
         }
-        auto* failure = moduleFailure(document, data);
+        bool pending;
+        auto* failure = moduleFailure(document, data, pending);
+        if (pending && !(failure && failure->hasFetchError)) {
+            continue;
+        }
         for (auto* link : data->preloadingLinks) {
             link->didFinishModulePreload(data->url.value(),
                                          !failure && data->module);
@@ -874,14 +907,19 @@ static void completeModuleRequests(Document* document)
 
 void Document::notifyDomContentLoaded()
 {
-    if (m_deferredScriptElements.size() || m_deferredSVGScriptElements.size() ||
-        m_pendingDynamicLoadedModules.size()) {
+    MicroTaskExecutionManager m(scriptBindingInstance()->engineInstance());
+
+    executeScriptElements(m_dynamicModuleScripts, false);
+    completeModuleRequests(this);
+
+    if (documentBuilder() || !m_deferredSVGScriptElements.empty()) {
         return;
     }
 
-    MicroTaskExecutionManager m(scriptBindingInstance()->engineInstance());
-
-    executeModuleScripts(m_parserModuleScripts);
+    executeScriptElements(m_parserModuleScripts, true);
+    if (!m_parserModuleScripts.empty()) {
+        return;
+    }
 
     if (!m_domContentLoadedFired) {
         m_preloadScanner = nullptr;
@@ -966,23 +1004,17 @@ void Document::notifyDomContentLoaded()
             window()->processUrlFragment(
                 fragment->substring(1, fragment->length() - 1));
         }
-    }
 
-    if (browsingContext()->isTopLevelBrowsingContext()) {
-        m_resourceLoader->setLoadProgressState(
-            ResourceLoader::LoadProgressState::DomContentLoaded);
-        struct Param : public gc {
-            String* url;
-        };
-        Param* p = new Param;
-        p->url = this->urlString();
-        webView()->callPublicWebViewHandler(OnPageParsed, p);
-    }
-
-    if (m_deferredScriptElements.empty() &&
-        m_pendingDynamicLoadedModules.empty()) {
-        executeModuleScripts(m_dynamicModuleScripts);
-        completeModuleRequests(this);
+        if (browsingContext()->isTopLevelBrowsingContext()) {
+            m_resourceLoader->setLoadProgressState(
+                ResourceLoader::LoadProgressState::DomContentLoaded);
+            struct Param : public gc {
+                String* url;
+            };
+            Param* p = new Param;
+            p->url = this->urlString();
+            webView()->callPublicWebViewHandler(OnPageParsed, p);
+        }
     }
 }
 
@@ -1000,7 +1032,14 @@ void Document::dispose()
         EventTarget::dispatchEventByUA(body, e);
     }
 
+    size_t discardedScripts =
+        m_parserModuleScripts.size() + m_dynamicModuleScripts.size();
+    m_parserModuleScripts.clear();
+    m_dynamicModuleScripts.clear();
     m_moduleScripts.clear();
+    while (discardedScripts--) {
+        m_resourceLoader->decreasePendingResourceCountWhileDocumentOpening();
+    }
 
     resourceLoader().clear();
 
@@ -3486,7 +3525,7 @@ static bool matchesImportMapScope(String* scope, String* referrer)
 static bool allowsImportMapPrefix(Optional<ResourceURL*> url)
 {
     return !url || url->isHTTPFamilyURL() || url->isFileURL() ||
-           url->isWSURL() || url->isWSSURL() || url->protocol()->equals("ftp");
+           url->isWSURL() || url->isWSSURL() || url->protocol()->equals("ftp:");
 }
 
 void Document::addModuleMapping(String* scope, String* specifier,

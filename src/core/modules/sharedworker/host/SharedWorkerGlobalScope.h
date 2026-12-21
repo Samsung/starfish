@@ -47,7 +47,8 @@ public:
 
     void dispose() override;
 
-    void initialize(const std::string& name, size_t sharedWorkerKey);
+    void initialize(const std::string& name, size_t sharedWorkerKey,
+                    WorkerType type);
 
     void postTask(PostTaskCallback task, void* data);
 

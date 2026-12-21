@@ -31,7 +31,8 @@
 namespace Starfish {
 
 DedicatedWorkerThread::DedicatedWorkerThread(WebBase* webBase, Worker* worker)
-    : WorkerThread(webBase, worker->scriptURL())
+    : WorkerThread(webBase, worker->executionContext()->webOrigin(),
+                   worker->scriptURL())
     , m_worker(worker)
 {
     m_workerHostInitData.isSecureContext =

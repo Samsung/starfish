@@ -26,6 +26,7 @@
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/DOMException.h"
+#include "core/extra/MimeType.h"
 
 namespace Starfish {
 
@@ -63,10 +64,15 @@ public:
                     m_workerScriptController->scriptBindingInstance(),
                     response.data(), response.size(), String::emptyString);
 
+                auto effectiveURL = request->lastEffectiveURL();
+                auto* sourceURL = effectiveURL.empty()
+                                      ? request->url()->urlString()
+                                      : String::fromUTF8(effectiveURL.data(),
+                                                         effectiveURL.size());
                 bool result = false;
                 evaluateScript(
                     m_workerScriptController->scriptBindingInstance(),
-                    scriptSource, String::emptyString, &result);
+                    scriptSource, sourceURL, &result);
 
                 if (result) {
                     m_scriptLoadResult = ScriptLoadResult::Success;
@@ -108,10 +114,19 @@ public:
         }
 
         if (request->readyState() == ReadyState::Done) {
-            if (request->isError() == false && request->status() == 200 &&
-                !request->isBlockedByNosniff()) {
+            auto mimeType =
+                MimeType::parseFromString(request->responseMimeType());
+            if (!request->isError() && request->status() >= 200 &&
+                request->status() < 300 &&
+                MimeType::isJavaScriptMIMEType(
+                    mimeType.stringWithoutParameter())) {
                 auto& response = request->response();
                 m_text = String::fromUTF8(response.data(), response.size());
+                auto effectiveURL = request->lastEffectiveURL();
+                m_responseURL = effectiveURL.empty()
+                                    ? request->url()->urlString()
+                                    : String::fromUTF8(effectiveURL.data(),
+                                                       effectiveURL.size());
 
                 response.clear();
                 response.shrink_to_fit();
@@ -124,8 +139,14 @@ public:
         return m_text;
     }
 
+    String* responseURL() const
+    {
+        return m_responseURL.value();
+    }
+
 private:
     Optional<String*> m_text;
+    Optional<String*> m_responseURL;
 };
 
 WorkerScriptController::WorkerScriptController(
@@ -199,6 +220,8 @@ Optional<ScriptModule> WorkerScriptController::fetchModuleTree(
     requestData->m_syncLevel = RequestSyncLevel::AlwaysSync;
 
     ResourceRequest* resourceRequest = new ResourceRequest(executionContext());
+    requestData->m_mode = RequestMode::CORS;
+    requestData->m_credentials = RequestCredentials::SameOrigin;
     WorkerScriptTextFetchClient* client = new WorkerScriptTextFetchClient();
     resourceRequest->addResourceRequestClient(client);
     resourceRequest->open(requestData, new HeadersData());
@@ -210,9 +233,8 @@ Optional<ScriptModule> WorkerScriptController::fetchModuleTree(
         return Optional<ScriptModule>();
     }
 
-    Optional<ScriptModule> module =
-        initModule(scriptBindingInstance(), client->text().value(),
-                   resourceURL->urlString());
+    Optional<ScriptModule> module = initModule(
+        scriptBindingInstance(), client->text().value(), client->responseURL());
     if (!module) {
         data->hasLoadingError = true;
         return Optional<ScriptModule>();
@@ -221,11 +243,11 @@ Optional<ScriptModule> WorkerScriptController::fetchModuleTree(
 
     // Resolve sub module URLs the same way the platform's onLoadModule
     // callback does, so that link-time lookups find these entries.
-    String* baseURI = (new ResourceURL(resourceURL->urlString()))->baseURI();
     auto requests = moduleRequests(module.value());
-    for (size_t i = 0; i < requests.size(); i++) {
-        ResourceURL* subURL = new ResourceURL(requests[i], baseURI);
-        if (!fetchModuleTree(subURL, hadNetworkError)) {
+    for (auto* specifier : requests) {
+        auto subURL =
+            ResourceURL::parseModuleSpecifier(specifier, client->responseURL());
+        if (!subURL || !fetchModuleTree(subURL.value(), hadNetworkError)) {
             data->hasLoadingError = true;
             return Optional<ScriptModule>();
         }

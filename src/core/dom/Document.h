@@ -451,7 +451,6 @@ public:
     // method for script element
     void resumeDocumentParsing();
     void endDocumentParsing();
-    void executeDeferredScripts();
     void notifyDomContentLoaded();
 
     DocumentBuilder* documentBuilder()
@@ -967,11 +966,8 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_mediaQueryListMatcher));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_body));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_selection));
-        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_deferredScriptElements));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_deferredSVGScriptElements));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_pendingImageDecodes));
-        GC_set_bit(desc,
-                   GC_WORD_OFFSET(Document, m_pendingDynamicLoadedModules));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_moduleScripts));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_parserModuleScripts));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_dynamicModuleScripts));
@@ -1056,20 +1052,24 @@ protected:
     MediaQueryListMatcher* m_mediaQueryListMatcher;
     Optional<Node*> m_body;
     Optional<Selection*> m_selection;
-    GCVector<
-        std::pair<Optional<HTMLScriptElement*>, DeferredScriptDownloadClient*>>
-        m_deferredScriptElements;
     GCVector<std::pair<SVGScriptElement*, DeferredSVGScriptDownloadClient*>>
         m_deferredSVGScriptElements;
     GCTightVector<std::pair<HTMLImageElement*, Promise*>> m_pendingImageDecodes;
-    GCVector<std::pair<ResourceURL*, DeferredScriptDownloadClient*>>
-        m_pendingDynamicLoadedModules;
     GCVector<ScriptModuleData*> m_moduleScripts;
-    using ModuleScriptQueue =
-        GCVector<std::pair<HTMLScriptElement*, ScriptModuleData*>>;
-    ModuleScriptQueue m_parserModuleScripts;
-    ModuleScriptQueue m_dynamicModuleScripts;
-    void executeModuleScripts(ModuleScriptQueue& queue);
+    struct ScriptElementTask {
+        HTMLScriptElement* element;
+        Optional<ScriptModuleData*> module;
+        Optional<DeferredScriptDownloadClient*> classic;
+        bool unordered;
+    };
+    using ScriptElementQueue = GCVector<ScriptElementTask>;
+    ScriptElementQueue m_parserModuleScripts;
+    ScriptElementQueue m_dynamicModuleScripts;
+    void executeScriptElements(ScriptElementQueue& queue, bool ordered);
+    static bool isDeferredClassicScriptReady(
+        DeferredScriptDownloadClient* client);
+    static void executeDeferredClassicScript(
+        DeferredScriptDownloadClient* client);
     GCVector<ImportMapData*> m_importMap;
     GCVector<std::pair<ResourceURL*, String*>> m_moduleIntegrity;
     using ResolvedModuleSpecifiers =

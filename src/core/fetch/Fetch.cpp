@@ -99,9 +99,11 @@ static RequestData* requestDataWithReferrer(ExecutionContext* executionContext,
 {
     ReferrerURL* referrer = original->m_referrer;
     ReferrerPolicy policy = referrer->policy();
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
     if (policy == ReferrerPolicy::Empty && executionContext->hasDocument()) {
         policy = executionContext->document()->referrerPolicy();
     }
+#endif
     bool isClient = referrer->urlString()->equals("about:client");
     if (!isClient && policy == referrer->policy()) {
         return original;

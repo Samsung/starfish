@@ -487,47 +487,72 @@ BlobURLResourceRequestJobDelegate::BlobURLResourceRequestJobDelegate(
 
 void BlobURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 {
-    STARFISH_ASSERT(m_orgProxy->url()->isBlobURL());
-    // this area doesn't require lock.
-    // reading url does not require thread
-    dispatchWorker(m_orgProxy, m_orgProxy->url()->urlString(),
-                   &BlobURLResourceRequestJobDelegate::worker);
+    auto* request = m_orgProxy;
+    STARFISH_ASSERT(request->url()->isBlobURL());
+
+    // Fetch captures its blob URL entry before the caller can revoke the URL.
+    // https://fetch.spec.whatwg.org/#scheme-fetch
+    Optional<Blob*> blob;
+    BlobURLStore store;
+    auto* context = request->executionContext();
+    auto* webBase = context->webBase();
+    if (WebBase::stringToBlobURLString(request->url()->urlString(), store)) {
+        if (webBase->isValidBlobURL(store)) {
+            if (request->requestMode() == RequestMode::Navigate ||
+                !store.m_environmentOrigin->isOpaque() ||
+                store.m_environmentOrigin->isSameOrigin(context->webOrigin())) {
+                blob = static_cast<Blob*>(store.m_blob);
+            }
+        }
+#if defined(STARFISH_ENABLE_WORKER)
+        else if (auto snapshot = webBase->workerBlobURLSnapshot(
+                     store, context->webOrigin())) {
+            auto size = snapshot->bytes.size();
+            auto* bytes = GC_MALLOC_ATOMIC_IGNORE_OFF_PAGE(size);
+            if (size) {
+                memcpy(bytes, snapshot->bytes.data(), size);
+            }
+            auto* mimeType = String::fromUTF8(snapshot->mimeType.data(),
+                                              snapshot->mimeType.size());
+            blob = new Blob(context, size, mimeType, bytes, false, false);
+        }
+#endif
+    }
+
+    if (request->isSync()) {
+        worker(request, blob);
+    } else {
+        auto handle = request->webBase()->messageLoop()->addIdler(
+            request->globalScope(),
+            [](size_t id, void* data, void* entry) {
+                auto* request = static_cast<ResourceRequest*>(data);
+                request->removeIdlerHandle(id);
+                worker(request, static_cast<Blob*>(entry));
+            },
+            request, blob.valueOr(nullptr));
+        request->pushIdlerHandle(handle);
+    }
 }
 
 void BlobURLResourceRequestJobDelegate::worker(ResourceRequest* request,
-                                               String* url)
+                                               Optional<Blob*> blob)
 {
+    MicroTaskExecutionManager scope(
+        request->executionContext()->scriptBindingInstance()->engineInstance());
+    if (!blob) {
+        request->handleError(ProgressState::InError,
+                             RequestErrorType::BadURLError);
+        return;
+    }
+
     request->m_responseData->m_status = 200;
-
-    BlobURLStore store;
-    if (!WebBase::stringToBlobURLString(url, store)) {
-        request->handleError(ProgressState::InError,
-                             RequestErrorType::BadURLError);
-        return;
-    }
-
-    // The URL text cannot tell opaque origins apart; another opaque
-    // document does not get this one's blob. A navigation is exempt: it has
-    // no origin check in https://fetch.spec.whatwg.org/#main-fetch and is
-    // requested by the new document, whose opaque origin is a fresh one.
-    // shortcut: no-cors loads stay checked, as their responses are not made
-    // opaque yet; exempt them once they are.
-    WebOrigin* origin = request->executionContext()->webOrigin();
-    if (!request->executionContext()->webBase()->isValidBlobURL(store) ||
-        (request->requestMode() != RequestMode::Navigate &&
-         store.m_environmentOrigin->isOpaque() &&
-         !store.m_environmentOrigin->isSameOrigin(origin))) {
-        request->handleError(ProgressState::InError,
-                             RequestErrorType::BadURLError);
-        return;
-    }
-
-    request->m_responseData->m_mimeType = ((Blob*)store.m_blob)->type();
+    request->m_responseData->m_mimeType = blob->type();
     request->changeReadyState(ReadyState::HeadersReceived, true);
-
     request->changeReadyState(ReadyState::Loading, true);
-    char* buf = (char*)((Blob*)store.m_blob)->data();
-    request->response().assign(buf, &buf[((Blob*)store.m_blob)->size()]);
+    if (blob->size()) {
+        auto* bytes = static_cast<const char*>(blob->data());
+        request->response().assign(bytes, bytes + blob->size());
+    }
 
     request->handleResponseEOF();
 }

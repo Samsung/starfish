@@ -92,9 +92,11 @@ WorkerThread::WorkerThread(Starfish* starfish, MessageLoop* messageLoop,
     m_workerHostInitData = initData;
 }
 
-WorkerThread::WorkerThread(WebBase* webBase, ResourceURL* scriptURL)
+WorkerThread::WorkerThread(WebBase* webBase, WebOrigin* origin,
+                           ResourceURL* scriptURL)
     : WorkerThread(webBase->starfish(), webBase->messageLoop())
 {
+    m_blobURLRegistry = webBase->workerBlobURLRegistry();
     m_workerHostInitData.url = scriptURL->urlString()->toUTF8NonGCString();
     m_workerHostInitData.baseURL = scriptURL->baseURI()->toUTF8NonGCString();
     m_workerHostInitData.locale = webBase->locale();
@@ -102,19 +104,23 @@ WorkerThread::WorkerThread(WebBase* webBase, ResourceURL* scriptURL)
         webBase->timezoneID()->toUTF8NonGCString();
     m_workerHostInitData.userAgent = webBase->userAgent()->toUTF8NonGCString();
 
-    // A blob: script URL can only be resolved against this (the page)
-    // thread's blob store; capture the source now so the worker can
-    // evaluate it without going through the resource loader.
+    // Capture the main script at construction, before the caller can revoke
+    // its blob URL.
     if (scriptURL->isBlobURL()) {
         BlobURLStore store;
-        if (WebBase::stringToBlobURLString(scriptURL->urlString(), store) &&
-            webBase->isValidBlobURL(store)) {
-            Blob* blob = static_cast<Blob*>(store.m_blob);
-            if (blob->size()) {
-                m_workerHostInitData.inlineMainScript.assign(
-                    reinterpret_cast<const char*>(blob->data()), blob->size());
+        if (WebBase::stringToBlobURLString(scriptURL->urlString(), store)) {
+            if (webBase->isValidBlobURL(store)) {
+                auto* blob = static_cast<Blob*>(store.m_blob);
+                if (blob->size()) {
+                    m_workerHostInitData.inlineMainScript.assign(
+                        static_cast<const char*>(blob->data()), blob->size());
+                }
+                m_workerHostInitData.hasInlineMainScript = true;
+            } else if (auto snapshot =
+                           webBase->workerBlobURLSnapshot(store, origin)) {
+                m_workerHostInitData.inlineMainScript = snapshot->bytes;
+                m_workerHostInitData.hasInlineMainScript = true;
             }
-            m_workerHostInitData.hasInlineMainScript = true;
         }
     }
 }

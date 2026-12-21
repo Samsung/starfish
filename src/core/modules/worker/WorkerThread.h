@@ -27,10 +27,12 @@ namespace Starfish {
 
 class Starfish;
 class MessageLoop;
+class BlobURLRegistry;
 class GlobalScope;
 class Thread;
 class Mutex;
 class ResourceURL;
+class WebOrigin;
 class RunLoop;
 class WebBase;
 class WebWorker;
@@ -77,6 +79,7 @@ public:
     DEFINE_GETTER(MessageLoop*, messageLoop);
     DEFINE_GETTER(GlobalScope*, workerMessageLoopGlobalScope);
     DEFINE_GETTER(const WorkerHostInitData&, workerHostInitData);
+    DEFINE_GETTER(const std::shared_ptr<BlobURLRegistry>&, blobURLRegistry);
 
 protected:
     static void* workerMainThreadWork(void* data, std::future<void>&& stopTask);
@@ -84,7 +87,7 @@ protected:
     WorkerThread(Starfish* starfish, MessageLoop* messageLoop,
                  const WorkerHostInitData& initData);
 
-    WorkerThread(WebBase* webBase, ResourceURL* scriptURL);
+    WorkerThread(WebBase* webBase, WebOrigin* origin, ResourceURL* scriptURL);
 
     virtual ~WorkerThread();
 
@@ -98,6 +101,7 @@ protected:
     std::atomic<State> m_state;
     GlobalScope* m_workerMessageLoopGlobalScope;
     WorkerHostInitData m_workerHostInitData;
+    std::shared_ptr<BlobURLRegistry> m_blobURLRegistry;
 
 private:
     WorkerThread(Starfish* starfish, MessageLoop* messageLoop);

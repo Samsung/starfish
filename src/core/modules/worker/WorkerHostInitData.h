@@ -28,12 +28,12 @@ struct WorkerHostInitData {
     std::string locale;
     std::string timezoneID;
     std::string userAgent;
-    // Blob-URL workers: the page's blob store is not reachable from the
-    // worker thread, so the script source is captured on the page thread
-    // at construction time and evaluated directly in the worker.
+    // Capture the main blob script at construction so a later revocation
+    // cannot affect the worker's initial fetch.
     std::string inlineMainScript;
     bool hasInlineMainScript = false;
     bool isSecureContext = false;
+    bool isModule = false;
 };
 
 } // namespace Starfish

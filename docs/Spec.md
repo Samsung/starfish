@@ -253,7 +253,7 @@ section are supported.
 > - `WebSocket` — `STARFISH_ENABLE_WEBSOCKET` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64`)
 > - `WebGL*`, `EXT_*`, `OES_*`, `WEBGL_*` — `WEBGL=1`
 > - `Worker`, `WorkerGlobalScope`, `DedicatedWorkerGlobalScope`, `WorkerLocation` — `WORKER=1`. `WorkerGlobalScope` is exposed in Workers; `DedicatedWorkerGlobalScope` is exposed only in dedicated Workers. Both global interface objects have prototypes but cannot be constructed with `new`. They are absent from Window. `Worker.postMessage()` and `DedicatedWorkerGlobalScope.postMessage()` accept a transfer list or a `StructuredSerializeOptions` dictionary.
-> - `SharedWorker`, `SharedWorkerGlobalScope` — `SHARED_WORKER=1`
+> - `SharedWorker`, `SharedWorkerGlobalScope` — `SHARED_WORKER=1`. The constructor accepts `{ type: "module" }` for a JavaScript module entry point.
 > - `ServiceWorker`, `ServiceWorkerRegistration`, `ServiceWorkerContainer` ([Unimplemented]), `ServiceWorkerGlobalScope`, `Notification`, `PushManager`, `PushSubscription`, `PushSubscriptionOptions`, `Cache`, `caches`, `FetchEvent`, `ExtendableEvent` — `SERVICE_WORKER=1`
 > - `IDBFactory`, `IDBDatabase`, `IDBObjectStore`, `IDBCursor` ([Unimplemented]), `IDBIndex`, `IDBKeyRange` ([Unimplemented]), `IDBOpenDBRequest` ([Unimplemented]), `IDBRequest`, `IDBTransaction` (`oncomplete` fires on auto-commit; `commit()`, `abort()`, `onabort`, `onerror` [Unimplemented]) — `IDB=1`
 > - `SpeechSynthesis`, `SpeechSynthesisUtterance`, `SpeechSynthesisVoice`, `SpeechSynthesisEvent` — `STARFISH_ENABLE_TTS` (default on for `CMAKE_SYSTEM_PROCESSOR=x86_64` except the Tizen flutter port)
@@ -3377,7 +3377,9 @@ The JavaScript runtime is [Escargot](https://github.com/Samsung/escargot). Verif
 | `ShadowRealm` | **`undefined`** (Escargot built without `ESCARGOT_SHADOWREALM`). |
 | `Array.prototype.group` | **Not implemented** (replaced by `Object.groupBy`/`Map.groupBy` which both work). |
 
-Document scripts support dynamic `import()` and modules support top-level `await`. The LWE document loader fetches dynamic imports asynchronously using the originating script's credentials and referrer policy. A module response can update the referrer policy used by its descendants. Fetch failures in a static module graph fire an `error` event on the originating script element.
+Document scripts support dynamic `import()` and modules support top-level `await`. The LWE document loader fetches dynamic imports asynchronously using the originating script's credentials and referrer policy. A standalone dynamic import does not delay the document's load event. Static module scripts with `async` run as their graphs become ready. Parser-inserted modules without `async` run in document order alongside classic `defer` scripts. A module response can update the referrer policy used by its descendants. Fetch failures in a static module graph fire an `error` event on the originating script element.
+
+Window and dedicated Worker module loaders accept `blob:` JavaScript URLs. A same-origin dedicated Worker can import an object URL from its creator's storage partition. Dynamic `import()` in an AudioWorklet or Service Worker rejects with `TypeError`.
 
 **Built-ins verified present:** `BigInt`, `BigInt64Array`, `BigUint64Array`, `WeakRef`, `FinalizationRegistry`, `Atomics`, `SharedArrayBuffer`, `Proxy`, `Reflect`, `Symbol` (incl. `iterator`/`asyncIterator`/`hasInstance`), `globalThis`, `structuredClone`, `queueMicrotask`, `Iterator` (with helpers). `Promise.allSettled`/`any`/`finally`/`try`/`withResolvers`. Array `at`/`flat`/`flatMap`/`findLast`/`findLastIndex`/`toSorted`/`toReversed`/`toSpliced`/`with`. `Object.groupBy`, `Map.groupBy`, `Object.fromEntries`/`hasOwn`. `Set.prototype.union`/`intersection`/`difference`/`isSubsetOf`. `Math.f16round`, `Math.sumPrecise`.
 

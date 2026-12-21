@@ -22,6 +22,7 @@
 
 namespace Starfish {
 
+class Blob;
 class ResourceRequest;
 
 class ResourceRequestJobInterface {
@@ -83,7 +84,7 @@ private:
 class BlobURLResourceRequestJobDelegate : public gc,
                                           public ResourceRequestJobInterface {
 public:
-    static void worker(ResourceRequest* request, String* filePath);
+    static void worker(ResourceRequest* request, Optional<Blob*> blob);
     BlobURLResourceRequestJobDelegate(ResourceRequest* proxy);
     virtual void send(String* body = String::emptyString,
                       bool allowCache = false);

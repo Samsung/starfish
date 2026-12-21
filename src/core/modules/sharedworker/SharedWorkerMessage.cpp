@@ -48,6 +48,8 @@ namespace SharedWorkerMessage {
             sharedWorker->scriptURL()->urlString()->toUTF8NonGCString();
         m_workerHostInitData.isSecureContext =
             sharedWorker->executionContext()->isSecureContext();
+        m_workerHostInitData.isModule =
+            sharedWorker->workerOptions().type()->equals("module");
         m_workerHostInitData.locale = webBase->locale();
         m_workerHostInitData.timezoneID =
             webBase->timezoneID()->toUTF8NonGCString();
@@ -70,6 +72,7 @@ namespace SharedWorkerMessage {
         serializer->writeString(m_workerHostInitData.timezoneID);
         serializer->writeString(m_workerHostInitData.userAgent);
         serializer->writeBool(m_workerHostInitData.isSecureContext);
+        serializer->writeBool(m_workerHostInitData.isModule);
         return serializer;
     }
 
@@ -86,6 +89,7 @@ namespace SharedWorkerMessage {
         m_workerHostInitData.timezoneID = deserializer->readString();
         m_workerHostInitData.userAgent = deserializer->readString();
         m_workerHostInitData.isSecureContext = deserializer->readBool();
+        m_workerHostInitData.isModule = deserializer->readBool();
     }
 
     ResponseGetSharedWorker::ResponseGetSharedWorker(

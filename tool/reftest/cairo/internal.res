@@ -61,6 +61,7 @@ tests/assertion/webaudio/media-audio-decode.html
 tests/assertion/webaudio/media-element-source-pcm.html
 tests/assertion/webaudio/media-audio-error.html
 tests/assertion/webaudio/media-element-source-worklet.html
+tests/assertion/webaudio/worklet-dynamic-import.html
 tests/assertion/webaudio/media-src-failure-network-state.html
 tests/assertion/webaudio/media-element-source-continuity.html
 tests/assertion/webaudio/media-element-source-seek.html

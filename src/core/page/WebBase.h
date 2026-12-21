@@ -102,6 +102,7 @@ class MessageLoop;
 class Console;
 class Inspector;
 class Blob;
+class BlobURLRegistry;
 class WebView;
 class WebWorker;
 class ThreadPool;
@@ -109,9 +110,7 @@ class Timer;
 
 class WebBase : public StarfishHoldable, public gc {
 public:
-    virtual ~WebBase()
-    {
-    }
+    virtual ~WebBase();
 
     virtual bool isWebView() const
     {
@@ -147,12 +146,28 @@ public:
 
     BlobURLStore addBlobInBlobURLStore(Blob* ptr, WebOrigin* origin);
     void removeBlobFromBlobURLStore(Blob* ptr);
+    void removeBlobFromBlobURLStore(const BlobURLStore& store);
     // On success, fills store.m_blob and store.m_environmentOrigin from the
     // entry the URL refers to.
     bool isValidBlobURL(BlobURLStore& store);
     bool isValidBlobURL(Blob* ptr);
-    Optional<BlobURLStore> findBlobURL(Blob* ptr);
     void clearBlobURLStore();
+
+#if defined(STARFISH_ENABLE_WORKER)
+    std::shared_ptr<BlobURLRegistry> workerBlobURLRegistry();
+    void useWorkerBlobURLRegistry(
+        const std::shared_ptr<BlobURLRegistry>& registry)
+    {
+        m_workerBlobURLRegistry = registry;
+    }
+    struct BlobURLSnapshot {
+        std::string bytes;
+        std::string mimeType;
+    };
+    std::shared_ptr<const BlobURLSnapshot> workerBlobURLSnapshot(
+        const BlobURLStore& url, WebOrigin* requester);
+    void revokeWorkerBlobURL(const BlobURLStore& url, WebOrigin* requester);
+#endif
 
     Console* console() const
     {
@@ -264,6 +279,9 @@ protected:
             String* customUserAgentString);
 
     GCUnorderedSet<BlobURLStore> m_urlBlobStore;
+#if defined(STARFISH_ENABLE_WORKER)
+    std::shared_ptr<BlobURLRegistry> m_workerBlobURLRegistry;
+#endif
 
     // options
     std::string m_locale;

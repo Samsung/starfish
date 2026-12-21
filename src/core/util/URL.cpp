@@ -52,19 +52,9 @@ ScriptBindingInstance* URL::scriptBindingInstance()
 
 String* URL::createObjectURL(Blob* blob)
 {
-    BlobURLStore store;
-    WebBase* webBase = blob->executionContext()->webBase();
-    if (webBase->isValidBlobURL(blob)) {
-        auto maybeBlobURLStore = webBase->findBlobURL(blob);
-        if (maybeBlobURLStore.hasValue()) {
-            store = maybeBlobURLStore.value();
-        } else {
-            return String::emptyString;
-        }
-    } else {
-        store = webBase->addBlobInBlobURLStore(
-            blob, blob->executionContext()->webOrigin());
-    }
+    auto* context = blob->executionContext();
+    auto store =
+        context->webBase()->addBlobInBlobURLStore(blob, context->webOrigin());
     return WebBase::blobURLStoreToString(store, store.m_origin);
 }
 
@@ -81,13 +71,17 @@ void URL::revokeObjectURL(ExecutionContext* executionContext,
         if (webBase->isValidBlobURL(store)) {
             if (store.m_environmentOrigin->isSameOrigin(
                     executionContext->webOrigin())) {
-                webBase->removeBlobFromBlobURLStore((Blob*)store.m_blob);
+                webBase->removeBlobFromBlobURLStore(store);
             }
+            return;
         }
+#if defined(STARFISH_ENABLE_WORKER)
+        webBase->revokeWorkerBlobURL(store, executionContext->webOrigin());
+#endif
 #if defined(STARFISH_ENABLE_MULTIMEDIA) && defined(STARFISH_WEBWORKER_NOT_HOST)
         // Only a window keeps MediaSource URLs; a worker ignores URLs it
         // does not hold.
-        else if (webBase->isWebView()) {
+        if (webBase->isWebView()) {
             WebView* webView = webBase->asWebView();
             if (webView->isValidMediaSourceBlobURL(store)) {
                 webView->removeMediaSourceFromBlobURLStore(

@@ -24,12 +24,80 @@
 #include "core/fileapi/Blob.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/modules/message_loop/MessageLoop.h"
+#include <mutex>
 #include "core/modules/threading/Thread.h"
 #include "core/modules/threading/ThreadPool.h"
 #include "core/extra/Console.h"
 #include "core/util/RandomEngine.h"
 
 namespace Starfish {
+
+#if defined(STARFISH_ENABLE_WORKER)
+// Worker threads have independent GC heaps. The shared registry retains
+// only native snapshots and never stores or dereferences a GC allocation.
+class BlobURLRegistry {
+public:
+    void add(WebBase* owner, const BlobURLStore& url)
+    {
+        if (url.m_environmentOrigin->isOpaque()) {
+            return;
+        }
+        auto key = keyFor(url);
+        auto* blob = static_cast<Blob*>(url.m_blob);
+        auto payload = std::make_shared<WebBase::BlobURLSnapshot>();
+        payload->mimeType = blob->type()->toUTF8NonGCString();
+        if (blob->size()) {
+            payload->bytes.assign(static_cast<const char*>(blob->data()),
+                                  blob->size());
+        }
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_entries.emplace(
+            std::move(key),
+            Entry{ reinterpret_cast<uintptr_t>(owner), std::move(payload) });
+    }
+
+    std::shared_ptr<const WebBase::BlobURLSnapshot> get(const BlobURLStore& url)
+    {
+        auto key = keyFor(url);
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto iter = m_entries.find(key);
+        return iter != m_entries.end() ? iter->second.payload : nullptr;
+    }
+
+    void remove(const BlobURLStore& url)
+    {
+        auto key = keyFor(url);
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_entries.erase(key);
+    }
+
+    void removeOwnedBy(WebBase* owner)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        for (auto iter = m_entries.begin(); iter != m_entries.end();) {
+            if (iter->second.owner == reinterpret_cast<uintptr_t>(owner)) {
+                iter = m_entries.erase(iter);
+            } else {
+                ++iter;
+            }
+        }
+    }
+
+private:
+    static std::string keyFor(const BlobURLStore& url)
+    {
+        return WebBase::blobURLStoreToString(url, url.m_origin)
+            ->toUTF8NonGCString();
+    }
+
+    struct Entry {
+        uintptr_t owner;
+        std::shared_ptr<const WebBase::BlobURLSnapshot> payload;
+    };
+    std::mutex m_mutex;
+    std::unordered_map<std::string, Entry> m_entries;
+};
+#endif
 
 WebBase::WebBase(Starfish* starfish, MessageLoop* messageLoop, Timer* timer,
                  const char* locale, const char* timezoneID,
@@ -99,10 +167,19 @@ WebBase::WebBase(Starfish* starfish, MessageLoop* messageLoop, Timer* timer,
     m_threadPool = new ThreadPool(STARFISH_THREAD_POOL_SIZE, m_messageLoop);
 }
 
+WebBase::~WebBase()
+{
+    clearBlobURLStore();
+}
+
 bool WebBase::stringToBlobURLString(String* url, BlobURLStore& store)
 {
     if (!url->startsWith("blob:", false)) {
         return false;
+    }
+    auto fragment = url->find("#");
+    if (fragment != SIZE_MAX) {
+        url = url->substring(0, fragment);
     }
     size_t idx = url->lastIndexOf('/');
     if (idx == SIZE_MAX || idx < 5) {
@@ -185,27 +262,35 @@ GCUnorderedSet<BlobURLStore>::iterator WebBase::findBlobURLStoreByPointer(
 
 BlobURLStore WebBase::addBlobInBlobURLStore(Blob* ptr, WebOrigin* origin)
 {
-    STARFISH_ASSERT(findBlobURLStoreByPointer(m_urlBlobStore, ptr) ==
-                    m_urlBlobStore.end());
     BlobURLStore a = createBlobURLStore(ptr);
     a.m_origin = origin->blobURLOrigin();
     a.m_environmentOrigin = origin;
     m_urlBlobStore.insert(a);
+#if defined(STARFISH_ENABLE_WORKER)
+    if (m_workerBlobURLRegistry) {
+        m_workerBlobURLRegistry->add(this, a);
+    }
+#endif
     return a;
 }
 
 void WebBase::removeBlobFromBlobURLStore(Blob* ptr)
 {
-    auto iter = findBlobURLStoreByPointer(m_urlBlobStore, ptr);
-    STARFISH_ASSERT(iter != m_urlBlobStore.end());
-    if (iter != m_urlBlobStore.end()) {
-        m_urlBlobStore.erase(iter);
+    for (auto iter = m_urlBlobStore.begin(); iter != m_urlBlobStore.end();) {
+        if (iter->m_blob == ptr) {
+#if defined(STARFISH_ENABLE_WORKER)
+            if (m_workerBlobURLRegistry) {
+                m_workerBlobURLRegistry->remove(*iter);
+            }
+#endif
+            iter = m_urlBlobStore.erase(iter);
+        } else {
+            ++iter;
+        }
     }
 }
 
 // https://w3c.github.io/FileAPI/#blob-url-resolve
-// The URL's origin text must match the entry's origin, as blob: documents
-// take their origin from it.
 bool WebBase::isValidBlobURL(BlobURLStore& store)
 {
     auto iter = m_urlBlobStore.find(store);
@@ -213,6 +298,14 @@ bool WebBase::isValidBlobURL(BlobURLStore& store)
         !iter->m_origin->equals(store.m_origin)) {
         return false;
     }
+#if defined(STARFISH_ENABLE_WORKER)
+    if (m_workerBlobURLRegistry && !iter->m_environmentOrigin->isOpaque() &&
+        !m_workerBlobURLRegistry->get(store)) {
+        // Another realm in the same partition revoked this URL.
+        m_urlBlobStore.erase(iter);
+        return false;
+    }
+#endif
     store.m_blob = iter->m_blob;
     store.m_environmentOrigin = iter->m_environmentOrigin;
     return true;
@@ -224,21 +317,57 @@ bool WebBase::isValidBlobURL(Blob* ptr)
            m_urlBlobStore.end();
 }
 
-Optional<BlobURLStore> WebBase::findBlobURL(Blob* ptr)
+void WebBase::removeBlobFromBlobURLStore(const BlobURLStore& store)
 {
-    auto iter = findBlobURLStoreByPointer(m_urlBlobStore, ptr);
-    if (iter != m_urlBlobStore.end()) {
-        return *iter;
-    } else {
-        return nullptr;
+    m_urlBlobStore.erase(store);
+#if defined(STARFISH_ENABLE_WORKER)
+    if (m_workerBlobURLRegistry) {
+        m_workerBlobURLRegistry->remove(store);
     }
+#endif
 }
 
 void WebBase::clearBlobURLStore()
 {
+#if defined(STARFISH_ENABLE_WORKER)
+    if (m_workerBlobURLRegistry) {
+        m_workerBlobURLRegistry->removeOwnedBy(this);
+    }
+#endif
     m_urlBlobStore.clear();
     GCUnorderedSet<BlobURLStore>().swap(m_urlBlobStore);
 }
+
+#if defined(STARFISH_ENABLE_WORKER)
+std::shared_ptr<BlobURLRegistry> WebBase::workerBlobURLRegistry()
+{
+    if (!m_workerBlobURLRegistry) {
+        m_workerBlobURLRegistry = std::make_shared<BlobURLRegistry>();
+        for (const auto& entry : m_urlBlobStore) {
+            m_workerBlobURLRegistry->add(this, entry);
+        }
+    }
+    return m_workerBlobURLRegistry;
+}
+
+std::shared_ptr<const WebBase::BlobURLSnapshot> WebBase::workerBlobURLSnapshot(
+    const BlobURLStore& url, WebOrigin* requester)
+{
+    if (!m_workerBlobURLRegistry || requester->isOpaque() ||
+        !url.m_origin->equals(requester->blobURLOrigin())) {
+        return nullptr;
+    }
+    return m_workerBlobURLRegistry->get(url);
+}
+
+void WebBase::revokeWorkerBlobURL(const BlobURLStore& url, WebOrigin* requester)
+{
+    if (m_workerBlobURLRegistry && !requester->isOpaque() &&
+        url.m_origin->equals(requester->blobURLOrigin())) {
+        m_workerBlobURLRegistry->remove(url);
+    }
+}
+#endif
 
 String* WebBase::userAgent()
 {

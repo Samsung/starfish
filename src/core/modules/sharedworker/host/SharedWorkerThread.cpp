@@ -60,7 +60,10 @@ WorkerGlobalScope* SharedWorkerThread::createWorkerGlobalScope(
 
     globalScope->executionContext()->setSecureContext(
         workerHostInitData().isSecureContext);
-    globalScope->initialize(m_name, m_sharedWorkerKey);
+    globalScope->initialize(m_name, m_sharedWorkerKey,
+                            workerHostInitData().isModule
+                                ? WorkerType::Module
+                                : WorkerType::Classic);
 
     Optional<MessagePortConnectionInfo*> connectionInfo =
         SharedWorkerAgent::instance()->getConnectionInfo(m_initialIdentifier);

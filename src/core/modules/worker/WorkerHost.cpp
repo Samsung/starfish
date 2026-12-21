@@ -68,6 +68,10 @@ WorkerHost::WorkerHost(WorkerThread* workerThread, RunLoop* runLoop)
                       String::fromUTF8(initData.userAgent.data(),
                                        initData.userAgent.length()));
 
+    // In-process workers inherit their creator's blob URL storage partition.
+    if (auto registry = workerThread->blobURLRegistry()) {
+        m_webWorker->useWorkerBlobURLRegistry(registry);
+    }
     workerThread->setWorkerMessageLoop(m_webWorker->messageLoop());
     m_globalScope = workerThread->createWorkerGlobalScope(m_webWorker, this);
 }

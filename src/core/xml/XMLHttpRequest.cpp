@@ -481,14 +481,14 @@ void XMLHttpRequest::open(String* method, String* url, bool async,
     reqData->m_url =
         new ResourceURL(url, executionContext()->baseURL()->baseURI());
     reqData->m_unsafeRequestFlag = true;
+    auto policy = ReferrerPolicy::Empty;
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
     if (executionContext()->hasDocument()) {
-        reqData->m_referrer =
-            new ReferrerURL(executionContext()->documentURI(),
-                            executionContext()->document()->referrerPolicy());
-    } else {
-        reqData->m_referrer =
-            new ReferrerURL(executionContext()->documentURI());
+        policy = executionContext()->document()->referrerPolicy();
     }
+#endif
+    reqData->m_referrer =
+        new ReferrerURL(executionContext()->documentURI(), policy);
 
     reqData->m_destination = RequestDestination::Empty;
     reqData->m_mode = RequestMode::CORS;

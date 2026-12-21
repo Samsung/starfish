@@ -18,6 +18,12 @@
  */
 
 #include "StarfishConfig.h"
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#endif
 #include "core/dom/ExecutionContext.h"
 #include "core/util/TextConverter.h"
 #include "platform/loader/ResourceURL.h"
@@ -257,25 +263,30 @@ ResourceURL::ResourceURL(String* url)
     STARFISH_ASSERT(url != nullptr);
 }
 
+static size_t schemeDelimiter(String* input)
+{
+    if (input->isEmpty() || !isASCIIAlpha(input->charAt(0))) {
+        return SIZE_MAX;
+    }
+    for (size_t i = 1; i < input->length(); ++i) {
+        char32_t c = input->charAt(i);
+        if (c == ':') {
+            return i;
+        }
+        if (!isASCIIAlpha(c) && !isASCIIDigit(c) && c != '+' && c != '-' &&
+            c != '.') {
+            break;
+        }
+    }
+    return SIZE_MAX;
+}
+
 static bool usesLegacyQueryEncoding(String* input, String* baseURL)
 {
     // A relative reference inherits its base scheme. Only special schemes
     // other than ws and wss use the document encoding for their query.
     // https://url.spec.whatwg.org/#query-state
-    String* schemeSource = baseURL;
-    if (input->length() && isASCIIAlpha(input->charAt(0))) {
-        for (size_t i = 1; i < input->length(); ++i) {
-            char32_t c = input->charAt(i);
-            if (c == ':') {
-                schemeSource = input;
-                break;
-            }
-            if (!isASCIIAlpha(c) && !isASCIIDigit(c) && c != '+' && c != '-' &&
-                c != '.') {
-                break;
-            }
-        }
-    }
+    String* schemeSource = schemeDelimiter(input) != SIZE_MAX ? input : baseURL;
     return schemeSource->startsWith("http:", false) ||
            schemeSource->startsWith("https:", false) ||
            schemeSource->startsWith("file:", false) ||
@@ -404,21 +415,8 @@ Optional<ResourceURL*> ResourceURL::parseModuleSpecifier(String* specifier,
     const bool relative = specifier->startsWith("/") ||
                           specifier->startsWith("./") ||
                           specifier->startsWith("../");
-    if (!relative) {
-        // ResourceURL defaults a schemeless input to about:blank without a
-        // base. Such inputs are bare specifiers for module resolution.
-        const size_t delimiter = specifier->find(":");
-        if (!delimiter || delimiter == SIZE_MAX ||
-            !isASCIIAlpha(specifier->charAt(0))) {
-            return nullptr;
-        }
-        for (size_t i = 1; i < delimiter; ++i) {
-            char32_t c = specifier->charAt(i);
-            if (!isASCIIAlpha(c) && !isASCIIDigit(c) && c != '+' && c != '-' &&
-                c != '.') {
-                return nullptr;
-            }
-        }
+    if (!relative && schemeDelimiter(specifier) == SIZE_MAX) {
+        return nullptr;
     }
     auto* url = relative ? new ResourceURL(specifier, base)
                          : new ResourceURL(specifier);
@@ -678,7 +676,8 @@ void ResourceURL::resolvePositions()
         }
     }
 
-    if (m_protocol == BLOB_PROTOCOL || m_protocol == DATA_PROTOCOL) {
+    if (!hierarchical || m_protocol == BLOB_PROTOCOL ||
+        m_protocol == DATA_PROTOCOL) {
         m_usernameEnd = m_usernameStart;
         m_passwordEnd = m_usernameEnd;
         m_hostEnd = m_passwordEnd;
@@ -703,19 +702,40 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
 
     m_isValid = true;
 
-    bool isAbsolute = false;
     bool isBaseUrlValid = true;
+    auto delimiter = schemeDelimiter(url);
+    bool isAbsolute = delimiter != SIZE_MAX;
 
-    // A "://" inside the path, query or fragment does not start a scheme.
-    size_t schemeSeparator = url->find("://");
-    if (url->startsWith("data:", false) || url->startsWith("blob:", false) ||
-        url->startsWith("about:", false) || url->startsWith("ws:", false) ||
-        url->startsWith("wss:", false) ||
-        url->startsWith("javascript:", false) ||
-        (schemeSeparator != SIZE_MAX && schemeSeparator > 0 &&
-         schemeSeparator <
-             std::min({ url->find("/"), url->find("?"), url->find("#") }))) {
-        isAbsolute = true;
+    if (isAbsolute) {
+        auto* scheme = url->substring(0, delimiter + 1)->toASCIILower();
+        auto* rest =
+            url->substring(delimiter + 1, url->length() - delimiter - 1);
+        bool network = scheme->equals("http:") || scheme->equals("https:") ||
+                       scheme->equals("ftp:") || scheme->equals("ws:") ||
+                       scheme->equals("wss:");
+        if (network && !rest->startsWith("//") &&
+            baseURL->startsWith(scheme, false)) {
+            // https://url.spec.whatwg.org/#special-relative-or-authority-state
+            url = rest;
+            isAbsolute = false;
+        } else if (network) {
+            size_t authority = 0;
+            while (authority < rest->length() &&
+                   rest->charAt(authority) == '/') {
+                ++authority;
+            }
+            url = scheme->concat(String::createASCIIString("//"))
+                      ->concat(rest->substring(authority,
+                                               rest->length() - authority));
+        } else if (scheme->equals("file:") && !rest->startsWith("//") &&
+                   baseURL->isEmpty()) {
+            auto* slashes = rest->startsWith("/")
+                                ? String::createASCIIString("//")
+                                : String::createASCIIString("///");
+            url = scheme->concat(slashes)->concat(rest);
+        } else {
+            url = scheme->concat(rest);
+        }
     }
     // An input with a scheme ignores the base, and a fragment-only input is
     // the one relative input an opaque-path base (data:, about:, blob:, ...)
@@ -807,19 +827,19 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     m_baseURL = baseURL;
 
     // protocol
-    if (m_urlString->startsWith("file", false)) {
+    if (m_urlString->startsWith("file:", false)) {
         m_protocol = FILE_PROTOCOL;
     } else if (m_urlString->startsWith("https:", false)) {
         m_protocol = HTTPS_PROTOCOL;
     } else if (m_urlString->startsWith("http:", false)) {
         m_protocol = HTTP_PROTOCOL;
-    } else if (m_urlString->startsWith("blob", false)) {
+    } else if (m_urlString->startsWith("blob:", false)) {
         m_protocol = BLOB_PROTOCOL;
-    } else if (m_urlString->startsWith("data", false)) {
+    } else if (m_urlString->startsWith("data:", false)) {
         m_protocol = DATA_PROTOCOL;
-    } else if (m_urlString->startsWith("about", false)) {
+    } else if (m_urlString->startsWith("about:", false)) {
         m_protocol = ABOUT_PROTOCOL;
-    } else if (m_urlString->startsWith("javascript", false)) {
+    } else if (m_urlString->startsWith("javascript:", false)) {
         m_protocol = JAVASCRIPT_PROTOCOL;
     } else if (m_urlString->startsWith("wss:", false)) {
         m_protocol = WSS_PROTOCOL;
@@ -834,27 +854,52 @@ void ResourceURL::parseURLString(String* baseURL, String* url)
     // The URL Standard stores a lowercase scheme and ASCII domain for
     // network URLs. Fold only those components so credentials and path data
     // retain their original spelling. https://url.spec.whatwg.org/#host-parsing
-    if (isHTTPFamilyURL() || isWSURL() || isWSSURL()) {
+    if (isHTTPFamilyURL() || isWSURL() || isWSSURL() ||
+        m_urlString->startsWith("ftp:")) {
         size_t hostStart = m_passwordEnd == m_usernameStart ? m_passwordEnd
                                                             : m_passwordEnd + 1;
-        const auto chars = m_urlString->bufferAccessData();
-        auto hasUppercase = [&](size_t start, size_t end) {
-            for (size_t i = start; i < end; ++i) {
-                if (isASCIIUpper(chars[i])) {
-                    return true;
+        auto* host = hostname();
+        auto* normalized = host;
+        if (host->startsWith("[") && host->endsWith("]")) {
+            struct in6_addr address;
+            auto text =
+                host->substring(1, host->length() - 2)->toUTF8NonGCString();
+            m_isValid = inet_pton(AF_INET6, text.c_str(), &address) == 1;
+        } else {
+            if (host->contains("%")) {
+                normalized = createPercentDecodingString(
+                    host->toUTF8NonGCString(), false);
+            }
+            m_isValid = !normalized->isEmpty();
+            for (size_t i = 0; i < normalized->length(); ++i) {
+                auto c = normalized->charAt(i);
+                if (c <= 0x20 || c == 0x7F || c == '#' || c == '%' ||
+                    c == '/' || c == ':' || c == '<' || c == '>' || c == '?' ||
+                    c == '@' || c == '[' || c == 0x5C || c == ']' || c == '^' ||
+                    c == '|') {
+                    m_isValid = false;
+                    break;
                 }
             }
-            return false;
-        };
-        if (hasUppercase(0, m_protocolEnd) ||
-            hasUppercase(hostStart, m_hostEnd)) {
+        }
+        if (!m_isValid) {
+            return;
+        }
+
+        normalized = normalized->toASCIILower();
+        bool emptyPath = m_pathEnd == m_portEnd;
+        if (!normalized->equals(host) || emptyPath) {
             StringBuilder builder;
-            builder.appendString(protocol());
-            builder.appendSubString(m_urlString, m_protocolEnd, hostStart);
-            builder.appendString(hostname()->toASCIILower());
-            builder.appendSubString(m_urlString, m_hostEnd,
+            builder.appendSubString(m_urlString, 0, hostStart);
+            builder.appendString(normalized);
+            builder.appendSubString(m_urlString, m_hostEnd, m_portEnd);
+            if (emptyPath) {
+                builder.appendChar('/');
+            }
+            builder.appendSubString(m_urlString, m_portEnd,
                                     m_urlString->length());
             m_urlString = builder.finalize();
+            resolvePositions();
         }
     }
 

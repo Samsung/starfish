@@ -229,7 +229,7 @@ public:
         Optional<Promise*> promise, RequestCredentials credentials,
         ReferrerURL* referrer, String* nonce,
         Optional<String*> integrity = nullptr,
-        Optional<HTMLLinkElement*> link = nullptr)
+        Optional<HTMLLinkElement*> link = nullptr, bool delayLoad = true)
     {
         auto& moduleScripts = executionContext->document()->moduleScripts();
         auto* data = new Document::ScriptModuleData(nullptr, targetURL);
@@ -252,6 +252,9 @@ public:
 
         RawTextResource* res =
             document->resourceLoader().fetchModuleScript(targetURL);
+        if (promise || !delayLoad) {
+            res->markThisResourceIsDoesNotAffectWindowOnLoad();
+        }
         res->addResourceClient(new DeferredScriptDownloadClient(
             res, document, nonce,
             integrity ? integrity.value()
@@ -274,7 +277,6 @@ public:
         , m_isModule(module)
         , m_isLoaded(false)
         , m_successToLoad(false)
-        , m_fromParser(fromParser)
         , m_responseMIMEType(String::emptyString)
         , m_responseURL(res->url()->urlString())
         , m_credentials(RequestCredentials::SameOrigin)
@@ -284,8 +286,11 @@ public:
         , m_nonce(script->nonce())
         , m_integrity(integrity)
     {
-        m_document->m_deferredScriptElements.push_back(
-            std::make_pair(script, this));
+        if (!module) {
+            auto& queue = fromParser ? m_document->m_parserModuleScripts
+                                     : m_document->m_dynamicModuleScripts;
+            queue.push_back({ script, nullptr, this, false });
+        }
     }
 
     DeferredScriptDownloadClient(Resource* res, Document* document,
@@ -294,7 +299,6 @@ public:
         , m_isModule(true)
         , m_isLoaded(false)
         , m_successToLoad(false)
-        , m_fromParser(false)
         , m_responseMIMEType(String::emptyString)
         , m_responseURL(res->url()->urlString())
         , m_credentials(RequestCredentials::SameOrigin)
@@ -304,33 +308,6 @@ public:
         , m_nonce(nonce)
         , m_integrity(integrity)
     {
-        m_document->m_pendingDynamicLoadedModules.push_back(
-            std::make_pair(res->url(), this));
-    }
-
-    void removeThisClientFromDocumentList()
-    {
-        size_t pos = 0;
-        if (m_element) {
-            while (true) {
-                if (m_document->m_deferredScriptElements[pos].second == this) {
-                    break;
-                }
-                pos++;
-            }
-
-            m_document->m_deferredScriptElements.erase(pos);
-        } else {
-            while (true) {
-                if (m_document->m_pendingDynamicLoadedModules[pos].second ==
-                    this) {
-                    break;
-                }
-                pos++;
-            }
-
-            m_document->m_pendingDynamicLoadedModules.erase(pos);
-        }
     }
 
     virtual void didLoadFailed()
@@ -345,10 +322,9 @@ public:
         auto* request = m_resource->resourceRequest().value();
         auto mimeType = MimeType::parseFromString(request->responseMimeType());
         m_responseMIMEType = mimeType.stringWithoutParameter();
+        // A queued script can execute after Resource clears its request.
+        m_responseURL = moduleResponseURL(request);
         if (m_isModule) {
-            // A queued module may be processed after Resource clears its
-            // request.
-            m_responseURL = moduleResponseURL(request);
             m_credentials = request->requestCredentials();
             m_referrerPolicy = moduleResponseReferrerPolicy(request);
             auto status = request->status();
@@ -373,44 +349,21 @@ public:
         if (m_element) {
             m_element->m_didScriptExecuted = true;
         }
-        if (!m_successToLoad) {
-            removeThisClientFromDocumentList();
-
+        if (m_isModule && m_successToLoad) {
+            prepareModule();
+        } else if (!m_successToLoad && m_isModule) {
             auto& moduleScripts = m_document->moduleScripts();
             for (auto* ms : moduleScripts) {
                 if (ms->url && *ms->url.value() == *resource()->url()) {
                     ms->hasLoadingError = true;
                     ms->hasFetchError = true;
 
-                    // dynamic loaded script
-                    if (!m_element) {
-                        for (auto* promise :
-                             ms->promiseForDynamicLoadedModule) {
-                            notifyDynamicLoadedModuleError(
-                                m_document->scriptBindingInstance(), promise);
-                        }
-                        ms->promiseForDynamicLoadedModule.clear();
-                    }
-
                     break;
                 }
             }
         }
 
-        if (m_document->documentBuilder() == nullptr) {
-            // Removing a failed request can unblock completed requests.
-            // Process them before deciding the document is ready.
-            m_document->executeDeferredScripts();
-            size_t fromParserCount = 0;
-            for (const auto& e : m_document->m_deferredScriptElements) {
-                if (e.second->m_fromParser) {
-                    fromParserCount++;
-                }
-            }
-            if (fromParserCount == 0) {
-                m_document->notifyDomContentLoaded();
-            }
-        }
+        m_document->notifyDomContentLoaded();
     }
 
     void prepareModule();
@@ -418,7 +371,6 @@ public:
     bool m_isModule;
     bool m_isLoaded;
     bool m_successToLoad;
-    bool m_fromParser;
     String* m_responseMIMEType;
     String* m_responseURL;
     RequestCredentials m_credentials;
@@ -429,40 +381,39 @@ public:
     String* m_integrity;
 };
 
-void Document::executeDeferredScripts()
+bool Document::isDeferredClassicScriptReady(
+    DeferredScriptDownloadClient* client)
 {
-    while (!m_deferredScriptElements.empty() &&
-           m_deferredScriptElements.front().second->m_isLoaded) {
-        auto* client = m_deferredScriptElements.front().second;
-        auto type =
-            client->m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
-        if (client->m_isModule) {
-            client->prepareModule();
-        } else if (isJavaScriptType(type.data(), type.size())) {
-            auto* element = client->m_element.value();
-            auto* instance = element->window()->scriptBindingInstance();
-            CurrentScriptManager manager(element->document(), element);
-            IgnoreDestructiveWritesScope ignoreWrites(element->document());
-            ScriptProfileLogger logger;
-            evaluateScript(
-                instance,
-                createScriptSource(instance,
-                                   client->resource()->asTextResource()),
-                client->resource()->url()->urlString(), nullptr,
-                new ScriptFetchOptions(
-                    moduleCredentials(element), scriptReferrerPolicy(element),
-                    client->resource()->url()->urlString(), element->nonce()));
-            instance->engineInstance()->performMicrotaskCheckpointAfterScript();
-        }
-        m_deferredScriptElements.erase(m_deferredScriptElements.begin());
-    }
+    return client->m_isLoaded;
+}
 
-    while (!m_pendingDynamicLoadedModules.empty() &&
-           m_pendingDynamicLoadedModules.front().second->m_isLoaded) {
-        m_pendingDynamicLoadedModules.front().second->prepareModule();
-        m_pendingDynamicLoadedModules.erase(
-            m_pendingDynamicLoadedModules.begin());
+void Document::executeDeferredClassicScript(
+    DeferredScriptDownloadClient* client)
+{
+    auto type = client->m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
+    auto* element = client->m_element.value();
+    if (client->m_successToLoad && isJavaScriptType(type.data(), type.size())) {
+        auto* instance = element->window()->scriptBindingInstance();
+        CurrentScriptManager manager(element->document(), element);
+        IgnoreDestructiveWritesScope ignoreWrites(element->document());
+        ScriptProfileLogger logger;
+        evaluateScript(
+            instance,
+            createScriptSource(instance, client->resource()->asTextResource()),
+            client->m_responseURL, nullptr,
+            new ScriptFetchOptions(moduleCredentials(element),
+                                   scriptReferrerPolicy(element),
+                                   client->m_responseURL, element->nonce()));
+        instance->engineInstance()->performMicrotaskCheckpointAfterScript();
     }
+    auto* strings = element->starfish()->staticStrings();
+    auto* typeName = client->m_successToLoad ? strings->m_load.localName()
+                                             : strings->m_error.localName();
+    element->dispatchEventByUA(new Event(element->executionContext(), typeName,
+                                         EventInit(false, false)));
+    element->document()
+        ->resourceLoader()
+        .decreasePendingResourceCountWhileDocumentOpening();
 }
 
 void DeferredScriptDownloadClient::prepareModule()
@@ -509,7 +460,8 @@ void DeferredScriptDownloadClient::prepareModule()
             requestDynamicImportedScriptOrItsSubScript(
                 m_document->executionContext(), url.value(), nullptr,
                 m_credentials, new ReferrerURL(m_responseURL, m_referrerPolicy),
-                m_nonce);
+                m_nonce, nullptr, nullptr,
+                resource()->isThisResourceDoesAffectWindowOnLoad());
         }
     }
 }
@@ -618,7 +570,8 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
     RawTextResource* res =
         module ? loader.fetchModuleScript(targetURL)
                : loader.fetchClassicScript(targetURL, element->charset());
-    if (module || (!async && defer)) {
+    const bool queuedClassic = !module && !async && (defer || !fromParser);
+    if (module || queuedClassic) {
         auto* integrity = String::emptyString;
         if (module) {
             auto attribute = element->getAttribute(
@@ -635,8 +588,11 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
             new ScriptDownloadClient(element, res, shouldResumeParsing));
     }
 
-    // load, error event of module is dispatched by another place
-    if (!module) {
+    if (queuedClassic) {
+        loader.increasePendingResourceCountWhileDocumentOpening();
+    }
+    // Queued scripts dispatch their events when execution reaches them.
+    if (!module && !queuedClassic) {
         res->addResourceClient(new ElementResourceClient(element, res, true));
     }
 
@@ -751,6 +707,7 @@ static bool processImportMap(Document* document, String* txt)
         return String::fromUTF8(value.GetString(), value.GetStringLength());
     };
     auto addSpecifiers = [&](const rapidjson::Value& entries, String* scope) {
+        GCVector<std::pair<String*, Optional<ResourceURL*>>> normalized;
         for (auto entry = entries.MemberBegin(); entry != entries.MemberEnd();
              ++entry) {
             auto* key = fromJSON(entry->name);
@@ -770,7 +727,19 @@ static bool processImportMap(Document* document, String* txt)
                     url = nullptr;
                 }
             }
-            document->addModuleMapping(scope, key, url);
+            auto existing = std::find_if(
+                normalized.begin(), normalized.end(),
+                [&](const std::pair<String*, Optional<ResourceURL*>>& item) {
+                    return item.first->equals(key);
+                });
+            if (existing == normalized.end()) {
+                normalized.emplace_back(key, url);
+            } else {
+                existing->second = url;
+            }
+        }
+        for (const auto& item : normalized) {
+            document->addModuleMapping(scope, item.first, item.second);
         }
     };
 
@@ -1013,6 +982,9 @@ void HTMLScriptElement::didAttributeChanged(QualifiedName name,
                                      attributeRemoved);
     if (name == starfish()->staticStrings()->m_src) {
         executeScript();
+    } else if (name == starfish()->staticStrings()->m_async &&
+               !attributeRemoved) {
+        m_forceAsync = false;
     } else if (name == starfish()->staticStrings()->m_crossorigin) {
         if (attributeRemoved) {
             removeAttribute(value);
@@ -1151,11 +1123,13 @@ void HTMLScriptElement::setText(String* s)
 
 bool HTMLScriptElement::async()
 {
-    return hasAttribute(starfish()->staticStrings()->m_async) != SIZE_MAX;
+    return m_forceAsync ||
+           hasAttribute(starfish()->staticStrings()->m_async) != SIZE_MAX;
 }
 
 void HTMLScriptElement::setAsync(bool b)
 {
+    m_forceAsync = false;
     if (b) {
         setAttribute(starfish()->staticStrings()->m_async, String::emptyString);
     } else {

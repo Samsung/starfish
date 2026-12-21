@@ -232,7 +232,14 @@ public:
         } else
 #endif
         {
-            src = new ResourceURL(srcString, base);
+            auto resolved = ResourceURL::parseModuleSpecifier(srcString, base);
+            if (!resolved) {
+                return std::make_tuple(
+                    LoadModuleResult(Escargot::ErrorObjectRef::Code::TypeError,
+                                     makeModuleLoadErrorString(srcString)),
+                    nullptr, false);
+            }
+            src = resolved.value();
         }
 
         for (size_t i = 0; i < moduleScripts.size(); i++) {
@@ -240,10 +247,9 @@ public:
             if (data->url.hasValue() && *data->url.value() == *src) {
                 existOnLoadedModuleList = true;
                 if (!data->module.hasValue()) {
-                    auto code =
-                        executionContext->hasDocument() && data->hasLoadingError
-                            ? Escargot::ErrorObjectRef::Code::TypeError
-                            : Escargot::ErrorObjectRef::Code::None;
+                    auto code = data->hasLoadingError
+                                    ? Escargot::ErrorObjectRef::Code::TypeError
+                                    : Escargot::ErrorObjectRef::Code::None;
                     return std::make_tuple(
                         LoadModuleResult(code,
                                          makeModuleLoadErrorString(srcString)),
@@ -329,6 +335,16 @@ public:
                                              StringRef* src, ModuleType type,
                                              PromiseObjectRef* promise) override
     {
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && defined(STARFISH_WEBWORKER_HOST)
+        // https://html.spec.whatwg.org/multipage/webappapis.html#hostloadimportedmodule
+        notifyHostImportModuleDynamicallyResult(
+            relatedContext, referrer, src, promise,
+            LoadModuleResult(
+                Escargot::ErrorObjectRef::Code::TypeError,
+                StringRef::createFromASCII(
+                    "import() is not allowed in service workers")));
+        return;
+#endif
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)
         // https://html.spec.whatwg.org/multipage/webappapis.html#hostloadimportedmodule
         // import() in a WorkletGlobalScope completes with a TypeError.
@@ -358,17 +374,59 @@ public:
 #if defined(STARFISH_ENABLE_WORKER)
         auto executionContext = fetchExecutionContext(relatedContext);
         if (executionContext->hasWorkerGlobalScope()) {
-            // Worker script loading is synchronous, so load the module graph
-            // right away and settle the promise with the result.
-            bool hadNetworkError = false;
-            auto module = executionContext->workerGlobalScope()
-                              ->workerScriptController()
-                              ->fetchModuleTree(std::get<1>(loadedModuleResult),
-                                                hadNetworkError);
-            this->notifyHostImportModuleDynamicallyResult(
-                relatedContext, referrer, src, promise,
-                module ? LoadModuleResult(module.value())
-                       : std::get<0>(loadedModuleResult));
+            struct Import : public gc {
+                EscargotStarfishPlatform* platform;
+                ContextRef* context;
+                ScriptRef* referrer;
+                StringRef* specifier;
+                PromiseObjectRef* promise;
+                ResourceURL* url;
+                Optional<ScriptModule> blobModule;
+            };
+
+            auto* job = new Import();
+            job->platform = this;
+            job->context = relatedContext;
+            job->referrer = referrer;
+            job->specifier = src;
+            job->promise = promise;
+            job->url = std::get<1>(loadedModuleResult);
+            auto* worker = executionContext->workerGlobalScope();
+
+            // A blob URL entry must be captured before import() returns.
+            if (job->url->isBlobURL()) {
+                bool networkError = false;
+                job->blobModule =
+                    worker->workerScriptController()->fetchModuleTree(
+                        job->url, networkError);
+            }
+
+            // Queue a task for a new module graph so the current task's
+            // microtask checkpoint can run before the import settles.
+            executionContext->webBase()->messageLoop()->addIdler(
+                worker,
+                [](size_t, void* data) {
+                    auto* job = static_cast<Import*>(data);
+                    auto* context = fetchExecutionContext(job->context);
+                    MicroTaskExecutionManager scope(
+                        context->scriptBindingInstance()->engineInstance());
+                    auto module = job->blobModule;
+                    if (!job->url->isBlobURL()) {
+                        bool networkError = false;
+                        module = context->workerGlobalScope()
+                                     ->workerScriptController()
+                                     ->fetchModuleTree(job->url, networkError);
+                    }
+                    job->platform->notifyHostImportModuleDynamicallyResult(
+                        job->context, job->referrer, job->specifier,
+                        job->promise,
+                        module ? LoadModuleResult(module.value())
+                               : LoadModuleResult(
+                                     Escargot::ErrorObjectRef::Code::TypeError,
+                                     job->platform->makeModuleLoadErrorString(
+                                         job->url->urlString())));
+                },
+                job);
             return;
         }
 #endif
