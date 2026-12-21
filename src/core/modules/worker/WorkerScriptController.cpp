@@ -190,8 +190,7 @@ Optional<ScriptModule> WorkerScriptController::fetchModuleTree(
     }
 
     // Register before fetching sub modules so that cyclic imports terminate.
-    auto* data =
-        new Document::ScriptModuleData(nullptr, resourceURL, nullptr, false);
+    auto* data = new Document::ScriptModuleData(nullptr, resourceURL);
     m_moduleScripts.push_back(data);
 
     RequestData* requestData = new RequestData();

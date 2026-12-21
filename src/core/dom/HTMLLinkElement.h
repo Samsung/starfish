@@ -37,6 +37,7 @@ public:
         , m_generatedSheet(nullptr)
         , m_styleSheetTextResource(nullptr)
         , m_relList(nullptr)
+        , m_modulePreloadURL(nullptr)
     {
     }
 
@@ -79,6 +80,7 @@ public:
     virtual void didNodeRemovedFromDocumentTree() override;
     void checkLoadStyleSheet();
     void loadStyleSheet();
+    void didFinishModulePreload(ResourceURL* url, bool success);
     void unloadStyleSheetIfExists();
     CSSStyleSheet* generatedSheet()
     {
@@ -93,6 +95,7 @@ protected:
 
 private:
     DOMTokenList* m_relList;
+    Optional<ResourceURL*> m_modulePreloadURL;
 
     String* nonce();
 };

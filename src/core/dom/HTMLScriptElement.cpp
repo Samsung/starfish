@@ -23,6 +23,7 @@
 #include "core/dom/Event.h"
 #include "core/dom/HTMLScriptElement.h"
 #include "core/dom/Text.h"
+#include "core/dom/HTMLLinkElement.h"
 #include "core/dom/builder/html/HTMLDocumentBuilder.h"
 #include "core/dom/parser/HTMLParser.h"
 #include "core/fetch/RequestData.h"
@@ -127,6 +128,36 @@ static RequestCredentials moduleCredentials(HTMLScriptElement* element)
                : RequestCredentials::SameOrigin;
 }
 
+static ReferrerPolicy scriptReferrerPolicy(HTMLElement* element)
+{
+    auto attribute = element->getAttribute(
+        element->starfish()->staticStrings()->m_referrerpolicy);
+    auto policy = attribute ? ReferrerURL::policyFromString(attribute.value())
+                            : ReferrerPolicy::Empty;
+    return policy == ReferrerPolicy::Empty
+               ? element->document()->referrerPolicy()
+               : policy;
+}
+
+static ReferrerPolicy moduleResponseReferrerPolicy(ResourceRequest* request)
+{
+    auto policy = request->referrer()->policy();
+    const auto& headers = request->responseHeaderMap();
+    auto header = headers.find(HTTPHeaderMap::kReferrerPolicy);
+    if (header != headers.end()) {
+        // The last recognized policy in Referrer-Policy wins.
+        for (auto& token : StringUtils::split(header->second, ',')) {
+            StringUtils::trimHTTPWhitespace(token);
+            auto value = ReferrerURL::policyFromString(
+                String::fromUTF8(token.data(), token.size()));
+            if (value != ReferrerPolicy::Empty) {
+                policy = value;
+            }
+        }
+    }
+    return policy;
+}
+
 static String* moduleResponseURL(ResourceRequest* request)
 {
     auto effectiveURL = request->lastEffectiveURL();
@@ -195,25 +226,40 @@ class DeferredScriptDownloadClient : public ResourceClient {
 public:
     static void requestDynamicImportedScriptOrItsSubScript(
         ExecutionContext* executionContext, ResourceURL* targetURL,
-        Optional<Promise*> promise, RequestCredentials credentials)
+        Optional<Promise*> promise, RequestCredentials credentials,
+        ReferrerURL* referrer, String* nonce,
+        Optional<String*> integrity = nullptr,
+        Optional<HTMLLinkElement*> link = nullptr)
     {
         auto& moduleScripts = executionContext->document()->moduleScripts();
-        moduleScripts.push_back(
-            new Document::ScriptModuleData(nullptr, targetURL, nullptr, false));
+        auto* data = new Document::ScriptModuleData(nullptr, targetURL);
+        moduleScripts.push_back(data);
         if (promise) {
-            moduleScripts.back()->promiseForDynamicLoadedModule.push_back(
-                promise.value());
+            data->promiseForDynamicLoadedModule.push_back(promise.value());
+        }
+        if (link) {
+            data->preloadingLinks.push_back(link.value());
         }
 
         Document* document = executionContext->document();
+        if (!document->contentSecurityPolicy()->allowNonceOrSource(
+                CSPDirectives::ScriptSrc, nonce, targetURL)) {
+            data->hasLoadingError = true;
+            data->hasFetchError = true;
+            document->scheduleModuleScripts();
+            return;
+        }
+
         RawTextResource* res =
             document->resourceLoader().fetchModuleScript(targetURL);
         res->addResourceClient(new DeferredScriptDownloadClient(
-            res, document, document->moduleIntegrity(targetURL)));
+            res, document, nonce,
+            integrity ? integrity.value()
+                      : document->moduleIntegrity(targetURL)));
 
         RequestData* reqData = new RequestData();
         reqData->m_url = targetURL;
-        reqData->m_referrer = new ReferrerURL(document->documentURI());
+        reqData->m_referrer = referrer;
         reqData->m_destination = RequestDestination::Script;
         reqData->m_syncLevel = RequestSyncLevel::NeverSync;
         reqData->m_mode = RequestMode::CORS;
@@ -232,8 +278,10 @@ public:
         , m_responseMIMEType(String::emptyString)
         , m_responseURL(res->url()->urlString())
         , m_credentials(RequestCredentials::SameOrigin)
+        , m_referrerPolicy(ReferrerPolicy::Empty)
         , m_document(script->document())
         , m_element(script)
+        , m_nonce(script->nonce())
         , m_integrity(integrity)
     {
         m_document->m_deferredScriptElements.push_back(
@@ -241,7 +289,7 @@ public:
     }
 
     DeferredScriptDownloadClient(Resource* res, Document* document,
-                                 String* integrity)
+                                 String* nonce, String* integrity)
         : ResourceClient(res)
         , m_isModule(true)
         , m_isLoaded(false)
@@ -250,8 +298,10 @@ public:
         , m_responseMIMEType(String::emptyString)
         , m_responseURL(res->url()->urlString())
         , m_credentials(RequestCredentials::SameOrigin)
+        , m_referrerPolicy(ReferrerPolicy::Empty)
         , m_document(document)
         , m_element(nullptr)
+        , m_nonce(nonce)
         , m_integrity(integrity)
     {
         m_document->m_pendingDynamicLoadedModules.push_back(
@@ -300,10 +350,10 @@ public:
             // request.
             m_responseURL = moduleResponseURL(request);
             m_credentials = request->requestCredentials();
-            auto type = m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
+            m_referrerPolicy = moduleResponseReferrerPolicy(request);
             auto status = request->status();
             if ((status && (status < 200 || status >= 300)) ||
-                !isJavaScriptType(type.data(), type.length()) ||
+                !MimeType::isJavaScriptMIMEType(m_responseMIMEType) ||
                 !matchesModuleIntegrity(
                     static_cast<RawTextResource*>(m_resource)->rawData(),
                     m_integrity)) {
@@ -363,6 +413,8 @@ public:
         }
     }
 
+    void prepareModule();
+
     bool m_isModule;
     bool m_isLoaded;
     bool m_successToLoad;
@@ -370,155 +422,95 @@ public:
     String* m_responseMIMEType;
     String* m_responseURL;
     RequestCredentials m_credentials;
+    ReferrerPolicy m_referrerPolicy;
     Document* m_document;
     Optional<HTMLScriptElement*> m_element;
+    String* m_nonce;
     String* m_integrity;
 };
 
 void Document::executeDeferredScripts()
 {
-    while (m_deferredScriptElements.size() &&
-           m_deferredScriptElements.begin()->second->m_isLoaded) {
-        auto client = m_deferredScriptElements.begin()->second;
-        auto s =
+    while (!m_deferredScriptElements.empty() &&
+           m_deferredScriptElements.front().second->m_isLoaded) {
+        auto* client = m_deferredScriptElements.front().second;
+        auto type =
             client->m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
-        bool isModule = client->m_isModule;
-        if (isJavaScriptType(s.data(), s.length())) {
-            if (isModule) {
-                auto* base = client->m_responseURL;
-                Optional<ScriptModule> module = initModule(
-                    window()->scriptBindingInstance(),
-                    createScriptSource(window()->scriptBindingInstance(),
-                                       client->resource()->asTextResource()),
-                    base);
-                auto& moduleScripts = this->moduleScripts();
-                if (module) {
-                    bool fromParser = false;
-                    for (auto* ms : moduleScripts) {
-                        if (ms->url &&
-                            *ms->url.value() == *client->resource()->url()) {
-                            STARFISH_ASSERT(!ms->module.hasValue());
-                            ms->module = module;
-                            fromParser = ms->fromParser;
-                            break;
-                        }
-                    }
-
-                    auto requests = moduleRequests(module.value());
-                    for (size_t i = 0; i < requests.size(); i++) {
-                        String* src = requests[i];
-                        auto resolved = resolveModuleSpecifier(src, base);
-                        if (!resolved) {
-                            continue;
-                        }
-                        auto* targetURL = resolved.value();
-
-                        bool hasURL = false;
-                        for (auto* ms : moduleScripts) {
-                            if (ms->url && *ms->url.value() == *targetURL) {
-                                // we already have the module.
-                                hasURL = true;
-                                break;
-                            }
-                        }
-                        if (!hasURL) {
-                            DeferredScriptDownloadClient::
-                                requestDynamicImportedScriptOrItsSubScript(
-                                    executionContext(), targetURL, nullptr,
-                                    client->m_credentials);
-                        }
-                    }
-                } else {
-                    // parsing error
-                    for (auto* ms : moduleScripts) {
-                        if (ms->url &&
-                            *ms->url.value() == *client->resource()->url()) {
-                            ms->hasLoadingError = true;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                STARFISH_ASSERT(client->m_element.hasValue());
-                Document::CurrentScriptManager manager(
-                    client->m_element->document(), client->m_element.value());
-                Document::IgnoreDestructiveWritesScope ignoreWrites(
-                    client->m_element->document());
-                ScriptProfileLogger logger;
-                evaluateScript(
-                    client->m_element->window()->scriptBindingInstance(),
-                    createScriptSource(
-                        client->m_element->window()->scriptBindingInstance(),
-                        client->resource()->asTextResource()),
-                    client->resource()->url()->urlString());
-                client->m_element->scriptBindingInstance()
-                    ->engineInstance()
-                    ->performMicrotaskCheckpointAfterScript();
-            }
+        if (client->m_isModule) {
+            client->prepareModule();
+        } else if (isJavaScriptType(type.data(), type.size())) {
+            auto* element = client->m_element.value();
+            auto* instance = element->window()->scriptBindingInstance();
+            CurrentScriptManager manager(element->document(), element);
+            IgnoreDestructiveWritesScope ignoreWrites(element->document());
+            ScriptProfileLogger logger;
+            evaluateScript(
+                instance,
+                createScriptSource(instance,
+                                   client->resource()->asTextResource()),
+                client->resource()->url()->urlString(), nullptr,
+                new ScriptFetchOptions(
+                    moduleCredentials(element), scriptReferrerPolicy(element),
+                    client->resource()->url()->urlString(), element->nonce()));
+            instance->engineInstance()->performMicrotaskCheckpointAfterScript();
         }
         m_deferredScriptElements.erase(m_deferredScriptElements.begin());
     }
 
-    while (m_pendingDynamicLoadedModules.size() &&
-           m_pendingDynamicLoadedModules.begin()->second->m_isLoaded) {
-        auto client = m_pendingDynamicLoadedModules.begin()->second;
-        auto s =
-            client->m_responseMIMEType->toASCIILower()->toUTF8NonGCString();
-        if (isJavaScriptType(s.data(), s.length())) {
-            auto* base = client->m_responseURL;
-            Optional<ScriptModule> module = initModule(
-                window()->scriptBindingInstance(),
-                createScriptSource(window()->scriptBindingInstance(),
-                                   client->resource()->asTextResource()),
-                base);
-            auto& moduleScripts = this->moduleScripts();
-            if (module) {
-                for (auto* ms : moduleScripts) {
-                    if (ms->url &&
-                        *ms->url.value() == *client->resource()->url()) {
-                        STARFISH_ASSERT(!ms->module.hasValue());
-                        ms->module = module;
-                        break;
-                    }
-                }
-
-                auto requests = moduleRequests(module.value());
-                for (size_t i = 0; i < requests.size(); i++) {
-                    String* src = requests[i];
-                    auto resolved = resolveModuleSpecifier(src, base);
-                    if (!resolved) {
-                        continue;
-                    }
-                    auto* targetURL = resolved.value();
-
-                    bool hasURL = false;
-                    for (auto* ms : moduleScripts) {
-                        if (ms->url && *ms->url.value() == *targetURL) {
-                            // we already have the module.
-                            hasURL = true;
-                            break;
-                        }
-                    }
-                    if (!hasURL) {
-                        DeferredScriptDownloadClient::
-                            requestDynamicImportedScriptOrItsSubScript(
-                                executionContext(), targetURL, nullptr,
-                                client->m_credentials);
-                    }
-                }
-            } else {
-                // parsing error
-                for (auto* ms : moduleScripts) {
-                    if (ms->url &&
-                        *ms->url.value() == *client->resource()->url()) {
-                        ms->hasLoadingError = true;
-                        break;
-                    }
-                }
-            }
-        }
+    while (!m_pendingDynamicLoadedModules.empty() &&
+           m_pendingDynamicLoadedModules.front().second->m_isLoaded) {
+        m_pendingDynamicLoadedModules.front().second->prepareModule();
         m_pendingDynamicLoadedModules.erase(
             m_pendingDynamicLoadedModules.begin());
+    }
+}
+
+void DeferredScriptDownloadClient::prepareModule()
+{
+    auto& entries = m_document->moduleScripts();
+    auto found = std::find_if(
+        entries.begin(), entries.end(), [&](Document::ScriptModuleData* entry) {
+            return entry->url && *entry->url.value() == *resource()->url();
+        });
+    STARFISH_ASSERT(found != entries.end());
+    auto* entry = *found;
+    STARFISH_ASSERT(!entry->module);
+    auto* instance = m_document->window()->scriptBindingInstance();
+    ScriptValue parseError = nullptr;
+    auto module = initModule(
+        instance, createScriptSource(instance, resource()->asTextResource()),
+        m_responseURL, &parseError);
+    if (!module) {
+        entry->hasLoadingError = true;
+        entry->parseError = parseError;
+        return;
+    }
+
+    entry->module = module;
+    setScriptFetchOptions(
+        module.value(), new ScriptFetchOptions(m_credentials, m_referrerPolicy,
+                                               m_responseURL, m_nonce));
+    for (auto* specifier : moduleRequests(module.value())) {
+        auto url = m_document->resolveModuleSpecifier(specifier, m_responseURL);
+        if (!url) {
+            if (!entry->parseError) {
+                entry->parseError = scriptTypeError(instance, specifier);
+            }
+            entry->hasLoadingError = true;
+            continue;
+        }
+        auto existing =
+            std::find_if(entries.begin(), entries.end(),
+                         [&](Document::ScriptModuleData* candidate) {
+                             return candidate->url &&
+                                    *candidate->url.value() == *url.value();
+                         });
+        if (existing == entries.end()) {
+            requestDynamicImportedScriptOrItsSubScript(
+                m_document->executionContext(), url.value(), nullptr,
+                m_credentials, new ReferrerURL(m_responseURL, m_referrerPolicy),
+                m_nonce);
+        }
     }
 }
 
@@ -559,7 +551,12 @@ public:
                 m_element->window()->scriptBindingInstance(),
                 createScriptSource(m_element->window()->scriptBindingInstance(),
                                    m_resource->asTextResource()),
-                ResourceClient::resource()->url()->urlString());
+
+                ResourceClient::resource()->url()->urlString(), nullptr,
+                new ScriptFetchOptions(moduleCredentials(m_element),
+                                       scriptReferrerPolicy(m_element),
+                                       m_resource->url()->urlString(),
+                                       m_element->nonce()));
             m_element->scriptBindingInstance()
                 ->engineInstance()
                 ->performMicrotaskCheckpointAfterScript();
@@ -606,13 +603,15 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         auto& moduleScripts = element->document()->moduleScripts();
         for (auto* ms : moduleScripts) {
             if (ms->url && *ms->url.value() == *targetURL) {
-                // we already have the module.
+                element->document()->enqueueModuleScript(element, ms,
+                                                         fromParser);
                 return;
             }
         }
 
-        moduleScripts.push_back(new Document::ScriptModuleData(
-            nullptr, targetURL, element, fromParser));
+        auto* data = new Document::ScriptModuleData(nullptr, targetURL);
+        moduleScripts.push_back(data);
+        element->document()->enqueueModuleScript(element, data, fromParser);
     }
 
     auto& loader = element->document()->resourceLoader();
@@ -641,14 +640,7 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         res->addResourceClient(new ElementResourceClient(element, res, true));
     }
 
-    ReferrerPolicy policy;
-    auto nullable = element->getAttribute(
-        element->starfish()->staticStrings()->m_referrerpolicy);
-    if (nullable.hasValue()) {
-        policy = ReferrerURL::policyFromString(nullable.getValue());
-    } else {
-        policy = element->document()->referrerPolicy();
-    }
+    auto policy = scriptReferrerPolicy(element);
     RequestData* reqData = new RequestData();
     reqData->m_url = targetURL;
     reqData->m_referrer =
@@ -861,19 +853,31 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
             m_isAlreadyStarted = true;
             if (isModule()) {
                 auto* base = document()->baseURL()->urlString();
+                ScriptValue parseError = nullptr;
                 Optional<ScriptModule> module =
-                    initModule(window()->scriptBindingInstance(), script, base);
+                    initModule(window()->scriptBindingInstance(), script, base,
+                               &parseError);
+                auto* data = new Document::ScriptModuleData(module, nullptr);
+                data->hasLoadingError = !module;
+                data->parseError = parseError;
+                document()->moduleScripts().push_back(data);
+                document()->enqueueModuleScript(this, data, inParser);
                 if (module) {
-                    document()->moduleScripts().push_back(
-                        new Document::ScriptModuleData(module.value(), nullptr,
-                                                       this, inParser));
-
+                    auto* options = new ScriptFetchOptions(
+                        moduleCredentials(this), scriptReferrerPolicy(this),
+                        document()->documentURI()->urlString(), nonce());
+                    setScriptFetchOptions(module.value(), options);
                     auto requests = moduleRequests(module.value());
                     for (size_t i = 0; i < requests.size(); i++) {
                         String* src = requests[i];
                         auto url =
                             document()->resolveModuleSpecifier(src, base);
-                        if (url && checkSrcSecurity(this, url.value())) {
+                        if (!url && !data->parseError) {
+                            data->parseError = scriptTypeError(
+                                window()->scriptBindingInstance(), src);
+                            data->hasLoadingError = true;
+                        }
+                        if (url) {
                             auto& modules = document()->moduleScripts();
                             auto found = std::find_if(
                                 modules.begin(), modules.end(),
@@ -885,20 +889,13 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
                                 DeferredScriptDownloadClient::
                                     requestDynamicImportedScriptOrItsSubScript(
                                         executionContext(), url.value(),
-                                        nullptr, moduleCredentials(this));
+                                        nullptr, options->credentials,
+                                        new ReferrerURL(
+                                            document()->documentURI(),
+                                            options->referrerPolicy),
+                                        nonce());
                             }
                         }
-                    }
-                    if (!inParser && !document()->documentBuilder()) {
-                        // A dynamically inserted inline module has no root
-                        // fetch callback to drive evaluation after parsing.
-                        webView()->messageLoop()->addIdler(
-                            window(),
-                            [](size_t, void* data) {
-                                auto* document = static_cast<Document*>(data);
-                                document->notifyDomContentLoaded();
-                            },
-                            document());
                     }
                 }
             } else if (isImportMap()) {
@@ -914,8 +911,12 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser)
                 Document::CurrentScriptManager currentScriptManager(document(),
                                                                     this);
                 ScriptProfileLogger logger;
-                evaluateString(window()->scriptBindingInstance(), script,
-                               document()->urlString());
+                evaluateString(
+                    window()->scriptBindingInstance(), script,
+                    document()->baseURL()->urlString(), nullptr,
+                    new ScriptFetchOptions(
+                        moduleCredentials(this), scriptReferrerPolicy(this),
+                        document()->documentURI()->urlString(), nonce()));
                 {
                     MicroTaskExecutionManager m(
                         scriptBindingInstance()->engineInstance());
@@ -1255,24 +1256,55 @@ bool HTMLScriptElement::blockForNoModule()
            hasAttribute(starfish()->staticStrings()->m_nomodule) != SIZE_MAX;
 }
 
-void HTMLScriptElement::requestDynamicImportedModule(
-    ExecutionContext* executionContext, ResourceURL* targetURL,
-    Promise* promise)
+void HTMLScriptElement::preloadModule(HTMLLinkElement* link, ResourceURL* url)
 {
-    auto& moduleScripts = executionContext->document()->moduleScripts();
-    for (auto* ms : moduleScripts) {
-        if (ms->url && *ms->url.value() == *targetURL) {
-            if (ms->hasLoadingError) {
-                notifyDynamicLoadedModuleError(
-                    executionContext->scriptBindingInstance(), promise);
-            } else {
-                ms->promiseForDynamicLoadedModule.push_back(promise);
-            }
+    auto* document = link->document();
+    auto nonce =
+        link->getAttributeOrEmpty(link->starfish()->staticStrings()->m_nonce);
+    for (auto* module : document->moduleScripts()) {
+        if (module->url && *module->url.value() == *url) {
+            module->preloadingLinks.push_back(link);
+            document->scheduleModuleScripts();
             return;
         }
     }
 
+    auto crossOrigin = link->crossOrigin();
+    auto credentials =
+        crossOrigin && crossOrigin.value()->equalsIgnoreCase("use-credentials")
+            ? RequestCredentials::Include
+            : RequestCredentials::SameOrigin;
+    auto integrity =
+        link->getAttribute(link->starfish()->staticStrings()->m_integrity);
     DeferredScriptDownloadClient::requestDynamicImportedScriptOrItsSubScript(
-        executionContext, targetURL, promise, RequestCredentials::SameOrigin);
+        link->executionContext(), url, nullptr, credentials,
+        new ReferrerURL(document->documentURI(), scriptReferrerPolicy(link)),
+        nonce, integrity, link);
+}
+
+void HTMLScriptElement::requestDynamicImportedModule(
+    ExecutionContext* executionContext, ResourceURL* targetURL,
+    Promise* promise, Optional<ScriptFetchOptions*> options)
+{
+    auto* document = executionContext->document();
+    auto& moduleScripts = document->moduleScripts();
+    for (auto* ms : moduleScripts) {
+        if (ms->url && *ms->url.value() == *targetURL) {
+            ms->promiseForDynamicLoadedModule.push_back(promise);
+            document->scheduleModuleScripts();
+            return;
+        }
+    }
+
+    auto credentials =
+        options ? options.value()->credentials : RequestCredentials::SameOrigin;
+    auto policy =
+        options ? options.value()->referrerPolicy : document->referrerPolicy();
+    auto* referrer = options
+                         ? new ReferrerURL(options.value()->referrerURL, policy)
+                         : new ReferrerURL(document->documentURI(), policy);
+    DeferredScriptDownloadClient::requestDynamicImportedScriptOrItsSubScript(
+        executionContext, targetURL, promise, credentials, referrer,
+        options ? options.value()->nonce : String::emptyString);
 }
 } // namespace Starfish

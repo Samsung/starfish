@@ -435,14 +435,13 @@ bool DOMTokenList::supportedTokensOfAnchorAndArea(String* token)
 
 bool DOMTokenList::supportedTokensOfLink(String* token)
 {
-    // TODO check for module preload
-
-    if (token->equals("preload") || token->equals("preconnect") ||
-        token->equals("dns-prefetch") || token->equals("stylesheet") ||
-        token->equals("import") || token->equals("icon") ||
-        token->equals("alternate") || token->equals("prefetch") ||
-        token->equals("prerender") || token->equals("next") ||
-        token->equals("manifest") || token->equals("apple-touch-icon") ||
+    if (token->equals("preload") || token->equals("modulepreload") ||
+        token->equals("preconnect") || token->equals("dns-prefetch") ||
+        token->equals("stylesheet") || token->equals("import") ||
+        token->equals("icon") || token->equals("alternate") ||
+        token->equals("prefetch") || token->equals("prerender") ||
+        token->equals("next") || token->equals("manifest") ||
+        token->equals("apple-touch-icon") ||
         token->equals("apple-touch-icon-precomposed") ||
         token->equals("canonical")) {
         return true;

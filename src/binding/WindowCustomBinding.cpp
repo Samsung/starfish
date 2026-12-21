@@ -86,11 +86,17 @@ namespace Starfish {
 struct TimeOutData : public gc {
     TimeOutData(GlobalScope* globalScope)
         : listener(nullptr)
+        , source(nullptr)
+        , sourceURL(nullptr)
+        , fetchOptions(nullptr)
         , globalScope(globalScope)
         , nestingLevel(0)
     {
     }
     void* listener;
+    Optional<String*> source;
+    String* sourceURL;
+    Optional<ScriptFetchOptions*> fetchOptions;
     GCVector<ScriptValue> argVector;
     GlobalScope* globalScope;
     uint8_t nestingLevel;
@@ -114,8 +120,13 @@ static void timeoutHandler(void* data)
     MicroTaskExecutionManager microTasks(instance->engineInstance());
     uint8_t outerLevel = timer->timerNestingLevel();
     timer->setTimerNestingLevel(td->nestingLevel);
-    callScriptFunction(instance, ValueRef::create(fn), td->argVector.data(),
-                       td->argVector.size(), scriptUndefined());
+    if (td->source) {
+        evaluateString(instance, td->source.value(), td->sourceURL, nullptr,
+                       td->fetchOptions);
+    } else {
+        callScriptFunction(instance, ValueRef::create(fn), td->argVector.data(),
+                           td->argVector.size(), scriptUndefined());
+    }
     timer->setTimerNestingLevel(outerLevel);
     // setInterval's next run re-enters the initialization steps from here.
     td->nestingLevel = Timer::nextTimerNestingLevel(td->nestingLevel);
@@ -155,11 +166,9 @@ ValueRef* setTimeoutWindowFunction(ExecutionStateRef* state,
         if (!window->checkSecurityPolicy()) {
             return ValueRef::create(0);
         }
-        String* bodyStr = toBrowserString(state, argv[0]);
-        String* name[] = { String::emptyString };
-        bool error = false;
-        td->listener = createScriptFunction(window->scriptBindingInstance(),
-                                            name, 1, bodyStr, error);
+        td->source = toBrowserString(state, argv[0]);
+        td->sourceURL = window->document()->baseURL()->urlString();
+        td->fetchOptions = outerScriptFetchOptions(state, td->sourceURL);
     }
 
     td->nestingLevel =
@@ -207,11 +216,9 @@ ValueRef* setIntervalWindowFunction(ExecutionStateRef* state,
         if (!window->checkSecurityPolicy()) {
             return ValueRef::create(0);
         }
-        String* bodyStr = toBrowserString(state, argv[0]);
-        String* name[] = { String::emptyString };
-        bool error = false;
-        td->listener = createScriptFunction(window->scriptBindingInstance(),
-                                            name, 1, bodyStr, error);
+        td->source = toBrowserString(state, argv[0]);
+        td->sourceURL = window->document()->baseURL()->urlString();
+        td->fetchOptions = outerScriptFetchOptions(state, td->sourceURL);
     }
 
     // shortcut: the native repeating timer keeps this period, so runs past

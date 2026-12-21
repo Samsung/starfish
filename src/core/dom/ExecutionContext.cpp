@@ -62,6 +62,11 @@ ExecutionContext::ExecutionContext(GlobalScope* globalScope,
     setSecureContextFromCreationURL(uri);
 }
 
+String* GlobalScope::origin() const
+{
+    return executionContext()->webOrigin()->serialize();
+}
+
 bool GlobalScope::isSecureContext() const
 {
     return executionContext()->isSecureContext();

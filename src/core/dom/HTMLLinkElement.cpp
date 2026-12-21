@@ -23,6 +23,7 @@
 
 #include "Starfish.h"
 #include "core/dom/Document.h"
+#include "core/dom/HTMLScriptElement.h"
 #include "core/dom/DOMTokenList.h"
 #include "core/dom/Event.h"
 #include "core/dom/parser/PreloadScanner.h"
@@ -51,6 +52,7 @@ void* HTMLLinkElement::operator new(size_t size)
         GC_set_bit(desc,
                    GC_WORD_OFFSET(HTMLLinkElement, m_styleSheetTextResource));
         GC_set_bit(desc, GC_WORD_OFFSET(HTMLLinkElement, m_relList));
+        GC_set_bit(desc, GC_WORD_OFFSET(HTMLLinkElement, m_modulePreloadURL));
         HTMLElement::fillGCDescriptor(desc);
         descr = GC_make_descriptor(desc, GC_WORD_LEN(HTMLLinkElement));
         typeInited = true;
@@ -160,6 +162,7 @@ void HTMLLinkElement::didNodeInsertedToDocumentTree()
 void HTMLLinkElement::didNodeRemovedFromDocumentTree()
 {
     HTMLElement::didNodeRemovedFromDocumentTree();
+    m_modulePreloadURL = nullptr;
     unloadStyleSheetIfExists();
 }
 
@@ -174,23 +177,47 @@ void HTMLLinkElement::checkLoadStyleSheet()
     Optional<String*> href = getAttribute(starfish()->staticStrings()->m_href);
     Optional<String*> rel = getAttribute(starfish()->staticStrings()->m_rel);
 
-    if (((type.hasValue() &&
-          isCSSType(
-              type.getValue()->toASCIILower()->toUTF8NonGCString().data())) ||
-         !type.hasValue()) &&
-        href.hasValue() && !href.getValue()->isEmpty() && rel.hasValue()) {
-        String* relString = rel.getValue();
+    bool stylesheet = false;
+    bool modulePreload = false;
+    if (href && !href.value()->isEmpty() && rel) {
         GCVector<StringView> tokens;
-        DOMTokenList::tokenize(relString, tokens);
-        for (size_t i = 0; i < tokens.size(); i++) {
-            if (tokens[i].equals("stylesheet")) {
-                loadStyleSheet();
-                return;
-            }
+        DOMTokenList::tokenize(rel.value()->toASCIILower(), tokens);
+        for (const auto& token : tokens) {
+            stylesheet |= token.equals("stylesheet");
+            modulePreload |= token.equals("modulepreload");
         }
     }
 
-    unloadStyleSheetIfExists();
+    if (modulePreload) {
+        auto* target = url();
+        if (target->isValid() &&
+            (!m_modulePreloadURL || *m_modulePreloadURL.value() != *target)) {
+            m_modulePreloadURL = target;
+            HTMLScriptElement::preloadModule(this, target);
+        }
+    } else {
+        m_modulePreloadURL = nullptr;
+    }
+
+    if (stylesheet &&
+        (!type ||
+         isCSSType(type.value()->toASCIILower()->toUTF8NonGCString().data()))) {
+        loadStyleSheet();
+    } else {
+        unloadStyleSheetIfExists();
+    }
+}
+
+void HTMLLinkElement::didFinishModulePreload(ResourceURL* url, bool success)
+{
+    if (!m_modulePreloadURL || *m_modulePreloadURL.value() != *url) {
+        return;
+    }
+    auto* strings = starfish()->staticStrings();
+    auto* type =
+        success ? strings->m_load.localName() : strings->m_error.localName();
+    dispatchEventIdleTimeByUA(
+        new Event(executionContext(), type, EventInit(false, false)));
 }
 
 class StyleSheetDownloadClient : public ResourceClient {

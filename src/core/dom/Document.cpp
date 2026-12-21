@@ -40,6 +40,7 @@
 #include "core/dom/DOMImplementation.h"
 #include "core/dom/Event.h"
 #include "core/dom/HTMLSlotElement.h"
+#include "core/dom/HTMLLinkElement.h"
 #include "core/dom/UIEvent.h"
 #include "core/dom/MouseEvent.h"
 #include "core/dom/PointerEvent.h"
@@ -713,106 +714,160 @@ void Document::endDocumentParsing()
 // A failed fetch makes the module graph null. Parsing and linking errors
 // instead reach the exception reporting steps when the module runs.
 // https://html.spec.whatwg.org/#fetch-the-descendants-of-and-link-a-module-script
-static bool moduleGraphHasFetchError(Document* document, ScriptModule root)
+static Document::ScriptModuleData* moduleGraphError(Document* document,
+                                                    ScriptModule root)
 {
     auto& entries = document->moduleScripts();
     if (std::none_of(entries.begin(), entries.end(),
                      [](Document::ScriptModuleData* entry) {
-                         return entry->hasFetchError;
+                         return entry->hasLoadingError;
                      })) {
-        return false;
+        return nullptr;
     }
 
+    Optional<Document::ScriptModuleData*> parseFailure;
     GCVector<ScriptModule> visited;
-    visited.push_back(root);
-    for (size_t i = 0; i < visited.size(); ++i) {
-        auto module = visited[i];
-        auto* base = moduleSourceURL(module);
-        for (auto* specifier : moduleRequests(module)) {
-            auto url = document->resolveModuleSpecifier(specifier, base);
-            if (!url) {
-                continue;
-            }
-            for (auto* entry : entries) {
-                if (!entry->url || *entry->url.value() != *url.value()) {
+    GCVector<Document::ScriptModuleData*> work;
+    auto module = root;
+    for (;;) {
+        if (std::find(visited.begin(), visited.end(), module) ==
+            visited.end()) {
+            visited.push_back(module);
+            auto* base = moduleSourceURL(module);
+            auto requests = moduleRequests(module);
+            for (size_t i = requests.size(); i > 0; --i) {
+                auto url =
+                    document->resolveModuleSpecifier(requests[i - 1], base);
+                if (!url) {
                     continue;
                 }
-                if (entry->hasFetchError) {
-                    return true;
+                auto entry =
+                    std::find_if(entries.begin(), entries.end(),
+                                 [&](Document::ScriptModuleData* entry) {
+                                     return entry->url &&
+                                            *entry->url.value() == *url.value();
+                                 });
+                if (entry != entries.end()) {
+                    work.push_back(*entry);
                 }
-                if (entry->module &&
-                    std::find(visited.begin(), visited.end(),
-                              entry->module.value()) == visited.end()) {
-                    visited.push_back(entry->module.value());
-                }
-                break;
             }
         }
+
+        do {
+            if (work.empty()) {
+                return parseFailure.valueOr(nullptr);
+            }
+            auto* entry = work.back();
+            work.pop_back();
+            if (entry->hasFetchError) {
+                return entry;
+            }
+            if (entry->parseError && !parseFailure) {
+                parseFailure = entry;
+            }
+            module = entry->module.valueOr(nullptr);
+        } while (!module);
     }
-    return false;
 }
 
-static void executeModule(Document* document,
-                          GCVector<Document::ScriptModuleData*>& moduleScripts,
-                          size_t startSize, bool fromParser)
+void Document::enqueueModuleScript(HTMLScriptElement* element,
+                                   ScriptModuleData* data, bool fromParser)
 {
-    // we should check moduleScripts.size() here
-    // since we fire load, error events here
-    for (size_t i = 0; i < startSize && i < moduleScripts.size(); i++) {
-        Document::ScriptModuleData* data = moduleScripts[i];
-        if (data->fromParser == fromParser) {
-            // Escargot evaluates imported modules as part of the script
-            // element's graph or when it settles an import() promise.
-            bool failedFetch = data->hasFetchError;
-            if (data->source && !data->hasLoadingError &&
-                !data->source->didModuleLoadOrErrorEventFired()) {
-                auto scriptModule = data->module.value();
-                if (isExecutableModule(scriptModule)) {
-                    failedFetch =
-                        moduleGraphHasFetchError(document, scriptModule);
-                    if (!failedFetch) {
-                        Document::IgnoreDestructiveWritesScope scope(document);
-                        data->wasSuccessful = executeModule(
-                            document->scriptBindingInstance(), scriptModule);
-                    }
-                }
-            }
+    auto& queue = fromParser ? m_parserModuleScripts : m_dynamicModuleScripts;
+    queue.push_back(std::make_pair(element, data));
+    scheduleModuleScripts();
+}
 
-            // dispatch load, error event of js module
-            if (data->source &&
-                !data->source->didModuleLoadOrErrorEventFired() &&
-                (data->url.hasValue() || failedFetch)) {
-                String* eventType;
-                if (data->wasSuccessful) {
-                    eventType = document->starfish()
-                                    ->staticStrings()
-                                    ->m_load.localName();
-                } else {
-                    eventType = document->starfish()
-                                    ->staticStrings()
-                                    ->m_error.localName();
+void Document::scheduleModuleScripts()
+{
+    if (!documentBuilder()) {
+        window()->webView()->messageLoop()->addIdler(
+            window(),
+            [](size_t, void* data) {
+                static_cast<Document*>(data)->notifyDomContentLoaded();
+            },
+            this);
+    }
+}
+
+static Document::ScriptModuleData* moduleFailure(
+    Document* document, Document::ScriptModuleData* data)
+{
+    auto* dependency = data->module
+                           ? moduleGraphError(document, data->module.value())
+                           : nullptr;
+    if (dependency && dependency->hasFetchError) {
+        return dependency;
+    }
+    return data->hasLoadingError ? data : dependency;
+}
+
+void Document::executeModuleScripts(ModuleScriptQueue& queue)
+{
+    ModuleScriptQueue ready;
+    ready.swap(queue);
+    auto* instance = scriptBindingInstance();
+    for (const auto& entry : ready) {
+        auto* element = entry.first;
+        auto* data = entry.second;
+        auto* failure = moduleFailure(this, data);
+        bool failedFetch = failure && failure->hasFetchError;
+        if (failure && failure->parseError) {
+            auto* url =
+                failure->url ? failure->url.value()->urlString() : urlString();
+            reportModuleException(instance, failure->parseError.value(), url);
+        } else if (!failure && data->module) {
+            auto module = data->module.value();
+            if (isExecutableModule(module)) {
+                IgnoreDestructiveWritesScope scope(this);
+                executeModule(instance, module);
+            } else {
+                auto error = moduleEvaluationError(module);
+                if (error) {
+                    reportModuleException(instance, error.value(),
+                                          moduleSourceURL(module));
                 }
-                data->source->dispatchEventByUA(
-                    data->source.value(),
-                    new Event(document->executionContext(), eventType,
-                              EventInit(false, false)),
-                    true);
-                data->source->markModuleLoadOrErrorEventFired();
             }
-            for (auto* promise : data->promiseForDynamicLoadedModule) {
-                // The module may have failed to load/parse, in which case
-                // data->module holds no value. Reject the dynamic import
-                // promise instead of dereferencing the empty Optional.
-                if (data->module.hasValue()) {
-                    notifyDynamicLoadedModuleResult(
-                        document->scriptBindingInstance(), data->module.value(),
-                        promise);
-                } else {
-                    notifyDynamicLoadedModuleError(
-                        document->scriptBindingInstance(), promise);
-                }
+        }
+
+        if (data->url || failedFetch) {
+            auto* strings = starfish()->staticStrings();
+            auto* type = failedFetch ? strings->m_error.localName()
+                                     : strings->m_load.localName();
+            element->dispatchEventByUA(
+                element,
+                new Event(executionContext(), type, EventInit(false, false)),
+                true);
+        }
+    }
+}
+
+static void completeModuleRequests(Document* document)
+{
+    auto& entries = document->moduleScripts();
+    auto* instance = document->scriptBindingInstance();
+    for (size_t i = 0, count = entries.size(); i < count; ++i) {
+        auto* data = entries[i];
+        if (data->preloadingLinks.empty() &&
+            data->promiseForDynamicLoadedModule.empty()) {
+            continue;
+        }
+        auto* failure = moduleFailure(document, data);
+        for (auto* link : data->preloadingLinks) {
+            link->didFinishModulePreload(data->url.value(),
+                                         !failure && data->module);
+        }
+        data->preloadingLinks.clear();
+        GCVector<Promise*> promises;
+        promises.swap(data->promiseForDynamicLoadedModule);
+        for (auto* promise : promises) {
+            if (failure) {
+                notifyDynamicLoadedModuleError(instance, promise,
+                                               failure->parseError);
+            } else {
+                notifyDynamicLoadedModuleResult(instance, data->module.value(),
+                                                promise);
             }
-            data->promiseForDynamicLoadedModule.clear();
         }
     }
 }
@@ -826,9 +881,7 @@ void Document::notifyDomContentLoaded()
 
     MicroTaskExecutionManager m(scriptBindingInstance()->engineInstance());
 
-    size_t startSize = m_moduleScripts.size();
-    auto& moduleScripts = m_moduleScripts;
-    executeModule(this, moduleScripts, startSize, true);
+    executeModuleScripts(m_parserModuleScripts);
 
     if (!m_domContentLoadedFired) {
         m_preloadScanner = nullptr;
@@ -926,7 +979,11 @@ void Document::notifyDomContentLoaded()
         webView()->callPublicWebViewHandler(OnPageParsed, p);
     }
 
-    executeModule(this, moduleScripts, startSize, false);
+    if (m_deferredScriptElements.empty() &&
+        m_pendingDynamicLoadedModules.empty()) {
+        executeModuleScripts(m_dynamicModuleScripts);
+        completeModuleRequests(this);
+    }
 }
 
 void Document::dispose()

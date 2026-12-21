@@ -24,6 +24,8 @@
 
 namespace Starfish {
 
+class HTMLLinkElement;
+
 class HTMLScriptElement : public HTMLElement {
     friend class ScriptDownloadClient;
     friend class DeferredScriptDownloadClient;
@@ -35,7 +37,6 @@ public:
         , m_isParserInserted(false)
         , m_didScriptExecuted(false)
         , m_shouldResumeParsing(false)
-        , m_didModuleLoadOrErrorEventFired(false)
         , m_nonce(nullptr)
     {
 #ifdef STARFISH_TC_COVERAGE
@@ -128,26 +129,17 @@ public:
 
     bool blockForNoModule();
 
-    bool didModuleLoadOrErrorEventFired()
-    {
-        return m_didModuleLoadOrErrorEventFired;
-    }
+    static void preloadModule(HTMLLinkElement* link, ResourceURL* url);
 
-    void markModuleLoadOrErrorEventFired()
-    {
-        m_didModuleLoadOrErrorEventFired = true;
-    }
-
-    static void requestDynamicImportedModule(ExecutionContext* executionContext,
-                                             ResourceURL* targetURL,
-                                             Promise* promise);
+    static void requestDynamicImportedModule(
+        ExecutionContext* executionContext, ResourceURL* targetURL,
+        Promise* promise, Optional<ScriptFetchOptions*> options);
 
 protected:
     bool m_isAlreadyStarted : 1;
     bool m_isParserInserted : 1;
     bool m_didScriptExecuted : 1;
     bool m_shouldResumeParsing : 1;
-    bool m_didModuleLoadOrErrorEventFired : 1;
     Optional<String*> m_nonce;
 };
 } // namespace Starfish

@@ -302,22 +302,49 @@ ScriptValue callHandleNodeFilterFunction(ScriptBindingInstance* instance,
                                          ScriptValue obj, ScriptValue* argv,
                                          size_t argc, ScriptValue thisValue,
                                          bool& error);
+enum class RequestCredentials;
+enum class ReferrerPolicy;
+
+struct ScriptFetchOptions : public gc {
+    RequestCredentials credentials;
+    ReferrerPolicy referrerPolicy;
+    String* referrerURL;
+    String* nonce;
+
+    ScriptFetchOptions(RequestCredentials credentials, ReferrerPolicy policy,
+                       String* referrerURL, String* nonce)
+        : credentials(credentials)
+        , referrerPolicy(policy)
+        , referrerURL(referrerURL)
+        , nonce(nonce)
+    {
+    }
+};
+
+Optional<ScriptFetchOptions*> outerScriptFetchOptions(
+    ScriptExecutionState state, String*& baseURL);
+void setScriptFetchOptions(ScriptModule script, ScriptFetchOptions* options);
+
 ScriptValue evaluateString(ScriptBindingInstance* instance, String* string,
                            String* fileName = String::emptyString,
-                           bool* result = nullptr);
+                           bool* result = nullptr,
+                           Optional<ScriptFetchOptions*> options = nullptr);
 
 ScriptValue evaluateScript(ScriptBindingInstance* instance,
                            Escargot::ScriptSourceRef* source,
                            String* fileName = String::emptyString,
-                           bool* result = nullptr);
+                           bool* result = nullptr,
+                           Optional<ScriptFetchOptions*> options = nullptr);
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
                                   String* string,
-                                  String* fileName = String::emptyString);
+                                  String* fileName = String::emptyString,
+                                  ScriptValue* parseError = nullptr);
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
                                   Escargot::ScriptSourceRef* source,
-                                  String* fileName = String::emptyString);
+                                  String* fileName = String::emptyString,
+                                  ScriptValue* parseError = nullptr);
 
 Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
                                               String* str);
@@ -333,10 +360,14 @@ String* moduleSourceURL(ScriptModule module);
 GCVector<String*> moduleRequests(ScriptModule module);
 bool executeModule(ScriptBindingInstance* instance, ScriptModule module);
 bool isExecutableModule(ScriptModule module);
+Optional<ScriptValue> moduleEvaluationError(ScriptModule module);
+void reportModuleException(ScriptBindingInstance* instance, ScriptValue error,
+                           String* url);
 void notifyDynamicLoadedModuleResult(ScriptBindingInstance* instance,
                                      ScriptModule module, Promise* promise);
 void notifyDynamicLoadedModuleError(ScriptBindingInstance* instance,
-                                    Promise* promise);
+                                    Promise* promise,
+                                    Optional<ScriptValue> exception = nullptr);
 
 Optional<bool> setScriptObjectProperty(ScriptBindingInstance* instance,
                                        ScriptObject object, ScriptValue key,

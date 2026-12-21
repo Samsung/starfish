@@ -344,8 +344,10 @@ public:
         auto loadedModuleResult =
             loadModule(relatedContext, referrer, src, type);
 
-        if (std::get<0>(loadedModuleResult).script.hasValue() ||
-            !std::get<1>(loadedModuleResult)) {
+        auto loaded = std::get<0>(loadedModuleResult).script;
+        if (!std::get<1>(loadedModuleResult) ||
+            (loaded && (loaded->isExecuted() ||
+                        !fetchExecutionContext(relatedContext)->hasDocument()))) {
             this->notifyHostImportModuleDynamicallyResult(
                 relatedContext, referrer, src, promise,
                 std::get<0>(loadedModuleResult));
@@ -379,7 +381,9 @@ public:
             std::get<1>(loadedModuleResult),
             new Promise(
                 fetchExecutionContext(relatedContext)->scriptBindingInstance(),
-                promise));
+                promise),
+            referrer ? static_cast<ScriptFetchOptions*>(referrer->hostDefinedData())
+                     : nullptr);
 #else
         this->notifyHostImportModuleDynamicallyResult(
             relatedContext, referrer, src, promise,
@@ -2094,9 +2098,27 @@ Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
     return createScriptSource(instance, resource->text());
 }
 
+Optional<ScriptFetchOptions*> outerScriptFetchOptions(ScriptExecutionState state,
+                                                       String*& baseURL)
+{
+    auto script = state->resolveOuterScript();
+    if (!script) {
+        return nullptr;
+    }
+    if (script->src()->length()) {
+        baseURL = moduleSourceURL(script.value());
+    }
+    return static_cast<ScriptFetchOptions*>(script->hostDefinedData());
+}
+
+void setScriptFetchOptions(ScriptModule script, ScriptFetchOptions* options)
+{
+    script->setHostDefinedData(options);
+}
+
 ScriptValue evaluateScript(ScriptBindingInstance* instance,
                            Escargot::ScriptSourceRef* source, String* fileName,
-                           bool* result)
+                           bool* result, Optional<ScriptFetchOptions*> options)
 {
     INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kScript,
                                      "evaluate javascript string");
@@ -2132,6 +2154,10 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
     float time = (float)((parseEnd - parseStart) / 1000.f);
     STARFISH_LOG_INFO("js parse %f ms", time);
 #endif
+
+    if (options) {
+        setScriptFetchOptions(scriptRef.script.value(), options.value());
+    }
 
     ContextRef* ctx = instance->scriptContext();
 #if defined(STARFISH_ENABLE_DEBUGGER)
@@ -2180,15 +2206,16 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
 }
 
 ScriptValue evaluateString(ScriptBindingInstance* instance, String* string,
-                           String* fileName, bool* result)
+                           String* fileName, bool* result,
+                           Optional<ScriptFetchOptions*> options)
 {
     return evaluateScript(instance, createScriptSource(instance, string),
-                          fileName, result);
+                          fileName, result, options);
 }
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
                                   Escargot::ScriptSourceRef* source,
-                                  String* fileName)
+                                  String* fileName, ScriptValue* parseError)
 {
     INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kScript,
                                      "init javascript module");
@@ -2201,6 +2228,15 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
 
     auto scriptRef = initializeScript(instance, source, fileName, true);
     if (!scriptRef.isSuccessful()) {
+        if (parseError) {
+            *parseError = Evaluator::execute(
+                instance->scriptContext(),
+                [](ExecutionStateRef* state, ErrorObjectRef::Code code,
+                   StringRef* message) -> ValueRef* {
+                    return ErrorObjectRef::create(state, code, message);
+                },
+                scriptRef.parseErrorCode, scriptRef.parseErrorMessage).result;
+        }
         STARFISH_LOG_ERROR(
             "Script parse error: %s %s", fileName->toUTF8NonGCString().data(),
             toBrowserString(instance, scriptRef.parseErrorMessage)
@@ -2218,9 +2254,11 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
 }
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
-                                  String* string, String* fileName)
+                                  String* string, String* fileName,
+                                  ScriptValue* parseError)
 {
-    return initModule(instance, createScriptSource(instance, string), fileName);
+    return initModule(instance, createScriptSource(instance, string), fileName,
+                      parseError);
 }
 
 String* moduleSourceURL(ScriptModule module)
@@ -2286,6 +2324,23 @@ bool executeModule(ScriptBindingInstance* instance, ScriptModule module)
     return true;
 }
 
+void reportModuleException(ScriptBindingInstance* instance, ScriptValue error,
+                           String* url)
+{
+    ErrorEventInit info;
+    info.setMessage(toBrowserString(instance, error));
+    info.setFilename(url);
+    info.setError(error);
+    instance->dispatchErrorEventToGlobalScope(info);
+}
+
+Optional<ScriptValue> moduleEvaluationError(ScriptModule module)
+{
+    return module->wasThereErrorOnModuleEvaluation()
+               ? Optional<ScriptValue>(module->moduleEvaluationError())
+               : Optional<ScriptValue>();
+}
+
 bool isExecutableModule(ScriptModule module)
 {
     auto ms = module->moduleStatus();
@@ -2323,8 +2378,31 @@ void notifyDynamicLoadedModuleResult(ScriptBindingInstance* instance,
 }
 
 void notifyDynamicLoadedModuleError(ScriptBindingInstance* instance,
-                                    Promise* promise)
+                                    Promise* promise,
+                                    Optional<ScriptValue> exception)
 {
+    if (exception) {
+        auto* object = promise->scriptValue()->asPromiseObject();
+        auto& imports = instance->dynamicImportedModuleData();
+        auto entry = std::find_if(imports.begin(), imports.end(),
+                                   [&](const std::tuple<StringRef*, ScriptRef*,
+                                                         PromiseObjectRef*,
+                                                         PlatformRef*>& item) {
+                                       return std::get<2>(item) == object;
+                                   });
+        STARFISH_ASSERT(entry != imports.end());
+        imports.erase(entry);
+        Evaluator::execute(
+            instance->scriptContext(),
+            [](ExecutionStateRef* state, PromiseObjectRef* object,
+               ValueRef* error) -> ValueRef* {
+                object->reject(state, error);
+                return ValueRef::createUndefined();
+            },
+            object, exception.value());
+        return;
+    }
+
     Escargot::PlatformRef::LoadModuleResult loadModuleResult(
         ErrorObjectRef::Code::TypeError,
         StringRef::createFromASCII("failed to load Module"));

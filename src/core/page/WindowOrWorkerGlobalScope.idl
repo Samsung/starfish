@@ -11,7 +11,7 @@ typedef (CanvasImageSource or
  NoInterfaceObject,
  Exposed=(Window,Worker)]
 interface WindowOrWorkerGlobalScope {
-  [Unimplemented, Replaceable] readonly attribute USVString origin;
+  [Replaceable] readonly attribute USVString origin;
 
   readonly attribute boolean isSecureContext;
   readonly attribute boolean crossOriginIsolated;

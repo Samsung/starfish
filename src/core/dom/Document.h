@@ -48,6 +48,7 @@ class HTMLBodyElement;
 class HTMLHeadElement;
 class HTMLHtmlElement;
 class HTMLImageElement;
+class HTMLLinkElement;
 class HTMLMapElement;
 class SVGElement;
 class SVGAnimationElement;
@@ -653,24 +654,20 @@ public:
 
     struct ScriptModuleData : public gc {
         Optional<ScriptModule> module;
+        Optional<ScriptValue> parseError;
         Optional<ResourceURL*> url;
-        Optional<HTMLScriptElement*> source;
         GCVector<Promise*> promiseForDynamicLoadedModule;
-        bool fromParser;
+        GCVector<HTMLLinkElement*> preloadingLinks;
         bool hasLoadingError;
         bool hasFetchError;
-        bool wasSuccessful;
 
         ScriptModuleData(Optional<ScriptModule> module,
-                         Optional<ResourceURL*> url,
-                         Optional<HTMLScriptElement*> source, bool fromParser)
+                         Optional<ResourceURL*> url)
             : module(module)
+            , parseError(nullptr)
             , url(url)
-            , source(source)
-            , fromParser(fromParser)
             , hasLoadingError(false)
             , hasFetchError(false)
-            , wasSuccessful(false)
         {
         }
     };
@@ -678,6 +675,10 @@ public:
     {
         return m_moduleScripts;
     }
+
+    void scheduleModuleScripts();
+    void enqueueModuleScript(HTMLScriptElement* script, ScriptModuleData* data,
+                             bool fromParser);
 
     struct ImportMapData : public gc {
         String* scope;
@@ -970,6 +971,8 @@ protected:
         GC_set_bit(desc,
                    GC_WORD_OFFSET(Document, m_pendingDynamicLoadedModules));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_moduleScripts));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_parserModuleScripts));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_dynamicModuleScripts));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_importMap));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_moduleIntegrity));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_resolvedModuleSpecifiers));
@@ -1060,6 +1063,11 @@ protected:
     GCVector<std::pair<ResourceURL*, DeferredScriptDownloadClient*>>
         m_pendingDynamicLoadedModules;
     GCVector<ScriptModuleData*> m_moduleScripts;
+    using ModuleScriptQueue =
+        GCVector<std::pair<HTMLScriptElement*, ScriptModuleData*>>;
+    ModuleScriptQueue m_parserModuleScripts;
+    ModuleScriptQueue m_dynamicModuleScripts;
+    void executeModuleScripts(ModuleScriptQueue& queue);
     GCVector<ImportMapData*> m_importMap;
     GCVector<std::pair<ResourceURL*, String*>> m_moduleIntegrity;
     using ResolvedModuleSpecifiers =

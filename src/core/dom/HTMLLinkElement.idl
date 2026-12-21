@@ -9,7 +9,7 @@ interface HTMLLinkElement : HTMLElement {
   [Unimplemented, CEReactions] attribute RequestDestination as; // (default "")
   [SameObject, PutForwards=value] readonly attribute DOMTokenList relList;
   [CEReactions] attribute DOMString media;
-  [Unimplemented, CEReactions] attribute DOMString integrity;
+  [CEReactions, Reflect] attribute DOMString integrity;
   [CEReactions, Reflect] attribute DOMString hreflang;
   [CEReactions] attribute DOMString type;
   [Unimplemented, SameObject, PutForwards=value] readonly attribute DOMTokenList sizes;
