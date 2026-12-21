@@ -41,6 +41,7 @@ http://web-platform.test:8000/html/syntax/xmldecl/xmldecl-3.html
 http://web-platform.test:8000/encoding/bom-handling.html
 http://web-platform.test:8000/encoding/remove-only-one-bom.html
 http://web-platform.test:8000/html/syntax/serializing-html-fragments/initial-linefeed-pre.html
+http://web-platform.test:8000/html/syntax/parsing/named-character-references.html
 http://web-platform.test:8000/html/semantics/forms/form-submission-0/url-encoded.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-setter-01.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-getter-01.html

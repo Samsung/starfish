@@ -132,9 +132,9 @@ void HTMLParser::parseStep(bool shouldEndParseWhenThereIsNoToken)
             if (shouldEndParseWhenThereIsNoToken) {
                 // A document stream ends only after parser-inserted scripts
                 // have had their chance to write. The tree builder needs the
-                // EOF token even for an empty document.
-                if (!m_treeBuilder.isParsingFragment() &&
-                    !m_input.haveSeenEndOfFile()) {
+                // EOF token even for an empty document, and the tokenizer to
+                // finish a character reference at the end of a fragment.
+                if (!m_input.haveSeenEndOfFile()) {
                     m_input.markEndOfFile();
                     continue;
                 }
