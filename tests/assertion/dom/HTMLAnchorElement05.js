@@ -25,7 +25,7 @@ function HTMLAnchorElement05() {
 
     testNode.password = "word";
     href = testNode.href;
-    if (href != "http://user:word@www.example.com:123?search=abc#example") {
+    if (href != "http://user:word@www.example.com:123/?search=abc#example") {
         console.log("FAIL");
         wptTestEnd();
         return;

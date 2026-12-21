@@ -24,6 +24,7 @@
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/fetch/Fetch.h"
+#include "core/fetch/HeadersData.h"
 #include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
 #include "platform/network/http/HTTPStatus.h"
@@ -216,6 +217,16 @@ void Fetch::start()
 
 void Fetch::success(ResourceRequest* request)
 {
+    // An opaque filtered response exposes no URL, headers, or body.
+    // https://fetch.spec.whatwg.org/#concept-filtered-response-opaque
+    if (request->responseType() == ResponseType::Opaque) {
+        m_response->setType(ResponseType::Opaque);
+        m_response->setStatus(0);
+        m_response->headers()->setGuard(Guard::Immutable);
+        m_promise->fulfill(m_response->scriptValue());
+        return;
+    }
+
     auto status = request->status();
     m_response->setStatus(status);
     m_response->setStatusText(httpStatusCodeToText(status));

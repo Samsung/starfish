@@ -87,13 +87,13 @@ struct TimeOutData : public gc {
     TimeOutData(GlobalScope* globalScope)
         : listener(nullptr)
         , source(nullptr)
-        , sourceURL(nullptr)
+        , sourceURL(String::emptyString)
         , fetchOptions(nullptr)
         , globalScope(globalScope)
         , nestingLevel(0)
     {
     }
-    void* listener;
+    Optional<ScriptValue> listener;
     Optional<String*> source;
     String* sourceURL;
     Optional<ScriptFetchOptions*> fetchOptions;
@@ -110,7 +110,6 @@ struct ScreenShotTimeOutData : public gc {
 static void timeoutHandler(void* data)
 {
     TimeOutData* td = (TimeOutData*)data;
-    FunctionObjectRef* fn = (FunctionObjectRef*)td->listener;
     ScriptBindingInstance* instance =
         td->globalScope->executionContext()->scriptBindingInstance();
     Timer* timer = td->globalScope->webBase()->timer();
@@ -124,7 +123,7 @@ static void timeoutHandler(void* data)
         evaluateString(instance, td->source.value(), td->sourceURL, nullptr,
                        td->fetchOptions);
     } else {
-        callScriptFunction(instance, ValueRef::create(fn), td->argVector.data(),
+        callScriptFunction(instance, td->listener.value(), td->argVector.data(),
                            td->argVector.size(), scriptUndefined());
     }
     timer->setTimerNestingLevel(outerLevel);
@@ -161,7 +160,7 @@ ValueRef* setTimeoutWindowFunction(ExecutionStateRef* state,
     }
     // Handle argument arg0
     if (argv[0]->isCallable()) {
-        td->listener = argv[0]->asObject();
+        td->listener = argv[0];
     } else {
         if (!window->checkSecurityPolicy()) {
             return ValueRef::create(0);
@@ -211,7 +210,7 @@ ValueRef* setIntervalWindowFunction(ExecutionStateRef* state,
     }
     // Handle argument arg0
     if (argv[0]->isCallable()) {
-        td->listener = argv[0]->asObject();
+        td->listener = argv[0];
     } else {
         if (!window->checkSecurityPolicy()) {
             return ValueRef::create(0);
@@ -237,7 +236,6 @@ ValueRef* setIntervalWindowFunction(ExecutionStateRef* state,
 static void requestAnimationFrameHandler(void* data)
 {
     TimeOutData* td = (TimeOutData*)data;
-    ObjectRef* fn = (ObjectRef*)td->listener;
 
     double DOMHighResTimeStamp =
         (td->globalScope->webBase()->lastRenderingTick() -
@@ -250,7 +248,7 @@ static void requestAnimationFrameHandler(void* data)
                         td->argVector.end());
     ScriptBindingInstance* instance =
         td->globalScope->executionContext()->scriptBindingInstance();
-    callScriptFunction(instance, ValueRef::create(fn), newArgVector.data(),
+    callScriptFunction(instance, td->listener.value(), newArgVector.data(),
                        newArgVector.size(), scriptUndefined());
 }
 
@@ -283,7 +281,7 @@ ValueRef* requestAnimationFrameWindowFunction(ExecutionStateRef* state,
     if (!argv[0]->isCallable()) {
         THROW_EXCEPTION(ILLEGAL_INVOKE);
     }
-    td->listener = argv[0]->asObject();
+    td->listener = argv[0];
 
     return ValueRef::create(
         window->requestAnimationFrame(requestAnimationFrameHandler, td));

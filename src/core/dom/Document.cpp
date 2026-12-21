@@ -713,21 +713,20 @@ void Document::endDocumentParsing()
 // A failed fetch makes the module graph null. Parsing and linking errors
 // instead reach the exception reporting steps when the module runs.
 // https://html.spec.whatwg.org/#fetch-the-descendants-of-and-link-a-module-script
-static Document::ScriptModuleData* moduleGraphError(Document* document,
-                                                    ScriptModule root,
-                                                    bool& pending)
+static Optional<Document::ScriptModuleData*> moduleGraphError(
+    Document* document, ScriptModule root, bool& pending)
 {
     auto& entries = document->moduleScripts();
     Optional<Document::ScriptModuleData*> parseFailure;
     GCVector<ScriptModule> visited;
     GCVector<Document::ScriptModuleData*> work;
-    auto module = root;
+    Optional<ScriptModule> module = root;
     for (;;) {
-        if (std::find(visited.begin(), visited.end(), module) ==
+        if (std::find(visited.begin(), visited.end(), module.value()) ==
             visited.end()) {
-            visited.push_back(module);
-            auto* base = moduleSourceURL(module);
-            auto requests = moduleRequests(module);
+            visited.push_back(module.value());
+            auto* base = moduleSourceURL(module.value());
+            auto requests = moduleRequests(module.value());
             for (size_t i = requests.size(); i > 0; --i) {
                 auto url =
                     document->resolveModuleSpecifier(requests[i - 1], base);
@@ -748,7 +747,7 @@ static Document::ScriptModuleData* moduleGraphError(Document* document,
 
         do {
             if (work.empty()) {
-                return parseFailure.valueOr(nullptr);
+                return parseFailure;
             }
             auto* entry = work.back();
             work.pop_back();
@@ -761,7 +760,7 @@ static Document::ScriptModuleData* moduleGraphError(Document* document,
             if (!entry->module && !entry->hasLoadingError) {
                 pending = true;
             }
-            module = entry->module.valueOr(nullptr);
+            module = entry->module;
         } while (!module);
     }
 }
@@ -787,17 +786,18 @@ void Document::scheduleModuleScripts()
         this);
 }
 
-static Document::ScriptModuleData* moduleFailure(
+static Optional<Document::ScriptModuleData*> moduleFailure(
     Document* document, Document::ScriptModuleData* data, bool& pending)
 {
     pending = !data->module && !data->hasLoadingError;
-    auto* dependency =
+    auto dependency =
         data->module ? moduleGraphError(document, data->module.value(), pending)
                      : nullptr;
     if (dependency && dependency->hasFetchError) {
         return dependency;
     }
-    return data->hasLoadingError ? data : dependency;
+    return data->hasLoadingError ? Optional<Document::ScriptModuleData*>(data)
+                                 : dependency;
 }
 
 void Document::executeScriptElements(ScriptElementQueue& queue, bool ordered)
@@ -828,7 +828,7 @@ void Document::executeScriptElements(ScriptElementQueue& queue, bool ordered)
         }
         auto* data = task.module.value();
         bool pending;
-        auto* failure = moduleFailure(this, data, pending);
+        auto failure = moduleFailure(this, data, pending);
         if (pending && !(failure && failure->hasFetchError)) {
             if (ordered) {
                 break;
@@ -882,7 +882,7 @@ static void completeModuleRequests(Document* document)
             continue;
         }
         bool pending;
-        auto* failure = moduleFailure(document, data, pending);
+        auto failure = moduleFailure(document, data, pending);
         if (pending && !(failure && failure->hasFetchError)) {
             continue;
         }
@@ -907,7 +907,15 @@ static void completeModuleRequests(Document* document)
 
 void Document::notifyDomContentLoaded()
 {
-    MicroTaskExecutionManager m(scriptBindingInstance()->engineInstance());
+    auto* engine = scriptBindingInstance()->engineInstance();
+    // Run queued scripts from a task that can checkpoint while the
+    // classic script is still document.currentScript.
+    if (engine->macroTaskCounter() &&
+        (!m_dynamicModuleScripts.empty() || !m_parserModuleScripts.empty())) {
+        scheduleModuleScripts();
+        return;
+    }
+    MicroTaskExecutionManager m(engine);
 
     executeScriptElements(m_dynamicModuleScripts, false);
     completeModuleRequests(this);

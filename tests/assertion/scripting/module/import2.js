@@ -1,6 +1,4 @@
-console.log("loading testImport");
-testAssert(order == 0)
-order++;
+log.push("dependency");
 
 function testImport(a) {
     return a + a;

@@ -371,15 +371,15 @@ void ResourceRequest::changeReadyState(ReadyState readyState,
             (!executionContext()->webOrigin()->isSameOrigin(resWebOrigin) &&
              !resWebOrigin->isOpaque())) {
             // 14.1 If request's response tainting is "cors", then:
-            m_responseData->m_type = ResponseType::Cors;
+            m_responseData->m_type =
+                isNoCorsFetch() ? ResponseType::Opaque : ResponseType::Cors;
         } else {
             // 14.2 Set response to the following filtered response with
             // response as its internal response, depending on request's
             // response tainting: "basic" for a same-origin response. The
             // header list a script may see is narrowed accordingly where the
             // response is exposed (Response::setHeadersFromHeaderMap and
-            // XMLHttpRequest's header getters). An "opaque" filtered
-            // response for no-cors cross-origin requests is still TODO.
+            // XMLHttpRequest's header getters).
             m_responseData->m_type = ResponseType::Basic;
         }
     } else if (readyState == ReadyState::Done) {

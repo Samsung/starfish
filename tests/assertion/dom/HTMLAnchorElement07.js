@@ -25,7 +25,7 @@ function HTMLAnchorElement07() {
 
     testNode.hash = "section";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123?search=abc#section") {
+    if (href != "http://user:pass@www.example.com:123/?search=abc#section") {
         console.log("FAIL");
         wptTestEnd();
         return;
@@ -33,7 +33,7 @@ function HTMLAnchorElement07() {
 
     testNode.hash = "#research";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123?search=abc#research") {
+    if (href != "http://user:pass@www.example.com:123/?search=abc#research") {
         console.log("FAIL");
         wptTestEnd();
         return;
@@ -41,7 +41,7 @@ function HTMLAnchorElement07() {
 
     testNode.hash = "##other";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123?search=abc##other") {
+    if (href != "http://user:pass@www.example.com:123/?search=abc##other") {
         console.log("FAIL");
         wptTestEnd();
         return;

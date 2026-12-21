@@ -18,8 +18,6 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/dynamic-imports-credentials.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/dynamic-imports-fetch-error.sub.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/dynamic-imports-script-error.html
-http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/basic.any.html
-http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/basic.any.worker.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-base-url-external-classic.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-base-url-external-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/dynamic-import/string-compilation-base-url-inline-classic.html

@@ -407,7 +407,10 @@ def wpt_serve_testharness_canvas():
 
 
 def wpt_serve_testharness_html():
-    _wpt_serve_run("html_*.res")
+    _wpt_serve_run_groups([
+        (("html_*.res",), (_WPT_HTML_MODULE_MICROTASKS_LIST,), 8, DEFAULT_TEST_TIMEOUT),
+        _WPT_HTML_MODULE_MICROTASKS_GROUP,
+    ])
 
 
 def wpt_serve_testharness_xhr():
@@ -419,7 +422,10 @@ def wpt_serve_testharness_fetch():
 
 
 def wpt_serve_testharness_worker():
-    _wpt_serve_run("worker.res", daemons=("Starfish-sharedworker",))
+    # The SharedWorker dynamic import WPT drains a million Promise jobs and
+    # takes longer than the default per-test deadline in unoptimized builds.
+    _wpt_serve_run("worker.res", timeout=240,
+                   daemons=("Starfish-sharedworker",))
 
 
 def wpt_serve_testharness_serviceworker():
@@ -437,6 +443,10 @@ def wpt_serve_testharness_websocket():
 def wpt_serve_testharness_webrtc():
     _wpt_serve_run("webrtc.res")
 
+
+# These module tests drain a million Promise jobs on unoptimized builds.
+_WPT_HTML_MODULE_MICROTASKS_LIST = "html_module_microtasks.res"
+_WPT_HTML_MODULE_MICROTASKS_GROUP = ((_WPT_HTML_MODULE_MICROTASKS_LIST,), (), 8, 240)
 
 # Offline audio renders can consume substantial memory per case; keep
 # concurrent renderers low so the timeout remains meaningful on CI hosts.
@@ -490,8 +500,9 @@ def wpt_serve_testharness():
     # dedicated wpt_serve_testharness_webaudio concurrency.
     _wpt_serve_run_groups([
         ((), ("worker.res", "serviceworker.res", "webrtc.res",
-              "webaudio_*.res",
+              "webaudio_*.res", _WPT_HTML_MODULE_MICROTASKS_LIST,
               _WPT_WEBSTORAGE_LIST), 8, DEFAULT_TEST_TIMEOUT),
+        _WPT_HTML_MODULE_MICROTASKS_GROUP,
         _WPT_WEBAUDIO_GROUP,
         _WPT_WEBSTORAGE_GROUP,
     ])

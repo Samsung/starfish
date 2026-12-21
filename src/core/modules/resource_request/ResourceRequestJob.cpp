@@ -279,6 +279,13 @@ void FileURLResourceRequestJobDelegate::worker(ResourceRequest* request,
         return;
     }
 
+    // A file response has no HTTP Content-Type header. Recognize
+    // JavaScript file extensions before script loaders check the MIME type.
+    if (filePath->endsWith(".js", false) || filePath->endsWith(".mjs", false)) {
+        request->m_responseData->m_mimeType =
+            String::createASCIIString("text/javascript");
+    }
+
     std::string u8Path = filePath->toUTF8NonGCString();
     if (request->webBase()->m_resolveFilePathCallback) {
         // custom I/O path

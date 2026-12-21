@@ -173,7 +173,7 @@ public:
     }
 #endif
 
-    GCVector<std::tuple<Escargot::StringRef*, Escargot::ScriptRef*,
+    GCVector<std::tuple<Escargot::StringRef*, Optional<Escargot::ScriptRef*>,
                         Escargot::PromiseObjectRef*, Escargot::PlatformRef*>>&
     dynamicImportedModuleData()
     {
@@ -200,7 +200,7 @@ protected:
     ::DeviceAPI::ExtensionManagerInstance* m_deviceAPI = nullptr;
 #endif
 
-    GCVector<std::tuple<Escargot::StringRef*, Escargot::ScriptRef*,
+    GCVector<std::tuple<Escargot::StringRef*, Optional<Escargot::ScriptRef*>,
                         Escargot::PromiseObjectRef*, Escargot::PlatformRef*>>
         m_dynamicImportedModuleData;
 

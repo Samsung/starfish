@@ -331,24 +331,24 @@ void setScriptFetchOptions(ScriptModule script, ScriptFetchOptions* options);
 
 ScriptValue evaluateString(ScriptBindingInstance* instance, String* string,
                            String* fileName = String::emptyString,
-                           bool* result = nullptr,
+                           Optional<bool*> result = nullptr,
                            Optional<ScriptFetchOptions*> options = nullptr);
 
 ScriptValue evaluateScript(ScriptBindingInstance* instance,
                            Escargot::ScriptSourceRef* source,
                            String* fileName = String::emptyString,
-                           bool* result = nullptr,
+                           Optional<bool*> result = nullptr,
                            Optional<ScriptFetchOptions*> options = nullptr);
 
-Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
-                                  String* string,
-                                  String* fileName = String::emptyString,
-                                  ScriptValue* parseError = nullptr);
+Optional<ScriptModule> initModule(
+    ScriptBindingInstance* instance, String* string,
+    String* fileName = String::emptyString,
+    Optional<Optional<ScriptValue>*> parseError = nullptr);
 
-Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
-                                  Escargot::ScriptSourceRef* source,
-                                  String* fileName = String::emptyString,
-                                  ScriptValue* parseError = nullptr);
+Optional<ScriptModule> initModule(
+    ScriptBindingInstance* instance, Escargot::ScriptSourceRef* source,
+    String* fileName = String::emptyString,
+    Optional<Optional<ScriptValue>*> parseError = nullptr);
 
 Escargot::ScriptSourceRef* createScriptSource(ScriptBindingInstance* instance,
                                               String* str);

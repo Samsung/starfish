@@ -337,6 +337,12 @@ public:
         return m_requestData->m_destination;
     }
 
+    bool isNoCorsFetch()
+    {
+        return requestMode() == RequestMode::NoCORS &&
+               requestDestination() == RequestDestination::Empty;
+    }
+
     bool isSubresourceRequest()
     {
         STARFISH_ASSERT(m_requestData);

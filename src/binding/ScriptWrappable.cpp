@@ -198,10 +198,10 @@ public:
         return toJSString(sb.finalize());
     }
 
-    std::tuple<LoadModuleResult, ResourceURL*, bool> loadModule(
+    std::tuple<LoadModuleResult, Optional<ResourceURL*>, bool> loadModule(
         Escargot::ContextRef* relatedContext,
-        Escargot::ScriptRef* whereRequestFrom, Escargot::StringRef* moduleSrc,
-        ModuleType type)
+        Optional<Escargot::ScriptRef*> whereRequestFrom,
+        Escargot::StringRef* moduleSrc, ModuleType type)
     {
         bool existOnLoadedModuleList = false;
         auto executionContext = fetchExecutionContext(relatedContext);
@@ -217,8 +217,9 @@ public:
                                   whereRequestFrom->src())
                 : executionContext->baseURL()->urlString();
         if (whereRequestFrom) {
-            auto* options = static_cast<ScriptFetchOptions*>(
-                whereRequestFrom->hostDefinedData());
+            Optional<ScriptFetchOptions*> options =
+                static_cast<ScriptFetchOptions*>(
+                    whereRequestFrom->hostDefinedData());
             if (options && options->baseURL) {
                 base = options->baseURL.value();
             }
@@ -384,7 +385,7 @@ public:
             struct Import : public gc {
                 EscargotStarfishPlatform* platform;
                 ContextRef* context;
-                ScriptRef* referrer;
+                Optional<ScriptRef*> referrer;
                 StringRef* specifier;
                 PromiseObjectRef* promise;
                 ResourceURL* url;
@@ -397,7 +398,7 @@ public:
             job->referrer = referrer;
             job->specifier = src;
             job->promise = promise;
-            job->url = std::get<1>(loadedModuleResult);
+            job->url = std::get<1>(loadedModuleResult).value();
             auto* worker = executionContext->workerGlobalScope();
 
             // A blob URL entry must be captured before import() returns.
@@ -425,8 +426,8 @@ public:
                                      ->fetchModuleTree(job->url, networkError);
                     }
                     job->platform->notifyHostImportModuleDynamicallyResult(
-                        job->context, job->referrer, job->specifier,
-                        job->promise,
+                        job->context, job->referrer.valueOrNull(),
+                        job->specifier, job->promise,
                         module ? LoadModuleResult(module.value())
                                : LoadModuleResult(
                                      Escargot::ErrorObjectRef::Code::TypeError,
@@ -444,7 +445,7 @@ public:
 
         HTMLScriptElement::requestDynamicImportedModule(
             fetchExecutionContext(relatedContext),
-            std::get<1>(loadedModuleResult),
+            std::get<1>(loadedModuleResult).value(),
             new Promise(
                 fetchExecutionContext(relatedContext)->scriptBindingInstance(),
                 promise),
@@ -2185,7 +2186,8 @@ Optional<ScriptFetchOptions*> outerScriptFetchOptions(
     if (!script) {
         return nullptr;
     }
-    auto* options = static_cast<ScriptFetchOptions*>(script->hostDefinedData());
+    Optional<ScriptFetchOptions*> options =
+        static_cast<ScriptFetchOptions*>(script->hostDefinedData());
     if (options && options->baseURL) {
         baseURL = options->baseURL.value();
     } else if (script->src()->length()) {
@@ -2201,13 +2203,14 @@ void setScriptFetchOptions(ScriptModule script, ScriptFetchOptions* options)
 
 ScriptValue evaluateScript(ScriptBindingInstance* instance,
                            Escargot::ScriptSourceRef* source, String* fileName,
-                           bool* result, Optional<ScriptFetchOptions*> options)
+                           Optional<bool*> result,
+                           Optional<ScriptFetchOptions*> options)
 {
     INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kScript,
                                      "evaluate javascript string");
     if (UNLIKELY(!instance->isScriptingEnabled())) {
         if (result) {
-            *result = false;
+            *result.value() = false;
         }
         return scriptUndefined();
     }
@@ -2227,8 +2230,9 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
             toBrowserString(instance, scriptRef.parseErrorMessage)
                 ->toUTF8NonGCString()
                 .data());
-        if (result)
-            *result = false;
+        if (result) {
+            *result.value() = false;
+        }
         return scriptUndefined();
     }
 
@@ -2278,18 +2282,20 @@ ScriptValue evaluateScript(ScriptBindingInstance* instance,
         errorInfo.setError(errorValue);
         instance->dispatchErrorEventToGlobalScope(errorInfo);
         loggingJSErrorInfo(instance, sbresult);
-        if (result)
-            *result = true;
+        if (result) {
+            *result.value() = true;
+        }
         return errorValue;
     } else {
-        if (result)
-            *result = true;
+        if (result) {
+            *result.value() = true;
+        }
         return sbresult.result;
     }
 }
 
 ScriptValue evaluateString(ScriptBindingInstance* instance, String* string,
-                           String* fileName, bool* result,
+                           String* fileName, Optional<bool*> result,
                            Optional<ScriptFetchOptions*> options)
 {
     return evaluateScript(instance, createScriptSource(instance, string),
@@ -2298,7 +2304,8 @@ ScriptValue evaluateString(ScriptBindingInstance* instance, String* string,
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
                                   Escargot::ScriptSourceRef* source,
-                                  String* fileName, ScriptValue* parseError)
+                                  String* fileName,
+                                  Optional<Optional<ScriptValue>*> parseError)
 {
     INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kScript,
                                      "init javascript module");
@@ -2312,7 +2319,7 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
     auto scriptRef = initializeScript(instance, source, fileName, true);
     if (!scriptRef.isSuccessful()) {
         if (parseError) {
-            *parseError =
+            *parseError.value() =
                 Evaluator::execute(
                     instance->scriptContext(),
                     [](ExecutionStateRef* state, ErrorObjectRef::Code code,
@@ -2340,7 +2347,7 @@ Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
 
 Optional<ScriptModule> initModule(ScriptBindingInstance* instance,
                                   String* string, String* fileName,
-                                  ScriptValue* parseError)
+                                  Optional<Optional<ScriptValue>*> parseError)
 {
     return initModule(instance, createScriptSource(instance, string), fileName,
                       parseError);
@@ -2450,11 +2457,12 @@ static void notifyDynamicLoadedModuleResult(
     for (auto iter = vec.begin(); iter < vec.end(); iter++) {
         if (std::get<2>(*iter) == po) {
             Escargot::StringRef* stringRef = std::get<0>(*iter);
-            Escargot::ScriptRef* scriptRef = std::get<1>(*iter);
+            auto scriptRef = std::get<1>(*iter);
             Escargot::PlatformRef* platformRef = std::get<3>(*iter);
             vec.erase(iter);
             platformRef->notifyHostImportModuleDynamicallyResult(
-                relatedContext, scriptRef, stringRef, po, loadModuleResult);
+                relatedContext, scriptRef.valueOrNull(), stringRef, po,
+                loadModuleResult);
             return;
         }
     }
@@ -2478,8 +2486,8 @@ void notifyDynamicLoadedModuleError(ScriptBindingInstance* instance,
         auto& imports = instance->dynamicImportedModuleData();
         auto entry = std::find_if(
             imports.begin(), imports.end(),
-            [&](const std::tuple<StringRef*, ScriptRef*, PromiseObjectRef*,
-                                 PlatformRef*>& item) {
+            [&](const std::tuple<StringRef*, Optional<ScriptRef*>,
+                                 PromiseObjectRef*, PlatformRef*>& item) {
                 return std::get<2>(item) == object;
             });
         STARFISH_ASSERT(entry != imports.end());

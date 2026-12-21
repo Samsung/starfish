@@ -170,12 +170,15 @@ static String* moduleResponseURL(ResourceRequest* request)
 static bool matchesModuleIntegrity(const std::string& bytes, String* metadata)
 {
     // https://www.w3.org/TR/SRI/#does-response-match-metadatalist
-    static constexpr std::pair<const char*, CryptoAlgorithmType>
-        algorithms[] = {
-            { "sha256-", CryptoAlgorithmType::Sha256 },
-            { "sha384-", CryptoAlgorithmType::Sha384 },
-            { "sha512-", CryptoAlgorithmType::Sha512 },
-        };
+    struct IntegrityAlgorithm {
+        const char* prefix;
+        CryptoAlgorithmType type;
+    };
+    static constexpr IntegrityAlgorithm algorithms[] = {
+        { "sha256-", CryptoAlgorithmType::Sha256 },
+        { "sha384-", CryptoAlgorithmType::Sha384 },
+        { "sha512-", CryptoAlgorithmType::Sha512 },
+    };
     if (metadata->isEmpty()) {
         return true;
     }
@@ -191,9 +194,9 @@ static bool matchesModuleIntegrity(const std::string& bytes, String* metadata)
         auto token = tokens.substr(start, end - start);
         start = tokens.find_first_not_of(whitespace, end);
         for (const auto& algorithm : algorithms) {
-            auto prefixLength = strlen(algorithm.first);
-            if (algorithm.second < strongest ||
-                token.compare(0, prefixLength, algorithm.first) != 0) {
+            auto prefixLength = strlen(algorithm.prefix);
+            if (algorithm.type < strongest ||
+                token.compare(0, prefixLength, algorithm.prefix) != 0) {
                 continue;
             }
             auto encoded =
@@ -209,8 +212,8 @@ static bool matchesModuleIntegrity(const std::string& bytes, String* metadata)
                     std::string::npos) {
                 continue;
             }
-            if (algorithm.second > strongest) {
-                strongest = algorithm.second;
+            if (algorithm.type > strongest) {
+                strongest = algorithm.type;
                 expected = Cryptographic(strongest, bytes).digest();
                 matched = false;
             }
@@ -366,7 +369,7 @@ public:
             }
         }
 
-        m_document->notifyDomContentLoaded();
+        m_document->scheduleModuleScripts();
     }
 
     void prepareModule();
@@ -432,7 +435,7 @@ void DeferredScriptDownloadClient::prepareModule()
     auto* entry = *found;
     STARFISH_ASSERT(!entry->module);
     auto* instance = m_document->window()->scriptBindingInstance();
-    ScriptValue parseError = nullptr;
+    Optional<ScriptValue> parseError;
     auto module = initModule(
         instance, createScriptSource(instance, resource()->asTextResource()),
         m_responseURL, &parseError);
@@ -847,7 +850,7 @@ bool HTMLScriptElement::executeScriptImpl(bool forceSync, bool inParser,
             m_isAlreadyStarted = true;
             if (isModule()) {
                 auto* base = document()->baseURL()->urlString();
-                ScriptValue parseError = nullptr;
+                Optional<ScriptValue> parseError;
                 Optional<ScriptModule> module =
                     initModule(window()->scriptBindingInstance(), script, base,
                                &parseError);

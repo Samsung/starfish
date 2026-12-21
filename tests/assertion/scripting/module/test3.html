@@ -9,40 +9,44 @@
       }
     </style>
     <script>
-        var order = 0;
+        const log = [];
     </script>
-    <script type="module" src="./notfound" onload="testAssert(false)" onerror="console.log('onerror')"></script>
-    <script type="module" src="./test3.js" onload="console.log('test3load');testAssert(order++ == 3)"></script>
+    <script type="module" src="./notfound" onload="testAssert(false)" onerror="log.push('missing')"></script>
+    <script type="module" src="./test3.js" onload="log.push('first:load')"></script>
     <script type="module" onload="testAssert(false)">
-    testAssert(order == 4)
-    order++;
-    console.log("loading3");
+    log.push("inline");
     </script>
     <script type="module">
     import { testImport } from "./test3sub.js"    
 
-    testAssert(order == 5)
-    order++;
-
-    console.log(testImport(3))
+    log.push("inline:import");
     testAssert(testImport(3) == 6)
     </script>
-    <script type="module" src="./test32.js" onload="console.log('test3_2load');console.log(order++ == 7)"></script>
+    <script type="module" src="./test32.js" onload="log.push('last:load')"></script>
   </head>
   <body>
   </body>
   <script>
     window.onload=function() {
-        console.log("onload");
-        testAssert(order == 13)
-        order++;
-        testEnd()
+        // Dynamic modules can finish before or after the parser queue.
+        const ordered = ["missing", "first", "first:load", "inline",
+                         "inline:import", "last", "last:load",
+                         "DOMContentLoaded"];
+        testAssert(JSON.stringify(log.filter(item => ordered.includes(item))) ===
+                   JSON.stringify(ordered));
+        testAssert(log.indexOf("dependency") < log.indexOf("shared"));
+        for (const script of ["first", "dynamic", "dynamic2"]) {
+            testAssert(log.indexOf("shared") < log.indexOf(script));
+            testAssert(log.indexOf(script) < log.indexOf(script + ":load"));
+        }
+        testAssert(log.length === 14);
+        testEnd();
     }
     let scriptEle = document.createElement("script");
     scriptEle.setAttribute("src", "./test3_dynamic.js");
     scriptEle.setAttribute("type", "module");
     scriptEle.onload=function() {
-        testAssert(order++ == 10)
+        log.push("dynamic:load");
     }
     document.body.appendChild(scriptEle);
 
@@ -50,16 +54,14 @@
     scriptEle.setAttribute("src", "./test3_dynamic2.js");
     scriptEle.setAttribute("type", "module");
     scriptEle.onload=function() {
-        testAssert(order++ == 12)
+        log.push("dynamic2:load");
     }
     document.body.appendChild(scriptEle);
 
 
 
     addEventListener("DOMContentLoaded", function() {
-        console.log("DOMContentLoaded");
-        testAssert(order == 8)
-        order++;
+        log.push("DOMContentLoaded");
     });
 
   </script>

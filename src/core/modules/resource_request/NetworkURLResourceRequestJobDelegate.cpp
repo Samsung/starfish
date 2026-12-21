@@ -437,7 +437,10 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
         }
 #ifdef STARFISH_ENABLE_HTTPCACHE
         Optional<HTTPCache*> cache = nwd->request->starfish()->httpCache();
-        if (cache.hasValue() && !nwd->request->isRedirected()) {
+        // Keep an opaque fetch out of the shared disk cache.
+        bool opaqueFetch =
+            request->isNoCorsFetch() && !request->isSameOriginRequest();
+        if (cache.hasValue() && !request->isRedirected() && !opaqueFetch) {
             // FIXME : remove '!nwd->corsPreflightFlag'
             // When 'network-or-cache-fetch' is implemented, the response for
             // request that has useCorsPreflightFlag can be cached.
@@ -678,7 +681,7 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     nwd->hasCorsUnsafeRequestHeaderNames = unsafeHeaders.size() != 0;
 
     // https://fetch.spec.whatwg.org/#ref-for-use-cors-preflight-flag%E2%91%A1
-    if (!m_orgProxy->isSameOriginRequest()) {
+    if (!m_orgProxy->isSameOriginRequest() && !m_orgProxy->isNoCorsFetch()) {
         if (m_orgProxy->useCorsPreflightFlag() ||
             (m_orgProxy->unsafeRequestFlag() &&
              (!FetchUtils::isCorsSafelistedMethod(m_orgProxy->method()) ||
@@ -1450,7 +1453,8 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
                 // when it lands back on the requester's origin.
                 request->m_responseData->m_corsTainted = nwd->corsFlag;
             }
-            if (nwd->corsFlag && !bypassesCors(request)) {
+            if (nwd->corsFlag && !bypassesCors(request) &&
+                !request->isNoCorsFetch()) {
                 bool allowed = true;
                 if (checkCors(nwd)) {
                     if (nwd->httpTransaction->inPreflightRequest()) {
@@ -1587,7 +1591,8 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
         // A "cors"-tainted redirect response is CORS-checked like a final
         // one, so a hop off the request's origin cannot pass the request on
         // without consent. https://fetch.spec.whatwg.org/#http-fetch
-        if (nwd->corsFlag && !bypassesCors(request) && !checkCors(nwd)) {
+        if (nwd->corsFlag && !bypassesCors(request) &&
+            !request->isNoCorsFetch() && !checkCors(nwd)) {
             return 0;
         }
         taintOriginIfRedirectCrossesOrigins(nwd, location->second);

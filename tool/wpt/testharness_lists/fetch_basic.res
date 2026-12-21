@@ -56,6 +56,8 @@ http://web-platform.test:8000/fetch/api/basic/referrer.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/cors/cors-redirect.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-origin.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-origin.any.worker.html
+http://web-platform.test:8000/fetch/api/cors/cors-basic.any.html
+http://web-platform.test:8000/fetch/api/cors/cors-basic.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.worker.html
 http://web-platform.test:8000/fetch/api/cors/cors-filtering.sub.any.html
 http://web-platform.test:8000/fetch/api/cors/cors-cookies-redirect.any.html

@@ -25,7 +25,7 @@ function HTMLAnchorElement06() {
 
     testNode.search= "search=def";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123?search=def#example") {
+    if (href != "http://user:pass@www.example.com:123/?search=def#example") {
         console.log("FAIL");
         wptTestEnd();
         return;
@@ -33,7 +33,7 @@ function HTMLAnchorElement06() {
 
     testNode.search= "?search=ghi";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123?search=ghi#example") {
+    if (href != "http://user:pass@www.example.com:123/?search=ghi#example") {
         console.log("FAIL");
         wptTestEnd();
         return;
@@ -41,7 +41,7 @@ function HTMLAnchorElement06() {
 
     testNode.search= "??search=jkl";
     href = testNode.href;
-    if (href != "http://user:pass@www.example.com:123??search=jkl#example") {
+    if (href != "http://user:pass@www.example.com:123/??search=jkl#example") {
         console.log("FAIL");
         wptTestEnd();
         return;
