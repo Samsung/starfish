@@ -4877,15 +4877,19 @@ public:
 
         GLenum srcFactor = GL_ONE, dstFactor = GL_ONE_MINUS_SRC_ALPHA;
         GLenum equation = GL_FUNC_ADD;
-        bool useDifferenceFactors = false;
+        bool sourceOverAlpha = false;
 
         switch (blendMode) {
         case BlendMode::Normal:
             break;
         case BlendMode::Multiply:
+            // Cs * Cb + Cb * (1 - As) on premultiplied colors: source-over
+            // with the multiply blend (Compositing and Blending), exact on an
+            // opaque backdrop. A transparent source leaves the backdrop.
             srcFactor = GL_DST_COLOR;
-            dstFactor = GL_ZERO;
+            dstFactor = GL_ONE_MINUS_SRC_ALPHA;
             equation = GL_FUNC_ADD;
+            sourceOverAlpha = true;
             break;
         case BlendMode::Darken:
             srcFactor = GL_ONE;
@@ -4898,9 +4902,13 @@ public:
             equation = GL_MAX;
             break;
         case BlendMode::Difference:
+            // Fixed-function GL cannot express abs(backdrop - source). This
+            // matches difference at channel extrema and, unlike subtraction,
+            // keeps a fully transparent masked source from changing the
+            // backdrop. Other channel values need backdrop sampling.
             srcFactor = GL_ONE_MINUS_DST_COLOR;
             dstFactor = GL_ONE_MINUS_SRC_COLOR;
-            useDifferenceFactors = true;
+            sourceOverAlpha = true;
             break;
         case BlendMode::Screen:
             // Cs + Cb * (1 - Cs) on premultiplied colors; the alpha channel
@@ -4924,11 +4932,8 @@ public:
             STARFISH_UNSUPPORTED("Unsupported BlendMode %d", (int)blendMode);
         }
 
-        if (useDifferenceFactors) {
-            // Fixed-function GL cannot express abs(backdrop - source). This
-            // matches difference at channel extrema and, unlike subtraction,
-            // keeps a fully transparent masked source from changing the
-            // backdrop. Other channel values need backdrop sampling.
+        if (sourceOverAlpha) {
+            // The color factors would not composite alpha: As + Ab * (1 - As).
             gl()->blendFuncSeparate(srcFactor, dstFactor, GL_ONE,
                                     GL_ONE_MINUS_SRC_ALPHA);
         } else {

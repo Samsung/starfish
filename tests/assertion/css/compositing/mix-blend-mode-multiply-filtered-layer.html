@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A filtered layer with mix-blend-mode: multiply composites over its backdrop</title>
+<link rel="help" href="https://drafts.fxtf.org/compositing-1/#blendingmultiply">
+<style>
+  body { margin: 0; background: white; }
+  .backdrop { position: absolute; top: 20px; width: 100px; height: 100px;
+              background: rgb(51, 102, 204); }
+  /* The filter gives the blended element a layer of its own. */
+  .blend { position: absolute; inset: 0; filter: blur(2px);
+           mix-blend-mode: multiply; }
+</style>
+</head>
+<body>
+<!-- Nothing to blend: the backdrop shows unchanged. -->
+<div class="backdrop" style="left: 20px"><div class="blend"></div></div>
+<!-- Opaque source: Cs * Cb. -->
+<div class="backdrop" style="left: 140px"><div class="blend" style="background: rgb(255, 128, 0)"></div></div>
+<!-- Half-transparent source: Cs * Cb + Cb * (1 - As). -->
+<div class="backdrop" style="left: 260px"><div class="blend" style="background: rgba(255, 128, 0, 0.5)"></div></div>
+<script>
+  var shot = "mix-blend-mode-multiply-filtered-layer.html.png";
+  window.onload = function () {
+    if (typeof screenShot !== "function") {
+      return;
+    }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        screenShot(shot, function () {
+          console.assert(checkPixelColor(shot, 70, 70, 51, 102, 204, 255, 3),
+                         "a transparent blended layer leaves the backdrop");
+          console.assert(checkPixelColor(shot, 190, 70, 51, 51, 0, 255, 3),
+                         "an opaque source multiplies the backdrop");
+          console.assert(checkPixelColor(shot, 310, 70, 51, 77, 102, 255, 3),
+                         "a half-transparent source keeps half of the backdrop");
+          testEnd();
+        });
+      });
+    });
+  };
+</script>
+</body>
+</html>
