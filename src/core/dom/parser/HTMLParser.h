@@ -66,7 +66,6 @@ public:
         Document* document, bool parserBlocking);
     void startParse();
     void parseStep(bool shouldEndParseWhenThereIsNoToken = true);
-    void endParse();
 
     HTMLTokenizer* tokenizer()
     {
@@ -91,6 +90,7 @@ public:
     }
 
 private:
+    void endParse();
     bool executeBlockingScript(bool forceSync);
 
     HTMLToken& token()

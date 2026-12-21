@@ -4,12 +4,13 @@
 <title>A font-weight with no face of its own uses the nearest face the matching algorithm picks</title>
 <link rel="help" href="https://drafts.csswg.org/css-fonts-4/#font-style-matching">
 <style>
-  /* Only the 400 face can load; the others name a font that does not exist,
-     so text that uses them falls back to monospace. Declared first, the 700
-     face must not win just by order. */
-  @font-face { font-family: AhemFaces; src: local("Starfish Missing Font"); font-weight: 700; }
-  @font-face { font-family: AhemFaces; src: url(../../../fixtures/resources/wpt/fonts/Ahem.ttf); font-weight: 400; }
-  @font-face { font-family: AhemFaces; src: local("Starfish Missing Font"); font-weight: 300; }
+  /* The first-declared face is 700. Its advance differs from Ahem's. */
+  @font-face { font-family: AhemFaces;
+               src: url(../../../../tool/fonts/SamsungOne-300C_v1.0.ttf);
+               font-weight: 700; }
+  @font-face { font-family: AhemFaces;
+               src: url(../../../fixtures/resources/wpt/fonts/Ahem.ttf);
+               font-weight: 400; }
   span { font: 20px AhemFaces, monospace; }
 </style>
 </head>
@@ -20,19 +21,32 @@
 <div><span id="w600" style="font-weight: 600">XXXX</span></div>
 <!-- 400 has a face of its own. -->
 <div><span id="w400" style="font-weight: 400">XXXX</span></div>
+<div><span id="w700" style="font-weight: 700">XXXX</span></div>
 <script>
   function width(id) {
     return document.getElementById(id).getBoundingClientRect().width;
   }
   window.addEventListener("load", function () {
-    document.fonts.load("20px AhemFaces", "X").then(function () {
-      setTimeout(function () {
-        // Ahem glyphs are 1em wide: four of them span 80px.
-        console.assert(width("w400") === 80, "the 400 face is Ahem: " + width("w400"));
-        console.assert(width("w500") === 80, "500 uses the 400 face: " + width("w500"));
-        console.assert(width("w600") !== 80, "600 uses the 700 face: " + width("w600"));
+    function finish() {
+      if (typeof testEnd === "function") {
         testEnd();
-      }, 100);
+      }
+    }
+    Promise.all([
+      document.fonts.load("400 20px AhemFaces", "X"),
+      document.fonts.load("700 20px AhemFaces", "X")
+    ]).then(function () {
+      // Ahem glyphs are 1em wide: four of them span 80px.
+      var normalWidth = width("w400");
+      var boldWidth = width("w700");
+      console.assert(normalWidth === 80, "the 400 face is Ahem: " + normalWidth);
+      console.assert(boldWidth !== normalWidth, "the two faces have different advances");
+      console.assert(width("w500") === normalWidth, "500 uses the 400 face");
+      console.assert(width("w600") === boldWidth, "600 uses the 700 face");
+      finish();
+    }, function (error) {
+      console.assert(false, "the test fonts load: " + error);
+      finish();
     });
   });
 </script>

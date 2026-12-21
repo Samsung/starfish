@@ -180,7 +180,6 @@ DocumentFragment* fragmentParsingAlgorithm(Document* document, String* src,
     HTMLParser parser(document->starfish(), df, contextElement, src);
     parser.startParse();
     parser.parseStep();
-    parser.endParse();
     return df;
 }
 
