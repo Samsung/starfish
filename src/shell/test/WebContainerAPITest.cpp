@@ -1039,6 +1039,7 @@ protected:
     std::atomic<unsigned> m_lastPassImports{ 0 };
     std::atomic<unsigned> m_terminalSubmissions{ 0 };
     LWE::GLReplayResources m_replayResources;
+    std::atomic<bool> m_replaceConsumer{ false };
     std::atomic<bool> m_releaseReplayResources{ false };
     std::atomic<unsigned> m_pendingReads{ 0 };
     std::atomic<unsigned> m_completedReads{ 0 };
@@ -1139,7 +1140,22 @@ TEST_F(WebContainerGLReplayTest, ReplaysWithReusableGLResources)
 {
     ASSERT_TRUE(LWE::WebContainer::SupportsSharedGLReplayResources());
     ASSERT_NO_FATAL_FAILURE(createView(
-        true, {}, [](Target& t) { t.sharedLayerTextures = true; },
+        true, {},
+        [this](Target& t) {
+            t.sharedLayerTextures = true;
+            // Replace the consumer between submissions on the producer
+            // thread. The host cannot bind a dedicated LWE thread's context.
+            if (m_replaceConsumer.exchange(false)) {
+                ASSERT_TRUE(eglDestroyContext(m_display, m_consumer));
+                m_consumer = createContext(m_producer);
+                ASSERT_NE(EGL_NO_CONTEXT, m_consumer);
+                ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+                ASSERT_NO_FATAL_FAILURE(
+                    attachTarget(m_consumerFramebuffer, m_targetTexture));
+                t.framebuffer = m_consumerFramebuffer;
+                ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+            }
+        },
         FrameCommands::Cached));
     m_lwe->LoadData(R"HTML(<!doctype html>
         <body style="margin:0;background:red">
@@ -1148,13 +1164,7 @@ TEST_F(WebContainerGLReplayTest, ReplaysWithReusableGLResources)
         </body>)HTML");
     ASSERT_TRUE(waitForPixel(42, 60, 128, 0, 128));
     // Retire the old consumer but retain its share group and replay cache.
-    ASSERT_TRUE(eglDestroyContext(m_display, m_consumer));
-    m_consumer = createContext(m_producer);
-    ASSERT_NE(EGL_NO_CONTEXT, m_consumer);
-    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
-    ASSERT_NO_FATAL_FAILURE(
-        attachTarget(m_consumerFramebuffer, m_targetTexture));
-    ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+    m_replaceConsumer = true;
     m_lwe->EvaluateJavaScript("layer.style.background = 'lime'");
     ASSERT_TRUE(waitForPixel(42, 60, 128, 128, 0));
 
@@ -1172,13 +1182,17 @@ TEST_F(WebContainerGLReplayTest, ReplaysWithReusableGLResources)
     const auto textures = m_lwe->TakeSharedGLReplayTextures();
     ASSERT_FALSE(textures.empty());
     EXPECT_TRUE(m_lwe->TakeSharedGLReplayTextures().empty());
-    ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
-    for (auto texture : textures) {
-        EXPECT_TRUE(glIsTexture(texture));
-    }
-    glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
-    EXPECT_EQ(GL_NO_ERROR, glGetError());
-    ASSERT_TRUE(makeCurrent(m_producer, m_producerSurface));
+    std::thread consumer([&] {
+        ASSERT_TRUE(makeCurrent(m_consumer, m_consumerSurface));
+        for (auto texture : textures) {
+            EXPECT_TRUE(glIsTexture(texture));
+        }
+        glDeleteTextures(static_cast<GLsizei>(textures.size()),
+                         textures.data());
+        EXPECT_EQ(GL_NO_ERROR, glGetError());
+        EXPECT_TRUE(clearCurrent());
+    });
+    consumer.join();
 }
 
 TEST_F(WebContainerGLReplayTest, ReplayPreservesBatchedFillOrder)
