@@ -102,9 +102,17 @@
   console.assert(near(r[1].left - r[0].right, s + (boxWidth - 2 * w - s)),
                  "pre-wrap: the inner space takes all the free space");
 
-  // Spaces between inline boxes with padding are widened as well.
+  // Leave room for three padded spans, two spaces and a space's worth of
+  // expansion even when the font's space is narrower than the total padding.
+  var nested = document.getElementById("nested");
+  var nestedWidth = 3 * rect(nested.firstElementChild).width + 3 * s;
+  nested.style.width = nestedWidth + "px";
   r = words("nested");
-  console.assert(near(r[2].right, boxWidth), "nested: third span at the end edge");
+  console.assert(r[2].top === r[0].top && r[3].top > r[0].top,
+                 "nested: three spans fit on the first line");
+  console.assert(near(r[2].right, nestedWidth), "nested: third span at the end edge");
+  console.assert(near(r[1].left - r[0].right, s * 1.5),
+                 "nested: space between padded spans widened by s/2");
 
   // Computed values.
   console.assert(computed("justify", "text-align") === "justify", "computed justify");
