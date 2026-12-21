@@ -794,6 +794,8 @@ public:
         return "LineBox";
     }
 
+    bool clampJustifiedText(String* ellipsis);
+
     void* operator new(size_t size);
     void* operator new(size_t /* size */, void* p)
     {

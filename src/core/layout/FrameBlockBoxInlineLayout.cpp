@@ -2705,6 +2705,84 @@ private:
     std::vector<size_t> m_ends;
 };
 
+bool LineBox::clampJustifiedText(String* ellipsis)
+{
+    auto* style = layoutParent()->style();
+    auto alignment = style->textAlign();
+    auto& children = boxes();
+    if ((alignment != JustifyTextAlignValue &&
+         alignment != JustifyAllTextAlignValue) ||
+        style->textJustify() == NoneTextJustifyValue || children.empty() ||
+        !std::all_of(children.begin(), children.end(), [](FrameBox* box) {
+            return box->isInlineTextBox() &&
+                   box->asInlineTextBox()->charDirection() !=
+                       CharDirection::Rtl;
+        })) {
+        return false;
+    }
+
+    // CSS Overflow 4 measures the ellipsis together with the surviving text
+    // for justification. Recover the advances of the plain text runs first.
+    LayoutUnit removedExpansion;
+    for (auto* child : children) {
+        child->moveX(-removedExpansion);
+        if (wordSeparatorCount(child)) {
+            auto advance = child->style()->font()->measureText(
+                child->asInlineTextBox()->text());
+            removedExpansion += child->width() - advance;
+            child->setWidth(advance);
+        }
+    }
+
+    while (true) {
+        auto* last = children.back()->asInlineTextBox();
+        auto* font = last->style()->font();
+        StringView text = last->text();
+        if (wordSeparatorCount(last)) {
+            text.setEnd(text.start());
+        }
+        auto available =
+            contentWidth() - last->x() - font->measureText(ellipsis);
+        if (text.length() && font->measureText(text) > available) {
+            GraphemeBoundaries boundaries(text);
+            auto remaining = boundaries.count();
+            do {
+                --remaining;
+                text.setEnd(remaining ? boundaries.endAt(remaining - 1)
+                                      : text.start());
+            } while (remaining && font->measureText(text) > available);
+        }
+
+        if (text.length() || children.size() == 1) {
+            last->setText(text.substring()->concat(ellipsis));
+            last->setWidth(font->measureText(last->text()));
+            break;
+        }
+        children.pop_back();
+    }
+
+    size_t count = 0;
+    size_t trailing = 0;
+    LayoutUnit trailingWidth;
+    countJustificationOpportunities(this, count, trailing, trailingWidth);
+    auto* last = children.back();
+    auto space = contentWidth() - last->x() - last->width();
+    if (count && space > 0) {
+        size_t done = 0;
+        expandJustificationOpportunities(this, count, space, done);
+        LayoutUnit expansion;
+        for (auto* child : children) {
+            child->moveX(expansion);
+            if (wordSeparatorCount(child)) {
+                expansion +=
+                    child->width() - child->style()->font()->measureText(
+                                         child->asInlineTextBox()->text());
+            }
+        }
+    }
+    return true;
+}
+
 void LineFormattingContext::insertPendingInlineBoxes()
 {
     auto iter = m_pendingInlineBoxes.begin();

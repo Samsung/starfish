@@ -2230,9 +2230,16 @@ void FrameFlexibleBox::layoutFlex(LayoutContext& ctx)
                                  i++) {
                                 lc--;
                                 if (lc == 0) {
+                                    auto* line = lineBoxes[i];
+                                    auto* ellipsis = ctx.starfish()
+                                                         ->staticStrings()
+                                                         ->m_overflowString;
+                                    if (line->clampJustifiedText(ellipsis)) {
+                                        break;
+                                    }
                                     auto lineBoxContentWidth =
-                                        lineBoxes[i]->contentWidth();
-                                    auto& boxes = lineBoxes[i]->boxes();
+                                        line->contentWidth();
+                                    auto& boxes = line->boxes();
                                     for (size_t j = boxes.size() - 1;
                                          j != SIZE_MAX; j--) {
                                         if (boxes[j]->isInlineTextBox()) {
