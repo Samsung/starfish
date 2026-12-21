@@ -145,6 +145,7 @@ void Renderer::clearNativeHandlers()
     m_renderingFinishedCallback = nullptr;
     m_glRenderTargetCallbacks = {};
     m_compositorCommandCallbacks.reset();
+    m_replayState.reset();
     m_softwareRenderTargetCallbacks = {};
 
     m_showSoftwareKeyboardIfPossibleCallback = nullptr;

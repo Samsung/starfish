@@ -370,6 +370,12 @@ public:
         });
     }
 
+    void SetGLReplayCallbacks(const Starfish::GLReplayCallbacks& cb)
+    {
+        ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync(
+            [&]() { m_webView->renderer()->registerGLReplayCallbacks(cb); });
+    }
+
     void SetCompositorCommandCallbacks(
         const Starfish::CompositorCommandCallbacks& callbacks)
     {
@@ -2026,6 +2032,20 @@ bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLFrameCommandCallbacks(
         ->SetGLFrameCommandCallbacks(
             *reinterpret_cast<const Starfish::GLFrameCommandCallbacks*>(
                 callbacks));
+    return true;
+#endif
+}
+
+bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLReplayCallbacks(
+    uintptr_t container, uintptr_t callbacks)
+{
+#if defined(STARFISH_HEADLESS)
+    return false;
+#else
+    static_cast<LWEDelegate::WebContainerImpl*>(
+        reinterpret_cast<LWEDelegate::WebContainer*>(container))
+        ->SetGLReplayCallbacks(
+            *reinterpret_cast<const Starfish::GLReplayCallbacks*>(callbacks));
     return true;
 #endif
 }

@@ -931,6 +931,45 @@ WebContainer* WebContainer::CreateGLWithRecordedFrameCommands(
     return view;
 }
 
+WebContainer* WebContainer::CreateGLWithReplayResources(
+    const WebContainerArguments& args, const RendererGLConfiguration& config,
+    const AcquireGLRenderTarget& acquireTarget,
+    const PrepareGLTexture& prepareTexture, const SubmitGLReplay& submit)
+{
+#ifdef STARFISH_API_ENABLE_LOADER
+    auto setCallbacks =
+        LWEDelegateLoader::getSafeInstance()->getGLReplayRegistration();
+#else
+    auto setCallbacks = &LWEDelegate_WebContainer_SetGLReplayCallbacks;
+#endif
+    if (!setCallbacks || !prepareTexture || !submit) {
+        return nullptr;
+    }
+    auto* view = CreateGLWithRenderTarget(args, config, acquireTarget);
+    if (view) {
+        Starfish::GLReplayCallbacks callbacks{
+            prepareTexture,
+            [submit](const Starfish::GLReplayCallbacks::Replay& replay,
+                     bool finalOutput) {
+                return submit(
+                    [&replay](GLReplayResources& resources) {
+                        Starfish::GLReplayStorage storage{
+                            resources.m_state, resources.m_release
+                        };
+                        replay(storage);
+                    },
+                    finalOutput);
+            }
+        };
+        if (!setCallbacks(reinterpret_cast<uintptr_t>(view->m_delegate.get()),
+                          reinterpret_cast<uintptr_t>(&callbacks))) {
+            view->Destroy();
+            return nullptr;
+        }
+    }
+    return view;
+}
+
 WebContainer* WebContainer::CreateGLWithRecordedCommands(
     const WebContainerArguments& args, const RendererGLConfiguration& config,
     const AcquireGLRenderTarget& acquireTarget,

@@ -22,6 +22,7 @@
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "LWEWebView.h"
 
 #if !defined(STARFISH_HEADLESS)
 
@@ -44,6 +45,7 @@
 #endif
 
 #include <array>
+#include <atomic>
 #include <cstdio>
 #include <list>
 #include <clipper2/clipper.h>
@@ -849,7 +851,7 @@ public:
                 m_lastProgram = p.program;
                 useProgram(p.program);
                 bindTexPos(p.texPos);
-                bindTexIdx(p.texIdx, true);
+                bindTexIdx(p.texIdx);
             }
             return p;
         }
@@ -905,13 +907,8 @@ public:
         p.alpha = gl()->getUniformLocation(p.program, "uAlpha");
         gl()->uniform1i(gl()->getUniformLocation(p.program, "uTexture"), 0);
 
-        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                         GL_STREAM_DRAW);
-        gl()->vertexAttribPointer(p.texPos, 2, GL_FLOAT, false, 0, 0);
-        gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
         bindTexPos(p.texPos);
-        bindTexIdx(p.texIdx, false);
+        bindTexIdx(p.texIdx);
         return p;
     }
 
@@ -938,7 +935,7 @@ public:
     // A layer's filtered image, kept until the layer is repainted or its
     // filter, scale or shown part changes.
     struct FilterResult {
-        const void* surface = nullptr;
+        uint64_t surfaceId = 0;
         uint64_t version = 0;
         std::vector<Compositor::FilterOperation> operations;
         bool shadowOnly = false;
@@ -1113,14 +1110,35 @@ public:
         return m_gl;
     }
 
-    void initializeBuffers()
+    void initializeDrawState()
     {
+        m_lastProgram = 0;
+        m_blendEnabled = true;
         gl()->enable(GL_BLEND);
         gl()->blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         gl()->activeTexture(GL_TEXTURE0);
+    }
+
+    void initializeBuffers()
+    {
+        initializeDrawState();
+
+        static constexpr float texPositions[] = {
+            0, 0, 0, 1, 1, 0, 1, 1, // Regular UVs.
+            0, 1, 0, 0, 1, 1, 1, 0, // Vertically flipped UVs.
+        };
+        static constexpr float texIndices[] = { 0, 1, 2, 3 };
 
         gl()->genBuffers(1, &m_texTexPosBuffer);
+        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
+        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(texPositions), texPositions,
+                         GL_STATIC_DRAW);
         gl()->genBuffers(1, &m_texIdxBuffer);
+        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texIdxBuffer);
+        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(texIndices), texIndices,
+                         GL_STATIC_DRAW);
+        gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
+
         gl()->genBuffers(1, &m_polygonPosBuffer);
     }
 
@@ -1256,8 +1274,16 @@ public:
         m_blendEnabled = true;
     }
 
+    void abandonGLResources()
+    {
+        m_gl = nullptr;
+    }
+
     ~CompositorContextGL()
     {
+        if (!m_gl) {
+            return;
+        }
         useProgram(0);
 
         cleanUpTextureCache();
@@ -1522,7 +1548,7 @@ public:
         size_t count)
     {
         for (auto& e : m_filterResults) {
-            if (e.surface == key.surface && e.version == key.version &&
+            if (e.surfaceId == key.surfaceId && e.version == key.version &&
                 e.shadowOnly == key.shadowOnly && e.scaleX == key.scaleX &&
                 e.scaleY == key.scaleY && sameOperations(e, ops, count) &&
                 e.region.contains(key.region)) {
@@ -1540,7 +1566,7 @@ public:
     {
         // The one it replaces had its content: a pass of the new one reuses
         // its target.
-        dropFilterResults(result.surface, result.shadowOnly, true);
+        dropFilterResults(result.surfaceId, result.shadowOnly, true);
         size_t budget = filterBudget();
         size_t pixels = result.width * result.height;
         for (const auto& e : m_filterResults) {
@@ -1565,12 +1591,12 @@ public:
         return true;
     }
 
-    void dropFilterResults(const void* surface, Optional<bool> shadowOnly,
+    void dropFilterResults(uint64_t surfaceId, Optional<bool> shadowOnly,
                            bool toFBOCache = false)
     {
         for (size_t i = 0; i < m_filterResults.size();) {
             FilterResult& e = m_filterResults[i];
-            if (e.surface != surface ||
+            if (e.surfaceId != surfaceId ||
                 (shadowOnly && e.shadowOnly != shadowOnly.value())) {
                 i++;
                 continue;
@@ -1587,11 +1613,11 @@ public:
 
     // Whether the surface's filtered image was made of an older content:
     // one that changes is made again each frame.
-    bool hasOutdatedFilterResult(const void* surface, uint64_t version)
+    bool hasOutdatedFilterResult(uint64_t surfaceId, uint64_t version)
     {
         return std::any_of(m_filterResults.begin(), m_filterResults.end(),
                            [&](const FilterResult& e) {
-                               return e.surface == surface &&
+                               return e.surfaceId == surfaceId &&
                                       e.version != version;
                            });
     }
@@ -1949,13 +1975,13 @@ public:
             m_rectShaderProgramTexIdx =
                 gl()->getAttribLocation(m_rectShaderProgram, "aTexIdx");
 
-            bindTexIdx(m_rectShaderProgramTexIdx, false);
+            bindTexIdx(m_rectShaderProgramTexIdx);
         } else {
             if (m_lastProgram != m_rectShaderProgram) {
                 m_lastProgram = m_rectShaderProgram;
                 useProgram(m_rectShaderProgram);
 
-                bindTexIdx(m_rectShaderProgramTexIdx, true);
+                bindTexIdx(m_rectShaderProgramTexIdx);
             }
         }
 
@@ -2017,38 +2043,28 @@ public:
             gl()->uniform1i(
                 gl()->getUniformLocation(m_overlayShaderProgram, "uBackdrop"),
                 0);
-            bindTexIdx(m_overlayShaderProgramTexIdx, true);
+            bindTexIdx(m_overlayShaderProgramTexIdx);
         } else if (m_lastProgram != m_overlayShaderProgram) {
             m_lastProgram = m_overlayShaderProgram;
             useProgram(m_overlayShaderProgram);
-            bindTexIdx(m_overlayShaderProgramTexIdx, true);
+            bindTexIdx(m_overlayShaderProgramTexIdx);
         }
         return m_overlayShaderProgram;
     }
 
-    void bindTexIdx(GLint texIdx, bool attach)
+    void bindTexIdx(GLint texIdx)
     {
         gl()->bindBuffer(GL_ARRAY_BUFFER, m_texIdxBuffer);
-        if (!attach) {
-            float index[4] = { 0, 1, 2, 3 };
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 4, index,
-                             GL_STATIC_DRAW);
-        }
-        gl()->vertexAttribPointer(texIdx, 1, GL_FLOAT, false, 0, 0);
+        gl()->vertexAttribPointer(texIdx, 1, GL_FLOAT, false, 0, nullptr);
         gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     void bindTexPos(GLint texPos, bool flipY = false)
     {
         gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-        if (flipY) {
-            float data[] = { 0.f, 1.f, 0.f, 0.f, 1.f, 1.f, 1.f, 0.f };
-            gl()->bufferSubData(GL_ARRAY_BUFFER, 0, sizeof(float) * 8, data);
-        } else {
-            float data[] = { 0.f, 0.f, 0.f, 1.f, 1.f, 0.f, 1.f, 1.f };
-            gl()->bufferSubData(GL_ARRAY_BUFFER, 0, sizeof(float) * 8, data);
-        }
-        gl()->vertexAttribPointer(texPos, 2, GL_FLOAT, false, 0, 0);
+        const uintptr_t offset = flipY ? sizeof(float) * 8 : 0;
+        gl()->vertexAttribPointer(texPos, 2, GL_FLOAT, false, 0,
+                                  reinterpret_cast<const void*>(offset));
         gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
@@ -2059,15 +2075,11 @@ public:
                            size_t bytes)
     {
         gl()->bindBuffer(GL_ARRAY_BUFFER, buffer);
-        if (bytes > capacity) {
-            capacity = bytes;
-            gl()->bufferData(GL_ARRAY_BUFFER, (GLsizeiptr)bytes, NULL,
-                             GL_STREAM_DRAW);
-        } else {
-            gl()->bufferData(GL_ARRAY_BUFFER, (GLsizeiptr)capacity, NULL,
-                             GL_STREAM_DRAW);
-        }
-        gl()->bufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)bytes, data);
+        capacity = std::max(capacity, bytes);
+        gl()->bufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(capacity),
+                         nullptr, GL_STREAM_DRAW);
+        gl()->bufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(bytes),
+                            data);
     }
 
     GLuint texVertexShader()
@@ -2162,22 +2174,15 @@ public:
             gl()->uniform1i(m_texShaderProgramEGLImageExternalTexture, 0);
             gl()->uniform1f(m_texShaderProgramEGLImageExternalAlpha, 1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(m_texShaderProgramEGLImageExternalTexPos,
-                                      2, GL_FLOAT, false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
-
             bindTexPos(m_texShaderProgramEGLImageExternalTexPos);
-            bindTexIdx(m_texShaderProgramEGLImageExternalTexIdx, false);
+            bindTexIdx(m_texShaderProgramEGLImageExternalTexIdx);
         } else {
             if (m_lastProgram != m_texShaderProgramEGLImageExternal) {
                 m_lastProgram = m_texShaderProgramEGLImageExternal;
                 useProgram(m_texShaderProgramEGLImageExternal);
 
                 bindTexPos(m_texShaderProgramEGLImageExternalTexPos);
-                bindTexIdx(m_texShaderProgramEGLImageExternalTexIdx, true);
+                bindTexIdx(m_texShaderProgramEGLImageExternalTexIdx);
             }
         }
 
@@ -2319,24 +2324,15 @@ public:
             gl()->uniform4f(m_texShaderProgramEGLImageExternalWithMaskMaskUV, 0,
                             0, 1, 1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(
-                m_texShaderProgramEGLImageExternalWithMaskTexPos, 2, GL_FLOAT,
-                false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
-
             bindTexPos(m_texShaderProgramEGLImageExternalWithMaskTexPos);
-            bindTexIdx(m_texShaderProgramEGLImageExternalWithMaskTexIdx, false);
+            bindTexIdx(m_texShaderProgramEGLImageExternalWithMaskTexIdx);
         } else {
             if (m_lastProgram != m_texShaderProgramEGLImageExternalWithMask) {
                 m_lastProgram = m_texShaderProgramEGLImageExternalWithMask;
                 useProgram(m_texShaderProgramEGLImageExternalWithMask);
 
                 bindTexPos(m_texShaderProgramEGLImageExternalWithMaskTexPos);
-                bindTexIdx(m_texShaderProgramEGLImageExternalWithMaskTexIdx,
-                           true);
+                bindTexIdx(m_texShaderProgramEGLImageExternalWithMaskTexIdx);
             }
         }
 
@@ -2413,21 +2409,15 @@ public:
             gl()->uniform1i(m_texShaderProgramTexture, 0);
             gl()->uniform1f(m_texShaderProgramAlpha, 1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(m_texShaderProgramTexPos, 2, GL_FLOAT,
-                                      false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
             bindTexPos(m_texShaderProgramTexPos);
-            bindTexIdx(m_texShaderProgramTexIdx, false);
+            bindTexIdx(m_texShaderProgramTexIdx);
         } else {
             if (m_lastProgram != m_texShaderProgram) {
                 m_lastProgram = m_texShaderProgram;
                 useProgram(m_texShaderProgram);
 
                 bindTexPos(m_texShaderProgramTexPos);
-                bindTexIdx(m_texShaderProgramTexIdx, true);
+                bindTexIdx(m_texShaderProgramTexIdx);
             }
         }
 
@@ -2569,21 +2559,15 @@ public:
             gl()->uniform1i(m_texShaderProgramRoundedClipTexture, 0);
             gl()->uniform1f(m_texShaderProgramRoundedClipAlpha, 1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(m_texShaderProgramRoundedClipTexPos, 2,
-                                      GL_FLOAT, false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
             bindTexPos(m_texShaderProgramRoundedClipTexPos);
-            bindTexIdx(m_texShaderProgramRoundedClipTexIdx, false);
+            bindTexIdx(m_texShaderProgramRoundedClipTexIdx);
         } else {
             if (m_lastProgram != m_texShaderProgramRoundedClip) {
                 m_lastProgram = m_texShaderProgramRoundedClip;
                 useProgram(m_texShaderProgramRoundedClip);
 
                 bindTexPos(m_texShaderProgramRoundedClipTexPos);
-                bindTexIdx(m_texShaderProgramRoundedClipTexIdx, true);
+                bindTexIdx(m_texShaderProgramRoundedClipTexIdx);
             }
         }
 
@@ -2657,16 +2641,8 @@ public:
             gl()->uniform1f(m_texShaderProgramRoundedClipEGLImageExternalAlpha,
                             1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(
-                m_texShaderProgramRoundedClipEGLImageExternalTexPos, 2,
-                GL_FLOAT, false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
             bindTexPos(m_texShaderProgramRoundedClipEGLImageExternalTexPos);
-            bindTexIdx(m_texShaderProgramRoundedClipEGLImageExternalTexIdx,
-                       false);
+            bindTexIdx(m_texShaderProgramRoundedClipEGLImageExternalTexIdx);
         } else {
             if (m_lastProgram !=
                 m_texShaderProgramRoundedClipEGLImageExternal) {
@@ -2674,8 +2650,7 @@ public:
                 useProgram(m_texShaderProgramRoundedClipEGLImageExternal);
 
                 bindTexPos(m_texShaderProgramRoundedClipEGLImageExternalTexPos);
-                bindTexIdx(m_texShaderProgramRoundedClipEGLImageExternalTexIdx,
-                           true);
+                bindTexIdx(m_texShaderProgramRoundedClipEGLImageExternalTexIdx);
             }
         }
 
@@ -2789,21 +2764,15 @@ public:
             gl()->uniform1f(m_texShaderProgramWithMaskAlpha, 1);
             gl()->uniform4f(m_texShaderProgramWithMaskMaskUV, 0, 0, 1, 1);
 
-            gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-            gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                             GL_STREAM_DRAW);
-            gl()->vertexAttribPointer(m_texShaderProgramWithMaskTexPos, 2,
-                                      GL_FLOAT, false, 0, 0);
-            gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
             bindTexPos(m_texShaderProgramWithMaskTexPos);
-            bindTexIdx(m_texShaderProgramWithMaskTexIdx, false);
+            bindTexIdx(m_texShaderProgramWithMaskTexIdx);
         } else {
             if (m_lastProgram != m_texShaderProgramWithMask) {
                 m_lastProgram = m_texShaderProgramWithMask;
                 useProgram(m_texShaderProgramWithMask);
 
                 bindTexPos(m_texShaderProgramWithMaskTexPos);
-                bindTexIdx(m_texShaderProgramWithMaskTexIdx, true);
+                bindTexIdx(m_texShaderProgramWithMaskTexIdx);
             }
         }
 
@@ -2944,7 +2913,7 @@ public:
                 m_lastProgram = m_texBlurShaderProgramW;
                 useProgram(m_texBlurShaderProgramW);
                 bindTexPos(m_texBlurShaderProgramWTexPos);
-                bindTexIdx(m_texBlurShaderProgramWTexIdx, true);
+                bindTexIdx(m_texBlurShaderProgramWTexIdx);
             }
             return m_texBlurShaderProgramW;
         }
@@ -2978,14 +2947,8 @@ public:
         gl()->uniform1i(m_texBlurShaderProgramWTexture, 0);
         gl()->uniform1i(m_texBlurShaderProgramWAlphaMask, 1);
 
-        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                         GL_STREAM_DRAW);
-        gl()->vertexAttribPointer(m_texBlurShaderProgramWTexPos, 2, GL_FLOAT,
-                                  false, 0, 0);
-        gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
         bindTexPos(m_texBlurShaderProgramWTexPos);
-        bindTexIdx(m_texBlurShaderProgramWTexIdx, false);
+        bindTexIdx(m_texBlurShaderProgramWTexIdx);
 
         return m_texBlurShaderProgramW;
     }
@@ -2997,7 +2960,7 @@ public:
                 m_lastProgram = m_texBlurShaderProgramEGLImageExternalW;
                 useProgram(m_texBlurShaderProgramEGLImageExternalW);
                 bindTexPos(m_texBlurShaderProgramEGLImageExternalWTexPos);
-                bindTexIdx(m_texBlurShaderProgramEGLImageExternalWTexIdx, true);
+                bindTexIdx(m_texBlurShaderProgramEGLImageExternalWTexIdx);
             }
             return m_texBlurShaderProgramEGLImageExternalW;
         }
@@ -3039,14 +3002,8 @@ public:
         gl()->uniform1i(m_texBlurShaderProgramEGLImageExternalWTexture, 0);
         gl()->uniform1i(m_texBlurShaderProgramEGLImageExternalWAlphaMask, 1);
 
-        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                         GL_STREAM_DRAW);
-        gl()->vertexAttribPointer(m_texBlurShaderProgramEGLImageExternalWTexPos,
-                                  2, GL_FLOAT, false, 0, 0);
-        gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
         bindTexPos(m_texBlurShaderProgramEGLImageExternalWTexPos);
-        bindTexIdx(m_texBlurShaderProgramEGLImageExternalWTexIdx, false);
+        bindTexIdx(m_texBlurShaderProgramEGLImageExternalWTexIdx);
         return m_texBlurShaderProgramEGLImageExternalW;
     }
 
@@ -3057,7 +3014,7 @@ public:
                 m_lastProgram = m_texBlurShaderProgramH;
                 useProgram(m_texBlurShaderProgramH);
                 bindTexPos(m_texBlurShaderProgramHTexPos);
-                bindTexIdx(m_texBlurShaderProgramHTexIdx, true);
+                bindTexIdx(m_texBlurShaderProgramHTexIdx);
             }
             return m_texBlurShaderProgramH;
         }
@@ -3091,14 +3048,8 @@ public:
         gl()->uniform1i(m_texBlurShaderProgramHTexture, 0);
         gl()->uniform1f(m_texBlurShaderProgramHAlpha, 1);
 
-        gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
-        gl()->bufferData(GL_ARRAY_BUFFER, sizeof(float) * 8, NULL,
-                         GL_STREAM_DRAW);
-        gl()->vertexAttribPointer(m_texBlurShaderProgramHTexPos, 2, GL_FLOAT,
-                                  false, 0, 0);
-        gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
         bindTexPos(m_texBlurShaderProgramHTexPos);
-        bindTexIdx(m_texBlurShaderProgramHTexIdx, false);
+        bindTexIdx(m_texBlurShaderProgramHTexIdx);
         return m_texBlurShaderProgramH;
     }
 };
@@ -3246,7 +3197,7 @@ uint32_t CompositorFactory::maximumTextureSizeGl()
     return g_maxTextureSize;
 }
 
-static uint64_t g_canvasSurfaceContentVersion;
+static std::atomic<uint64_t> g_canvasSurfaceId{ 0 };
 
 class CanvasSurfaceGL;
 struct CanvasSurfaceGLListEntry;
@@ -3270,6 +3221,8 @@ struct CompositeLayerGL {
     bool m_isEGLBufferOwner = false;
     bool flipY = false;
     uintptr_t nativeImage = 0;
+    // Replay copies the identity without retaining the producer surface.
+    uint64_t m_surfaceId = 0;
     uint64_t m_contentVersion = 0;
     size_t m_wTextureCount;
     size_t m_hTextureCount;
@@ -3305,6 +3258,8 @@ public:
         m_isEGLImageExternal = false;
         m_isEGLBufferOwner = false;
         m_flag = flag;
+        m_surfaceId =
+            g_canvasSurfaceId.fetch_add(1, std::memory_order_relaxed) + 1;
         m_wTextureCount = 0;
         m_hTextureCount = 0;
         m_textureTileSize = 0;
@@ -3367,6 +3322,8 @@ public:
     virtual void detachNativeBuffer() override
     {
         if (m_textureFragments.size()) {
+            m_renderer->waitForReplayReads();
+            m_contentVersion++;
             if (m_isEGLImageExternal && !m_isEGLBufferOwner) {
             } else {
                 g_totalAllocatedCanvasSurfaceSize -=
@@ -3412,8 +3369,7 @@ public:
                 CompositorContextGL* ctx =
                     (CompositorContextGL*)m_renderer->compositorContext();
                 if (ctx) {
-                    ctx->dropFilterResults(static_cast<CompositeLayerGL*>(this),
-                                           Optional<bool>());
+                    ctx->dropFilterResults(m_surfaceId, Optional<bool>());
                 }
                 for (size_t i = 0; i < m_textureFragments.size(); i++) {
                     if (m_textureFragments[i].sharedTexture) {
@@ -3892,7 +3848,7 @@ public:
         if (m_textureFragments.size() == 0) {
             return;
         }
-        m_contentVersion = ++g_canvasSurfaceContentVersion;
+        m_contentVersion++;
 
         if (m_isEGLImageExternal) {
 #if defined(STARFISH_TIZEN)
@@ -3911,6 +3867,7 @@ public:
         STARFISH_RELEASE_ASSERT(m_buffer);
 
         if (dirtyWidth && dirtyHeight) {
+            m_renderer->waitForReplayReads();
             m_renderer->makeCurrent();
             size_t fragmentIndex = 0;
 
@@ -4428,25 +4385,44 @@ public:
         }
     }
 
-    void submit(const CompositorCommandCallbacks& callbacks,
+    void submit(Renderer& renderer,
                 std::vector<Compositor::FilterOperation> filters)
     {
+        renderer.waitForReplayReads();
+        auto* cached = renderer.replayState();
+        const auto& prepareTexture =
+            cached ? cached->callbacks.prepareTexture
+                   : renderer.compositorCommandCallbacks().prepareTexture;
         for (auto& draw : m_draws) {
             if (draw.covered || draw.operation != GLOperation::Surface) {
                 continue;
             }
-            prepareLayer(draw.layer, callbacks);
+            prepareLayer(draw.layer, prepareTexture);
             for (auto& mask : draw.masks) {
-                prepareLayer(mask.layer, callbacks);
+                prepareLayer(mask.layer, prepareTexture);
             }
         }
-        if (!m_draws.empty()) {
-            callbacks.submit([&] {
-                if (!m_draws.empty()) {
-                    replay(std::move(filters));
-                    m_draws.clear();
-                }
-            });
+        if (m_draws.empty()) {
+            return;
+        }
+        auto replayPass = [&](GLReplayStorage* resources) {
+            if (!m_draws.empty()) {
+                replay(std::move(filters), renderer, resources);
+                m_draws.clear();
+            }
+        };
+        if (cached) {
+            const bool finalOutput = renderer.isFinalRecordedOutput();
+            cached->wait = cached->callbacks.submit(
+                [&](GLReplayStorage& resources) { replayPass(&resources); },
+                finalOutput);
+            // Borrowed buffers can be modified outside CanvasSurfaceGL.
+            if (!finalOutput || !m_ownsTextures) {
+                renderer.waitForReplayReads();
+            }
+        } else {
+            renderer.compositorCommandCallbacks().submit(
+                [&] { replayPass(nullptr); });
         }
     }
 
@@ -4474,23 +4450,24 @@ private:
 
     CompositeLayerGL& layerAt(size_t index)
     {
-        // The producer's filter cache keys by surface identity across frames.
-        // A consumer can only access its own imported layer descriptors.
         return m_layers.empty() ? m_sources[index]->layer() : m_layers[index];
     }
 
     void prepareLayer(size_t& index,
-                      const CompositorCommandCallbacks& callbacks)
+                      const LWE::WebContainer::PrepareGLTexture& prepareTexture)
     {
         m_layers.push_back(m_sources[index]->layer());
         index = m_layers.size() - 1;
         const auto& source = m_layers.back();
         for (const auto& fragment : source.m_textureFragments) {
+            if (source.m_isEGLImageExternal || fragment.sharedTexture) {
+                m_ownsTextures = false;
+            }
             unsigned id = fragment.textureID;
             if (id && !m_textures.count(id)) {
                 uintptr_t image =
                     source.m_isEGLImageExternal ? source.nativeImage : 0;
-                Texture texture{ callbacks.prepareTexture(id, image),
+                Texture texture{ prepareTexture(id, image),
                                  0,
                                  { GL_RED, GL_GREEN, GL_BLUE, GL_ALPHA } };
                 if (!image && currentGLMajorVersion(m_pass.api) >= 3) {
@@ -4512,7 +4489,8 @@ private:
         }
     }
 
-    void replay(std::vector<Compositor::FilterOperation>&& filters);
+    void replay(std::vector<Compositor::FilterOperation>&& filters,
+                Renderer& renderer, GLReplayStorage* resources);
 
     void drawPass(const GLPass& pass, CompositorContextGL& context,
                   std::vector<Compositor::FilterOperation>& filters);
@@ -4523,6 +4501,7 @@ private:
     GLPass m_pass;
     std::vector<uint8_t>* m_capturePixels = nullptr;
     std::vector<Draw> m_draws;
+    bool m_ownsTextures = true;
     GCVector<CanvasSurfaceGL*> m_sources;
     std::vector<CompositeLayerGL> m_layers;
     struct Texture {
@@ -4737,9 +4716,8 @@ public:
                                   std::move(m_filterOperations));
                 return;
             }
-            m_recording->submit(
-                m_recordingRenderer->compositorCommandCallbacks(),
-                std::move(m_filterOperations));
+            m_recording->submit(*m_recordingRenderer.value(),
+                                std::move(m_filterOperations));
             // A same-thread submission may have made the consumer current.
             // Resume on the producer before its frame fence or any WebGL work.
             m_recordingRenderer->makeCurrent();
@@ -5065,7 +5043,29 @@ public:
         restore();
     }
 
+    struct PolygonBatch {
+        struct Draw {
+            size_t firstIndex;
+            GLsizei count;
+            Unit::Color color;
+            float opacity;
+        };
+        // This also keeps all batched vertex offsets within GLushort.
+        static constexpr size_t maxBytes = 256 * 1024;
+        std::vector<float> vertices;
+        std::vector<GLushort> indices;
+        size_t bytes() const
+        {
+            return vertices.size() * sizeof(float) +
+                   indices.size() * sizeof(GLushort);
+        }
+        std::vector<Draw> draws;
+    };
     virtual void drawRect(const Unit::Rect& rt) override
+    {
+        drawRect(rt, nullptr);
+    }
+    void drawRect(const Unit::Rect& rt, Optional<PolygonBatch*> batch)
     {
         if (m_recording) {
             m_recording->record(GLOperation::Rect, rt, m_state.back());
@@ -5208,7 +5208,8 @@ public:
                         STARFISH_UNSUPPORTED("Overlay on a clipped polygon");
                     }
                     drawTessellatedPolygon(result, currentColor,
-                                           lastState.opacity, true);
+                                           lastState.opacity, true, nullptr, 0,
+                                           0, batch);
                 }
             }
         }
@@ -5314,9 +5315,9 @@ public:
                                 bool drawOutline,
                                 const SkMatrix* customScreenMatrix = nullptr,
                                 size_t customScreenWidth = 0,
-                                size_t customScreenHeight = 0)
+                                size_t customScreenHeight = 0,
+                                Optional<PolygonBatch*> batch = nullptr)
     {
-        m_compositorContext->polygonProgram();
         // earcut fills one outer contour less its holes, but a clip can come
         // in pieces: an even-odd one does around each part wound twice.
         const bool inPieces =
@@ -5391,20 +5392,47 @@ public:
         // Interleaved vertex stream: x, y, coverage. The fill (coverage 1) and
         // the AA outline ring (coverage 1 -> 0 outward) are drawn together in a
         // single pass.
-        std::vector<float> verts;
-        verts.reserve(indices.size() * 3 + count * 6 * 3);
-
+        if (indices.empty() && !drawOutline) {
+            return;
+        }
+        const size_t maxIndices =
+            indices.size() + (drawOutline ? count * 6 : 0);
+        const size_t maxVertices = count * (drawOutline ? 2 : 1);
+        const size_t drawBytes =
+            maxVertices * 3 * sizeof(float) + maxIndices * sizeof(GLushort);
+        if (batch &&
+            drawBytes > PolygonBatch::maxBytes - batch.value()->bytes()) {
+            flushPolygonBatch(*batch.value());
+            if (drawBytes > PolygonBatch::maxBytes) {
+                batch = nullptr;
+            }
+        }
+        std::vector<float> singleDraw;
+        auto& verts = batch ? batch.value()->vertices : singleDraw;
+        const size_t firstVertex = verts.size() / 3;
+        const size_t firstIndex = batch ? batch.value()->indices.size() : 0;
         auto emit = [&](float sx, float sy, float coverage) {
             verts.push_back(sx * hw - 1.f);
             verts.push_back(sy * hh + 1.f);
             verts.push_back(coverage);
         };
-
+        auto indexVertex = [&](size_t index) {
+            batch.value()->indices.push_back(static_cast<GLushort>(index));
+        };
         // Solid fill: coverage == 1 everywhere.
-        for (size_t i = 0; i < indices.size(); i++) {
-            emit(screenX[indices[i]], screenY[indices[i]], 1.f);
+        if (batch) {
+            for (size_t vertex = 0; vertex < count; ++vertex) {
+                emit(screenX[vertex], screenY[vertex], 1.f);
+            }
+            for (auto index : indices) {
+                indexVertex(firstVertex + index);
+            }
+        } else {
+            singleDraw.reserve(maxIndices * 3);
+            for (auto index : indices) {
+                emit(screenX[index], screenY[index], 1.f);
+            }
         }
-
         // Anti-aliased outline: a 1px ring extruded outward from each contour
         // edge, coverage 1 (on the boundary) -> 0 (outer edge). Extruding only
         // outward (instead of straddling the edge) avoids blending the feather
@@ -5487,9 +5515,27 @@ public:
                     oy[v] = my * scale;
                 }
 
+                // Adjacent edges share these extruded vertices.
+                const size_t outer = verts.size() / 3;
+                if (batch) {
+                    for (size_t v = 0; v < len; ++v) {
+                        emit(screenX[base + v] + ox[v],
+                             screenY[base + v] + oy[v], 0.f);
+                    }
+                }
                 // Extrude each edge into two triangles.
                 for (size_t v = 0; v < len; v++) {
                     size_t w = (v + 1) % len;
+                    if (batch) {
+                        size_t inner = firstVertex + base;
+                        indexVertex(inner + v);
+                        indexVertex(outer + v);
+                        indexVertex(inner + w);
+                        indexVertex(outer + v);
+                        indexVertex(outer + w);
+                        indexVertex(inner + w);
+                        continue;
+                    }
                     float ivx = screenX[base + v], ivy = screenY[base + v];
                     float iwx = screenX[base + w], iwy = screenY[base + w];
                     float ovx = ivx + ox[v], ovy = ivy + oy[v];
@@ -5506,18 +5552,70 @@ public:
             }
         }
 
-        size_t vertexCount = verts.size() / 3;
-        if (vertexCount == 0)
+        if (batch) {
+            const size_t indexCount =
+                batch.value()->indices.size() - firstIndex;
+            if (indexCount) {
+                batch.value()->draws.push_back(
+                    { firstIndex, static_cast<GLsizei>(indexCount), color,
+                      opacity });
+            } else {
+                verts.resize(firstVertex * 3);
+            }
             return;
+        }
+        const size_t vertexCount = verts.size() / 3;
+        if (!vertexCount) {
+            return;
+        }
+        bindPolygonVertices(verts);
+        std::vector<float>().swap(singleDraw);
+        uploadFillColor(m_compositorContext->m_polygonShaderProgramColor, color,
+                        opacity);
+        gl()->drawArrays(GL_TRIANGLES, 0, vertexCount);
+        endPolygonDraw();
+    }
+    void flushPolygonBatch(PolygonBatch& batch)
+    {
+        if (batch.draws.empty()) {
+            return;
+        }
+        // Pack the index stream after the vertex data so one upload can
+        // supply both GL bindings. No vertex attribute reads this trailer.
+        const size_t indexOffset = batch.vertices.size() * sizeof(float);
+        const size_t indexBytes = batch.indices.size() * sizeof(GLushort);
+        batch.vertices.resize(batch.vertices.size() +
+                              (indexBytes + sizeof(float) - 1) / sizeof(float));
+        memcpy(reinterpret_cast<unsigned char*>(batch.vertices.data()) +
+                   indexOffset,
+               batch.indices.data(), indexBytes);
+        bindPolygonVertices(batch.vertices);
 
+        GLint previous = 0;
+        gl()->getIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &previous);
+        gl()->bindBuffer(GL_ELEMENT_ARRAY_BUFFER,
+                         m_compositorContext->m_polygonPosBuffer);
+        for (const auto& draw : batch.draws) {
+            uploadFillColor(m_compositorContext->m_polygonShaderProgramColor,
+                            draw.color, draw.opacity);
+            const uintptr_t offset =
+                indexOffset + draw.firstIndex * sizeof(GLushort);
+            gl()->drawElements(GL_TRIANGLES, draw.count, GL_UNSIGNED_SHORT,
+                               reinterpret_cast<const void*>(offset));
+        }
+        gl()->bindBuffer(GL_ELEMENT_ARRAY_BUFFER, previous);
+        endPolygonDraw();
+        batch.vertices.clear();
+        batch.indices.clear();
+        batch.draws.clear();
+    }
+    void bindPolygonVertices(const std::vector<float>& verts)
+    {
+        m_compositorContext->polygonProgram();
         m_compositorContext->streamArrayBuffer(
             m_compositorContext->m_polygonPosBuffer,
             m_compositorContext->m_polygonPosBufferCapacity, verts.data(),
             verts.size() * sizeof(float));
-        // Data is copied into the VBO by streamArrayBuffer; release the
-        // client-side staging buffer now to keep peak memory low.
-        std::vector<float>().swap(verts);
-
         const GLsizei stride = (GLsizei)(3 * sizeof(float));
         gl()->vertexAttribPointer(
             m_compositorContext->m_polygonShaderProgramPosition, 2, GL_FLOAT,
@@ -5529,12 +5627,9 @@ public:
             false, stride, (const void*)(2 * sizeof(float)));
         gl()->enableVertexAttribArray(
             m_compositorContext->m_polygonShaderProgramCoverage);
-
-        uploadFillColor(m_compositorContext->m_polygonShaderProgramColor, color,
-                        opacity);
-
-        gl()->drawArrays(GL_TRIANGLES, 0, vertexCount);
-
+    }
+    void endPolygonDraw()
+    {
         gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
 
         checkError(gl());
@@ -6376,7 +6471,7 @@ public:
         }
         if (!needed.isEmpty()) {
             CompositorContextGL::FilterResult key;
-            key.surface = cs;
+            key.surfaceId = cs->m_surfaceId;
             key.version = cs->m_contentVersion;
             key.shadowOnly = shadowApart;
             key.scaleX = sx;
@@ -6418,7 +6513,7 @@ public:
                 const float kSlack = 256;
                 imageRect = needed;
                 if (cacheable && !context->hasOutdatedFilterResult(
-                                     cs, cs->m_contentVersion)) {
+                                     cs->m_surfaceId, cs->m_contentVersion)) {
                     Unit::Rect room = region(kSlack);
                     if (room.width() * sx * room.height() * sy <=
                         context->cacheBudget()) {
@@ -7797,7 +7892,40 @@ protected:
     Unit::Color m_pendingClearColor;
 };
 
-void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters)
+namespace {
+
+    void initializeReplayContext(CompositorContextGL& context, bool isGLES3)
+    {
+        context.gl()->getIntegerv(GL_MAX_TEXTURE_SIZE,
+                                  &context.m_maxTextureSize);
+        context.m_useSingleChannelMasks = isGLES3;
+        context.initializeBuffers();
+    }
+
+    struct GLReplayResourceState {
+        // Keep the GLES entry points alive independently of the producing view.
+        explicit GLReplayResourceState(Renderer& renderer)
+            : api(GL::createGeneric(&renderer))
+            , context(std::make_unique<CompositorContextGL>(api.get()))
+        {
+        }
+
+        ~GLReplayResourceState()
+        {
+            if (context) {
+                // These handles may refer to a lost context.
+                context->abandonGLResources();
+            }
+        }
+
+        std::unique_ptr<GL> api;
+        std::unique_ptr<CompositorContextGL> context;
+    };
+
+} // namespace
+
+void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters,
+                             Renderer& renderer, GLReplayStorage* resources)
 {
     const bool canSwizzle = currentGLMajorVersion(m_pass.api) >= 3;
     const std::array<GLint, 4> identity = { GL_RED, GL_GREEN, GL_BLUE,
@@ -7833,13 +7961,35 @@ void RecordedGLFrame::replay(std::vector<Compositor::FilterOperation>&& filters)
     }
     m_pass.api->bindFramebuffer(GL_FRAMEBUFFER,
                                 m_pass.target.value().framebuffer);
-    CompositorContextGL context(m_pass.api);
-    // Scratch targets belong to this context even when layer textures were
-    // prepared in a different GL version or share group.
-    m_pass.api->getIntegerv(GL_MAX_TEXTURE_SIZE, &context.m_maxTextureSize);
-    context.m_useSingleChannelMasks = currentGLMajorVersion(m_pass.api) >= 3;
-    context.initializeBuffers();
+    if (!resources) {
+        CompositorContextGL context(m_pass.api);
+        initializeReplayContext(context, canSwizzle);
+        play(context, std::move(filters));
+        return;
+    }
+
+    if (!resources->state) {
+        auto state = std::make_shared<GLReplayResourceState>(renderer);
+        initializeReplayContext(*state->context, canSwizzle);
+        resources->state = std::move(state);
+        resources->release = [](void* state) {
+            static_cast<GLReplayResourceState*>(state)->context.reset();
+        };
+    } else {
+        // The host can change GL state between passes on this context.
+        static_cast<GLReplayResourceState*>(resources->state.get())
+            ->context->initializeDrawState();
+    }
+
+    auto& context =
+        *static_cast<GLReplayResourceState*>(resources->state.get())->context;
+    // Drop allocations from the old budget when a resize changes it.
+    if (context.m_screenPixels != m_pass.width * m_pass.height) {
+        context.cleanUpFBOCache();
+        context.cleanUpMaskTextureCache();
+    }
     play(context, std::move(filters));
+    context.cleanUpTextureCache();
 }
 
 void RecordedGLFrame::play(CompositorContextGL& context,
@@ -7945,9 +8095,19 @@ void RecordedGLFrame::drawPass(
 {
     CompositorImplGL output(pass, &context);
     output.m_filterOperations = std::move(filters);
+    CompositorImplGL::PolygonBatch polygonBatch;
+    Optional<BlendMode> blendMode;
     for (auto& draw : m_draws) {
         if (draw.covered) {
             continue;
+        }
+        // These fills share a shader and blend mode. Flush before another
+        // operation can change the target or draw over the queued geometry.
+        const bool batchPolygon = draw.operation == GLOperation::Rect &&
+                                  draw.state.blendMode == BlendMode::Normal &&
+                                  !draw.state.matrixStaysInRect;
+        if (!batchPolygon) {
+            output.flushPolygonBatch(polygonBatch);
         }
         auto& state = output.m_state.back();
         // A computed intersection includes both the path and the scissor.
@@ -7960,7 +8120,10 @@ void RecordedGLFrame::drawPass(
         if (pass.target) {
             state.opacity *= pass.target.value().opacity;
         }
-        output.updateBlendMode();
+        if (!blendMode || blendMode.value() != state.blendMode) {
+            output.updateBlendMode();
+            blendMode = state.blendMode;
+        }
         output.m_maskCount = 0;
         for (const auto& mask : draw.masks) {
             output.m_masks[output.m_maskCount++] = { &layerAt(mask.layer),
@@ -7972,7 +8135,7 @@ void RecordedGLFrame::drawPass(
             output.clearColor(draw.color);
             break;
         case GLOperation::Rect:
-            output.drawRect(draw.rect);
+            output.drawRect(draw.rect, batchPolygon ? &polygonBatch : nullptr);
             break;
         case GLOperation::Hole:
             output.punchHole(draw.rect);
@@ -7982,6 +8145,7 @@ void RecordedGLFrame::drawPass(
             break;
         }
     }
+    output.flushPolygonBatch(polygonBatch);
     filters = std::move(output.m_filterOperations);
 }
 
@@ -7989,6 +8153,7 @@ Compositor* CompositorFactory::create3dGl(WebView* webView,
                                           CompositorContext* ctx)
 {
     auto* renderer = webView->renderer();
+    renderer->waitForReplayReads();
     renderer->makeCurrent();
     GLPass pass{ renderer->gl(),
                  renderer->width(),

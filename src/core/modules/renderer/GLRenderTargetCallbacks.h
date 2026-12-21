@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 
 namespace Starfish {
 struct GLRenderTarget {
@@ -48,6 +49,18 @@ struct CompositorCommandCallbacks {
 struct GLFrameCommandCallbacks {
     decltype(CompositorCommandCallbacks::prepareTexture) prepareTexture;
     std::function<void(const std::function<void()>&, bool)> submit;
+};
+
+// Borrowed only for the synchronous replay call.
+struct GLReplayStorage {
+    std::shared_ptr<void>& state;
+    void (*&release)(void*);
+};
+
+struct GLReplayCallbacks {
+    using Replay = std::function<void(GLReplayStorage&)>;
+    decltype(CompositorCommandCallbacks::prepareTexture) prepareTexture;
+    std::function<std::function<void()>(const Replay&, bool)> submit;
 };
 
 struct SoftwareRenderTargetCallbacks {

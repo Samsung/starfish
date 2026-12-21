@@ -313,6 +313,31 @@ private:
     LWEDelegateRef m_delegate;
 };
 
+// Holds compositor resources for one host GLES context. Calls using this
+// object must be serialized. Release with that context current before
+// destroying the context or reusing this object with another context. If the
+// share group has been lost, destroy this object to discard its handles.
+// Release or destroy the object before unloading LWE.
+class GLReplayResources {
+public:
+    GLReplayResources() = default;
+    GLReplayResources(const GLReplayResources&) = delete;
+    GLReplayResources& operator=(const GLReplayResources&) = delete;
+
+    void Release()
+    {
+        if (m_state) {
+            m_release(m_state.get());
+            m_state.reset();
+        }
+    }
+
+private:
+    friend class WebContainer;
+    std::shared_ptr<void> m_state;
+    void (*m_release)(void*) = nullptr;
+};
+
 class LWE_EXPORT WebContainer {
 public:
     // Function set for render to buffer
@@ -464,6 +489,26 @@ public:
         const AcquireGLRenderTarget& acquireTarget,
         const PrepareGLTexture& prepareTexture,
         const SubmitGLFrameCommands& submit);
+
+    // Run replay once before returning, with the consumer context current
+    // and producer uploads visible. Supply the resources for that context.
+    // Neither replay nor its arguments may escape the submission.
+    //
+    // Return an empty completion if sampling has finished. Otherwise return
+    // a one-shot wait owning the flushed consumer fence. LWE invokes it on
+    // the producer before modifying or recycling sampled storage, at the
+    // latest during Destroy(). Borrowed textures and non-final passes wait
+    // immediately. Keep the display valid through Destroy(). Neither the
+    // wait nor acquireTarget may assume a current GL context.
+    using GLReplayCompletion = std::function<void()>;
+    using SubmitGLReplay = std::function<GLReplayCompletion(
+        const std::function<void(GLReplayResources&)>& replay,
+        bool finalOutput)>;
+    static WebContainer* CreateGLWithReplayResources(
+        const WebContainerArguments& args,
+        const RendererGLConfiguration& config,
+        const AcquireGLRenderTarget& acquireTarget,
+        const PrepareGLTexture& prepareTexture, const SubmitGLReplay& submit);
 
     static WebContainer* CreateGLWithRecordedCommands(
         const WebContainerArguments& args,

@@ -262,15 +262,50 @@ public:
         registerCompositorCommandCallbacks(
             { cb.prepareTexture,
               [this, cb](const std::function<void()>& replay) {
-                  const bool terminal =
-                      m_recordedFrameState ==
-                          RecordedFrameState::FinalOutputAllowed &&
-                      m_finishingOutput;
-                  if (terminal) {
-                      m_submittedFinalOutput = true;
-                  }
-                  cb.submit(replay, terminal);
+                  cb.submit(replay, isFinalRecordedOutput());
               } });
+    }
+
+    struct ReplayState {
+        explicit ReplayState(const GLReplayCallbacks& cb)
+            : callbacks(cb)
+        {
+        }
+
+        GLReplayCallbacks callbacks;
+        std::function<void()> wait;
+    };
+
+    void waitForReplayReads()
+    {
+        auto* state = replayState();
+        if (state && state->wait) {
+            std::function<void()> wait;
+            wait.swap(state->wait);
+            wait();
+        }
+    }
+
+    void registerGLReplayCallbacks(const GLReplayCallbacks& cb)
+    {
+        m_recordsFrameCommands = true;
+        m_replayState.reset(new ReplayState(cb));
+    }
+
+    ReplayState* replayState() const
+    {
+        return m_replayState.get();
+    }
+
+    bool isFinalRecordedOutput()
+    {
+        const bool terminal =
+            m_recordedFrameState == RecordedFrameState::FinalOutputAllowed &&
+            m_finishingOutput;
+        if (terminal) {
+            m_submittedFinalOutput = true;
+        }
+        return terminal;
     }
 
     void finishOutputCompositor(Compositor* compositor);
@@ -282,7 +317,7 @@ public:
 
     bool recordsCompositorCommands() const
     {
-        return !!m_compositorCommandCallbacks;
+        return m_compositorCommandCallbacks || m_replayState;
     }
 
     const CompositorCommandCallbacks& compositorCommandCallbacks() const
@@ -484,6 +519,7 @@ protected:
     bool m_submittedFinalOutput{ false };
     GLRenderTargetCallbacks m_glRenderTargetCallbacks;
     std::unique_ptr<CompositorCommandCallbacks> m_compositorCommandCallbacks;
+    std::unique_ptr<ReplayState> m_replayState;
     SoftwareRenderTargetCallbacks m_softwareRenderTargetCallbacks;
     std::function<void(const RenderResult& renderResult)>
         m_renderingFinishedCallback;

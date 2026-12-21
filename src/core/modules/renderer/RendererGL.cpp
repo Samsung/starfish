@@ -99,6 +99,7 @@ public:
     virtual void resizeTo(uint32_t w, uint32_t h) override
     {
         if (w != m_width || h != m_height) {
+            waitForReplayReads();
             m_width = w;
             m_height = h;
             Renderer::resizeTo(w, h);
@@ -107,6 +108,7 @@ public:
 
     virtual void destroy() override
     {
+        waitForReplayReads();
         // Another WebView can have rendered most recently on this thread.
         // Context-local cleanup must run in this renderer's own context.
         if (m_compositorContext) {
@@ -188,11 +190,16 @@ public:
             return RenderResult();
         }
 
-        // Keep the native binding and WebGL's cached current context in sync.
-        // Embedders may have changed the native binding since the previous
-        // frame, and requestAnimationFrame callbacks below can issue WebGL
-        // commands before another compositor operation calls makeCurrent().
-        makeCurrent();
+        // An embedder can switch native contexts between frames. Invalidate
+        // the thread cache before script so even the same WebGL context has
+        // to bind again. Only the replay resource API allows unbound
+        // acquisition.
+        if (replayState() && m_compositorContext) {
+            s_lastBinder = nullptr;
+            m_currentContext = kEmptyContextOrUnknown;
+        } else {
+            makeCurrent();
+        }
         STARFISH_ASSERT(m_compositorContext);
 
         auto* targetCallbacks = m_glRenderTargetCallbacks.acquire

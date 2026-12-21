@@ -157,6 +157,14 @@ LWEDelegateLoader::getGLFrameCommandRegistration()
         dlsym(m_handle, "LWEDelegate_WebContainer_SetGLFrameCommandCallbacks"));
 }
 
+decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)
+LWEDelegateLoader::getGLReplayRegistration()
+{
+    return reinterpret_cast<
+        decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)>(
+        dlsym(m_handle, "LWEDelegate_WebContainer_SetGLReplayCallbacks"));
+}
+
 bool LWEDelegateLoader::supportsGLRenderTarget()
 {
     return kWebContainerProcTable.SetGLRenderTargetCallbacks != nullptr;

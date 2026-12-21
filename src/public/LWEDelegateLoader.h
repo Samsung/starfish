@@ -64,6 +64,8 @@ public:
     bool supportsGLRenderTarget();
     decltype(&LWEDelegate_WebContainer_SetGLFrameCommandCallbacks)
     getGLFrameCommandRegistration();
+    decltype(&LWEDelegate_WebContainer_SetGLReplayCallbacks)
+    getGLReplayRegistration();
 
 private:
     LWEDelegateLoader() = default;
