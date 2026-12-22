@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A var() fallback is one declaration value</title>
+<link rel="help" href="https://drafts.csswg.org/css-variables-1/#using-variables">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[var-nested-fallback] ' + document.title);
+  };
+}
+</script>
+<body>
+<div id="t" style="--set: 6px"></div>
+<svg width="40" height="10" style="--x: var(--y); --y: var(--x)">
+  <rect id="tight" width="10" height="10" fill="var(--u,var(--v,red))"/>
+  <rect id="spaced" width="10" height="10" fill="var(--u, var(--v, red))"/>
+  <rect id="undefined" width="10" height="10" fill="var(--u)"/>
+  <rect id="cycle" width="10" height="10" fill="var(--x)"/>
+</svg>
+<script>
+var el = document.getElementById('t');
+
+function computed(property, value) {
+  el.style.setProperty(property, value);
+  var result = getComputedStyle(el).getPropertyValue(property).trim();
+  el.style.removeProperty(property);
+  return result;
+}
+
+// The fallback is everything after the first comma: other tokens may stand
+// beside a nested var(), and its own commas belong to the value.
+// Only --set is defined.
+[
+  ['padding-left', 'var(--u, var(--v, 4px))', '4px'],
+  ['padding', 'var(--u, var(--v, 4px) 8px)', '4px 8px'],
+  ['padding', 'var(--u, 2px var(--v, 4px) 8px)', '2px 4px 8px'],
+  ['padding', 'var(--u,var(--v,4px) 8px)', '4px 8px'],
+  ['padding', 'var(--u, var(--v, 4px) var(--w, 8px))', '4px 8px'],
+  ['padding', 'var(--u, var(--set) 8px)', '6px 8px'],
+  ['padding', 'var(--set, var(--v, 4px) 8px)', '6px'],
+  ['margin', 'var(--u, 1px) var(--v, var(--w, 2px) 3px 4px)', '1px 2px 3px 4px'],
+  ['border', 'var(--u, var(--v, 1px) solid red)', '1px solid rgb(255, 0, 0)'],
+  ['color', 'var( --a, var(--b, var(--c, #333)) )', 'rgb(51, 51, 51)'],
+  ['font-size', 'var( --a, var(--b, var(--c, 14px)) )', '14px'],
+  ['font-family', 'var(--u, a, b)', 'a, b'],
+  ['font-family', 'var(--u, var(--v, a), b)', 'a, b'],
+  ['width', 'calc(var(--u, var(--v, 4px) ) + 1px)', '5px'],
+  ['--r', 'var(--u, var(--v, 4px) 8px)', '4px 8px']
+].forEach(function (c) {
+  var got = computed(c[0], c[1]);
+  console.assert(got === c[2], c[0] + ': ' + c[1] + ' is "' + got + '", expected "' + c[2] + '"');
+});
+
+// var() needs a custom property name; without one the declaration is
+// invalid and the earlier value stays.
+['var()', 'var(, 4px)', 'var(var(--set))'].forEach(function (value) {
+  el.style.setProperty('padding-left', '7px');
+  var got = computed('padding-left', value);
+  console.assert(got === '7px', 'padding-left: ' + value + ' is "' + got + '", expected "7px"');
+});
+
+// A presentation attribute substitutes the same way; a reference that has
+// no value leaves the initial fill.
+[
+  ['tight', 'rgb(255, 0, 0)'],
+  ['spaced', 'rgb(255, 0, 0)'],
+  ['undefined', 'rgb(0, 0, 0)'],
+  ['cycle', 'rgb(0, 0, 0)']
+].forEach(function (c) {
+  var got = getComputedStyle(document.getElementById(c[0])).fill;
+  console.assert(got === c[1], 'fill of #' + c[0] + ' is "' + got + '", expected "' + c[1] + '"');
+});
+testEnd();
+</script>

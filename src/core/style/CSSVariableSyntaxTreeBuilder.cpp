@@ -52,122 +52,6 @@ static std::pair<const char*, size_t> trim(const char* src, size_t length)
     return std::make_pair(src, length);
 }
 
-class VariableTokenizer {
-public:
-    STARFISH_MAKE_STACK_ALLOCATED();
-    enum TokenType {
-        VARIABLE,
-        VARIABLEBLOCKOPEN,
-        VARIABLEBLOCKCLOSE,
-        COMMA,
-        RAWVALUE,
-        EMPTY,
-        END
-    };
-
-    struct VariableToken {
-        VariableToken(TokenType type, const char* data, size_t length)
-            : m_type(type)
-            , m_data(data)
-            , m_length(length)
-        {
-        }
-
-        TokenType m_type;
-        const char* m_data;
-        size_t m_length;
-    };
-
-    VariableTokenizer(const char* data, size_t length)
-        : m_cursorStart(0)
-        , m_cursorEnd(0)
-        , m_data(data)
-        , m_length(length)
-    {
-    }
-
-    VariableToken next()
-    {
-        VariableToken token(END, nullptr, 0);
-        int parenthesisCount = 0;
-        bool hadParenthesis = false;
-        while (m_cursorEnd < m_length) {
-            const char* subData = m_data + m_cursorStart;
-            size_t subLength = m_cursorEnd - m_cursorStart + 1;
-
-            if (subLength == 4 && subData[0] == 'v' && subData[1] == 'a' &&
-                subData[2] == 'r' && subData[3] == '(') {
-                m_cursorStart += 4;
-                m_cursorEnd++;
-                token.m_type = VARIABLEBLOCKOPEN;
-                token.m_data = "var(";
-                token.m_length = 4;
-                break;
-            } else if (subLength == 1 && subData[0] == ')' &&
-                       parenthesisCount == 0) {
-                token.m_type = VARIABLEBLOCKCLOSE;
-                token.m_data = ")";
-                token.m_length = 1;
-                m_cursorStart = m_cursorEnd + 1;
-                m_cursorEnd += 1;
-                break;
-            } else if (subLength >= 1 && subData[0] == ',') {
-                auto r = trim(subData, subLength);
-                if (r.second == 1 && r.first[0] == ',' &&
-                    parenthesisCount == 0) {
-                    token.m_type = COMMA;
-                    token.m_data = ", ";
-                    token.m_length = 2;
-                    m_cursorStart = m_cursorEnd + 1;
-                    m_cursorEnd += 1;
-                    break;
-                }
-            }
-
-            if (m_data[m_cursorEnd] == '(') {
-                parenthesisCount++;
-                hadParenthesis = true;
-            } else if (m_data[m_cursorEnd] == ')' && parenthesisCount > 0) {
-                parenthesisCount--;
-            }
-
-            if (m_data[m_cursorEnd] == ',' && parenthesisCount == 0) {
-                token.m_type = VARIABLE;
-                token.m_data = m_data + m_cursorStart;
-                token.m_length = m_cursorEnd - m_cursorStart;
-                m_cursorStart = m_cursorEnd + 1;
-                m_cursorEnd = m_cursorStart;
-                break;
-            }
-
-            if (m_data[m_cursorEnd] == ')' && parenthesisCount == 0) {
-                if (hadParenthesis) {
-                    token.m_data = m_data + m_cursorStart;
-                    token.m_length = m_cursorEnd - m_cursorStart + 1;
-                    m_cursorStart = m_cursorEnd + 1;
-                    m_cursorEnd++;
-                } else {
-                    token.m_data = m_data + m_cursorStart;
-                    token.m_length = m_cursorEnd - m_cursorStart;
-                    m_cursorStart = m_cursorEnd;
-                }
-
-                token.m_type = VARIABLE;
-                break;
-            }
-
-            m_cursorEnd++;
-        }
-
-        return token;
-    }
-
-    size_t m_cursorStart;
-    size_t m_cursorEnd;
-    const char* m_data;
-    size_t m_length;
-};
-
 void CSSVariableSyntaxTreeBuilder::build(const char* src, size_t length)
 {
     bool pos = length >= 4 && src[0] == 'v' && src[1] == 'a' && src[2] == 'r' &&
@@ -222,79 +106,71 @@ void CSSVariableSyntaxTreeBuilder::build(const char* src, size_t length)
         return;
     }
 
-    // Build a Syntax Tree.
     for (size_t i = 0; i < m_variableContainers.size(); i++) {
         VariableContainer* container = &m_variableContainers[i];
         size_t start = container->m_start;
         size_t end = container->m_end;
-        buildTree(container, &src[start], end - start + 1);
+        buildVariable(container, &src[start], end - start + 1);
     }
 }
 
-void CSSVariableSyntaxTreeBuilder::buildTree(VariableContainer* container,
-                                             const char* str, size_t length)
+void CSSVariableSyntaxTreeBuilder::buildVariable(VariableContainer* container,
+                                                 const char* str, size_t length)
 {
-    // Syntax of 'var()' = var( <custom-property-name> [, <declaration-value> ]?
-    // )
-    struct Context {
-        Context(Block* b, size_t i)
-            : block(b)
-            , index(i)
-        {
-        }
-
-        Block* block;
-        size_t index;
-    };
-
-    GCVector<Context> contexts;
-
-    container->m_root = new VariableBlock();
-    VariableTokenizer tokenizer(str, length);
-    VariableTokenizer::VariableToken token = tokenizer.next();
-
-    if (token.m_type != VariableTokenizer::TokenType::VARIABLEBLOCKOPEN) {
+    // var( <custom-property-name> [, <declaration-value> ]? )
+    // https://drafts.csswg.org/css-variables-1/#using-variables
+    // The fallback is everything after the first top-level comma. It may hold
+    // commas and further var() references, so it is kept as written; the
+    // callers substitute what is left of it in another pass.
+    const size_t nameStart = 4;
+    if (length < nameStart || memcmp(str, "var(", nameStart)) {
         m_valid = false;
         return;
     }
 
-    contexts.push_back(Context(container->m_root, 0));
-    token = tokenizer.next();
-    while (token.m_type != VariableTokenizer::TokenType::END) {
-        Context* c = &contexts.back();
-        VariableBlock* parent = (VariableBlock*)c->block;
-        if (token.m_type == VariableTokenizer::TokenType::VARIABLE) {
-            if (m_starfish) {
-                auto trimmedValue = trim(token.m_data, token.m_length);
-                parent->variables.push_back(new Variable(
-                    AtomicString::createAtomicString(m_starfish.value(),
-                                                     trimmedValue.first,
-                                                     trimmedValue.second)));
+    Optional<size_t> comma;
+    Optional<size_t> close;
+    size_t depth = 0;
+    for (size_t i = nameStart; i < length; i++) {
+        if (str[i] == '(') {
+            depth++;
+        } else if (str[i] == ')') {
+            if (!depth) {
+                close = i;
+                break;
             }
-            c->index++;
-        } else if (token.m_type ==
-                   VariableTokenizer::TokenType::VARIABLEBLOCKOPEN) {
-            if (c->index == 0) {
-                m_valid = false;
-                return;
-            }
-            VariableBlock* block = new VariableBlock();
-            contexts.push_back(Context(block, 0));
-            parent->variables.push_back(block);
-            c->index++;
-        } else if (token.m_type ==
-                   VariableTokenizer::TokenType::VARIABLEBLOCKCLOSE) {
-            contexts.pop_back();
-        } else if (token.m_type == VariableTokenizer::TokenType::RAWVALUE) {
-            // TODO : Implement a raw data such as #fff, yellow and 10px.
-            STARFISH_UNSUPPORTED("css variable: raw data");
+            depth--;
+        } else if (str[i] == ',' && !depth && !comma) {
+            comma = i;
         }
-
-        token = tokenizer.next();
+    }
+    if (!close) {
+        m_valid = false;
+        return;
     }
 
-    if (contexts.size() != 0) {
+    size_t nameEnd = comma ? comma.value() : close.value();
+    auto name = trim(str + nameStart, nameEnd - nameStart);
+    if (!name.second || (name.second >= 4 && !memcmp(name.first, "var(", 4))) {
         m_valid = false;
+        return;
+    }
+    if (!m_starfish) {
+        // Only the syntax is being checked.
+        return;
+    }
+
+    container->m_name = AtomicString::createAtomicString(
+        m_starfish.value(), name.first, name.second);
+    if (comma) {
+        auto fallback =
+            trim(str + comma.value() + 1, close.value() - comma.value() - 1);
+        if (fallback.second) {
+            // Only the name is looked up; the fallback is plain text and
+            // stays out of the atom table.
+            container->m_fallback =
+                String::fromUTF8(fallback.first, fallback.second);
+        }
     }
 }
 
@@ -312,112 +188,60 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
     Node* node, Optional<const MutablePropertyValueList*> cssCustomValues,
     bool* missing)
 {
-    struct Context {
-        Context(Block* b, size_t i)
-            : block(b)
-            , index(i)
-        {
-        }
-
-        Block* block;
-        size_t index;
-    };
-
     StyleString ret;
     bool substituted = false;
     for (size_t i = 0; i < m_variableContainers.size(); i++) {
         VariableContainer* container = &m_variableContainers[i];
-        VariableBlock* parent = (VariableBlock*)container->m_root;
-        GCVector<Context> contexts;
-        contexts.push_back(Context(parent, 0));
         bool found = false;
         StyleString findValue;
 
-        while (contexts.size() && !found) {
-            Context* c = &contexts.back();
-            VariableBlock* parent = (VariableBlock*)c->block;
-
-            bool isFirst = true;
-            for (size_t j = c->index; j < parent->variables.size() && !found;
-                 j++) {
-                Block* block = parent->variables[j];
-                c->index++;
-                if (block->isVariable()) {
-                    Variable* variable = (Variable*)block;
-                    if (isFirst) {
-                        // css-properties-values-api: a registered property
-                        // that does not inherit is the element's own value
-                        // or its initial value, never an ancestor's.
-                        Optional<StyleRuleProperty*> registration =
-                            node->document()
-                                ->styleResolver()
-                                .registeredProperty(variable->m_value);
-                        auto currentNode = node;
-                        Optional<const MutablePropertyValueList*>
-                            currentCustomValues = cssCustomValues;
-                        while (currentNode && !found) {
-                            if (currentCustomValues) {
-                                for (size_t k = 0;
-                                     k < currentCustomValues->values().size();
-                                     k++) {
-                                    MutablePropertyValue customProperty =
-                                        currentCustomValues->values()[k];
-                                    if (customProperty.name() ==
-                                            variable->m_value &&
-                                        // Prevent recursive behavior when
-                                        // resolving a variable. This is a
-                                        // temporary solution and should be
-                                        // removed.
-                                        !customProperty.value()->contains(
-                                            customProperty.name().string())) {
-                                        appendString(findValue,
-                                                     customProperty.value());
-                                        found = true;
-                                    }
-                                }
-                            }
-
-                            if (registration &&
-                                !registration.value()->inherits()) {
-                                break;
-                            }
-                            currentNode = currentNode->renderingParentElement();
-                            if (currentNode && currentNode->style()) {
-                                auto cp =
-                                    currentNode->style()->customProperty();
-                                if (cp) {
-                                    currentCustomValues = cp.value();
-                                } else {
-                                    currentCustomValues = nullptr;
-                                }
-                            }
-                        }
-                        if (!found && registration &&
-                            registration.value()->initialValue()) {
-                            appendString(
-                                findValue,
-                                registration.value()->initialValue().value());
-                            found = true;
-                        }
-                    } else {
-                        if (findValue.length() > 0) {
-                            findValue.push_back(' ');
-                            findValue.push_back(',');
-                        }
-                        appendString(findValue, variable->m_value.string());
+        // css-properties-values-api: a registered property that does not
+        // inherit is the element's own value or its initial value, never an
+        // ancestor's.
+        Optional<StyleRuleProperty*> registration =
+            node->document()->styleResolver().registeredProperty(
+                container->m_name);
+        auto currentNode = node;
+        Optional<const MutablePropertyValueList*> currentCustomValues =
+            cssCustomValues;
+        while (currentNode && !found) {
+            if (currentCustomValues) {
+                for (size_t k = 0; k < currentCustomValues->values().size();
+                     k++) {
+                    MutablePropertyValue customProperty =
+                        currentCustomValues->values()[k];
+                    if (customProperty.name() == container->m_name &&
+                        // Prevent recursive behavior when resolving a
+                        // variable. This is a temporary solution and should
+                        // be removed.
+                        !customProperty.value()->contains(
+                            customProperty.name().string())) {
+                        appendString(findValue, customProperty.value());
+                        found = true;
                     }
-                } else if (block->isRawValue()) {
-                } else if (block->isVariableBlock()) {
-                    VariableBlock* variableBlock = (VariableBlock*)block;
-                    contexts.push_back(Context(variableBlock, 0));
                 }
-                isFirst = false;
             }
 
-            if (c->index == parent->variables.size() &&
-                parent == contexts.back().block) {
-                contexts.pop_back();
+            if (registration && !registration.value()->inherits()) {
+                break;
             }
+            currentNode = currentNode->renderingParentElement();
+            if (currentNode && currentNode->style()) {
+                auto cp = currentNode->style()->customProperty();
+                if (cp) {
+                    currentCustomValues = cp.value();
+                } else {
+                    currentCustomValues = nullptr;
+                }
+            }
+        }
+        if (!found && registration && registration.value()->initialValue()) {
+            appendString(findValue,
+                         registration.value()->initialValue().value());
+            found = true;
+        }
+        if (!found && container->m_fallback) {
+            appendString(findValue, container->m_fallback.value());
         }
 
         substituted |= found || findValue.length() > 0;
@@ -438,54 +262,13 @@ CSSVariableSyntaxTreeBuilder::generateStyle(
 
 void CSSVariableSyntaxTreeBuilder::dump()
 {
-    struct Context {
-        Context(Block* b, size_t i)
-            : block(b)
-            , index(i)
-        {
-        }
-
-        Block* block;
-        size_t index;
-    };
-
     for (size_t i = 0; i < m_variableContainers.size(); i++) {
         VariableContainer* container = &m_variableContainers[i];
-        VariableBlock* parent = (VariableBlock*)container->m_root;
-        GCVector<Context> contexts;
-        contexts.push_back(Context(parent, 0));
-        size_t depth = 1;
-        printf("[%p][VariableBlock]\n", parent);
-        while (contexts.size()) {
-            Context* c = &contexts.back();
-            VariableBlock* parent = (VariableBlock*)c->block;
-
-            for (size_t j = c->index; j < parent->variables.size(); j++) {
-                Block* block = parent->variables[j];
-                c->index++;
-                for (size_t t = 0; t < depth; t++)
-                    printf("\t");
-                if (block->isVariable()) {
-                    Variable* variable = (Variable*)block;
-                    printf("[%p][Variable] [name : %s]\n", variable,
-                           variable->m_value.string()
-                               ->toUTF8NonGCString()
-                               .c_str());
-                } else if (block->isRawValue()) {
-                } else if (block->isVariableBlock()) {
-                    VariableBlock* variableBlock = (VariableBlock*)block;
-                    printf("[%p][VariableBlock]\n", variableBlock);
-                    contexts.push_back(Context(variableBlock, 0));
-                    depth++;
-                }
-            }
-
-            if (c->index == parent->variables.size() &&
-                parent == contexts.back().block) {
-                contexts.pop_back();
-                depth--;
-            }
-        }
+        printf("[var] [name : %s] [fallback : %s]\n",
+               container->m_name.string()->toUTF8NonGCString().c_str(),
+               container->m_fallback
+                   ? container->m_fallback.value()->toUTF8NonGCString().c_str()
+                   : "");
     }
 }
 } // namespace Starfish

@@ -27,81 +27,19 @@
 namespace Starfish {
 
 class CSSVariableSyntaxTreeBuilder : public gc {
-    class Block : public gc {
-    public:
-        virtual ~Block()
-        {
-        }
-        virtual bool isVariableBlock() = 0;
-        virtual bool isVariable() = 0;
-        virtual bool isRawValue() = 0;
-    };
-
-    class VariableBlock : public Block {
-    public:
-        virtual bool isVariable()
-        {
-            return false;
-        }
-        virtual bool isRawValue()
-        {
-            return false;
-        }
-        virtual bool isVariableBlock()
-        {
-            return true;
-        }
-        GCVector<Block*> variables;
-    };
-
-    class Variable : public Block {
-    public:
-        virtual bool isVariable()
-        {
-            return true;
-        }
-        virtual bool isRawValue()
-        {
-            return false;
-        }
-        virtual bool isVariableBlock()
-        {
-            return false;
-        }
-        Variable(AtomicString value)
-            : m_value(value)
-        {
-        }
-        AtomicString m_value;
-    };
-
-    class RawValue : public Block {
-    public:
-        virtual bool isVariable()
-        {
-            return false;
-        }
-        virtual bool isRawValue()
-        {
-            return true;
-        }
-        virtual bool isVariableBlock()
-        {
-            return false;
-        }
-    };
-
+    // One var() of the value: its position in the source text, the custom
+    // property name and the fallback as written.
     class VariableContainer {
     public:
         VariableContainer(size_t start = 0, size_t end = 0)
             : m_start(start)
             , m_end(end)
-            , m_root(nullptr)
         {
         }
         size_t m_start;
         size_t m_end;
-        Block* m_root;
+        AtomicString m_name;
+        Optional<String*> m_fallback;
     };
 
 public:
@@ -113,8 +51,6 @@ public:
     }
 
     void build(const char* str, size_t length);
-
-    void buildTree(VariableContainer*, const char* str, size_t length);
 
     typedef VectorWithInlineStorage<256, char, std::allocator<char>>
         StyleString;
@@ -136,9 +72,11 @@ public:
     }
 
 private:
+    void buildVariable(VariableContainer*, const char* str, size_t length);
+
     bool m_valid;
-    Optional<Starfish*> m_starfish; // if this value is null, there is no actual
-                                    // Variable will build.
+    // Null when only the syntax is checked: no name or fallback is kept.
+    Optional<Starfish*> m_starfish;
     VectorWithInlineStorage<12, VariableContainer,
                             GCUtil::gc_malloc_allocator<VariableContainer>>
         m_variableContainers;

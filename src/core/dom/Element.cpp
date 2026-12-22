@@ -312,15 +312,53 @@ String* Element::getAttributeOrEmpty(const QualifiedName& qualifiedName) const
     return String::emptyString;
 }
 
+// "var(" inside a quoted string is text, not a reference.
+static bool hasVarFunctionOutsideStrings(const CSSTokenValue& value)
+{
+    char quote = 0;
+    for (size_t i = 0; i < value.size(); i++) {
+        char c = value[i];
+        if (quote) {
+            if (c == '\\') {
+                i++;
+            } else if (c == quote) {
+                quote = 0;
+            }
+        } else if (c == '"' || c == '\'') {
+            quote = c;
+        } else if (!value.compare(i, 4, "var(")) {
+            return true;
+        }
+    }
+    return false;
+}
+
 String* Element::getAttributeOrVarReferencedValue(
     const QualifiedName& attributeName,
     Optional<const MutablePropertyValueList*> cssCustomValues)
 {
     String* attributeValue = getAttributeOrEmpty(attributeName);
     if (attributeValue->startsWith("var(")) {
-        std::string newValue = StyleResolver::resolveVarReferencedValue(
+        CSSTokenValue value = StyleResolver::resolveVarReferencedValue(
             this, attributeValue->toOptionalUTF8String(), cssCustomValues);
-        return String::fromUTF8(newValue.c_str(), newValue.size());
+        // A fallback is substituted as written, so a var() inside it takes
+        // another pass. A pass that changes nothing has nothing left to
+        // substitute; a cycle keeps changing and makes the value invalid
+        // (css-variables-1 #cycles).
+        StyleResolver::VarCycleDetector cycle;
+        while (hasVarFunctionOutsideStrings(value)) {
+            CSSTokenValue next = StyleResolver::resolveVarReferencedValue(
+                this, OptionalUTF8String(value.data(), value.length()),
+                cssCustomValues);
+            if (next == value) {
+                break;
+            }
+            if (cycle.isCycle(next)) {
+                return String::emptyString;
+            }
+            value = next;
+        }
+        return String::fromUTF8(value.data(), value.size());
     }
     return attributeValue;
 }

@@ -150,6 +150,7 @@ tests/assertion/css/css-variables/customproperty_52.html
 tests/assertion/css/css-variables/var-chain-and-cycle.html
 tests/assertion/css/css-variables/var-long-substitution.html
 tests/assertion/css/css-variables/var-in-calc-list-values.html
+tests/assertion/css/css-variables/var-nested-fallback.html
 tests/pixel/css/position/rtl-position-internal-test.html
 tests/pixel/css/background/background_properties.html
 tests/pixel/css/background/background_shorthand.html
