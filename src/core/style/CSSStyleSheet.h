@@ -114,6 +114,7 @@ public:
         m_classRules.clear();
         m_tagRules.clear();
         m_universalRules.clear();
+        m_keyframes.clear();
         m_propertyRules.clear();
         m_counterStyleRules.clear();
         m_counterStyles.clear();

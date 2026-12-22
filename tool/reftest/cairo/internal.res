@@ -820,6 +820,7 @@ tests/assertion/css/animation/paused-negative-delay.html
 tests/assertion/css/animation/paused-delay-phases.html
 tests/assertion/css/animation/alternate-iteration-boundary.html
 tests/assertion/css/animation/ease-keyword-curves.html
+tests/assertion/css/animation/keyframes-replaced-by-new-sheet.html
 tests/assertion/css/animation/fill-backwards-delay.html
 tests/assertion/css/animation/first-frame-layout-values.html
 tests/assertion/css/properties-values-api/at-property-registration.html

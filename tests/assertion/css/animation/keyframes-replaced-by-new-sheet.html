@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>@keyframes of a removed sheet are not used again</title>
+<style id="old">@keyframes fade { from { opacity: 0; } to { opacity: 0.4; } }</style>
+<body>
+<script>
+// Half way through a paused linear animation.
+function addAnimated() {
+  var e = document.createElement("div");
+  e.style.animation = "fade 10s linear -5s paused";
+  document.body.appendChild(e);
+  return e;
+}
+function check(expected, when) {
+  var value = getComputedStyle(addAnimated()).opacity;
+  console.assert(Math.abs(value - expected) < 0.01, when + ": " + value);
+}
+
+requestAnimationFrame(function () {
+  check(0.2, "first sheet");
+  document.getElementById("old").remove();
+  var style = document.createElement("style");
+  style.textContent =
+    "@keyframes fade { from { opacity: 0.6; } to { opacity: 1; } }";
+  document.head.appendChild(style);
+  requestAnimationFrame(function () {
+    check(0.8, "second sheet");
+    style.remove();
+    requestAnimationFrame(function () {
+      check(1, "no sheet");
+      if (typeof testEnd === "function") {
+        testEnd();
+      }
+    });
+  });
+});
+</script>
