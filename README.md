@@ -12,10 +12,12 @@ The following platforms are supported.
 
 ## Binding generation
 
-IDL parsing and binding template rendering share a pool of up to 16 Python
+IDL parsing and binding template rendering use up to 16 Python worker
 processes, limited by the CPU count available to the build. Pass
 `-DSTARFISH_BINDING_JOBS=N` to CMake or `--jobs N` to the generator to override
-the count. Use `N=1` for serial generation.
+the count. Use `N=1` for serial generation. ARM Tizen builds run the workers
+as independent subprocesses so that builds under QEMU user mode avoid the
+process pool's shared semaphores.
 
 ## How to Compile: Ubuntu
 

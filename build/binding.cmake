@@ -56,9 +56,15 @@ ENDIF()
 IF (STARFISH_BINDING_NEED_GENERATE)
     MESSAGE (STATUS "GENERATE BINDING: inputs changed, regenerating binding code")
 
-    SET (STARFISH_BINDING_JOB_OPTION)
+    SET (STARFISH_BINDING_OPTIONS)
     IF (DEFINED STARFISH_BINDING_JOBS)
-        SET (STARFISH_BINDING_JOB_OPTION --jobs "${STARFISH_BINDING_JOBS}")
+        LIST (APPEND STARFISH_BINDING_OPTIONS --jobs "${STARFISH_BINDING_JOBS}")
+    ENDIF()
+
+    IF (CMAKE_SYSTEM_NAME STREQUAL "Tizen" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
+        # ARM build roots can run under QEMU user mode, where a worker can
+        # stall on the process pool's shared semaphore during shutdown.
+        LIST (APPEND STARFISH_BINDING_OPTIONS --subprocess-workers)
     ENDIF()
 
     # Generate binding code into a scratch directory first. Each step must run in
@@ -72,7 +78,7 @@ IF (STARFISH_BINDING_NEED_GENERATE)
     EXECUTE_PROCESS(
         COMMAND ${PYTHON_EXECUTABLE} ${STARFISH_ROOT}/binding_generator/scripts/starfish_code_generator.py
             ${STARFISH_ROOT}/src/ ${OUTPUT_DIRECTORY}/starfish_generated/binding_test/generated/
-            ${STARFISH_BINDING_JOB_OPTION}
+            ${STARFISH_BINDING_OPTIONS}
         RESULT_VARIABLE _result
         OUTPUT_VARIABLE _output
         ERROR_VARIABLE _error_output
