@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>SVG images survive pruning of the image cache</title>
+<body>
+<script>
+// Each SVG image keeps a document, so the cache counts them and drops the
+// ones no longer shown. Shown ones and dropped ones must both still work.
+function url(i) {
+  return "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='" + (10 + i) +
+    "' height='10'><rect width='5' height='5'/></svg>");
+}
+function load(i) {
+  return new Promise(function (resolve, reject) {
+    var image = new Image();
+    image.onload = function () { resolve(image); };
+    image.onerror = reject;
+    image.src = url(i);
+    document.body.appendChild(image);
+  });
+}
+
+(async function () {
+  var shown = [];
+  for (var i = 0; i < 60; i++) {
+    var image = await load(i);
+    if (i % 3) {
+      image.remove();
+    } else {
+      shown.push([i, image]);
+    }
+    document.body.offsetWidth;
+    if (i % 10 === 9) {
+      // Let a frame render: pruning runs in it.
+      await new Promise(function (resolve) { setTimeout(resolve, 30); });
+    }
+  }
+  shown.forEach(function (entry) {
+    var width = 10 + entry[0];
+    console.assert(entry[1].naturalWidth === width &&
+      entry[1].offsetWidth === width, "shown image " + entry[0]);
+  });
+  for (var i = 0; i < 4; i++) {
+    var again = await load(i);
+    console.assert(again.naturalWidth === 10 + i, "loaded again " + i);
+  }
+  if (typeof testEnd === "function") {
+    testEnd();
+  }
+})();
+</script>

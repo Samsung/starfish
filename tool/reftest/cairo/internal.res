@@ -1438,6 +1438,7 @@ tests/crash/css-ending-in-partial-comment-open.html
 tests/crash/transition-height-to-percent-in-zero-height-box.html
 tests/assertion/svg/svg-length-list-detached-items.html
 tests/assertion/svg/svg-length-absolute-units.html
+tests/assertion/svg/svg-image-cache-pruning.html
 tests/assertion/media/mp4-negative-composition-offset.html
 tests/crash/box-shadow-oversized-mask.html
 tests/assertion/media/webm-split-cluster-append.html

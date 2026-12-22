@@ -402,6 +402,12 @@ void ResourceLoader::cachePruning()
                 size_t siz = data.m_resource->contentSize();
                 m_resourceCacheSize -= siz;
                 removedSize += siz;
+                auto used = std::find(m_imageResourceCacheLRUList.begin(),
+                                      m_imageResourceCacheLRUList.end(),
+                                      data.m_resource);
+                if (used != m_imageResourceCacheLRUList.end()) {
+                    m_imageResourceCacheLRUList.erase(used);
+                }
                 iter = m_imageResourceCache.erase(iter);
             } else {
                 iter++;

@@ -67,8 +67,12 @@ public:
 
     virtual size_t bufferSize() override
     {
-        // TODO
-        return 0;
+        // The image has no pixels but keeps its document alive. This is what
+        // a small one measures on a 64-bit build; the resource cache counts
+        // it on load and again on removal, so it has to stay constant.
+        // shortcut: content is not counted; add it once large SVG images
+        // push the cache far past its limit.
+        return 200 * 1024;
     }
 
     virtual bool hasViewport()
