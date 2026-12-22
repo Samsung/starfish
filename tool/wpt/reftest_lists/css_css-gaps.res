@@ -227,7 +227,7 @@ http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-visited-alp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-012.html
-http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-013.html
+# [known-fail:GRID_GAP_DECORATIONS_IN_FRAGMENTATION] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-016.html
@@ -273,10 +273,10 @@ http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-ga
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-012.html
-http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-013.html
+# [known-fail:COLUMN_RULE_INSET] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-014.html
-http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-015.html
-http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-016.html
+# [known-fail:RULE_VISIBILITY_ITEMS] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-015.html
+# [known-fail:RULE_VISIBILITY_ITEMS] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-018.html
 http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-019.html

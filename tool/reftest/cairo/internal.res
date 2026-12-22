@@ -947,6 +947,7 @@ tests/assertion/css/flex/flex_auto_min_size_specified_cap.html
 tests/assertion/css/flex/flex_auto_min_size_specified_cap_border_box.html
 tests/assertion/css/flex/flex_basis_size_01.html
 tests/assertion/css/flex/flex-grow-fractional-share.html
+tests/assertion/css/flex/flex-intrinsic-gap.html
 tests/pixel/css/flex/flex_basis_size_02.html
 tests/assertion/css/flex/flex_item_margin-inline.html
 tests/assertion/css/flex/flex_item_padding-inline.html

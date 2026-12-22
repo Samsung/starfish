@@ -5643,6 +5643,15 @@ void FrameFlexibleBox::computePreferredWidth(PreferredWidthContext& ctx)
             LayoutUnit w;
             LayoutUnit totalPreferredMinWidth;
             LayoutUnit maxPreferredMinWidth;
+            // CSS Box Alignment gutters contribute like fixed-size margins
+            // between adjacent items. Resolve cyclic percentages against zero.
+            const Length& gap = style()->columnGap();
+            LayoutUnit gapWidth =
+                gap.isSpecified()
+                    ? std::max(LayoutUnit(0),
+                               LayoutUnit(gap.specifiedValue(0, this)))
+                    : LayoutUnit(0);
+            bool hasPreviousItem = false;
             while (f) {
                 if (!f->isFlexItem()) {
                     f = f->next();
@@ -5664,6 +5673,11 @@ void FrameFlexibleBox::computePreferredWidth(PreferredWidthContext& ctx)
                 }
                 itemWidth = flexItem->widthAfterApplyingMinMaxWidths(
                     ctx.layoutContext(), itemWidth, unused, true);
+                if (hasPreviousItem) {
+                    w += gapWidth;
+                    totalPreferredMinWidth += gapWidth;
+                }
+                hasPreviousItem = true;
                 w += itemWidth;
                 w += mbpWidth;
 

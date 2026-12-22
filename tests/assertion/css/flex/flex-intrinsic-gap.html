@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flex gaps contribute to nested shrink-to-fit widths</title>
+<style>
+  #outer { display: flex; justify-content: center; }
+  #banner { display: flex; column-gap: 6px; }
+  #icon { flex: none; width: 16px; }
+  #action { display: flex; flex: none; column-gap: 2px; }
+  #action::before { content: ""; flex: none; width: 14px; }
+  #banner, #action { font: 16px/20px monospace; }
+  #outside-flow { position: absolute; width: 500px; }
+  #single { display: inline-flex; column-gap: 100px; }
+  #single > span { width: 30px; }
+</style>
+<div id="outer">
+  <div id="banner"><span id="icon"></span><span id="message">A faster and safer browser</span><span id="action"><span id="label">Download now</span></span><span id="outside-flow"></span></div>
+</div>
+<div id="single"><span></span></div>
+<script>
+  const banner = document.getElementById("banner");
+  const icon = document.getElementById("icon");
+  const message = document.getElementById("message");
+  const action = document.getElementById("action");
+  const label = document.getElementById("label");
+  const single = document.getElementById("single");
+
+  function width(element) {
+    return element.getBoundingClientRect().width;
+  }
+
+  console.assert(message.getBoundingClientRect().height === 20,
+                 "The message stays on one line");
+  console.assert(label.getBoundingClientRect().height === 20,
+                 "The nested button label stays on one line");
+  console.assert(width(action) === width(label) + 14 + 2,
+                 "The nested button includes its gap");
+  console.assert(width(banner) === width(icon) + width(message) + width(action) + 12,
+                 "Only in-flow items contribute to the banner's gaps");
+  console.assert(width(single) === 30,
+                 "One flex item does not create a gap");
+
+  if (typeof testEnd === "function") {
+    testEnd();
+  }
+</script>

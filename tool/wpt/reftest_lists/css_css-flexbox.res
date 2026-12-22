@@ -469,7 +469,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-vert-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-vert-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-wrap-reverse.htm
 http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-wrap.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-gap-position-absolute.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-gap-position-absolute.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-iframe-intrinsic-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-items-as-stacking-contexts-001.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-items-as-stacking-contexts-002.html
@@ -797,10 +797,10 @@ http://web-platform.test:8000/css/css-flexbox/gap-002-rtl.html
 http://web-platform.test:8000/css/css-flexbox/gap-003-ltr.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-flexbox/gap-003-rl.html
 http://web-platform.test:8000/css/css-flexbox/gap-003-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-004-lr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-004-ltr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-004-rl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-004-rtl.html
+http://web-platform.test:8000/css/css-flexbox/gap-004-lr.html
+http://web-platform.test:8000/css/css-flexbox/gap-004-ltr.html
+http://web-platform.test:8000/css/css-flexbox/gap-004-rl.html
+http://web-platform.test:8000/css/css-flexbox/gap-004-rtl.html
 http://web-platform.test:8000/css/css-flexbox/gap-005-lr.html
 http://web-platform.test:8000/css/css-flexbox/gap-005-ltr.html
 http://web-platform.test:8000/css/css-flexbox/gap-005-rl.html
@@ -820,9 +820,9 @@ http://web-platform.test:8000/css/css-flexbox/gap-011.html
 http://web-platform.test:8000/css/css-flexbox/gap-012.html
 http://web-platform.test:8000/css/css-flexbox/gap-013.html
 http://web-platform.test:8000/css/css-flexbox/gap-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-019.html
+http://web-platform.test:8000/css/css-flexbox/gap-015.html
+http://web-platform.test:8000/css/css-flexbox/gap-016.html
+http://web-platform.test:8000/css/css-flexbox/gap-019.html
 http://web-platform.test:8000/css/css-flexbox/gap-020.html
 http://web-platform.test:8000/css/css-flexbox/gap-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/grandchild-span-height.html
