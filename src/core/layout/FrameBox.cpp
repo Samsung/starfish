@@ -1108,24 +1108,12 @@ static Unit::Rect snapRectToDevicePixels(Compositor*, const Unit::Rect& rt)
     return rt;
 }
 
-template <typename T>
-void FrameBox::clipToBox(T canvas, BoxValue box)
+static BorderRadiusFixedData insetBorderRadii(BorderRadiusFixedData fixed,
+                                              float left, float top,
+                                              float right, float bottom)
 {
-    Unit::Rect rect = makeRect(box);
-    if (!hasFrameBorderRadius()) {
-        canvas->clip(snapRectToDevicePixels(canvas, rect));
-        return;
-    }
-
-    // The corners follow the border radius reduced by the distance from the
-    // border edge to |box|.
-    // https://drafts.csswg.org/css-backgrounds/#corner-clipping
-    BorderRadiusFixedData fixed =
-        computeFixedBorderRadius(LayoutRect(0, 0, width(), height()), 0, false);
-    float left = rect.x();
-    float top = rect.y();
-    float right = width().toFloat() - rect.maxX();
-    float bottom = height().toFloat() - rect.maxY();
+    // CSS Backgrounds 3 §4.2 defines inner radii by subtracting the inset
+    // from each corresponding component of the outer radius.
     auto shrink = [](float& radius, float inset) {
         radius = std::max(0.0f, radius - inset);
     };
@@ -1137,7 +1125,22 @@ void FrameBox::clipToBox(T canvas, BoxValue box)
     shrink(fixed.m_bottomLeftVertical, bottom);
     shrink(fixed.m_bottomRightHorizontal, right);
     shrink(fixed.m_bottomRightVertical, bottom);
+    return fixed;
+}
 
+template <typename T>
+void FrameBox::clipToBox(T canvas, BoxValue box)
+{
+    Unit::Rect rect = makeRect(box);
+    if (!hasFrameBorderRadius()) {
+        canvas->clip(snapRectToDevicePixels(canvas, rect));
+        return;
+    }
+
+    BorderRadiusFixedData fixed = insetBorderRadii(
+        computeFixedBorderRadius(LayoutRect(0, 0, width(), height()), 0, false),
+        rect.x(), rect.y(), width().toFloat() - rect.maxX(),
+        height().toFloat() - rect.maxY());
     beginPath(canvas);
     emitBorderRadiusPath(
         canvas, LayoutRect(rect.x(), rect.y(), rect.width(), rect.height()),
@@ -2874,6 +2877,9 @@ void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
             // skip painting. compositor draws bg-color before tiles
         } else {
             Unit::Rect paintingRect;
+            unsigned int idx = style->backgroundLayerSize() - 1;
+            BoxValue clip = style->backgroundClip(idx);
+            BoxValue colorClip = clip;
             if (rootOrBodyelement) {
                 Window* window = rootOrBodyelement->window();
                 FrameDocument* doc =
@@ -2883,34 +2889,48 @@ void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
                                window->innerWidth(), window->innerHeight());
             } else if (cellPaintingArea) {
                 paintingRect = *cellPaintingArea.value();
+            } else if (style->backgroundAttachment(idx) ==
+                           LocalBackgroundAttachmentValue &&
+                       box->isFrameBlockBox() && box->shouldApplyOverflow() &&
+                       (box->appliedOverflowX() >= HiddenOverflow ||
+                        box->appliedOverflowY() >= HiddenOverflow) &&
+                       clip != TextBoxValue) {
+                // CSS Backgrounds 3 allows a local background to use the
+                // padding edge in place of the border edge of a scroll box.
+                colorClip = PaddingBoxBoxValue;
+                paintingRect = box->makeRect(colorClip);
+                if (clip == ContentBoxBoxValue) {
+                    auto* block = box->asFrameBlockBox();
+                    FrameBox scrollBox(box->node(), style);
+                    scrollBox.copyFrom(box, BorderCopy | PaddingCopy);
+                    scrollBox.setWidth(block->scrollWidth() +
+                                       box->borderWidth());
+                    scrollBox.setHeight(block->scrollHeight() +
+                                        box->borderHeight());
+                    Unit::Rect contentRect = scrollBox.makeRect(clip);
+                    contentRect.setX(contentRect.x() - block->scrollLeft());
+                    contentRect.setY(contentRect.y() - block->scrollTop());
+                    paintingRect.intersect(contentRect);
+                }
             } else {
-                unsigned int idx = style->backgroundLayerSize() - 1;
-                paintingRect = box->makeRect(style->backgroundClip(idx));
+                paintingRect = box->makeRect(clip);
             }
 
-            unsigned int idx = style->backgroundLayerSize() - 1;
-            BoxValue clip = style->backgroundClip(idx);
-
             auto paintBgColor = [&](Canvas* c) {
+                LayoutRect rect(paintingRect.x(), paintingRect.y(),
+                                paintingRect.width(), paintingRect.height());
                 c->setFillColor(style->backgroundColor());
                 if (box->hasFrameBorderRadius() && !rootOrBodyelement &&
                     !cellPaintingArea &&
-                    (clip == PaddingBoxBoxValue ||
-                     clip == ContentBoxBoxValue)) {
-                    box->clipToBox(c, clip);
-                    c->drawPixelSnappedRect(LayoutRect(
-                        paintingRect.x(), paintingRect.y(),
-                        paintingRect.width(), paintingRect.height()));
+                    (colorClip == PaddingBoxBoxValue ||
+                     colorClip == ContentBoxBoxValue)) {
+                    box->clipToBox(c, colorClip);
+                    c->drawPixelSnappedRect(rect);
                 } else if (box->hasFrameBorderRadius()) {
-                    box->applyBorderRadius(
-                        c, LayoutRect(paintingRect.x(), paintingRect.y(),
-                                      paintingRect.width(),
-                                      paintingRect.height()));
+                    box->applyBorderRadius(c, rect);
                     c->fill();
                 } else {
-                    c->drawPixelSnappedRect(LayoutRect(
-                        paintingRect.x(), paintingRect.y(),
-                        paintingRect.width(), paintingRect.height()));
+                    c->drawPixelSnappedRect(rect);
                 }
             };
 
@@ -3851,6 +3871,59 @@ void FrameBox::paintBorders(Canvas* canvas, const LayoutRect& rect)
             BorderRadiusData br = frameBorderRadius();
             BorderRadiusFixedData fixed(br, width(), height(), this);
             reduceBorderRadiusToFit(borderRect, fixed);
+
+            auto color = border.top().color();
+            if (!isInlineNonReplacedBox() &&
+                style()->isFourSideBorderStyleValueSolid() &&
+                border.right().color() == color &&
+                border.bottom().color() == color &&
+                border.left().color() == color) {
+                if (color.isTransparent()) {
+                    canvas->restore();
+                    return;
+                }
+                LayoutRect inner(borderRect.x() + borderLeft(),
+                                 borderRect.y() + borderTop(),
+                                 borderRect.width() - borderWidth(),
+                                 borderRect.height() - borderHeight());
+                auto innerRadii =
+                    insetBorderRadii(fixed, borderLeft(), borderTop(),
+                                     borderRight(), borderBottom());
+                // A corner can extend past the opposite padding edge. In
+                // that case the full quarter-ellipse cannot form this ring.
+                const float w = inner.width();
+                const float h = inner.height();
+                if (!inner.isEmpty() &&
+                    innerRadii.m_topLeftHorizontal +
+                            innerRadii.m_topRightHorizontal <=
+                        w &&
+                    innerRadii.m_bottomLeftHorizontal +
+                            innerRadii.m_bottomRightHorizontal <=
+                        w &&
+                    innerRadii.m_topLeftVertical +
+                            innerRadii.m_bottomLeftVertical <=
+                        h &&
+                    innerRadii.m_topRightVertical +
+                            innerRadii.m_bottomRightVertical <=
+                        h) {
+                    // Fill one ring so side joins do not expose the
+                    // background through antialiasing.
+                    canvas->beginPath();
+                    emitBorderRadiusPath(canvas, borderRect, fixed);
+                    canvas->closePath();
+                    constexpr float arcStart = 1 - M_SQRT1_2;
+                    canvas->moveTo(
+                        inner.x() + innerRadii.m_topLeftHorizontal * arcStart,
+                        inner.y() + innerRadii.m_topLeftVertical * arcStart);
+                    emitBorderRadiusPath(canvas, inner, innerRadii);
+                    canvas->closePath();
+                    canvas->setFillRule(false);
+                    canvas->setFillColor(color);
+                    canvas->fill();
+                    canvas->restore();
+                    return;
+                }
+            }
 
             const float topLeftVertical = fixed.m_topLeftVertical;
             const float topLeftHorizontal = fixed.m_topLeftHorizontal;
