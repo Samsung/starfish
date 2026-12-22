@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid track sizing honors the item's fixed minimum width</title>
+<style>
+    .grid {
+        display: grid;
+        width: 120px;
+    }
+    .item {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .title {
+        font: 24px monospace;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+</style>
+<body>
+<template id="example">
+    <div class="grid">
+        <div class="item">
+            <div class="title">A title long enough to overflow the grid column</div>
+        </div>
+    </div>
+</template>
+<script>
+const cases = [
+    ["auto", "0px", 120],
+    ["1fr", "0px", 120],
+    ["minmax(auto, 1fr)", "0px", 120],
+    ["fit-content(200px)", "0px", 120],
+    ["1fr", "140px", 140],
+    ["1fr", "auto", null],
+    ["min-content", "0px", null],
+];
+
+for (const [columns, minWidth, expected] of cases) {
+    const grid = document.getElementById("example").content.firstElementChild.cloneNode(true);
+    const item = grid.firstElementChild;
+    grid.style.gridTemplateColumns = columns;
+    item.style.minWidth = minWidth;
+    document.body.appendChild(grid);
+
+    const width = item.firstElementChild.offsetWidth;
+    const matches = expected === null ? width > 120 : width === expected;
+    console.assert(matches, columns + " with min-width " + minWidth + " got " + width);
+}
+
+if (typeof testEnd === "function")
+    testEnd();
+</script>

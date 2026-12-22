@@ -114,9 +114,9 @@ LayoutUnit GridFormattingContext::preferredWidth()
     return sumOfWidths;
 }
 
-void GridFormattingContext::computeColumnsAndRows()
+void GridFormattingContext::computeColumnsAndRows(bool measuringPreferredWidth)
 {
-    buildGridTrackTemplate();
+    buildGridTrackTemplate(measuringPreferredWidth);
     layoutGridItems();
     applyJustifyContent();
     applyJustifyItems();
@@ -1004,13 +1004,13 @@ void GridFormattingContext::initializeGridTracksWithAutoRepeat(
     }
 }
 
-void GridFormattingContext::buildGridTrackTemplate()
+void GridFormattingContext::buildGridTrackTemplate(bool measuringPreferredWidth)
 {
     initializeGridTemplateAreas();
     placeGridItemsIntoCells();
 
     initializePreferredWidths();
-    resolveIntrinsicColumnTrackSizes();
+    resolveIntrinsicColumnTrackSizes(measuringPreferredWidth);
     maximizeColumnTracks();
     expandFlexibleColumnTracks();
     stretchAutoColumnTracks();
@@ -1151,7 +1151,8 @@ void GridFormattingContext::initializePreferredWidths()
     }
 }
 
-void GridFormattingContext::resolveIntrinsicColumnTrackSizes()
+void GridFormattingContext::resolveIntrinsicColumnTrackSizes(
+    bool measuringPreferredWidth)
 {
     GCVector<GridArea*> gridAreasWithSpans;
     // 1-2
@@ -1168,9 +1169,29 @@ void GridFormattingContext::resolveIntrinsicColumnTrackSizes()
             std::max(track.growthLimit(), gridArea.preferredWidth());
         LayoutUnit minContent =
             std::max(track.size(), gridArea.preferredMinWidth());
+        LayoutUnit autoMinimum = minContent;
+        ComputedStyle* style = gridArea.box()->style();
+
+        // CSS Grid #algo-content: with definite grid space, an auto track
+        // minimum uses the item's minimum contribution. An auto-width item
+        // with a fixed min-width can shrink to that width, even when its
+        // min-content contribution is wider.
+        if (!measuringPreferredWidth && style->width().isAuto() &&
+            style->minWidth().isFixed()) {
+            LayoutSize margin = fetchFixedMargin(m_container, style);
+            LayoutSize mbp = fetchFixedMarginBorderPadding(m_container, style);
+            LayoutUnit minWidth = style->minWidth().fixed();
+            LayoutUnit outerMinWidth =
+                style->boxSizing() == BoxSizingValue::BorderBoxBoxSizingValue
+                    ? std::max(minWidth + margin.width(), mbp.width())
+                    : minWidth + mbp.width();
+            autoMinimum = std::max(track.size(), outerMinWidth);
+            minContent = std::max(minContent, outerMinWidth);
+            maxContent = std::max(maxContent, outerMinWidth);
+        }
 
         if (track.isAuto() || track.isImplicitLine()) {
-            track.setSize(minContent);
+            track.setSize(autoMinimum);
             track.setGrowthLimit(maxContent);
         } else if (track.isMinContent()) {
             track.setSize(minContent);
@@ -1185,19 +1206,17 @@ void GridFormattingContext::resolveIntrinsicColumnTrackSizes()
                 limit = std::min(limit, LayoutUnit(length.specifiedValue(
                                             m_availableWidth, m_container)));
             }
-            track.setSize(minContent);
-            track.setGrowthLimit(std::max(minContent, limit));
+            track.setSize(autoMinimum);
+            track.setGrowthLimit(std::max(autoMinimum, limit));
         } else if (track.isMinMax()) {
             // TODO: min- and max-content
             GridLength minGridLength = track.min();
-            float min = 0, max = 0;
             if (minGridLength.isLength()) {
                 Length length = minGridLength.length();
                 if (length.isFixed()) {
-                    min = length.fixed();
-                    track.setSize(min);
+                    track.setSize(length.fixed());
                 } else if (length.isAuto()) {
-                    track.setSize(minContent);
+                    track.setSize(autoMinimum);
                 }
             }
 
@@ -1205,12 +1224,12 @@ void GridFormattingContext::resolveIntrinsicColumnTrackSizes()
             if (maxGridLength.isLength()) {
                 Length length = maxGridLength.length();
                 if (length.isFixed()) {
-                    max = length.fixed();
-                    track.setGrowthLimit(std::max(min, max));
+                    track.setGrowthLimit(
+                        std::max(track.size(), LayoutUnit(length.fixed())));
                 }
             }
         } else if (track.isFlexibleLength()) {
-            track.setSize(minContent);
+            track.setSize(autoMinimum);
         }
     }
 

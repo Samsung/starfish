@@ -413,7 +413,7 @@ public:
     GridFormattingContext(LayoutContext& ctx, FrameGridBox* container,
                           LayoutUnit availableWidth);
 
-    void computeColumnsAndRows();
+    void computeColumnsAndRows(bool measuringPreferredWidth = false);
 
     bool needsGridItemLayout(FrameBox* gridItem, ComputedStyle* style,
                              bool testWidthOnly);
@@ -432,7 +432,7 @@ public:
     const GCVector<GridTrack>& gridTemplateColumns() const;
 
 private:
-    void buildGridTrackTemplate();
+    void buildGridTrackTemplate(bool measuringPreferredWidth);
     void layoutGridItems();
 
     void initializeGridTemplateAreas();
@@ -468,7 +468,7 @@ private:
     void placeGridArea(GridArea* gridArea);
 
     void initializePreferredWidths();
-    void resolveIntrinsicColumnTrackSizes();
+    void resolveIntrinsicColumnTrackSizes(bool measuringPreferredWidth);
     void increaseColumnGridTracksForSpans(
         GCVector<GridArea*>& gridAreasWithSpans);
     bool isFrPartOfTrack(GridArea* gridArea);

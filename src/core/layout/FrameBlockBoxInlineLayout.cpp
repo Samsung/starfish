@@ -5797,7 +5797,8 @@ void FrameGridBox::computePreferredWidth(PreferredWidthContext& ctx)
         GridFormattingContext gridFormattingContext(ctx.layoutContext(), this,
                                                     availableWidth);
 
-        gridFormattingContext.computeColumnsAndRows();
+        gridFormattingContext.computeColumnsAndRows(
+            /*measuringPreferredWidth*/ true);
         gridPreferredWidth = gridFormattingContext.preferredWidth();
         gridPreferredMinWidth = gridPreferredWidth;
         ctx.updatePreferredWidth(gridPreferredWidth);
