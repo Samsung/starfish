@@ -155,8 +155,10 @@ bool Compositor::init(uintptr_t nativeDisplay, uintptr_t nativeWindow)
         return false;
     }
     m_config = config;
+    m_nativeWindow = nativeWindow;
 
-    // The surface follows the size of its window by itself.
+    // The surface follows the size of its window by itself, except where
+    // the window asks for a new one (see recreateSurface()).
     EGLSurface surface = eglCreateWindowSurface(
         display, config, EGLNativeWindowType(nativeWindow), nullptr);
     if (surface == EGL_NO_SURFACE) {
@@ -205,6 +207,27 @@ void Compositor::destroyContext(uintptr_t context)
                        EGL_NO_CONTEXT);
     }
     eglDestroyContext(m_display, toEGLContext(context));
+}
+
+void Compositor::recreateSurface()
+{
+    // The engine remembers which context it bound last and does not bind
+    // it again, so whatever is current goes back on the new surface.
+    EGLContext current = eglGetCurrentContext();
+    eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    // Destroyed first: a window may have only one EGL surface at a time.
+    eglDestroySurface(m_display, m_surface);
+    m_surface = eglCreateWindowSurface(
+        m_display, m_config, EGLNativeWindowType(m_nativeWindow), nullptr);
+    if (m_surface == EGL_NO_SURFACE) {
+        // Nothing is presented from now on; composite() finds no surface.
+        fprintf(stderr, "Browser: cannot create EGL surface (0x%x)\n",
+                eglGetError());
+        return;
+    }
+    if (current != EGL_NO_CONTEXT) {
+        eglMakeCurrent(m_display, m_surface, m_surface, current);
+    }
 }
 
 bool Compositor::makeCurrent(uintptr_t context)

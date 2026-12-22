@@ -841,6 +841,9 @@ bool Browser::handleCommandKey(LWE::KeyValue key, bool isPressed,
 
 void Browser::windowResized(unsigned, unsigned)
 {
+    if (m_window->needsNewSurfaceOnResize()) {
+        m_compositor->recreateSurface();
+    }
     if (m_uiView) {
         m_uiView->setRect(uiRect());
     }

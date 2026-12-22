@@ -173,6 +173,19 @@ namespace {
         {
             return m_window;
         }
+        // Mesa's software EGL path on an X server without MIT-SHM, such as
+        // a remote display, keeps the old surface height after the window
+        // grows: everything below it stays blank (seen with Mesa 25.2).
+        // A new surface presents at the new size; LWEWebViewX11 also makes
+        // one on every resize. Limited to x64 builds, the development hosts
+        // that show the shell on such servers; other targets keep the
+        // surface that follows the window by itself.
+#if defined(SHELL_X86_64)
+        bool needsNewSurfaceOnResize() const override
+        {
+            return true;
+        }
+#endif
         void setInputMethodActive(bool isActive) override;
         void resetInputMethod() override;
         void stopEvents() override;
@@ -423,9 +436,29 @@ namespace {
 
     void BrowserWindowX11::dispatchPendingEvents()
     {
+        // A window manager sends a stream of sizes while the window is
+        // dragged; of those already queued only the last is reported, as
+        // each resize lays out and paints the page again. It is reported
+        // before any other event, which may depend on the new size. The
+        // Expose events that come with each size are left out: the client
+        // paints the whole window when it is resized.
+        bool isResizePending = false;
+        auto reportPendingResize = [&] {
+            if (isResizePending) {
+                isResizePending = false;
+                m_client.windowResized(m_width, m_height);
+            }
+        };
+
         while (XPending(m_display)) {
             XEvent event;
             XNextEvent(m_display, &event);
+            if (event.type == Expose && isResizePending) {
+                continue;
+            }
+            if (event.type != ConfigureNotify) {
+                reportPendingResize();
+            }
             // The input method consumes the key events of a composition.
             if (XFilterEvent(&event, 0)) {
                 continue;
@@ -439,7 +472,7 @@ namespace {
                 if (width != m_width || height != m_height) {
                     m_width = width;
                     m_height = height;
-                    m_client.windowResized(width, height);
+                    isResizePending = true;
                 }
                 break;
             }
@@ -484,6 +517,7 @@ namespace {
                 break;
             }
         }
+        reportPendingResize();
     }
 
     void BrowserWindowX11::handleKeyEvent(XEvent& event)

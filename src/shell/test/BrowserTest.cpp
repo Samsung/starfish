@@ -28,10 +28,20 @@
 #include "browser/x11/XimPreedit.h"
 
 #include <chrono>
-#include <glib.h>
+#include <csignal>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
 #include <functional>
+#include <glib.h>
 #include <random>
+#include <sstream>
 #include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
+
+extern char** environ;
 
 // After gtest: Xlib defines None, Bool and Status as macros.
 #include <X11/Xlib.h>
@@ -2001,6 +2011,124 @@ TEST_F(ShellBrowserTest, NoConsolePanelWithoutUI)
                     ->entries()
                     .empty());
 }
+
+#if defined(SHELL_X86_64)
+// Runs tests of this binary on an X server of its own that has no
+// MIT-SHM, as remote X servers often do. Mesa's software EGL presents
+// differently there, and kept a grown window at its old height. The EGL
+// display is bound to the first X server the process used, so each test
+// runs in a new process.
+class ShellBrowserNoMitShmTest : public ::testing::Test {
+protected:
+    void SetUp() override
+    {
+        int fds[2];
+        ASSERT_EQ(0, pipe(fds));
+        // Prepared before fork(): the child of a threaded process may only
+        // make async-signal-safe calls until it executes the program.
+        std::string fd = std::to_string(fds[1]);
+        m_server = fork();
+        ASSERT_NE(-1, m_server);
+        if (!m_server) {
+            close(fds[0]);
+            // Xvfb picks a free display and writes its number when ready.
+            execlp("Xvfb", "Xvfb", "-displayfd", fd.c_str(), "-screen", "0",
+                   "1280x800x24", "-nolisten", "tcp", "-extension", "MIT-SHM",
+                   static_cast<char*>(nullptr));
+            _exit(127);
+        }
+        close(fds[1]);
+        std::string number;
+        char c;
+        while (read(fds[0], &c, 1) == 1 && c != '\n') {
+            number += c;
+        }
+        close(fds[0]);
+        if (!number.empty()) {
+            m_displayName = ":" + number;
+        }
+    }
+
+    void TearDown() override
+    {
+        if (m_server > 0) {
+            kill(m_server, SIGTERM);
+            waitpid(m_server, nullptr, 0);
+        }
+    }
+
+    // Whether `test` passed in a new process shown on the server.
+    bool passesOnServer(const std::string& test)
+    {
+        char path[] = "/tmp/starfish_no_mit_shm_XXXXXX";
+        int log = mkstemp(path);
+        if (log == -1) {
+            ADD_FAILURE() << "cannot create a log file";
+            return false;
+        }
+        std::string filter = "--gtest_filter=" + test;
+        std::string display = "DISPLAY=" + m_displayName;
+        std::vector<char*> environment;
+        for (char** variable = environ; *variable; variable++) {
+            if (strncmp(*variable, "DISPLAY=", 8)) {
+                environment.push_back(*variable);
+            }
+        }
+        environment.push_back(&display[0]);
+        environment.push_back(nullptr);
+        char* arguments[] = { const_cast<char*>("Starfish"),
+                              const_cast<char*>("shell-test"), &filter[0],
+                              nullptr };
+        pid_t child = fork();
+        if (child == -1) {
+            close(log);
+            unlink(path);
+            ADD_FAILURE() << "cannot fork";
+            return false;
+        }
+        if (!child) {
+            dup2(log, STDOUT_FILENO);
+            dup2(log, STDERR_FILENO);
+            execve("/proc/self/exe", arguments, environment.data());
+            _exit(127);
+        }
+        close(log);
+
+        int status = 0;
+        auto end = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+        while (!waitpid(child, &status, WNOHANG)) {
+            if (std::chrono::steady_clock::now() >= end) {
+                kill(child, SIGKILL);
+                waitpid(child, &status, 0);
+                break;
+            }
+            usleep(100 * 1000);
+        }
+        bool passed = WIFEXITED(status) && !WEXITSTATUS(status);
+        if (!passed) {
+            std::ifstream file(path);
+            std::stringstream output;
+            output << file.rdbuf();
+            ADD_FAILURE() << test << " failed on " << m_displayName << ":\n"
+                          << output.str();
+        }
+        unlink(path);
+        return passed;
+    }
+
+    pid_t m_server = -1;
+    std::string m_displayName;
+};
+
+TEST_F(ShellBrowserNoMitShmTest, GrownWindowShowsAllOfThePage)
+{
+    if (m_displayName.empty()) {
+        GTEST_SKIP() << "Xvfb is not available";
+    }
+    EXPECT_TRUE(passesOnServer("ShellBrowserTest.PageFollowsWindowSize"));
+    EXPECT_TRUE(passesOnServer("ShellBrowserUITest.StripFollowsWindowWidth"));
+}
+#endif
 
 } // namespace StarfishShell
 

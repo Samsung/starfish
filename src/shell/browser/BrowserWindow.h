@@ -41,6 +41,8 @@ public:
     class Client {
     public:
         virtual ~Client() = default;
+        // Also draws the whole window again: a window may leave out the
+        // exposures that come with a resize.
         virtual void windowResized(unsigned width, unsigned height) = 0;
         // The window content was lost and must be drawn again.
         virtual void windowExposed() = 0;
@@ -71,6 +73,12 @@ public:
 
     virtual uintptr_t nativeDisplay() const = 0;
     virtual uintptr_t nativeHandle() const = 0;
+    // Whether an EGL surface made for the window keeps presenting at its
+    // old size after the window is resized, so that a new one is needed.
+    virtual bool needsNewSurfaceOnResize() const
+    {
+        return false;
+    }
 
     unsigned width() const
     {

@@ -350,6 +350,11 @@ Two things to keep in mind when changing this:
   attachment is stale: GL handed the deleted texture's name to the new
   one, and the resized view then stayed empty
   (`PageFollowsWindowSize` in `BrowserTest.cpp` covers it).
+- On X11 in x64 builds the window also gets a new EGL surface when it is
+  resized. Mesa's software EGL path on a server without MIT-SHM, such as
+  a remote display, kept presenting the old height and left the grown
+  part of the window blank. `ShellBrowserNoMitShmTest` in
+  `BrowserTest.cpp` runs the resize tests on such a server of its own.
 
 Only the active tab and the tab strip are on screen. A tab in the
 background is paused and keeps its last frame; it takes the current window

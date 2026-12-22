@@ -44,6 +44,12 @@ public:
 
     bool init(uintptr_t nativeDisplay, uintptr_t nativeWindow);
 
+    // Replaces the window surface with one of the window's current size,
+    // for windows whose surface does not follow a resize by itself
+    // (BrowserWindow::needsNewSurfaceOnResize()). The context current on
+    // the calling thread stays current, on the new surface.
+    void recreateSurface();
+
     // Returns kNoContext on failure.
     uintptr_t createContext();
     void destroyContext(uintptr_t context);
@@ -69,6 +75,7 @@ private:
 
     void* m_display = nullptr;
     bool m_ownsDisplay = false;
+    uintptr_t m_nativeWindow = 0;
     void* m_config = nullptr;
     void* m_surface = nullptr;
     void* m_context = nullptr;
