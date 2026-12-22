@@ -459,8 +459,9 @@ a typed line and what it gave.
   `WebContainer::EvaluateJavaScript`. That call returns the result as a
   string only, so the shell wraps the line in the function of
   `ui/console_inspect.js`, which runs it in the page as global code and
-  describes the value there: objects and arrays one level deep, and
-  whether the line threw. Where the page's content security policy
+  describes the value there: objects and arrays one level deep, with
+  `(…)` for a property that has a getter, which is not run, and whether
+  the line threw. Where the page's content security policy
   forbids `eval`, the shell runs the line as it is instead and shows the
   string the call returns.
 - What the page logs while a line runs is listed between the line and

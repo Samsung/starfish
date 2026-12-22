@@ -1728,6 +1728,29 @@ TEST_F(ShellBrowserConsoleTest, DescribesObjectsOneLevelDeep)
         << evaluateConsole("tail(2)");
 }
 
+TEST_F(ShellBrowserConsoleTest, DoesNotRunGettersToDescribeAValue)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    evaluate(
+        "var calls = 0;"
+        "var object = { get a() { calls++; return 1; }, b: 2 };"
+        "var list = [1, 2];"
+        "Object.defineProperty(list, 0,"
+        "    { get: function() { calls++; return 1; } });"
+        // Not the list: this call turns the last value into a string.
+        "0");
+    runLine("object");
+    EXPECT_TRUE(
+        waitForConsole("tail(1)", "result:< {a: (\xe2\x80\xa6), b: 2}"))
+        << evaluateConsole("tail(2)");
+    runLine("list");
+    EXPECT_TRUE(waitForConsole("tail(1)", "result:< (2) [(\xe2\x80\xa6), 2]"))
+        << evaluateConsole("tail(2)");
+    EXPECT_EQ("0", evaluate("String(calls)"));
+}
+
 TEST_F(ShellBrowserConsoleTest, LineStateStaysForTheNextLine)
 {
     openWithUI(loggingPage("hello"));

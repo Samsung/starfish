@@ -78,6 +78,16 @@
         return name === 'Object' ? '{…}' : name;
     }
 
+    // An own property in brief. A getter is page code that may change the
+    // page, so showing a value does not run it.
+    function briefProperty(object, key) {
+        var property = Object.getOwnPropertyDescriptor(object, key);
+        if (property && (property.get || property.set)) {
+            return '(…)';
+        }
+        return brief(property && property.value);
+    }
+
     function describeItems(parts, total) {
         if (total > parts.length) {
             parts.push('… ' + (total - parts.length) + ' more');
@@ -99,7 +109,7 @@
         var parts = [];
         if (Array.isArray(value)) {
             for (var i = 0; i < value.length && i < kMaxItems; i++) {
-                parts.push(brief(value[i]));
+                parts.push(briefProperty(value, i));
             }
             return '(' + value.length + ') [' +
                 describeItems(parts, value.length) + ']';
@@ -110,14 +120,7 @@
         }
         var keys = Object.keys(value);
         for (var k = 0; k < keys.length && k < kMaxItems; k++) {
-            var item;
-            try {
-                item = brief(value[keys[k]]);
-            } catch (e) {
-                // A getter that throws.
-                item = '(…)';
-            }
-            parts.push(keys[k] + ': ' + item);
+            parts.push(keys[k] + ': ' + briefProperty(value, keys[k]));
         }
         return (name === 'Object' ? '' : name + ' ') + '{' +
             describeItems(parts, keys.length) + '}';
