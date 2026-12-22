@@ -837,7 +837,8 @@ void HTMLFormElement::mutateActionUrl(ResourceURL* url,
         if (iframeElement) {
             iframeElement->navigate(
                 urlToOpen, HistoryManagerAction::Add,
-                new ReferrerURL(formElement->document()->documentURI()));
+                new ReferrerURL(formElement->document()->documentURI(),
+                                formElement->document()->referrerPolicy()));
         } else {
             formElement->document()->window()->location()->assign(
                 urlToOpen, formElement->document()->documentURI());
@@ -875,12 +876,14 @@ void HTMLFormElement::submitAsEntityBody(
             if (iframeElement) {
                 iframeElement->navigate(
                     urlToOpen, HistoryManagerAction::Add,
-                    new ReferrerURL(formElement->document()->documentURI()));
+                    new ReferrerURL(formElement->document()->documentURI(),
+                                    formElement->document()->referrerPolicy()));
             } else {
                 // force open as the url does not change in method="post"
                 formElement->document()->window()->location()->assign(
                     urlToOpen,
-                    new ReferrerURL(formElement->document()->documentURI()),
+                    new ReferrerURL(formElement->document()->documentURI(),
+                                    formElement->document()->referrerPolicy()),
                     true);
             }
 

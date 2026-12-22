@@ -136,7 +136,8 @@ void Location::setHref(String* newURL)
     if (tryFragmentNavigate(target)) {
         return;
     }
-    setLocation(newURL, new ReferrerURL(document()->documentURI()));
+    setLocation(newURL, new ReferrerURL(document()->documentURI(),
+                                        document()->referrerPolicy()));
 }
 
 void Location::setHost(String* newHost)
@@ -257,7 +258,10 @@ static void navigateImpl(BrowsingContext* ctx, ResourceURL* url,
 
 void Location::assign(ResourceURL* url, bool force, NavigationSource source)
 {
-    assign(url, new ReferrerURL(document()->documentURI()), force, source);
+    assign(url,
+           new ReferrerURL(document()->documentURI(),
+                           document()->referrerPolicy()),
+           force, source);
 }
 
 class HeaderResourceClient : public ResourceClient {
@@ -432,7 +436,8 @@ void Location::replace(String* url)
     ResourceURL* r = new ResourceURL(url, document()->baseURL()->urlString());
     if (r->isValid() && ResourceURL::isValidURL(r->urlString())) {
         navigateImpl(document()->browsingContext(), r,
-                     new ReferrerURL(document()->documentURI()),
+                     new ReferrerURL(document()->documentURI(),
+                                     document()->referrerPolicy()),
                      HistoryManagerAction::Replace);
     }
 }
