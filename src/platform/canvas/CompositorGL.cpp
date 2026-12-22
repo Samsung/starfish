@@ -3341,6 +3341,28 @@ public:
         }
     }
 
+    void recycleTexture(
+        CanvasSurfaceTextureInfo::CanvasSurfaceTextureInfoFragment& fragment,
+        Optional<CompositorContextGL*> ctx)
+    {
+        GLuint id = fragment.textureID;
+        if (!id) {
+            return;
+        }
+        auto* state = m_renderer->replayState();
+        if (!m_isEGLImageExternal && state && state->retiringTextures) {
+            // Only the consumer may delete a texture it is still reading.
+            state->retiringTextures.value()->push_back(id);
+        } else if (ctx) {
+            ctx.value()->putGenericTextureToCache(id, fragment.textureWidth,
+                                                  fragment.textureHeight,
+                                                  textureFormat());
+        } else {
+            gl()->deleteTextures(1, &id);
+        }
+        fragment.textureID = 0;
+    }
+
     virtual void detachNativeBuffer() override
     {
         if (m_textureFragments.size()) {
@@ -3404,23 +3426,7 @@ public:
                         // resource by itself and share it via std::shared_ptr.
                         continue;
                     }
-                    GLuint id = m_textureFragments[i].textureID;
-                    if (id) {
-                        auto* state = m_renderer->replayState();
-                        if (!m_isEGLImageExternal && state &&
-                            state->retiringTextures) {
-                            // Bypass the producer cache. Only the consumer
-                            // will delete this detached, owned texture.
-                            state->retiringTextures.value()->push_back(id);
-                        } else if (ctx) {
-                            ctx->putGenericTextureToCache(
-                                id, m_textureFragments[i].textureWidth,
-                                m_textureFragments[i].textureHeight,
-                                textureFormat());
-                        } else {
-                            gl()->deleteTextures(1, &id);
-                        }
-                    }
+                    recycleTexture(m_textureFragments[i], ctx);
                 }
             }
 
@@ -3897,6 +3903,26 @@ public:
         if (dirtyWidth && dirtyHeight) {
             m_renderer->waitForReplayReads();
             m_renderer->makeCurrent();
+            if (m_flag & CompactRepeatedRows) {
+                // CSS masks repaint the whole surface. Compare all channels
+                // because a scrolling mask can also supply background color.
+                // Normalized UVs still cover the full box with one clamped row.
+                STARFISH_ASSERT(m_textureFragments.size() == 1);
+                STARFISH_ASSERT(!dirtyX && !dirtyY &&
+                                dirtyWidth == m_bufferWidth &&
+                                dirtyHeight == m_bufferHeight);
+                auto& fragment = m_textureFragments.front();
+                size_t height = memcmp(m_buffer, m_buffer + m_bufferStride,
+                                       m_bufferStride * (m_bufferHeight - 1))
+                                    ? m_bufferHeight
+                                    : 1;
+                if (fragment.textureHeight != height) {
+                    recycleTexture(fragment,
+                                   static_cast<CompositorContextGL*>(
+                                       m_renderer->compositorContext()));
+                    fragment.textureHeight = height;
+                }
+            }
             size_t fragmentIndex = 0;
 
             Unit::Rect dRect(dirtyX, dirtyY, dirtyWidth, dirtyHeight);

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A CSS mask can switch between repeated and distinct rows without resizing</title>
+<link rel="help" href="https://drafts.fxtf.org/css-masking-1/#the-mask-image">
+<style>
+  body { margin: 0; background: white; }
+  #box {
+    width: 192px;
+    height: 96px;
+    background: black;
+    will-change: transform;
+    mask-image: linear-gradient(to right, black 50%, transparent 50%);
+  }
+  #box.vertical {
+    mask-image: linear-gradient(to bottom, black 50%, transparent 50%);
+  }
+  #box.reversed {
+    mask-image: linear-gradient(to right, transparent 50%, black 50%);
+  }
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+  window.onload = function () {
+    if (typeof screenShot !== "function") return;
+    var shot = "mask-repeated-rows.html.png";
+    var box = document.getElementById("box");
+    function check(leftTop, rightTop, leftBottom, rightBottom) {
+      function pixel(x, y, value) {
+        return { x: x, y: y, r: value, g: value, b: value, a: 255 };
+      }
+      console.assert(checkPixelColors(shot, [
+        pixel(32, 8, leftTop), pixel(160, 8, rightTop),
+        pixel(32, 87, leftBottom), pixel(160, 87, rightBottom)
+      ], 2), "mask coverage " + box.className);
+    }
+    screenShot(shot, function () {
+      check(0, 255, 0, 255);
+      box.className = "vertical";
+      screenShot(shot, function () {
+        check(0, 0, 255, 255);
+        box.className = "reversed";
+        screenShot(shot, function () {
+          check(255, 0, 255, 0);
+          testEnd();
+        });
+      });
+    });
+  };
+</script>
+</body>
+</html>

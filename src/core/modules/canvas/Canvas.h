@@ -163,7 +163,8 @@ public:
         PreferEGLImage = 1,
         PreferUnitedTexture = 1 << 1, // don't split texture if possible
         PreferRetainCPUBufferWhenUnmap = 1 << 2,
-        ReleaseNativeBufferOnIdle = 1 << 3
+        ReleaseNativeBufferOnIdle = 1 << 3,
+        CompactRepeatedRows = 1 << 4
     };
     static CanvasSurface* create(Renderer* renderer, size_t w, size_t h,
                                  float additionalPixelRatio = 1,

@@ -4624,6 +4624,7 @@ void StackingContext::updateMaskSurface()
             1,
             static_cast<CanvasSurface::CanvasSurfaceFlag>(
                 CanvasSurface::PreferUnitedTexture |
+                CanvasSurface::CompactRepeatedRows |
                 CanvasSurface::ReleaseNativeBufferOnIdle));
         setMaskSurface(surface);
     }

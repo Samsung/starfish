@@ -852,6 +852,7 @@ tests/assertion/css/masking/test_mask_parent_clip.html
 tests/pixel/css/masking/linear-gradient-mask-image-01.html
 tests/pixel/css/masking/svg-mask-image-01.html
 tests/assertion/css/masking/mask-shorthand-gradient-01.html
+tests/assertion/css/masking/mask-repeated-rows.html
 tests/pixel/css/masking/mask-image-1a.htm
 #tests/pixel/css/masking/mask-image-1b.htm
 #tests/pixel/css/masking/mask-image-1c.htm
