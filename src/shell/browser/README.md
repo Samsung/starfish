@@ -459,9 +459,9 @@ a typed line and what it gave.
   `WebContainer::EvaluateJavaScript`. That call returns the result as a
   string only, so the shell wraps the line in the function of
   `ui/console_inspect.js`, which runs it in the page as global code and
-  describes the value there: objects and arrays one level deep, with
-  `(…)` for a property that has a getter, which is not run, and whether
-  the line threw. Where the page's content security policy
+  reports whether the line threw. It previews objects and arrays one
+  level deep, showing `(…)` for accessor properties and array elements
+  with accessors. Where the page's content security policy
   forbids `eval`, the shell runs the line as it is instead and shows the
   string the call returns.
 - What the page logs while a line runs is listed between the line and
@@ -469,6 +469,18 @@ a typed line and what it gave.
 - The `shell` object of the panel has the three commands above and exists
   only in the panel's view. Messages and results are page content: they
   are sent to the panel as escaped string literals and shown as text.
+
+### Known limitations and potential improvements
+
+The preview reads property descriptors to avoid calling getters when
+listing object properties and array elements. Inspection still runs in
+the page's JavaScript context and can change page state. For example,
+identifying an object's type can invoke a `Symbol.toStringTag` getter,
+and displaying an error can invoke a `stack` getter. Custom string
+conversions and Proxy traps can also run page code.
+
+An engine-level inspection API could let the panel read values and
+type information without invoking page-defined hooks.
 
 ## Tests
 

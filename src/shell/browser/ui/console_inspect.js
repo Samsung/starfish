@@ -78,8 +78,8 @@
         return name === 'Object' ? '{…}' : name;
     }
 
-    // An own property in brief. A getter is page code that may change the
-    // page, so showing a value does not run it.
+    // Read the descriptor to avoid invoking this property's getter.
+    // Other inspection steps, such as className, can still run page code.
     function briefProperty(object, key) {
         var property = Object.getOwnPropertyDescriptor(object, key);
         if (property && (property.get || property.set)) {
