@@ -148,7 +148,10 @@ void GridFormattingContext::layoutGridItems()
             } else {
                 margin -= gridItem->width() + gridItem->marginRight();
             }
-            xPosSoFar += margin;
+            // Auto margins only absorb positive free space: an item wider
+            // than its area ignores them and overflows in the end direction.
+            // https://drafts.csswg.org/css-grid/#auto-margins
+            xPosSoFar += std::max(margin, LayoutUnit(0));
         } else if (gridItem->marginLeft()) {
             xPosSoFar += gridItem->marginLeft();
         }
@@ -1357,6 +1360,11 @@ void GridFormattingContext::maximizeColumnTracks()
     // overflows. https://drafts.csswg.org/css-grid/#algo-grow-tracks
     while (availableSpace.toInt() > 0 && growableTracks.size() > 0) {
         LayoutUnit additionalWidth = availableSpace / growableTracks.size();
+        // With more tracks than LayoutUnit steps left, the share rounds down
+        // to zero and no further iteration can make progress.
+        if (additionalWidth <= 0) {
+            break;
+        }
 
         GCVector<GridTrack*> remainingGrowableTracks;
         for (auto track : growableTracks) {
@@ -1839,7 +1847,18 @@ void GridFormattingContext::layoutGridItemFrameBox(GridArea& gridArea,
                 mbp.width();
         } else if (gridArea.isMarginLeftAuto() ||
                    gridArea.isMarginRightAuto()) {
+            // Auto margins disable stretching, so the item is fit-content
+            // sized. That is its max-content size unless the track is
+            // narrower.
+            // https://drafts.csswg.org/css-grid/#grid-item-sizing
             width = gridArea.preferredWidth();
+            if (width > colTrackWidth && !keepsAutoWidth) {
+                width =
+                    gridItem->intrinsicContentWidth(
+                        m_layoutContext, Length(Length::FitContent),
+                        std::max(colTrackWidth - mbp.width(), LayoutUnit(0))) +
+                    mbp.width();
+            }
         } else if (isSelfAligned) {
             // A self-aligned item is fit-content sized, so it never overflows
             // its track.

@@ -682,6 +682,8 @@ tests/assertion/css/grid/grid-incremantal-layout.html
 tests/crash/grid-span-huge.html
 tests/crash/grid-repeat-limits.html
 tests/assertion/css/grid/grid-item-fixed-min-width.html
+tests/assertion/css/grid/grid-item-auto-margin-overflow.html
+tests/assertion/css/grid/grid-many-auto-columns.html
 tests/assertion/css/grid/grid-min-height-auto-row-stretch.html
 #tests/assertion/css/grid/grid-percentage-padding-top.html
 tests/pixel/css/grid/gridbox_auto_01.html

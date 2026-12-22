@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Auto margins do not absorb negative free space in a grid area</title>
+<link rel="help" href="https://drafts.csswg.org/css-grid/#auto-margins">
+<style>
+    .grid {
+        display: grid;
+        width: 120px;
+        grid-template-columns: 1fr;
+        font: 16px monospace;
+    }
+    .item {
+        min-width: 0;
+    }
+</style>
+<body>
+<script>
+const text = "A title long enough to overflow the grid column";
+const fits = width => width > 0 && width <= 120;
+const overflows = width => width > 120;
+// [margin, extra style, expected width, expected offset from the grid]
+const cases = [
+    ["0 auto", "white-space: nowrap", overflows, x => x === 0],
+    ["0 0 0 auto", "white-space: nowrap", overflows, x => x === 0],
+    ["0 auto 0 0", "white-space: nowrap", overflows, x => x === 0],
+    ["0 auto", "", fits, x => x >= 0],
+    ["0 0 0 auto", "", fits, x => x >= 0],
+    ["0 auto", "width: 200px", width => width === 200, x => x === 0],
+    ["0 auto", "width: 60px", width => width === 60, x => x === 30],
+    ["0 0 0 auto", "width: 60px", width => width === 60, x => x === 60],
+];
+
+for (const [margin, extra, widthMatches, offsetMatches] of cases) {
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    const item = document.createElement("div");
+    item.className = "item";
+    item.style.cssText = "margin: " + margin + ";" + extra;
+    item.textContent = text;
+    grid.appendChild(item);
+    document.body.appendChild(grid);
+
+    const rect = item.getBoundingClientRect();
+    const offset = rect.left - grid.getBoundingClientRect().left;
+    const label = "margin " + margin + "; " + extra;
+    console.assert(widthMatches(rect.width), label + " got width " + rect.width);
+    console.assert(offsetMatches(offset), label + " got offset " + offset);
+}
+
+if (typeof testEnd === "function")
+    testEnd();
+</script>
