@@ -39,7 +39,9 @@ MediaPlayerWebRtc::MediaPlayerWebRtc(HTMLMediaElement* element)
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
         [](void* obj, void* cd) {
-            ((MediaPlayerWebRtc*)obj)->~MediaPlayerWebRtc();
+            // Not the destructor: the element's finalizer may still call
+            // destroy() after this.
+            ((MediaPlayerWebRtc*)obj)->destroy();
         },
         NULL, NULL, NULL);
 }

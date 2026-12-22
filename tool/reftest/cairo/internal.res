@@ -1445,6 +1445,7 @@ tests/assertion/svg/svg-image-cache-pruning.html
 tests/assertion/media/mp4-negative-composition-offset.html
 tests/crash/box-shadow-oversized-mask.html
 tests/assertion/media/webm-split-cluster-append.html
+tests/assertion/media/unreferenced-element-collected.html
 tests/assertion/webrtc/srcobject-play-continuation.html
 tests/assertion/media/play-promise-continuation.html
 tests/assertion/media/mse-append-error-events.html

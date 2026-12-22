@@ -710,7 +710,17 @@ void BrowsingContext::iterateChildContext(
 #ifdef STARFISH_ENABLE_MULTIMEDIA
 void BrowsingContext::registerMediaElement(HTMLMediaElement* element)
 {
-    m_existingMediaElements.push_back(element);
+    auto& elements = m_existingMediaElements;
+    if (elements.size() == elements.capacity()) {
+        // Drop collected elements before growing.
+        elements.erase(
+            std::remove_if(elements.begin(), elements.end(),
+                           [](const WeakPointer<HTMLMediaElement>& e) {
+                               return !e.get();
+                           }),
+            elements.end());
+    }
+    elements.push_back(WeakPointer<HTMLMediaElement>(element));
 }
 #endif
 
@@ -728,7 +738,9 @@ void BrowsingContext::dispose()
     m_disposed = true;
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     for (size_t i = 0; i < m_existingMediaElements.size(); i++) {
-        m_existingMediaElements[i]->dispose();
+        if (auto element = m_existingMediaElements[i].get()) {
+            element->dispose();
+        }
     }
     m_existingMediaElements.clear();
 #endif

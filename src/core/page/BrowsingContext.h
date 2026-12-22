@@ -22,6 +22,7 @@
 
 #include "binding/WebViewHoldable.h"
 #include "core/layout/LayoutRepaintTracker.h"
+#include "core/util/WeakPointer.h"
 
 namespace Starfish {
 
@@ -475,7 +476,9 @@ private:
     Element* m_activeElement;
 
 #ifdef STARFISH_ENABLE_MULTIMEDIA
-    GCVector<HTMLMediaElement*> m_existingMediaElements;
+    // Weak: an element nothing else holds closes its player when collected.
+    // Its player keeps it alive while loading, seeking or playing.
+    GCVector<WeakPointer<HTMLMediaElement>> m_existingMediaElements;
 #endif
     String* m_name;
 

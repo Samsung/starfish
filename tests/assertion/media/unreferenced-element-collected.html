@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Media elements nothing refers to are collected, unless they play</title>
+<body>
+<script>
+// https://html.spec.whatwg.org/multipage/media.html#playing-the-media-resource
+// a media element must not be garbage-collected while it is playing.
+var collectGarbage = typeof forceGC === "function" ? forceGC :
+                     typeof gc === "function" ? gc : null;
+var source = "resources/movie_5.mp4";
+var count = 10;
+var collected = 0;
+var playingCollected = false;
+var playingEvents = 0;
+var registry = new FinalizationRegistry(function (kind) {
+  if (kind === "playing") {
+    playingCollected = true;
+  } else {
+    collected++;
+  }
+});
+
+function finish() {
+  if (typeof testEnd === "function") {
+    testEnd();
+  }
+}
+
+// These run in frames that have returned by the time of the collection.
+function startPlaying(ready) {
+  var video = document.createElement("video");
+  video.muted = true;
+  video.loop = true;
+  video.ontimeupdate = function () { playingEvents++; };
+  video.addEventListener("playing", ready, { once: true });
+  registry.register(video, "playing");
+  video.src = source;
+  video.play();
+}
+function loadOne(i, next) {
+  var video = document.createElement("video");
+  video.onloadeddata = function () {
+    video.remove();
+    video = null;
+    setTimeout(next, 0);
+  };
+  registry.register(video, i);
+  video.src = source;
+  document.body.appendChild(video);
+}
+function loadAll(i) {
+  if (i === count) {
+    collectAndCheck();
+    return;
+  }
+  loadOne(i, function () { loadAll(i + 1); });
+}
+
+var attempts = 0;
+function collectAndCheck() {
+  collectGarbage();
+  setTimeout(function () {
+    // The collector is conservative, so a few may stay.
+    if (collected < count / 2 && ++attempts < 10) {
+      collectAndCheck();
+      return;
+    }
+    console.assert(collected >= count / 2, "collected only " + collected);
+    console.assert(!playingCollected, "the playing element was collected");
+    var before = playingEvents;
+    setTimeout(function () {
+      console.assert(playingEvents > before, "playback stopped");
+      finish();
+    }, 1000);
+  }, 50);
+}
+
+if (collectGarbage) {
+  startPlaying(function () { loadAll(0); });
+} else {
+  finish();
+}
+</script>
