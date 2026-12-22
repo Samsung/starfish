@@ -61,8 +61,15 @@ void CustomElementQueue::process()
         HTMLCustomElement* element = front();
         erase(begin());
         auto registry = element->customElementRegistryData()->registry;
-        auto& reactionQueue = registry->elementReactionQueue(element);
-        while (reactionQueue.size()) {
+        while (true) {
+            // Looked up again each time: a callback may run a nested queue
+            // that empties and drops this one.
+            auto& reactionQueue = registry->elementReactionQueue(element);
+            if (reactionQueue.empty()) {
+                // The registry must not keep the element alive.
+                registry->m_customElementReactionQueues.erase(element);
+                break;
+            }
             auto item = reactionQueue.front();
             reactionQueue.erase(reactionQueue.begin());
             registry->invokeCustomElementReaction(element, item.first,

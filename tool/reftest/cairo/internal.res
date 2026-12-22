@@ -1362,6 +1362,7 @@ tests/assertion/custom-element-registry/define.html
 tests/assertion/custom-element-registry/reactions.html
 tests/assertion/custom-element-registry/reactions2.html
 tests/assertion/custom-element-registry/reactions3.html
+tests/assertion/custom-element-registry/element-collected-after-reactions.html
 tests/assertion/custom-element-registry/reaction-inf-recursive.html
 tests/assertion/custom-element-registry/upgrade.html
 tests/assertion/custom-element-registry/whendefined.html

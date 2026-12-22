@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Custom elements are collected once their reactions have run</title>
+<body>
+<script>
+var collectGarbage = typeof forceGC === "function" ? forceGC :
+                     typeof gc === "function" ? gc : null;
+var log = [];
+customElements.define("x-item", class extends HTMLElement {
+  static get observedAttributes() { return ["a"]; }
+  connectedCallback() {
+    if (!this.nested) {
+      return;
+    }
+    // A reaction that queues more reactions for its own element.
+    log.push("connected");
+    this.setAttribute("a", "1");
+    this.setAttribute("a", "2");
+    log.push("end");
+  }
+  attributeChangedCallback(name, before, after) { log.push(after); }
+});
+
+var item = document.createElement("x-item");
+item.nested = true;
+document.body.appendChild(item);
+console.assert(log.join() === "connected,1,2,end", "nested order: " + log);
+item.setAttribute("a", "3");
+console.assert(log.join() === "connected,1,2,end,3", "later one: " + log);
+
+var count = 100;
+var collected = 0;
+var registry = new FinalizationRegistry(function () { collected++; });
+// In a frame that has returned by the time the collection runs.
+function makeItems() {
+  for (var i = 0; i < count; i++) {
+    var e = document.createElement("x-item");
+    document.body.appendChild(e);
+    e.remove();
+    registry.register(e, i);
+  }
+}
+
+function finish() {
+  if (typeof testEnd === "function") {
+    testEnd();
+  }
+}
+
+var attempts = 0;
+function collectAndCheck() {
+  collectGarbage();
+  setTimeout(function () {
+    // The collector is conservative, so a few may stay.
+    if (collected < count / 2 && ++attempts < 10) {
+      collectAndCheck();
+      return;
+    }
+    console.assert(collected >= count / 2, "collected only " + collected);
+    finish();
+  }, 0);
+}
+
+if (collectGarbage) {
+  makeItems();
+  setTimeout(collectAndCheck, 0);
+} else {
+  finish();
+}
+</script>
