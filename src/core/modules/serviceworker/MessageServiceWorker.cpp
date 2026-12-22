@@ -26,6 +26,8 @@
 #include "core/modules/serviceworker/ServiceWorkerTypes.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
+#include "core/dom/DOMException.h"
+#include "core/serialize/MemorySerializer.h"
 
 #ifdef STARFISH_ENABLE_SERVICE_WORKER
 
@@ -58,6 +60,34 @@ void UpdateWorkerStateData::archive(Archiver& ar)
 {
     ar.Member("scriptURL") & scriptURL;
     ar.MemberEnum("state", state);
+}
+
+// ServiceWorkerMessageData
+
+String* ServiceWorkerMessageData::serialize(ExecutionContext* context,
+                                            ScriptValue value)
+{
+    SerializedRawScriptValueData* raw =
+        MemorySerializer::serialize(context, value)
+            ->data()
+            ->asSerializedRawScriptValueData();
+    std::string bytes(raw->internal()->data(), raw->internal()->size());
+    std::string encoded = Base64Utils::encodeBase64(bytes);
+    return String::fromUTF8(encoded.data(), encoded.size());
+}
+
+Optional<ScriptValue> ServiceWorkerMessageData::deserialize(
+    ExecutionContext* context, String* serialized)
+{
+    auto encoded = serialized->toUTF8NonGCString();
+    std::string bytes =
+        Base64Utils::decodeBase64(std::string(encoded.data(), encoded.size()));
+    try {
+        return MemorySerializer::deserialize(context, bytes.data(),
+                                             bytes.size());
+    } catch (DOMException*) {
+        return nullptr;
+    }
 }
 
 } // namespace Starfish

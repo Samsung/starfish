@@ -8,7 +8,7 @@
   Exposed=Worker
 ]
 interface ServiceWorkerGlobalScope : WorkerGlobalScope {
-  //[SameObject] readonly attribute Clients clients;
+  [SameObject] readonly attribute Clients clients;
   //[SameObject] readonly attribute ServiceWorkerRegistration registration;
   [SameObject] readonly attribute ServiceWorker serviceWorker;
 
@@ -19,8 +19,8 @@ interface ServiceWorkerGlobalScope : WorkerGlobalScope {
   //attribute EventHandler onfetch;
 
   // event
-  //attribute EventHandler onmessage; // event.source of the message events is Client object
-  //attribute EventHandler onmessageerror;
+  attribute EventHandler onmessage; // event.source of the message events is Client object
+  attribute EventHandler onmessageerror;
 
   // NOTE: The followings aren't the Web specification.
   readonly attribute Internal internal;

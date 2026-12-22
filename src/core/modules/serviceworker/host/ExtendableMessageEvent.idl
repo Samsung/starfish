@@ -1,0 +1,31 @@
+// https://w3c.github.io/ServiceWorker/#extendablemessageevent-interface
+// TODO: Exposed=Worker -> Exposed=ServiceWorker
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker,
+  Constructor(DOMString type, optional ExtendableMessageEventInit eventInitDict),
+  ConstructorCallWith=ExecutionContext
+]
+interface ExtendableMessageEvent : ExtendableEvent {
+  readonly attribute any data;
+  readonly attribute USVString origin;
+  readonly attribute DOMString lastEventId;
+  // The spec types source as (Client or ServiceWorker or MessagePort)?.
+  // Only clients can message a service worker here (no service worker to
+  // service worker messaging, no transferred ports), so it is a Client.
+  [SameObject] readonly attribute Client? source;
+  readonly attribute FrozenArray<MessagePort> ports;
+};
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker
+]
+dictionary ExtendableMessageEventInit : ExtendableEventInit {
+  any data = null;
+  USVString origin = "";
+  DOMString lastEventId = "";
+  Client? source = null;
+  sequence<MessagePort> ports;
+};

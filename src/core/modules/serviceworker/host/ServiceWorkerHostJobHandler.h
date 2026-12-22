@@ -22,6 +22,8 @@
 #define __ServiceWorkerHostJobHandler__
 
 #include "core/modules/serviceworker/ServiceWorkerUpdateViaCache.h"
+#include "core/modules/serviceworker/ServiceWorkerTypes.h"
+#include "core/util/Id.h"
 #include <string>
 
 namespace Starfish {
@@ -39,6 +41,15 @@ class ContextRequestData;
 class FetchEventRequestData;
 class ServiceWorkerHostConnection;
 class RegistrationStore;
+class ServiceWorkerMessageData;
+
+// A service worker client (a window) connected to this process.
+struct ServiceWorkerClientEntry : public gc {
+    String* url;
+    ServiceWorkerHostConnection* connection;
+};
+using ServiceWorkerClientMap =
+    GCUnorderedMap<ServiceWorkerClientId, ServiceWorkerClientEntry*, IdHash>;
 
 using ServiceWorkerRegistrationKey = String*;
 
@@ -95,7 +106,20 @@ public:
     NULLABLE ServiceWorkerRegistrationData* matchRegistration(
         ServiceWorkerRequest* request, String* clientURL);
 
-    void updateServiceWorkerClient(ContextRequestData* request);
+    void updateServiceWorkerClient(ContextRequestData* request,
+                                   ServiceWorkerHostConnection* connection);
+    const ServiceWorkerClientMap& clients() const
+    {
+        return m_clients;
+    }
+    // The registration whose active worker controls the client; invalid when
+    // the client is not controlled.
+    ServiceWorkerRegistrationId controllingRegistrationId(
+        ServiceWorkerClientId clientId);
+    void claim(ServiceWorkerClientId clientId,
+               ServiceWorkerRegistrationData* registration);
+    void postMessageToServiceWorker(ServiceWorkerMessageData* data);
+    void postMessageToClient(ServiceWorkerMessageData* data);
 
     bool isEmptyRegistrationMap()
     {
@@ -122,6 +146,7 @@ private:
 
     GCUnorderedMap<ServiceWorkerClientId, ServiceWorkerRegistrationId, IdHash>
         m_clientIdToRegistrationIdMap;
+    ServiceWorkerClientMap m_clients;
 
     ServiceWorkerRegistrationMap m_scopeToRegistrationMap;
 };

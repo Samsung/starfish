@@ -33,6 +33,7 @@
 #include "core/modules/worker/WorkerManager.h"
 #include "core/modules/worker/WorkerIPCAddress.h"
 #include "core/modules/worker/PerProcess.h"
+#include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/serviceworker/ServiceWorkerTypes.h"
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/notification/NotificationService.h"
@@ -128,8 +129,12 @@ void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
 
     // - For the global object, create a new ServiceWorkerGlobalScope object.
     // Let workerGlobalScope be the created object.
+    // The worker's tasks (timers, skipWaiting(), extendable-event settlement)
+    // must run on an event loop this process actually drives; a fresh
+    // RunLoop would never be iterated.
     WebWorker* webWorker =
-        new WebWorker(m_starfish, "ko-KR", "Asia/Seoul", String::emptyString);
+        new WebWorker(m_starfish, perProcess()->messageLoop()->runLoop(),
+                      "ko-KR", "Asia/Seoul", String::emptyString);
     auto workerGlobalScope =
         webWorker->createGlobalScope<ServiceWorkerGlobalScope>(
             new ResourceURL(serviceWorker->scriptURL, serviceWorker->scopeURL));

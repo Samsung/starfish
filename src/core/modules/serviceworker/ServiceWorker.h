@@ -54,6 +54,8 @@ public:
 
     String* scriptURL() const; // binding interface
     String* state() const;     // binding interface
+    void postMessage(ScriptValue message,
+                     GCVector<ScriptObject>& transfer); // binding interface
 
 private:
     ExecutionContext* m_executionContext;

@@ -116,6 +116,13 @@ void ServiceWorkerClientConnection::startServiceWorkerContext(
     sendMessage("startServiceWorkerContext", serviceWorkerData);
 }
 
+void ServiceWorkerClientConnection::postMessageToServiceWorker(
+    ServiceWorkerMessageData* data)
+{
+    TRACE_SCOPE(CLIENT);
+    sendMessage("postMessageToServiceWorker", data);
+}
+
 void ServiceWorkerClientConnection::sendMessage(const char* msgName,
                                                 NULLABLE Archivable* param1,
                                                 NULLABLE Archivable* param2)
@@ -196,6 +203,18 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         auto eventName = reinterpret_cast<StringArchivable*>(msg.param(1));
         fireEventRequest(scriptURL->value(), eventName->value());
 
+    } else if (msgName == "postMessageToClient") {
+        auto data = downcast<ServiceWorkerMessageData*>(msg.param(0));
+        auto container = findServiceWorkerContainer(data->clientId);
+        if (container) {
+            container->receiveMessage(data);
+        }
+    } else if (msgName == "notifyControllerChange") {
+        auto worker = downcast<ServiceWorkerData*>(msg.param(0));
+        auto container = findServiceWorkerContainer(worker->clientContextId);
+        if (container) {
+            container->notifyControllerChange(worker);
+        }
     } else if (msgName == "respondFetchEvent") {
         auto data = reinterpret_cast<FetchEventResponseData*>(msg.param(0));
         respondFetchEvent(data);
@@ -431,6 +450,22 @@ void ServiceWorkerClientConnection::updateWorkerState(String* scriptURL,
                                         ->m_statechange.localName();
                 Event* e = new Event(settingsObject, eventName);
                 workerObj->dispatchEventByUA(workerObj, e);
+
+                // https://w3c.github.io/ServiceWorker/#activation-algorithm
+                // 7. Once the active worker is activating, resolve the ready
+                //    promise of each client the registration covers.
+                if (param->state == ServiceWorkerState::Activating) {
+                    auto container = settingsObject->document()
+                                         ->window()
+                                         ->navigator()
+                                         ->serviceWorker();
+                    for (auto registration :
+                         container->serviceWorkerRegistrations()) {
+                        if (registration->active() == workerObj) {
+                            container->registrationActivated(registration);
+                        }
+                    }
+                }
 
                 delete param;
             },

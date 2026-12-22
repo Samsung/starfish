@@ -47,6 +47,7 @@ public:
     void fetchEvent(FetchEventRequestData* FetchEventRequestData) override;
     void startServiceWorkerContext(
         ServiceWorkerData* serviceWorkerData) override;
+    void postMessageToServiceWorker(ServiceWorkerMessageData* data) override;
 
     void sendMessage(const char* msgName, NULLABLE Archivable* param1 = nullptr,
                      NULLABLE Archivable* param2 = nullptr);

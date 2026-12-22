@@ -25,6 +25,12 @@
 #include "core/modules/worker/DedicatedWorkerGlobalScope.h"
 #include "core/modules/worker/Worker.h"
 #endif
+#if defined(STARFISH_ENABLE_SERVICE_WORKER)
+#include "core/modules/serviceworker/ServiceWorker.h"
+#if defined(STARFISH_WEBWORKER_HOST)
+#include "core/modules/serviceworker/host/Client.h"
+#endif
+#endif
 #if !defined(STARFISH_WEBWORKER_HOST)
 #include "core/page/Window.h"
 #include "core/page/WindowPostMessageOptions.h"
@@ -138,6 +144,26 @@ ValueRef* postMessageDedicatedWorkerGlobalScopeFunction(
     GENERATE_WORKER_GLOBALSCOPE(DedicatedWorkerGlobalScope);
     return postMessage(state, originalObj, argc, argv);
 }
+#endif
+
+#if defined(STARFISH_ENABLE_SERVICE_WORKER)
+ValueRef* postMessageServiceWorkerFunction(ExecutionStateRef* state,
+                                           ValueRef* thisValue, size_t argc,
+                                           ValueRef** argv, bool)
+{
+    GENERATE_THIS_AND_CHECK_TYPE(ServiceWorker);
+    return postMessage(state, originalObj, argc, argv);
+}
+
+#if defined(STARFISH_WEBWORKER_HOST)
+ValueRef* postMessageClientFunction(ExecutionStateRef* state,
+                                    ValueRef* thisValue, size_t argc,
+                                    ValueRef** argv, bool)
+{
+    GENERATE_THIS_AND_CHECK_TYPE(Client);
+    return postMessage(state, originalObj, argc, argv);
+}
+#endif
 #endif
 
 #if !defined(STARFISH_WEBWORKER_HOST)

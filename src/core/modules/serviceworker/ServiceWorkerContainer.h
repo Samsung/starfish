@@ -46,6 +46,8 @@ class ServiceWorker;
 class ServiceWorkerRequest;
 class ServiceWorkerClientConnection;
 class ServiceWorkerRegistration;
+class ServiceWorkerMessageData;
+class ServiceWorkerData;
 struct RegistrationOptions;
 
 class ServiceWorkerContainer : public EventTarget,
@@ -67,6 +69,23 @@ public:
         NULLABLE String* scriptURL = nullptr); // binding interface
     ServiceWorker* controller();               // binding interface
     Promise* getRegistrations();               // binding interface
+    Promise* ready();                          // binding interface
+
+#define VIRTUAL
+#define OVERRIDE
+    DECLARE_EVENT_LISTENER(controllerchange);
+    DECLARE_EVENT_LISTENER(message);
+    DECLARE_EVENT_LISTENER(messageerror);
+#undef VIRTUAL
+#undef OVERRIDE
+
+    // https://w3c.github.io/ServiceWorker/#dom-client-postmessage
+    void receiveMessage(ServiceWorkerMessageData* data);
+    // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
+    void notifyControllerChange(ServiceWorkerData* worker);
+    // Resolves the ready promise when an active registration covers this
+    // client. https://w3c.github.io/ServiceWorker/#activation-algorithm
+    void registrationActivated(ServiceWorkerRegistration* registration);
 
     ServiceWorkerEnvironment* serviceWorkerEnvironment() override;
 
@@ -117,7 +136,13 @@ private:
         NULLABLE ServiceWorkerEnvironment* client) override;
     void finishJob(ServiceWorkerJob* job);
 
+    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-object
+    ServiceWorker* serviceWorkerObject(ServiceWorkerData* worker);
+    bool coversClient(ServiceWorkerRegistration* registration);
+
     GCVector<ServiceWorkerRegistration*> m_serviceWorkerRegistrations;
+    Promise* m_readyPromise{ nullptr };
+    bool m_readyPromiseResolved{ false };
 };
 } // namespace Starfish
 

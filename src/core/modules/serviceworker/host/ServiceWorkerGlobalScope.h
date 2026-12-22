@@ -34,6 +34,7 @@ class ErrorEventInit;
 class StorageNamespace;
 class CustomStorage;
 class Internal;
+class Clients;
 
 class ServiceWorkerGlobalScope final : public WorkerGlobalScope {
 public:
@@ -66,6 +67,14 @@ public:
     CustomStorage* workerStorage();
     void initCacheStorage();
     Internal* internal();
+    Clients* clients(); // binding interface
+
+#define VIRTUAL
+#define OVERRIDE
+    DECLARE_EVENT_LISTENER(message);
+    DECLARE_EVENT_LISTENER(messageerror);
+#undef VIRTUAL
+#undef OVERRIDE
 
 private:
     static inline void fillGCDescriptor(GC_word* desc)
@@ -76,10 +85,12 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_internal));
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope,
                                         m_localStorageNamespace));
+        GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_clients));
     }
     ServiceWorkerData* m_serviceWorker{ nullptr };
     StorageNamespace* m_localStorageNamespace{ nullptr };
     Internal* m_internal{ nullptr };
+    Clients* m_clients{ nullptr };
 };
 } // namespace Starfish
 

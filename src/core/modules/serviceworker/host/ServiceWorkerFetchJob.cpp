@@ -102,9 +102,11 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
             String::fromUTF8(header.second.data(), header.second.size()));
     }
 
-    enqueueMicrotask(
-        client()->scriptBindingInstance(),
-        [](void* data) {
+    // 24. Queue a task task to run the following substeps: ... dispatch e at
+    //     activeWorker's global object.
+    client()->webBase()->messageLoop()->addIdler(
+        client(),
+        [](size_t handle, void* data) {
             TRACE(HOST);
 
             auto p = static_cast<Param*>(data);

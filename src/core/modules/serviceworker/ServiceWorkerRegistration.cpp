@@ -32,6 +32,10 @@
 #include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#include "core/modules/serviceworker/ServiceWorkerContainer.h"
+#include "core/dom/Document.h"
+#include "core/page/Window.h"
+#include "core/page/Navigator.h"
 
 namespace Starfish {
 

@@ -13,7 +13,8 @@ enum ServiceWorkerState {
 interface ServiceWorker : EventTarget {
   readonly attribute USVString scriptURL;
   readonly attribute ServiceWorkerState state;
-  [Unimplemented] void postMessage(any message, optional sequence<object> transfer = []);
+  [Custom, RaisesException] void postMessage(any message, sequence<object> transfer);
+  [Custom, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
 
   // event
   attribute EventHandler onstatechange;

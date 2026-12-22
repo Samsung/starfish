@@ -162,6 +162,28 @@ void ServiceWorkerHostConnection::fireEventRequest(String* scriptURL,
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::postMessageToClient(
+    ServiceWorkerMessageData* data)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("postMessageToClient");
+    msg.addParam(data);
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
+void ServiceWorkerHostConnection::notifyControllerChange(
+    ServiceWorkerData* worker)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("notifyControllerChange");
+    msg.addParam(worker);
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
                                              size_t len)
 {
@@ -203,7 +225,10 @@ void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
 
     } else if (msgName == "updateServiceWorkerClient") {
         handler->updateServiceWorkerClient(
-            downcast<ContextRequestData*>(msg.param(0)));
+            downcast<ContextRequestData*>(msg.param(0)), this);
+    } else if (msgName == "postMessageToServiceWorker") {
+        handler->postMessageToServiceWorker(
+            downcast<ServiceWorkerMessageData*>(msg.param(0)));
     } else if (msgName == "fetchEvent") {
         auto data = downcast<FetchEventRequestData*>(msg.param(0));
         handler->handleFetch(data, this);

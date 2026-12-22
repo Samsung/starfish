@@ -1,0 +1,34 @@
+// https://w3c.github.io/ServiceWorker/#clients-interface
+// TODO: Exposed=Worker -> Exposed=ServiceWorker
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker
+]
+interface Clients {
+  // The objects returned will be new objects every time
+  [NewObject] Promise<any> get(DOMString id);
+  [NewObject] Promise<FrozenArray<Client>> matchAll(optional ClientQueryOptions options);
+  // openWindow() is not supported: a service worker cannot open a window.
+  [NewObject] Promise<void> claim();
+};
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker
+]
+dictionary ClientQueryOptions {
+  boolean includeUncontrolled = false;
+  ClientType type = "window";
+};
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker
+]
+enum ClientType {
+  "window",
+  "worker",
+  "sharedworker",
+  "all"
+};

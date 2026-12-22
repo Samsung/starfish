@@ -21,11 +21,13 @@
     !defined(__StarfishMessageServiceWorker__)
 #define __StarfishMessageServiceWorker__
 
+#include "binding/ScriptWrappable.h"
 #include "core/util/Archivable.h"
 #include "core/modules/serviceworker/ServiceWorkerTypes.h"
 
 namespace Starfish {
 class String;
+class ExecutionContext;
 class ServiceWorkerData;
 class ServiceWorkerRegistrationData;
 
@@ -79,15 +81,19 @@ public:
     ServiceWorkerContextId contextId;
     ServiceWorkerRegistrationId registrationId;
     ServiceWorkerClientRequestType type;
+    // The client's creation URL, which the Clients API reports as Client.url.
+    String* url{ String::emptyString };
 
     // constructor
     ContextRequestData() = default;
     ContextRequestData(ServiceWorkerContextId id,
                        ServiceWorkerClientRequestType target,
-                       ServiceWorkerRegistrationId regId)
+                       ServiceWorkerRegistrationId regId,
+                       String* url_ = String::emptyString)
         : contextId(id)
         , registrationId(regId)
         , type(target)
+        , url(url_)
     {
     }
 
@@ -97,6 +103,39 @@ public:
         ar.MemberId("contextId", contextId);
         ar.MemberId("registrationId", registrationId);
         ar.MemberEnum("type", type);
+        ar.Member("url") & url;
+    }
+};
+
+// A message posted between a service worker client and a service worker,
+// which live in different processes.
+// https://w3c.github.io/ServiceWorker/#dom-serviceworker-postmessage
+// https://w3c.github.io/ServiceWorker/#dom-client-postmessage
+class ServiceWorkerMessageData : public Archivable {
+public:
+    DEFINE_ARCHIVE_ID_GETTER(ServiceWorkerMessageData);
+
+    // The service worker client on the page side of the message.
+    ServiceWorkerContextId clientId;
+    // The service worker on the other side.
+    ServiceWorkerRegistrationId registrationId;
+    String* scriptURL{ String::emptyString };
+    // StructuredSerialize() output, base64-encoded for the JSON channel.
+    String* serialized{ String::emptyString };
+
+    // StructuredSerialize(value); throws a DataCloneError DOMException.
+    static String* serialize(ExecutionContext* context, ScriptValue value);
+    // StructuredDeserialize(serialized, context's realm); empty on failure,
+    // which the receiver reports as a messageerror event.
+    static Optional<ScriptValue> deserialize(ExecutionContext* context,
+                                             String* serialized);
+
+    void archive(Archiver& ar) override
+    {
+        ar.MemberId("clientId", clientId);
+        ar.MemberId("registrationId", registrationId);
+        ar.Member("scriptURL") & scriptURL;
+        ar.Member("serialized") & serialized;
     }
 };
 

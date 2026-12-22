@@ -42,6 +42,7 @@
 #include "core/modules/serviceworker/cache/CustomStorage.h"
 #include "core/modules/serviceworker/cache/CachePolyfillLoader.h"
 #include "core/modules/serviceworker/host/Internal.h"
+#include "core/modules/serviceworker/host/Clients.h"
 
 namespace Starfish {
 
@@ -97,6 +98,19 @@ void ServiceWorkerGlobalScope::initCacheStorage()
 Internal* ServiceWorkerGlobalScope::internal()
 {
     return m_internal;
+}
+
+DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, message);
+DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, messageerror);
+
+Clients* ServiceWorkerGlobalScope::clients()
+{
+    // https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-clients
+    // [SameObject]
+    if (!m_clients) {
+        m_clients = new Clients(this);
+    }
+    return m_clients;
 }
 
 ServiceWorker* ServiceWorkerGlobalScope::serviceWorker()

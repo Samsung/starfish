@@ -34,6 +34,7 @@ class ExceptionData;
 class ContextRequestData;
 class FetchEventRequestData;
 class FetchEventResponseData;
+class ServiceWorkerMessageData;
 
 // IServiceWorkerHostConnection which is used on `Client`
 
@@ -49,6 +50,8 @@ public:
     virtual void fetchEvent(FetchEventRequestData* FetchEventRequestData) = 0;
     virtual void startServiceWorkerContext(
         ServiceWorkerData* serviceWorkerData) = 0;
+    // https://w3c.github.io/ServiceWorker/#dom-serviceworker-postmessage
+    virtual void postMessageToServiceWorker(ServiceWorkerMessageData* data) = 0;
 
     // receive
     // NOTE: For rapid development, declaring receive handler isn't compulsory
@@ -81,6 +84,11 @@ public:
     virtual void fireEventRequest(String* scriptURL, String* eventName) = 0;
 
     virtual void respondFetchEvent(FetchEventResponseData* data) = 0;
+    // https://w3c.github.io/ServiceWorker/#dom-client-postmessage
+    virtual void postMessageToClient(ServiceWorkerMessageData* data) = 0;
+    // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
+    // worker->clientContextId names the client whose controller changed.
+    virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;
 
     // receive
     // NOTE: For rapid development, declaring receive handler isn't compulsory

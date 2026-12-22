@@ -54,6 +54,14 @@
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/serviceworker/host/ServiceWorkerServerInterface.h"
 #include "core/modules/serviceworker/host/ServiceWorkerHostJobHandler.h"
+#include "core/modules/serviceworker/host/ServiceWorkerHostConnection.h"
+#include "core/modules/serviceworker/host/ServiceWorkerServer.h"
+#include "core/modules/serviceworker/host/Client.h"
+#include "core/modules/serviceworker/host/ExtendableMessageEvent.h"
+#include "core/modules/serviceworker/util/ParallelTask.h"
+#include "core/modules/serviceworker/MessageServiceWorker.h"
+#include "core/dom/WebOrigin.h"
+#include "platform/loader/ResourceURL.h"
 
 namespace Starfish {
 
@@ -1273,7 +1281,7 @@ ServiceWorkerHostJobHandler::matchRegistration(ServiceWorkerRequest* request,
 }
 
 void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
-    ContextRequestData* request)
+    ContextRequestData* request, ServiceWorkerHostConnection* connection)
 {
     TRACE_SCOPE(HOST);
     STARFISH_ASSERT(request != nullptr);
@@ -1281,6 +1289,10 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
     TRACE(HOST, "0: ", request->contextId.toString());
 
     if (request->type == ServiceWorkerClientRequestType::Register) {
+        auto entry = new ServiceWorkerClientEntry();
+        entry->url = request->url;
+        entry->connection = connection;
+        m_clients[request->contextId] = entry;
         if (request->registrationId.isValid()) {
             TRACE(HOST, "1: client is registered to regId: %s",
                   request->registrationId.toString().c_str());
@@ -1295,10 +1307,142 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
     } else if (request->type == ServiceWorkerClientRequestType::Unregister) {
         TRACE(HOST, "1: client is unregistered");
         m_clientIdToRegistrationIdMap.erase(request->contextId);
-
+        m_clients.erase(request->contextId);
     } else {
         STARFISH_ASSERT_NOT_REACHED();
     }
+}
+
+ServiceWorkerRegistrationId
+ServiceWorkerHostJobHandler::controllingRegistrationId(
+    ServiceWorkerClientId clientId)
+{
+    auto iter = m_clientIdToRegistrationIdMap.find(clientId);
+    if (iter == m_clientIdToRegistrationIdMap.end()) {
+        return ServiceWorkerRegistrationId();
+    }
+    return iter->second;
+}
+
+void ServiceWorkerHostJobHandler::claim(
+    ServiceWorkerClientId clientId, ServiceWorkerRegistrationData* registration)
+{
+    // https://w3c.github.io/ServiceWorker/#clients-claim
+    // 3.1.6. If client's active service worker is not the service worker,
+    // then:
+    if (controllingRegistrationId(clientId) == registration->id) {
+        return;
+    }
+    auto client = m_clients.find(clientId);
+    if (client == m_clients.end()) {
+        return;
+    }
+    // 3.1.6.2. Set client's active service worker to service worker.
+    m_clientIdToRegistrationIdMap[clientId] = registration->id;
+    // 3.1.6.3. Invoke Notify Controller Change algorithm with client as the
+    // argument.
+    ServiceWorkerData* active = registration->activeWorker();
+    auto worker = new ServiceWorkerData();
+    worker->scriptURL = active->scriptURL;
+    worker->scopeURL = active->scopeURL;
+    worker->state = active->state;
+    worker->registrationId = registration->id;
+    worker->clientContextId = clientId;
+    client->second->connection->notifyControllerChange(worker);
+}
+
+void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
+    ServiceWorkerMessageData* data)
+{
+    // https://w3c.github.io/ServiceWorker/#service-worker-postmessage-options
+    auto registration = getRegistration(data->registrationId);
+    if (!registration) {
+        return;
+    }
+    ServiceWorkerData* worker = nullptr;
+    for (auto candidate :
+         { registration->activeWorker(), registration->waitingWorker(),
+           registration->installingWorker() }) {
+        if (candidate && candidate->scriptURL->equals(data->scriptURL)) {
+            worker = candidate;
+            break;
+        }
+    }
+    // 5. Run Service Worker with the service worker; a worker this process
+    // has not run (one restored from storage) cannot receive the message.
+    // ponytail: such messages are dropped until restored workers can be run
+    // on demand.
+    if (!worker || !worker->globalObject()) {
+        STARFISH_LOG_WARN("No running service worker for %s\n",
+                          CSTR(data->scriptURL));
+        return;
+    }
+
+    class MessageTask : public IdleTask {
+    public:
+        MessageTask(ServiceWorkerGlobalScope* globalScope,
+                    ServiceWorkerMessageData* data)
+            : IdleTask(globalScope)
+            , m_data(data)
+        {
+        }
+        void run() override
+        {
+            auto global = static_cast<ServiceWorkerGlobalScope*>(globalScope());
+            auto context = global->executionContext();
+            auto staticStrings = context->starfish()->staticStrings();
+            ExtendableMessageEventInit init;
+            // 6.4. Let origin be the serialization of incumbentSettings's
+            // origin.
+            // 6.5. Let source be a Client object that represents the
+            // incumbent global object's associated document.
+            auto handler = ServiceWorkerAgent::instance()
+                               ->serviceWorkerServer()
+                               ->jobHandler();
+            auto client = handler->clients().find(m_data->clientId);
+            if (client != handler->clients().end()) {
+                String* url = client->second->url;
+                init.setOrigin(
+                    WebOrigin::createDocumentOrigin(new ResourceURL(url))
+                        ->serialize());
+                init.setSource(new Client(global, m_data->clientId, url));
+            }
+            // 6.6. Let deserializeRecord be
+            // StructuredDeserializeWithTransfer(serializeWithTransferResult,
+            // destination's Realm).
+            String* type = staticStrings->m_message.localName();
+            auto data = ServiceWorkerMessageData::deserialize(
+                context, m_data->serialized);
+            if (data) {
+                init.setData(data.value());
+            } else {
+                // If this throws an exception, catch it, fire an event named
+                // messageerror at destination, using ExtendableMessageEvent,
+                // with the origin attribute initialized to origin and the
+                // source attribute initialized to source, and then abort
+                // these steps.
+                type = staticStrings->m_messageerror.localName();
+            }
+            // 6.10. Dispatch e at destination.
+            global->dispatchEventByUA(
+                new ExtendableMessageEvent(context, type, init));
+        }
+
+    private:
+        ServiceWorkerMessageData* m_data;
+    };
+    IdleTask::queue(new MessageTask(
+        static_cast<ServiceWorkerGlobalScope*>(worker->globalObject()), data));
+}
+
+void ServiceWorkerHostJobHandler::postMessageToClient(
+    ServiceWorkerMessageData* data)
+{
+    auto client = m_clients.find(data->clientId);
+    if (client == m_clients.end()) {
+        return;
+    }
+    client->second->connection->postMessageToClient(data);
 }
 
 void ServiceWorkerHostJobHandler::handleFetch(

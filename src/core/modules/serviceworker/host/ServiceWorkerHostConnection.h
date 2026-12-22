@@ -62,6 +62,8 @@ public:
     void fireEventRequest(String* scriptURL, String* eventName) override;
 
     void respondFetchEvent(FetchEventResponseData* data) override;
+    void postMessageToClient(ServiceWorkerMessageData* data) override;
+    void notifyControllerChange(ServiceWorkerData* worker) override;
 
     // receive
     void onReceived(Socket* socket, const char* data, size_t len) override;
