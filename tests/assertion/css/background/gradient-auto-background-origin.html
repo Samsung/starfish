@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Auto-sized background gradients use the positioning area</title>
+<link rel="help" href="https://www.w3.org/TR/css-backgrounds-3/#the-background-size">
+<style>
+  body { margin: 0; background: #222; }
+  div {
+    position: absolute;
+    top: 20px;
+    width: 120px;
+    height: 90px;
+    box-sizing: border-box;
+  }
+  #frame {
+    left: 20px;
+    border: 4px solid transparent;
+    border-radius: 12px;
+    background: linear-gradient(white, white) padding-box,
+                linear-gradient(green, green) border-box;
+  }
+  #inset {
+    left: 160px;
+    padding: 12px;
+    background: linear-gradient(green, green) content-box padding-box no-repeat;
+  }
+</style>
+<div id="frame"></div>
+<div id="inset"></div>
+<script>
+  window.onload = function () {
+    if (typeof screenShot !== "function") {
+      return;
+    }
+    const shot = "gradient-auto-background-origin.png";
+    setTimeout(function () {
+      screenShot(shot, function () {
+        console.assert(checkPixelColors(shot, [
+          { x: 80, y: 21, r: 0, g: 128, b: 0, a: 255 },
+          { x: 138, y: 65, r: 0, g: 128, b: 0, a: 255 },
+          { x: 80, y: 108, r: 0, g: 128, b: 0, a: 255 },
+          { x: 21, y: 65, r: 0, g: 128, b: 0, a: 255 },
+          { x: 80, y: 65, r: 255, g: 255, b: 255, a: 255 },
+        ], 3), "The gradient paints all four sides of the border box");
+        console.assert(checkPixelColors(shot, [
+          { x: 220, y: 65, r: 0, g: 128, b: 0, a: 255 },
+          { x: 275, y: 65, r: 34, g: 34, b: 34, a: 255 },
+          { x: 220, y: 105, r: 34, g: 34, b: 34, a: 255 },
+        ], 3), "The non-repeating content-box gradient leaves its padding unpainted");
+        testEnd();
+      });
+    }, 300);
+  };
+</script>

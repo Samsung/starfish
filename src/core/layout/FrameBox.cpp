@@ -3242,8 +3242,13 @@ void FrameBox::paintBackgroundLayers(
         if (style->backgroundSizeIsLength(idx)) {
             LengthSize bgSize = style->backgroundSizeLengthValue(idx);
             if (bgSize.width().isAuto() && bgSize.height().isAuto()) {
-                imgW = width;
-                imgH = height;
+                // CSS Backgrounds 3: gradients have no natural dimensions,
+                // so auto uses the background positioning area. Propagated
+                // backgrounds use the canvas sizing computed above.
+                if (id || rootOrBodyelement) {
+                    imgW = width;
+                    imgH = height;
+                }
             } else if (bgSize.width().isAuto() && !bgSize.height().isAuto()) {
                 hasSpecifiedSize = true;
                 imgH = bgSize.height().specifiedValue(positionH, box);

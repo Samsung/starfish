@@ -1421,6 +1421,7 @@ tests/assertion/css/background/background-position-inherit.html
 tests/assertion/css/background/background-position-mismatched-layers.html
 tests/assertion/css/background/background-position-roundtrip.html
 tests/assertion/css/background/background-none-layers.html
+tests/assertion/css/background/gradient-auto-background-origin.html
 tests/assertion/css/background/radial-gradient-calc-size-position.html
 tests/assertion/event/event-handler-non-callable-object.html
 tests/assertion/canvas/put-image-data-dirty-overflow.html
