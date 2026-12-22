@@ -90,6 +90,9 @@ public:
     void groupCollapsed(String* data);
     void groupEnd();
     void assertion(bool condition, Optional<String*> data);
+    // Whether the embedder takes console messages. Text that is made only
+    // for it need not be made otherwise.
+    bool hasEmbedderHandler();
     // An exception no script handled, which the developer console is told
     // of:
     // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception

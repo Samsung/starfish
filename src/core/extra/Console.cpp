@@ -203,13 +203,15 @@ void Console::assertion(bool condition, Optional<String*> data)
                    indentByGroups(data.hasValue() ? data.value()
                                                   : String::createASCIIString(
                                                         "console.assert")));
-        // https://console.spec.whatwg.org/#assert
-        String* message = String::createASCIIString("Assertion failed");
-        if (data) {
-            message = message->concat(": ")->concat(data.value());
+        if (hasEmbedderHandler()) {
+            // https://console.spec.whatwg.org/#assert
+            String* message = String::createASCIIString("Assertion failed");
+            if (data) {
+                message = message->concat(": ")->concat(data.value());
+            }
+            notifyEmbedder(ConsoleMessageKind::ConsoleAPI, LogLevel::Error,
+                           indentByGroups(message));
         }
-        notifyEmbedder(ConsoleMessageKind::ConsoleAPI, LogLevel::Error,
-                       indentByGroups(message));
 #if defined(STARFISH_ENABLE_TEST) && defined(STARFISH_WEBWORKER_NOT_HOST)
         starfishRecordTestFailure();
 #endif
@@ -222,6 +224,11 @@ void Console::assertion(bool condition, Optional<String*> data)
                                                         "console.assert")));
 #endif
     }
+}
+
+bool Console::hasEmbedderHandler()
+{
+    return m_webBase->containsPublicWebViewHandler(OnConsoleMessage);
 }
 
 void Console::reportException(String* message)

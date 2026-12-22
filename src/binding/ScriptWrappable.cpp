@@ -802,12 +802,25 @@ static void loggingJSErrorInfo(
     ScriptBindingInstance* instance,
     const ::Escargot::Evaluator::EvaluatorResult& sbResult, bool isUnhandled)
 {
-    // The same text for the log and for the console of the embedder:
-    // the error, then one line for each frame of its stack.
-    std::string report =
-        "Uncaught " + sbResult.resultOrErrorToString(instance->scriptContext())
-                          ->toStdUTF8String();
-    STARFISH_LOG_ERROR("%s", report.data());
+    // Worker and worklet scopes run on threads of their own and have no
+    // developer console to report to.
+    Optional<Console*> console;
+    if (isUnhandled && instance->hasWindow()) {
+        Console* candidate = fetchWebBase(instance->scriptContext())->console();
+        if (candidate->hasEmbedderHandler()) {
+            console = candidate;
+        }
+    }
+    std::string error =
+        sbResult.resultOrErrorToString(instance->scriptContext())
+            ->toStdUTF8String();
+    STARFISH_LOG_ERROR("Uncaught %s", error.data());
+    // What the embedder's console gets: the error, then one line for each
+    // frame of its stack.
+    std::string report;
+    if (console) {
+        report = "Uncaught " + error;
+    }
     for (size_t i = 0; i < sbResult.stackTrace.size(); i++) {
         std::string frame =
             "at " +
@@ -816,7 +829,9 @@ static void loggingJSErrorInfo(
             "(" + std::to_string((int)sbResult.stackTrace[i].loc.line) + ":" +
             std::to_string((int)sbResult.stackTrace[i].loc.column) + ")";
         STARFISH_LOG_ERROR("%s", frame.data());
-        report += "\n    " + frame;
+        if (console) {
+            report += "\n    " + frame;
+        }
 
         Escargot::StringRef* src = sbResult.stackTrace[i].sourceCode;
         if (src->length()) {
@@ -869,12 +884,9 @@ static void loggingJSErrorInfo(
             }
         }
     }
-    // Worker and worklet scopes run on threads of their own and have no
-    // developer console to report to.
-    if (isUnhandled && instance->hasWindow()) {
-        fetchWebBase(instance->scriptContext())
-            ->console()
-            ->reportException(String::fromUTF8(report.data(), report.length()));
+    if (console) {
+        console->reportException(
+            String::fromUTF8(report.data(), report.length()));
     }
 }
 
