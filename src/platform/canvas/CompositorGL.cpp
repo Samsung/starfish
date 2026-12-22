@@ -1122,7 +1122,14 @@ public:
     void initializeBuffers()
     {
         initializeDrawState();
+        ensureDrawBuffers();
+    }
 
+    void ensureDrawBuffers()
+    {
+        if (m_texIdxBuffer) {
+            return;
+        }
         static constexpr float texPositions[] = {
             0, 0, 0, 1, 1, 0, 1, 1, // Regular UVs.
             0, 1, 0, 0, 1, 1, 1, 0, // Vertically flipped UVs.
@@ -1295,9 +1302,20 @@ public:
             gl()->deleteSync(m_lastFrameFence);
         }
 
-        gl()->deleteBuffers(1, &m_texTexPosBuffer);
-        gl()->deleteBuffers(1, &m_texIdxBuffer);
-        gl()->deleteBuffers(1, &m_polygonPosBuffer);
+        cleanUpDrawBuffers();
+    }
+
+    void cleanUpDrawBuffers()
+    {
+        if (m_texIdxBuffer) {
+            const GLuint buffers[] = { m_texTexPosBuffer, m_texIdxBuffer,
+                                       m_polygonPosBuffer };
+            gl()->deleteBuffers(3, buffers);
+            m_texTexPosBuffer = 0;
+            m_texIdxBuffer = 0;
+            m_polygonPosBuffer = 0;
+            m_polygonPosBufferCapacity = 0;
+        }
     }
 
     void cleanUpTextureCache()
@@ -1819,6 +1837,7 @@ public:
         cleanUpFBOCache();
         cleanUpMaskTextureCache();
         cleanUpGLPrograms();
+        cleanUpDrawBuffers();
     }
 
     void ensurePixelFragmentShader()
@@ -2054,6 +2073,7 @@ public:
 
     void bindTexIdx(GLint texIdx)
     {
+        ensureDrawBuffers();
         gl()->bindBuffer(GL_ARRAY_BUFFER, m_texIdxBuffer);
         gl()->vertexAttribPointer(texIdx, 1, GL_FLOAT, false, 0, nullptr);
         gl()->bindBuffer(GL_ARRAY_BUFFER, 0);
@@ -2061,6 +2081,7 @@ public:
 
     void bindTexPos(GLint texPos, bool flipY = false)
     {
+        ensureDrawBuffers();
         gl()->bindBuffer(GL_ARRAY_BUFFER, m_texTexPosBuffer);
         const uintptr_t offset = flipY ? sizeof(float) * 8 : 0;
         gl()->vertexAttribPointer(texPos, 2, GL_FLOAT, false, 0,
@@ -3235,7 +3256,8 @@ class CanvasSurfaceGL : public CanvasSurface, private CompositeLayerGL {
 public:
     void* operator new(size_t size);
     void clearNativeResources();
-    static void detachSurfacesForRenderer(Renderer* renderer);
+    static void detachSurfacesForRenderer(Renderer* renderer,
+                                          bool idleOnly = false);
     // Objects allocated via GC_finalized_malloc must not be freed with
     // GC_FREE or delete. The no-op operator delete below prevents this.
     void operator delete(void*)
@@ -4259,7 +4281,8 @@ void CanvasSurfaceGL::clearNativeResources()
     }
 }
 
-void CanvasSurfaceGL::detachSurfacesForRenderer(Renderer* renderer)
+void CanvasSurfaceGL::detachSurfacesForRenderer(Renderer* renderer,
+                                                bool idleOnly)
 {
     if (!g_canvasSurfaces) {
         return;
@@ -4269,8 +4292,13 @@ void CanvasSurfaceGL::detachSurfacesForRenderer(Renderer* renderer)
     for (auto it = g_canvasSurfaces->begin();
          g_canvasSurfaces && it != g_canvasSurfaces->end();) {
         auto* surface = (it++)->surface;
-        if (surface->m_renderer.value() == renderer) {
+        if (surface->m_renderer.value() != renderer) {
+            continue;
+        }
+        if (!idleOnly) {
             surface->clearNativeResources();
+        } else if (surface->m_flag & ReleaseNativeBufferOnIdle) {
+            surface->detachNativeBuffer();
         }
     }
 }
@@ -4285,6 +4313,11 @@ CanvasSurface* CanvasSurfaceFactory::createGL(
 void CanvasSurfaceFactory::detachGLSurfaces(Renderer* renderer)
 {
     CanvasSurfaceGL::detachSurfacesForRenderer(renderer);
+}
+
+void CanvasSurfaceFactory::releaseIdleGLBuffers(Renderer* renderer)
+{
+    CanvasSurfaceGL::detachSurfacesForRenderer(renderer, true);
 }
 
 struct GLPass {
@@ -5629,6 +5662,7 @@ public:
     }
     void bindPolygonVertices(const std::vector<float>& verts)
     {
+        m_compositorContext->ensureDrawBuffers();
         m_compositorContext->polygonProgram();
         m_compositorContext->streamArrayBuffer(
             m_compositorContext->m_polygonPosBuffer,

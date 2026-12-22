@@ -439,6 +439,7 @@ public:
                 m_glPaintingSurface = nullptr;
             }
 
+            CanvasSurfaceFactory::releaseIdleGLBuffers(this);
             m_compositorContext->onIdle();
         }
     }

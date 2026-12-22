@@ -162,7 +162,8 @@ public:
         PlainElement = 0,
         PreferEGLImage = 1,
         PreferUnitedTexture = 1 << 1, // don't split texture if possible
-        PreferRetainCPUBufferWhenUnmap = 1 << 2
+        PreferRetainCPUBufferWhenUnmap = 1 << 2,
+        ReleaseNativeBufferOnIdle = 1 << 3
     };
     static CanvasSurface* create(Renderer* renderer, size_t w, size_t h,
                                  float additionalPixelRatio = 1,
@@ -259,6 +260,7 @@ namespace CanvasSurfaceFactory {
                             float additionalPixelRatio,
                             CanvasSurface::CanvasSurfaceFlag flag);
     void detachGLSurfaces(Renderer* renderer);
+    void releaseIdleGLBuffers(Renderer* renderer);
 #endif
     CanvasSurface* createSimple(Renderer* renderer, size_t w, size_t h,
                                 float additionalPixelRatio,

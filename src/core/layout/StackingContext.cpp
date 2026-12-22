@@ -4619,9 +4619,12 @@ void StackingContext::updateMaskSurface()
         return;
     }
     if (!surface) {
-        surface = CanvasSurface::create(m_owner->node()->webView()->renderer(),
-                                        surfaceWidth, surfaceHeight, 1,
-                                        CanvasSurface::PreferUnitedTexture);
+        surface = CanvasSurface::create(
+            m_owner->node()->webView()->renderer(), surfaceWidth, surfaceHeight,
+            1,
+            static_cast<CanvasSurface::CanvasSurfaceFlag>(
+                CanvasSurface::PreferUnitedTexture |
+                CanvasSurface::ReleaseNativeBufferOnIdle));
         setMaskSurface(surface);
     }
 
