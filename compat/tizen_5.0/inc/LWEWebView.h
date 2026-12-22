@@ -295,6 +295,51 @@ private:
     LWEDelegateRef m_delegate;
 };
 
+// Serialize use and release on one host GLES context. When
+// SupportsSharedGLReplayResources() returns true, any context in the same
+// share group may be used after the previous GPU work completes. If the
+// share group has been lost, destroy this object to discard its handles.
+// Release or destroy the object before unloading LWE.
+class GLReplayResources {
+public:
+    GLReplayResources() = default;
+    GLReplayResources(const GLReplayResources&) = delete;
+    GLReplayResources& operator=(const GLReplayResources&) = delete;
+
+    void Release()
+    {
+        if (m_state) {
+            m_release(m_state.get());
+            m_state.reset();
+        }
+    }
+
+private:
+    friend class WebContainer;
+    std::shared_ptr<void> m_state;
+    void (*m_release)(void*) = nullptr;
+};
+
+// A message a page wrote to its console, as the handler of
+// WebContainer::RegisterOnConsoleMessageHandler gets it. It is valid only
+// during that call: take out what is to be kept.
+class LWE_EXPORT ConsoleMessage {
+public:
+    ConsoleMessageLevel GetLevel() const;
+    ConsoleMessageKind GetKind() const;
+    // For a console API call, its arguments joined into one string. For
+    // an exception, a description that starts with "Uncaught".
+    std::string GetText() const;
+
+private:
+    friend class WebContainer;
+    explicit ConsoleMessage(const void* delegate);
+    ConsoleMessage(const ConsoleMessage&) = delete;
+    ConsoleMessage& operator=(const ConsoleMessage&) = delete;
+
+    const void* m_delegate;
+};
+
 class LWE_EXPORT WebContainer {
 public:
     // Function set for render to buffer
@@ -368,6 +413,10 @@ public:
         float color[3];
         unsigned framebuffer;
         bool preserveContents;
+        // With CreateGLWithReplayResources, set only if the producer and
+        // consumer share texture objects. Replay then uses their names and
+        // sampler state directly, without calling PrepareGLTexture.
+        bool sharedLayerTextures = false;
     };
 
     // Called on the LWE render thread with the host GL context current.
@@ -443,6 +492,32 @@ public:
         const AcquireGLRenderTarget& acquireTarget,
         const PrepareGLTexture& prepareTexture,
         const SubmitGLFrameCommands& submit);
+
+    // Run replay once before returning, with the consumer context current
+    // and producer uploads visible. Supply the resources for that context.
+    // Neither replay nor its arguments may escape the submission.
+    //
+    // Return an empty completion if sampling has finished. Otherwise return
+    // a one-shot wait owning the flushed consumer fence. LWE invokes it on
+    // the producer before modifying or recycling sampled storage, at the
+    // latest during Destroy(). Borrowed textures and non-final passes wait
+    // immediately. Keep the display valid through Destroy(). Neither the
+    // wait nor acquireTarget may assume a current GL context.
+    using GLReplayCompletion = std::function<void()>;
+    using SubmitGLReplay = std::function<GLReplayCompletion(
+        const std::function<void(GLReplayResources&)>& replay,
+        bool finalOutput)>;
+    // Query after initializing LWE. Older implementations cache local FBOs.
+    static bool SupportsSharedGLReplayResources();
+    // After the last replay with sharedLayerTextures, before Destroy(), take
+    // ownership of detached layer textures. Delete them in the consumer share
+    // group. No replay may be in progress. Older implementations return none.
+    std::vector<unsigned> TakeSharedGLReplayTextures();
+    static WebContainer* CreateGLWithReplayResources(
+        const WebContainerArguments& args,
+        const RendererGLConfiguration& config,
+        const AcquireGLRenderTarget& acquireTarget,
+        const PrepareGLTexture& prepareTexture, const SubmitGLReplay& submit);
 
     static WebContainer* CreateGLWithRecordedCommands(
         const WebContainerArguments& args,
@@ -625,6 +700,19 @@ public:
 
     void RegisterGetScreenMatrixHandler(
         const std::function<TransformationMatrix(WebContainer*)>& cb);
+
+    // Reports what the page writes to its console: the console API calls
+    // of its documents, and the exceptions and promise rejections nothing
+    // handled. Workers are not reported.
+    //
+    // Runs on the LWE thread while the script that wrote the message is
+    // still on the stack. Calling back into this container from the
+    // handler is not supported; keep the message and act on it later.
+    //
+    // With an LWE implementation older than this function the handler is
+    // never called.
+    void RegisterOnConsoleMessageHandler(
+        const std::function<void(WebContainer*, const ConsoleMessage&)>& cb);
 
 private:
     WebContainer();
