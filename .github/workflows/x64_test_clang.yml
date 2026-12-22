@@ -27,7 +27,7 @@ jobs:
         options: ["-DWEBGL=1 -DWORKER=1 -DIDB=1 -DUSE_FFMPEG_MEDIA_PLAYER=1 -DAUDIO_WORKLET=1"]
 
     # Set reasonable timeout value.
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -64,6 +64,7 @@ jobs:
           test -f third_party/escargot/CMakeLists.txt || (echo "::error::third_party/escargot missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
           test -f binding_generator/scripts/starfish_code_generator.py || (echo "::error::binding_generator missing after cache restore -- check squash_thirdparty's cache push" && exit 1)
       - name: Build Starfish
+        id: build
         run: |
           cmake CMakeLists.txt -G Ninja -DDOCKER=1 \
             -DCMAKE_BUILD_TYPE=Debug -DBACKEND=uv_cairo_gl -DSHELL=x11 -DENABLE_DYNAMIC_LOADER=1 -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang\
@@ -72,35 +73,18 @@ jobs:
       - name: Check impl for TLS destructor registration
         run: python3 tool/lint/check_unload_tls.py out/debug/lib/liblightweight-web-engine-impl.so
       - name: Test impl unload and fresh restart
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --incremental
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --incremental
           xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py --impl out/debug/lib/liblightweight-web-engine-impl.so --api out/debug/lib/liblightweight-web-engine.so --wait-for-worker --cycles 1
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Save starfish-x64_clang_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: save
-          name: starfish-x64_clang_debug
-          path: |
-            ./out/debug/bin/lightweight-web-engine
-            ./out/debug/lib/*.so*
-            ./build.ninja
-            ./rules.ninja
-
       # Needs the configured build tree (for its compile flags) and Clang's
       # ThreadSanitizer runtime; it instruments only the native Web Audio
       # graph/queue sources, not the browser.
       - name: Run Web Audio graph thread test (TSan)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           if echo 'int main() { return 0; }' | clang++ -fsanitize=thread -x c++ - -o /tmp/tsan-probe; then
             xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/webaudio/test_graph_thread.py --build-dir . --compiler clang++ || exit 1
@@ -121,50 +105,18 @@ jobs:
               body: 'Please check the build status.'
             })
 
-  test_clang_unit_test:
-    needs: build_x64_clang
-    timeout-minutes: 60
-    runs-on: [ code-linux, code-large ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_clang_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_clang_debug
-
       - name: Prepare Test
         id: prepare_test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
+          mkdir -p ~/.fonts
+          cp /root/workspace/Ahem.ttf ~/.fonts
           chmod a+x $PWD/out/debug/bin/lightweight-web-engine
           ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
 
       # allow failure due to x11 server bug
       - name: Run unit_test
+        if: ${{ !cancelled() && steps.prepare_test.outcome == 'success' }}
         uses: CODE-Actions/nick-fields-retry@v3
         with:
           timeout_minutes: 5
@@ -172,6 +124,7 @@ jobs:
           command: xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish unit-test || exit 1
 
       - name: Run shell_test
+        if: ${{ !cancelled() && steps.prepare_test.outcome == 'success' }}
         uses: CODE-Actions/nick-fields-retry@v3
         with:
           timeout_minutes: 5
@@ -194,107 +147,22 @@ jobs:
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_smoke_test || exit 1
 
-  test_clang_internal_test:
-    needs: build_x64_clang
-    timeout-minutes: 60
-    runs-on: [ code-linux, code-2xlarge ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_clang_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_clang_debug
-
-      - name: Prepare Test
-        run: |
-          mkdir -p ~/.fonts
-          cp /root/workspace/Ahem.ttf ~/.fonts
-          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-          ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-
       - name: Build image diff tool
+        id: imgdiff
+        if: ${{ !cancelled() && steps.prepare_test.outcome == 'success' }}
         run: |
-          cmake build/test -G Ninja
-          ninja install_pixel_test_dep
+          cmake -S build/test -B out/clang-imgdiff -G Ninja
+          cmake --build out/clang-imgdiff --target install_pixel_test_dep
 
       # The image-compared tests live in the tests/pixel submodule.
       - name: Checkout tests/pixel submodule
+        id: pixels
+        if: ${{ !cancelled() && steps.imgdiff.outcome == 'success' }}
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_tests_pixel.sh
 
       - name: Run internal_test
+        if: ${{ !cancelled() && steps.pixels.outcome == 'success' }}
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py internal_test || exit 1
-
-  # test_clang_wpt_serve_all:
-  #   needs: build_x64_clang
-  #   timeout-minutes: 60
-  #   runs-on: [ code-linux, code-2xlarge ]
-  #   container:
-  #     image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-  #     credentials:
-  #       username: ${{ secrets.DOCKERHUB_USERNAME }}
-  #       password: ${{ secrets.DOCKERHUB_TOKEN }}
-  #     options: --user root
-
-  #   steps:
-  #     - name: Checkout source..
-  #       uses: CODE-Actions/checkout@v2
-  #       with:
-  #         submodules: false
-  #         ref: ${{ github.event.pull_request.head.sha }}
-
-  #     - name: Add safe directory
-  #       run: git config --global --add safe.directory /__w/starfish/starfish
-
-  #     - name: Checkout WPT submodule
-  #       run: |
-  #         git submodule init
-  #         git submodule update third_party/wpt
-
-  #     - uses: CODE-Actions/download-artifact@v2
-  #       with:
-  #         name: starfish-x64_clang_debug
-
-  #     - name: Prepare Test
-  #       run: |
-  #         chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-  #         ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-  #         ln -s $PWD/out/debug/lib/libnanomsg.so ./out/debug/lib/libnanomsg.so.5
-  #         ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.1.1
-  #         ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.1.1
-  #         ln -s $PWD/out/debug/lib/libcrypto.so ./out/debug/lib/libcrypto.so.3
-  #         ln -s $PWD/out/debug/lib/libssl.so ./out/debug/lib/libssl.so.3
-
-  #     - name: Setup WPT hosts
-  #       run: python3 third_party/wpt/wpt make-hosts-file | sudo tee -a /etc/hosts
-
-  #     - name: Run wpt_serve_all
-  #       run: |
-  #         xvfb-run -s '-screen 0 1920x1080x24' -a python3 ./tool/runner/test_runner.py wpt_serve_all || exit 1

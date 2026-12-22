@@ -57,7 +57,7 @@ xvfb-run -s '-screen 0 1920x1080x24' -a ./Starfish \
   --hide-window --width=800 --height=600 --disable-console --timeout=30
 ```
 
-CI runs `blink_test` in its own job (`test_blink_web_tests` in
+CI runs `blink_test` in the shared vendor job (`test_vendor_suites` in
 `.github/workflows/x64_test.yml`), which restores the checkout through
 `tool/ci/cache_vendor_tests.sh blink`. `test_all` includes it. Each test gets
 30 s (`VENDOR_TIMEOUT_SEC` in `tool/runner/test_runner.py`). The port, 11013,

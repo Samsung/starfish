@@ -521,7 +521,8 @@ _WPT_REFTEST_LISTS_DIR = os.path.join(working_directory, "tool/wpt/reftest_lists
 _WPT_CRASHTEST_LISTS_DIR = os.path.join(working_directory, "tool/wpt/crashtest_lists")
 
 
-def _wpt_manifest_run(list_dir, mode, jobs=8, timeout=DEFAULT_TEST_TIMEOUT):
+def _wpt_manifest_run(list_dir, mode, jobs=8, timeout=DEFAULT_TEST_TIMEOUT,
+                      css2=None):
     import wpt_runner
     from wpt_server import wpt_serve, inject_script_for, DEFAULT_WPT_ROOT, WptServerError
 
@@ -531,6 +532,11 @@ def _wpt_manifest_run(list_dir, mode, jobs=8, timeout=DEFAULT_TEST_TIMEOUT):
         sys.exit(ERRORCODE.TEST_STOPPED)
 
     items = wpt_runner.collect(list_dir, force=False)
+    if css2 is not None:
+        items = [item for item in items if (item[0] == "css_CSS2.res") == css2]
+        if not items:
+            print("No active tests in the selected reftest group")
+            sys.exit(ERRORCODE.TEST_STOPPED)
     print_table("Running WPT %s (on-demand)" % mode, "%d tests" % len(items))
     manifest = None
     if mode == "reftest":
@@ -570,6 +576,14 @@ def _wpt_manifest_run(list_dir, mode, jobs=8, timeout=DEFAULT_TEST_TIMEOUT):
 
 def wpt_serve_reftest():
     _wpt_manifest_run(_WPT_REFTEST_LISTS_DIR, "reftest")
+
+
+def wpt_serve_reftest_css2():
+    _wpt_manifest_run(_WPT_REFTEST_LISTS_DIR, "reftest", css2=True)
+
+
+def wpt_serve_reftest_other():
+    _wpt_manifest_run(_WPT_REFTEST_LISTS_DIR, "reftest", css2=False)
 
 
 def wpt_serve_crashtest():

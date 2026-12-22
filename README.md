@@ -1045,9 +1045,8 @@ The split preserves all active tests and known-failure comments. Run either
 suite locally under `xvfb-run`; use `--khronos-jobs "$(nproc)"` for dEQP
 parallelism. Khronos runs print completed/pass/fail counts and elapsed time
 every 30 seconds, including when all remaining tests are still running.
-Clang CI reuses the cached
-`starfish-x64_clang_debug` build and runs `khronos_smoke_test`, a 20-test
-subset covering WebGL 1, WebGL 2 and the SDK. Run it locally with
+Clang CI builds Starfish and runs `khronos_smoke_test` in the same job.
+The 20-test subset covers WebGL 1, WebGL 2 and the SDK. Run it locally with
 `./tool/runner/test_runner.py khronos_smoke_test` under the same `xvfb-run`
 wrapper. Clang keeps 8 parallel tests with `LP_NUM_THREADS=4`.
 See `docs/khronos_webgl.md` for how results are collected and how to move

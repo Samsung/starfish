@@ -445,7 +445,7 @@ jobs:
   # and docs/gecko_tests.md. Each submodule is a sparse checkout
   # (tool/<vendor>/fetch.sh), restored through its own cache like
   # third_party/webgl (tool/ci/cache_vendor_tests.sh).
-  test_webkit_layouttests:
+  test_vendor_suites:
     needs: build_x64
     timeout-minutes: 60
     runs-on: [ code-linux, code-large ]
@@ -467,155 +467,67 @@ jobs:
       - name: Add safe directory
         run: git config --global --add safe.directory /__w/starfish/starfish
 
+      - name: Check out trusted PR cache action
+        uses: CODE-Actions/checkout@v2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-cache-tools
+          persist-credentials: false
+      - name: Restore starfish-x64_gcc_debug
+        uses: ./.ci-cache-tools/.github/actions/pr-cache
+        env:
+          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
+        with:
+          operation: restore
+          name: starfish-x64_gcc_debug
+
+      - name: Prepare Test
+        run: |
+          mkdir -p ~/.fonts
+          cp /root/workspace/Ahem.ttf ~/.fonts
+          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
+          ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
+
+      # The vendor reftests compare screenshots like wpt_serve_reftest.
+      - name: Build image diff tool
+        id: imgdiff
+        run: |
+          cmake build/test -G Ninja
+          ninja install_pixel_test_dep
+
       - name: Checkout WebKit LayoutTests submodule
+        id: webkit
+        if: ${{ !cancelled() && steps.imgdiff.outcome == 'success' }}
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh webkit
 
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_gcc_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_gcc_debug
-
-      - name: Prepare Test
-        run: |
-          mkdir -p ~/.fonts
-          cp /root/workspace/Ahem.ttf ~/.fonts
-          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-          ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-
-      # The suite's reftests compare screenshots like wpt_serve_reftest.
-      - name: Build image diff tool
-        run: |
-          cmake build/test -G Ninja
-          ninja install_pixel_test_dep
-
       - name: Run webkit_test
+        if: ${{ !cancelled() && steps.webkit.outcome == 'success' }}
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py webkit_test || exit 1
 
-  test_blink_web_tests:
-    needs: build_x64
-    timeout-minutes: 90
-    runs-on: [ code-linux, code-large ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
       - name: Checkout Blink web tests submodule
+        id: blink
+        if: ${{ !cancelled() && steps.imgdiff.outcome == 'success' }}
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh blink
 
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_gcc_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_gcc_debug
-
-      - name: Prepare Test
-        run: |
-          mkdir -p ~/.fonts
-          cp /root/workspace/Ahem.ttf ~/.fonts
-          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-          ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-
-      # The suite's reftests compare screenshots like wpt_serve_reftest.
-      - name: Build image diff tool
-        run: |
-          cmake build/test -G Ninja
-          ninja install_pixel_test_dep
-
       - name: Run blink_test
+        if: ${{ !cancelled() && steps.blink.outcome == 'success' }}
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py blink_test || exit 1
 
-  test_gecko_tests:
-    needs: build_x64
-    timeout-minutes: 60
-    runs-on: [ code-linux, code-large ]
-    container:
-      image: lws-docker-local.bart.sec.samsung.net/starfish-build:24.04
-      credentials:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
-        password: ${{ secrets.DOCKERHUB_TOKEN }}
-      options: --user root
-
-    steps:
-      - name: Checkout source..
-        uses: CODE-Actions/checkout@v2
-        with:
-          submodules: false
-          allow-unsafe-pr-checkout: true
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Add safe directory
-        run: git config --global --add safe.directory /__w/starfish/starfish
-
       - name: Checkout Gecko tests submodule
+        id: gecko
+        if: ${{ !cancelled() && steps.imgdiff.outcome == 'success' }}
         env:
           BART_API_KEY: ${{ secrets.BART_API_KEY }}
         run: ./tool/ci/cache_vendor_tests.sh gecko
 
-      - name: Check out trusted PR cache action
-        uses: CODE-Actions/checkout@v2
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .ci-cache-tools
-          persist-credentials: false
-      - name: Restore starfish-x64_gcc_debug
-        uses: ./.ci-cache-tools/.github/actions/pr-cache
-        env:
-          BART_API_KEY: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event.pull_request.head.repo.full_name == 'sh8281-kim/starfish2') && secrets.BART_API_KEY || '' }}
-        with:
-          operation: restore
-          name: starfish-x64_gcc_debug
-
-      - name: Prepare Test
-        run: |
-          mkdir -p ~/.fonts
-          cp /root/workspace/Ahem.ttf ~/.fonts
-          chmod a+x $PWD/out/debug/bin/lightweight-web-engine
-          ln -s -f $PWD/out/debug/bin/lightweight-web-engine Starfish
-
-      # The suite's reftests compare screenshots like wpt_serve_reftest.
-      - name: Build image diff tool
-        run: |
-          cmake build/test -G Ninja
-          ninja install_pixel_test_dep
-
       - name: Run gecko_test
+        if: ${{ !cancelled() && steps.gecko.outcome == 'success' }}
         run: |
           xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py gecko_test || exit 1
 
@@ -682,6 +594,10 @@ jobs:
 
   test_wpt_serve_reftest:
     needs: build_x64
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [wpt_serve_reftest_css2, wpt_serve_reftest_other]
     timeout-minutes: 60
     runs-on: [ code-linux, code-2xlarge ]
     container:
@@ -742,4 +658,4 @@ jobs:
 
       - name: Run wpt_serve_reftest
         run: |
-          xvfb-run -s '-screen 0 1920x1080x24' -a python3 ./tool/runner/test_runner.py wpt_serve_reftest || exit 1
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 ./tool/runner/test_runner.py "${{ matrix.suite }}" || exit 1

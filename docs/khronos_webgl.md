@@ -81,11 +81,11 @@ LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
   xvfb-run -s '-screen 0 1920x1080x24' -a ./tool/runner/test_runner.py khronos_deqp_test --khronos-jobs "$(nproc)"
 ```
 
-Clang (`uv_cairo_gl`) reuses the `starfish-x64_clang_debug` artifact from
-`build_x64_clang`, without a separate build or Wasm JIT configuration.
+Clang (`uv_cairo_gl`) runs the WebGL smoke suite with its Debug build in
+`build_x64_clang`.
 `STARFISH_BIN=./out/debug/bin/lightweight-web-engine` selects that Debug
-binary. Its WebGL job runs `khronos_smoke_test` with a 15-minute test budget
-and a 30-minute job budget. The dedicated `tool/reftest/cairo/khronos_webgl_smoke.res`
+binary. The `khronos_smoke_test` step has a 15-minute timeout within the
+60-minute build and test job. The dedicated `tool/reftest/cairo/khronos_webgl_smoke.res`
 list selects 20 active passing entries from the three full lists: WebGL 1
 and 2 context creation, buffers, shaders, vertex attributes, uniforms,
 textures, drawing and readback, plus WebGL 2 vertex arrays and pixel pack
