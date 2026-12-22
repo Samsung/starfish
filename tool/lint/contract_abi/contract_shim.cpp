@@ -166,6 +166,8 @@ CONTRACT_ABI_CHECK_WRAPPER(WebContainerProcTable, SetGLRenderTargetCallbacks,
 CONTRACT_ABI_CHECK_WRAPPER(
     WebContainerProcTable, CreateSoftwareWithRenderTarget,
     LWEDelegate_WebContainer_CreateSoftwareWithRenderTarget);
+CONTRACT_ABI_CHECK_WRAPPER(WebContainerProcTable, SetConsoleMessageCallback,
+                           LWEDelegate_WebContainer_SetConsoleMessageCallback);
 CONTRACT_ABI_CHECK_WRAPPER(
     WebContainerProcTable, SetCompositorCommandCallbacks,
     LWEDelegate_WebContainer_SetCompositorCommandCallbacks);

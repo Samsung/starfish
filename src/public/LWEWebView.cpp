@@ -1980,15 +1980,27 @@ std::string ConsoleMessage::GetText() const
 void WebContainer::RegisterOnConsoleMessageHandler(
     const std::function<void(WebContainer*, const ConsoleMessage&)>& cb)
 {
-    const auto wrapper =
-        [this, cb](LWEDelegate::WebContainer* container,
-                   const LWEDelegate::ConsoleMessage& message) -> void {
-        LWE_ASSERT(toImpl<LWEDelegate::WebContainer>(m_delegate.get()) ==
-                   container);
-        cb(this, ConsoleMessage(&message));
-    };
-    toImpl<LWEDelegate::WebContainer>(m_delegate.get())
-        ->RegisterOnConsoleMessageHandler(wrapper);
+#ifdef STARFISH_API_ENABLE_LOADER
+    auto setCallback = LWEDelegateLoader::getSafeInstance()
+                           ->kWebContainerProcTable.SetConsoleMessageCallback;
+#else
+    auto setCallback = &LWEDelegate_WebContainer_SetConsoleMessageCallback;
+#endif
+    if (!setCallback) {
+        // An older implementation reports no console messages.
+        return;
+    }
+    const std::function<void(LWEDelegate::WebContainer*,
+                             const LWEDelegate::ConsoleMessage&)>
+        wrapper = [this, cb](LWEDelegate::WebContainer* container,
+                             const LWEDelegate::ConsoleMessage& message) {
+            LWE_ASSERT(toImpl<LWEDelegate::WebContainer>(m_delegate.get()) ==
+                       container);
+            cb(this, ConsoleMessage(&message));
+        };
+    setCallback(reinterpret_cast<uintptr_t>(
+                    toImpl<LWEDelegate::WebContainer>(m_delegate.get())),
+                reinterpret_cast<uintptr_t>(&wrapper));
 }
 
 WebView* WebView::Create(void* win, unsigned x, unsigned y, unsigned width,

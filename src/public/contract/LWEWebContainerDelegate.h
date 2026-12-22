@@ -302,10 +302,6 @@ public:
 
     virtual void SetNeedsFullRepainting() = 0;
 
-    virtual void RegisterOnConsoleMessageHandler(
-        const std::function<void(WebContainer*, const ConsoleMessage&)>&
-            cb) = 0;
-
 protected:
     WebContainer() = default;
     // use Destroy function instead of using delete operator
@@ -334,6 +330,11 @@ bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLRenderTargetCallbacks(
 uintptr_t EXPORT_UNMANAGED_API
 LWEDelegate_WebContainer_CreateSoftwareWithRenderTarget(uintptr_t arguments,
                                                         uintptr_t callbacks);
+// Optional registration entry point; absent in older implementations.
+// `callback` points to a std::function<void(LWEDelegate::WebContainer*,
+// const LWEDelegate::ConsoleMessage&)>, which is copied.
+void EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetConsoleMessageCallback(
+    uintptr_t container, uintptr_t callback);
 
 uintptr_t EXPORT_UNMANAGED_API LWEDelegate_WebContainer_Create(
     unsigned width, unsigned height, float devicePixelRatio,
@@ -375,6 +376,7 @@ typedef struct {
     bool (*SetGLRenderTargetCallbacks)(uintptr_t, uintptr_t);
     uintptr_t (*CreateSoftwareWithRenderTarget)(uintptr_t, uintptr_t);
     bool (*SetCompositorCommandCallbacks)(uintptr_t, uintptr_t);
+    void (*SetConsoleMessageCallback)(uintptr_t, uintptr_t);
 
 } WebContainerProcTable;
 }

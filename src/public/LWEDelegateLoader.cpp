@@ -290,6 +290,9 @@ bool LWEDelegateLoader::loadWebContainerProcTable()
     kWebContainerProcTable.CreateSoftwareWithRenderTarget = reinterpret_cast<
         decltype(WebContainerProcTable::CreateSoftwareWithRenderTarget)>(dlsym(
         m_handle, "LWEDelegate_WebContainer_CreateSoftwareWithRenderTarget"));
+    kWebContainerProcTable.SetConsoleMessageCallback = reinterpret_cast<
+        decltype(WebContainerProcTable::SetConsoleMessageCallback)>(
+        dlsym(m_handle, "LWEDelegate_WebContainer_SetConsoleMessageCallback"));
 
     return kWebContainerProcTable.Create &&
            kWebContainerProcTable.CreateWithBuffer &&

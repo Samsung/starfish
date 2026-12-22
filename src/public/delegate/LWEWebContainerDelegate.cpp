@@ -364,8 +364,7 @@ public:
     virtual void SetNeedsFullRepainting() override;
 
     void RegisterOnConsoleMessageHandler(
-        const std::function<void(WebContainer*, const ConsoleMessage&)>& cb)
-        override;
+        const std::function<void(WebContainer*, const ConsoleMessage&)>& cb);
 
     WebContainerImpl(Starfish::WebView* webView);
 
@@ -2167,6 +2166,18 @@ LWEDelegate_WebContainer_SetCompositorCommandCallbacks(uintptr_t container,
                 callbacks));
     return true;
 #endif
+}
+
+void EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetConsoleMessageCallback(
+    uintptr_t container, uintptr_t callback)
+{
+    static_cast<LWEDelegate::WebContainerImpl*>(
+        reinterpret_cast<LWEDelegate::WebContainer*>(container))
+        ->RegisterOnConsoleMessageHandler(
+            *reinterpret_cast<
+                const std::function<void(LWEDelegate::WebContainer*,
+                                         const LWEDelegate::ConsoleMessage&)>*>(
+                callback));
 }
 
 bool EXPORT_UNMANAGED_API LWEDelegate_WebContainer_SetGLRenderTargetCallbacks(

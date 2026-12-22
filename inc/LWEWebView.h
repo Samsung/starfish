@@ -729,6 +729,9 @@ public:
     // Runs on the LWE thread while the script that wrote the message is
     // still on the stack. Calling back into this container from the
     // handler is not supported; keep the message and act on it later.
+    //
+    // With an LWE implementation older than this function the handler is
+    // never called.
     void RegisterOnConsoleMessageHandler(
         const std::function<void(WebContainer*, const ConsoleMessage&)>& cb);
 
