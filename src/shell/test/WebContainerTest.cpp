@@ -28,8 +28,10 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <sys/stat.h>
+#include <thread>
 #include <vector>
 
 namespace StarfishShell {
@@ -686,6 +688,75 @@ TEST_F(WebContainerTest, ConsoleMessageArrivesBeforeTheScriptReturns)
     EXPECT_EQ(records[0].message, "first");
 
     stopRecordingConsole(lwe, window);
+}
+
+static void recordConsoleInThreadMode()
+{
+    LWE::LWE::Initialize("/tmp/starfish_storage/",
+                         LWE::InitializeOption::PreferSeparateThread);
+    ASSERT_TRUE(LWE::LWE::IsUsingSeparateThread());
+    Window* window = Window::create();
+    window->setInitHint(HINT_VISIBLE, 0);
+    window->init("Starfish", 800, 600);
+    LWE::WebContainer* container = LWE::WebContainer::CreateGL(
+        getWebContainerArgs(), getRendererConfig(window));
+    ASSERT_TRUE(container);
+
+    std::mutex mutex;
+    std::vector<std::string> messages;
+    std::thread::id handlerThread;
+    container->RegisterOnConsoleMessageHandler(
+        [&](LWE::WebContainer*, const LWE::ConsoleMessage& message) {
+            std::lock_guard<std::mutex> lock(mutex);
+            messages.push_back(message.GetText());
+            handlerThread = std::this_thread::get_id();
+        });
+    container->AddJavaScriptInterface(
+        "TEST", "echo",
+        [](const std::string& param) -> std::string { return param; });
+    container->LoadData("<p>view</p>");
+    window->appLoop()->start(1);
+
+    const std::vector<std::string> expected = { "before", "echoed", "after" };
+    static const char* script =
+        "console.log('before');"
+        "console.log(TEST.echo('echoed'));"
+        "console.log('after');";
+
+    // This thread is blocked in the call while the handler runs.
+    for (int i = 0; i < 100; i++) {
+        container->EvaluateJavaScript(script);
+        std::lock_guard<std::mutex> lock(mutex);
+        ASSERT_EQ(expected, messages);
+        messages.clear();
+    }
+    EXPECT_NE(std::this_thread::get_id(), handlerThread);
+
+    // This thread runs its own loop while the handler runs.
+    container->EvaluateJavaScript("setTimeout(function() {" +
+                                  std::string(script) + "}, 0); 0");
+    window->appLoop()->start(1);
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        EXPECT_EQ(expected, messages);
+    }
+
+    container->Destroy();
+    delete window;
+    LWE::LWE::Finalize();
+}
+
+// The handler runs on the engine's thread, whatever the embedder's thread is
+// doing. A process cannot change its thread mode, hence the fresh one.
+TEST(WebContainerThreadModeDeathTest, ConsoleMessageHandlerRunsOnLWEThread)
+{
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    EXPECT_EXIT(
+        {
+            recordConsoleInThreadMode();
+            exit(::testing::Test::HasFailure() ? 1 : 0);
+        },
+        ::testing::ExitedWithCode(0), "");
 }
 
 TEST_F(WebContainerTest, ConsoleMessageHandlerGetsMessagesOfFrames)
