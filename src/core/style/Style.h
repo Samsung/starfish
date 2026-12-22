@@ -4240,6 +4240,7 @@ protected:
     Optional<const CounterStyle*> authorCounterStyle(String* name);
     bool extendsLoopsBack(StyleRuleCounterStyle* rule);
     void removeAllRules();
+    StyleResolver& userAgentResolver();
     size_t nextRuleSetOrder();
     void resetNextRuleSetOrder();
 
@@ -4310,6 +4311,8 @@ protected:
     // tree's resolver (see removeAllRules). A page that once had ::slotted()
     // keeps paying for the walk, which is the pre-gate cost.
     bool m_hasSlottedRuleInDocument;
+    // m_ruleSet belongs to userAgentResolver() and must not be changed.
+    bool m_sharesRuleSet;
     uint32_t m_mediumFontSize;
     Optional<ShadowRoot*> m_ownerShadowRoot;
     GCVector<CSSStyleSheet*> m_sheets;
@@ -4325,6 +4328,8 @@ protected:
     MediaQueryResultList m_viewportDependentMediaQueryResults;
     MediaQueryResultList m_deviceDependentMediaQueryResults;
     RuleSet* m_ruleSet;
+    // Document resolver only: see userAgentResolver().
+    Optional<StyleResolver*> m_userAgentResolver;
     size_t m_nextRuleSetOrder;
     struct RelationalMatch {
         Element* anchor;

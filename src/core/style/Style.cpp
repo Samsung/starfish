@@ -101,6 +101,7 @@ StyleResolver::StyleResolver(Document* document, ShadowRoot* ownerShadowRoot)
     , m_hasSimplePseudoClassHostSelector(false)
     , m_hasSlottedSelector(false)
     , m_hasSlottedRuleInDocument(false)
+    , m_sharesRuleSet(false)
     , m_mediumFontSize(document->webView()->defaultFontSize())
     , m_ownerShadowRoot(ownerShadowRoot)
     , m_mediaQueryEvaluator(nullptr)
@@ -1772,6 +1773,10 @@ void StyleResolver::addSheet(CSSStyleSheet* sheet)
         oldSize + 1 == m_sheets.size() && m_sheets.back() == sheet;
     if (addedAtLast && !m_needsRecalcRuleSet) {
         LongTaskFinder t("StyleResolver::addSheet at last", 1);
+        if (m_sharesRuleSet) {
+            m_ruleSet = new RuleSet(*m_ruleSet);
+            m_sharesRuleSet = false;
+        }
         // Promoting this one sheet's `:host`/`::slotted` rules appends to the
         // host-tree resolver's promoted lists, which is already the right
         // result -- no rebuild of that resolver needed on this path.
@@ -1859,7 +1864,12 @@ void StyleResolver::setAdoptedSheets(const GCVector<CSSStyleSheet*>& sheets)
 
 void StyleResolver::removeAllRules()
 {
-    m_ruleSet->clear();
+    if (m_sharesRuleSet) {
+        m_ruleSet = new RuleSet();
+        m_sharesRuleSet = false;
+    } else {
+        m_ruleSet->clear();
+    }
     m_ruleSetAttrFilter.clear();
     m_lastAttrFilterArguments = nullptr;
     m_hostScopedRules.clear();
@@ -1994,6 +2004,19 @@ public:
     String* m_familyName;
 };
 
+// Holds the rules of the user agent sheet alone. Every shadow tree starts with
+// that sheet, and most, like the one of a <select>'s arrow, never get another,
+// so those share this rule set instead of building the same one each.
+StyleResolver& StyleResolver::userAgentResolver()
+{
+    STARFISH_ASSERT(!isShadowResolver());
+    if (!m_userAgentResolver) {
+        m_userAgentResolver = new StyleResolver(document());
+        m_userAgentResolver->addToRuleSet(m_sheets[0]);
+    }
+    return *m_userAgentResolver.value();
+}
+
 void StyleResolver::recalcRuleSetIfNeeds()
 {
     if (m_needsRecalcRuleSet) {
@@ -2007,6 +2030,15 @@ void StyleResolver::recalcRuleSetIfNeeds()
         oldWebFonts.swap(m_webFonts);
 
         size_t sheets = m_sheets.size();
+        // ShadowRoot() adds the user agent sheet, and it is never removed.
+        if (isShadowResolver() && sheets == 1 && m_adoptedSheets.empty()) {
+            StyleResolver& ua = document()->styleResolver().userAgentResolver();
+            m_ruleSet = ua.m_ruleSet;
+            m_ruleSetAttrFilter = ua.m_ruleSetAttrFilter;
+            m_nextRuleSetOrder = ua.m_nextRuleSetOrder;
+            m_sharesRuleSet = true;
+            sheets = 0;
+        }
 
         // We can use non gc vector
         // because CSSStyleSheets has string reference to each

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>A sheet given to one shadow tree does not style the others</title>
+</head>
+
+<body>
+  <!-- Shadow trees without a sheet of their own share one rule set, so a
+     tree that gets a sheet must stop sharing before its rules are added. -->
+  <script>
+    if (typeof testEnd !== 'function') {
+      window.testEnd = function () { };
+    }
+
+    function makeTree() {
+      var host = document.createElement('div');
+      document.body.appendChild(host);
+      var root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<p>text</p>';
+      return root;
+    }
+    function check(root, color, when) {
+      var style = getComputedStyle(root.querySelector('p'));
+      console.assert(style.color === color, when + ': color ' + style.color);
+      // From the user agent sheet, which every tree keeps.
+      console.assert(style.display === 'block',
+        when + ': display ' + style.display);
+    }
+    var black = 'rgb(0, 0, 0)', red = 'rgb(255, 0, 0)', blue = 'rgb(0, 0, 255)';
+
+    var plain = makeTree(), styled = makeTree(), adopting = makeTree();
+    [plain, styled, adopting].forEach(function (root) {
+      check(root, black, 'no sheets');
+    });
+
+    var style = document.createElement('style');
+    style.textContent = 'p { color: red; }';
+    styled.appendChild(style);
+    check(styled, red, 'own style element');
+    check(plain, black, 'other tree has a style element');
+    check(makeTree(), black, 'tree made after that');
+
+    var sheet = new CSSStyleSheet();
+    sheet.replaceSync('p { color: blue; }');
+    adopting.adoptedStyleSheets = [sheet];
+    check(adopting, blue, 'own adopted sheet');
+    check(plain, black, 'other tree adopted a sheet');
+
+    style.remove();
+    adopting.adoptedStyleSheets = [];
+    check(styled, black, 'style element removed');
+    check(adopting, black, 'adopted sheet removed');
+    check(plain, black, 'other trees lost their sheets');
+
+    styled.appendChild(style);
+    check(styled, red, 'style element added again');
+    check(adopting, black, 'other tree has a style element again');
+
+    testEnd();
+  </script>
+</body>
+
+</html>
