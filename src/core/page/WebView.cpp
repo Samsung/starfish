@@ -1040,8 +1040,9 @@ void WebView::removeScriptEngineInstance()
             ->unregisterPromiseRejectCallback();
         m_scriptEngineInstance->engineInstance()->unregisterPromiseHook();
         m_scriptEngineInstance->dispose();
-
-        delete m_scriptEngineInstance;
+        // Left to the collector: the bindings of the old document still point
+        // to it, and an object of the next document that reused its memory
+        // would be kept alive through them.
         m_scriptEngineInstance = nullptr;
     }
 }
@@ -1199,8 +1200,8 @@ void WebView::cancelPendingNavigation()
     window->discardPendingNavigation();
     pending->engine->engineInstance()->unregisterPromiseRejectCallback();
     pending->engine->engineInstance()->unregisterPromiseHook();
+    // Not deleted, as in removeScriptEngineInstance().
     pending->engine->dispose();
-    delete pending->engine;
     if (pending->observer) {
         pending->observer.value()->didCancel();
     }
