@@ -132,7 +132,7 @@ http://web-platform.test:8000/css/css-backgrounds/background-clip-content-box-wi
 http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-001.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius.html
+http://web-platform.test:8000/css/css-backgrounds/background-clip-padding-box-with-border-radius.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip_padding-box.html
 http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-001.html
 http://web-platform.test:8000/css/css-backgrounds/background-color-body-propagation-002.html

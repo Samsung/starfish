@@ -513,6 +513,14 @@ static bool parseBackgroundShorthand(
         return false;
     }
 
+    // A single visual box sets both background-origin and background-clip.
+    // Each owns its list because shorthand expansion appends layers to it.
+    if (hasOrigin && !hasClip) {
+        auto* boxes = new ValueList(Separator::CommaSeparator);
+        boxes->push_back((*origin->multiValue())[0]);
+        clip->setValueKind(CSSStyleValuePair::ValueKind::ValueListKind);
+        clip->setValueList(boxes);
+    }
     return true;
 }
 
@@ -590,7 +598,8 @@ static String* printBackground(String* image, String* position, String* size,
         }
         builder.appendString(origin);
     }
-    if (clip->length() != 0 && !clip->equals(String::initialString)) {
+    if (clip->length() != 0 && !clip->equals(String::initialString) &&
+        !clip->equals(origin)) {
         if (builder.contentLength() > 0) {
             builder.appendString(String::spaceString);
         }

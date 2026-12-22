@@ -2893,7 +2893,15 @@ void FrameBox::paintBackground(Canvas* canvas, FrameBox* box,
 
             auto paintBgColor = [&](Canvas* c) {
                 c->setFillColor(style->backgroundColor());
-                if (box->hasFrameBorderRadius()) {
+                if (box->hasFrameBorderRadius() && !rootOrBodyelement &&
+                    !cellPaintingArea &&
+                    (clip == PaddingBoxBoxValue ||
+                     clip == ContentBoxBoxValue)) {
+                    box->clipToBox(c, clip);
+                    c->drawPixelSnappedRect(LayoutRect(
+                        paintingRect.x(), paintingRect.y(),
+                        paintingRect.width(), paintingRect.height()));
+                } else if (box->hasFrameBorderRadius()) {
                     box->applyBorderRadius(
                         c, LayoutRect(paintingRect.x(), paintingRect.y(),
                                       paintingRect.width(),
@@ -3208,9 +3216,18 @@ void FrameBox::paintBackgroundLayers(
             paintingRect = *cellPaintingArea.value();
         }
         canvas->save();
+        BoxValue clip = style->backgroundClip(idx);
+        // The outer rounded clip is shared with the border. Inner background
+        // clips follow the curve of their own box (CSS Backgrounds 3 §4.3).
+        if (box->hasFrameBorderRadius() && !rootOrBodyelement &&
+            !cellPaintingArea &&
+            !(attachment == LocalBackgroundAttachmentValue &&
+              box->isFrameBlockBox()) &&
+            (clip == PaddingBoxBoxValue || clip == ContentBoxBoxValue)) {
+            box->clipToBox(canvas, clip);
+        }
         canvas->translate(paintingRect.x(), paintingRect.y());
 
-        BoxValue clip = style->backgroundClip(idx);
         bool hasTextClip = !rootOrBodyelement && clip == BoxValue::TextBoxValue;
         if (hasTextClip) {
             Unit::Rect maskRect(0, 0, paintingRect.width(),

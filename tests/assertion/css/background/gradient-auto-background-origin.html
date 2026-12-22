@@ -34,6 +34,13 @@
     const shot = "gradient-auto-background-origin.png";
     setTimeout(function () {
       screenShot(shot, function () {
+        const frame = getComputedStyle(document.getElementById("frame"));
+        const inset = getComputedStyle(document.getElementById("inset"));
+        console.assert(frame.backgroundClip === "padding-box, border-box",
+                       "One box per layer sets background-clip");
+        console.assert(inset.backgroundOrigin === "content-box" &&
+                       inset.backgroundClip === "padding-box",
+                       "Two boxes set background-origin and background-clip separately");
         console.assert(checkPixelColors(shot, [
           { x: 80, y: 21, r: 0, g: 128, b: 0, a: 255 },
           { x: 138, y: 65, r: 0, g: 128, b: 0, a: 255 },
@@ -41,6 +48,14 @@
           { x: 21, y: 65, r: 0, g: 128, b: 0, a: 255 },
           { x: 80, y: 65, r: 255, g: 255, b: 255, a: 255 },
         ], 3), "The gradient paints all four sides of the border box");
+        console.assert(checkPixelColors(shot, [
+          { x: 20, y: 20, r: 34, g: 34, b: 34, a: 255 },
+          { x: 24, y: 24, r: 0, g: 128, b: 0, a: 255 },
+          { x: 135, y: 24, r: 0, g: 128, b: 0, a: 255 },
+          { x: 24, y: 105, r: 0, g: 128, b: 0, a: 255 },
+          { x: 135, y: 105, r: 0, g: 128, b: 0, a: 255 },
+          { x: 27, y: 27, r: 255, g: 255, b: 255, a: 255 },
+        ], 3), "The padding-box gradient follows the inner border curve");
         console.assert(checkPixelColors(shot, [
           { x: 220, y: 65, r: 0, g: 128, b: 0, a: 255 },
           { x: 275, y: 65, r: 34, g: 34, b: 34, a: 255 },
