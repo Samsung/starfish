@@ -422,8 +422,9 @@ There is one panel for the window, a view of its own showing
 per tab and the shell keeps it: every tab's page reports its console
 messages through `WebContainer::RegisterOnConsoleMessageHandler` from the
 moment the tab is opened, into a `ConsoleLog` of at most 1000 entries and
-256 KB of text, so
-the panel also shows what was written before it was opened and what a tab
+256 KB of text. When the log drops its oldest entries, the panel drops
+them with the next ones it is sent, so the rows it holds are bounded too.
+The panel also shows what was written before it was opened and what a tab
 wrote in the background. Switching tabs makes the panel show the other
 tab's log; closing a tab drops its log. The lines typed so far are kept
 by the panel page, so they are the same in every tab.
@@ -445,7 +446,7 @@ Messages, defined in `BrowserConsoleChannel.h` and mirrored in
 | Direction | Message |
 |---|---|
 | Page to shell | `shell.evaluate(source)`, `shell.clearConsole()`, `shell.closeConsole()` |
-| Shell to page | `consoleUI.reset(entries)`, `consoleUI.append(entries)`, `consoleUI.focusInput()` |
+| Shell to page | `consoleUI.reset(entries)`, `consoleUI.append(entries, keptCount)`, `consoleUI.focusInput()` |
 
 An entry is `{ kind, text }`, where kind is `log`, `info`, `warning` or
 `error` for what the page wrote, and `input`, `result` or `exception` for

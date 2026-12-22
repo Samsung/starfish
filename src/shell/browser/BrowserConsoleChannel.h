@@ -36,9 +36,11 @@ namespace StarfishShell {
 // one string:
 //   evaluate(source)  clearConsole("")  closeConsole("")
 // Shell to panel, as functions of the page's `consoleUI` object:
-//   reset(entries)  append(entries)  focusInput()
+//   reset(entries)  append(entries, keptCount)  focusInput()
 // where an entry is { kind, text } and kind is one of
 //   "log" "info" "warning" "error" "input" "result" "exception".
+// keptCount is how many entries the log holds after the new ones; the panel
+// drops its oldest beyond that, as the log did.
 class BrowserConsoleChannel {
 public:
     // What the panel asks for. Never called from inside a call into the
@@ -79,7 +81,8 @@ public:
 
     // Replaces what the panel shows with `log`.
     void sendReset(const ConsoleLog& log);
-    // Adds the entries of `log` that come after `sequence`.
+    // Adds the entries of `log` that come after `sequence`, and drops those
+    // `log` no longer holds.
     void sendAppend(const ConsoleLog& log, uint64_t sequence);
     void sendFocusInput();
 

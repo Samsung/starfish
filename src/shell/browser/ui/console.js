@@ -7,14 +7,13 @@
 //
 //   to the shell   shell.evaluate(source), shell.clearConsole(),
 //                  shell.closeConsole()
-//   from the shell consoleUI.reset(entries), consoleUI.append(entries),
+//   from the shell consoleUI.reset(entries),
+//                  consoleUI.append(entries, keptCount),
 //                  consoleUI.focusInput()
 //
 // An entry is { kind, text }; kind is one of "log", "info", "warning",
 // "error", "input", "result" and "exception".
 var consoleUI = (function() {
-    // As many as the shell keeps for a tab (ConsoleLog::kMaxEntries).
-    var kMaxEntries = 1000;
     var kMaxHistory = 200;
     // What a line of each kind starts with, where it is not the text alone.
     var kPrefixes = {
@@ -44,7 +43,7 @@ var consoleUI = (function() {
         return log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
     }
 
-    function addEntries(entries) {
+    function addEntries(entries, keptCount) {
         // New entries are followed only while the end is in view, so that
         // reading further up is not interrupted.
         var follows = isScrolledToEnd();
@@ -55,7 +54,8 @@ var consoleUI = (function() {
                 (kPrefixes[entries[i].kind] || '') + entries[i].text;
             log.appendChild(element);
         }
-        while (log.children.length > kMaxEntries) {
+        // The shell bounds the log; what it dropped goes here too.
+        while (log.children.length > keptCount) {
             log.removeChild(log.firstChild);
         }
         if (follows) {
@@ -116,12 +116,12 @@ var consoleUI = (function() {
             while (log.firstChild) {
                 log.removeChild(log.firstChild);
             }
-            addEntries(entries);
+            addEntries(entries, entries.length);
             log.scrollTop = log.scrollHeight;
         },
 
-        append: function(entries) {
-            addEntries(entries);
+        append: function(entries, keptCount) {
+            addEntries(entries, keptCount);
         },
 
         focusInput: function() {

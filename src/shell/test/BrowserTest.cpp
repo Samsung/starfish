@@ -1829,6 +1829,26 @@ TEST_F(ShellBrowserConsoleTest, EachTabKeepsItsLog)
     ASSERT_NE(nullptr, m_browser.consoleLogOf(second));
 }
 
+TEST_F(ShellBrowserConsoleTest, PanelDropsWhatTheLogDropped)
+{
+    openWithUI(loggingPage("hello"));
+    openConsole();
+
+    // Over the log's limit on text long before its limit on entries.
+    for (int turn = 0; turn < 3; turn++) {
+        evaluate(
+            "for (var i = 0; i < 30; i++) { console.log('x'.repeat(7000)); }");
+        evaluate("console.log('turn " +
+                 std::to_string(turn) + "')");
+        ASSERT_TRUE(waitForConsole("tail(1)",
+                                   "log:turn " + std::to_string(turn)));
+    }
+    size_t held =
+        m_browser.consoleLogOf(m_browser.tabs().activeTab())->entries().size();
+    EXPECT_LT(held, 60u);
+    EXPECT_EQ(std::to_string(held), evaluateConsole("count()"));
+}
+
 TEST_F(ShellBrowserConsoleTest, InputHistoryIsSharedByTabs)
 {
     openWithUI(loggingPage("one"));

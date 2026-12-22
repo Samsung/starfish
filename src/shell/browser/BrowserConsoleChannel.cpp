@@ -100,7 +100,8 @@ void BrowserConsoleChannel::sendAppend(const ConsoleLog& log, uint64_t sequence)
 {
     if (log.lastSequence() > sequence) {
         m_channel.evaluate(std::string(kConsoleObject) + ".append(" +
-                           toJSArray(log, sequence) + ")");
+                           toJSArray(log, sequence) + ", " +
+                           std::to_string(log.entries().size()) + ")");
     }
 }
 
