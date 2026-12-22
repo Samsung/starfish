@@ -2240,13 +2240,41 @@ String* CSSStyleDeclaration::combineBoxString(String* t, String* r, String* b,
     }
 }
 
+// Custom properties are kept apart from the other declarations, without
+// their position among them, so they are listed and serialized first rather
+// than in specified order (cssom #dom-cssstyledeclaration-csstext). A
+// computed style fills its list as values are asked for; it is left out.
+size_t CSSStyleDeclaration::customPropertyCount() const
+{
+    if (!m_cssCustomValues || isComputedStyle()) {
+        return 0;
+    }
+    return m_cssCustomValues->values().size();
+}
+
+void CSSStyleDeclaration::appendCustomPropertyText(StringBuilder& text) const
+{
+    for (size_t i = 0; i < customPropertyCount(); i++) {
+        const MutablePropertyValue& property = m_cssCustomValues->values()[i];
+        text.appendString(property.name().string());
+        text.appendString(": ");
+        text.appendString(property.value()->trim());
+        text.appendString("; ");
+    }
+}
+
 uint32_t CSSStyleDeclaration::length() const
 {
-    return m_cssValues.size();
+    return customPropertyCount() + m_cssValues.size();
 }
 
 String* CSSStyleDeclaration::item(uint32_t index)
 {
+    size_t customCount = customPropertyCount();
+    if (index < customCount) {
+        return m_cssCustomValues->values()[index].name().string();
+    }
+    index -= customCount;
     if (index < m_cssValues.size()) {
         return m_cssValues[index].keyName();
     }
@@ -2793,6 +2821,7 @@ String* CSSStyleDeclaration::cssTextAffectedByAllProperty(
 
     bool isImportant = pair.flagImportant();
     StringBuilder textBuilder;
+    appendCustomPropertyText(textBuilder);
     for (unsigned key = CSSStyleValuePair::Unknown + 1;
          key < CSSStyleValuePair::CustomProperty; ++key) {
         auto kind = static_cast<CSSStyleValuePair::KeyKind>(key);
@@ -2824,6 +2853,7 @@ String* CSSStyleDeclaration::generateCSSText() const
     }
 
     StringBuilder txt;
+    appendCustomPropertyText(txt);
     auto itValue = m_cssValues.begin();
     if (hasAllProperty) {
         itValue += pos;

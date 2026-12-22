@@ -1462,6 +1462,7 @@ tests/assertion/css/cssom/computed-border-radius-calc.html
 tests/assertion/css/cssom/border-shorthand-unset.html
 tests/assertion/css/cssom/computed-style-csstext-readonly.html
 tests/assertion/css/cssom/constructed-sheet-rule-mutation.html
+tests/assertion/css/cssom/custom-property-csstext.html
 tests/assertion/css/cssom/custom-property-not-named-attribute.html
 tests/assertion/css/selectors/escaped-eof-in-selector.html
 tests/crash/transition-background-before-layout.html

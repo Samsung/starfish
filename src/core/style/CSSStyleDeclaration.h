@@ -545,6 +545,8 @@ protected:
                        const char* cssName, String* value,
                        bool isImportant) const;
     String* cssTextAffectedByAllProperty(const size_t& pos) const;
+    size_t customPropertyCount() const;
+    void appendCustomPropertyText(StringBuilder& text) const;
 
     String* UnitPosition(CSSStyleValuePair::KeyKind keyKind);
     void setUnitPosition(const char* value, size_t len, bool isImportant,

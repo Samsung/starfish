@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A declaration block serializes its custom properties</title>
+<link rel="help" href="https://drafts.csswg.org/cssom/#dom-cssstyledeclaration-csstext">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[custom-property-csstext] ' + document.title);
+  };
+}
+</script>
+<style id="sheet">
+.a { --k: 1px; color: var(--k2); }
+.b { --only: 3; }
+.c { --m: a b; --n:  x ; margin-top: 1px; }
+</style>
+<body>
+<div id="inline" style="--i: 2px; color: red"></div>
+<div id="custom-only" style="--i: 2px"></div>
+<script>
+function same(actual, expected, what) {
+  console.assert(actual === expected, what + ' is ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));
+}
+
+var rules = document.getElementById('sheet').sheet.cssRules;
+same(rules[0].style.cssText, '--k: 1px; color: var(--k2);', 'cssText of a rule');
+same(rules[0].cssText, '.a { --k: 1px; color: var(--k2); }', 'cssText of the rule itself');
+same(rules[0].style.length, 2, 'length');
+same(rules[0].style[0], '--k', 'first item');
+same(rules[0].style.item(1), 'color', 'second item');
+same(rules[1].style.cssText, '--only: 3;', 'cssText with only a custom property');
+same(rules[2].style.cssText, '--m: a b; --n: x; margin-top: 1px;', 'cssText with two custom properties');
+
+// A style processor reads a constructed sheet back and parses the text
+// again; the custom properties have to survive the round trip.
+var constructed = new CSSStyleSheet();
+constructed.replaceSync('.a { --k: 1px; color: var(--k2); }');
+var again = new CSSStyleSheet();
+again.replaceSync(constructed.cssRules[0].cssText);
+same(again.cssRules[0].style.getPropertyValue('--k'), '1px', 'custom property after a round trip');
+
+var inline = document.getElementById('inline');
+same(inline.style.cssText, '--i: 2px; color: red;', 'cssText of an inline style');
+var customOnly = document.getElementById('custom-only');
+customOnly.style.setProperty('--j', '5');
+same(customOnly.style.cssText, '--i: 2px; --j: 5;', 'cssText after setProperty');
+same(customOnly.getAttribute('style'), '--i: 2px; --j: 5;', 'style attribute after setProperty');
+same(customOnly.style.length, 2, 'length after setProperty');
+customOnly.style.removeProperty('--i');
+same(customOnly.style.cssText, '--j: 5;', 'cssText after removeProperty');
+customOnly.style.cssText = '--z: 9; width: 1px';
+same(customOnly.style.cssText, '--z: 9; width: 1px;', 'cssText after assignment');
+// "--" alone is reserved (css-variables-1 #defining-variables): it is not a
+// custom property, so it is neither kept nor reported as supported.
+customOnly.style.cssText = '--: 1; width: 2px';
+same(customOnly.style.cssText, 'width: 2px;', 'cssText with the reserved name');
+same(customOnly.style.length, 1, 'length with the reserved name');
+same(CSS.supports('--', 'initial'), false, 'CSS.supports of the reserved name');
+same(CSS.supports('(--: a)'), false, 'supports condition with the reserved name');
+same(CSS.supports('--x', 'a'), true, 'CSS.supports of a custom property');
+same(CSS.supports('(--x: a)'), true, 'supports condition with a custom property');
+// An @font-face block holds descriptors only (css-fonts-4 #font-face-rule).
+var fontSheet = new CSSStyleSheet();
+fontSheet.replaceSync('@font-face { --x: 1; font-family: a; }');
+same(fontSheet.cssRules[0].cssText, '@font-face { font-family: a; }', '@font-face cssText');
+same(fontSheet.cssRules[0].style.length, 1, '@font-face style.length');
+testEnd();
+</script>

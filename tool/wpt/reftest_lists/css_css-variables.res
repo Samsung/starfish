@@ -141,39 +141,39 @@ http://web-platform.test:8000/css/css-variables/variable-supports-29.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-30.html
 http://web-platform.test:8000/css/css-variables/variable-supports-31.html
 http://web-platform.test:8000/css/css-variables/variable-supports-32.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-33.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-34.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-35.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-36.html
+http://web-platform.test:8000/css/css-variables/variable-supports-33.html
+http://web-platform.test:8000/css/css-variables/variable-supports-34.html
+http://web-platform.test:8000/css/css-variables/variable-supports-35.html
+http://web-platform.test:8000/css/css-variables/variable-supports-36.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-37.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-38.html
+http://web-platform.test:8000/css/css-variables/variable-supports-38.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-39.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-40.html
+http://web-platform.test:8000/css/css-variables/variable-supports-40.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-41.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-42.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-43.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-44.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-45.html
+http://web-platform.test:8000/css/css-variables/variable-supports-43.html
+http://web-platform.test:8000/css/css-variables/variable-supports-44.html
+http://web-platform.test:8000/css/css-variables/variable-supports-45.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-46.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-47.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-48.html
+http://web-platform.test:8000/css/css-variables/variable-supports-47.html
+http://web-platform.test:8000/css/css-variables/variable-supports-48.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-49.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-50.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-51.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-52.html
+http://web-platform.test:8000/css/css-variables/variable-supports-50.html
+http://web-platform.test:8000/css/css-variables/variable-supports-51.html
+http://web-platform.test:8000/css/css-variables/variable-supports-52.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-53.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-54.html
+http://web-platform.test:8000/css/css-variables/variable-supports-54.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-55.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-56.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-57.html
 http://web-platform.test:8000/css/css-variables/variable-supports-58.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-59.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-60.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-61.html
+http://web-platform.test:8000/css/css-variables/variable-supports-59.html
+http://web-platform.test:8000/css/css-variables/variable-supports-60.html
+http://web-platform.test:8000/css/css-variables/variable-supports-61.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-62.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-63.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-64.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-65.html
+http://web-platform.test:8000/css/css-variables/variable-supports-65.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-66.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/variable-supports-67.html
 http://web-platform.test:8000/css/css-variables/vars-background-shorthand-001.html

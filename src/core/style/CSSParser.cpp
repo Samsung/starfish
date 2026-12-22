@@ -3145,9 +3145,12 @@ static bool isFontRelatedKey(CSSStyleValuePair::KeyKind key)
 }
 
 // An @font-face block consists of descriptors only (css-fonts-4 §4), so what
-// parsed as an ordinary property has no place in it.
+// parsed as an ordinary or a custom property has no place in it.
 static void removeNonFontFaceDescriptors(CSSStyleDeclaration* decl)
 {
+    if (decl->cssCustomValues()) {
+        decl->cssCustomValues()->clear();
+    }
     for (size_t i = 0; i < decl->cssValues().size(); i++) {
         auto keyKind = decl->cssValues()[i].keyKind();
         if (!isFontRelatedKey(keyKind)) {
