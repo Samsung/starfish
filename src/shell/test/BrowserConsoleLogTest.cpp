@@ -76,6 +76,14 @@ TEST(ShellBrowserConsoleLogTest, DropsTheOldestEntriesOverTheTextLimit)
     EXPECT_EQ(fitting, log.entries().size());
 }
 
+TEST(ShellBrowserConsoleLogTest, CutTextDoesNotKeepTheWholeStorage)
+{
+    ConsoleLog log;
+    log.add(ConsoleLog::Kind::Log, std::string(1024 * 1024, 'x'));
+    EXPECT_LT(log.entries().front().text.capacity(),
+              2 * ConsoleLog::kMaxTextLength);
+}
+
 TEST(ShellBrowserConsoleLogTest, SequenceGoesOnAfterClear)
 {
     ConsoleLog log;

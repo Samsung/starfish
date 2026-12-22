@@ -192,6 +192,10 @@ measured on the build described at the end; nothing here is inferred.
                                   tab strip
 ```
 
+The console panel costs about 10 MB of proportional memory (PSS) once it
+is opened. Its view is kept when the panel is closed, and so is the
+memory. (Release build, llvmpipe, Xvfb, 1280x720 window, blank page.)
+
 Where each of these comes from:
 
 - One thread: the shell initializes the engine without
