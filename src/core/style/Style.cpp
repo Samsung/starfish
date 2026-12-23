@@ -957,10 +957,11 @@ static bool markVisibleRectDirtyForMovedContext(Element* element,
     return true;
 }
 
-// A change only to ink overflow (outline, shadows, border-image) reaches the
-// rects of the contexts up to the first buffered one: the contexts above it
-// leave a buffered child out of theirs (see computeVisibleRect).
-static bool markVisibleRectDirtyForInkOverflow(Element* element,
+// A change only to what a box paints, ink overflow (outline, shadows,
+// border-image) included, reaches the rects of the contexts up to the first
+// buffered one: the contexts above it leave a buffered child out of theirs
+// (see computeVisibleRect()).
+static bool markVisibleRectDirtyForPaintedArea(Element* element,
                                                const bool* damagedKeys)
 {
     for (size_t i = 0; i < CSSStyleValuePair::KeyKindSize; i++) {
@@ -968,6 +969,18 @@ static bool markVisibleRectDirtyForInkOverflow(Element* element,
             continue;
         }
         switch (i) {
+        case CSSStyleValuePair::KeyKind::BackgroundAttachment:
+        case CSSStyleValuePair::KeyKind::BackgroundClip:
+        case CSSStyleValuePair::KeyKind::BackgroundColor:
+        case CSSStyleValuePair::KeyKind::BackgroundImage:
+        case CSSStyleValuePair::KeyKind::BackgroundOrigin:
+        case CSSStyleValuePair::KeyKind::BackgroundPositionX:
+        case CSSStyleValuePair::KeyKind::BackgroundPositionY:
+        case CSSStyleValuePair::KeyKind::BackgroundRepeatX:
+        case CSSStyleValuePair::KeyKind::BackgroundRepeatY:
+        case CSSStyleValuePair::KeyKind::BackgroundSize:
+        case CSSStyleValuePair::KeyKind::Color:
+        case CSSStyleValuePair::KeyKind::Visibility:
         case CSSStyleValuePair::KeyKind::BoxShadow:
         case CSSStyleValuePair::KeyKind::TextShadow:
         case CSSStyleValuePair::KeyKind::OutlineColor:
@@ -1301,7 +1314,7 @@ static ComputedStyleDamage applyStyleToElement(
                      ComputedStyleDamageComputeStackingContextProperties) {
         if (!markVisibleRectDirtyForMovedContext(element, damagedKeys, oldStyle,
                                                  style) &&
-            !markVisibleRectDirtyForInkOverflow(element, damagedKeys)) {
+            !markVisibleRectDirtyForPaintedArea(element, damagedKeys)) {
             element->markAncestorStackingContextVisibleRectDirty();
         }
         element->webView()->setNeedsComputeStackingContextProperties();

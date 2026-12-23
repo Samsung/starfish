@@ -1728,7 +1728,8 @@ uint64_t ComputedStyle::explicitlyInheritedKeyBit(
     }
 }
 
-// Whether two shadow lists paint over the same area, whatever their colors.
+// Whether two shadow lists paint over the same area. Of their colors, only
+// transparent matters: it paints nothing.
 static bool shadowsCoverSameArea(ShadowDataList* a, ShadowDataList* b)
 {
     size_t size = a ? a->size() : 0;
@@ -1741,7 +1742,9 @@ static bool shadowsCoverSameArea(ShadowDataList* a, ShadowDataList* b)
         if (x.offsetX() != y.offsetX() || x.offsetY() != y.offsetY() ||
             x.radius() != y.radius() ||
             x.spreadDistance() != y.spreadDistance() ||
-            x.inset() != y.inset()) {
+            x.inset() != y.inset() ||
+            (x.hasColor() && x.color().isTransparent()) !=
+                (y.hasColor() && y.color().isTransparent())) {
             return false;
         }
     }
@@ -1929,8 +1932,11 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
     if (newStyle->m_inheritedStyles.m_visibility !=
         oldStyle->m_inheritedStyles.m_visibility) {
         damagedKeys[CSSStyleValuePair::KeyKind::Visibility] = true;
+        // The stacking-context rects leave hidden boxes out.
         damage = static_cast<ComputedStyleDamage>(
             ComputedStyleDamage::ComputedStyleDamageInherited |
+            ComputedStyleDamage::
+                ComputedStyleDamageComputeStackingContextProperties |
             ComputedStyleDamage::ComputedStyleDamagePainting | damage);
 
         if (newStyle->m_inheritedStyles.m_visibility ==
@@ -2762,6 +2768,18 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
                         [CSSStyleValuePair::KeyKind::BackgroundPositionY])) {
                 damage = static_cast<ComputedStyleDamage>(
                     ComputedStyleDamage::ComputedStyleDamagePainting | damage);
+            }
+
+            // The stacking-context rects also leave out a box that paints
+            // nothing itself (FrameBox::tryUniteVisibleRect()), so they change
+            // when a box gains or loses its background.
+            if (oldColor.isTransparent() != newColor.isTransparent() ||
+                (oldBackground && oldBackground->hasDrawableImage()) !=
+                    (newBackground && newBackground->hasDrawableImage())) {
+                damage = static_cast<ComputedStyleDamage>(
+                    ComputedStyleDamage::
+                        ComputedStyleDamageComputeStackingContextProperties |
+                    damage);
             }
         }
     }

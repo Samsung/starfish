@@ -38,6 +38,18 @@ uint16_t StyleBackgroundData::assureLayerIndexAndSize(uint32_t index,
     return maxsize - 1;
 }
 
+bool StyleBackgroundData::hasDrawableImage() const
+{
+    for (size_t i = 0; i < m_maxLayerImage; i++) {
+        const ImageValue* value = image(i);
+        if (value && (!value->type().isGradient() ||
+                      value->gradientValue()->isEffective())) {
+            return true;
+        }
+    }
+    return false;
+}
+
 NativeImageData* BackgroundLayer::imageData() const
 {
     if (m_imageResource) {

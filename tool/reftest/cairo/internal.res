@@ -1296,6 +1296,7 @@ tests/assertion/css/compositing/fractional-box-edges-composite-mode.html
 tests/assertion/css/compositing/composited-box-overflow-visible.html
 tests/assertion/css/compositing/scroller-background-after-scroll-ends.html
 tests/assertion/css/compositing/mix-blend-mode-multiply-filtered-layer.html
+tests/assertion/css/compositing/box-starts-to-paint-in-layer.html
 tests/pixel/css/compositing/mix-blend-mode-overlay-layer.html
 tests/pixel/dom/text-element-added.html
 tests/assertion/dom/same_origin_01.html

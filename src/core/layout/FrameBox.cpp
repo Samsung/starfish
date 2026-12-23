@@ -4664,22 +4664,8 @@ static bool styleHasDrawableContents(ComputedStyle* cs, FrameBox* b,
         return true;
     }
 
-    if (background && background->sizeOfLayers()) {
-        size_t backgroundLayerSize = background->sizeOfLayers();
-        for (size_t i = 0; i < backgroundLayerSize; i++) {
-            if (background->image(i) == nullptr) {
-                continue;
-            }
-            ImageValue* imageValue = background->image(i);
-            auto type = imageValue->type();
-            if (type.isGradient()) {
-                if (imageValue->gradientValue()->isEffective()) {
-                    return true;
-                }
-            } else {
-                return true;
-            }
-        }
+    if (background && background->hasDrawableImage()) {
+        return true;
     }
 
     if (outline &&

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>A box that starts to paint inside a layer is painted whole</title>
+<link rel="help" href="https://drafts.csswg.org/css-backgrounds/#background-color">
+<link rel="help" href="https://drafts.csswg.org/css-display/#visibility">
+<style>
+  body { margin: 0; background: white; }
+  /* A buffer of its own holds what a layer paints: at first, only the dot. */
+  .layer { position: absolute; width: 80px; height: 40px;
+           will-change: transform; }
+  .dot { position: absolute; width: 10px; height: 10px; background: black; }
+  .box { height: 40px; }
+  .context { position: relative; z-index: 1; }
+  .hidden { visibility: hidden; background: green; }
+  .shadow { box-shadow: 0 0 0 10px transparent; }
+  .before::before { content: ""; display: block; height: 40px; }
+  .on .color, .on .before::before, .on.self { background-color: green; }
+  .on .image { background-image: linear-gradient(green, green); }
+  .on .hidden { visibility: visible; }
+  .on .shadow { box-shadow: 0 0 0 10px green; }
+</style>
+</head>
+<body>
+<script>
+  var classes = ["color", "color context", "image", "before", "hidden",
+                 "hidden context", "shadow", "self"];
+  var layers = classes.map(function (name, i) {
+    var layer = document.createElement("div");
+    layer.className = "layer";
+    layer.style.left = 20 + (i % 4) * 120 + "px";
+    layer.style.top = 20 + (i >> 2) * 80 + "px";
+    layer.innerHTML = "<div class='dot'></div>" +
+        (name == "self" ? "" : "<div class='box " + name + "'></div>");
+    document.body.appendChild(layer);
+    return layer;
+  });
+  function change() {
+    layers.forEach(function (layer, i) {
+      layer.className += " on" + (classes[i] == "self" ? " self" : "");
+    });
+  }
+
+  var shot = "box-starts-to-paint-in-layer.html.png";
+  window.onload = function () {
+    if (typeof screenShot !== "function") {
+      change();
+      return;
+    }
+    setTimeout(function () {
+      screenShot(shot, function () {
+        change();
+        screenShot(shot, function () {
+          classes.forEach(function (name, i) {
+            // The bottom right corner of the box, or of its shadow.
+            var end = name == "shadow" ? 88 : 78;
+            var x = layers[i].offsetLeft + end;
+            var y = layers[i].offsetTop + (name == "shadow" ? 48 : 38);
+            console.assert(checkPixelColors(shot, [
+              { x: x, y: y, r: 0, g: 128, b: 0, a: 255 },
+              { x: x + 4, y: y, r: 255, g: 255, b: 255, a: 255 },
+            ], 3), name);
+          });
+          testEnd();
+        });
+      });
+    }, 300);
+  };
+</script>
+</body>
+</html>

@@ -745,6 +745,8 @@ public:
         return m_maxLayerImage;
     }
 
+    bool hasDrawableImage() const;
+
 private:
     friend inline bool operator==(const StyleBackgroundData& a,
                                   const StyleBackgroundData& b);
