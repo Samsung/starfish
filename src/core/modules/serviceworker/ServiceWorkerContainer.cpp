@@ -157,7 +157,8 @@ void ServiceWorkerContainer::startRegister(
     }
 
     // 2. Set scriptURL’s fragment to null.
-    auto scriptURLWithNoFragment = scriptURL->urlStringWithoutSearchPart();
+    // The query stays: a script URL differing only in it is another script.
+    auto scriptURLWithNoFragment = scriptURL->serialize(true);
 
     STARFISH_ASSERT(scriptURLWithNoFragment != nullptr);
 
@@ -209,12 +210,9 @@ void ServiceWorkerContainer::startRegister(
     // case-insensitive
     // "%2f" or ASCII case-insensitive "%5c", reject promise with a TypeError
     // and abort these steps.
-    auto scopeURLWithNoFragment = scopeURL->getUrlPathString();
-
-    STARFISH_ASSERT(scopeURLWithNoFragment != nullptr);
-
-    if (scopeURLWithNoFragment->contains("%2f", false) ||
-        scopeURLWithNoFragment->contains("%5c", false)) {
+    auto scopeURLPath = scopeURL->getUrlPathString();
+    if (scopeURLPath->contains("%2f", false) ||
+        scopeURLPath->contains("%5c", false)) {
         auto exception = new DOMException(
             executionContext(), DOMException::Code::SCRIPT_TYPE_ERR,
             "Scope URL provided to serviceWorker.register() cannot have a path "
@@ -240,7 +238,9 @@ void ServiceWorkerContainer::startRegister(
 
     // 10. Let job be the result of running Create Job with register, scopeURL,
     // scriptURL, promise, and client.
-    auto job = createJob(ServiceWorkerJobType::Register, scopeURLWithNoFragment,
+    // 7. Set scopeURL’s fragment to null; the query stays part of the scope.
+    auto job = createJob(ServiceWorkerJobType::Register,
+                         scopeURL.value()->serialize(true),
                          scriptURLWithNoFragment, promise, client);
 
     // 11. Set job’s worker type to workerType.
@@ -347,9 +347,7 @@ Promise* ServiceWorkerContainer::getRegistration(NULLABLE String* rawClientURL)
     }
 
     // 4. Set clientURL’s fragment to null.
-    auto clientURLWithNoFragment = clientURL->urlStringWithoutSearchPart();
-
-    STARFISH_ASSERT(clientURLWithNoFragment != nullptr);
+    auto clientURLWithNoFragment = clientURL->serialize(true);
 
     // 5. If the origin of clientURL is not client’s origin, return a promise
     // rejected with a "SecurityError" DOMException.
