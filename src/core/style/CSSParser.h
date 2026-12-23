@@ -281,6 +281,9 @@ public:
 
     static bool stringIsIdent(String* v);
 
+    // https://drafts.csswg.org/cssom-1/#serialize-an-identifier
+    static String* serializeIdent(String* ident);
+
     char* curPos() const
     {
         return m_curPos;

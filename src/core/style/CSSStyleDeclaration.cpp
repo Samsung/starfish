@@ -2283,7 +2283,8 @@ void CSSStyleDeclaration::appendCustomPropertyText(StringBuilder& text) const
 {
     for (size_t i = 0; i < customPropertyCount(); i++) {
         const MutablePropertyValue& property = m_cssCustomValues->values()[i];
-        text.appendString(property.name().string());
+        text.appendString(
+            CSSPropertyParser::serializeIdent(property.name().string()));
         text.appendString(": ");
         text.appendString(property.value()->trim());
         text.appendString("; ");

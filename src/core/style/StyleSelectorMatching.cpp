@@ -139,6 +139,22 @@ unsigned CSSSelector::specificityForOneSelector() const
     return 0;
 }
 
+static void appendIdent(StringBuilder& text, String* name)
+{
+    text.appendString(CSSPropertyParser::serializeIdent(name));
+}
+
+// The parser keeps a wildcard as the name "*".
+static void appendTypeName(StringBuilder& text, String* name)
+{
+    if (name->equals("*")) {
+        text.appendChar('*');
+    } else {
+        appendIdent(text, name);
+    }
+}
+
+// https://drafts.csswg.org/cssom-1/#serializing-selectors
 String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
                                       String* rightSide)
 {
@@ -149,9 +165,11 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
     CSSSelector* cs = list->at(idx).m_selector;
     STARFISH_ASSERT(cs != nullptr);
 
-    if (cs->type() == CSSSelector::Tag || cs->type() == CSSSelector::UnKnown ||
-        cs->type() == CSSSelector::Universal) {
+    if (cs->type() == CSSSelector::UnKnown) {
         str.appendString(cs->selectorText().string());
+    } else if (cs->type() == CSSSelector::Tag ||
+               cs->type() == CSSSelector::Universal) {
+        appendTypeName(str, cs->selectorText().string());
     } else if (cs->type() == CSSSelector::NamespacedTag) {
         const QualifiedName& name =
             cs->asCSSNamespacedTagSelector()->qualifiedName();
@@ -159,19 +177,19 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
         // serialization -- one implicitly applied from an in-scope default
         // namespace has no source-level prefix token to reproduce.
         if (name.hasPrefix()) {
-            str.appendString(name.prefix().getValue().string());
+            appendTypeName(str, name.prefix().getValue().string());
             str.appendChar('|');
         }
-        str.appendString(name.localName());
+        appendTypeName(str, name.localName());
     }
 
     while (true) {
         if (cs->type() == CSSSelector::Id) {
             str.appendChar('#');
-            str.appendString(cs->selectorText().string());
+            appendIdent(str, cs->selectorText().string());
         } else if (cs->type() == CSSSelector::Class) {
             str.appendChar('.');
-            str.appendString(cs->selectorText().string());
+            appendIdent(str, cs->selectorText().string());
         } else if (cs->type() == CSSSelector::PseudoClass) {
             str.appendChar(':');
             str.appendString(cs->selectorText().string());
@@ -215,7 +233,7 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
             }
             case CSSSelector::PseudoDir:
             case CSSSelector::PseudoLang:
-                str.appendString(pcs->argument());
+                appendIdent(str, pcs->argument());
                 str.appendChar(')');
                 break;
             case CSSSelector::PseudoHas:
@@ -267,7 +285,7 @@ String* CSSSelectorList::selectorText(CSSSelectorList* list, unsigned idx,
         } else if (cs->isAttributeSelector()) {
             CSSAttributeSelector* acs = cs->asCSSAttributeSelector();
             str.appendChar('[');
-            str.appendString(acs->attribute().localName());
+            appendIdent(str, acs->attribute().localName());
             switch (cs->type()) {
             case CSSSelector::AttributeExact:
                 str.appendChar('=');

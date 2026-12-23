@@ -175,5 +175,5 @@ http://web-platform.test:8000/css/cssom/stylesheet-cross-origin-redirect-quirks.
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-count.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-tree-order.html
 http://web-platform.test:8000/css/cssom/ttwf-cssom-document-extension.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/variable-names.html
+http://web-platform.test:8000/css/cssom/variable-names.html
 # [vacuous-pass:XML_STYLESHEET_PI_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom/xml-stylesheet-pi-in-doctype.xhtml

@@ -22,6 +22,7 @@
 #include <climits>
 
 #include "core/style/CascadeLayer.h"
+#include "core/style/CSSParser.h"
 
 namespace Starfish {
 
@@ -32,7 +33,7 @@ String* cascadeLayerNameText(const CascadeLayerName& name)
         if (i) {
             text.appendChar('.');
         }
-        text.appendString(name[i].string());
+        text.appendString(CSSPropertyParser::serializeIdent(name[i].string()));
     }
     return text.finalize();
 }

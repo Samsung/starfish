@@ -509,7 +509,7 @@ String* CSSNamespaceRule::cssText()
     StringBuilder result;
     result.appendString("@namespace ");
     if (!prefix()->equals(String::emptyString)) {
-        result.appendString(prefix());
+        result.appendString(CSSPropertyParser::serializeIdent(prefix()));
         result.appendChar(' ');
     }
     result.appendString("url(");
@@ -539,7 +539,7 @@ String* CSSPropertyRule::cssText()
 {
     StringBuilder result;
     result.appendString("@property ");
-    result.appendString(name());
+    result.appendString(CSSPropertyParser::serializeIdent(name()));
     result.appendString(" { syntax: ");
     StyleUtil::appendCSSString(result, syntax());
     result.appendString("; inherits: ");
@@ -704,7 +704,7 @@ String* CSSKeyframesRule::cssText()
     // TODO: Consider <keyframes-name> and <keyframe-block-list>
     StringBuilder result;
     result.appendString("@keyframes ");
-    result.appendString(name());
+    result.appendString(CSSPropertyParser::serializeIdent(name()));
     result.appendString(" { \n");
 
     for (StyleRuleKeyframe* keyframe : m_keyframesRule->keyframeList()) {

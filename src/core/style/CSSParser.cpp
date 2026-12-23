@@ -886,6 +886,34 @@ bool CSSPropertyParser::stringIsIdent(String* v)
     return token->isIdent();
 }
 
+String* CSSPropertyParser::serializeIdent(String* ident)
+{
+    StringBuilder builder;
+    size_t length = ident->length();
+    bool startsWithDash = length && ident->charAt(0) == '-';
+    if (length == 1 && startsWithDash) {
+        return String::fromUTF8("\\-");
+    }
+    for (size_t i = 0; i < length; i++) {
+        char32_t c = ident->charAt(i);
+        bool isStart = i == 0 || (i == 1 && startsWithDash);
+        if (c == 0) {
+            builder.appendChar((char32_t)0xfffd);
+        } else if (c < 0x20 || c == 0x7f || (isStart && isASCIIDigit(c))) {
+            char buffer[8];
+            int size = snprintf(buffer, sizeof(buffer), "\\%x ", (unsigned)c);
+            builder.appendString(buffer, size);
+        } else {
+            if (isASCII(c) && !isASCIIAlpha(c) && !isASCIIDigit(c) &&
+                c != '-' && c != '_') {
+                builder.appendChar('\\');
+            }
+            builder.appendChar(c);
+        }
+    }
+    return builder.finalize();
+}
+
 bool CSSPropertyParser::parseLocal(const CSSTokenValue& token, String** result)
 {
     if (token.length() < 7 || !token.startsWith("local(") ||

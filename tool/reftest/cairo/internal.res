@@ -481,6 +481,7 @@ tests/assertion/css/text/font-face-rule-removed.html
 tests/assertion/css/text/font-weight-nearest-face.html
 tests/assertion/css/style/sheet-media-not-matching-added-late.html
 tests/assertion/css/cssom/rule-csstext-custom-properties.html
+tests/assertion/css/cssom/rule-name-escapes.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html
 tests/assertion/css/cssom/computed-value-serialization.html

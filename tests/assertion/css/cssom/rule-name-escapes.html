@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rules escape the names that they serialize</title>
+<link rel="help" href="https://drafts.csswg.org/cssom-1/#serialize-an-identifier">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[rule-name-escapes] ' + document.title);
+  };
+}
+</script>
+<style id="names">
+@import url("data:text/css,") layer(\{\}.b);
+@namespace ns\:odd url(ns);
+@layer a\;b, c\.d.e;
+@layer x\/y { .z { color: red } }
+@property --a\:b { syntax: "*"; inherits: false }
+@keyframes k\{\} { from { color: red } }
+</style>
+<style id="utilities">
+@layer utilities {
+  .contents { display: contents }
+  .w-1\/2 { width: 50% }
+  @media (min-width: 1px) {
+    .md\:hidden { display: none }
+    .md\:w-\[10px\] { width: 10px }
+  }
+}
+</style>
+<body>
+<div id="hidden" class="contents md:hidden"></div>
+<div id="wide" class="w-1/2 md:w-[10px]"></div>
+<script>
+function same(actual, expected, what) {
+  console.assert(actual === expected, what + ' is ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));
+}
+
+var style = document.createElement('style');
+document.head.appendChild(style);
+function selectorText(selector) {
+  style.textContent = selector + ' { color: red }';
+  return style.sheet.cssRules[0].selectorText;
+}
+[
+  '.md\\:hidden',
+  '.w-1\\/2',
+  '#\\31 23',
+  '.-\\35 a',
+  '.\\-',
+  '.--a',
+  '.a\\ b',
+  '.\\7f ',
+  '.\u00e9\ud83d\ude00',
+  'x\\*y',
+  '[data\\:a]',
+  '[data\\:a="b:c"]',
+  ':lang(j\\ a)',
+  '.\\@container\\/x > .b\\+ .c\\~::before',
+  ':not(.a\\:b, #c\\.d)',
+  ':is(.a\\:b)',
+  '*',
+  'div'
+].forEach(function (selector) {
+  same(selectorText(selector), selector, 'selectorText of ' + selector);
+});
+same(selectorText('.\\6d d\\3ahidden'), '.md\\:hidden', 'selectorText with escapes that are not needed');
+document.head.removeChild(style);
+
+var rules = document.getElementById('names').sheet.cssRules;
+same(rules[0].cssText, '@import url("data:text/css,") layer(\\{\\}.b);', 'cssText of @import');
+same(rules[0].layerName, '\\{\\}.b', 'layerName');
+same(rules[1].cssText, '@namespace ns\\:odd url("ns");', 'cssText of @namespace');
+same(rules[1].prefix, 'ns:odd', 'prefix');
+same(rules[2].cssText, '@layer a\\;b, c\\.d.e;', 'cssText of a layer statement');
+same(rules[2].nameList[1], 'c\\.d.e', 'nameList');
+same(rules[3].name, 'x\\/y', 'name of a layer block');
+same(rules[3].cssText.split(' {')[0], '@layer x\\/y', 'cssText of a layer block');
+same(rules[4].cssText.split(' {')[0], '@property --a\\:b', 'cssText of @property');
+same(rules[4].name, '--a:b', 'name of @property');
+same(rules[5].cssText.split(' {')[0], '@keyframes k\\{\\}', 'cssText of @keyframes');
+same(rules[5].name, 'k{}', 'name of @keyframes');
+
+// Some scripts copy whole sheets through cssText. A name that lost its escapes
+// is another selector or an invalid one, so the copy would hold only a part of
+// the rules, and those would win over the ones that did not make it.
+var source = document.getElementById('utilities').sheet;
+var copy = document.createElement('style');
+document.head.appendChild(copy);
+for (var i = 0; i < source.cssRules.length; i++) {
+  copy.sheet.insertRule(source.cssRules[i].cssText, i);
+}
+same(copy.sheet.cssRules[0].cssRules[2].cssRules.length, 2, 'number of rules in the copied @media');
+same(copy.sheet.cssRules[0].cssText, source.cssRules[0].cssText, 'cssText of the copy');
+same(getComputedStyle(document.getElementById('hidden')).display, 'none', 'display with the copied sheet');
+same(getComputedStyle(document.getElementById('wide')).width, '10px', 'width with the copied sheet');
+
+var inline = document.createElement('div');
+inline.style.setProperty('--a:b', '1');
+same(inline.style.cssText, '--a\\:b: 1;', 'cssText of a declaration');
+
+testEnd();
+</script>
