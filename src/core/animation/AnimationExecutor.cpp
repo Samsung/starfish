@@ -30,6 +30,7 @@
 #include "core/dom/Element.h"
 #include "core/dom/PseudoElement.h"
 #include "core/page/WebView.h"
+#include "core/style/CSSProperty.h"
 
 namespace Starfish {
 
@@ -520,7 +521,7 @@ uint64_t AnimationExecutor::transformOpacityAnimationRemainTime()
         [](ActiveAnimationTask* task, void* data) {
             Data* d = (Data*)data;
             if (task->property() == CSSStyleValuePair::KeyKind::Opacity ||
-                task->property() == CSSStyleValuePair::KeyKind::Transform) {
+                CSSPropertyHelper::isTransformProperty(task->property())) {
                 *d->result = std::max(*d->result, task->remainTime(*d->tick) +
                                                       17); // add 1/60s
             }

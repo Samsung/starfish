@@ -28,12 +28,16 @@ class CSSStyleValuePair;
 
 // The computed values of the translate, rotate, and scale properties
 // (css-transforms-2 #individual-transforms); `none` is an absent value. Styles
-// share them through `inherit`, so a new value takes a new object.
+// share them through `inherit`, so a new value takes a new object. When only
+// one end of an animation is none, it counts as the identity.
 
 class IndividualTranslate : public gc {
 public:
     static Optional<IndividualTranslate*> create(
         const CSSStyleValuePair& value);
+    static Optional<IndividualTranslate*> interpolate(
+        Optional<IndividualTranslate*> from, Optional<IndividualTranslate*> to,
+        float progress);
 
     IndividualTranslate(const Length& x, const Length& y, const Length& z)
         : m_x(x)
@@ -59,7 +63,8 @@ public:
 
     void changeToFixedIfNeeded(const Length& curFontSize,
                                const Length& rootFontSize, Optional<Font*> font,
-                               const LayoutSize& windowSize, ComputedStyle* cs)
+                               const LayoutSize& windowSize,
+                               Optional<ComputedStyle*> cs)
     {
         for (Length* offset : { &m_x, &m_y, &m_z }) {
             offset->changeToFixedIfNeeded(curFontSize, rootFontSize, font,
@@ -82,6 +87,9 @@ private:
 class IndividualRotate : public gc {
 public:
     static Optional<IndividualRotate*> create(const CSSStyleValuePair& value);
+    static Optional<IndividualRotate*> interpolate(
+        Optional<IndividualRotate*> from, Optional<IndividualRotate*> to,
+        float progress);
 
     IndividualRotate(float x, float y, float z, float angle)
         : m_x(x)
@@ -134,6 +142,8 @@ public:
     void* operator new[](size_t size) = delete;
 
 private:
+    IndividualRotate withUnitAxis() const;
+
     float m_x;
     float m_y;
     float m_z;
@@ -143,6 +153,9 @@ private:
 class IndividualScale : public gc {
 public:
     static Optional<IndividualScale*> create(const CSSStyleValuePair& value);
+    static Optional<IndividualScale*> interpolate(
+        Optional<IndividualScale*> from, Optional<IndividualScale*> to,
+        float progress);
 
     IndividualScale(float x, float y, float z)
         : m_x(x)

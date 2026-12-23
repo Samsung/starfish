@@ -20,7 +20,7 @@ http://web-platform.test:8000/css/css-transforms/animation/rotate-animation-with
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/scale-and-rotate-both-specified-on-animation-keyframes.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/scale-animation-on-svg.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/scale-explicit-and-implicit-keyframes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/singular-scale-nested.html
+http://web-platform.test:8000/css/css-transforms/animation/singular-scale-nested.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/animation/transform-additive-animation.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-box-will-change-transform-layer.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/animation/transform-box.html
@@ -160,7 +160,7 @@ http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-028.
 http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-029.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/huge-length-tiny-scale.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/animation/individual-transform-combine.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/animation/individual-transform-ordering.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/animation/individual-transform-ordering.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/change-rotate-property.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/change-scale-property.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/change-translate-property.html
@@ -171,7 +171,7 @@ http://web-platform.test:8000/css/css-transforms/individual-transform/individual
 http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2d.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2e.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-001.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-001.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-002.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-003.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-004.html
@@ -345,7 +345,7 @@ http://web-platform.test:8000/css/css-transforms/scale/svg-scale-014.html
 http://web-platform.test:8000/css/css-transforms/scale/svg-scale-015.html
 http://web-platform.test:8000/css/css-transforms/scale/svg-scale-016.html
 http://web-platform.test:8000/css/css-transforms/scale/svg-scale-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/scale-animation-with-var-001.html
+http://web-platform.test:8000/css/css-transforms/scale-animation-with-var-001.html
 http://web-platform.test:8000/css/css-transforms/scale-optional-second-001.html
 http://web-platform.test:8000/css/css-transforms/scale-transform-filtered-text.html
 http://web-platform.test:8000/css/css-transforms/scale-transform-overlap.html

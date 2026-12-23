@@ -94,6 +94,7 @@
 #include "core/cdp/domains/TargetDomain.h"
 #endif
 #include "core/style/ComputedStyle.h"
+#include "core/style/CSSProperty.h"
 #include "platform/file/PlatformFile.h"
 #include "EscargotPublic.h"
 
@@ -1762,7 +1763,7 @@ static void cleanupLayoutRepaintTracker(BrowsingContext* ctx)
 
 static bool isTransformTransitionOnOwnGraphicsBuffer(ActiveAnimationTask* task)
 {
-    if (task->property() != CSSStyleValuePair::KeyKind::Transform) {
+    if (!CSSPropertyHelper::isTransformProperty(task->property())) {
         return false;
     }
     Frame* frame = task->targetElement()->frame();

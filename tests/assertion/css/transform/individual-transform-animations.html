@@ -1,0 +1,145 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Transitions and animations of translate, rotate, and scale</title>
+<link rel="help" href="https://drafts.csswg.org/css-transforms-2/#individual-transforms">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[individual-transform-animations] ' + document.title);
+  };
+}
+</script>
+<style>
+div { position: absolute; left: 0; top: 0; width: 100px; height: 100px; }
+/* All of them stay at a quarter of the way. */
+.transition { transition: all 1000000s linear -250000s; }
+.animation { animation: 1000000s linear -250000s; }
+#behind { left: 300px; }
+#delayed {
+  position: static; margin-left: 300px; transform: translateX(1px);
+  transition: transform 50ms; animation: grow 1000000s 1000000s;
+}
+#ended { animation: move 10ms forwards; }
+@keyframes move { from { translate: 0px } to { translate: 100px } }
+@keyframes move-three { from { translate: 0px } 50% { translate: 100px } to { translate: 300px } }
+@keyframes move-var { from { translate: 0px } to { translate: var(--distance) 40px } }
+@keyframes grow { from { scale: 1 } to { scale: 5 } }
+@keyframes grow-to { to { scale: 5 } }
+@keyframes shrink-between { from, to { scale: 3 } 50% { scale: none } }
+@keyframes turn { from { rotate: 0deg } to { rotate: 360deg } }
+@keyframes turn-inherited { from { rotate: inherit } to { rotate: 0deg } }
+</style>
+<body>
+<div id="behind"></div>
+<div id="delayed"></div>
+<div id="ended"></div>
+<script>
+function round(value) {
+  return value.replace(/-?\d+(\.\d+)?/g, function (number) { return Math.round(number * 10) / 10; });
+}
+function check(description, element, property, expected) {
+  var value = round(getComputedStyle(element)[property]);
+  console.assert(value === expected, description + ': ' + property + ' is ' + value + ', expected ' + expected);
+}
+function add(className, parent) {
+  var element = document.createElement('div');
+  element.className = className;
+  return (parent || document.body).appendChild(element);
+}
+
+var transitions = [
+  // property, from, to, a quarter of the way
+  ['translate', 'none', '100px 40%', '25px 10%'],
+  ['translate', '100px 40%', 'none', '75px 30%'],
+  ['translate', '40px 20px 8px', '80px', '50px 15px 6px'],
+  ['rotate', 'none', '90deg', '22.5deg'],
+  ['rotate', '20deg', '0.5turn', '60deg'],
+  ['rotate', 'x 40deg', 'none', 'x 30deg'],
+  ['rotate', '0 0 -1 40deg', '40deg', '-20deg'],
+  ['scale', 'none', '3', '1.5'],
+  ['scale', '2 1', '4 3', '2.5 1.5'],
+  ['scale', '3 3 3', 'none', '2.5 2.5 2.5'],
+];
+transitions.forEach(function (test) {
+  test.element = add('transition');
+  test.element.style[test[0]] = test[1];
+});
+var mixed = add('transition');
+mixed.style.translate = '40px';
+var retargeted = add('transition');
+document.body.offsetWidth;
+transitions.forEach(function (test) { test.element.style[test[0]] = test[2]; });
+mixed.style.translate = '50%';
+retargeted.style.translate = '100px';
+
+var animations = [
+  // keyframes, style, property, a quarter of the way
+  ['move', '', 'translate', '25px'],
+  ['move', 'animation-direction: reverse', 'translate', '75px'],
+  ['move', 'animation-direction: alternate; animation-iteration-count: 2; animation-delay: -1250000s', 'translate', '75px'],
+  ['move-three', 'animation-delay: -750000s', 'translate', '200px'],
+  ['move-three', 'animation-direction: reverse', 'translate', '200px'],
+  ['move-three', 'animation-direction: reverse; animation-delay: -750000s', 'translate', '50px'],
+  ['move-var', '--distance: 80px', 'translate', '20px 10px'],
+  ['grow-to', 'scale: 9', 'scale', '8'],
+  ['grow-to', '', 'scale', '2'],
+  ['shrink-between', 'scale: 9', 'scale', '2'],
+  ['turn', '', 'rotate', '90deg'],
+  ['turn-inherited', '', 'rotate', '60deg'],
+];
+var parent = add('');
+parent.style.rotate = '80deg';
+animations.forEach(function (test) {
+  test.element = add('animation', parent);
+  test.element.style.cssText = 'animation-name: ' + test[0] + ';' + test[1];
+});
+var together = add('animation');
+together.style.cssText = 'animation-name: move, grow; rotate: 90deg; transform: translateY(10px)';
+
+function isInFront() {
+  var elements = [].slice.call(document.elementsFromPoint(350, 50));
+  return elements.indexOf(document.getElementById('delayed')) <
+         elements.indexOf(document.getElementById('behind'));
+}
+
+requestAnimationFrame(function () {
+  requestAnimationFrame(function () {
+    transitions.forEach(function (test) {
+      check('transition from ' + test[1] + ' to ' + test[2], test.element, test[0], test[3]);
+    });
+    // 40px * 0.75 + 50% * 0.25
+    console.assert(Math.round(mixed.getBoundingClientRect().left * 10) === 425, 'transition from 40px to 50%: moved by ' + mixed.getBoundingClientRect().left + 'px');
+    animations.forEach(function (test) {
+      check('@keyframes ' + test[0] + ' { ' + test[1] + ' }', test.element, test[2], test[3]);
+    });
+
+    var box = together.getBoundingClientRect();
+    // translate(25px) rotate(90deg) scale(2) translateY(10px)
+    console.assert([box.left, box.top, box.width, box.height].map(Math.round).join() === '-45,-50,200,200',
+                   'all at once: ' + [box.left, box.top, box.width, box.height]);
+
+    retargeted.style.color = 'red';
+    check('transition beside another change', retargeted, 'translate', '25px');
+    retargeted.style.translate = '225px';
+    check('transition to a new end', retargeted, 'translate', '75px');
+
+    console.assert(isInFront(), 'an animation of scale makes a stacking context before it starts');
+    var delayed = document.getElementById('delayed');
+    delayed.addEventListener('transitionend', function () {
+      requestAnimationFrame(function () {
+        console.assert(isInFront(), 'the stacking context stays when a transition of transform ends');
+        check('animation-fill-mode: forwards', document.getElementById('ended'), 'translate', '100px');
+        testEnd();
+      });
+    });
+    delayed.style.transform = 'none';
+  });
+});
+</script>

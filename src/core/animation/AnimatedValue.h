@@ -31,6 +31,9 @@ class StyleTransformDataGroup;
 class TimingFunction;
 class StyleTransformOrigin;
 class FilterFunction;
+class IndividualTranslate;
+class IndividualRotate;
+class IndividualScale;
 
 class AnimatedValue : public gc {
     enum class ValueType ENSURE_ENUM_UNSIGNED {
@@ -44,6 +47,9 @@ class AnimatedValue : public gc {
         Matrix,
         TransformData,
         TransformOriginData,
+        Translate,
+        Rotate,
+        Scale,
         Visibility,
         Filter,
         AnimateMotion,
@@ -79,6 +85,10 @@ public:
 
     static Optional<AnimatedValue*> createAnimatedValueFromAnimateMotion(
         const CSSStyleValuePair& property);
+
+    // The translate, rotate, or scale of the style.
+    static AnimatedValue* createFromIndividualTransform(
+        ComputedStyle* style, CSSStyleValuePair::KeyKind keyKind);
 
     AnimatedValue()
     {
@@ -140,6 +150,24 @@ public:
         STARFISH_ASSERT(transformOrigin);
         m_data.m_transformOriginData = transformOrigin;
         m_type = ValueType::TransformOriginData;
+    }
+
+    explicit AnimatedValue(Optional<IndividualTranslate*> translate)
+    {
+        m_data.m_translate = translate.valueOrNull();
+        m_type = ValueType::Translate;
+    }
+
+    explicit AnimatedValue(Optional<IndividualRotate*> rotate)
+    {
+        m_data.m_rotate = rotate.valueOrNull();
+        m_type = ValueType::Rotate;
+    }
+
+    explicit AnimatedValue(Optional<IndividualScale*> scale)
+    {
+        m_data.m_scale = scale.valueOrNull();
+        m_type = ValueType::Scale;
     }
 
     AnimatedValue(VisibilityValue v)
@@ -281,6 +309,24 @@ public:
         return m_data.m_transformOriginData;
     }
 
+    Optional<IndividualTranslate*> getTranslate() const
+    {
+        STARFISH_ASSERT(m_type == ValueType::Translate);
+        return m_data.m_translate;
+    }
+
+    Optional<IndividualRotate*> getRotate() const
+    {
+        STARFISH_ASSERT(m_type == ValueType::Rotate);
+        return m_data.m_rotate;
+    }
+
+    Optional<IndividualScale*> getScale() const
+    {
+        STARFISH_ASSERT(m_type == ValueType::Scale);
+        return m_data.m_scale;
+    }
+
     VisibilityValue getVisibilityValue() const
     {
         STARFISH_ASSERT(m_type == ValueType::Visibility);
@@ -347,6 +393,9 @@ protected:
         SkMatrix m_matrix;
         StyleTransformDataGroup* m_transformData;
         StyleTransformOrigin* m_transformOriginData;
+        IndividualTranslate* m_translate;
+        IndividualRotate* m_rotate;
+        IndividualScale* m_scale;
         VisibilityValue m_visibilityValue;
         FilterFunction* m_filterFunction;
         GCAtomicVector<Unit::FloatPoint>* m_animateMotion;

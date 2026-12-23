@@ -25,6 +25,7 @@
 #include "core/animation/AnimationExecutor.h"
 #include "core/animation/util/AnimationUtil.h"
 #include "core/style/Style.h"
+#include "core/style/CSSProperty.h"
 #include "core/style/StyleRule.h"
 #include "core/style/ComputedStyle.h"
 #include "core/dom/Element.h"
@@ -494,6 +495,8 @@ bool AnimationApplier::applyProperty(
             task = new ActiveTransformAnimationTask(init, nullptr);
         } else if (keyKind == CSSStyleValuePair::KeyKind::TransformOrigin) {
             task = new ActiveTransformOriginAnimationTask(init);
+        } else if (CSSPropertyHelper::isTransformProperty(keyKind)) {
+            task = new ActiveIndividualTransformAnimationTask(init);
         } else if (keyKind == CSSStyleValuePair::KeyKind::Visibility) {
             task = new ActiveVisibilityAnimationTask(init);
         } else if (keyKind == CSSStyleValuePair::KeyKind::Filter) {

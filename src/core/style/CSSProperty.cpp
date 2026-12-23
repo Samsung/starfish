@@ -33,6 +33,19 @@ bool CSSPropertyHelper::isAnimatableProperty(
     return false;
 }
 
+bool CSSPropertyHelper::isTransformProperty(CSSStyleValuePair::KeyKind property)
+{
+    switch (property) {
+    case CSSStyleValuePair::Transform:
+    case CSSStyleValuePair::Translate:
+    case CSSStyleValuePair::Rotate:
+    case CSSStyleValuePair::Scale:
+        return true;
+    default:
+        return false;
+    }
+}
+
 bool CSSPropertyHelper::isAnimatableShorthandProperty(
     CSSStyleValuePair::KeyKind property)
 {
@@ -121,8 +134,10 @@ bool CSSPropertyHelper::isAnimatableLonghandProperty(
     case CSSStyleValuePair::PaddingTop:
     case CSSStyleValuePair::R:
     case CSSStyleValuePair::Right:
+    case CSSStyleValuePair::Rotate:
     case CSSStyleValuePair::RX:
     case CSSStyleValuePair::RY:
+    case CSSStyleValuePair::Scale:
     case CSSStyleValuePair::Stroke:
     case CSSStyleValuePair::StrokeWidth:
     case CSSStyleValuePair::TextDecorationColor:
@@ -131,6 +146,7 @@ bool CSSPropertyHelper::isAnimatableLonghandProperty(
     case CSSStyleValuePair::Top:
     case CSSStyleValuePair::Transform:
     case CSSStyleValuePair::TransformOrigin:
+    case CSSStyleValuePair::Translate:
     case CSSStyleValuePair::VerticalAlign:
     case CSSStyleValuePair::Visibility:
     case CSSStyleValuePair::Width:

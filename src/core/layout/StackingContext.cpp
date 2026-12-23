@@ -802,15 +802,32 @@ static void extractMaxScaleFactorFromAnimation(AnimatedValue* v,
     }
 }
 
+// The largest factors that the running tasks of an element give to
+// the properties that scale it.
+struct AnimatedScale {
+    Optional<float> transform;
+    Optional<float> scale;
+};
+
 static void findAnimationTaskRelatedWithTransformScale(
-    ActiveAnimationTask* task, float& transformScaleMaxValue)
+    ActiveAnimationTask* task, AnimatedScale& animatedScale)
 {
+    const auto& v = task->values();
     if (task->property() == CSSStyleValuePair::Transform) {
-        const auto& v = task->values();
+        float maxValue =
+            animatedScale.transform ? animatedScale.transform.value() : 1;
         for (size_t i = 0; i < v.size(); i++) {
-            extractMaxScaleFactorFromAnimation(v.at(i), transformScaleMaxValue,
-                                               task);
+            extractMaxScaleFactorFromAnimation(v.at(i), maxValue, task);
         }
+        animatedScale.transform = maxValue;
+    } else if (task->property() == CSSStyleValuePair::Scale) {
+        float maxValue = animatedScale.scale ? animatedScale.scale.value() : 1;
+        for (size_t i = 0; i < v.size(); i++) {
+            if (Optional<IndividualScale*> scale = v.at(i)->getScale()) {
+                maxValue = std::max({ maxValue, scale->x(), scale->y() });
+            }
+        }
+        animatedScale.scale = maxValue;
     }
 }
 
@@ -1793,7 +1810,7 @@ void StackingContext::applyStackingContextPropertiesPostProcessing(
         const float maxScale = 4;
 
         if (m_owner->node() && m_owner->node()->isRunningTransformAnimation()) {
-            float transformScaleMaxValue = 1;
+            AnimatedScale animatedScale;
 
             auto& transitions = m_owner->node()
                                     ->document()
@@ -1802,8 +1819,8 @@ void StackingContext::applyStackingContextPropertiesPostProcessing(
             auto iter = transitions.begin();
             while (iter != transitions.end()) {
                 if ((*iter)->targetElement() == m_owner->node()) {
-                    findAnimationTaskRelatedWithTransformScale(
-                        *iter, transformScaleMaxValue);
+                    findAnimationTaskRelatedWithTransformScale(*iter,
+                                                               animatedScale);
                 }
                 iter++;
             }
@@ -1818,11 +1835,29 @@ void StackingContext::applyStackingContextPropertiesPostProcessing(
                     auto iter3 = v.begin();
                     while (iter3 != v.end()) {
                         findAnimationTaskRelatedWithTransformScale(
-                            *iter3, transformScaleMaxValue);
+                            *iter3, animatedScale);
                         iter3++;
                     }
                 }
                 iter2++;
+            }
+
+            // A property without a task scales as the style says.
+            float transformScaleMaxValue = 1;
+            if (animatedScale.transform) {
+                transformScaleMaxValue = animatedScale.transform.value();
+            } else if (StyleTransformDataGroup* transforms =
+                           m_owner->style()->transforms(m_owner)) {
+                SkMatrix matrix = ComputedStyle::transformToMatrix(
+                    transforms, m_owner->width(), m_owner->height(), m_owner);
+                transformScaleMaxValue =
+                    std::max(matrix.getScaleX(), matrix.getScaleY());
+            }
+            if (animatedScale.scale) {
+                transformScaleMaxValue *= animatedScale.scale.value();
+            } else if (Optional<IndividualScale*> scale =
+                           m_owner->style()->scale()) {
+                transformScaleMaxValue *= std::max(scale->x(), scale->y());
             }
 
             if (transformScaleMaxValue < minScale) {

@@ -48,6 +48,7 @@
 #include "core/page/Window.h"
 #include "core/modules/message_loop/Timer.h"
 #include "core/animation/AnimationApplier.h"
+#include "core/animation/AnimationExecutor.h"
 #include "core/animation/TransitionApplier.h"
 #include "core/style/FilterFunctions.h"
 
@@ -149,6 +150,7 @@ void ActiveAnimationTask::initialize(const ActiveAnimationTaskInit& init)
     m_iterationStart = 0;
     m_isForward = true;
     m_isRunning = true;
+    m_isRunningTransformAnimation = false;
     m_isInForwardsFillMode = false;
     m_didReachedToEnd = false;
     m_frameIdx = 0;
@@ -439,6 +441,33 @@ void ActiveAnimationTask::fireTransitionCancelEvent(uint64_t tickCount)
                                 ->m_transitioncancel.localName(),
                             init);
     m_targetElement->dispatchEventIdleTimeByUA(event);
+}
+
+void ActiveAnimationTask::markRunningTransformAnimation()
+{
+    m_isRunningTransformAnimation = true;
+    m_targetElement->markRunningTransformAnimation();
+}
+
+void ActiveAnimationTask::clearRunningTransformAnimation()
+{
+    m_isRunningTransformAnimation = false;
+    // transform, translate, rotate, and scale have a task each, so another
+    // one may still run.
+    struct Data {
+        Element* element;
+        bool hasOther;
+    } d = { m_targetElement, false };
+    m_targetElement->document()->animationExecutor()->iterateAnimationTasks(
+        [](ActiveAnimationTask* task, void* data) {
+            Data* d = static_cast<Data*>(data);
+            d->hasOther |= task->m_targetElement == d->element &&
+                           task->m_isRunningTransformAnimation;
+        },
+        &d);
+    if (!d.hasOther) {
+        m_targetElement->clearRunningTransformAnimation();
+    }
 }
 
 AnimatedValue* ActiveAnimationTask::currentAnimatedFromValue()
@@ -1017,12 +1046,12 @@ bool ActiveTransformAnimationTask::taskCanContinue(ComputedStyle* newStyle)
 
 void ActiveTransformAnimationTask::attachToElement()
 {
-    m_targetElement->markRunningTransformAnimation();
+    markRunningTransformAnimation();
 }
 
 void ActiveTransformAnimationTask::detachFromElement()
 {
-    m_targetElement->clearRunningTransformAnimation();
+    clearRunningTransformAnimation();
 }
 
 ActiveTransformOriginAnimationTask::ActiveTransformOriginAnimationTask(
@@ -1059,6 +1088,64 @@ void ActiveTransformOriginAnimationTask::execute(double progress,
 
     style->ensureTransformOrigin()->originValue()->setData(
         newValues[0], newValues[1], newValues[2]);
+}
+
+ActiveIndividualTransformAnimationTask::ActiveIndividualTransformAnimationTask(
+    const ActiveAnimationTaskInit& init)
+    : ActiveAnimationTask(init)
+{
+    // Percentages stay, so there is nothing to wait for.
+    m_isEveryAnimiatedValueResolved = true;
+}
+
+void ActiveIndividualTransformAnimationTask::execute(double progress,
+                                                     ComputedStyle* style)
+{
+    // The progress is that from the earlier keyframe in either direction.
+    AnimatedValue* from = currentAnimatedFromValue();
+    AnimatedValue* to = currentAnimatedToValue();
+    if (!m_isForward) {
+        std::swap(from, to);
+    }
+    if (m_property == CSSStyleValuePair::KeyKind::Translate) {
+        style->setTranslate(IndividualTranslate::interpolate(
+            from->getTranslate(), to->getTranslate(), progress));
+    } else if (m_property == CSSStyleValuePair::KeyKind::Rotate) {
+        style->setRotate(IndividualRotate::interpolate(
+            from->getRotate(), to->getRotate(), progress));
+    } else {
+        style->setScale(IndividualScale::interpolate(from->getScale(),
+                                                     to->getScale(), progress));
+    }
+}
+
+template <typename T>
+static bool isSameTransform(Optional<T*> a, Optional<T*> b)
+{
+    return a && b ? *a.value() == *b.value() : !a && !b;
+}
+
+bool ActiveIndividualTransformAnimationTask::taskCanContinue(
+    ComputedStyle* newStyle)
+{
+    AnimatedValue* to = currentAnimatedToValue();
+    if (m_property == CSSStyleValuePair::KeyKind::Translate) {
+        return isSameTransform(to->getTranslate(), newStyle->translate());
+    }
+    if (m_property == CSSStyleValuePair::KeyKind::Rotate) {
+        return isSameTransform(to->getRotate(), newStyle->rotate());
+    }
+    return isSameTransform(to->getScale(), newStyle->scale());
+}
+
+void ActiveIndividualTransformAnimationTask::attachToElement()
+{
+    markRunningTransformAnimation();
+}
+
+void ActiveIndividualTransformAnimationTask::detachFromElement()
+{
+    clearRunningTransformAnimation();
 }
 
 ActiveCustomPropertyAnimationTask::ActiveCustomPropertyAnimationTask(

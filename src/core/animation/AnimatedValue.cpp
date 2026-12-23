@@ -311,6 +311,23 @@ Optional<AnimatedValue*> AnimatedValue::create(
         receiver.ensureTransformOrigin()->initializeOriginValue(property);
         return new AnimatedValue(receiver.transformOrigin());
     }
+    case CSSStyleValuePair::KeyKind::Translate:
+    case CSSStyleValuePair::KeyKind::Rotate:
+    case CSSStyleValuePair::KeyKind::Scale:
+        if (neededOriginProperty) {
+            return createFromIndividualTransform(style, keyKind);
+        }
+        if (property.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            return createFromIndividualTransform(
+                element->renderingParentNode()->style(), keyKind);
+        }
+        if (keyKind == CSSStyleValuePair::KeyKind::Translate) {
+            return new AnimatedValue(IndividualTranslate::create(property));
+        }
+        if (keyKind == CSSStyleValuePair::KeyKind::Rotate) {
+            return new AnimatedValue(IndividualRotate::create(property));
+        }
+        return new AnimatedValue(IndividualScale::create(property));
     case CSSStyleValuePair::KeyKind::X:
         if (neededOriginProperty) {
             return new AnimatedValue(style->x());
@@ -554,6 +571,19 @@ Optional<AnimatedValue*> AnimatedValue::createAnimatedValueFromAnimateMotion(
     return new AnimatedValue(property.animateMotion());
 }
 
+AnimatedValue* AnimatedValue::createFromIndividualTransform(
+    ComputedStyle* style, CSSStyleValuePair::KeyKind keyKind)
+{
+    if (keyKind == CSSStyleValuePair::KeyKind::Translate) {
+        return new AnimatedValue(style->translate());
+    }
+    if (keyKind == CSSStyleValuePair::KeyKind::Rotate) {
+        return new AnimatedValue(style->rotate());
+    }
+    STARFISH_ASSERT(keyKind == CSSStyleValuePair::KeyKind::Scale);
+    return new AnimatedValue(style->scale());
+}
+
 void AnimatedValue::changeToFixedIfNeeded(Length curFontSize,
                                           Length rootFontSize, Font* font,
                                           LayoutUnit viewportWidth,
@@ -583,6 +613,12 @@ void AnimatedValue::changeToFixedIfNeeded(Length curFontSize,
                 curFontSize, rootFontSize, font, viewportWidth, viewportHeight,
                 cs);
         }
+    }
+
+    if (m_type == ValueType::Translate && m_data.m_translate) {
+        m_data.m_translate->changeToFixedIfNeeded(
+            curFontSize, rootFontSize, font,
+            LayoutSize(viewportWidth, viewportHeight), cs);
     }
 
     if (isFilter() && getFilterValue()) {

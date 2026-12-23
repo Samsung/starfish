@@ -2853,7 +2853,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 > - **`@keyframes empty {}`** (empty body) → SIGSEGV when an animation referencing it starts.
 > - **Animating an unsupported property** (e.g. `background` shorthand, `box-shadow`, `filter`, `font-weight`, `letter-spacing`, `clip-path`) crashes the engine in debug builds (`AnimatedValue.cpp:328` `STARFISH_UNIMPLEMENTED` → abort).
 >
-> **Safe-to-animate property whitelist** (verified via `AnimatedValue::create` switch): `color`, `background-color`, `border-*-color`, `caret-color`, `outline-color`, `text-decoration-color`, `width` / `min-width` / `max-width`, `height` / `min-height` / `max-height`, `margin-*`, `padding-*`, `border-*-width`, `left` / `right` / `top` / `bottom`, `font-size`, `background-position-x/y`, `background-size`, `opacity`, `transform`, `transform-origin`. **Anything else may abort the engine.**
+> **Safe-to-animate property whitelist** (verified via `AnimatedValue::create` switch): `color`, `background-color`, `border-*-color`, `caret-color`, `outline-color`, `text-decoration-color`, `width` / `min-width` / `max-width`, `height` / `min-height` / `max-height`, `margin-*`, `padding-*`, `border-*-width`, `left` / `right` / `top` / `bottom`, `font-size`, `background-position-x/y`, `background-size`, `opacity`, `transform`, `translate`, `rotate`, `scale`, `transform-origin`. **Anything else may abort the engine.**
 
 ### CSS pseudo-classes — runtime caveats
 

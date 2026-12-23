@@ -355,7 +355,11 @@ protected:
 
     void initialize(const ActiveAnimationTaskInit& init);
 
+    void markRunningTransformAnimation();
+    void clearRunningTransformAnimation();
+
     bool m_isEveryAnimiatedValueResolved : 1;
+    bool m_isRunningTransformAnimation : 1;
     CSSStyleValuePair::KeyKind m_property : 9;
     // An AnimationDirectionValue. GCC 9 rejects an enum class bit-field
     // narrower than int, and a whole member would grow this class.
@@ -492,6 +496,17 @@ public:
     ActiveTransformOriginAnimationTask(const ActiveAnimationTaskInit& init);
 
     void execute(double progress, ComputedStyle* style) override;
+};
+
+// Animates translate, rotate, or scale.
+class ActiveIndividualTransformAnimationTask : public ActiveAnimationTask {
+public:
+    ActiveIndividualTransformAnimationTask(const ActiveAnimationTaskInit& init);
+
+    void execute(double progress, ComputedStyle* style) override;
+    virtual bool taskCanContinue(ComputedStyle* newStyle) override;
+    virtual void attachToElement() override;
+    virtual void detachFromElement() override;
 };
 
 // Animates a custom property. A registered numeric one interpolates its number

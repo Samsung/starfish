@@ -48,6 +48,10 @@ private:
     void applyTransform(double duration, double delay,
                         TimingFunction* timingFunction);
 
+    void applyIndividualTransform(CSSStyleValuePair::KeyKind keyKind,
+                                  double duration, double delay,
+                                  TimingFunction* timingFunction);
+
     void applyActiveColorAnimationTask(
         CSSStyleValuePair::KeyKind keyKind,
         const std::function<Unit::Color(ComputedStyle*)>& colorValueGetter,

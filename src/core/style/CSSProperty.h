@@ -27,6 +27,8 @@ namespace Starfish {
 class CSSPropertyHelper {
 public:
     static bool isAnimatableProperty(CSSStyleValuePair::KeyKind property);
+    // transform, translate, rotate, or scale.
+    static bool isTransformProperty(CSSStyleValuePair::KeyKind property);
     static bool isAnimatableShorthandProperty(
         CSSStyleValuePair::KeyKind property);
     static bool isAnimatableLonghandProperty(

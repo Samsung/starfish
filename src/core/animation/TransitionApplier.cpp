@@ -139,6 +139,8 @@ void TransitionApplier::applyLonghandProperty(
         applyOpacity(duration, delay, timingFunction);
     } else if (property == CSSStyleValuePair::KeyKind::Transform) {
         applyTransform(duration, delay, timingFunction);
+    } else if (CSSPropertyHelper::isTransformProperty(property)) {
+        applyIndividualTransform(property, duration, delay, timingFunction);
     } else if (property == CSSStyleValuePair::KeyKind::BackgroundColor) {
         applyActiveColorAnimationTask(
             CSSStyleValuePair::KeyKind::BackgroundColor,
@@ -382,6 +384,9 @@ void TransitionApplier::applyAll(double duration, double delay,
     static const std::vector<CSSStyleValuePair::KeyKind> allProperties = {
         CSSStyleValuePair::Opacity,
         CSSStyleValuePair::Transform,
+        CSSStyleValuePair::Translate,
+        CSSStyleValuePair::Rotate,
+        CSSStyleValuePair::Scale,
         CSSStyleValuePair::BackgroundColor,
         CSSStyleValuePair::BorderBottomColor,
         CSSStyleValuePair::BorderLeftColor,
@@ -465,6 +470,27 @@ void TransitionApplier::applyTransform(double duration, double delay,
         m_executor->registerTransition(task);
         m_gotTransition = true;
     }
+}
+
+void TransitionApplier::applyIndividualTransform(
+    CSSStyleValuePair::KeyKind keyKind, double duration, double delay,
+    TimingFunction* timingFunction)
+{
+    if (!canRegisterTransition(keyKind)) {
+        return;
+    }
+
+    ActiveAnimationTaskInit init;
+    fillActiveAnimationTaskInitForTransition(m_element, keyKind, duration,
+                                             delay, timingFunction, init);
+    init.animatedValues.push_back(
+        AnimatedValue::createFromIndividualTransform(m_fromStyle, keyKind));
+    init.animatedValues.push_back(
+        AnimatedValue::createFromIndividualTransform(m_toStyle, keyKind));
+
+    m_executor->registerTransition(
+        new ActiveIndividualTransformAnimationTask(init));
+    m_gotTransition = true;
 }
 
 void TransitionApplier::applyActiveColorAnimationTask(
