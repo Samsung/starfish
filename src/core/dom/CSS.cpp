@@ -109,13 +109,21 @@ bool CSS::supports(Document* document, String* property, String* value)
     builder.appendString(value);
     builder.appendString(closers.finalize());
     builder.appendChar(')');
-    return supports(document, builder.finalize());
+    return CSSParser(document).parseSupportCondition(builder.finalize());
 }
 
 bool CSS::supports(Document* document, String* conditionText)
 {
-    CSSParser parser(document);
+    if (CSSParser(document).parseSupportCondition(conditionText)) {
+        return true;
+    }
 
-    return parser.parseSupportCondition(conditionText);
+    // A bare declaration is a condition once it is in parentheses.
+    // https://drafts.csswg.org/css-conditional-3/#dom-css-supports-conditiontext-conditiontext
+    StringBuilder builder;
+    builder.appendChar('(');
+    builder.appendString(conditionText);
+    builder.appendChar(')');
+    return CSSParser(document).parseSupportCondition(builder.finalize());
 }
 } // namespace Starfish

@@ -20,7 +20,7 @@ http://web-platform.test:8000/css/css-values/absolute-length-units-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-pseudo-element-originating.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-revert-rule.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-security-animation.html
-# [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/attr-security-if.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-security-if.html
 # [vacuous-pass:AT_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/attr-security-transition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/attr-security.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/attr-serialization.html

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS.supports() takes a declaration without parentheses</title>
+<link rel="help" href="https://drafts.csswg.org/css-conditional-3/#dom-css-supports-conditiontext-conditiontext">
+<script>
+for (const [condition, expected] of [
+    ["color: red", true],
+    [" width:calc(1px + 1%) ", true],
+    ["(color: red)", true],
+    ["(color: red) and (width: 1px)", true],
+    ["not (color: red)", false],
+    ["color: 1px", false],
+    ["no-such-property: red", false],
+    ["color", false],
+    ["", false],
+]) {
+    console.assert(CSS.supports(condition) === expected, `"${condition}" is ${!expected}`);
+}
+if (typeof testEnd === "function") {
+    testEnd();
+}
+</script>
