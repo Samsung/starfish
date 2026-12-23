@@ -272,6 +272,12 @@ BuildRequires: ninja
 BuildRequires: patchelf
 BuildRequires: python
 BuildRequires: python3
+%ifarch armv7l
+%if 0%{?tizen_version_major} >= 7
+# The TV profiles provide a host Python 3 starting with Tizen 7.0.
+%{?en_speedpython}
+%endif
+%endif
 BuildRequires: unzip
 BuildRequires: pkgconfig(glib-2.0)
 BuildRequires: pkgconfig(libtzplatform-config)

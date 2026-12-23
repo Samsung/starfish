@@ -451,6 +451,10 @@ an existing build directory.
 To override the binding worker count in GBS, pass
 `--define 'extra_cmake_options -DSTARFISH_BINDING_JOBS=N'`.
 
+On Tizen 7.0 and later, ARMv7l GBS profiles that provide
+`%en_speedpython` use the host-native Python accelerator for binding
+generation.
+
 The following build options are supported when building RPMs.
 Default values are in **bold**.
 
