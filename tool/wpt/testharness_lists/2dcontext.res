@@ -646,6 +646,7 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.mea
 http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.textAlign.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.actualBoundingBox.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.actualBoundingBox.small-font.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.actualBoundingBox.whitespace.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights-low-ascent.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights-zero-descent.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights.html
@@ -715,6 +716,7 @@ http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.m
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.textAlign.worker.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.actualBoundingBox.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.actualBoundingBox.small-font.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.actualBoundingBox.whitespace.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights-low-ascent.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights-zero-descent.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights.html

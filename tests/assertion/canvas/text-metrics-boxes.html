@@ -96,6 +96,12 @@ async function run() {
         checkPaintedBox(font, "x ");
     }
 
+    // Tabs and line breaks count as spaces.
+    for (const text of ["x\t", "x\n", "x\f", "x\r"]) {
+        checkPaintedBox("50px AhemForMetrics", text);
+        check(context.measureText(text).actualBoundingBoxRight, 50, 0.01, JSON.stringify(text) + " right");
+    }
+
     // The distance of the alphabetic baseline below each textBaseline.
     const depths = [40, 32, 15, 0, -10, -10];
     context.font = "50px AhemForMetrics";

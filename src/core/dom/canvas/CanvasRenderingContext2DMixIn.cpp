@@ -1439,6 +1439,25 @@ void CanvasRenderingContext2DMixIn::willCanvasSurfaceUpdate()
     }
 }
 
+// https://html.spec.whatwg.org/multipage/canvas.html#text-preparation-algorithm
+// "Replace all ASCII whitespace in text with U+0020 SPACE characters."
+static String* replaceASCIIWhitespace(String* text)
+{
+    const auto data = text->bufferAccessData();
+    for (size_t i = 0; i < data.length; i++) {
+        if (data.charAt(i) != ' ' && String::isASCIISpace(data.charAt(i))) {
+            UTF32String result = text->toUTF32String();
+            for (size_t j = i; j < result.length(); j++) {
+                if (String::isASCIISpace(result[j])) {
+                    result[j] = ' ';
+                }
+            }
+            return String::createASCIIStringFromUTF32SourceIfPossible(result);
+        }
+    }
+    return text;
+}
+
 void CanvasRenderingContext2DMixIn::fillText(String* text, float x, float y,
                                              float maxWidth,
                                              bool isMaxWidthProvided)
@@ -1449,6 +1468,7 @@ void CanvasRenderingContext2DMixIn::fillText(String* text, float x, float y,
         return;
     }
 
+    text = replaceASCIIWhitespace(text);
     updateFontIfNeeds();
     bool useMaxWidth = false;
     LayoutUnit textLength = m_canvas->font()->measureText(StringView(text));
@@ -1474,6 +1494,7 @@ void CanvasRenderingContext2DMixIn::strokeText(String* text, float x, float y,
         return;
     }
 
+    text = replaceASCIIWhitespace(text);
     updateFontIfNeeds();
     bool useMaxWidth = false;
     LayoutUnit textLength = m_canvas->font()->measureText(StringView(text));
@@ -1493,6 +1514,7 @@ void CanvasRenderingContext2DMixIn::strokeText(String* text, float x, float y,
 TextMetrics* CanvasRenderingContext2DMixIn::measureText(String* text)
 {
     STARFISH_ASSERT(text != nullptr);
+    text = replaceASCIIWhitespace(text);
     updateFontIfNeeds();
     Font* font = m_canvas->font();
     const float width = font->measureText(StringView(text)).toFloat();
