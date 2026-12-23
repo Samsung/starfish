@@ -624,17 +624,14 @@ void FlexFormattingContext::applyFlexFactor()
         initialFreeSpace -= flexLine.m_sumOfMainGapInComputeMainSize;
 
         LayoutUnit remainingFreeSpace = initialFreeSpace;
-        if (remainingFreeSpace < 0) {
+        // Rows need none of this: the automatic minimum of their items is
+        // the min-content width (css-flexbox-1 4.5), not just the first line.
+        if (remainingFreeSpace < 0 && !m_isMainAxisInInlineAxis) {
             bool hasNonOverflowVisibleItem = false;
             bool everyItemHaveNonLengthFlexBasis = true;
             for (size_t j = 0; j < flexItems.size(); j++) {
-                OverflowValue of;
-                if (m_isMainAxisInInlineAxis) {
-                    of = flexItems[j]->appliedOverflowX();
-                } else {
-                    of = flexItems[j]->appliedOverflowY();
-                }
-                if (of >= OverflowValue::HiddenOverflow) {
+                if (flexItems[j]->appliedOverflowY() >=
+                    OverflowValue::HiddenOverflow) {
                     hasNonOverflowVisibleItem = true;
                 }
                 everyItemHaveNonLengthFlexBasis &=
@@ -642,13 +639,8 @@ void FlexFormattingContext::applyFlexFactor()
             }
             if (hasNonOverflowVisibleItem && everyItemHaveNonLengthFlexBasis) {
                 for (size_t j = 0; j < flexItems.size(); j++) {
-                    OverflowValue of;
-                    if (m_isMainAxisInInlineAxis) {
-                        of = flexItems[j]->appliedOverflowX();
-                    } else {
-                        of = flexItems[j]->appliedOverflowY();
-                    }
-                    if (of < OverflowValue::HiddenOverflow) {
+                    if (flexItems[j]->appliedOverflowY() <
+                        OverflowValue::HiddenOverflow) {
                         isFrozens[j] = true;
                         isAllFrozen &= isFrozens[j];
                     }

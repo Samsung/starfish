@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flex items shrink beside an item that clips its content</title>
+<link rel="help" href="https://drafts.csswg.org/css-flexbox-1/#min-size-auto">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[row-item-beside-clipped-item] ' + document.title);
+  };
+}
+</script>
+<style>
+.flex { display: flex; align-items: flex-start; width: 100px; font-size: 0 }
+.text { background: lightblue }
+.text i { display: inline-block; width: 60px; height: 10px }
+.icon { width: 20px; height: 10px; flex-shrink: 0 }
+.wide { width: 80px; height: 10px }
+.clip { overflow: hidden }
+</style>
+<body>
+<!-- The text is 120px wide on one line and at least 60px wide. An svg element
+     has overflow: hidden from the user agent style sheet. -->
+<div class="flex" id="svg"><div class="text"><i></i><i></i></div><svg class="icon"></svg></div>
+<div class="flex" id="svg-first"><svg class="icon"></svg><div class="text"><i></i><i></i></div></div>
+<div class="flex" id="div"><div class="text"><i></i><i></i></div><div class="icon clip"></div></div>
+<div class="flex" id="scroller"><div class="text"><i></i><i></i></div><div class="icon" style="overflow: auto"></div></div>
+<div class="flex" id="grow"><div class="text" style="flex-grow: 1"><i></i><i></i></div><svg class="icon"></svg></div>
+<div class="flex" id="both"><div class="text"><i></i><i></i></div><div class="wide clip"></div></div>
+<div class="flex" id="floor"><div class="text"><i></i><i></i></div><div class="wide clip" style="flex-shrink: 0"></div></div>
+<div class="flex" id="no-floor"><div class="text" style="min-width: 0"><i></i><i></i></div><div class="wide clip" style="flex-shrink: 0"></div></div>
+<div class="flex" id="fits" style="width: 200px"><div class="text"><i></i><i></i></div><svg class="icon"></svg></div>
+<script>
+function check(id, expected) {
+  var flex = document.getElementById(id);
+  var left = flex.getBoundingClientRect().left;
+  var actual = [].map.call(flex.children, function (item) {
+    var rect = item.getBoundingClientRect();
+    return (rect.left - left) + '+' + rect.width + 'x' + rect.height;
+  }).join(' ');
+  console.assert(actual === expected, '#' + id + ' is ' + actual + ', expected ' + expected);
+}
+check('svg', '0+80x20 80+20x10');
+check('svg-first', '0+20x10 20+80x20');
+check('div', '0+80x20 80+20x10');
+check('scroller', '0+80x20 80+20x10');
+check('grow', '0+80x20 80+20x10');
+check('both', '0+60x20 60+40x10');
+check('floor', '0+60x20 60+80x10');
+check('no-floor', '0+20x20 20+80x10');
+check('fits', '0+120x10 120+20x10');
+testEnd();
+</script>
