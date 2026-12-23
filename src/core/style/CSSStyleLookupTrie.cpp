@@ -118,6 +118,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // width
         // right
         // order
+        // scale
         switch (data[0]) {
         case 'c':
             if (memcmp(data, "color", 5) == 0) {
@@ -152,6 +153,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
                 return CSSStyleValuePair::KeyKind::Order;
             }
             break;
+        case 's':
+            if (memcmp(data, "scale", 5) == 0) {
+                return CSSStyleValuePair::KeyKind::Scale;
+            }
+            break;
         }
         break;
     case 6:
@@ -162,6 +168,7 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // stroke
         // cursor
         // resize
+        // rotate
         switch (data[0]) {
         case 'b':
             switch (data[1]) {
@@ -198,6 +205,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         case 'r':
             if (memcmp(data, "resize", 6) == 0) {
                 return CSSStyleValuePair::KeyKind::Resize;
+            }
+            if (memcmp(data, "rotate", 6) == 0) {
+                return CSSStyleValuePair::KeyKind::Rotate;
             }
             break;
         case 's':
@@ -336,6 +346,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         case 't':
             if (memcmp(data, "transform", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::Transform;
+            }
+            if (memcmp(data, "translate", 9) == 0) {
+                return CSSStyleValuePair::KeyKind::Translate;
             }
             if (memcmp(data, "text-wrap", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::TextWrap;
@@ -1789,6 +1802,11 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
                 return CSSStyleValuePair::KeyKind::Order;
             }
             break;
+        case 's':
+            if (memcmp(data, "scale", 5) == 0) {
+                return CSSStyleValuePair::KeyKind::Scale;
+            }
+            break;
         }
         break;
     case 6:
@@ -1823,6 +1841,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 'r':
             if (memcmp(data, "resize", 6) == 0) {
                 return CSSStyleValuePair::KeyKind::Resize;
+            }
+            if (memcmp(data, "rotate", 6) == 0) {
+                return CSSStyleValuePair::KeyKind::Rotate;
             }
             if (memcmp(data, "rowGap", 6) == 0) {
                 return CSSStyleValuePair::KeyKind::RowGap;
@@ -1991,6 +2012,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 't':
             if (memcmp(data, "transform", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::Transform;
+            }
+            if (memcmp(data, "translate", 9) == 0) {
+                return CSSStyleValuePair::KeyKind::Translate;
             }
             if (memcmp(data, "textAlign", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::TextAlign;

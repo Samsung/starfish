@@ -57,11 +57,11 @@ http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/perspective-origin-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/perspective-origin-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/perspective-origin-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-valid.html
+http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-computed.html
+http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-invalid.html
+http://web-platform.test:8000/css/css-transforms/parsing/rotate-parsing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-invalid.html
+http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-invalid.html
@@ -72,9 +72,9 @@ http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-comput
 http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-invalid.html
 http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-valid.html
+http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-computed.html
+http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-invalid.html
+http://web-platform.test:8000/css/css-transforms/parsing/translate-parsing-valid.html
 http://web-platform.test:8000/css/css-transforms/parsing/webkit-perspective-invalid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/webkit-perspective-valid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/webkit-transform-valid.tentative.html
@@ -84,9 +84,9 @@ http://web-platform.test:8000/css/css-transforms/parsing/webkit-perspective-inva
 # [vacuous-pass:BACKFACE_VISIBILITY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transforms/preserve3d-backface-hit-test-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/scroll-preserve-3d.html
 http://web-platform.test:8000/css/css-transforms/transform-2d-getComputedStyle-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-and-individual-transform-properties-computed-style.html
+http://web-platform.test:8000/css/css-transforms/transform-and-individual-transform-properties-computed-style.html
 http://web-platform.test:8000/css/css-transforms/transform-getBoundingClientRect-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-hit-testing.html
+http://web-platform.test:8000/css/css-transforms/transform-hit-testing.html
 http://web-platform.test:8000/css/css-transforms/transform-important.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/transform-origin-014.html
 http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html

@@ -1510,13 +1510,18 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
     case CSSStyleValuePair::KeyKind::Transform: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::KeyKind::Transform);
-        if (!style->hasTransforms() || !frame) {
+        // translate, rotate, and scale have no part in the resolved value.
+        StyleTransformDataGroup* group = style->transforms();
+        if (!group || !group->size() || !frame) {
             p.setValueKind(CSSStyleValuePair::ValueKind::None);
         } else {
             p.setValueKind(CSSStyleValuePair::ValueKind::TransformFunctions);
             FrameBox* box = frame->findNearestAssociateBox();
-            SkMatrix m = style->transformsToMatrix(
-                box->width(), box->height(), box, style->hasTransforms(frame));
+            SkMatrix m = SkMatrix::I();
+            if (frame->isTransformable()) {
+                m = ComputedStyle::transformToMatrix(group, box->width(),
+                                                     box->height(), box);
+            }
 
             CSSTransformFunctions* transforms = new CSSTransformFunctions();
 
@@ -1538,6 +1543,44 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
             transforms->emplace_back(CSSTransformFunction::Matrix, values);
             p.setValue(transforms);
         }
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::Translate: {
+        CSSStyleValuePair p;
+        if (Optional<IndividualTranslate*> translate = style->translate()) {
+            p.setTranslateValue(lengthToCSSStyleValue(translate->x()),
+                                lengthToCSSStyleValue(translate->y()),
+                                lengthToCSSStyleValue(translate->z()));
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::None);
+        }
+        p.setKeyKind(CSSStyleValuePair::KeyKind::Translate);
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::Rotate: {
+        CSSStyleValuePair p;
+        if (Optional<IndividualRotate*> rotate = style->rotate()) {
+            p.setRotateValue(
+                rotate->x(), rotate->y(), rotate->z(),
+                CSSStyleValuePair(CSSStyleValuePair::ValueKind::Angle,
+                                  CSSAngle(CSSAngle::DEG, rotate->angle())));
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::None);
+        }
+        p.setKeyKind(CSSStyleValuePair::KeyKind::Rotate);
+        addValuePair(p);
+    } break;
+    case CSSStyleValuePair::KeyKind::Scale: {
+        CSSStyleValuePair p;
+        if (Optional<IndividualScale*> scale = style->scale()) {
+            const auto number = CSSStyleValuePair::ValueKind::Number;
+            p.setScaleValue(CSSStyleValuePair(number, scale->x()),
+                            CSSStyleValuePair(number, scale->y()),
+                            CSSStyleValuePair(number, scale->z()));
+        } else {
+            p.setValueKind(CSSStyleValuePair::ValueKind::None);
+        }
+        p.setKeyKind(CSSStyleValuePair::KeyKind::Scale);
         addValuePair(p);
     } break;
     case CSSStyleValuePair::KeyKind::BorderTopStyle: {

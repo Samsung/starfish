@@ -228,7 +228,9 @@ bool ComputedStyle::hasAvailableFilter()
 
 bool ComputedStyle::hasTransforms(Frame* frame)
 {
-    return transforms(frame) != nullptr;
+    return transforms(frame) != nullptr ||
+           (m_rareComputedStyleData.hasIndividualTransforms() &&
+            frame->isTransformable());
 }
 
 bool ComputedStyle::hasComplexTransforms(Frame* frame)
@@ -1445,6 +1447,12 @@ void ComputedStyle::changeFontPercentToFixedIfNeeded(Length curFontSize,
             }
         }
 
+        if (Optional<IndividualTranslate*> translate =
+                m_rareComputedStyleData.translate()) {
+            translate->changeToFixedIfNeeded(curFontSize, rootFontSize, font,
+                                             windowSize, this);
+        }
+
         StyleTransformOrigin* origin =
             m_rareComputedStyleData.transformOrigin();
         if (origin && origin->originValue()) {
@@ -1738,6 +1746,28 @@ static bool shadowsCoverSameArea(ShadowDataList* a, ShadowDataList* b)
         }
     }
     return true;
+}
+
+// translate, rotate, and scale do the same damage as transform.
+template <typename T>
+static int compareIndividualTransform(Optional<T*> oldValue,
+                                      Optional<T*> newValue, bool& isDamaged,
+                                      bool isSVGDescendant)
+{
+    const bool hasBoth = oldValue && newValue;
+    if (hasBoth ? *oldValue.value() == *newValue.value()
+                : !oldValue && !newValue) {
+        return ComputedStyleDamage::ComputedStyleDamageNone;
+    }
+    isDamaged = true;
+    if (UNLIKELY(isSVGDescendant)) {
+        return ComputedStyleDamage::ComputedStyleDamageSVGViewportContent |
+               ComputedStyleDamage::ComputedStyleDamagePainting;
+    }
+    return hasBoth ? ComputedStyleDamage::
+                         ComputedStyleDamageComputeStackingContextProperties
+                   : ComputedStyleDamage::
+                         ComputedStyleDamageEstablishesStackingContext;
 }
 
 ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
@@ -2813,6 +2843,19 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
         }
     }
 
+    damage = static_cast<ComputedStyleDamage>(
+        compareIndividualTransform(
+            oldStyle->translate(), newStyle->translate(),
+            damagedKeys[CSSStyleValuePair::KeyKind::Translate],
+            isSVGDescendant) |
+        compareIndividualTransform(
+            oldStyle->rotate(), newStyle->rotate(),
+            damagedKeys[CSSStyleValuePair::KeyKind::Rotate], isSVGDescendant) |
+        compareIndividualTransform(
+            oldStyle->scale(), newStyle->scale(),
+            damagedKeys[CSSStyleValuePair::KeyKind::Scale], isSVGDescendant) |
+        damage);
+
     StyleTransformOrigin* oldTransformOrigin =
         oldStyle->hasRareComputeStyleData()
             ? oldStyle->rareComputedStyleData()->transformOrigin()
@@ -3504,13 +3547,29 @@ SkMatrix ComputedStyle::transformsToMatrix(LayoutUnit containerWidth,
         return SkMatrix::I();
     }
 
-    StyleTransformDataGroup* transforms = m_rareComputedStyleData.transforms();
-
-    if (transforms == nullptr || isTransformable == false) {
+    if (isTransformable == false) {
         return SkMatrix::I();
     }
 
-    return transformToMatrix(transforms, containerWidth, containerHeight, f);
+    // The order is that of css-transforms-2 #ctm.
+    SkMatrix matrix = SkMatrix::I();
+    if (Optional<IndividualTranslate*> translate =
+            m_rareComputedStyleData.translate()) {
+        matrix.preTranslate(translate->x().specifiedValue(containerWidth, f),
+                            translate->y().specifiedValue(containerHeight, f));
+    }
+    if (Optional<IndividualRotate*> rotate = m_rareComputedStyleData.rotate()) {
+        matrix.preRotate(rotate->angleAroundZ());
+    }
+    if (Optional<IndividualScale*> scale = m_rareComputedStyleData.scale()) {
+        matrix.preScale(scale->x(), scale->y());
+    }
+    if (StyleTransformDataGroup* transforms =
+            m_rareComputedStyleData.transforms()) {
+        matrix.preConcat(
+            transformToMatrix(transforms, containerWidth, containerHeight, f));
+    }
+    return matrix;
 }
 
 ComputedStyle* ComputedStyle::cachedPseudoStyle(PseudoElementType pseudoType)

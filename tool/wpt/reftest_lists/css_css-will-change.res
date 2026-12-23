@@ -16,7 +16,7 @@ http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-height-1
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-position-1.html
 http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-transform-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-transform-style-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-translate-1.html
+http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-translate-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-fixpos-cb-webkit-perspective-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-backdrop-filter-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-clip-path-1.html
@@ -33,7 +33,7 @@ http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-o
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-position-1.html
 http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-transform-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-transform-style-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-translate-1.html
+http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-translate-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-view-transition-name-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-will-change/will-change-stacking-context-z-index-2.html

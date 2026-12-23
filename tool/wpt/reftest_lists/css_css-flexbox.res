@@ -537,7 +537,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-root-node-001b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-005.html
-# [vacuous-pass:TRANSLATE_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-006.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-006.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-1.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-2.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-3.html

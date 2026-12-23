@@ -1059,7 +1059,10 @@ class CSSFilterFunction;
     F(ScrollMarkerGroup, scrollMarkerGroup, "scroll-marker-group")             \
     F(OverflowClipMargin, overflowClipMargin, "overflow-clip-margin")          \
     F(ContainerType, containerType, "container-type")                          \
-    F(ContainerName, containerName, "container-name")
+    F(ContainerName, containerName, "container-name")                          \
+    F(Translate, translate, "translate")                                       \
+    F(Rotate, rotate, "rotate")                                                \
+    F(Scale, scale, "scale")
 
 // font related properties must be followed end of this
 // define(FOR_EACH_STYLE_ATTRIBUTE)
@@ -2978,6 +2981,16 @@ public:
         m_valueKind = CSSStyleValuePair::ValueKind::ValueListKind;
         m_value.m_multiValue = val;
     }
+
+    // The lists that translate, rotate, and scale serialize as
+    // (css-transforms-2 #individual-transform-serialization).
+    void setTranslateValue(const CSSStyleValuePair& x,
+                           const CSSStyleValuePair& y,
+                           const CSSStyleValuePair& z);
+    void setRotateValue(float x, float y, float z,
+                        const CSSStyleValuePair& angle);
+    void setScaleValue(const CSSStyleValuePair& x, const CSSStyleValuePair& y,
+                       const CSSStyleValuePair& z);
 
     void setValuePair(ValuePair* val)
     {

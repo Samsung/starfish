@@ -929,6 +929,9 @@ static bool markVisibleRectDirtyForMovedContext(Element* element,
             continue;
         }
         if (i != CSSStyleValuePair::KeyKind::Transform &&
+            i != CSSStyleValuePair::KeyKind::Translate &&
+            i != CSSStyleValuePair::KeyKind::Rotate &&
+            i != CSSStyleValuePair::KeyKind::Scale &&
             i != CSSStyleValuePair::KeyKind::TransformOrigin &&
             i != CSSStyleValuePair::KeyKind::Opacity) {
             return false;

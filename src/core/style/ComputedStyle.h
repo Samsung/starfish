@@ -32,6 +32,7 @@
 #include "core/style/CounterBaseList.h"
 #include "core/style/CSSStyleDeclaration.h"
 #include "core/style/FlexBasisData.h"
+#include "core/style/IndividualTransforms.h"
 #include "core/style/StrokeLineCap.h"
 #include "core/style/StrokeLineJoin.h"
 #include "core/style/Style.h"
@@ -228,7 +229,10 @@ public:
         AspectRatio,
         OverflowClipMargin,
         OverflowClipMarginBox,
-        ContainerNames
+        ContainerNames,
+        Translate,
+        Rotate,
+        Scale
     };
 
     union RareComputedStyleValue {
@@ -285,6 +289,9 @@ public:
         ScrollMarkerGroupValue m_scrollMarkerGroup;
         AspectRatioData m_aspectRatio;
         ContainerNameList* m_containerNames;
+        IndividualTranslate* m_translate;
+        IndividualRotate* m_rotate;
+        IndividualScale* m_scale;
 
         RareComputedStyleValue()
             : m_int32Value(0)
@@ -559,6 +566,21 @@ public:
 
         RareComputedStyleValue(ContainerNameList* v)
             : m_containerNames(v)
+        {
+        }
+
+        RareComputedStyleValue(IndividualTranslate* v)
+            : m_translate(v)
+        {
+        }
+
+        RareComputedStyleValue(IndividualRotate* v)
+            : m_rotate(v)
+        {
+        }
+
+        RareComputedStyleValue(IndividualScale* v)
+            : m_scale(v)
         {
         }
     };
@@ -867,6 +889,40 @@ public:
         }
     }
 
+#define INDIVIDUAL_TRANSFORM(name, Name)           \
+    Optional<Individual##Name*> name()             \
+    {                                              \
+        FIND_VALUE(Name);                          \
+        if (it == m_styles.end()) {                \
+            return nullptr;                        \
+        }                                          \
+        return (*it).m_value.m_##name;             \
+    }                                              \
+                                                   \
+    void set##Name(Optional<Individual##Name*> v)  \
+    {                                              \
+        clear##Name();                             \
+        if (v) {                                   \
+            appendValue(KeyKind::Name, v.value()); \
+        }                                          \
+    }
+
+    INDIVIDUAL_TRANSFORM(translate, Translate);
+    INDIVIDUAL_TRANSFORM(rotate, Rotate);
+    INDIVIDUAL_TRANSFORM(scale, Scale);
+#undef INDIVIDUAL_TRANSFORM
+
+    bool hasIndividualTransforms() const
+    {
+        for (const RareComputedStyleValuePair& entry : m_styles) {
+            if (entry.m_keyKind == Translate || entry.m_keyKind == Rotate ||
+                entry.m_keyKind == Scale) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void setTextDecorationLine(ValueList* v)
     {
         clearTextDecorationLine();
@@ -912,6 +968,9 @@ public:
     CLEARER(CounterIncrement);
     CLEARER(WillChange);
     CLEARER(ContainerNames);
+    CLEARER(Translate);
+    CLEARER(Rotate);
+    CLEARER(Scale);
     CLEARER(TextDecorationLine);
     CLEARER(TextDecorationColor);
     CLEARER(Clip);
@@ -2131,17 +2190,20 @@ public:
             return false;
         }
 
-        return m_rareComputedStyleData.transforms() != nullptr &&
-               m_rareComputedStyleData.transforms()->size();
+        return (m_rareComputedStyleData.transforms() != nullptr &&
+                m_rareComputedStyleData.transforms()->size()) ||
+               m_rareComputedStyleData.hasIndividualTransforms();
     }
 
     bool hasFilter();
     bool hasAvailableFilter();
 
+    // With the translate, rotate, and scale properties.
     bool hasTransforms(Frame* frame);
     bool hasComplexTransforms(Frame* frame);
     bool has3DTransforms(Frame* frame);
 
+    // Of the transform property alone.
     StyleTransformDataGroup* transforms(Frame* frame = nullptr);
 
     static SkMatrix transformToMatrix(StyleTransformDataGroup* transform,
@@ -2163,6 +2225,37 @@ public:
     void setTransform(StyleTransformDataGroup* transform)
     {
         m_rareComputedStyleData.ensureTransforms()->reset(transform);
+    }
+
+    // Absent for none.
+    Optional<IndividualTranslate*> translate()
+    {
+        return m_rareComputedStyleData.translate();
+    }
+
+    void setTranslate(Optional<IndividualTranslate*> v)
+    {
+        m_rareComputedStyleData.setTranslate(v);
+    }
+
+    Optional<IndividualRotate*> rotate()
+    {
+        return m_rareComputedStyleData.rotate();
+    }
+
+    void setRotate(Optional<IndividualRotate*> v)
+    {
+        m_rareComputedStyleData.setRotate(v);
+    }
+
+    Optional<IndividualScale*> scale()
+    {
+        return m_rareComputedStyleData.scale();
+    }
+
+    void setScale(Optional<IndividualScale*> v)
+    {
+        m_rareComputedStyleData.setScale(v);
     }
 
     void setTransformMatrix(double a, double b, double c, double d, double e,

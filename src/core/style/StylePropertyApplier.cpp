@@ -3999,6 +3999,30 @@ void StyleResolver::applyProperty(Element* element,
             funcs->toTransformDataGroup(element, style);
         }
         break;
+    case CSSStyleValuePair::KeyKind::Translate:
+        if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setTranslate(parentStyle->translate());
+        } else {
+            style->setTranslate(IndividualTranslate::create(newCssValue));
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::Rotate:
+        if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setRotate(parentStyle->rotate());
+        } else {
+            style->setRotate(IndividualRotate::create(newCssValue));
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::Scale:
+        if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setScale(parentStyle->scale());
+        } else {
+            style->setScale(IndividualScale::create(newCssValue));
+        }
+        break;
     case CSSStyleValuePair::KeyKind::TransformOrigin:
         if (newCssValue.valueKind() == CSSStyleValuePair::ValueKind::Inherit) {
             style->setTransformOrigin(parentStyle->transformOrigin());
@@ -5566,7 +5590,10 @@ void StyleResolver::applyProperty(Element* element,
                     continue;
                 }
 
-                if (item.string()->equals("transform")) {
+                if (item.string()->equals("transform") ||
+                    item.string()->equals("translate") ||
+                    item.string()->equals("rotate") ||
+                    item.string()->equals("scale")) {
                     willChangeData->setTransform();
                 }
 

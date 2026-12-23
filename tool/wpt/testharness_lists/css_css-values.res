@@ -130,7 +130,7 @@ http://web-platform.test:8000/css/css-values/getComputedStyle-border-radius-003.
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-unit-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/lh-unit-005.html
 http://web-platform.test:8000/css/css-values/line-break-ch-unit.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-angle-computed.html
+http://web-platform.test:8000/css/css-values/minmax-angle-computed.html
 http://web-platform.test:8000/css/css-values/minmax-angle-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-angle-serialize.html
 http://web-platform.test:8000/css/css-values/minmax-integer-computed.html
@@ -140,7 +140,7 @@ http://web-platform.test:8000/css/css-values/minmax-length-percent-computed.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-length-percent-serialize.html
 http://web-platform.test:8000/css/css-values/minmax-length-serialize.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/minmax-number-computed.html
+http://web-platform.test:8000/css/css-values/minmax-number-computed.html
 http://web-platform.test:8000/css/css-values/minmax-number-invalid.html
 http://web-platform.test:8000/css/css-values/minmax-number-serialize.html
 http://web-platform.test:8000/css/css-values/minmax-percentage-computed.html
@@ -163,7 +163,7 @@ http://web-platform.test:8000/css/css-values/percentage-without-context.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-custom-function.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-descriptors.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-if.tentative.html
-# [vacuous-pass:TRANSLATE_PROPERTY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/random-in-keyframe.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-keyframe.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-media.tentative.html
 http://web-platform.test:8000/css/css-values/random-invalid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-serialize.tentative.html

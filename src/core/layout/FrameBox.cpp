@@ -5513,8 +5513,7 @@ ALWAYS_INLINE void applyTransformIfNeeded(FrameBox* fBox, SkMatrix& m,
     // stackingContext(); mirror that here so a box whose style is gone
     // contributes no transform instead of crashing.
     ComputedStyle* cs = fBox->style();
-    StyleTransformDataGroup* transforms = cs ? cs->transforms(fBox) : nullptr;
-    if (!transforms) {
+    if (!cs || !cs->hasTransforms(fBox)) {
         return;
     }
 

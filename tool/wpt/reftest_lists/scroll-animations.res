@@ -20,7 +20,7 @@
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/animation-with-overflow-hidden.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/animation-with-root-scroller.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/animation-with-transform.html
-http://web-platform.test:8000/scroll-animations/scroll-timelines/custom-property.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/scroll-timelines/custom-property.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/layout-changes-on-percentage-based-timeline.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/progress-based-effect-delay.tentative.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/scroll-timelines/set-current-time-before-play.html

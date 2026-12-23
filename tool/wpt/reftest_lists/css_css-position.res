@@ -61,7 +61,7 @@ http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-inline.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-margin-001.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-margin-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-table-cell.html
+http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-table-cell.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position.html
 http://web-platform.test:8000/css/css-position/position-absolute-fieldset.html
 http://web-platform.test:8000/css/css-position/position-absolute-fit-content.html

@@ -854,6 +854,70 @@ void* CSSStyleValuePair::toPointerValueIfPossible() const
     return ptr;
 }
 
+void CSSStyleValuePair::setTranslateValue(const CSSStyleValuePair& x,
+                                          const CSSStyleValuePair& y,
+                                          const CSSStyleValuePair& z)
+{
+    auto isZeroLength = [](const CSSStyleValuePair& offset) {
+        return offset.valueKind() == Length &&
+               offset.cssLengthValue().value() == 0;
+    };
+    ValueList* list = new ValueList(Separator::SpaceSeparator);
+    list->pushBack(x);
+    if (!isZeroLength(y) || !isZeroLength(z)) {
+        list->pushBack(y);
+    }
+    if (!isZeroLength(z)) {
+        list->pushBack(z);
+    }
+    setValueList(list);
+}
+
+void CSSStyleValuePair::setRotateValue(float x, float y, float z,
+                                       const CSSStyleValuePair& angle)
+{
+    ValueList* list = new ValueList(Separator::SpaceSeparator);
+    // Only the direction of an axis matters, and the opposite one turns
+    // the other way.
+    const bool isNegative = x < 0 || y < 0 || z < 0;
+    if ((x != 0) + (y != 0) + (z != 0) != 1 ||
+        (isNegative && angle.valueKind() != Angle)) {
+        list->emplace_back(Number, x);
+        list->emplace_back(Number, y);
+        list->emplace_back(Number, z);
+        list->pushBack(angle);
+    } else {
+        if (!z) {
+            list->emplace_back(KeywordValueKind,
+                               x ? String::createASCIIString("x")
+                                 : String::createASCIIString("y"));
+        }
+        if (isNegative) {
+            const CSSAngle value = angle.angleValue();
+            list->emplace_back(Angle, CSSAngle(value.kind(), -value.value()));
+        } else {
+            list->pushBack(angle);
+        }
+    }
+    setValueList(list);
+}
+
+void CSSStyleValuePair::setScaleValue(const CSSStyleValuePair& x,
+                                      const CSSStyleValuePair& y,
+                                      const CSSStyleValuePair& z)
+{
+    const bool hasZ = z.valueKind() != Number || z.numberValue() != 1;
+    ValueList* list = new ValueList(Separator::SpaceSeparator);
+    list->pushBack(x);
+    if (hasZ || !y.valueEquals(x)) {
+        list->pushBack(y);
+    }
+    if (hasZ) {
+        list->pushBack(z);
+    }
+    setValueList(list);
+}
+
 void CSSStyleValuePair::rootPointerValue(GCVector<void*>& rooter) const
 {
     void* ptr = toPointerValueIfPossible();

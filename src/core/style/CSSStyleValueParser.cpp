@@ -5231,6 +5231,143 @@ bool CSSStyleValuePair::updateValueTransform(Document* document,
     return updateValueTransform(tokens, false);
 }
 
+bool CSSStyleValuePair::updateValueTranslate(Document* document,
+                                             const CSSTokenVector& tokens)
+{
+    if (tokens.size() == 1 && tokens[0].equals("none")) {
+        setValueKind(None);
+        return true;
+    }
+
+    // <length-percentage> [ <length-percentage> <length>? ]?
+    if (!tokens.size() || tokens.size() > 3) {
+        return false;
+    }
+    CSSStyleValuePair offsets[3];
+    for (size_t i = 0; i < 3; i++) {
+        uint8_t option = CSSPropertyParser::AllowNegative;
+        if (i < 2) {
+            option |= CSSPropertyParser::AllowPercent;
+        }
+        if (i >= tokens.size()) {
+            offsets[i].setLengthValue(CSSLength(0));
+        } else if (!offsets[i].updateValueUnitLengthOrCalc(tokens[i], option) ||
+                   offsets[i].valueKind() == VarFunctionValueKind) {
+            return false;
+        }
+    }
+    setTranslateValue(offsets[0], offsets[1], offsets[2]);
+    return true;
+}
+
+static bool parseNumberOrCalc(const CSSTokenValue& token, float& number)
+{
+    CSSStyleValuePair value;
+    if (value.updateValueUnitNumber(token, CSSPropertyParser::AllowNegative)) {
+        number = value.numberValue();
+        return true;
+    }
+    if (value.updateValueUnitCalc(token, CSSStyleValuePair::NumberParser,
+                                  CSSPropertyParser::AllowNegative) &&
+        value.valueKind() == CSSStyleValuePair::CalcValueKind) {
+        number = value.calcValue()->numberValue();
+        return true;
+    }
+    return false;
+}
+
+// A zero without a unit is not an <angle> (css-values-4 #angles).
+static bool parseAngleWithUnit(const CSSTokenValue& token,
+                               CSSStyleValuePair& angle)
+{
+    float number;
+    return !parseNumberOrCalc(token, number) &&
+           angle.updateValueUnitAngleOrCalc(token,
+                                            CSSPropertyParser::AllowNegative) &&
+           angle.valueKind() != CSSStyleValuePair::VarFunctionValueKind;
+}
+
+bool CSSStyleValuePair::updateValueRotate(Document* document,
+                                          const CSSTokenVector& tokens)
+{
+    if (tokens.size() == 1 && tokens[0].equals("none")) {
+        setValueKind(None);
+        return true;
+    }
+
+    // <angle> | [ x | y | z | <number>{3} ] && <angle>
+    const size_t size = tokens.size();
+    if (size != 1 && size != 2 && size != 4) {
+        return false;
+    }
+    CSSStyleValuePair angle;
+    size_t axisStart = 0;
+    if (!parseAngleWithUnit(tokens[size - 1], angle)) {
+        if (!parseAngleWithUnit(tokens[0], angle)) {
+            return false;
+        }
+        axisStart = 1;
+    }
+
+    float axis[3] = { 0, 0, 1 };
+    if (size == 2) {
+        const CSSTokenValue& name = tokens[axisStart];
+        axis[0] = name.equals("x");
+        axis[1] = name.equals("y");
+        axis[2] = name.equals("z");
+        if (!axis[0] && !axis[1] && !axis[2]) {
+            return false;
+        }
+    } else if (size == 4) {
+        for (size_t i = 0; i < 3; i++) {
+            if (!parseNumberOrCalc(tokens[axisStart + i], axis[i])) {
+                return false;
+            }
+        }
+    }
+    setRotateValue(axis[0], axis[1], axis[2], angle);
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueScale(Document* document,
+                                         const CSSTokenVector& tokens)
+{
+    if (tokens.size() == 1 && tokens[0].equals("none")) {
+        setValueKind(None);
+        return true;
+    }
+
+    // [ <number> | <percentage> ]{1,3}
+    if (!tokens.size() || tokens.size() > 3) {
+        return false;
+    }
+    CSSStyleValuePair factors[3];
+    for (size_t i = 0; i < tokens.size(); i++) {
+        const uint8_t option =
+            CSSPropertyParser::AllowNegative | CSSPropertyParser::AllowPercent;
+        CSSStyleValuePair& factor = factors[i];
+        if (CSSPropertyParser::parseNumberOrPercentage(tokens[i].data(), option,
+                                                       &factor)) {
+            if (factor.valueKind() == Percentage) {
+                factor.setNumberValue(factor.percentageValue());
+            }
+        } else if (!factor.updateValueUnitCalc(tokens[i], LengthOrNumberParser,
+                                               option) ||
+                   factor.valueKind() != CalcValueKind ||
+                   factor.calcValue()->calcValueType().isLength()) {
+            return false;
+        }
+    }
+    if (tokens.size() < 2) {
+        factors[1] = factors[0];
+    }
+    if (tokens.size() < 3) {
+        factors[2].setNumberValue(1);
+    }
+    setScaleValue(factors[0], factors[1], factors[2]);
+    return true;
+}
+
 bool CSSStyleValuePair::updateValueOpacity(Document* document,
                                            const CSSTokenVector& tokens)
 {

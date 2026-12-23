@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Values and effect of the translate, rotate, and scale properties</title>
+<link rel="help" href="https://drafts.csswg.org/css-transforms-2/#individual-transforms">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[individual-transform-properties] ' + document.title);
+  };
+}
+</script>
+<style>
+body { margin: 0 }
+#box, #parent { position: absolute; left: 100px; top: 100px; width: 100px; height: 40px; font-size: 10px }
+#parent { top: 200px; translate: 2em 50% }
+#child { width: 50px; height: 20px; font-size: 20px }
+</style>
+<body>
+<div id="box"></div>
+<div id="parent"><div id="child"></div></div>
+<script>
+var box = document.getElementById('box');
+
+function rect(element) {
+  var r = element.getBoundingClientRect();
+  return [r.left, r.top, r.width, r.height].map(Math.round).join(' ');
+}
+
+function check(actual, expected, what) {
+  console.assert(actual === expected, what + ' is ' + actual + ', expected ' + expected);
+}
+
+function checkValue(property, value, specified, computed) {
+  box.style.cssText = property + ': ' + value;
+  check(box.style[property], specified, 'Specified ' + property + ': ' + value);
+  check(getComputedStyle(box)[property], computed, 'Computed ' + property + ': ' + value);
+}
+
+function checkRect(css, expected) {
+  box.style.cssText = css;
+  check(rect(box), expected, 'Box with ' + css);
+}
+
+// A percentage is the number it is equivalent to.
+checkValue('scale', 'none', 'none', 'none');
+checkValue('scale', '50%', '0.5', '0.5');
+checkValue('scale', '200% 3', '2 3', '2 3');
+checkValue('scale', '2 200% 100%', '2', '2');
+checkValue('scale', '2 2 3', '2 2 3', '2 2 3');
+checkValue('scale', 'calc(1 + 1)', 'calc(2)', '2');
+checkValue('scale', 'calc(50% + 25%) 1', 'calc(75%) 1', '0.75 1');
+['', '1px', 'calc(1px)', '1, 2', '1 2 3 4', 'none 1', 'auto'].forEach(function (value) {
+  checkValue('scale', value, '', 'none');
+});
+
+// A zero is an <angle> only with a unit.
+checkValue('rotate', '0', '', 'none');
+checkValue('rotate', 'x 0', '', 'none');
+checkValue('rotate', '0.5turn y', 'y 0.5turn', 'y 180deg');
+
+// A var() may stand for a part of the value.
+box.style.cssText = '--x: 5px; --factor: 3; translate: calc(var(--x) * var(--factor)) var(--x)';
+check(getComputedStyle(box).translate, '15px 5px', 'translate with var()');
+
+checkRect('translate: 10px', '110 100 100 40');
+checkRect('translate: 10% 50%', '110 120 100 40');
+checkRect('translate: calc(calc(1 / 2 * 100%) * -1) 1em', '50 110 100 40');
+checkRect('scale: 2', '50 80 200 80');
+checkRect('scale: 50% 100%', '125 100 50 40');
+checkRect('scale: 2; transform-origin: 0 0', '100 100 200 80');
+checkRect('rotate: 90deg', '130 70 40 100');
+checkRect('rotate: 0 0 -1 90deg; transform-origin: 0 0', '100 0 40 100');
+
+// The properties apply in a fixed order, before transform.
+checkRect('scale: 2; rotate: 90deg; translate: 10px 20px; transform-origin: 0 0', '30 120 80 200');
+checkRect('transform: translate(10px, 5px); scale: 2; transform-origin: 0 0', '120 110 200 80');
+
+// transform does not report them.
+box.style.cssText = 'translate: 10px; scale: 2';
+check(getComputedStyle(box).transform, 'none', 'transform beside translate and scale');
+
+// They are not inherited, and `inherit` takes the computed value.
+var child = document.getElementById('child');
+check(getComputedStyle(child).translate, 'none', 'translate of a child');
+check(rect(child), '120 220 50 20', 'Child of a translated box');
+child.style.translate = 'inherit';
+check(getComputedStyle(child).translate, '20px 50%', 'Inherited translate');
+check(rect(child), '140 230 50 20', 'Child with an inherited translate');
+document.getElementById('parent').style.translate = '1em';
+check(rect(child), '120 200 50 20', 'Child after a change of its parent');
+testEnd();
+</script>

@@ -2534,6 +2534,9 @@ static bool inlineStyleChangeCannotAffectVisiblePixels(
     }
 
     bool paintOnly = keyKind == CSSStyleValuePair::KeyKind::Transform ||
+                     keyKind == CSSStyleValuePair::KeyKind::Translate ||
+                     keyKind == CSSStyleValuePair::KeyKind::Rotate ||
+                     keyKind == CSSStyleValuePair::KeyKind::Scale ||
                      keyKind == CSSStyleValuePair::KeyKind::TransformOrigin ||
                      keyKind == CSSStyleValuePair::KeyKind::Opacity;
     return hiddenElementChangeIsContained(element, paintOnly);

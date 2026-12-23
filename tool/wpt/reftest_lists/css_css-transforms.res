@@ -163,20 +163,20 @@ http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-029.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/animation/individual-transform-ordering.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/change-rotate-property.html
 http://web-platform.test:8000/css/css-transforms/individual-transform/change-scale-property.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/change-translate-property.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/change-translate-property.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2e.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2a.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2b.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2c.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2d.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-2e.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/individual-transform-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-004.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-002.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-003.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/stacking-context-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/translate-fill-box.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/individual-transform/translate-view-box.html
+http://web-platform.test:8000/css/css-transforms/individual-transform/translate-view-box.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/inline-styles/svg-inline-styles-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/inline-styles/svg-inline-styles-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/inline-styles/svg-inline-styles-003.html
@@ -776,9 +776,9 @@ http://web-platform.test:8000/css/css-transforms/translate/svg-translate-055.htm
 http://web-platform.test:8000/css/css-transforms/translate/svg-translate-multiple-001.html
 http://web-platform.test:8000/css/css-transforms/translate/svg-translate-multiple-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/translate/svg-translate-with-units.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/translate/translate-and-transform-attribute-in-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/translate/translate-and-transform-css-property-in-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/translate/translate-in-svg.html
+http://web-platform.test:8000/css/css-transforms/translate/translate-and-transform-attribute-in-svg.html
+http://web-platform.test:8000/css/css-transforms/translate/translate-and-transform-css-property-in-svg.html
+http://web-platform.test:8000/css/css-transforms/translate/translate-in-svg.html
 http://web-platform.test:8000/css/css-transforms/translate-optional-second-001.html
 http://web-platform.test:8000/css/css-transforms/translate.html
 http://web-platform.test:8000/css/css-transforms/ttwf-css-3d-polygon-cycle-mismatch.html
