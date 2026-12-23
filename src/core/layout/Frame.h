@@ -1028,19 +1028,11 @@ public:
         m_preferredWidthSoFar = std::max(m_preferredWidthSoFar, r);
     }
 
-    void updatePreferredWidthConsiderMaxWidth(ComputedStyle* cs, LayoutUnit r)
+    void setPreferredWidths(LayoutUnit preferredWidth,
+                            LayoutUnit preferredMinWidth)
     {
-        if (cs) {
-            auto maxWidth = cs->maxWidth();
-            if (maxWidth.isSpecified() && maxWidth.isDefinite(false) &&
-                m_preferredWidthSoFar > r) {
-                m_preferredWidthSoFar = r;
-            } else {
-                updatePreferredWidth(r);
-            }
-        } else {
-            updatePreferredWidth(r);
-        }
+        m_preferredWidthSoFar = preferredWidth;
+        m_preferredMinWidthSoFar = preferredMinWidth;
     }
 
     LayoutUnit preferredWidth() const

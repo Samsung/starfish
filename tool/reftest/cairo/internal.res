@@ -560,6 +560,7 @@ tests/assertion/css/text/text-shadow-change.html
 tests/assertion/css/text/text-shadow-grown-in-layer.html
 tests/assertion/css/text/min-content-inline-boundary.html
 tests/assertion/css/text/nowrap-run-soft-wrap-opportunity.html
+tests/assertion/css/text/nowrap-inline-block-max-width.html
 tests/crash/overflow-wrap-word-at-inline-end.html
 tests/assertion/css/text/word-break-break-all-punctuation.html
 tests/assertion/css/text/line-break-inline-boundary.html

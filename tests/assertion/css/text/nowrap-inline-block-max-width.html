@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A capped nowrap headline fits beside its publisher</title>
+<style>
+  #header { display: flex; width: 180px; line-height: 20px; }
+  #sub-news { flex: 1; height: 20px; overflow: hidden; }
+  #publisher, #ticker, .headline { display: inline-block; vertical-align: top; }
+  #publisher { width: 40px; }
+  #ticker { white-space: nowrap; }
+  .row { width: 100%; }
+  .headline { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .flex { display: inline-flex; }
+  .content { display: inline-block; width: 200px; }
+</style>
+<div id="header">
+  <div id="sub-news"><span id="publisher">News</span><div id="ticker">
+    <div class="row"><div class="headline"><span class="content">Headline</span></div></div>
+  </div></div>
+  <div style="width: 30px">More</div>
+</div>
+<script>
+const publisher = document.querySelector("#publisher").getBoundingClientRect();
+const ticker = document.querySelector("#ticker");
+const headline = ticker.querySelector(".headline");
+
+function checkTicker() {
+  const box = ticker.getBoundingClientRect();
+  console.assert(box.width === 100, "The ticker should honor the headline's max-width");
+  console.assert(box.left === publisher.right && box.top === publisher.top,
+                 "The ticker should stay beside the publisher");
+}
+checkTicker();
+headline.classList.add("flex");
+checkTicker();
+if (typeof testEnd === "function") testEnd();
+</script>

@@ -1532,11 +1532,11 @@ http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-002
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-003.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-004.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-005.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-007.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-009.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-011.xht
+http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-011.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-non-replaced-width-012.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/floats-clear/float-replaced-height-002.xht
@@ -3364,8 +3364,8 @@ http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-hei
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-004.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-003.xht
+http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-non-replaced-width-004.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-001.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-002.xht
 http://web-platform.test:8000/css/CSS2/normal-flow/inline-block-replaced-height-003.xht
@@ -3933,12 +3933,12 @@ http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-0
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-014.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-015.xht
 http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-016.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-017.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-018.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-017.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-018.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-019.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-020.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-021.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-022.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-021.xht
+http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-022.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-023.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-024.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/positioning/absolute-non-replaced-width-025.xht

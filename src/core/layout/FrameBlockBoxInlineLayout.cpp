@@ -4954,6 +4954,12 @@ void PreferredWidthContext::computePreferredWidth()
         return;
     }
     m_frame->computePreferredWidth(*this);
+    // Replaced boxes append to the line when measured on their own.
+    // Block boxes already finish their line before applying min/max widths.
+    if (m_frame->isFrameReplaced()) {
+        finishLine(false);
+    }
+
     PreferredWidthValue value(preferredWidth(), preferredMinWidth());
     m_layoutContext.registerPreferredWidthInfo(key, value);
 }
@@ -5233,7 +5239,6 @@ PreferredWidthContext::preferredWidthsWithNewContext(Frame* f)
     PreferredWidthContext newCtx(m_layoutContext, this, f, m_owner,
                                  remainingWidth);
     newCtx.computePreferredWidth();
-    newCtx.finishLine(false);
     LayoutUnit preferredWidth = width.isMinContent()
                                     ? newCtx.preferredMinWidth()
                                     : newCtx.preferredWidth();
@@ -5552,13 +5557,13 @@ void FrameBlockBox::computePreferredWidth(PreferredWidthContext& ctx)
         return;
     }
 
+    // CSS Sizing defines both intrinsic contributions with min/max constraints.
     LayoutUnit unused;
-    LayoutUnit w = widthAfterApplyingMinMaxWidths(
-        ctx.layoutContext(), ctx.preferredWidth(), unused, true);
-    ctx.updatePreferredWidthConsiderMaxWidth(style(), w);
-    w = widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
-                                       ctx.preferredMinWidth(), unused, true);
-    ctx.updatePreferredMinWidth(w);
+    ctx.setPreferredWidths(
+        widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
+                                       ctx.preferredWidth(), unused, true),
+        widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
+                                       ctx.preferredMinWidth(), unused, true));
 }
 
 void FrameFlexibleBox::computePreferredWidth(PreferredWidthContext& ctx)
@@ -5747,12 +5752,11 @@ void FrameFlexibleBox::computePreferredWidth(PreferredWidthContext& ctx)
     }
 
     LayoutUnit unused;
-    LayoutUnit w = widthAfterApplyingMinMaxWidths(
-        ctx.layoutContext(), ctx.preferredWidth(), unused, true);
-    ctx.updatePreferredWidthConsiderMaxWidth(style(), w);
-    w = widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
-                                       ctx.preferredMinWidth(), unused, true);
-    ctx.updatePreferredMinWidth(w);
+    ctx.setPreferredWidths(
+        widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
+                                       ctx.preferredWidth(), unused, true),
+        widthAfterApplyingMinMaxWidths(ctx.layoutContext(),
+                                       ctx.preferredMinWidth(), unused, true));
 }
 
 void FrameGridBox::computePreferredWidth(PreferredWidthContext& ctx)
