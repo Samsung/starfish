@@ -235,6 +235,9 @@ FILE (GLOB STARFISH_WORKER_BINDING_SRC
     ${STARFISH_BINDING_GENERATED_DIR}/FilePropertyBagBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/StructuredSerializeOptionsBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/QuotaExceededErrorOptionsBinding.cpp
+    # Declared inside Clients.idl, so the per-file discovery above misses it;
+    # without it the daemon fails to resolve Clients.matchAll(options).
+    ${STARFISH_BINDING_GENERATED_DIR}/ClientQueryOptionsBinding.cpp
 )
 
 FILE (GLOB STARFISH_WORKER_PUBLIC_SRC
