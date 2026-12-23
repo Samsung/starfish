@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The load event of a resource does not reach window</title>
+<link rel="help" href="https://dom.spec.whatwg.org/#interface-document">
+<body>
+<script>
+function testStart() {
+    const cases = [
+        ["load", "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "document"],
+        ["error", "data:image/gif,invalid", "window,document"],
+    ];
+    let remaining = cases.length;
+    for (const [type, source, expected] of cases) {
+        const image = document.createElement("img");
+        const captured = [];
+        window.addEventListener(type, () => captured.push("window"), true);
+        document.addEventListener(type, () => captured.push("document"), true);
+        image.addEventListener(type, event => {
+            console.assert(captured.join() === expected, type + " was captured by " + captured.join());
+            console.assert(event.composedPath().includes(window) === (type === "error"));
+            if (--remaining === 0 && typeof testEnd === "function") {
+                setTimeout(testEnd, 0);
+            }
+        });
+        document.body.append(image);
+        image.src = source;
+    }
+}
+
+if (typeof testEnd !== "function") {
+    testStart();
+}
+</script>

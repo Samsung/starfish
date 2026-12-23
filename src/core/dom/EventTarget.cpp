@@ -693,9 +693,13 @@ bool EventTarget::dispatchEvent(EventTarget* origin, Event* event)
                 eventPath.push_back(makeEventPathStruct(
                     origin, eventTarget, originalRelatedTarget, false,
                     thisSlotInClosedTree));
-                eventPath.push_back(makeEventPathStruct(
-                    origin, eventTarget->asDocument()->window(),
-                    originalRelatedTarget, false, false));
+                // https://dom.spec.whatwg.org/#interface-document
+                // The window is not the parent of a document for "load".
+                if (!event->type()->equals("load")) {
+                    eventPath.push_back(makeEventPathStruct(
+                        origin, eventTarget->asDocument()->window(),
+                        originalRelatedTarget, false, false));
+                }
                 break;
             }
             // Path-shortening stop point (see stopAfterNode above): the
