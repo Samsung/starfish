@@ -108,10 +108,12 @@ void FetchEvent::respondWith(Promise* response)
             auto p = static_cast<Params*>(
                 onPromiseCallback->asFunctionObject()->extraData());
             auto event = p->event;
-            auto responseResult =
+            // 10.2.1 If response is not a Response object, set the respond
+            // with error flag; script may resolve to any value at all.
+            Optional<ScriptWrappable*> responseResult =
                 toScriptWrappable(p->response->promiseResult());
 
-            if (!responseResult->isResponse()) {
+            if (!responseResult || !responseResult->isResponse()) {
                 event->setRespondWithError(true);
             } else {
                 TRACE_SCOPE(HOST);
