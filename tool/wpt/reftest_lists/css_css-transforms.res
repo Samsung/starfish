@@ -662,11 +662,11 @@ http://web-platform.test:8000/css/css-transforms/transform-transformable-table-r
 http://web-platform.test:8000/css/css-transforms/transform-transformable-table-row.html
 http://web-platform.test:8000/css/css-transforms/transform-transformable-table.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-caption-contains-fixed-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tbody-contains-fixed-position.html
+http://web-platform.test:8000/css/css-transforms/transform-transformed-tbody-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-td-contains-fixed-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tfoot-contains-fixed-position.html
+http://web-platform.test:8000/css/css-transforms/transform-transformed-tfoot-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-th-contains-fixed-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-thead-contains-fixed-position.html
+http://web-platform.test:8000/css/css-transforms/transform-transformed-thead-contains-fixed-position.html
 http://web-platform.test:8000/css/css-transforms/transform-transformed-tr-contains-fixed-position.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-transformed-tr-percent-height-child.html
 http://web-platform.test:8000/css/css-transforms/transform-translate-001.html

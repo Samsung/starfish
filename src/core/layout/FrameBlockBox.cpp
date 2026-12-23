@@ -962,8 +962,10 @@ void FrameBlockBox::layout(LayoutContext& ctx,
         }
     }
 
-    // layout absolute positioned blocks
-    if (!(ctx.inComputingBasisSize() || ctx.isModifiedStyleFlexItem(this))) {
+    // layout absolute positioned blocks. The table does it for its cells,
+    // after vertical-align has moved their content.
+    if (!(ctx.inComputingBasisSize() || ctx.isModifiedStyleFlexItem(this) ||
+          isFrameTableCellBox())) {
         ctx.layoutRegisteredAbsolutePositionedBoxes(this);
     }
 

@@ -106,7 +106,7 @@ void FrameTableRowBox::layoutWidth(LayoutContext& ctx)
                     i < sectionBox()->tableBox()->columnWidths().size());
                 cellWidth =
                     sectionBox()->tableBox()->columnWidths()[i]->cellWidth;
-                cell->setWidth(cellWidth);
+                cell->updateWidth(cellWidth);
             }
 
             if (oldWidth != cell->width()) {
@@ -125,7 +125,7 @@ void FrameTableRowBox::layoutWidth(LayoutContext& ctx)
 
     xSoFar += borderSpacing;
 
-    setWidth(xSoFar);
+    updateWidth(xSoFar);
 }
 
 void FrameTableRowBox::layoutHeight(LayoutContext& ctx)
@@ -157,7 +157,7 @@ void FrameTableRowBox::layoutHeight(LayoutContext& ctx)
         if (c->isFrameTableCellBox()) {
             FrameTableCellBox* cell = c->asFrameTableCellBox();
             if (maxCellHeightSoFar > cell->height()) {
-                cell->setHeight(maxCellHeightSoFar);
+                cell->updateHeight(maxCellHeightSoFar);
             }
         }
     }
@@ -175,18 +175,15 @@ void FrameTableRowBox::layoutHeight(LayoutContext& ctx)
     }
 
     LayoutUnit rowHeight = std::max(maxCellHeightSoFar, specifiedHeight);
-    setHeight(rowHeight);
+    updateHeight(rowHeight);
 
     // A cell fills its row, also one the row's own height makes taller.
     for (Frame* c = firstChild(); c; c = c->next()) {
         FrameTableCellBox* cell = c->asFrameTableCellBox();
         if (cell->updatedRowspan() == 1 && cell->height() < rowHeight) {
-            cell->setHeight(rowHeight);
+            cell->updateHeight(rowHeight);
         }
     }
-
-    // layout absolute positioned blocks
-    ctx.layoutRegisteredAbsolutePositionedBoxes(this);
 
     // layout relative positioned blocks
     ctx.layoutRegisteredRelativePositionedBoxes(this);
@@ -198,13 +195,13 @@ void FrameTableRowBox::increaseCellHeightBy(LayoutUnit cellHeightOffset)
     for (Frame* c = firstChild(); c; c = c->next()) {
         STARFISH_ASSERT(c->isFrameTableCellBox());
         FrameTableCellBox* cellBox = c->asFrameTableCellBox();
-        cellBox->setHeight(cellBox->height() + cellHeightOffset);
+        cellBox->updateHeight(cellBox->height() + cellHeightOffset);
 
         if (cellBox->updatedRowspan() == 1) {
             maxRowHeightSoFar = std::max(maxRowHeightSoFar, cellBox->height());
         }
     }
-    setHeight(maxRowHeightSoFar);
+    updateHeight(maxRowHeightSoFar);
 }
 
 void FrameTableRowBox::applyVerticalAlign(LayoutContext& ctx)

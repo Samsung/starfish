@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cells, rows, and row groups contain absolutely positioned boxes</title>
+<!-- https://drafts.csswg.org/css-position-3/#def-cb -->
+<style>
+table { border-spacing: 0; line-height: 20px; }
+td { width: 100px; height: 40px; padding: 0; }
+.tall { height: 150px; }
+.box { inset: 3px 5px 7px 9px; background: green; }
+</style>
+</head>
+<body>
+<div id="parent"></div>
+<script>
+const parent = document.getElementById('parent');
+
+function check(name) {
+  const box = document.querySelector('.box');
+  const inner = box.getBoundingClientRect();
+  const outer = document.querySelector('.container').getBoundingClientRect();
+  const insets = [inner.top - outer.top, outer.right - inner.right,
+      outer.bottom - inner.bottom, inner.left - outer.left].map(Math.round);
+  console.assert(insets.join() === '3,5,7,9', name + ': ' + insets);
+  console.assert(document.elementFromPoint(inner.left + 5, inner.top + 5) === box,
+      name + ': hit test');
+}
+
+// The table is an item of a flex container if |display| is flex.
+function test(part, style, position, tableClass, display) {
+  const name = [part, style, tableClass, display].join(', ');
+  const container = tag => tag === part ? `class="container" style="${style}"` : '';
+  const group = ['thead', 'tfoot'].includes(part) ? part : 'tbody';
+  // vertical-align moves the text beside the box, but not the box.
+  parent.innerHTML = `
+    <table class="${tableClass}"><${group} ${container(group)}>
+      <tr ${container('tr')}><td>a</td><td ${container('td')}>
+        b<div class="box" style="position: ${position}"></div></td></tr>
+    </${group}></table>`;
+  parent.style.display = display;
+  check(name);
+
+  parent.style.paddingTop = '10px';
+  check(name + ', the table moved');
+
+  const cells = document.querySelectorAll('td');
+  cells[0].style.height = '60px';
+  check(name + ', the first cell got higher');
+
+  cells[0].style.width = cells[1].style.width = '120px';
+  check(name + ', the cells got wider');
+  parent.style.paddingTop = '';
+}
+
+window.onload = () => {
+  for (const part of ['td', 'tr', 'thead', 'tbody', 'tfoot']) {
+    for (const [style, position] of [
+        ['position: relative', 'absolute'],
+        ['transform: translate(3px, 4px)', 'fixed'],
+        ['will-change: transform', 'fixed']]) {
+      for (const tableClass of ['', 'tall']) {
+        test(part, style, position, tableClass, 'block');
+        test(part, style, position, tableClass, 'flex');
+      }
+    }
+  }
+  if (typeof testEnd === 'function') {
+    testEnd();
+  }
+};
+</script>
+</body>
+</html>

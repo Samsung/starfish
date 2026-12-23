@@ -1742,6 +1742,16 @@ void FrameTableBox::layoutHeight(LayoutContext& ctx)
             c->asFrameTableSectionBox()->applyVerticalAlign(ctx);
         }
     }
+
+    // 5. Place the absolutely positioned boxes in the cells, rows, and
+    //    sections that contain them
+    if (!ctx.inComputingBasisSize()) {
+        for (Frame* c = firstChild(); c; c = c->next()) {
+            if (c->isFrameTableSectionBox()) {
+                c->asFrameTableSectionBox()->layoutAbsolutePositionedBoxes(ctx);
+            }
+        }
+    }
 }
 
 void FrameTableBox::collectColumnWidths(

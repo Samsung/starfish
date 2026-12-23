@@ -45,6 +45,24 @@ public:
         return false;
     }
 
+    // The table sizes its parts itself. A new size is marked, so that boxes
+    // whose containing block is the part are laid out again.
+    void updateWidth(LayoutUnit newWidth)
+    {
+        if (width() != newWidth) {
+            setWidth(newWidth);
+            markContentWidthDamaged();
+        }
+    }
+
+    void updateHeight(LayoutUnit newHeight)
+    {
+        if (height() != newHeight) {
+            setHeight(newHeight);
+            markContentHeightDamaged();
+        }
+    }
+
 protected:
     // Paints the background of the table part |part| behind |cell|, with the
     // canvas at the cell's origin. |area| is the part's box and |cellOrigin|

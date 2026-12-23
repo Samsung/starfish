@@ -114,6 +114,7 @@ public:
 
     void increaseRowHeightBy(LayoutUnit rowHeightOffset);
     void applyVerticalAlign(LayoutContext& ctx);
+    void layoutAbsolutePositionedBoxes(LayoutContext& ctx);
 
     virtual void paintBackgroundAndBorders(Canvas* canvas) override;
 

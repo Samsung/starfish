@@ -1514,3 +1514,4 @@ tests/assertion/css/multicol/multicol-properties.html
 tests/assertion/css/multicol/multicol-geometry.html
 tests/assertion/css/values/content-string-escapes.html
 tests/assertion/css/table/collapsed-border-spans.html
+tests/assertion/css/table/absolute-boxes-in-table-parts.html

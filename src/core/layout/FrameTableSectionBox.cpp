@@ -354,7 +354,7 @@ void FrameTableSectionBox::calCellHeightsWithRowspans()
             if (cell->updatedRowspan() > 1) {
                 LayoutUnit cellHeight =
                     calCellHeightWithRowspan(cell, rowId, colId);
-                cell->setHeight(std::max(cell->height(), cellHeight));
+                cell->updateHeight(std::max(cell->height(), cellHeight));
             }
 
             colId++;
@@ -403,7 +403,7 @@ void FrameTableSectionBox::layoutWidth(LayoutContext& ctx)
 
     // The width of all rows should be the same, so ideally, the maxWidth
     // should be the same as the width of any row.
-    setWidth(maxRowWidth);
+    updateWidth(maxRowWidth);
 }
 
 void FrameTableSectionBox::layoutHeight(LayoutContext& ctx)
@@ -465,7 +465,7 @@ void FrameTableSectionBox::layoutHeight(LayoutContext& ctx)
         maxSumOfCellHeights = std::max(maxSumOfCellHeights, sumOfCellHeight);
     }
 
-    setHeight(std::max(ySoFar, maxSumOfCellHeights));
+    updateHeight(std::max(ySoFar, maxSumOfCellHeights));
 }
 
 void FrameTableSectionBox::increaseRowHeightBy(LayoutUnit rowHeightOffset)
@@ -482,7 +482,7 @@ void FrameTableSectionBox::increaseRowHeightBy(LayoutUnit rowHeightOffset)
         heightIncreasedBy = heightAfter - heightBefore;
         extraHeight += heightIncreasedBy;
     }
-    setHeight(height() + extraHeight);
+    updateHeight(height() + extraHeight);
     calCellHeightsWithRowspans();
 }
 
@@ -492,6 +492,22 @@ void FrameTableSectionBox::applyVerticalAlign(LayoutContext& ctx)
         STARFISH_ASSERT(c->isFrameTableRowBox());
         c->asFrameTableRowBox()->applyVerticalAlign(ctx);
     }
+}
+
+void FrameTableSectionBox::layoutAbsolutePositionedBoxes(LayoutContext& ctx)
+{
+    for (Frame* row = firstChild(); row; row = row->next()) {
+        for (Frame* cell = row->firstChild(); cell; cell = cell->next()) {
+            ctx.layoutRegisteredAbsolutePositionedBoxes(
+                cell->asFrameTableCellBox());
+        }
+        ctx.layoutRegisteredAbsolutePositionedBoxes(row->asFrameTableRowBox());
+        row->clearContentWidthDamaged();
+        row->clearContentHeightDamaged();
+    }
+    ctx.layoutRegisteredAbsolutePositionedBoxes(this);
+    clearContentWidthDamaged();
+    clearContentHeightDamaged();
 }
 
 void FrameTableSectionBox::layout(LayoutContext& ctx,
