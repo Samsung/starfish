@@ -3905,10 +3905,18 @@ protected:
 
 using Declarations = GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>;
 
+struct MatchedStyleRule {
+    StyleRule* rule;
+    ResourceURL* url;
+    // Where the tree of the rule comes in shadow-including tree order among
+    // the trees that have rules for the element: 0 is the element's own tree.
+    unsigned treeOrder;
+};
+
 template <unsigned int InlineStorageSize = 32>
-using MatchedStyleRules = VectorWithInlineStorage<
-    InlineStorageSize, std::pair<StyleRule*, ResourceURL*>,
-    std::allocator<std::pair<StyleRule*, ResourceURL*>>>;
+using MatchedStyleRules =
+    VectorWithInlineStorage<InlineStorageSize, MatchedStyleRule,
+                            std::allocator<MatchedStyleRule>>;
 
 class CSSStyleSheet;
 class StyleResolver;
@@ -4125,7 +4133,7 @@ public:
         const GCAtomicTightVector<AtomicString>& elementClasses,
         MatchedStyleRules<>& authorRules, ComputedStyle* ret,
         PseudoElementType pseudoElementType);
-    void addMatchedRuleForPseudoElement(StyleRule* rule, ResourceURL* url,
+    void addMatchedRuleForPseudoElement(const MatchedStyleRule& matchedRule,
                                         PseudoElementType rulePseudoType,
                                         PseudoElementType pseudoElementType,
                                         ComputedStyle* ret,

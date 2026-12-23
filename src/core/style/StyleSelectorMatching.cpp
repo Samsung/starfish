@@ -27,6 +27,7 @@
 
 #include <SkMatrix.h>
 #include <bitset>
+#include <climits>
 
 #include "StarfishConfig.h"
 
@@ -741,20 +742,20 @@ bool StyleResolver::anyAttributeMatches(Element* element,
 // the originating element (`::slotted(x) { ... }`) cannot leak into
 // `x::before`.
 void StyleResolver::addMatchedRuleForPseudoElement(
-    StyleRule* rule, ResourceURL* url, PseudoElementType rulePseudoType,
+    const MatchedStyleRule& matchedRule, PseudoElementType rulePseudoType,
     PseudoElementType pseudoElementType, ComputedStyle* ret,
     MatchedStyleRules<>& matchedRules)
 {
     if (rulePseudoType == PseudoElementType::PseudoElementNone) {
         if (pseudoElementType == PseudoElementType::PseudoElementNone) {
-            matchedRules.push_back(std::make_pair(rule, url));
+            matchedRules.push_back(matchedRule);
         }
         return;
     }
 
     if (rulePseudoType == pseudoElementType) {
         ret->setPseudoType(pseudoElementType);
-        matchedRules.push_back(std::make_pair(rule, url));
+        matchedRules.push_back(matchedRule);
         return;
     }
 
@@ -764,11 +765,11 @@ void StyleResolver::addMatchedRuleForPseudoElement(
         ret->m_seenPseudoElementFirstLetter = true;
     } else if (rulePseudoType == PseudoElementType::PseudoElementBefore) {
         ret->m_seenPseudoElementBefore |=
-            rule->styleDeclaration()->hasCSSValuePair(
+            matchedRule.rule->styleDeclaration()->hasCSSValuePair(
                 CSSStyleValuePair::KeyKind::Content);
     } else if (rulePseudoType == PseudoElementType::PseudoElementAfter) {
         ret->m_seenPseudoElementAfter |=
-            rule->styleDeclaration()->hasCSSValuePair(
+            matchedRule.rule->styleDeclaration()->hasCSSValuePair(
                 CSSStyleValuePair::KeyKind::Content);
     } else if (rulePseudoType ==
                PseudoElementType::PseudoElementScrollMarkerGroup) {
@@ -803,18 +804,18 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
 
         if (pseudoElementType == PseudoElementType::PseudoElementNone) {
             if (type == CSSSelector::Type::Id && rule->isSimpleIDSelector()) {
-                authorRules.push_back(std::make_pair(rule, url));
+                authorRules.push_back({ rule, url, 0 });
                 continue;
             }
             if (type == CSSSelector::Type::Class &&
                 rule->isSimpleClassSelector()) {
-                authorRules.push_back(std::make_pair(rule, url));
+                authorRules.push_back({ rule, url, 0 });
                 continue;
             }
             if (type == CSSSelector::Type::Tag && rule->isSimpleTagSelector()) {
                 if (rule->selectorList()[0].m_selector->matchesLocalName(
                         element, elementName)) {
-                    authorRules.push_back(std::make_pair(rule, url));
+                    authorRules.push_back({ rule, url, 0 });
                 }
                 continue;
             }
@@ -845,7 +846,7 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
         MatchResult result(nullptr, trackHas ? element : nullptr);
         if (matchSelector(element, elementName, elementId, elementClasses,
                           selectorList, 0, result) == Match::SelectorMatches) {
-            addMatchedRuleForPseudoElement(rule, url, result.pseudoType,
+            addMatchedRuleForPseudoElement({ rule, url, 0 }, result.pseudoType,
                                            pseudoElementType, ret, authorRules);
         }
 
@@ -863,11 +864,11 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
     }
 }
 
-static bool comparingRules(const std::pair<StyleRule*, ResourceURL*>& r1,
-                           const std::pair<StyleRule*, ResourceURL*>& r2)
+static bool comparingRules(const MatchedStyleRule& r1,
+                           const MatchedStyleRule& r2)
 {
-    const auto& a = r1.first;
-    const auto& b = r2.first;
+    const auto& a = r1.rule;
+    const auto& b = r2.rule;
 
     bool aUA = a->isUARule();
     bool aUB = b->isUARule();
@@ -877,6 +878,12 @@ static bool comparingRules(const std::pair<StyleRule*, ResourceURL*>& r1,
         return true;
     } else if (aUB) {
         return false;
+    }
+
+    // https://drafts.csswg.org/css-cascade-5/#cascade-context
+    // The outer tree wins for normal declarations.
+    if (r1.treeOrder != r2.treeOrder) {
+        return r1.treeOrder > r2.treeOrder;
     }
 
     unsigned int specificityA = a->selectorList().specificity();
@@ -1017,9 +1024,10 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
             if (matchSelector(element, elementName, elementId, elementClasses,
                               hsr.rule->selectorList(), 0,
                               hsrResult) == Match::SelectorMatches) {
+                // The shadow tree of the element is the innermost one.
                 addMatchedRuleForPseudoElement(
-                    hsr.rule, hsr.url, hsrResult.pseudoType, pseudoElementType,
-                    ret, matchedRules);
+                    { hsr.rule, hsr.url, UINT_MAX }, hsrResult.pseudoType,
+                    pseudoElementType, ret, matchedRules);
             }
             // Propagate damage-source flags so that attribute/state changes
             // that affect :host() conditions correctly invalidate the cache,
@@ -1053,7 +1061,9 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
     if (UNLIKELY(document()->styleResolver().m_hasSlottedRuleInDocument) &&
         element->isSlotted() && !element->isFlattenedAwaySlot()) {
         Optional<HTMLSlotElement*> slot = element->assignedSlotInternal();
+        unsigned treeOrder = 0;
         while (slot) {
+            treeOrder++;
             Element* slotHost = slot.value()->parentShadowRoot()->host();
             StyleResolver& treeResolver = slotHost->styleResolver();
             if (treeResolver.m_hasSlottedSelector) {
@@ -1075,8 +1085,9 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                                       elementClasses, ssr.rule->selectorList(),
                                       0, ssrResult) == Match::SelectorMatches) {
                         addMatchedRuleForPseudoElement(
-                            ssr.rule, ssr.url, ssrResult.pseudoType,
-                            pseudoElementType, ret, matchedRules);
+                            { ssr.rule, ssr.url, treeOrder },
+                            ssrResult.pseudoType, pseudoElementType, ret,
+                            matchedRules);
                     }
                     // Propagate damage-source flags so that
                     // attribute/class/state changes affecting ::slotted()'s
@@ -1136,7 +1147,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
         auto iter = &matchedRules[0];
         while (iter != end) {
             const auto& propertiesList =
-                iter->first->styleDeclaration()->cssCustomValues();
+                iter->rule->styleDeclaration()->cssCustomValues();
             if (propertiesList) {
                 const auto& properties = propertiesList->values();
                 auto list =
@@ -1207,13 +1218,13 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
     {
         auto iter = begin;
         while (iter != end) {
-            if (iter->first->isUARule()) {
+            if (iter->rule->isUARule()) {
                 authorSheetBeginIndex = std::distance(begin, iter) + 1;
             } else {
                 break;
             }
-            apply(element, iter->first->styleDeclaration()->m_cssValues,
-                  iter->second, ret, parent, false);
+            apply(element, iter->rule->styleDeclaration()->m_cssValues,
+                  iter->url, ret, parent, false);
             iter++;
         }
     }
@@ -1235,8 +1246,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
     };
     bool collectCascade = inlineStyle && needsCascadeCollection(inlineStyle);
     for (auto iter = authorBegin; !collectCascade && iter != end; ++iter) {
-        collectCascade =
-            needsCascadeCollection(iter->first->styleDeclaration());
+        collectCascade = needsCascadeCollection(iter->rule->styleDeclaration());
     }
 
     CascadeDeclarations declarations;
@@ -1247,17 +1257,42 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
         element->asHTMLInputElement()->isSizableType()) {
         ret->markWidthAsFormControlIntrinsicSize();
     }
-    for (bool important : { false, true }) {
-        for (auto iter = authorBegin; iter != end; ++iter) {
-            STARFISH_ASSERT(!iter->first->isUARule());
-            apply(element, iter->first->styleDeclaration()->m_cssValues,
-                  iter->second, ret, parent, important, collect);
+    auto applyRules = [&](MatchedStyleRule* first, MatchedStyleRule* last,
+                          bool important) {
+        for (auto iter = first; iter != last; ++iter) {
+            STARFISH_ASSERT(!iter->rule->isUARule());
+            apply(element, iter->rule->styleDeclaration()->m_cssValues,
+                  iter->url, ret, parent, important, collect);
         }
-        if (inlineStyle) {
-            apply(element, inlineStyle->m_cssValues,
-                  element->document()->baseURL(), ret, parent, important,
-                  collect);
+    };
+    auto applyInlineStyle = [&](bool important) {
+        apply(element, inlineStyle->m_cssValues, element->document()->baseURL(),
+              ret, parent, important, collect);
+    };
+    applyRules(authorBegin, end, false);
+    if (inlineStyle) {
+        applyInlineStyle(false);
+    }
+
+    // https://drafts.csswg.org/css-cascade-5/#cascade-context
+    // The inner tree wins for important declarations, also over the style
+    // attribute, which belongs to the tree of the element.
+    bool inlineStyleApplied = !inlineStyle;
+    for (auto last = end; last != authorBegin;) {
+        auto first = last - 1;
+        while (first != authorBegin &&
+               (first - 1)->treeOrder == first->treeOrder) {
+            first--;
         }
+        if (!inlineStyleApplied && first->treeOrder) {
+            applyInlineStyle(true);
+            inlineStyleApplied = true;
+        }
+        applyRules(first, last, true);
+        last = first;
+    }
+    if (!inlineStyleApplied) {
+        applyInlineStyle(true);
     }
 
     if (!collectCascade) {

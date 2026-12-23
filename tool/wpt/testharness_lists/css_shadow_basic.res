@@ -69,7 +69,7 @@ http://web-platform.test:8000/css/css-shadow/part/simple-important-inline.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/part/simple-inline.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/part/style-sharing.html
 http://web-platform.test:8000/css/css-shadow/scope-pseudo-in-shadow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-shadow/shadow-cascade-order-001.html
+http://web-platform.test:8000/css/css-shadow/shadow-cascade-order-001.html
 http://web-platform.test:8000/css/css-shadow/shadow-host-removal-invalidation.html
 http://web-platform.test:8000/css/css-shadow/shadow-host-style-sharing.html
 http://web-platform.test:8000/css/css-shadow/shadow-multiple-links.html

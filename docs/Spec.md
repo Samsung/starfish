@@ -3251,6 +3251,7 @@ rules cascade before their parent rule per the spec.
 | `:is(...)`, `:not(...)` | Implemented — contribute the specificity of their most specific branch, per Selectors 4. |
 | `::slotted(...)` | Implemented — contributes its own pseudo-element unit plus its argument compound. |
 | `:has(...)` | Contributes the specificity of its most specific argument. |
+| Rules of different shadow trees (`:host`, `::slotted(...)`) | Compared by tree before specificity, per CSS Cascade 5: the outer tree wins for normal declarations, the inner one for `!important` declarations. |
 | `<style>` element vs inline `style=""` | Inline declarations win against same-specificity rules per spec. **`!important` from `<style>` elements correctly overrides inline non-important.** |
 | `!important` on a normal property | Honored (`setFlagImportant(true)` on the value pair). |
 | `!important` on a CSS custom property (`--x: 1 !important;`) | **Silently dropped** — `setCustomProperty` has no priority parameter; `getPropertyPriority('--x')` always returns `""`. (Already noted under Custom Properties.) |
