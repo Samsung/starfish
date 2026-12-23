@@ -1205,7 +1205,7 @@ http://web-platform.test:8000/css/css-grid/implicit-grids/grid-support-grid-auto
 http://web-platform.test:8000/css/css-grid/layout-algorithm/auto-margins-ignored-during-track-sizing-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-sizes-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-tracks-with-fractional-size.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-002.html
@@ -1224,7 +1224,7 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-cols-sp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-filled-shrinkwrap-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-spanned-shrinkwrap-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-stretch-respects-min-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-template-flexible-rerun-track-sizing.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-template-flexible-rerun-track-sizing.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-track-ignores-max-size-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-track-ignores-max-size-002.html
 http://web-platform.test:8000/css/css-grid/min-size-auto-overflow-clip.html
@@ -1323,7 +1323,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-002.html
-http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-003.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-004.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-005.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-006.html

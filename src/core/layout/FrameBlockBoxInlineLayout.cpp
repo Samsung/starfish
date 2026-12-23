@@ -21,6 +21,7 @@
 #include "Starfish.h"
 #include "core/dom/CharacterData.h"
 #include "core/dom/Node.h"
+#include "core/dom/HTMLInputElement.h"
 #include "core/dom/HTMLTableElement.h"
 #include "core/dom/Scrolling.h"
 #include "core/dom/svg/SVGSVGElement.h"
@@ -32,6 +33,7 @@
 #include "core/layout/FrameFlexibleBox.h"
 #include "core/layout/FrameInline.h"
 #include "core/layout/FrameTableBox.h"
+#include "core/layout/FrameTableSectionBox.h"
 #include "core/layout/FrameGridBox.h"
 #include "core/layout/svg/FrameSVGSVGBox.h"
 #include "core/layout/StackingContext.h"
@@ -256,18 +258,11 @@ void LineFormattingContext::computeVerticalProperties(FrameBox* parentBox,
             if (va == VerticalAlignValue::BaselineVAlignValue) {
                 LayoutUnit ascender =
                     inlineBlockAscender(box->asFrameBlockBox());
-                if (ascender == box->height()) {
-                    maxAscenderSoFar = std::max(ascender + box->marginHeight(),
-                                                maxAscenderSoFar);
-                    maxDescenderSoFar =
-                        std::min(LayoutUnit(0), maxDescenderSoFar);
-                } else {
-                    LayoutUnit descender =
-                        -(box->height() - ascender) - box->marginBottom();
-                    maxAscenderSoFar =
-                        std::max(ascender + box->marginTop(), maxAscenderSoFar);
-                    maxDescenderSoFar = std::min(descender, maxDescenderSoFar);
-                }
+                LayoutUnit descender =
+                    -(box->height() - ascender) - box->marginBottom();
+                maxAscenderSoFar =
+                    std::max(ascender + box->marginTop(), maxAscenderSoFar);
+                maxDescenderSoFar = std::min(descender, maxDescenderSoFar);
             } else if (va == VerticalAlignValue::TopVAlignValue) {
                 // NO WORK TO DO
             } else if (va == VerticalAlignValue::BottomVAlignValue) {
@@ -296,17 +291,16 @@ void LineFormattingContext::computeVerticalProperties(FrameBox* parentBox,
                 maxAscenderSoFar =
                     std::max(descender + outerHeight, maxAscenderSoFar);
             } else if (va == VerticalAlignValue::NumericVAlignValue) {
-                LayoutUnit ascender =
-                    inlineBlockAscender(box->asFrameBlockBox());
                 Length len = box->style()->verticalAlignLength();
                 LayoutUnit amount;
                 if (len.isSpecified()) {
-                    amount =
-                        ascender + len.specifiedValue(box->lineHeight(), box);
+                    amount = inlineBlockAscender(box->asFrameBlockBox()) +
+                             box->marginTop() +
+                             len.specifiedValue(box->lineHeight(), box);
                 }
                 maxAscenderSoFar = std::max(amount, maxAscenderSoFar);
                 maxDescenderSoFar =
-                    std::min(amount - ascender, maxDescenderSoFar);
+                    std::min(amount - outerHeight, maxDescenderSoFar);
                 box->setY(amount);
             } else {
                 STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
@@ -477,13 +471,8 @@ void LineFormattingContext::computeVerticalProperties(FrameBox* parentBox,
                     f->setY(maxAscender - f->height() - marginBottom);
                 } else {
                     STARFISH_ASSERT(f->isFrameBlockBox() && f->isInlineLevel());
-                    LayoutUnit ascender =
-                        inlineBlockAscender(f->asFrameBlockBox());
-                    if (ascender == f->height()) {
-                        f->setY(maxAscender - ascender - marginBottom);
-                    } else {
-                        f->setY(maxAscender - ascender);
-                    }
+                    f->setY(maxAscender -
+                            inlineBlockAscender(f->asFrameBlockBox()));
                 }
                 // 4. convert a y pos relative to the baseline to a y pos
                 // relative to the top-left corner of the box
@@ -1137,6 +1126,83 @@ void InlineBoxLayoutParentBox::resetChildrenVerticalPositions(
     }
 }
 
+// https://drafts.csswg.org/css-align-3/#baseline-export
+Optional<LayoutUnit> FrameBlockBox::baseline(LayoutContext& ctx, bool isLast)
+{
+    // A button or a single-line text field keeps the baseline of its text
+    // whatever its overflow is.
+    bool isScrollContainer = appliedOverflowX() >= HiddenOverflow &&
+                             !isFrameButtonBox() &&
+                             !(node() && node()->isHTMLInputElement() &&
+                               node()->asHTMLInputElement()->isEditableType());
+    bool isBlockContainer =
+        !isFrameGridBox() &&
+        !(isFrameFlexibleBox() && !asFrameFlexibleBox()->lineClamp());
+    if (isLast && isScrollContainer && isBlockContainer) {
+        return height() + marginBottom();
+    }
+
+    Optional<LayoutUnit> result;
+    if (isFrameFlexibleBox() || isFrameGridBox()) {
+        // An inline-block takes the first baseline of these, too.
+        FrameBox* item = isFrameGridBox()
+                             ? asFrameGridBox()->firstItem()
+                             : asFrameFlexibleBox()->firstBaselineItem(ctx);
+        if (item) {
+            if (item->isFrameBlockBox()) {
+                result = item->asFrameBlockBox()->baseline(ctx, false);
+            }
+            result = result.valueOr(item->height()) + item->y() -
+                     ctx.relativePositionOffset(item).y();
+        }
+    } else if (hasBlockFlow()) {
+        // shortcut: the last line of a multi-column container counts even if
+        // another column ends lower, and a table row has the baseline of its
+        // first line whatever the vertical-align of its cells is.
+        Frame* child = isLast ? lastChild() : firstChild();
+        if (isFrameTableBox()) {
+            child = asFrameTableBox()->firstNonEmptySectionBoxInVisualOrder();
+        }
+        for (; child && !result.hasValue();
+             child = isLast ? child->previous() : child->next()) {
+            // CSS 2 leaves tables out of the baseline of an inline-block.
+            if (!child->isFrameBlockBox() ||
+                (isLast && child->isFrameTableBox())) {
+                continue;
+            }
+            FrameBlockBox* block = child->asFrameBlockBox();
+            result = block->baseline(ctx, isLast);
+            if (result.hasValue()) {
+                result = result.value() + block->y() -
+                         ctx.relativePositionOffset(block).y();
+            }
+        }
+    } else {
+        for (size_t i = 0; i < m_lineBoxes.size() && !result.hasValue(); i++) {
+            LineBox* line =
+                m_lineBoxes[isLast ? m_lineBoxes.size() - 1 - i : i];
+            result = line->ascender();
+            if (result.hasValue()) {
+                result = result.value() + line->y();
+            }
+        }
+    }
+
+    if (result.hasValue() && isScrollContainer) {
+        result = std::min(std::max(result.value(), LayoutUnit()), height());
+    }
+    return result;
+}
+
+LayoutUnit FrameBlockBox::ascenderInLine(LayoutContext& ctx)
+{
+    if (style()->display() == InlineTableDisplayValue) {
+        return asFrameTableBox()->calBaseline(ctx);
+    }
+    // A box without a baseline has its bottom margin edge there.
+    return baseline(ctx, true).valueOr(height() + marginBottom());
+}
+
 void InlineBoxLayoutParentBox::quickInlineLayout(LineFormattingContext* ctx)
 {
     for (size_t i = 0; i < m_boxes.size(); i++) {
@@ -1182,30 +1248,12 @@ void InlineBoxLayoutParentBox::quickInlineLayout(LineFormattingContext* ctx)
                 box->layout(ctx->m_layoutContext,
                             LayoutWantToResolve::ResolveAll);
             } else if (box->isFrameBlockBox()) {
-                ctx->m_layoutContext.pushInlineBlockBox(box->asFrameBlockBox());
                 box->layout(ctx->m_layoutContext,
                             LayoutWantToResolve::ResolveAll);
-                LayoutUnit ascender;
-                DisplayValue display = box->style()->display();
-
-                if (display == InlineTableDisplayValue) {
-                    ascender = box->asFrameTableBox()->calBaseline(
-                        ctx->m_layoutContext);
-                } else {
-                    Optional<LayoutUnit> p =
-                        ctx->m_layoutContext.lineBoxAscender(
-                            box->asFrameBlockBox());
-                    if (p.hasValue() &&
-                        box->appliedOverflowX() < HiddenOverflow) {
-                        ascender = p.getValue();
-                    } else {
-                        ascender = box->height();
-                    }
-                }
-
-                ctx->m_layoutContext.popInlineBlockBox();
-                ctx->registerInlineBlockAscender(ascender,
-                                                 box->asFrameBlockBox());
+                ctx->registerInlineBlockAscender(
+                    box->asFrameBlockBox()->ascenderInLine(
+                        ctx->m_layoutContext),
+                    box->asFrameBlockBox());
             } else {
                 if (box->needToEstablishKindsOfFormattingContext()) {
                     box->layout(ctx->m_layoutContext,
@@ -1549,7 +1597,9 @@ void LineFormattingContext::registerInlineContent(LineBox* line,
             m_layoutContext.registerFirstLineCandidate(m_block);
             m_isFirstLineCandidate = false;
         }
-        m_layoutContext.registerLineBoxAscender(m_block, line, ascender(line));
+        line->setAscender(ascender(line));
+        m_layoutContext.registerFirstLineAscender(m_block, line,
+                                                  ascender(line));
     }
 }
 
@@ -4108,27 +4158,12 @@ void FrameBlockBox::layoutInline(LineFormattingContext& ctx)
 
         ctx.tryInsertFloatingBox(this);
     } else {
-        DisplayValue display = style()->display();
         STARFISH_ASSERT(isInlineLevel());
         // inline-block, inline-table, inline-flex
-        ctx.m_layoutContext.pushInlineBlockBox(this);
         setLayoutParent(ctx.m_currentLayoutParent);
         layout(ctx.m_layoutContext, Frame::LayoutWantToResolve::ResolveAll);
-        LayoutUnit ascender;
-
-        if (display == InlineTableDisplayValue) {
-            ascender = asFrameTableBox()->calBaseline(ctx.m_layoutContext);
-        } else {
-            Optional<LayoutUnit> p = ctx.m_layoutContext.lineBoxAscender(this);
-            if (p.hasValue() && appliedOverflowX() < HiddenOverflow) {
-                ascender = p.getValue();
-            } else {
-                ascender = height();
-            }
-        }
-
-        ctx.m_layoutContext.popInlineBlockBox();
-        ctx.registerInlineBlockAscender(ascender, this);
+        ctx.registerInlineBlockAscender(ascenderInLine(ctx.m_layoutContext),
+                                        this);
         ctx.tryInsertInlineBox(this);
     }
 }

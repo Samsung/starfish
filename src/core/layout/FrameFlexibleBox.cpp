@@ -416,22 +416,9 @@ void FlexFormattingContext::clearBasisSizeFromCache(FrameBox* flexItem)
 
 void FlexFormattingContext::computeMainSize()
 {
-    std::vector<FrameBox*> orderedFlexItems;
+    std::vector<FrameBox*> orderedFlexItems = m_container->orderedFlexItems();
     LayoutUnit lineMainSize;
-    Frame* child = m_container->firstChild();
     LayoutUnit maxMainSize = 0;
-
-    while (child) {
-        if (child->isFlexItem()) {
-            orderedFlexItems.push_back(child->asFrameBox());
-        }
-        child = child->next();
-    }
-
-    std::stable_sort(orderedFlexItems.begin(), orderedFlexItems.end(),
-                     [](FrameBox* a, FrameBox* b) {
-                         return a->style()->order() < b->style()->order();
-                     });
 
     auto iter = orderedFlexItems.begin();
 
@@ -2182,6 +2169,79 @@ bool FrameFlexibleBox::shouldApplyLineClamp(FrameBox* flexItem)
     return lineClamp() && flexItem->isFlexItem() &&
            !flexItem->isFrameReplaced() &&
            !flexItem->style()->height().isFixed();
+}
+
+std::vector<FrameBox*> FrameFlexibleBox::orderedFlexItems()
+{
+    std::vector<FrameBox*> items;
+    for (Frame* child = firstChild(); child; child = child->next()) {
+        if (child->isFlexItem()) {
+            items.push_back(child->asFrameBox());
+        }
+    }
+
+    std::stable_sort(items.begin(), items.end(), [](FrameBox* a, FrameBox* b) {
+        return a->style()->order() < b->style()->order();
+    });
+    return items;
+}
+
+// The item that gives the container its first baseline: one that takes part in
+// baseline alignment in the top line, or else the item that starts that line.
+// https://drafts.csswg.org/css-flexbox-1/#flex-baselines
+FrameBox* FrameFlexibleBox::firstBaselineItem(LayoutContext& ctx)
+{
+    std::vector<FrameBox*> items = orderedFlexItems();
+    if (items.empty()) {
+        return nullptr;
+    }
+
+    bool isRow = isMainAxisInInlineAxis();
+    bool isInlineAxisReversed =
+        isLtrDirection() != (style()->direction() == LtrDirectionValue);
+    bool isBlockAxisReversed = !isTtbDirection();
+
+    size_t begin = 0;
+    size_t end = items.size();
+    if (!isSingleLine()) {
+        // The lines are gone after the layout. An item that does not follow
+        // the one before it along the main axis starts a new line.
+        auto mainEdges = [&](FrameBox* item) {
+            LayoutLocation offset = ctx.relativePositionOffset(item);
+            LayoutUnit start = isRow
+                                   ? item->x() - offset.x() - item->marginLeft()
+                                   : item->y() - offset.y() - item->marginTop();
+            LayoutUnit end =
+                start + (isRow ? marginBoxWidth(item) : marginBoxHeight(item));
+            return (isRow ? isLtrDirection() : isTtbDirection())
+                       ? std::make_pair(start, end)
+                       : std::make_pair(-end, -start);
+        };
+        auto startsLine = [&](size_t i) {
+            return mainEdges(items[i]).first < mainEdges(items[i - 1]).second;
+        };
+        if (isRow ? isBlockAxisReversed : isInlineAxisReversed) {
+            begin = end - 1;
+            while (begin > 0 && !startsLine(begin)) {
+                begin--;
+            }
+        } else {
+            end = 1;
+            while (end < items.size() && !startsLine(end)) {
+                end++;
+            }
+        }
+    }
+
+    if (isRow) {
+        for (size_t i = begin; i < end; i++) {
+            if (items[i]->style()->alignSelf() == BaselineAlignItemValue) {
+                return items[i];
+            }
+        }
+    }
+    return items[(isRow ? isInlineAxisReversed : isBlockAxisReversed) ? end - 1
+                                                                      : begin];
 }
 
 void FrameFlexibleBox::layoutFlex(LayoutContext& ctx)

@@ -163,7 +163,7 @@ http://web-platform.test:8000/css/css-flexbox/dynamic-baseline-change.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-bsize-change.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-change-simplified-layout-002.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-change-simplified-layout.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-001.html
+http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-001.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-002.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-003.html
 http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-004.html
@@ -368,7 +368,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-block.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-002.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-003.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-004.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-005.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-001.html
@@ -383,7 +383,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-00
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-004.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-005.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-anonymous-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-vert-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001a.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001b.html
@@ -392,14 +392,14 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001a.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001b.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-004.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-nested-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001b.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001a.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001v.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-vert-001.xhtml

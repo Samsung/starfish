@@ -158,6 +158,9 @@ public:
     uint32_t lineClamp();
     bool shouldApplyLineClamp(FrameBox* flexItem);
 
+    std::vector<FrameBox*> orderedFlexItems();
+    FrameBox* firstBaselineItem(LayoutContext& ctx);
+
     virtual void computePreferredWidth(PreferredWidthContext& ctx) override;
     void layoutFlex(LayoutContext& ctx);
 

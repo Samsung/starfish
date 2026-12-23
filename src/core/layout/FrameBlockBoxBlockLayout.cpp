@@ -199,8 +199,7 @@ LayoutUnit FrameBlockBox::layoutBlock(LayoutContext& ctx)
             }
         }
 
-        LayoutUnit childYFirstCandidate = normalFlowHeight + top + advanceY;
-        child->asFrameBox()->setY(childYFirstCandidate);
+        child->asFrameBox()->setY(normalFlowHeight + top + advanceY);
 
         size_t floatSize = ctx.floatingBoxesSize();
         clearedDistanceToFloatBottom = ctx.clearedDistanceToFloatBottom(
@@ -246,11 +245,7 @@ LayoutUnit FrameBlockBox::layoutBlock(LayoutContext& ctx)
                 child->markNeedsLayout();
                 goto reLayoutFrameBox;
             } else {
-                LayoutUnit childY = normalFlowHeight + top + advanceY;
-                child->asFrameBox()->setY(childY);
-                if (childYFirstCandidate != childY) {
-                    ctx.advanceLineBoxAscender(childY - childYFirstCandidate);
-                }
+                child->asFrameBox()->setY(normalFlowHeight + top + advanceY);
                 // if the y position of box has any changes, then the cached
                 // position of float boxes which it is going to be used next
                 // time

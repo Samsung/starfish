@@ -263,6 +263,19 @@ const GCVector<GridTrack>& GridFormattingContext::gridTemplateColumns() const
     return m_gridTemplateColumns;
 }
 
+FrameBox* GridFormattingContext::firstItem() const
+{
+    const GridArea* first = nullptr;
+    for (const GridArea& area : m_orderedGridArea) {
+        // The areas are sorted by row only.
+        if (!first || (area.rowStart() == first->rowStart() &&
+                       area.columnStart() < first->columnStart())) {
+            first = &area;
+        }
+    }
+    return first ? first->box() : nullptr;
+}
+
 // https://drafts.csswg.org/css-grid/#grid-item-placement-algorithm
 void GridFormattingContext::placeGridItemsIntoCells(
     bool measuringPreferredWidth)
@@ -2448,6 +2461,7 @@ void FrameGridBox::layoutGrid(LayoutContext& ctx)
 
     // Store layout result to provide comptuted style.
     m_gridTemplateColumns = gridFormattingContext.gridTemplateColumns();
+    m_firstItem = gridFormattingContext.firstItem();
 }
 
 bool FrameGridBox::canStratchItem()

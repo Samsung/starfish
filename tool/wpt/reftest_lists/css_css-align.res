@@ -17,8 +17,8 @@ http://web-platform.test:8000/css/css-align/abspos/align-self-with-flex-grid-par
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/justify-self-static-position-001.html
 http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins-aspect-ratio.html
 http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1b.html
+http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1a.html
+http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1b.html
 http://web-platform.test:8000/css/css-align/baseline-of-scrollable-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-number.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-text.html

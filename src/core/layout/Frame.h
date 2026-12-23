@@ -321,16 +321,9 @@ public:
     void establishBlockFormattingContext(bool isNormalFlow, bool isRoot = false)
     {
         if (!isNormalFlow || isRoot) {
-            std::vector<FrameBlockBox*>* s = new (
-                m_poolAllocator.allocate(sizeof(std::vector<FrameBlockBox*>)))
-                std::vector<FrameBlockBox*>();
             std::vector<FloatingBoxInfo>* s2 = new (
                 m_poolAllocator.allocate(sizeof(std::vector<FloatingBoxInfo>)))
                 std::vector<FloatingBoxInfo>();
-            std::unordered_map<FrameBlockBox*, LayoutUnit>* s3 =
-                new (m_poolAllocator.allocate(
-                    sizeof(std::unordered_map<FrameBlockBox*, LayoutUnit>)))
-                    std::unordered_map<FrameBlockBox*, LayoutUnit>();
             std::unordered_map<Frame*, FrameBlockBox*>* s4 =
                 new (m_poolAllocator.allocate(
                     sizeof(std::unordered_map<Frame*, FrameBlockBox*>)))
@@ -362,16 +355,15 @@ public:
                 new (m_poolAllocator.allocate(
                     sizeof(std::unordered_map<FrameBox*, LayoutUnit>)))
                     std::unordered_map<FrameBox*, LayoutUnit>();
-            m_blockFormattingContextInfo.emplace_back(
-                isNormalFlow, isRoot, s, s2, s3, s4, s5, s6, s7, s8, s9);
+            m_blockFormattingContextInfo.emplace_back(isNormalFlow, isRoot, s2,
+                                                      s4, s5, s6, s7, s8, s9);
         } else {
             BlockFormattingContext& back = m_blockFormattingContextInfo.back();
             std::vector<FloatingBoxInfo>* s = new (
                 m_poolAllocator.allocate(sizeof(std::vector<FloatingBoxInfo>)))
                 std::vector<FloatingBoxInfo>();
             m_blockFormattingContextInfo.emplace_back(
-                isNormalFlow, isRoot, back.m_inlineBlockBoxStack, s,
-                back.m_lineBoxAscenders, back.m_firstLineCandidates,
+                isNormalFlow, isRoot, s, back.m_firstLineCandidates,
                 back.m_blockBoxAligningAtFirstBaselineStack,
                 back.m_firstLineAscenders, back.m_tempAscenders,
                 back.m_preferredWidthValues, back.m_contentHeights);
@@ -382,8 +374,6 @@ public:
     {
         auto& lastBFC = m_blockFormattingContextInfo.back();
         if (lastBFC.m_isRoot || !lastBFC.m_isNormalFlow) {
-            lastBFC.m_inlineBlockBoxStack->~vector();
-            lastBFC.m_lineBoxAscenders->~unordered_map();
             lastBFC.m_firstLineCandidates->~unordered_map();
             lastBFC.m_blockBoxAligningAtFirstBaselineStack->~vector();
             lastBFC.m_firstLineAscenders->~unordered_map();
@@ -420,22 +410,6 @@ public:
                                         bool isQuirksMode = false);
     LayoutUnit specifiedVerticalValue(Frame* f, Length l);
 
-    void pushInlineBlockBox(FrameBlockBox* blockBox)
-    {
-        m_blockFormattingContextInfo.back().m_inlineBlockBoxStack->push_back(
-            blockBox);
-    }
-
-    void popInlineBlockBox()
-    {
-        m_blockFormattingContextInfo.back().m_inlineBlockBoxStack->pop_back();
-    }
-
-    void advanceLineBoxAscender(LayoutUnit a);
-    void registerLineBoxAscender(FrameBlockBox* blockBox, LineBox* lb,
-                                 LayoutUnit ascender);
-    Optional<LayoutUnit> lineBoxAscender(FrameBlockBox* box);
-
     void pushBlockBoxAligningAtFirstBaseline(FrameBlockBox* blockBox)
     {
         m_blockFormattingContextInfo.back()
@@ -449,16 +423,14 @@ public:
     }
 
     // True while some enclosing box reads line ascenders back from the
-    // layout walk of its content: an inline-level box being placed in its
-    // line (m_inlineBlockBoxStack) or a flex item / table cell aligned at
-    // its first baseline (m_blockBoxAligningAtFirstBaselineStack). Those
+    // layout walk of its content: a flex item / table cell aligned at its
+    // first baseline (m_blockBoxAligningAtFirstBaselineStack). Those
     // ascenders are registered by descendants' inline layout
-    // (registerLineBoxAscender), so no descendant may skip its walk then.
+    // (registerFirstLineAscender()), so no descendant may skip its walk then.
     bool isCollectingAscenders()
     {
-        BlockFormattingContext& c = m_blockFormattingContextInfo.back();
-        return !c.m_inlineBlockBoxStack->empty() ||
-               !c.m_blockBoxAligningAtFirstBaselineStack->empty();
+        return !m_blockFormattingContextInfo.back()
+                    .m_blockBoxAligningAtFirstBaselineStack->empty();
     }
 
     void registerFirstLineAscender(FrameBlockBox* owner, LineBox* lineBox,
@@ -503,6 +475,8 @@ public:
     void layoutRegisteredRelativePositionedBoxes(
         FrameBlockBox* containingBlock);
     void layoutRelativePositionedBox(FrameBox* box, bool dueToSelf);
+    // How far relative or sticky positioning has moved the box.
+    LayoutLocation relativePositionOffset(FrameBox* box);
 
     void setMarginCollapseResult(FrameBox* f, const MarginCollapseResult& r)
     {
@@ -730,9 +704,7 @@ private:
     struct BlockFormattingContext {
         BlockFormattingContext(
             bool isNormalFlow, bool isRoot,
-            std::vector<FrameBlockBox*>* inlineBlockBoxStack,
             std::vector<FloatingBoxInfo>* floatBoxes,
-            std::unordered_map<FrameBlockBox*, LayoutUnit>* lineBoxAscenders,
             std::unordered_map<Frame*, FrameBlockBox*>* firstLineCandidates,
             std::vector<FrameBlockBox*>* blockBoxAligningFirstLineStack,
             std::unordered_map<FrameBlockBox*,
@@ -747,9 +719,7 @@ private:
             : m_isRoot(isRoot)
             , m_isNormalFlow(isNormalFlow)
             , m_topLocOfFloatBox(intMinForLayoutUnit)
-            , m_inlineBlockBoxStack(inlineBlockBoxStack)
             , m_floatBoxes(floatBoxes)
-            , m_lineBoxAscenders(lineBoxAscenders)
             , m_firstLineCandidates(firstLineCandidates)
             , m_blockBoxAligningAtFirstBaselineStack(
                   blockBoxAligningFirstLineStack)
@@ -766,9 +736,7 @@ private:
         LayoutUnit m_maxPositiveMarginBottom;
         LayoutUnit m_maxNegativeMarginBottom;
         LayoutUnit m_topLocOfFloatBox;
-        std::vector<FrameBlockBox*>* m_inlineBlockBoxStack;
         std::vector<FloatingBoxInfo>* m_floatBoxes;
-        std::unordered_map<FrameBlockBox*, LayoutUnit>* m_lineBoxAscenders;
         std::unordered_map<Frame*, FrameBlockBox*>* m_firstLineCandidates;
         std::vector<FrameBlockBox*>* m_blockBoxAligningAtFirstBaselineStack;
         std::unordered_map<FrameBlockBox*, std::pair<AscenderInfo, LayoutUnit>>*

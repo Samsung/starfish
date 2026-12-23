@@ -2040,7 +2040,7 @@ LayoutUnit FrameTableBox::calBaseline(LayoutContext& ctx)
 
     FrameTableSectionBox* firstSection = firstNonEmptySectionBoxInVisualOrder();
     if (!firstSection) {
-        return height();
+        return height() + marginBottom();
     }
 
     RowStruct* firstRS = firstSection->grid()[0];

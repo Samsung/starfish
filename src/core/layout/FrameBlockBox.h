@@ -779,6 +779,7 @@ class LineBox final : public InlineBoxLayoutParentBox {
 public:
     LineBox(Frame* parent)
         : InlineBoxLayoutParentBox()
+        , m_ascender(intMinForLayoutUnit)
     {
         setLayoutParent(parent);
         clearNeedsPainting();
@@ -796,6 +797,20 @@ public:
 
     bool clampJustifiedText(String* ellipsis);
 
+    // The distance from the top of the line to its baseline. A line with no
+    // content in normal flow has no baseline.
+    Optional<LayoutUnit> ascender() const
+    {
+        return m_ascender == intMinForLayoutUnit
+                   ? Optional<LayoutUnit>()
+                   : Optional<LayoutUnit>(m_ascender);
+    }
+
+    void setAscender(LayoutUnit ascender)
+    {
+        m_ascender = ascender;
+    }
+
     void* operator new(size_t size);
     void* operator new(size_t /* size */, void* p)
     {
@@ -808,6 +823,9 @@ protected:
     {
         InlineBoxLayoutParentBox::fillGCDescriptor(desc);
     }
+
+private:
+    LayoutUnit m_ascender;
 };
 
 struct FrameBlockBoxRareData : public FrameBoxRareData {
@@ -1093,6 +1111,13 @@ public:
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
+
+    // The distance from the top border edge to the first baseline of the box,
+    // or to the one that an enclosing inline-block takes for its last.
+    Optional<LayoutUnit> baseline(LayoutContext& ctx, bool isLast);
+    // The distance from the top border edge of an inline-level box to
+    // the baseline that its line aligns.
+    LayoutUnit ascenderInLine(LayoutContext& ctx);
 
     // special method for FrameInputBox & FrameButton
     LayoutUnit layoutLineBoxesVerticallyCenter()

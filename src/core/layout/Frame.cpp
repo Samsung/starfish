@@ -620,61 +620,6 @@ LayoutUnit LayoutContext::specifiedVerticalValue(Frame* f, Length l)
     return 0;
 }
 
-void LayoutContext::advanceLineBoxAscender(LayoutUnit a)
-{
-    BlockFormattingContext& c = m_blockFormattingContextInfo.back();
-    for (size_t i = 0; i < c.m_inlineBlockBoxStack->size(); i++) {
-        FrameBlockBox* blockBoxInStack = (*c.m_inlineBlockBoxStack)[i];
-        auto& lineBoxAscenders = (*c.m_lineBoxAscenders);
-        auto iter = lineBoxAscenders.begin();
-        while (iter != lineBoxAscenders.end()) {
-            iter->second += a;
-            iter++;
-        }
-    }
-}
-
-void LayoutContext::registerLineBoxAscender(FrameBlockBox* blockBox,
-                                            LineBox* lb, LayoutUnit ascender)
-{
-    BlockFormattingContext& c = m_blockFormattingContextInfo.back();
-    for (size_t i = 0; i < c.m_inlineBlockBoxStack->size(); i++) {
-        FrameBlockBox* blockBoxInStack = (*c.m_inlineBlockBoxStack)[i];
-        auto& lineBoxAscenders = (*c.m_lineBoxAscenders);
-        if (blockBoxInStack->style()->verticalAlign() == BaselineVAlignValue ||
-            blockBoxInStack->style()->verticalAlign() == NumericVAlignValue) {
-            if (blockBoxInStack->isFrameFlexibleBox() ||
-                blockBoxInStack->isFrameGridBox() ||
-                blockBoxInStack->isFrameTableCellBox()) {
-                auto iter = lineBoxAscenders.find(blockBoxInStack);
-                if (iter == lineBoxAscenders.end()) {
-                    lineBoxAscenders[blockBoxInStack] =
-                        lb->absolutePoint(blockBoxInStack).y() + ascender;
-                }
-            } else if (blockBoxInStack->style()->display() ==
-                       InlineBlockDisplayValue) {
-                lineBoxAscenders[blockBoxInStack] =
-                    lb->absolutePoint(blockBoxInStack).y() + ascender;
-            }
-        }
-    }
-
-    registerFirstLineAscender(blockBox, lb, ascender);
-}
-
-Optional<LayoutUnit> LayoutContext::lineBoxAscender(FrameBlockBox* blockBox)
-{
-    BlockFormattingContext& c = m_blockFormattingContextInfo.back();
-    STARFISH_ASSERT(c.m_inlineBlockBoxStack->back() == blockBox);
-    auto iter = c.m_lineBoxAscenders->find(blockBox);
-    if (iter == c.m_lineBoxAscenders->end()) {
-        return Optional<LayoutUnit>();
-    }
-    LayoutUnit r = iter->second;
-    c.m_lineBoxAscenders->erase(iter);
-    return r;
-}
-
 void LayoutContext::registerFirstLineAscender(FrameBlockBox* owner,
                                               LineBox* lineBox,
                                               LayoutUnit ascender)
@@ -915,6 +860,23 @@ void LayoutContext::layoutRelativePositionedBox(FrameBox* box, bool dueToSelf)
             elm = elm->renderingBoxParentNode();
         }
     }
+}
+
+LayoutLocation LayoutContext::relativePositionOffset(FrameBox* box)
+{
+    bool dueToSelf = box->isInFlowPositioned();
+    if (!dueToSelf &&
+        !(box->isFrameBlockBox() &&
+          box->asFrameBlockBox()->isInsideRelativePositionedInline())) {
+        return LayoutLocation();
+    }
+    LayoutUnit x = box->x();
+    LayoutUnit y = box->y();
+    layoutRelativePositionedBox(box, dueToSelf);
+    LayoutLocation offset(box->x() - x, box->y() - y);
+    box->setX(x);
+    box->setY(y);
+    return offset;
 }
 
 void LayoutContext::layoutRegisteredRelativePositionedBoxes(

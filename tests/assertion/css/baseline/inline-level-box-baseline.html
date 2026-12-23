@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The baseline of an inline-level box is that of its content after layout</title>
+<!-- https://drafts.csswg.org/css-align-3/#baseline-export -->
+<style>
+.line { font-size: 30px; line-height: 60px; }
+/* The bottom margin edge of an empty inline-block is on the baseline. */
+i { display: inline-block; width: 1px; }
+.box { display: inline-block; font-size: 10px; line-height: 14px; white-space: nowrap; }
+.box p { margin: 0; }
+.flex { display: flex; align-items: center; height: 40px; }
+.grid { display: grid; align-items: center; height: 40px; }
+.box.flex { display: inline-flex; }
+.box.grid { display: inline-grid; }
+.icon { width: 12px; height: 12px; }
+.late { padding-top: 9px; }
+.clip { overflow: hidden; }
+.table { display: table; }
+.row { display: table-row; }
+.cell { display: table-cell; }
+button.box { box-sizing: border-box; height: 50px; margin: 0; padding: 3px 0 0;
+  border: 4px solid; }
+</style>
+</head>
+<body>
+<!-- "at" marks the element whose bottom edge has to be on the baseline of
+     the line, with the bottom margin of the element added. -->
+<div class="line" title="flex container in an inline-block"><i></i>
+  <span class="box"><p class="flex"><span>a<i class="at"></i></span></p></span></div>
+<div class="line" title="grid container in an inline-block"><i></i>
+  <span class="box"><p class="grid"><span>a<i class="at"></i></span></p></span></div>
+<div class="line" title="block after a flex container"><i></i>
+  <span class="box"><p class="flex"><span>a</span></p><p>b<i class="at"></i></p></span></div>
+<div class="line" title="inline-flex"><i></i>
+  <span class="box flex"><span>a<i class="at"></i></span><span class="late">b</span></span></div>
+<div class="line" title="inline-grid"><i></i>
+  <span class="box grid"><span>a<i class="at"></i></span></span></div>
+<div class="line" title="first line of a flex item"><i></i>
+  <span class="box flex"><span>a<i class="at"></i><br>b</span></span></div>
+<div class="line" title="item without text"><i></i>
+  <span class="box flex"><span class="icon at"></span><span class="late">b</span></span></div>
+<div class="line" title="flex container without items"><i></i>
+  <span class="box flex at" style="width: 9px; margin-bottom: 5px"></span></div>
+<div class="line" title="order"><i></i>
+  <span class="box flex"><span>a</span><span class="late" style="order: -1">b<i class="at"></i></span></span></div>
+<div class="line" title="align-self: baseline"><i></i>
+  <span class="box flex"><span>a</span><span class="late" style="align-self: baseline">b<i class="at"></i></span></span></div>
+<div class="line" title="row-reverse"><i></i>
+  <span class="box flex" style="flex-direction: row-reverse"><span>a</span><span class="late">b<i class="at"></i></span></span></div>
+<div class="line" title="column"><i></i>
+  <span class="box flex" style="flex-direction: column"><span>a<i class="at"></i></span><span>b</span></span></div>
+<div class="line" title="wrap"><i></i>
+  <span class="box flex" style="flex-wrap: wrap; width: 20px"><span style="width: 15px">a<i class="at"></i></span><span style="width: 15px">b</span></span></div>
+<div class="line" title="wrap-reverse"><i></i>
+  <span class="box flex" style="flex-wrap: wrap-reverse; width: 20px"><span style="width: 15px">a</span><span style="width: 15px">b<i class="at"></i></span></span></div>
+<div class="line" title="grid item in a later column"><i></i>
+  <span class="box grid" style="grid-template-columns: 20px 20px"><span style="grid-area: 1 / 2">a</span><span class="late" style="grid-area: 1 / 1">b<i class="at"></i></span></span></div>
+<div class="line" title="relatively positioned block"><i></i>
+  <span class="box"><p style="position: relative; top: 7px" data-offset="7">a<i class="at"></i></p></span></div>
+<div class="line" title="clipped inline-block"><i></i>
+  <span class="box clip at" style="margin-bottom: 5px">a</span></div>
+<div class="line" title="clipped last block"><i></i>
+  <span class="box"><p>a</p><p class="clip at" style="margin-bottom: 5px">b</p></span></div>
+<div class="line" title="clipped flex container"><i></i>
+  <span class="box"><p class="flex clip"><span>a<i class="at"></i></span></p></span></div>
+<div class="line" title="table in an inline-block"><i></i>
+  <span class="box"><p>a<i class="at"></i></p><span class="table"><span class="cell">b</span></span></span></div>
+<div class="line" title="table with the footer first as a flex item"><i></i>
+  <span class="box flex"><span class="table"><span style="display: table-footer-group"><span class="row"><span class="cell">a</span></span></span><span style="display: table-row-group"><span class="row"><span class="cell">b<i class="at"></i></span></span></span></span></span></div>
+<div class="line" title="button"><i></i>
+  <button class="box">a<i class="at"></i></button></div>
+<div class="line" title="button with blocks"><i></i>
+  <button class="box"><p>a</p><p>b<i class="at"></i></p></button></div>
+<div class="line" title="button with a flex container"><i></i>
+  <button class="box"><p class="flex" style="height: 30px"><span>a<i class="at"></i></span></p></button></div>
+<div class="line" title="raised by a length"><i></i>
+  <span class="box" style="vertical-align: 6px; margin: 3px 0 5px" data-offset="-6">a<i class="at"></i></span></div>
+<div class="line" title="lowered by a length"><i></i>
+  <span class="box" style="vertical-align: -6px; margin: 3px 0 5px" data-offset="6">a<i class="at"></i></span></div>
+<script>
+var lines = document.querySelectorAll('.line');
+
+function bottom(element) {
+  return element.getBoundingClientRect().bottom;
+}
+
+function check(when) {
+  lines.forEach(function (line) {
+    var at = line.querySelector('.at');
+    var moved = line.querySelector('[data-offset]');
+    var expected = bottom(line.querySelector('i')) + (moved ? Number(moved.dataset.offset) : 0);
+    var actual = bottom(at) + parseFloat(getComputedStyle(at).marginBottom);
+    console.assert(Math.abs(actual - expected) < 1,
+        line.title + ', ' + when + ': ' + actual + ', not ' + expected);
+  });
+}
+
+// The blocks of the button are in the middle of its content box.
+function checkButton() {
+  var button = document.querySelector('[title="button with blocks"] button');
+  var above = button.firstChild.getBoundingClientRect().top - button.getBoundingClientRect().top;
+  var below = bottom(button) - bottom(button.lastChild);
+  console.assert(Math.abs(above - below - 3) < 1, 'space in the button: ' + above + ', ' + below);
+}
+
+window.onload = function () {
+  check('first layout');
+  checkButton();
+
+  // The lines are laid out again, but the boxes in them did not change.
+  document.body.style.width = '500px';
+  check('second layout');
+  lines.forEach(function (line) {
+    line.firstChild.after('x');
+  });
+  check('text added to the line');
+  checkButton();
+
+  if (typeof testEnd === 'function') {
+    testEnd();
+  }
+};
+</script>
+</body>
+</html>

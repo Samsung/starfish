@@ -1029,7 +1029,7 @@ bool FrameBlockBox::canSkipCleanSubtreeLayout(LayoutContext& ctx)
     if (isFrameTableObjectBox() || isFrameDocument()) {
         return false;
     }
-    // An enclosing inline-level box or baseline-aligned flex item derives its
+    // An enclosing baseline-aligned flex item or table cell derives its
     // baseline from line ascenders that the walk of its content registers.
     if (ctx.isCollectingAscenders()) {
         return false;

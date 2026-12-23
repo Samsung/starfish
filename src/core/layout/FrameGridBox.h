@@ -430,6 +430,9 @@ public:
                                 size_t nth);
 
     const GCVector<GridTrack>& gridTemplateColumns() const;
+    // The first item in grid order.
+    // https://drafts.csswg.org/css-grid/#grid-order
+    FrameBox* firstItem() const;
 
 private:
     void buildGridTrackTemplate(bool measuringPreferredWidth);
@@ -572,6 +575,12 @@ public:
 
     const GCVector<GridTrack>& gridTemplateColumns() const;
 
+    // The item that gives the container its first baseline.
+    FrameBox* firstItem() const
+    {
+        return m_firstItem;
+    }
+
     void* operator new(size_t size)
     {
         STARFISH_ASSERT(size == sizeof(FrameGridBox));
@@ -594,11 +603,13 @@ protected:
     {
         FrameBlockBox::fillGCDescriptor(desc);
         GC_set_bit(desc, GC_WORD_OFFSET(FrameGridBox, m_gridTemplateColumns));
+        GC_set_bit(desc, GC_WORD_OFFSET(FrameGridBox, m_firstItem));
     }
 
     bool m_hasFixedStyleWidth{ false };
     bool m_hasFixedStyleHeight{ false };
     GCVector<GridTrack> m_gridTemplateColumns;
+    FrameBox* m_firstItem{ nullptr };
 };
 
 template <typename dataType>

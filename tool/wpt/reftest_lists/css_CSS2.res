@@ -2059,7 +2059,7 @@ http://web-platform.test:8000/css/CSS2/inline-svg-intrinsic-size-100-percent-1.h
 http://web-platform.test:8000/css/CSS2/inline-svg-intrinsic-size-100-percent-2.html
 http://web-platform.test:8000/css/CSS2/inline-svg-margin-padding-border.html
 http://web-platform.test:8000/css/CSS2/linebox/anonymous-inline-inherit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/baseline-block-with-overflow-001.html
+http://web-platform.test:8000/css/CSS2/linebox/baseline-block-with-overflow-001.html
 http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-001.xht
 http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-002.xht
 http://web-platform.test:8000/css/CSS2/linebox/border-padding-bleed-003.xht
@@ -6138,10 +6138,10 @@ http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-006.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-011.xht
+http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-011.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-012.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-014.xht
+http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-014.xht
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-015.html
 http://web-platform.test:8000/css/CSS2/visudet/inline-block-baseline-016.html
 http://web-platform.test:8000/css/CSS2/visudet/line-height-201.html

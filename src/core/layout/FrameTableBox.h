@@ -323,6 +323,8 @@ public:
     // in this table's coordinates.
     LayoutRect columnArea(FrameTableColBox* colBox);
     FrameTableSectionBox* firstSectionBoxInVisualOrder();
+    // This function returns nullptr if the table has no non-empty sections.
+    FrameTableSectionBox* firstNonEmptySectionBoxInVisualOrder();
 
     bool isCellWidthAuto(unsigned i);
 
@@ -444,9 +446,6 @@ private:
                              GCVector<ColSizeStruct*>& columnWidths);
 
     bool resetColspanIfPossible(GCVector<ColSizeStruct*>& columnWidths);
-
-    // This function returns nullptr if the table has no non-empty sections.
-    FrameTableSectionBox* firstNonEmptySectionBoxInVisualOrder();
 
     size_t numOfRowsInTheTable();
 

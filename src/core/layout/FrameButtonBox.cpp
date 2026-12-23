@@ -51,8 +51,7 @@ void FrameButtonBox::doAdditionalLayout(LayoutContext& ctx)
 {
     if (hasBlockFlow()) {
         LayoutUnit contentHeight = ctx.contentHeight(this);
-        LayoutUnit yOffset =
-            (height() - (contentHeight + paddingTop() + paddingBottom())) / 2;
+        LayoutUnit yOffset = (this->contentHeight() - contentHeight) / 2;
 
         if (yOffset <= 0) {
             return;

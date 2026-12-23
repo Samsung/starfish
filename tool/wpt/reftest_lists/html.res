@@ -925,7 +925,7 @@ http://web-platform.test:8000/html/rendering/widgets/button-layout/display-none-
 http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-newline-2.html
 http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-newline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/propagate-text-decoration.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollable-button-centering.html
+http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollable-button-centering.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollbars.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-number-relayout.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-text-relayout.html
