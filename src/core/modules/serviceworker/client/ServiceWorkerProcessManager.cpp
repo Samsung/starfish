@@ -288,15 +288,13 @@ ServiceWorkerProcessManager::getSettingsObjects(String* scriptURL)
 
             // 3. Let settingsObjects be all environment settings objects whose
             // origin is worker’s script url's origin.
-            auto url = new ResourceURL(scriptURL);
-            auto origin = url->baseURI();
-
-            TRACE(SVCWORKER, "worker’s script url's origin", CSTR(origin));
-            TRACE(SVCWORKER, "baseURL()->baseURI()",
-                  CSTR(executionContext->baseURL()->baseURI()));
+            // The origin, not the script's directory: a page outside the
+            // script's directory still observes the worker's state changes.
+            auto origin =
+                WebOrigin::createDocumentOrigin(new ResourceURL(scriptURL));
 
             if ((executionContext != nullptr) &&
-                origin->compare(executionContext->baseURL()->baseURI()) == 0) {
+                origin->isSameOrigin(executionContext->webOrigin())) {
                 TRACE(SVCWORKER, "a settingsObject is found");
                 m_settingsObjects.push_back(it->second->executionContext());
             }
