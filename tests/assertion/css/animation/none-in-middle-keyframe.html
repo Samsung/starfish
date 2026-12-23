@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A keyframe between the ends keeps its none</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations-1/#keyframes">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[none-in-middle-keyframe] ' + document.title);
+  };
+}
+</script>
+<style>
+@keyframes bounce {
+  0%, 100% { transform: translateY(-100px) }
+  50% { transform: none }
+}
+@keyframes sparse {
+  0%, 100% { transform: translateY(-100px) }
+  50% { opacity: 0 }
+}
+div { width: 10px; height: 10px; animation: 10000s linear bounce }
+</style>
+<body>
+<div id="middle" style="animation-delay: -5000s"></div>
+<div id="quarter" style="animation-delay: -2500s"></div>
+<div id="missing" style="animation-delay: -5000s; animation-name: sparse"></div>
+<script>
+function check(id, expected) {
+  var y = Math.round(parseFloat(getComputedStyle(document.getElementById(id)).transform.split(',')[5]));
+  console.assert(y === expected, '#' + id + ' is moved by ' + y + 'px, expected ' + expected + 'px');
+}
+requestAnimationFrame(function () {
+  requestAnimationFrame(function () {
+    check('middle', 0);
+    check('quarter', -50);
+    // A keyframe without the property has no part in it.
+    check('missing', -100);
+    testEnd();
+  });
+});
+</script>

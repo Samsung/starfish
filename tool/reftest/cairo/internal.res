@@ -834,6 +834,7 @@ tests/assertion/css/animation/ease-keyword-curves.html
 tests/assertion/css/animation/keyframes-replaced-by-new-sheet.html
 tests/assertion/css/animation/fill-backwards-delay.html
 tests/assertion/css/animation/first-frame-layout-values.html
+tests/assertion/css/animation/none-in-middle-keyframe.html
 tests/assertion/css/properties-values-api/at-property-registration.html
 tests/assertion/css/properties-values-api/at-property-animation.html
 tests/assertion/css/properties-values-api/at-property-animation-removed.html

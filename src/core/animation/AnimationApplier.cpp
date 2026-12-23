@@ -259,8 +259,8 @@ bool AnimationApplier::createValues(const AnimationKeyframes* currentKeyFrames,
         auto keyKind = animationKeyframe->keyKinds()[currentPropertyIndex];
         STARFISH_ASSERT(currentKeyKind == keyKind);
 
-        if (isIntermediateDummyAnimationKeyframe(
-                animationKeyframe, property.valueKind(), currentKeyFrames)) {
+        if (isIntermediateDummyAnimationKeyframe(animationKeyframe, property,
+                                                 currentKeyFrames)) {
             continue;
         }
 
@@ -293,8 +293,7 @@ void AnimationApplier::createOffsetAndTimingFunction(
     for (auto* animationKeyframe : currentKeyFrames->animationKeyframeList()) {
         if (isIntermediateDummyAnimationKeyframe(
                 animationKeyframe,
-                animationKeyframe->properties()[currentPropertyIndex]
-                    .valueKind(),
+                animationKeyframe->properties()[currentPropertyIndex],
                 currentKeyFrames)) {
             continue;
         }
@@ -308,13 +307,13 @@ void AnimationApplier::createOffsetAndTimingFunction(
 }
 
 bool AnimationApplier::isIntermediateDummyAnimationKeyframe(
-    AnimationKeyframe* current, CSSStyleValuePair::ValueKind valueKind,
+    AnimationKeyframe* current, const CSSStyleValuePair& property,
     const AnimationKeyframes* owner)
 {
     AnimationKeyframe* from = owner->animationKeyframeList().front();
     AnimationKeyframe* to = owner->animationKeyframeList().back();
     if ((current != from && current != to) &&
-        valueKind == CSSStyleValuePair::ValueKind::None) {
+        property.keyKind() == CSSStyleValuePair::KeyKind::Unknown) {
         return true;
     }
     return false;

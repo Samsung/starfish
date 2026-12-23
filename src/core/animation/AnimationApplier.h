@@ -68,9 +68,9 @@ private:
         GCAtomicVector<double>& offsets,
         GCVector<TimingFunction*>& timingFunctions);
 
-    bool isIntermediateDummyAnimationKeyframe(
-        AnimationKeyframe* current, CSSStyleValuePair::ValueKind valueKind,
-        const AnimationKeyframes* owner);
+    bool isIntermediateDummyAnimationKeyframe(AnimationKeyframe* current,
+                                              const CSSStyleValuePair& property,
+                                              const AnimationKeyframes* owner);
 
     bool applyCustomProperties(size_t s, const AnimationKeyframes& keyframes,
                                uint64_t duration, int64_t delay,
