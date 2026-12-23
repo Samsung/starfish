@@ -1735,6 +1735,14 @@ void CSSStyleDeclaration::tokenizeCSSValue(CSSTokenVector& tokens,
     bool isEscaped = false;
     bool isWhiteSpaceState = false;
     bool inURL = false;
+    auto endToken = [&]() {
+        if (!isCaseSensitive) {
+            std::transform(str.begin(), str.end(), str.begin(), tolower);
+        }
+        tokens.push_back(std::move(str));
+        str.clear();
+        isWhiteSpaceState = true;
+    };
     // CSS closes open functions at EOF. URL parsing handles its own EOF
     // recovery so that a trailing escape cannot consume a synthetic ')'.
     // https://drafts.csswg.org/css-syntax/#consume-function
@@ -1755,12 +1763,22 @@ void CSSStyleDeclaration::tokenizeCSSValue(CSSTokenVector& tokens,
                 numberOfnesting--;
             }
         } else if ((ch == '"' || ch == '\'') && !isEscaped) {
+            // A string is a token of its own even without white space around.
+            // https://drafts.csswg.org/css-syntax/#consume-token
+            if (!inQuotes && !inParenthesis && !str.empty()) {
+                endToken();
+            }
             if (!inQuotes &&
                 (str.empty() || str.back() == '(' || isWhiteSpaceState)) {
                 quote = ch;
                 inQuotes = true;
             } else if (inQuotes && ch == quote) {
                 inQuotes = false;
+                if (!inParenthesis) {
+                    str += ch;
+                    endToken();
+                    continue;
+                }
             }
         }
         isEscaped = ch == '\\' && !isEscaped;

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A string in a CSS value needs no white space around it</title>
+<link rel="help" href="https://drafts.csswg.org/css-syntax/#consume-token">
+<style>
+#sheet { grid-template-areas: "a b""c d"; }
+</style>
+<div id="sheet"></div>
+<div id="inline"></div>
+<script>
+const cases = [
+    ["grid-template-areas", '"a b""c d"', "grid-template-areas", '"a b" "c d"'],
+    ["grid-template-areas", "'a b''c d'", "grid-template-areas", '"a b" "c d"'],
+    ["grid-template", '"a b"10px"c d"20px/1fr 2fr', "grid-template-areas", '"a b" "c d"'],
+    ["grid-template", '"a b"10px"c d"20px/1fr 2fr', "grid-template-rows", "10px 20px"],
+    ["content", '"a""b"', "content", '"a" "b"'],
+    ["content", '"a"counter(n)"b"', "content", '"a" counter(n) "b"'],
+];
+const inline = document.getElementById("inline");
+for (const [property, value, longhand, expected] of cases) {
+    inline.style.cssText = "";
+    inline.style.setProperty(property, value);
+    const actual = inline.style.getPropertyValue(longhand);
+    console.assert(actual === expected, property + ": " + value + " gave " + actual);
+}
+const computed = getComputedStyle(document.getElementById("sheet")).gridTemplateAreas;
+console.assert(computed === '"a b" "c d"', "style sheet gave " + computed);
+if (typeof testEnd === "function") {
+    testEnd();
+}
+</script>
