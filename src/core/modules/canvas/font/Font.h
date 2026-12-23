@@ -21,6 +21,7 @@
 #define __Font__
 
 #include "binding/DocumentHoldable.h"
+#include "core/style/Unit.h"
 
 namespace Starfish {
 
@@ -168,6 +169,9 @@ public:
     }
 
     virtual LayoutUnit measureText(const StringView& sv) = 0;
+    // The box around the outlines of the text's glyphs, from the start of its
+    // baseline and with y pointing down; empty for a text without ink.
+    virtual Unit::Rect inkBounds(const StringView& sv) = 0;
 
     float spaceWidth()
     {

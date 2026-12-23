@@ -59,6 +59,11 @@ public:
         return size() * str.length();
     }
 
+    virtual Unit::Rect inkBounds(const StringView& str)
+    {
+        return Unit::Rect();
+    }
+
 protected:
 };
 

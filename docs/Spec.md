@@ -332,6 +332,17 @@ section are supported.
 |  | method | void setTransform(optional DOMMatrix2DInit transform) | Sets the transformation matrix that will be used when rendering the pattern during a fill or stroke painting operation. |
 | [TextMetrics](https://html.spec.whatwg.org/multipage/canvas.html#textmetrics) | interface mixin | TextMetrics | |
 |  | attribute | width | The text's advance width. |
+|  | attribute | actualBoundingBoxLeft | Distance from the alignment point to the left side of the painted text. |
+|  | attribute | actualBoundingBoxRight | Distance from the alignment point to the right side of the painted text. |
+|  | attribute | fontBoundingBoxAscent | Distance from the baseline to the font's ascent. |
+|  | attribute | fontBoundingBoxDescent | Distance from the baseline to the font's descent. |
+|  | attribute | actualBoundingBoxAscent | Distance from the baseline to the top of the painted text. |
+|  | attribute | actualBoundingBoxDescent | Distance from the baseline to the bottom of the painted text. |
+|  | attribute | emHeightAscent | Distance from the baseline to the top of the em box. |
+|  | attribute | emHeightDescent | Distance from the baseline to the bottom of the em box. |
+|  | attribute | hangingBaseline | Distance from the baseline to the hanging baseline. |
+|  | attribute | alphabeticBaseline | Distance from the baseline to the alphabetic baseline. |
+|  | attribute | ideographicBaseline | Distance from the baseline to the ideographic-under baseline. |
 | [CanvasPathDrawingStyles](https://html.spec.whatwg.org/multipage/canvas.html#canvaspathdrawingstyles) | interface mixin | CanvasPathDrawingStyles |  |
 |  | attribute | lineWidth | Sets/Gets the thickness of lines. |
 |  | attribute | lineCap | Determines the shape used to draw the end points of lines. |
@@ -2736,7 +2747,7 @@ The existing canvas mixin tables are incomplete. Adding the missing pieces:
 | `ImageBitmapRenderingContext` | Obtained via `canvas.getContext("bitmaprenderer")`. The context object exists but `transferFromImageBitmap` is `[Unimplemented]`, so the context cannot display anything. |
 | `HTMLCanvasElement` extras | `toDataURL(type='image/png', quality)` works (PNG verified). **`toBlob(callback)` and `transferControlToOffscreen()` are `[Unimplemented]`.** `captureStream(frameRequestRate)` (`STARFISH_ENABLE_WEBAUDIO`) returns a `MediaStream` with one `CanvasCaptureMediaStreamTrack` that captures no frames. |
 | `OffscreenCanvas` | Window and Worker expose the constructor, mutable bitmap dimensions, and a stable `OffscreenCanvasRenderingContext2D` from `getContext("2d")`. Reuses the Canvas 2D drawing and pixel APIs, including `drawImage` with an offscreen canvas as source. `createImageBitmap` also accepts it as a source, and WebGL as a `TexImageSource`. Context settings use the default 2D configuration. On Window, `getContext("webgl")` and `getContext("webgl2")` return WebGL contexts (see WebGL, "OffscreenCanvas contexts"). A canvas without a rendering context supports structured transfer. `transferToImageBitmap()`, `convertToBlob()`, and the `bitmaprenderer` and `webgpu` context types are not supported. |
-| `TextMetrics` | Only `width` is functional. **All 11 extended baseline metrics** (`actualBoundingBoxLeft/Right/Ascent/Descent`, `fontBoundingBoxAscent/Descent`, `emHeightAscent/Descent`, `hangingBaseline`, `alphabeticBaseline`, `ideographicBaseline`) are `[Unimplemented]` — read as `undefined`. |
+| `TextMetrics` | All 12 attributes are implemented. The hanging baseline (0.8 of the ascent) and the ideographic one (the descent) come from the font's ascent and descent: its `BASE` table is not read. **Text clusters and ranges** (`getTextClusters()`, `getActualBoundingBox()`, `getSelectionRects()`, `getIndexFromOffset()`) **are not supported.** |
 | `ImageData` | Constructor overloads `new ImageData(sw, sh)` and `new ImageData(Uint8ClampedArray, sw, optional sh)` are exposed. **`colorSpace` is not exposed**; pixel data is always sRGB. |
 | `CanvasImageSource` sources | A WebGL or WebGL 2 `<canvas>` is drawn, patterned and turned into an `ImageBitmap` through a copy of its drawing buffer (premultiplied; with `preserveDrawingBuffer: false` a buffer already presented reads cleared); a `bitmaprenderer` canvas yields nothing. **`drawImage(video)` draws nothing and `createPattern(video)` returns `null`** even when the video has a frame (HTML uses its current frame); only `createImageBitmap()` and WebGL take video frames. |
 | `ImageBitmap` | `close()` is implemented (releases the bitmap). `createImageBitmap()` honors `premultiplyAlpha` (`"default"` keeps premultiplied pixels). `createImageBitmap(video)` copies the current frame at its size when the video has frame data (`HAVE_CURRENT_DATA` or later) and its player keeps frames in memory (FFmpeg); otherwise it rejects with `InvalidStateError`. A video whose media data is not CORS-same-origin gives a bitmap that is not origin-clean. `createImageBitmap()` rejects with `InvalidStateError` when the source or the bitmap would be wider or taller than 32767 pixels, the bitmap larger than 2 GiB, or it cannot be allocated. |

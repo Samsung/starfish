@@ -265,6 +265,21 @@ PlatformFontFace* FontFaceImplCairo::faceWithWeight(char weight)
     return result;
 }
 
+FT_BBox FontFaceImplCairo::outlineBox(unsigned glyph)
+{
+    ensureFonts();
+    // Color glyphs and bitmaps have no outline; take their cell in the line.
+    if (FT_HAS_COLOR(m_face) ||
+        FT_Load_Glyph(m_face, glyph, FT_LOAD_NO_SCALE)) {
+        FT_Fixed advance = 0;
+        FT_Get_Advance(m_face, glyph, FT_LOAD_NO_SCALE, &advance);
+        return { 0, m_descender, advance, m_ascender };
+    }
+    const auto& metrics = m_face->glyph->metrics;
+    return { metrics.horiBearingX, metrics.horiBearingY - metrics.height,
+             metrics.horiBearingX + metrics.width, metrics.horiBearingY };
+}
+
 std::pair<std::pair<FontFaceImplCairo*, size_t>,
           std::pair<unsigned, LayoutUnit>>
 FontImplCairo::loadGlyph(char32_t ch, char32_t variationSelector)
@@ -724,6 +739,63 @@ LayoutUnit FontImplCairo::measureText(const StringView& str)
     result += m_letterSpacing * str.length();
 
     return result;
+}
+
+// This follows how CanvasCairo.cpp's drawGlyphsCairo() places the glyphs.
+Unit::Rect FontImplCairo::inkBounds(const StringView& str)
+{
+    Unit::Rect bounds;
+    if (str.length() == 0 || size() == 0) {
+        return bounds;
+    }
+
+    auto unite = [&](FontFaceImplCairo* face, unsigned glyph, float x,
+                     float y) {
+        auto box = face->outlineBox(glyph);
+        if (box.xMin == box.xMax) {
+            return;
+        }
+        if (face->needsEmboldening(weight())) {
+            // FT_GlyphSlot_Embolden() adds this to the right and the top.
+            box.xMax += face->m_unitsPerEM / 24;
+            box.yMax += face->m_unitsPerEM / 24;
+        }
+        const float scale = size() / face->m_unitsPerEM;
+        bounds.unite(Unit::Rect(x + box.xMin * scale, y - box.yMax * scale,
+                                (box.xMax - box.xMin) * scale,
+                                (box.yMax - box.yMin) * scale));
+    };
+
+    float x = 0;
+    if (cairoBackendCanUseSimpleFontPath(this, str)) {
+        auto accessData = str.bufferAccessData();
+        for (size_t i = 0; i < accessData.length; i++) {
+            auto glyph = loadGlyph(accessData.charAt(i));
+            if (glyph.second.first) {
+                unite(glyph.first.first, glyph.second.first, x, 0);
+                x += glyph.second.second.toFloat();
+            } else {
+                // A character that no font has is painted as a box.
+                bounds.unite(Unit::Rect(x, -metrics().m_ascender.toFloat(),
+                                        spaceWidth(),
+                                        metrics().m_fontHeight.toFloat()));
+                x += spaceWidth();
+            }
+            x += m_letterSpacing;
+        }
+        return bounds;
+    }
+
+    for (const auto& run : generateFontCairoTextRuns(&str, this)) {
+        for (size_t i = 0; i < run.m_glyphs.size(); i++) {
+            const auto& position = run.m_glyphPositions[i];
+            unite(run.m_fontFace, run.m_glyphs[i],
+                  x + position.x().toFloat() + i * m_letterSpacing,
+                  position.y().toFloat());
+        }
+        x += run.m_runWidth.toFloat() + run.m_glyphs.size() * m_letterSpacing;
+    }
+    return bounds;
 }
 
 std::pair<std::pair<FontFaceImplCairo*, size_t>,

@@ -1230,6 +1230,21 @@ bool CanvasRenderingContext2DMixIn::canUseFastPathText(String* text,
     return false;
 }
 
+// Where a text of this width starts, relative to the x that fillText() takes.
+float CanvasRenderingContext2DMixIn::textStart(float width)
+{
+    auto align = m_canvas->canvasTextAlign();
+    if (align == CanvasTextAlign::Center) {
+        return -width / 2;
+    }
+    if (align == CanvasTextAlign::Right ||
+        (align == CanvasTextAlign::End && isLtrDirection()) ||
+        (align == CanvasTextAlign::Start && !isLtrDirection())) {
+        return -width;
+    }
+    return 0;
+}
+
 static float canvasTextTop(CanvasTextBaseline baseline,
                            const FontMetrics& metrics)
 {
@@ -1268,15 +1283,7 @@ void CanvasRenderingContext2DMixIn::drawTextNormal(String* text, float x,
         // the canvas using the same baseline as document-backed text.
         StringView run(text);
         LayoutUnit width = font->measureText(run);
-        float drawnWidth = shouldApplyMaxWidth ? maxWidth : width.toFloat();
-        auto align = m_canvas->canvasTextAlign();
-        if (align == CanvasTextAlign::Center) {
-            x -= drawnWidth / 2;
-        } else if (align == CanvasTextAlign::Right ||
-                   (align == CanvasTextAlign::End && isLtrDirection()) ||
-                   (align == CanvasTextAlign::Start && !isLtrDirection())) {
-            x -= drawnWidth;
-        }
+        x += textStart(shouldApplyMaxWidth ? maxWidth : width.toFloat());
         m_canvas->save();
         m_canvas->translate(x, y + top);
         if (shouldApplyMaxWidth) {
@@ -1487,9 +1494,14 @@ TextMetrics* CanvasRenderingContext2DMixIn::measureText(String* text)
 {
     STARFISH_ASSERT(text != nullptr);
     updateFontIfNeeds();
-    return new TextMetrics(executionContext(),
-                           m_canvas->font()->measureText(StringView(text)), 0,
-                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    Font* font = m_canvas->font();
+    const float width = font->measureText(StringView(text)).toFloat();
+    const auto metrics = font->metrics();
+    return new TextMetrics(
+        executionContext(), font, text, width,
+        Unit::Location(textStart(width),
+                       canvasTextTop(m_canvas->canvasTextBaseline(), metrics) +
+                           metrics.m_ascender.toFloat()));
 }
 
 void CanvasRenderingContext2DMixIn::drawImage(CanvasImageSource image, float dx,

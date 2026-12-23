@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face {
+    font-family: AhemForMetrics;
+    src: url("../../fixtures/resources/webkit/Ahem.ttf");
+}
+</style>
+<canvas id="canvas" width="250" height="200"></canvas>
+<script>
+if (typeof testEnd !== "function") {
+    let passed = 0;
+    let failed = 0;
+    const assert = console.assert.bind(console);
+    console.assert = (condition, message) => {
+        if (condition) {
+            ++passed;
+        } else {
+            ++failed;
+            assert(false, message);
+        }
+    };
+    window.testEnd = () => {
+        document.title = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+        console.log("[text-metrics-boxes] " + document.title);
+    };
+}
+
+const context = canvas.getContext("2d", { willReadFrequently: true });
+
+function check(actual, expected, tolerance, what) {
+    console.assert(Math.abs(actual - expected) <= tolerance,
+        what + ": expected " + expected + ", got " + actual);
+}
+
+// The first and the last painted pixel of a row or a column.
+function paintedRange(x, y, width, height) {
+    const data = context.getImageData(x, y, width, height).data;
+    let first = -1;
+    let last = -1;
+    for (let i = 0; i < data.length / 4; ++i) {
+        if (data[i * 4 + 3] > 127) {
+            first = first < 0 ? i : first;
+            last = i + 1;
+        }
+    }
+    return [first, last];
+}
+
+// Ahem draws solid boxes: "x" fills the em, "p" only the part of it below
+// the baseline, and U+00C9 the part above.
+function checkPaintedBox(font, text) {
+    context.font = font;
+    const what = [font, context.direction, context.textAlign,
+        context.textBaseline, JSON.stringify(text)].join(" ");
+    const metrics = context.measureText(text);
+    const left = 100 - metrics.actualBoundingBoxLeft;
+    const right = 100 + metrics.actualBoundingBoxRight;
+    const top = 100 - metrics.actualBoundingBoxAscent;
+    const bottom = 100 + metrics.actualBoundingBoxDescent;
+    console.assert(right > left && bottom > top, what + " has a box");
+
+    context.clearRect(0, 0, 250, 200);
+    context.fillText(text, 100, 100);
+    const row = paintedRange(0, Math.floor((top + bottom) / 2), 250, 1);
+    const column = paintedRange(Math.floor((left + right) / 2), 0, 1, 200);
+    check(left, row[0], 1.5, what + " left");
+    check(right, row[1], 1.5, what + " right");
+    check(top, column[0], 1.5, what + " top");
+    check(bottom, column[1], 1.5, what + " bottom");
+}
+
+async function run() {
+    await document.fonts.load("50px AhemForMetrics");
+
+    const baselines = ["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"];
+    for (const font of ["50px AhemForMetrics", "bold 50px AhemForMetrics"]) {
+        for (const baseline of baselines) {
+            context.textBaseline = baseline;
+            for (const text of ["x", "p", "\u00c9"]) {
+                checkPaintedBox(font, text);
+            }
+        }
+        context.textBaseline = "alphabetic";
+        for (const direction of ["ltr", "rtl"]) {
+            context.direction = direction;
+            for (const align of ["start", "center", "end"]) {
+                context.textAlign = align;
+                checkPaintedBox(font, "x");
+            }
+        }
+        context.direction = "ltr";
+        context.textAlign = "start";
+        checkPaintedBox(font, " x");
+        checkPaintedBox(font, "x ");
+    }
+
+    // The distance of the alphabetic baseline below each textBaseline.
+    const depths = [40, 32, 15, 0, -10, -10];
+    context.font = "50px AhemForMetrics";
+    baselines.forEach((baseline, i) => {
+        context.textBaseline = baseline;
+        const metrics = context.measureText("p");
+        check(metrics.fontBoundingBoxAscent, 40 - depths[i], 0.01, baseline + " font ascent");
+        check(metrics.fontBoundingBoxDescent, 10 + depths[i], 0.01, baseline + " font descent");
+        check(metrics.hangingBaseline, 32 - depths[i], 0.01, baseline + " hanging baseline");
+        check(metrics.alphabeticBaseline, -depths[i], 0.01, baseline + " alphabetic baseline");
+        check(metrics.ideographicBaseline, -10 - depths[i], 0.01, baseline + " ideographic baseline");
+    });
+    context.textBaseline = "alphabetic";
+
+    const spaces = context.measureText("  ");
+    check(spaces.width, 100, 0.01, "width of spaces");
+    check(spaces.actualBoundingBoxLeft + spaces.actualBoundingBoxRight, 0, 0.01, "ink width of spaces");
+    check(spaces.actualBoundingBoxAscent + spaces.actualBoundingBoxDescent, 0, 0.01, "ink height of spaces");
+
+    // The values are those of the state at the call.
+    const before = context.measureText("x");
+    context.font = "10px AhemForMetrics";
+    context.textAlign = "right";
+    context.textBaseline = "top";
+    check(before.actualBoundingBoxRight, 50, 0.01, "right after a change of state");
+    check(before.actualBoundingBoxAscent, 40, 0.01, "ascent after a change of state");
+    check(before.fontBoundingBoxAscent, 40, 0.01, "font ascent after a change of state");
+}
+
+run().catch(error => console.assert(false, "unexpected error: " + error)).then(testEnd);
+</script>

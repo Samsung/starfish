@@ -641,7 +641,17 @@ http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.basic.
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.basic-manual.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.draw.stroke.unaffected.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.direction.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.direction.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.rtl.text.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.measure.textAlign.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.actualBoundingBox.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.actualBoundingBox.small-font.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights-low-ascent.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights-zero-descent.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.emHeights.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.fontBoundingBox-reduced-ascent.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.fontBoundingBox.ahem.html
+http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.fontBoundingBox.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.basic.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.measure.width.empty.html
 http://web-platform.test:8000/html/canvas/element/the-canvas-state/2d.state.saverestore.bitmap.html
@@ -697,3 +707,17 @@ http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.fi
 http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-4.html
 http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-5.html
 http://web-platform.test:8000/html/canvas/offscreen/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-6.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.direction.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.direction.worker.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.rtl.text.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.rtl.text.worker.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.textAlign.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.measure.textAlign.worker.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.actualBoundingBox.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.actualBoundingBox.small-font.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights-low-ascent.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights-zero-descent.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.emHeights.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fontBoundingBox-reduced-ascent.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fontBoundingBox.ahem.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fontBoundingBox.html

@@ -23,34 +23,36 @@
 #ifdef STARFISH_ENABLE_CANVAS
 
 #include "binding/ScriptWrappable.h"
+#include "core/style/Unit.h"
 
 namespace Starfish {
+
+class Font;
+
+// https://html.spec.whatwg.org/multipage/canvas.html#textmetrics
 class TextMetrics : public ScriptWrappable {
 public:
-    TextMetrics(ExecutionContext* ownerExecutionContext, double width,
-                double actualBoundingBoxLeft, double actualBoundingBoxRight,
-                double fontBoundingBoxAscent, double fontBoundingBoxDescent,
-                double actualBoundingBoxAscent, double actualBoundingBoxDescent,
-                double emHeightAscent, double emHeightDescent,
-                double hangingBaseline, double alphabeticBaseline,
-                double ideographicBaseline);
+    // The text's alphabetic baseline starts at origin, relative to the point
+    // that fillText() would take.
+    TextMetrics(ExecutionContext* ownerExecutionContext, Font* font,
+                String* text, float width, Unit::Location origin);
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
     DECLARE_BINDING_TYPE(TextMetrics);
     virtual ScriptBindingInstance* scriptBindingInstance();
 
     DEFINE_GETTER(double, width);
-    DEFINE_GETTER(double, actualBoundingBoxLeft);
-    DEFINE_GETTER(double, actualBoundingBoxRight);
-    DEFINE_GETTER(double, fontBoundingBoxAscent);
-    DEFINE_GETTER(double, fontBoundingBoxDescent);
-    DEFINE_GETTER(double, actualBoundingBoxAscent);
-    DEFINE_GETTER(double, actualBoundingBoxDescent);
-    DEFINE_GETTER(double, emHeightAscent);
-    DEFINE_GETTER(double, emHeightDescent);
-    DEFINE_GETTER(double, hangingBaseline);
-    DEFINE_GETTER(double, alphabeticBaseline);
-    DEFINE_GETTER(double, ideographicBaseline);
+    double actualBoundingBoxLeft();
+    double actualBoundingBoxRight();
+    double fontBoundingBoxAscent();
+    double fontBoundingBoxDescent();
+    double actualBoundingBoxAscent();
+    double actualBoundingBoxDescent();
+    double emHeightAscent();
+    double emHeightDescent();
+    double hangingBaseline();
+    double alphabeticBaseline();
+    double ideographicBaseline();
 
     ExecutionContext* executionContext()
     {
@@ -58,20 +60,15 @@ public:
     }
 
 private:
-    TextMetrics(ExecutionContext* ownerExecutionContext);
+    const Unit::Rect& inkBounds();
+
     ExecutionContext* m_executionContext;
+    Font* m_font;
+    String* m_text;
     double m_width;
-    double m_actualBoundingBoxLeft;
-    double m_actualBoundingBoxRight;
-    double m_fontBoundingBoxAscent;
-    double m_fontBoundingBoxDescent;
-    double m_actualBoundingBoxAscent;
-    double m_actualBoundingBoxDescent;
-    double m_emHeightAscent;
-    double m_emHeightDescent;
-    double m_hangingBaseline;
-    double m_alphabeticBaseline;
-    double m_ideographicBaseline;
+    Unit::Location m_origin;
+    // Most callers read only the width, and this has to load every glyph.
+    Optional<Unit::Rect> m_inkBounds;
 };
 } // namespace Starfish
 #endif

@@ -220,6 +220,17 @@ public:
 
     PlatformFontFace* faceWithWeight(char weight) override;
 
+    // CSS Fonts 4 font-synthesis-weight: a bold request (600 or more) on
+    // a face lighter than that is drawn emboldened, as Blink does. Color
+    // glyphs such as emoji are not, as in Blink.
+    bool needsEmboldening(char weight)
+    {
+        return weight >= 6 && !m_isBold && !FT_HAS_COLOR(freetypeFace());
+    }
+
+    // The box of a glyph's outline in font units, with y pointing up.
+    FT_BBox outlineBox(unsigned glyph);
+
     FT_Face freetypeFace()
     {
         ensureFonts();
@@ -301,6 +312,7 @@ public:
     }
 
     virtual LayoutUnit measureText(const StringView& str);
+    virtual Unit::Rect inkBounds(const StringView& str) override;
 
     std::pair<std::pair<FontFaceImplCairo*, size_t>,
               std::pair<unsigned, LayoutUnit>>

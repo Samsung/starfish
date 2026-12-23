@@ -25,31 +25,17 @@
 #include "core/dom/Document.h"
 #include "core/dom/canvas/TextMetrics.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/modules/canvas/font/Font.h"
 
 namespace Starfish {
-TextMetrics::TextMetrics(ExecutionContext* ownerExecutionContext, double width,
-                         double actualBoundingBoxLeft,
-                         double actualBoundingBoxRight,
-                         double fontBoundingBoxAscent,
-                         double fontBoundingBoxDescent,
-                         double actualBoundingBoxAscent,
-                         double actualBoundingBoxDescent, double emHeightAscent,
-                         double emHeightDescent, double hangingBaseline,
-                         double alphabeticBaseline, double ideographicBaseline)
+TextMetrics::TextMetrics(ExecutionContext* ownerExecutionContext, Font* font,
+                         String* text, float width, Unit::Location origin)
     : ScriptWrappable(this)
     , m_executionContext(ownerExecutionContext)
+    , m_font(font)
+    , m_text(text)
     , m_width(width)
-    , m_actualBoundingBoxLeft(actualBoundingBoxLeft)
-    , m_actualBoundingBoxRight(actualBoundingBoxRight)
-    , m_fontBoundingBoxAscent(fontBoundingBoxAscent)
-    , m_fontBoundingBoxDescent(fontBoundingBoxDescent)
-    , m_actualBoundingBoxAscent(actualBoundingBoxAscent)
-    , m_actualBoundingBoxDescent(actualBoundingBoxDescent)
-    , m_emHeightAscent(emHeightAscent)
-    , m_emHeightDescent(emHeightDescent)
-    , m_hangingBaseline(hangingBaseline)
-    , m_alphabeticBaseline(alphabeticBaseline)
-    , m_ideographicBaseline(ideographicBaseline)
+    , m_origin(origin)
 {
     STARFISH_ASSERT(ownerExecutionContext != nullptr);
 }
@@ -57,6 +43,75 @@ TextMetrics::TextMetrics(ExecutionContext* ownerExecutionContext, double width,
 ScriptBindingInstance* TextMetrics::scriptBindingInstance()
 {
     return executionContext()->scriptBindingInstance();
+}
+
+const Unit::Rect& TextMetrics::inkBounds()
+{
+    if (!m_inkBounds) {
+        m_inkBounds = m_font->inkBounds(StringView(m_text));
+    }
+    return m_inkBounds.value();
+}
+
+double TextMetrics::actualBoundingBoxLeft()
+{
+    return -(m_origin.x() + inkBounds().x());
+}
+
+double TextMetrics::actualBoundingBoxRight()
+{
+    return m_origin.x() + inkBounds().maxX();
+}
+
+double TextMetrics::actualBoundingBoxAscent()
+{
+    return -(m_origin.y() + inkBounds().y());
+}
+
+double TextMetrics::actualBoundingBoxDescent()
+{
+    return m_origin.y() + inkBounds().maxY();
+}
+
+double TextMetrics::fontBoundingBoxAscent()
+{
+    return m_font->metrics().m_ascender.toFloat() - m_origin.y();
+}
+
+double TextMetrics::fontBoundingBoxDescent()
+{
+    return m_origin.y() - m_font->metrics().m_descender.toFloat();
+}
+
+// The em box takes the font's ascent and descent in proportion.
+double TextMetrics::emHeightAscent()
+{
+    const auto metrics = m_font->metrics();
+    const float height = metrics.m_fontHeight.toFloat();
+    const float ratio = height ? metrics.m_ascender.toFloat() / height : 0;
+    return m_font->size() * ratio - m_origin.y();
+}
+
+double TextMetrics::emHeightDescent()
+{
+    return m_font->size() - emHeightAscent();
+}
+
+double TextMetrics::hangingBaseline()
+{
+    // The same place as canvasTextTop() puts it.
+    const float ascender = m_font->metrics().m_ascender.toFloat();
+    return ascender - ascender * 0.2f - m_origin.y();
+}
+
+double TextMetrics::alphabeticBaseline()
+{
+    return -m_origin.y();
+}
+
+double TextMetrics::ideographicBaseline()
+{
+    return -fontBoundingBoxDescent();
 }
 } // namespace Starfish
 

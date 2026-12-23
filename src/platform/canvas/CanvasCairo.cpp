@@ -2547,18 +2547,15 @@ private:
     }
 #endif
 
-    // CSS Fonts 4 font-synthesis-weight: a bold request (600 or more) on a
-    // face lighter than that is drawn emboldened, as Blink does; advances
-    // stay those of the face. The emboldened face comes from a pattern so
-    // cairo caches it apart from the plain face of the same FT_Face.
+    // The advances of an emboldened face stay those of the face. It comes from
+    // a pattern so cairo caches it apart from the plain face of the same
+    // FT_Face.
     // A cairo built without its fontconfig backend (Android) has no
     // pattern-based face, so text there keeps the face's own weight.
     cairo_font_face_t* createCairoFontFace(FontFaceImplCairo* fontFace)
     {
 #if CAIRO_HAS_FC_FONT
-        // Color glyphs such as emoji are not emboldened, as in Blink.
-        if (lastState()->m_font->weight() >= 6 && !fontFace->m_isBold &&
-            !FT_HAS_COLOR(fontFace->freetypeFace())) {
+        if (fontFace->needsEmboldening(lastState()->m_font->weight())) {
             FcPattern* pattern = FcPatternCreate();
             FcPatternAddFTFace(pattern, FC_FT_FACE, fontFace->freetypeFace());
             FcPatternAddBool(pattern, FC_EMBOLDEN, FcTrue);
