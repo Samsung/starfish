@@ -99,6 +99,8 @@ public:
     NULLABLE ServiceWorkerRegistrationData* getRegistration(String* scope);
     NULLABLE ServiceWorkerRegistrationData* getRegistration(
         ServiceWorkerRegistrationId registrationId);
+    void forgetRegistration(ServiceWorkerRegistrationData* registration);
+    bool isUsedByAnyClient(ServiceWorkerRegistrationData* registration);
 
     void setRegistration(String* scope,
                          ServiceWorkerUpdateViaCache updateViaCacheMode);
@@ -121,9 +123,12 @@ public:
     void postMessageToServiceWorker(ServiceWorkerMessageData* data);
     void postMessageToClient(ServiceWorkerMessageData* data);
 
-    bool isEmptyRegistrationMap()
+    // Nothing left to serve: no registration, not even an unregistered one
+    // still in use, and no connected client that may register again.
+    bool isIdle()
     {
-        return m_scopeToRegistrationMap.size() == 0;
+        return m_scopeToRegistrationMap.size() == 0 &&
+               m_uninstallingRegistrations.empty() && m_clients.empty();
     }
 
     void handleFetch(FetchEventRequestData* data,
@@ -149,6 +154,9 @@ private:
     ServiceWorkerClientMap m_clients;
 
     ServiceWorkerRegistrationMap m_scopeToRegistrationMap;
+    // Unregistered registrations that clients still use: out of the scope
+    // map, but still found by id until Clear Registration.
+    GCVector<ServiceWorkerRegistrationData*> m_uninstallingRegistrations;
 };
 } // namespace Starfish
 

@@ -312,6 +312,11 @@ ServiceWorkerHostJobHandler::getRegistration(
             return registration;
         }
     }
+    for (auto registration : m_uninstallingRegistrations) {
+        if (registration->id == registrationId) {
+            return registration;
+        }
+    }
 
     TRACEF(HOST, "1: %s (Not Found)", registrationId.toString());
     return nullptr;
@@ -896,6 +901,18 @@ void ServiceWorkerHostJobHandler::resolveJobPromise(
     job->hostConnection()->resolveJobPromise(job, registration);
 }
 
+// https://w3c.github.io/ServiceWorker/#dfn-use
+bool ServiceWorkerHostJobHandler::isUsedByAnyClient(
+    ServiceWorkerRegistrationData* registration)
+{
+    for (const auto& pair : m_clientIdToRegistrationIdMap) {
+        if (registration->id == pair.second) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool ServiceWorkerHostJobHandler::tryClearRegistration(
     ServiceWorkerRegistrationData* registration)
 {
@@ -906,10 +923,8 @@ bool ServiceWorkerHostJobHandler::tryClearRegistration(
     // 1. Invoke `Clear Registration` with registration if no service worker
     // client is using registration and all of the following conditions are
     // true:
-    for (const auto& pair : m_clientIdToRegistrationIdMap) {
-        if (registration->id == pair.second) {
-            return false;
-        }
+    if (isUsedByAnyClient(registration)) {
+        return false;
     }
 
     // 1.1 registration’s installing worker is null or the result of running
@@ -999,7 +1014,28 @@ void ServiceWorkerHostJobHandler::clearRegistration(
 
     // 5. Let scopeString be registration’s serialized scope url.
     // 6. Remove scope to registration map[scopeString].
-    m_scopeToRegistrationMap.erase(registration->scope);
+    forgetRegistration(registration);
+}
+
+void ServiceWorkerHostJobHandler::forgetRegistration(
+    ServiceWorkerRegistrationData* registration)
+{
+    // Unregister already removed it; a newer registration for the same scope
+    // may own the entry now, so remove the entry only while it is this one.
+    for (auto it = m_scopeToRegistrationMap.begin();
+         it != m_scopeToRegistrationMap.end(); ++it) {
+        if (it->second == registration) {
+            m_scopeToRegistrationMap.erase(it);
+            break;
+        }
+    }
+    for (auto it = m_uninstallingRegistrations.begin();
+         it != m_uninstallingRegistrations.end(); ++it) {
+        if (*it == registration) {
+            m_uninstallingRegistrations.erase(it);
+            break;
+        }
+    }
 }
 
 void ServiceWorkerHostJobHandler::terminateServiceWorker(
@@ -1188,6 +1224,14 @@ void ServiceWorkerHostJobHandler::unregisterServiceWorker(ServiceWorkerJob* job)
     // 4. Set registration’s uninstalling flag.
     registration->setIsUninstalling(true);
 
+    // https://w3c.github.io/ServiceWorker/#unregister-algorithm
+    // Remove registration map[(job’s storage key, job’s scope url)].
+    // The registration leaves the map now, not when it is cleared: clients
+    // still using it keep it alive, but a later register() for the scope must
+    // start a new registration instead of resolving with this one.
+    forgetRegistration(registration);
+    m_uninstallingRegistrations.push_back(registration);
+
     m_registrationStore->remove(registration);
 
     // 5. Invoke Resolve Job Promise with job and true.
@@ -1323,6 +1367,16 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
         TRACE(HOST, "1: client is unregistered");
         m_clientIdToRegistrationIdMap.erase(request->contextId);
         m_clients.erase(request->contextId);
+        // https://w3c.github.io/ServiceWorker/#on-client-unload-algorithm
+        // An unregistered registration is cleared once its last client is
+        // gone. Iterate a copy: clearing one removes it from the list.
+        GCVector<ServiceWorkerRegistrationData*> uninstalling(
+            m_uninstallingRegistrations);
+        for (auto registration : uninstalling) {
+            tryClearRegistration(registration);
+        }
+        // The last client leaving may leave the daemon with nothing to serve.
+        m_SWServer->tryTerminate();
     } else {
         STARFISH_ASSERT_NOT_REACHED();
     }

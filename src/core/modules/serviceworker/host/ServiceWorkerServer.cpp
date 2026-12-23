@@ -151,7 +151,15 @@ bool ServiceWorkerServer::tryTerminate()
         return true;
     }
 
-    if (jobHandler()->isEmptyRegistrationMap() == true) {
+    // Only an embedder that tears the process down can terminate it.
+    // Without one, entering the terminating state would leave a live daemon
+    // that ignores every later message, so a page registering again after
+    // its last registration went away would wait forever.
+    if (!m_client) {
+        return false;
+    }
+
+    if (jobHandler()->isIdle()) {
         m_isTerminating = true;
         // TODO: notify termination
         m_perProcess->messageLoop()->addIdler(
@@ -162,7 +170,7 @@ bool ServiceWorkerServer::tryTerminate()
             },
             this);
     } else {
-        TRACE(HOST, "1. registration map isn't empty");
+        TRACE(HOST, "1. still serving registrations or clients");
         return false;
     }
 
