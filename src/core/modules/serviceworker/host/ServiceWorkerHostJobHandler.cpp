@@ -151,6 +151,10 @@ public:
         // to true.
         if (map == nullptr) {
             hasUpdatedResources = true;
+        } else if (!newestWorker->scriptURL->equals(job->data()->scriptURL)) {
+            // map has no entry for a script url the newest worker never
+            // loaded, so this is a new script whatever its bytes.
+            hasUpdatedResources = true;
         } else {
             // 9.24 Else if newestWorker’s classic scripts imported flag is set
         }
@@ -730,8 +734,8 @@ void ServiceWorkerHostJobHandler::tryActivate(
     bool condition1 =
         serviceWorkerHasNoPendingEvents(registration->activeWorker());
 
-    // TODO: no `service worker client` is using registration
-    bool isNoServiceWorkerClientIsUsingRegistration = false;
+    bool isNoServiceWorkerClientIsUsingRegistration =
+        !isUsedByAnyClient(registration);
 
     // or registration’s waiting worker's `skip waiting flag` is set.
     bool condition2 = (isNoServiceWorkerClientIsUsingRegistration ||
