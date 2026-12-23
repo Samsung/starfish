@@ -26,6 +26,7 @@
 #include "binding/ScriptWrappable.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/worker/WorkerConfig.h"
+#include "core/modules/worker/util/LocalStorageHelper.h"
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/worker/WebWorker.h"
@@ -227,7 +228,8 @@ void ServiceWorkerFetchJob::successJob()
         m_contextId, m_id, m_url);
     data->isSuccessful = true;
 
-    if (m_response->cachePath().empty()) {
+    // The worker may have deleted the cache its response came from.
+    if (!LocalStorageHelper::File::exists(m_response->cachePath())) {
         data->isCached = false;
         auto stream =
             new FetchCacheStream(ServiceWorkerAgent::instance()

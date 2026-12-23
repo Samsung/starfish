@@ -12,4 +12,5 @@ interface Internal {
   // https://w3c.github.io/ServiceWorker/#cachestorage-interface
   [NewObject] Promise<any> open(DOMString cacheName);
   [NewObject] Promise<sequence<DOMString>> cache_storage_keys();
+  [NewObject] Promise<boolean> cache_storage_delete(DOMString cacheName);
 };

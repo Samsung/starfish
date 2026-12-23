@@ -1,62 +1,13 @@
 const Cache = require('./cache');
 
-function openDB() {
-  return new Promise((rs) => {
-    // Open (or create) the database
-    const open = indexedDB.open('cachestorage', 4);
-    // Create the schema
-    open.onupgradeneeded = function () {
-      const db = open.result;
-      // cointains all storage containsers
-      db.createObjectStore('storages', { keyPath: 'cacheName' });
-      // contains all cache of request and responses
-      db.createObjectStore('caches', { autoIncrement: true }).createIndex(
-        'cacheName',
-        'cacheName',
-        { unique: false },
-      );
-    };
-
-    open.onsuccess = () => {
-      // Start a new transaction
-      rs(open.result);
-    };
-  });
-}
-
 class CacheStorage {
   /**
    * [delete description]
    * @return {[type]} [description]
    */
   async delete(cacheName) {
-    // Should resolve to false if there is nothing to delete
-    const keys = await this.keys();
-
-    if (!keys.includes(cacheName)) {
-      return false;
-    }
-
-    const db = await openDB();
-
-    // Start a new transaction
-    const tx = db.transaction(['storages', 'caches'], 'readwrite');
-    tx.objectStore('storages').delete(cacheName);
-
-    const caches = tx.objectStore('caches');
-    const index = caches.index('cacheName');
-    const request = index.getAllKeys(IDBKeyRange.only(cacheName));
-
-    request.onsuccess = function (tx) {
-      for (let key of this.result) {
-        caches.delete(key);
-      }
-    };
-
-    return new Promise((rs, rj) => {
-      tx.oncomplete = () => rs(true);
-      tx.onerror = () => rj(false);
-    });
+    // Resolves to false if there is nothing to delete
+    return internal.cache_storage_delete(cacheName);
   }
 
   /**

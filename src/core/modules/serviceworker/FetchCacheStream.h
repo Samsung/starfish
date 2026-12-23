@@ -30,6 +30,7 @@ namespace Starfish {
 class Response;
 class Request;
 class ResourceRequest;
+class String;
 
 struct FetchCacheStreamResponseData : public gc {
     std::string mimeType;
@@ -45,7 +46,7 @@ public:
     FetchCacheStream(const std::string& rootPath, bool useComplexKey = false);
     virtual ~FetchCacheStream();
 
-    bool open(size_t originHashValue, const std::string& cacheName);
+    bool open(size_t originHashValue, String* cacheName);
     bool open(const std::string& dirName);
 
     bool writeResponse(size_t urlHashValue, FetchCacheStreamResponseData* data);
@@ -59,6 +60,7 @@ public:
                                      ResourceRequest* resourceRequest);
 
     bool getKeys(size_t cacheScopeDirHash, Escargot::ValueVectorRef* result);
+    bool deleteCache(size_t cacheScopeDirHash, String* cacheName);
 
     DEFINE_GETTER(bool, useComplexKey);
 

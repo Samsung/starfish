@@ -147,7 +147,7 @@ Promise* Internal::open(String* cacheName)
 
             auto fetchCacheStream = new FetchCacheStream(m_localStorageRootDir);
             m_result = fetchCacheStream->open(m_url->urlString()->hashValue(),
-                                              CSTR(m_cacheName));
+                                              m_cacheName);
             if (m_result) {
                 m_resultValue =
                     m_internal->wrapFetchCacheStream(fetchCacheStream);
@@ -326,6 +326,37 @@ Promise* Internal::cache_storage_keys()
     auto task = new CacheStroageKeysTask(this, promise);
     task->m_url = m_url;
     task->m_context = m_scriptBindingInstance->scriptContext();
+    task->start();
+
+    return promise;
+}
+
+Promise* Internal::cache_storage_delete(String* cacheName)
+{
+    class CacheStorageDeleteTask : public CacheTask {
+    public:
+        CacheStorageDeleteTask(Internal* i, Promise* p)
+            : CacheTask(i, p)
+        {
+        }
+
+        void run() override
+        {
+            TRACE(INTERNAL, taskId(), CSTR(m_cacheName));
+            m_result = true;
+            m_resultValue =
+                ValueRef::create(m_internal->fetchCacheStream()->deleteCache(
+                    m_url->urlString()->hashValue(), m_cacheName));
+        }
+
+        ResourceURL* m_url{ nullptr };
+        String* m_cacheName{ nullptr };
+    };
+
+    auto promise = new Promise(m_scriptBindingInstance);
+    auto task = new CacheStorageDeleteTask(this, promise);
+    task->m_url = m_url;
+    task->m_cacheName = cacheName;
     task->start();
 
     return promise;

@@ -81,23 +81,26 @@ FetchCacheStream::~FetchCacheStream()
     //  internally, such as std::string, but are not gc targets.
 }
 
-bool FetchCacheStream::open(size_t originHashValue,
-                            const std::string& cacheName)
-{
-    if (cacheName.empty()) {
-        return false;
-    }
+// A cache name is any string script chooses: it may hold "/" or "..", and may
+// be longer than a file name can be. So it never becomes a path; the directory
+// is named by its hash and this file in it keeps the name for keys().
+// Names whose hashes collide share a cache, as URLs already do here.
+static const char* const s_cacheNameFile = "/name";
 
+bool FetchCacheStream::open(size_t originHashValue, String* cacheName)
+{
     auto hashValue = std::to_string(originHashValue);
     m_cacheDirPath = m_cacheDirPath + "/" + hashValue;
     LocalStorageHelper::File::mkdirIfNotExists(m_cacheDirPath);
 
     m_cacheScopeDirPath = m_cacheDirPath;
 
-    m_cacheDirPath = m_cacheDirPath + "/" + cacheName;
+    m_cacheDirPath =
+        m_cacheDirPath + "/" + std::to_string(cacheName->hashValue());
     LocalStorageHelper::File::mkdirIfNotExists(m_cacheDirPath);
 
-    return true;
+    LocalStorageHelper::Writer writer(m_cacheDirPath + s_cacheNameFile);
+    return writer.writeString(cacheName->toUTF8NonGCString());
 }
 
 bool FetchCacheStream::open(const std::string& dirName)
@@ -218,9 +221,33 @@ bool FetchCacheStream::getKeys(size_t cacheScopeDirHash,
     }
 
     for (const auto& entry : entries) {
-        result->pushBack(
-            Escargot::StringRef::createFromUTF8(entry.data(), entry.length()));
+        std::string name;
+        LocalStorageHelper::Reader reader(cacheScopeDirPath + "/" + entry +
+                                          s_cacheNameFile);
+        if (reader.readString(name)) {
+            result->pushBack(Escargot::StringRef::createFromUTF8(
+                name.data(), name.length()));
+        }
     }
+    return true;
+}
+
+bool FetchCacheStream::deleteCache(size_t cacheScopeDirHash, String* cacheName)
+{
+    std::string path = m_cacheDirPath + "/" +
+                       std::to_string(cacheScopeDirHash) + "/" +
+                       std::to_string(cacheName->hashValue());
+    if (!LocalStorageHelper::File::exists(path + s_cacheNameFile)) {
+        return false;
+    }
+
+    std::vector<std::string> entries;
+    LocalStorageHelper::File::getFileNamesInDirectory(
+        entries, path, LocalStorageHelper::File::Type::REGULAR);
+    for (const auto& entry : entries) {
+        LocalStorageHelper::File::remove(path + "/" + entry);
+    }
+    LocalStorageHelper::File::remove(path);
     return true;
 }
 

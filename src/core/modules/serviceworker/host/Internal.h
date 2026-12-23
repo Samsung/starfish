@@ -63,8 +63,9 @@ public:
 
     Promise* open(String* cacheName); // binding interface
     Promise* put(Escargot::ObjectRef* fetchCacheStreamWrap, Request* request,
-                 Response* response); // binding interface
-    Promise* cache_storage_keys();    // binding interface
+                 Response* response);                 // binding interface
+    Promise* cache_storage_keys();                    // binding interface
+    Promise* cache_storage_delete(String* cacheName); // binding interface
     Promise* matchAll(ExecutionContext* executionContext,
                       Escargot::ObjectRef* fetchCacheStreamWrap,
                       RequestInfo& request); // binding interface
