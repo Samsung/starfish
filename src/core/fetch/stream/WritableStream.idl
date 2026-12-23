@@ -1,0 +1,11 @@
+// https://streams.spec.whatwg.org/#ws-class
+[
+  CustomConstructor(optional object underlyingSink, optional any strategy),
+  Exposed=(Window,Worker),
+  ConstructorCallWith=ExecutionContext
+] interface WritableStream {
+  readonly attribute boolean locked;
+  Promise<any> abort(optional any reason);
+  Promise<any> close();
+  [RaisesException] WritableStreamDefaultWriter getWriter();
+};

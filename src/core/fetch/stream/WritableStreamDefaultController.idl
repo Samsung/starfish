@@ -1,0 +1,7 @@
+// https://streams.spec.whatwg.org/#ws-default-controller-class
+[
+  Exposed=(Window,Worker)
+] interface WritableStreamDefaultController {
+  readonly attribute AbortSignal signal;
+  void error(optional any e);
+};

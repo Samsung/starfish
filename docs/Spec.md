@@ -2537,7 +2537,10 @@ files an installed app can read.
 | `ReadableStreamDefaultReader` | `read()`, `cancel()`, `releaseLock()`, `closed` exposed. Reads queued chunks and propagates source errors. |
 | `ReadableStreamDefaultController` | Exposes `enqueue`, `close`, `error`, and `desiredSize` on controller objects passed to an underlying source. |
 | `ByteLengthQueuingStrategy`, `CountQueuingStrategy` | Accept a `highWaterMark` and provide a size function that measures bytes or counts chunks. |
-| **Not exposed** | `WritableStream`, `TransformStream`, `ReadableStreamBYOBReader`. Globals are `undefined`. |
+| `WritableStream` | Accepts an underlying sink with `start`, `write`, `close`, and `abort` callbacks plus a queuing strategy. Exposes `abort`, `close`, `getWriter`, and `locked`. **Not transferable.** |
+| `WritableStreamDefaultWriter` | `write()`, `close()`, `abort()`, `releaseLock()`, `closed`, `ready`, `desiredSize` exposed. |
+| `WritableStreamDefaultController` | Exposes `error` and `signal` on controller objects passed to an underlying sink. |
+| **Not exposed** | `TransformStream`, `ReadableStreamBYOBReader`. Globals are `undefined`. |
 | **Blob** | `Blob.stream()` is NOT exposed. Use `await blob.text()` / `.arrayBuffer()`. |
 
 ### CSP (Content Security Policy)

@@ -1,0 +1,15 @@
+// https://streams.spec.whatwg.org/#default-writer-class
+[
+  Constructor(WritableStream stream),
+  Exposed=(Window,Worker),
+  ConstructorCallWith=ExecutionContext,
+  RaisesException=Constructor
+] interface WritableStreamDefaultWriter {
+  readonly attribute Promise<any> closed;
+  [RaisesException] readonly attribute unrestricted double? desiredSize;
+  readonly attribute Promise<any> ready;
+  Promise<any> abort(optional any reason);
+  Promise<any> close();
+  void releaseLock();
+  Promise<any> write(optional any chunk);
+};
