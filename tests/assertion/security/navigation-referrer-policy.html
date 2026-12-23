@@ -1,0 +1,115 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A navigation applies its source document's referrer policy</title>
+<body>
+<script>
+(function () {
+  // https://html.spec.whatwg.org/multipage/browsing-the-web.html#create-navigation-params-by-fetching
+  // takes the request's referrer policy from the source document's policy
+  // container. /web-origin/echo-referer answers with the Referer it received.
+  // Every frame loads this page again with ?how= and ?policy=, and navigates
+  // itself, or a frame it holds, to the echo.
+  var echo = '/web-origin/echo-referer';
+  var params = new URLSearchParams(location.search);
+
+  function submit(method, target) {
+    var form = document.createElement('form');
+    form.method = method;
+    form.action = echo;
+    if (target) form.target = target;
+    document.body.appendChild(form);
+    form.submit();
+  }
+  var navigations = {
+    href: function () { location.href = echo; },
+    assign: function () { location.assign(echo); },
+    replace: function () { location.replace(echo); },
+    get: function () { submit('get'); },
+    post: function () { submit('post'); },
+    getFrame: function (name) { submit('get', name); },
+    postFrame: function (name) { submit('post', name); }
+  };
+
+  // Calls back with the echoed Referer once the frame shows the echo.
+  function watch(frame, callback) {
+    frame.addEventListener('load', function () {
+      if (frame.contentWindow.location.pathname === echo) {
+        callback(frame.contentDocument.body.textContent);
+      }
+    });
+  }
+
+  if (params.has('how')) {
+    var how = params.get('how');
+    if (params.get('policy')) {
+      var meta = document.createElement('meta');
+      meta.setAttribute('name', 'referrer');
+      meta.setAttribute('content', params.get('policy'));
+      document.head.appendChild(meta);
+    }
+    var name = 'target-' + how + '-' + params.get('policy');
+    if (/Frame$/.test(how)) {
+      var target = document.createElement('iframe');
+      target.name = name;
+      watch(target, function (referer) {
+        parent.report(params.get('policy'), how, referer);
+      });
+      document.body.appendChild(target);
+    }
+    // After load, so that the navigation is not turned into a replacement.
+    onload = function () { setTimeout(function () { navigations[how](name); }, 0); };
+    return;
+  }
+
+  var finished = false;
+  function finish(passed, message) {
+    if (finished) return;
+    finished = true;
+    console.assert(passed, message);
+    console.log('PRODUCT_SECURITY:' + JSON.stringify({
+      passed: passed, message: message,
+      testHooks: typeof testEnd === 'function'
+    }));
+    if (typeof testEnd === 'function') testEnd();
+  }
+
+  var pending = 0;
+  var wrong = [];
+  // The echo is same-origin, so the default policy sends the full URL.
+  var expected = {
+    '': function (url) { return url; },
+    'origin': function () { return location.origin + '/'; },
+    'no-referrer': function () { return ''; }
+  };
+  function pageURL(policy, how) {
+    return location.origin + location.pathname + '?how=' + how +
+           '&policy=' + policy;
+  }
+  window.report = function (policy, how, referer) {
+    var want = expected[policy](pageURL(policy, how));
+    if (referer !== want) {
+      wrong.push(how + ' under "' + policy + '" sent "' + referer +
+                 '", expected "' + want + '"');
+    }
+    if (--pending === 0) {
+      finish(wrong.length === 0, wrong.join('; ') ||
+             'every navigation applied the document\'s referrer policy');
+    }
+  };
+  setTimeout(function () {
+    finish(false, pending + ' navigations did not complete; ' +
+           wrong.join('; '));
+  }, 8000);
+
+  Object.keys(expected).forEach(function (policy) {
+    Object.keys(navigations).forEach(function (how) {
+      pending++;
+      var frame = document.createElement('iframe');
+      watch(frame, function (referer) { report(policy, how, referer); });
+      frame.src = pageURL(policy, how);
+      document.body.appendChild(frame);
+    });
+  });
+}());
+</script>
+</body>

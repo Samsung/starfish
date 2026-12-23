@@ -64,9 +64,11 @@ def cases(context):
 
     def echo_referer(handler):
         reply(handler, handler.headers.get("Referer", "").encode(),
-              headers=(("Access-Control-Allow-Origin", "*"),))
+              headers=(("Access-Control-Allow-Origin", "*"),
+                       ("Content-Type", "text/plain")))
 
-    context.add_route("/web-origin/echo-referer", echo_referer)
+    context.add_route("/web-origin/echo-referer", echo_referer,
+                      ("GET", "POST"))
 
     # Without an Authorization header it asks for Basic credentials, which a
     # user agent sends from the URL on the retry; see url-credentials-mode.
@@ -157,6 +159,8 @@ def cases(context):
         "assertion/security/referrer-default.html?cross=" + cross))
     yield Case("meta-referrer-keeps-policy", context.http(
         "assertion/security/meta-referrer-keeps-policy.html?cross=" + cross))
+    yield Case("navigation-referrer-policy", context.http(
+        "assertion/security/navigation-referrer-policy.html"), timeout=10)
     yield Case("url-credentials-mode", context.http(
         "assertion/security/url-credentials-mode.html?cross=" + cross))
     yield Case("same-origin-mode", context.http(
