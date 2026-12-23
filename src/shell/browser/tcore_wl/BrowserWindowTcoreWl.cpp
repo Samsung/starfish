@@ -421,13 +421,19 @@ namespace {
             modifiers |= AltModifier;
         }
 
+        unsigned code = 0;
+        tizen_core_wl_event_key_get_keycode(event, &code);
+        if (Starfish::isTcoreBrowserF12(code, symbol) ||
+            Starfish::isTcoreBrowserF12(code, name)) {
+            m_client.keyChanged(LWE::F12Key, isPressed, modifiers);
+            return;
+        }
+
         if (m_inputMethodFocused &&
             !(modifiers & (ControlModifier | AltModifier))) {
             tizen_core_imf_event_key_h key = nullptr;
             tizen_core_imf_event_key_create(&key);
             if (key) {
-                unsigned code = 0;
-                tizen_core_wl_event_key_get_keycode(event, &code);
                 if (name) {
                     tizen_core_imf_event_key_set_keyname(key, name);
                 }

@@ -20,6 +20,16 @@
 #include "TcoreWlKey.h"
 #include "gtest/gtest.h"
 
+TEST(ShellTcoreWlKeyTest, BrowserRecognizesF12OnTizenKeymaps)
+{
+    using Starfish::isTcoreBrowserF12;
+    EXPECT_TRUE(isTcoreBrowserF12(96, "XF86PictureSize"));
+    EXPECT_TRUE(isTcoreBrowserF12(96, "F12"));
+    EXPECT_FALSE(isTcoreBrowserF12(96, nullptr));
+    EXPECT_FALSE(isTcoreBrowserF12(96, "XF86AudioMute"));
+    EXPECT_FALSE(isTcoreBrowserF12(200, "XF86PictureSize"));
+}
+
 TEST(ShellTcoreWlKeyTest, MapsPrintableXkbNames)
 {
     using Starfish::keyValueFromTcoreKeyname;

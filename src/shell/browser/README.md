@@ -422,6 +422,10 @@ button closes it. It shows what the page of the active tab wrote to its
 console and runs lines of script in that page. It is part of the UI:
 with `--no-ui` there is none, F12 is an ordinary key and no log is kept.
 
+On Tizen, the TV keyboard layout can report the physical F12 key as
+`XF86PictureSize`. The browser recognizes that name at XKB keycode 96
+and handles the shortcut even when the console input has focus.
+
 There is one panel for the window, a view of its own showing
 `ui/console.html`, and it is made the first time it is opened. The log is
 per tab and the shell keeps it: every tab's page reports its console

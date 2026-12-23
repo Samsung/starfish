@@ -27,6 +27,17 @@
 
 namespace Starfish {
 
+// Tizen's TV layout names the physical F12 key XF86PictureSize. Restrict
+// this browser shortcut to its XKB position so a separate remote key
+// cannot toggle the console.
+inline bool isTcoreBrowserF12(unsigned code, const char* keyname)
+{
+    constexpr unsigned xkbF12 = 96;
+    return keyname &&
+           (std::strcmp(keyname, "F12") == 0 ||
+            (code == xkbF12 && std::strcmp(keyname, "XF86PictureSize") == 0));
+}
+
 // The LWE key for a tizen-core key name.
 inline LWE::KeyValue keyValueFromTcoreKeyname(const char* keyname)
 {
