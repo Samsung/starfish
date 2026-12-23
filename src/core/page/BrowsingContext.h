@@ -348,6 +348,9 @@ public:
     HistoryManager* historyManager();
 
     void resolveStyleIfNeeds();
+    // Elements in a query container have their final style only after layout.
+    // This does one if the document has any container.
+    void resolveContainerQueriesIfNeeded();
     void buildFrameTreeIfNeeds();
     // return did layout
     bool layoutIfNeeded();
@@ -416,6 +419,8 @@ private:
 
     void computeLayoutPaintingDirty();
 
+    bool layoutFrameTree(unsigned pass);
+
     WebView* m_webView;
     Window* m_window;
 
@@ -430,6 +435,7 @@ private:
     bool m_needsFrameTreeBuild : 1;
     bool m_needsLayout : 1;
     bool m_needsStickyPositionUpdate : 1;
+    bool m_isResolvingContainerQueries : 1;
 
     bool m_keydownEventDefaultPrevented : 1;
     bool m_compositionStartEventDefeaultPrevented : 1;

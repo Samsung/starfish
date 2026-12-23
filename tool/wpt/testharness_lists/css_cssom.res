@@ -1,6 +1,6 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/CSS-namespace-object-class-string.html
 http://web-platform.test:8000/css/cssom/CSSConditionRule-conditionText.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/CSSContainerRule.tentative.html
+http://web-platform.test:8000/css/cssom/CSSContainerRule.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/CSSCounterStyleRule.html
 http://web-platform.test:8000/css/cssom/CSSFontFaceRule.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/CSSFontFeatureValuesRule.html

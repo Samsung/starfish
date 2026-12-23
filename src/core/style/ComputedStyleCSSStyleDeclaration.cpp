@@ -84,6 +84,14 @@ void ComputedStyleCSSStyleDeclaration::setCssText(String* text)
         "These styles are computed, and therefore read-only.");
 }
 
+static bool isInQueryContainer(Node* node)
+{
+    while (node && !node->style()) {
+        node = node->renderingParentNode();
+    }
+    return node && node->style()->isInQueryContainer();
+}
+
 void ComputedStyleCSSStyleDeclaration::triggerResolveComputedStyleIfNeeds(
     CSSStyleValuePair::KeyKind keyKind)
 {
@@ -102,6 +110,9 @@ void ComputedStyleCSSStyleDeclaration::triggerResolveComputedStyleIfNeeds(
 
     // An ancestor's pending style change can affect this resolved value.
     browsingContext->resolveStyleIfNeeds();
+    if (isInQueryContainer(m_node)) {
+        browsingContext->resolveContainerQueriesIfNeeded();
+    }
 
     ComputedStyle* style = m_node->style();
     if (!style) {
@@ -171,13 +182,16 @@ ComputedStyleCSSStyleDeclaration::resolveStyleOfNonRenderedElement()
     }
 
     ComputedStyle* parentStyle = n->style();
+    StyleResolveContext::UnrenderedStyles styles;
     for (size_t i = chain.size(); i > 0; i--) {
         Element* e = chain[i - 1];
         StyleResolveContext ctx(e);
+        ctx.m_unrenderedStyles = &styles;
         // These styles are read back and discarded, never applied to the
         // element, so referenced resources must not be fetched for them.
         parentStyle = ctx.m_styleResolver->resolveStyle(
             ctx, e, parentStyle, false /* loadResources */);
+        styles.push_back(std::make_pair(e, parentStyle));
         ctx.m_styleResolver->clearCssCustomValues();
     }
     return parentStyle;

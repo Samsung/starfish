@@ -443,6 +443,10 @@ section are supported.
 |  | attribute | name | Returns the layer name, or an empty string for an anonymous layer. |
 | [CSSLayerStatementRule](https://drafts.csswg.org/css-cascade-5/#the-csslayerstatementrule-interface) | interface | CSSLayerStatementRule | Represents an @layer statement at-rule. `type` is 0, as the spec gives it no constant. |
 |  | attribute | nameList | Returns the layer names the rule declares. |
+| [CSSContainerRule](https://drafts.csswg.org/css-conditional-5/#the-csscontainerrule-interface) | interface | CSSContainerRule | Represents an @container at-rule. `type` is 0, as the spec gives it no constant. |
+|  | attribute | containerName | Returns the container name of the rule's only condition, or an empty string. |
+|  | attribute | containerQuery | Returns the query of the rule's only condition, or an empty string. |
+|  | attribute | conditions | Returns the container name and the query of each condition. |
 | [CSSKeyframesRule](https://drafts.csswg.org/css-animations/#interface-csskeyframesrule) | interface | CSSKeyframesRule | Represents a complete set of keyframes for a single animation. |
 |  | attribute | name | Returns the name of the keyframes, used by the animation-name property. |
 |  | attribute | cssRules | Gives access to the keyframes in the list. |
@@ -2098,7 +2102,8 @@ The CSS section above does not enumerate at-rules. Implementation status:
 | `@page` | **Not parsed** — falls through `addUnknownAtRule()`. No rendering effect (LWE has no print pipeline). |
 | `@property` | Supported. A rule needs `syntax` and `inherits`, and `initial-value` unless the syntax is `*`; an invalid rule is dropped. A registered property that does not inherit takes its own value or its initial value, never its parent's, and an unset one resolves to its initial value in `var()` and `getComputedStyle()`. The syntax string is not validated and values are not checked against it, so a value of the wrong type is not replaced by the initial value. The rule is exposed as a `CSSPropertyRule`. An `@property` inside a shadow tree does not register. `CSS.registerProperty()` is not exposed. |
 | `@layer` | Supported: named, nested (`a.b`), and anonymous layers, in blocks, statements, and `@import`. The layers of each shadow tree are its own. A block nested inside a style rule is **NOT supported**. |
-| `@container`, `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
+| `@container` | Supported for size queries: `width`, `height`, `inline-size`, `block-size`, `aspect-ratio`, and `orientation`, with `min-`, `max-`, and comparison operators, combined with `not`, `and`, and `or`, and in lists of conditions. A condition with `style()` or `scroll-state()` is never true. A block nested inside a style rule is **NOT supported**. |
+| `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
 
 ### @media query features
 
@@ -2938,7 +2943,7 @@ LWE has **zero** support for CSS Paged Media:
 | `content-visibility: visible / hidden / auto` | Parsed and reported by `getComputedStyle`. Not inherited. `hidden` keeps the element box but builds no frames for its contents, so they are not painted or hit tested. The element does not get paint containment, because `contain` is not supported. `auto` renders the contents like `visible`; it only marks the contents as display locked in the CDP accessibility tree when the element is outside the viewport. No effect on inline boxes, internal table boxes other than cells and captions, and elements without a box. `contentvisibilityautostatechange` is not fired. |
 | `contain-intrinsic-size` | **NOT recognized.** Cannot reserve space for skipped subtrees. |
 | `container-type` / `container-name` / `container` (shorthand) | Supported. The size containment of `container-type` applies to block, flex, and grid containers, but not to replaced elements. Its style containment (counters and quotes) is not implemented. |
-| `@container` at-rule | **Not parsed** — entire rule silently discarded. **Container Queries do not work at all.** Use `@media` (viewport) + JS `resize` polling for width-based logic. |
+| `@container` at-rule | Supported for size queries (see the at-rules table). They are evaluated after layout: when a result changes, the elements that depend on it are restyled and laid out again in the same frame, once for each level of nested containers at worst. |
 | `@starting-style` at-rule | **Not parsed** — silently discarded. Workaround: set the starting value, force layout (`offsetHeight`), then change to the end value, OR use double `requestAnimationFrame`. |
 
 ### CSS-wide keywords / `all` shorthand — runtime caveats

@@ -159,7 +159,7 @@ http://web-platform.test:8000/css/css-values/percentage-without-context.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-alias-property.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-values/random-computed.tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-values/random-in-animations.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-container-query.tentative.html
+# [vacuous-pass:STYLE_QUERIES_UNIMPLEMENTED] http://web-platform.test:8000/css/css-values/random-in-container-query.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-custom-function.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-descriptors.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/random-in-if.tentative.html

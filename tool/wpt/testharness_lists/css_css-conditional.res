@@ -5,45 +5,45 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-container-type-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-nested-animation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-nested-transition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/aspect-ratio-feature-evaluation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/at-container-parsing.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/at-container-serialization.html
+http://web-platform.test:8000/css/css-conditional/container-queries/aspect-ratio-feature-evaluation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/at-container-parsing.html
+http://web-platform.test:8000/css/css-conditional/container-queries/at-container-serialization.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/at-container-style-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/at-container-style-serialization.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/auto-scrollbars.html
+http://web-platform.test:8000/css/css-conditional/container-queries/auto-scrollbars.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/backdrop-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/calc-evaluation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-005.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-006.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/column-spanner-in-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/calc-evaluation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-005.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-006.html
+http://web-platform.test:8000/css/css-conditional/container-queries/column-spanner-in-container.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/comma-separated-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/comma-separated-skip-invalid.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/conditional-container-status.html
+http://web-platform.test:8000/css/css-conditional/container-queries/comma-separated-skip-invalid.html
+http://web-platform.test:8000/css/css-conditional/container-queries/conditional-container-status.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-computed.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-for-shadow-dom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/container-ident-function.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-inheritance.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-inner-at-rules.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-inside-multicol-with-table.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-inside-multicol-with-table.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-longhand-animation-type.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-name-computed.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-name-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-name-invalidation.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-name-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-name-tree-scoped.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-nested.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-nested.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/container-rule-cssom.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-rule-cssom.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-selection-unknown-features.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-selection.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation-after-load.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-size-nested-invalidation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/container-size-rem-change.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-size-shadow-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-selection.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation-after-load.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-size-nested-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-size-rem-change.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-size-shadow-invalidation.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-type-computed.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-type-containment.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-type-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-type-layout-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-type-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-type-layout-invalidation.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-type-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-animation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-auto.html
@@ -61,39 +61,39 @@ http://web-platform.test:8000/css/css-conditional/container-queries/container-ty
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-small-viewport-fallback.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-svglength.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-typed-om.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/counters-flex-circular.html
+http://web-platform.test:8000/css/css-conditional/container-queries/counters-flex-circular.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/custom-property-style-queries.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/custom-property-style-query-change.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/custom-property-style-query-multiline-var.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/deep-nested-inline-size-containers.html
+http://web-platform.test:8000/css/css-conditional/container-queries/deep-nested-inline-size-containers.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/display-contents-dynamic-style-queries.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/display-contents-style-query-descendant-restyle.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/display-contents.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/display-none.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-calc-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-calc-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-units.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/fragmented-container-001.html
+http://web-platform.test:8000/css/css-conditional/container-queries/fragmented-container-001.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/get-animations.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/grid-container.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/grid-item-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/grid-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/grid-item-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/idlharness.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/iframe-in-container-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/iframe-invalidation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/ineligible-containment.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/inheritance-from-container.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-and-min-width.html
+http://web-platform.test:8000/css/css-conditional/container-queries/iframe-in-container-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/iframe-invalidation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/ineligible-containment.html
+http://web-platform.test:8000/css/css-conditional/container-queries/inheritance-from-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-and-min-width.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-containment-vertical-rl.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-containment.html
+http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-containment.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/layout-dependent-focus.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/multicol-container-001.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/multiple-size-containers-comma-separated-queries.html
+http://web-platform.test:8000/css/css-conditional/container-queries/multicol-container-001.html
+http://web-platform.test:8000/css/css-conditional/container-queries/multiple-size-containers-comma-separated-queries.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/multiple-style-containers-comma-separated-queries.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/nested-query-containers.html
+http://web-platform.test:8000/css/css-conditional/container-queries/nested-query-containers.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/nested-size-style-container-invalidation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/nested-style-size-container.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/never-match-container.html
-# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-scroll.html
+http://web-platform.test:8000/css/css-conditional/container-queries/never-match-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-scroll.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/orthogonal-wm-container-query.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/percentage-padding-orthogonal.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-001.html
@@ -104,12 +104,12 @@ http://web-platform.test:8000/css/css-conditional/container-queries/container-ty
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-007.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-008.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name-dynamic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name.html
+http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/query-content-box.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/query-evaluation-style.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/query-evaluation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/reattach-container-with-dirty-child.html
+http://web-platform.test:8000/css/css-conditional/container-queries/query-evaluation.html
+http://web-platform.test:8000/css/css-conditional/container-queries/reattach-container-with-dirty-child.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/registered-color-style-queries.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-scrollable-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/at-container-scrollable-serialization.html
@@ -168,16 +168,16 @@ http://web-platform.test:8000/css/css-conditional/container-queries/container-ty
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-snapshot.tentative.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-stuck-writing-direction.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/scroll-state/scroll-state-target-query-change.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/sibling-layout-dependency.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/size-container-auto-height.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/size-container-no-principal-box.html
+http://web-platform.test:8000/css/css-conditional/container-queries/sibling-layout-dependency.html
+http://web-platform.test:8000/css/css-conditional/container-queries/size-container-auto-height.html
+http://web-platform.test:8000/css/css-conditional/container-queries/size-container-no-principal-box.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/size-container-writing-mode-change.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/size-feature-evaluation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/size-query-with-var.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-change-in-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/style-change-in-container.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-container-for-shadow-dom.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-container-invalidation-inheritance.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-not-sharing-float.html
+http://web-platform.test:8000/css/css-conditional/container-queries/style-not-sharing-float.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-change-with-ancestor-zoom.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-container-name-change.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-document-element.html
@@ -191,18 +191,18 @@ http://web-platform.test:8000/css/css-conditional/container-queries/container-ty
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-container-name-custom-change.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-unknown-width.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/style-range-dynamic.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-child-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-child-container.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/svg-root-size-container.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-container.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-nested-dialog.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/transition-scrollbars.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event-002.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/unsupported-axis.html
+http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog.html
+http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-nested-dialog.html
+http://web-platform.test:8000/css/css-conditional/container-queries/transition-scrollbars.html
+http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event-002.html
+http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event.html
+http://web-platform.test:8000/css/css-conditional/container-queries/unsupported-axis.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/var-evaluation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units-dynamic.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units.html
+http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-CSSStyleDeclaration.html

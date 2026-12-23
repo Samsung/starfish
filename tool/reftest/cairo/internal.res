@@ -446,6 +446,7 @@ tests/assertion/css/values/string-token-boundaries.html
 tests/assertion/css/cascade/layer-order.html
 tests/assertion/css/cascade/name-defining-rules.html
 tests/assertion/css/container/size-containment.html
+tests/assertion/css/container/container-rules.html
 tests/assertion/css/cssom/supports-value-open-block.html
 tests/assertion/css/cssom/supports-bare-declaration.html
 tests/assertion/css/values/line-height-percent-recomputed.html

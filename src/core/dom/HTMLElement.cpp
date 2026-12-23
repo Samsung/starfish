@@ -335,6 +335,7 @@ String* HTMLElement::innerText()
     // not change the result, so no layout is needed.
     if (Window* window = document()->window()) {
         window->browsingContext()->buildFrameTreeIfNeeds();
+        window->browsingContext()->resolveContainerQueriesIfNeeded();
     }
     // An element that is not being rendered gives its descendant text
     // content instead (HTML, "the innerText and outerText properties").

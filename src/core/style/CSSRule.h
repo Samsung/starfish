@@ -56,6 +56,7 @@ public:
         PROPERTY_RULE = 17,
         LAYER_BLOCK_RULE = 18,
         LAYER_STATEMENT_RULE = 19,
+        CONTAINER_RULE = 20,
     };
 
     virtual void init(ScriptBindingInstance* instance,

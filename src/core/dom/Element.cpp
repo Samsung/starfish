@@ -67,6 +67,7 @@
 #include "core/style/ComputedStyle.h"
 #include "core/style/CSSParser.h"
 #include "core/style/CSSStyleDeclaration.h"
+#include "core/style/QueryContainers.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/animation/TimingOptions.h"
 #include "core/dom/IntersectionObserver.h"
@@ -926,6 +927,13 @@ void Element::didComputedStyleChanged(ComputedStyle* oldStyle,
 {
     Node::didComputedStyleChanged(oldStyle, newStyle, ctx);
 
+    if (newStyle && newStyle->containerType() != NormalContainerTypeValue &&
+        newStyle->display() != NoneDisplayValue && !isPseudoElement()) {
+        document()->ensureQueryContainers()->add(this);
+    } else if (auto containers = document()->queryContainers()) {
+        containers->remove(this);
+    }
+
     Frame* frame = Element::frame();
     if (newStyle == nullptr) {
         if (hasRareMembers()) {
@@ -949,6 +957,17 @@ void Element::didComputedStyleChanged(ComputedStyle* oldStyle,
             }
             bool o = oldStyle ? oldStyle->seenPseudoElement(type) : false;
             bool n = newStyle->seenPseudoElement(type);
+            if (n && newStyle->dependsOnContainerQuery()) {
+                // Only now can this element answer the container queries of
+                // the rules that were seen.
+                n = newStyle->pseudoStyle(this, type, nullptr, nullptr, ctx) !=
+                    nullptr;
+                if (type == PseudoElementFirstLine ||
+                    type == PseudoElementFirstLetter) {
+                    // Layout resolves these against the box they are in.
+                    newStyle->removeCachedPseudoStyle(type);
+                }
+            }
 
             if (type == PseudoElementBefore || type == PseudoElementAfter) {
                 PseudoElementMap* pseudoElementMap =
@@ -1011,6 +1030,7 @@ void Element::didComputedStyleChanged(ComputedStyle* oldStyle,
                     if (damage !=
                         ComputedStyleDamage::ComputedStyleDamageNone) {
                         if (pseudoNode) {
+                            ocs->setIsFirstStyle(oldStyle->isFirstStyle());
                             computeTransition(pseudoNode, ocs,
                                               pseudoNode->frame(), ncs, damage,
                                               damagedKeys);

@@ -634,6 +634,54 @@ GCVector<String*> CSSLayerStatementRule::nameList() const
     return result;
 }
 
+CSSContainerRule::CSSContainerRule(StyleRuleContainer* containerRule,
+                                   CSSStyleSheet* parent)
+    : CSSConditionRule(containerRule, parent)
+{
+}
+
+String* CSSContainerRule::cssText()
+{
+    StringBuilder result;
+    result.appendString("@container ");
+    result.appendString(conditionText());
+    result.appendString(" {\n");
+    appendCSSTextForItems(result);
+    result.appendChar('}');
+    return result.finalize();
+}
+
+String* CSSContainerRule::conditionText() const
+{
+    return m_groupRule->asStyleRuleContainer()->conditionText();
+}
+
+// https://drafts.csswg.org/css-conditional-5/#dom-csscontainerrule-containername
+// It is empty for a list of conditions; so is containerQuery.
+String* CSSContainerRule::containerName() const
+{
+    const auto& conditions = m_groupRule->asStyleRuleContainer()->conditions();
+    return conditions.size() == 1 ? conditions[0].nameText()
+                                  : String::emptyString;
+}
+
+String* CSSContainerRule::containerQuery() const
+{
+    const auto& conditions = m_groupRule->asStyleRuleContainer()->conditions();
+    return conditions.size() == 1 ? conditions[0].queryText
+                                  : String::emptyString;
+}
+
+GCVector<CSSContainerCondition> CSSContainerRule::conditions() const
+{
+    GCVector<CSSContainerCondition> result;
+    for (const ContainerCondition& condition :
+         m_groupRule->asStyleRuleContainer()->conditions()) {
+        result.push_back({ condition.nameText(), condition.queryText });
+    }
+    return result;
+}
+
 CSSKeyframeRule::CSSKeyframeRule(StyleRuleKeyframe* keyframeRule,
                                  NULLABLE CSSStyleSheet* parent)
     : CSSRule(parent)

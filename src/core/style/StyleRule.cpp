@@ -84,6 +84,9 @@ CSSRule* StyleRuleBase::createCSSOMWrapper(CSSStyleSheet* parentSheet,
         rule = new CSSLayerStatementRule(self->asStyleRuleLayerStatement(),
                                          parentSheet);
         break;
+    case CSSRule::Type::CONTAINER_RULE:
+        rule = new CSSContainerRule(self->asStyleRuleContainer(), parentSheet);
+        break;
     case CSSRule::Type::KEYFRAME_RULE:
         rule = new CSSKeyframeRule(self->asStyleRuleKeyframe(), parentSheet);
         break;
@@ -536,6 +539,26 @@ StyleRuleLayerStatement::StyleRuleLayerStatement(
     : StyleRuleBase(CSSRule::Type::LAYER_STATEMENT_RULE)
     , m_names(names)
 {
+}
+
+StyleRuleContainer::StyleRuleContainer(
+    const GCVector<ContainerCondition>& conditions,
+    GCVector<StyleRuleBase*>& rules)
+    : StyleRuleCondition(CSSRule::Type::CONTAINER_RULE, rules)
+    , m_conditions(conditions)
+{
+}
+
+String* StyleRuleContainer::conditionText() const
+{
+    StringBuilder text;
+    for (size_t i = 0; i < m_conditions.size(); i++) {
+        if (i) {
+            text.appendString(", ");
+        }
+        text.appendString(m_conditions[i].text());
+    }
+    return text.finalize();
 }
 
 StyleRuleKeyframe::StyleRuleKeyframe(GCAtomicVector<double>& selectorList,

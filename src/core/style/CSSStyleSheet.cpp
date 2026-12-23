@@ -444,9 +444,19 @@ void CSSStyleSheet::collectStyleRules(
             CascadeLayer* layer =
                 context->layer()->declare(block->name(), block);
             collectStyleRules(block->childRules(), webFonts,
-                              new StyleRuleContext(context->url(), layer),
+                              new StyleRuleContext(context->url(), layer,
+                                                   context->containerRules()),
                               resolver, viewportDependentResult,
                               deviceDependentResult);
+        } else if (rule->isContainerRule()) {
+            StyleRuleContainer* container = rule->asStyleRuleContainer();
+            auto* containerRules =
+                new ContainerRuleChain(container, context->containerRules());
+            collectStyleRules(
+                container->childRules(), webFonts,
+                new StyleRuleContext(context->url(), context->layer(),
+                                     containerRules),
+                resolver, viewportDependentResult, deviceDependentResult);
         } else if (rule->isLayerStatementRule()) {
             for (const auto& name :
                  rule->asStyleRuleLayerStatement()->names()) {

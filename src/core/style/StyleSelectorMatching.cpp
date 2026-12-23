@@ -83,6 +83,7 @@
 #include "core/style/MediaQueryResult.h"
 #include "core/style/MediaValues.h"
 #include "core/style/NamedColors.h"
+#include "core/style/QueryContainers.h"
 #include "core/style/RectData.h"
 #include "core/style/StrokeLineCap.h"
 #include "core/style/StrokeLineJoin.h"
@@ -751,6 +752,56 @@ bool StyleResolver::anyAttributeMatches(Element* element,
     return false;
 }
 
+// Selects the query container of a condition among the element and its flat
+// tree ancestors.
+// https://drafts.csswg.org/css-conditional-5/#container-rule
+static bool matchesContainerCondition(const StyleResolveContext& ctx,
+                                      Element* element,
+                                      const ContainerCondition& condition)
+{
+    bool hasName = !condition.name.isEmptyAtomicString();
+    for (Element* e = element; e; e = e->renderingParentElement()) {
+        ComputedStyle* style = ctx.styleOf(e);
+        if (!style) {
+            continue;
+        }
+        if (condition.query && !style->isInQueryContainer()) {
+            return false;
+        }
+        if (hasName && !style->hasContainerName(condition.name)) {
+            continue;
+        }
+        if (!condition.query) {
+            return true;
+        }
+        if (condition.query->canQuery(style->containerType())) {
+            Optional<QueryContainers*> containers =
+                element->document()->queryContainers();
+            return containers &&
+                   containers->evaluate(e, condition.query.value()) ==
+                       QueryResult::True;
+        }
+    }
+    return false;
+}
+
+static bool matchesContainerRules(const StyleResolveContext& ctx,
+                                  Element* element,
+                                  const ContainerRuleChain* chain)
+{
+    for (; chain; chain = chain->outer.valueOrNull()) {
+        const auto& conditions = chain->rule->conditions();
+        if (!std::any_of(conditions.begin(), conditions.end(),
+                         [&](const ContainerCondition& condition) {
+                             return matchesContainerCondition(ctx, element,
+                                                              condition);
+                         })) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Routes an already-matched rule to the style currently being resolved. A rule
 // whose subject is a pseudo-element contributes only while that same
 // pseudo-element is resolved; otherwise it just records that the pseudo-element
@@ -760,10 +811,30 @@ bool StyleResolver::anyAttributeMatches(Element* element,
 // the originating element (`::slotted(x) { ... }`) cannot leak into
 // `x::before`.
 void StyleResolver::addMatchedRuleForPseudoElement(
+    const StyleResolveContext& ctx, Element* element,
     const MatchedStyleRule& matchedRule, PseudoElementType rulePseudoType,
     PseudoElementType pseudoElementType, ComputedStyle* ret,
     MatchedStyleRules<>& matchedRules)
 {
+    Optional<ContainerRuleChain*> containerRules =
+        matchedRule.context->containerRules();
+    if (UNLIKELY(containerRules.hasValue())) {
+        ret->setDependsOnContainerQuery(true);
+        // A pseudo-element can query the element it belongs to, except for
+        // the scroll marker group of a scroll container. What that element
+        // answers is known only once it has its style; the pseudo-element is
+        // taken as seen until then.
+        bool canQueryElement = rulePseudoType != PseudoElementNone &&
+                               rulePseudoType != PseudoElementScrollMarkerGroup;
+        if (rulePseudoType == pseudoElementType &&
+            !matchesContainerRules(
+                ctx,
+                canQueryElement ? element : element->renderingParentElement(),
+                containerRules.value())) {
+            return;
+        }
+    }
+
     if (rulePseudoType == PseudoElementType::PseudoElementNone) {
         if (pseudoElementType == PseudoElementType::PseudoElementNone) {
             matchedRules.push_back(matchedRule);
@@ -820,19 +891,20 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
         StyleRuleContext* context = it->second;
 
         if (pseudoElementType == PseudoElementType::PseudoElementNone) {
-            if (type == CSSSelector::Type::Id && rule->isSimpleIDSelector()) {
-                authorRules.push_back({ rule, context, 0 });
-                continue;
-            }
-            if (type == CSSSelector::Type::Class &&
-                rule->isSimpleClassSelector()) {
-                authorRules.push_back({ rule, context, 0 });
+            if ((type == CSSSelector::Type::Id && rule->isSimpleIDSelector()) ||
+                (type == CSSSelector::Type::Class &&
+                 rule->isSimpleClassSelector())) {
+                addMatchedRuleForPseudoElement(
+                    ctx, element, { rule, context, 0 }, PseudoElementNone,
+                    pseudoElementType, ret, authorRules);
                 continue;
             }
             if (type == CSSSelector::Type::Tag && rule->isSimpleTagSelector()) {
                 if (rule->selectorList()[0].m_selector->matchesLocalName(
                         element, elementName)) {
-                    authorRules.push_back({ rule, context, 0 });
+                    addMatchedRuleForPseudoElement(
+                        ctx, element, { rule, context, 0 }, PseudoElementNone,
+                        pseudoElementType, ret, authorRules);
                 }
                 continue;
             }
@@ -863,7 +935,7 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
         MatchResult result(nullptr, trackHas ? element : nullptr);
         if (matchSelector(element, elementName, elementId, elementClasses,
                           selectorList, 0, result) == Match::SelectorMatches) {
-            addMatchedRuleForPseudoElement({ rule, context, 0 },
+            addMatchedRuleForPseudoElement(ctx, element, { rule, context, 0 },
                                            result.pseudoType, pseudoElementType,
                                            ret, authorRules);
         }
@@ -1052,8 +1124,8 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                               hsrResult) == Match::SelectorMatches) {
                 // The shadow tree of the element is the innermost one.
                 addMatchedRuleForPseudoElement(
-                    { hsr.rule, hsr.context, UINT_MAX }, hsrResult.pseudoType,
-                    pseudoElementType, ret, matchedRules);
+                    ctx, element, { hsr.rule, hsr.context, UINT_MAX },
+                    hsrResult.pseudoType, pseudoElementType, ret, matchedRules);
             }
             // Propagate damage-source flags so that attribute/state changes
             // that affect :host() conditions correctly invalidate the cache,
@@ -1111,7 +1183,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                                       elementClasses, ssr.rule->selectorList(),
                                       0, ssrResult) == Match::SelectorMatches) {
                         addMatchedRuleForPseudoElement(
-                            { ssr.rule, ssr.context, treeOrder },
+                            ctx, element, { ssr.rule, ssr.context, treeOrder },
                             ssrResult.pseudoType, pseudoElementType, ret,
                             matchedRules);
                     }

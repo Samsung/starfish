@@ -109,6 +109,7 @@
 #include "core/style/CSSStyleDeclaration.h"
 #include "core/style/CSSStyleSheet.h"
 #include "core/style/MediaQueryListMatcher.h"
+#include "core/style/QueryContainers.h"
 #include "core/style/StyleSheetList.h"
 #include "core/style/AdoptedStyleSheets.h"
 #include "core/style/StyleRule.h"
@@ -3712,6 +3713,14 @@ FontFaceSet* Document::fonts()
         m_fonts = new FontFaceSet(this);
     }
     return m_fonts;
+}
+
+QueryContainers* Document::ensureQueryContainers()
+{
+    if (!m_queryContainers) {
+        m_queryContainers = new QueryContainers(this);
+    }
+    return m_queryContainers.value();
 }
 
 } // namespace Starfish

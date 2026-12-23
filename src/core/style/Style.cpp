@@ -81,6 +81,7 @@
 #include "core/style/MediaQueryResult.h"
 #include "core/style/MediaValues.h"
 #include "core/style/NamedColors.h"
+#include "core/style/QueryContainers.h"
 #include "core/style/RectData.h"
 #include "core/style/StrokeLineCap.h"
 #include "core/style/StrokeLineJoin.h"
@@ -152,6 +153,7 @@ StyleResolveContext::StyleResolveContext(
     , m_ancestorSelectorFilter(new AncestorSelectorFilter())
     , m_computedStylePool(computedStylePool ? computedStylePool.value()
                                             : new GCVector<ComputedStyle*>())
+    , m_unrenderedStyles(nullptr)
 {
     VectorWithInlineStorage<16, Node*, std::allocator<Node*>> tree;
 
@@ -171,6 +173,7 @@ StyleResolveContext::StyleResolveContext(StyleResolver* sr,
     : m_styleResolver(sr)
     , m_ancestorSelectorFilter(new AncestorSelectorFilter())
     , m_computedStylePool(origin.m_computedStylePool)
+    , m_unrenderedStyles(nullptr)
 {
 }
 
@@ -192,6 +195,18 @@ void* StyleResolveContext::allocateComputedStyle()
     } else {
         return ComputedStyle::operator new(sizeof(ComputedStyle));
     }
+}
+
+ComputedStyle* StyleResolveContext::styleOf(Element* element) const
+{
+    if (!element->style() && m_unrenderedStyles) {
+        for (const auto& pair : *m_unrenderedStyles) {
+            if (pair.first == element) {
+                return pair.second;
+            }
+        }
+    }
+    return element->style();
 }
 
 CSSStyleValuePair::KeyKind CSSStyleValuePair::physicalInsetKey(
@@ -261,6 +276,9 @@ ComputedStyle* StyleResolver::resolveStyle(StyleResolveContext& ctx,
         element->m_hasRelationalStyle = false;
     }
     matchAllRules(ctx, element, style, parent);
+    style->setIsInQueryContainer(parent->isInQueryContainer() ||
+                                 style->containerType() !=
+                                     NormalContainerTypeValue);
 
     // UA fullscreen sizing. The fullscreen element must fill the viewport
     // regardless of author rules. Browsers do this via a top-layer + UA
@@ -757,7 +775,8 @@ void computeTransition(Element* element, Optional<ComputedStyle*> fromStyle,
     // is not a new style change that starts a transition back to the base
     // value. Existing transitions still advance on this tick.
     // https://drafts.csswg.org/css-transitions-1/#starting
-    if (!element->needsStyleRecalcForAnimation()) {
+    if (!element->needsStyleRecalcForAnimation() &&
+        !(fromStyle && fromStyle->isFirstStyle())) {
         executor->addNewActiveTransitionIfNeeds(context);
     }
 
@@ -979,6 +998,24 @@ static bool markVisibleRectDirtyForInkOverflow(Element* element,
     return false;
 }
 
+// The first style of an element starts no transitions. In a query container,
+// neither do those that replace it until the layout is done.
+// https://drafts.csswg.org/css-transitions-2/#defining-before-change-style
+static void updateIsFirstStyle(Element* element, ComputedStyle* style)
+{
+    ComputedStyle* oldStyle = element->style();
+    if (!style->isInQueryContainer()) {
+        return;
+    }
+    if (!oldStyle || oldStyle->display() == NoneDisplayValue) {
+        style->setIsFirstStyle(true);
+        element->document()->ensureQueryContainers()->didStyleFirstTime(
+            element);
+    } else if (oldStyle->isFirstStyle()) {
+        style->setIsFirstStyle(true);
+    }
+}
+
 // damagedKeyMask, when given, receives the properties compareStyle() found
 // changed, folded with ComputedStyle::explicitlyInheritedKeyBit().
 static ComputedStyleDamage applyStyleToElement(
@@ -1039,6 +1076,7 @@ static ComputedStyleDamage applyStyleToElement(
         *damagedKeyMask = mask;
     }
 
+    updateIsFirstStyle(element, style);
     ComputedStyle* oldStyle = element->style();
     if (oldStyle) {
         style->takeExplicitlyInheritedKeysFrom(oldStyle);

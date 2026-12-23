@@ -373,6 +373,11 @@ public:
         return m_pos;
     }
 
+    void setCurrentPos(size_t pos)
+    {
+        m_pos = pos;
+    }
+
     String* sourceRange(size_t start, size_t end)
     {
         return m_string->substring(start, end - start);
@@ -926,6 +931,328 @@ static bool isContainerName(CSSToken* token)
     }
     return token->isIdent();
 }
+
+// The prelude of an @container rule.
+// https://drafts.csswg.org/css-conditional-5/#container-rule
+class ContainerConditionParser {
+public:
+    ContainerConditionParser(Starfish* starfish, String* text)
+        : m_starfish(starfish)
+        , m_scanner(nullptr, text)
+    {
+        next();
+    }
+
+    // <container-condition>#
+    bool parse(GCVector<ContainerCondition>& conditions)
+    {
+        while (parseCondition(conditions)) {
+            if (m_token->isNull()) {
+                return true;
+            }
+            if (!m_token->isSymbol(',')) {
+                return false;
+            }
+            next();
+        }
+        return false;
+    }
+
+private:
+    using Comparison = SizeContainerQuery::Comparison;
+
+    // CSS sets no limit. A query nested deeper is an unknown one instead of
+    // overflowing the stack.
+    static const unsigned kMaxDepth = 64;
+
+    // A query with its serialization, or nothing if the text is not one.
+    struct Query {
+        Optional<ContainerQuery*> query;
+        String* text;
+    };
+
+    // Moves to the next token that is neither white space nor a comment.
+    void next()
+    {
+        m_previousEnd = m_scanner.getCurrentPos();
+        do {
+            m_tokenStart = m_scanner.getCurrentPos();
+            m_token = m_scanner.nextToken();
+        } while (m_token->isWhiteSpace() || m_token->isComment());
+    }
+
+    void moveTo(size_t position)
+    {
+        m_scanner.setCurrentPos(position);
+        next();
+    }
+
+    // [ <container-name>? <container-query>? ]!
+    bool parseCondition(GCVector<ContainerCondition>& conditions)
+    {
+        ContainerCondition condition;
+        bool hasName = isContainerName(m_token.get());
+        if (hasName) {
+            condition.name = m_token->value()->toAtomicString(m_starfish);
+            next();
+        }
+        if (!hasName || !(m_token->isNull() || m_token->isSymbol(','))) {
+            Query query = parseQuery(0);
+            if (!query.query) {
+                return false;
+            }
+            condition.query = query.query;
+            condition.queryText = query.text;
+        }
+        conditions.push_back(condition);
+        return true;
+    }
+
+    // not <query-in-parens> | <query-in-parens>
+    //     [ [ and <query-in-parens> ]* | [ or <query-in-parens> ]* ]
+    Query parseQuery(unsigned depth)
+    {
+        using Operator = CombinedContainerQuery::Operator;
+        StringBuilder text;
+        GCVector<ContainerQuery*> operands;
+        bool isNegated = m_token->isIdent("not");
+        if (isNegated) {
+            text.appendString("not ");
+            next();
+        }
+        Query query = parseQueryInParentheses(depth);
+        bool isAnd = m_token->isIdent("and");
+        const char* conjunction = isAnd ? "and" : "or";
+        if (!isNegated && !m_token->isIdent(conjunction)) {
+            return query;
+        }
+        while (query.query) {
+            text.appendString(query.text);
+            operands.push_back(query.query.value());
+            if (isNegated || !m_token->isIdent(conjunction)) {
+                Operator op = isNegated ? Operator::Not
+                              : isAnd   ? Operator::And
+                                        : Operator::Or;
+                return { new CombinedContainerQuery(op, operands),
+                         text.finalize() };
+            }
+            text.appendChar(' ');
+            text.appendString(conjunction, strlen(conjunction));
+            text.appendChar(' ');
+            next();
+            query = parseQueryInParentheses(depth);
+        }
+        return Query();
+    }
+
+    // ( <container-query> ) | ( <size-feature> ) | <general-enclosed>
+    Query parseQueryInParentheses(unsigned depth)
+    {
+        bool isFunction = m_token->isFunction();
+        if (!isFunction && !m_token->isSymbol('(')) {
+            return Query();
+        }
+        size_t start = m_tokenStart;
+        size_t contentStart = m_scanner.getCurrentPos();
+        next();
+        if (!isFunction && depth < kMaxDepth) {
+            Query query = parseQuery(depth + 1);
+            if (query.query && m_token->isSymbol(')')) {
+                next();
+                return { query.query, inParentheses(query.text) };
+            }
+            moveTo(contentStart);
+            query = parseSizeFeature();
+            if (query.query) {
+                return query;
+            }
+            moveTo(contentStart);
+        }
+        if (!skipBlock()) {
+            return Query();
+        }
+        return { new UnknownContainerQuery(),
+                 m_scanner.sourceRange(start, m_previousEnd) };
+    }
+
+    // Moves past the parenthesis that closes a block. The content must be
+    // an <any-value>.
+    bool skipBlock()
+    {
+        std::vector<char> closers(1, ')');
+        for (; !m_token->isNull(); next()) {
+            if (m_token->isFunction() || m_token->isSymbol('(')) {
+                closers.push_back(')');
+            } else if (m_token->isSymbol('[')) {
+                closers.push_back(']');
+            } else if (m_token->isSymbol('{')) {
+                closers.push_back('}');
+            } else if (m_token->isSymbol(')') || m_token->isSymbol(']') ||
+                       m_token->isSymbol('}')) {
+                if (!m_token->isSymbol(closers.back())) {
+                    return false;
+                }
+                closers.pop_back();
+                if (closers.empty()) {
+                    next();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Moves past what separates or ends the parts of a feature.
+    const char* parseSeparator()
+    {
+        for (const char* symbol : { ")", ":", "=", "<", ">" }) {
+            if (!m_token->isSymbol(symbol[0])) {
+                continue;
+            }
+            next();
+            // https://drafts.csswg.org/mediaqueries-4/#mq-syntax
+            // No white space is allowed between the two signs.
+            if ((symbol[0] != '<' && symbol[0] != '>') ||
+                !m_token->isSymbol('=') || m_tokenStart != m_previousEnd) {
+                return symbol;
+            }
+            next();
+            return symbol[0] == '<' ? "<=" : ">=";
+        }
+        return nullptr;
+    }
+
+    // <mf-plain> | <mf-boolean> | <mf-range>, past the closing parenthesis.
+    // https://drafts.csswg.org/mediaqueries-4/#typedef-media-feature
+    Query parseSizeFeature()
+    {
+        GCVector<String*> parts;
+        std::vector<const char*> separators;
+        do {
+            size_t start = m_tokenStart;
+            size_t end = start;
+            const char* separator = nullptr;
+            while (!(separator = parseSeparator())) {
+                if (m_token->isNull()) {
+                    return Query();
+                }
+                bool isBlock = m_token->isFunction() || m_token->isSymbol('(');
+                next();
+                if (isBlock && !skipBlock()) {
+                    return Query();
+                }
+                end = m_previousEnd;
+            }
+            parts.push_back(m_scanner.sourceRange(start, end));
+            separators.push_back(separator);
+        } while (separators.back()[0] != ')');
+
+        if (separators[0][0] == ':') {
+            return parts.size() == 2 ? plainFeature(parts[0], parts[1])
+                                     : Query();
+        }
+        return rangeFeature(parts, separators);
+    }
+
+    Query plainFeature(String* name, String* value)
+    {
+        Comparison comparison = Comparison::Equal;
+        String* featureName = name;
+        if (name->startsWith("min-", false)) {
+            comparison = Comparison::GreaterOrEqual;
+        } else if (name->startsWith("max-", false)) {
+            comparison = Comparison::LessOrEqual;
+        }
+        if (comparison != Comparison::Equal) {
+            featureName = name->substring(4, name->length() - 4);
+        }
+        Optional<SizeContainerQuery*> feature =
+            SizeContainerQuery::create(featureName);
+        if (!feature ||
+            (comparison != Comparison::Equal && !feature->isRange())) {
+            return Query();
+        }
+        Optional<String*> valueText = feature->compare(comparison, value);
+        if (!valueText) {
+            return Query();
+        }
+        StringBuilder text;
+        text.appendString(name->toASCIILower());
+        text.appendString(": ");
+        text.appendString(valueText.value());
+        return { feature.value(), inParentheses(text.finalize()) };
+    }
+
+    // The feature is on either side of one separator, or between two that
+    // point the same way.
+    Query rangeFeature(const GCVector<String*>& parts,
+                       const std::vector<const char*>& separators)
+    {
+        size_t featureIndex = parts.size() == 3 ? 1 : 0;
+        Optional<SizeContainerQuery*> feature =
+            SizeContainerQuery::create(parts[featureIndex]);
+        if (!feature && parts.size() == 2) {
+            featureIndex = 1;
+            feature = SizeContainerQuery::create(parts[1]);
+        }
+        if (!feature || parts.size() > 3 ||
+            (parts.size() > 1 && !feature->isRange()) ||
+            (parts.size() == 3 && (separators[0][0] == '=' ||
+                                   separators[0][0] != separators[1][0]))) {
+            return Query();
+        }
+
+        StringBuilder text;
+        for (size_t i = 0; i < parts.size(); i++) {
+            if (i) {
+                text.appendChar(' ');
+                text.appendString(separators[i - 1], strlen(separators[i - 1]));
+                text.appendChar(' ');
+            }
+            if (i == featureIndex) {
+                text.appendString(parts[i]->toASCIILower());
+                continue;
+            }
+            bool isValueFirst = i < featureIndex;
+            const char* separator = separators[isValueFirst ? i : i - 1];
+            Optional<String*> valueText = feature->compare(
+                comparisonOf(separator, isValueFirst), parts[i]);
+            if (!valueText) {
+                return Query();
+            }
+            text.appendString(valueText.value());
+        }
+        return { feature.value(), inParentheses(text.finalize()) };
+    }
+
+    static Comparison comparisonOf(const char* separator, bool isValueFirst)
+    {
+        if (separator[0] == '=') {
+            return Comparison::Equal;
+        }
+        bool orEqual = separator[1] == '=';
+        if ((separator[0] == '<') != isValueFirst) {
+            return orEqual ? Comparison::LessOrEqual : Comparison::Less;
+        }
+        return orEqual ? Comparison::GreaterOrEqual : Comparison::Greater;
+    }
+
+    static String* inParentheses(String* text)
+    {
+        StringBuilder result;
+        result.appendChar('(');
+        result.appendString(text);
+        result.appendChar(')');
+        return result.finalize();
+    }
+
+    Starfish* m_starfish;
+    CSSScanner m_scanner;
+    RefPtr<CSSToken> m_token;
+    size_t m_tokenStart;
+    // Where the token before the current one ended.
+    size_t m_previousEnd;
+};
 
 bool CSSPropertyParser::parseContainerNames(String* value,
                                             GCVector<String*>& names)
@@ -4253,6 +4580,33 @@ StyleRuleBase* CSSParser::parseLayerRule()
     return nullptr;
 }
 
+// https://drafts.csswg.org/css-conditional-5/#container-rule
+StyleRuleContainer* CSSParser::parseContainerRule()
+{
+    preserveState();
+    size_t start = m_scanner->getCurrentPos();
+    RefPtr<CSSToken> token = getToken(true, true);
+    while (token->isNotNull() && !token->isSymbol('{') &&
+           !token->isSymbol(';') && !token->isSymbol('}') &&
+           !token->isSymbol(')') && !token->isSymbol(']')) {
+        consumeComponentValue(token);
+    }
+
+    GCVector<ContainerCondition> conditions;
+    if (!token->isSymbol('{') ||
+        !ContainerConditionParser(
+             starfish(),
+             m_scanner->sourceRange(start, m_scanner->getCurrentPos() - 1))
+             .parse(conditions)) {
+        restoreState();
+        return nullptr;
+    }
+    GCVector<StyleRuleBase*> rules;
+    parseRules(token, rules, RuleListType::RegularRuleList);
+    forgetState();
+    return new StyleRuleContainer(conditions, rules);
+}
+
 // <layer-name> = <ident> [ '.' <ident> ]*
 bool CSSParser::parseLayerName(RefPtr<CSSToken>& token, CascadeLayerName& name)
 {
@@ -4576,7 +4930,8 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
                 rule = parseImportRule();
             } else if (!allowNestedBlocks && (token->isAtRule("@media") ||
                                               token->isAtRule("@supports") ||
-                                              token->isAtRule("@layer"))) {
+                                              token->isAtRule("@layer") ||
+                                              token->isAtRule("@container"))) {
                 // Dropped as invalid; addUnknownAtRule() below skips it.
             } else if (token->isAtRule("@media")) {
                 rule = parseMediaRule(isInsertedByUser);
@@ -4604,6 +4959,8 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
                 rule = parsePropertyRule();
             } else if (token->isAtRule("@layer")) {
                 rule = parseLayerRule();
+            } else if (token->isAtRule("@container")) {
+                rule = parseContainerRule();
             }
 
             if (rule) {

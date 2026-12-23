@@ -2291,6 +2291,7 @@ public:
     StyleRuleCounterStyle* parseCounterStyleRule();
     StyleRuleProperty* parsePropertyRule();
     StyleRuleBase* parseLayerRule();
+    StyleRuleContainer* parseContainerRule();
     // Reads a <layer-name>; |token| becomes the token after it.
     bool parseLayerName(RefPtr<CSSToken>& token, CascadeLayerName& name);
     // Reads the layer keyword or function of an @import rule, if any.

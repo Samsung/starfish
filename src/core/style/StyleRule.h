@@ -22,6 +22,7 @@
 
 #include "core/style/CSSRule.h"
 #include "core/style/CascadeLayer.h"
+#include "core/style/ContainerQuery.h"
 #include "core/style/CounterStyle.h"
 
 namespace Starfish {
@@ -42,6 +43,7 @@ class StyleRuleNamespace;
 class StyleRuleProperty;
 class StyleRuleLayerBlock;
 class StyleRuleLayerStatement;
+class StyleRuleContainer;
 class StyleRuleKeyframe;
 class StyleRuleKeyframes;
 
@@ -151,6 +153,11 @@ public:
         return type() == CSSRule::Type::LAYER_STATEMENT_RULE;
     }
 
+    bool isContainerRule()
+    {
+        return type() == CSSRule::Type::CONTAINER_RULE;
+    }
+
     inline StyleRule* asStyleRule();
     inline StyleRuleMedia* asStyleRuleMedia();
     inline StyleRuleImport* asStyleRuleImport();
@@ -161,6 +168,7 @@ public:
     inline StyleRuleProperty* asStyleRuleProperty();
     inline StyleRuleLayerBlock* asStyleRuleLayerBlock();
     inline StyleRuleLayerStatement* asStyleRuleLayerStatement();
+    inline StyleRuleContainer* asStyleRuleContainer();
     inline StyleRuleKeyframe* asStyleRuleKeyframe();
     inline StyleRuleKeyframes* asStyleRuleKeyframes();
 
@@ -604,6 +612,23 @@ private:
     GCVector<CascadeLayerName> m_names;
 };
 
+// https://drafts.csswg.org/css-conditional-5/#container-rule
+class StyleRuleContainer : public StyleRuleCondition {
+public:
+    StyleRuleContainer(const GCVector<ContainerCondition>& conditions,
+                       GCVector<StyleRuleBase*>& rules);
+
+    const GCVector<ContainerCondition>& conditions() const
+    {
+        return m_conditions;
+    }
+
+    String* conditionText() const override;
+
+private:
+    GCVector<ContainerCondition> m_conditions;
+};
+
 // <keyframe-block> = <keyframe-selector># { <declaration-list> }
 class StyleRuleKeyframe : public StyleRuleBase {
 public:
@@ -733,6 +758,12 @@ inline StyleRuleLayerStatement* StyleRuleBase::asStyleRuleLayerStatement()
 {
     STARFISH_ASSERT(isLayerStatementRule());
     return (StyleRuleLayerStatement*)this;
+}
+
+inline StyleRuleContainer* StyleRuleBase::asStyleRuleContainer()
+{
+    STARFISH_ASSERT(isContainerRule());
+    return (StyleRuleContainer*)this;
 }
 
 inline StyleRuleKeyframe* StyleRuleBase::asStyleRuleKeyframe()

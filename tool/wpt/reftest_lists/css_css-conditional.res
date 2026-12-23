@@ -72,53 +72,53 @@ http://web-platform.test:8000/css/css-conditional/at-supports-selector-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-picker.html
 http://web-platform.test:8000/css/css-conditional/at-supports-selector-placeholder.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/at-supports-selector-webkit-slider-thumb.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/change-display-in-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/chrome-legacy-skip-recalc.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-001.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-002.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-003.html
+http://web-platform.test:8000/css/css-conditional/container-queries/canvas-as-container-004.html
+http://web-platform.test:8000/css/css-conditional/container-queries/change-display-in-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/chrome-legacy-skip-recalc.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/container-for-cue.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-gradient-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-gradient.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-rule-cache.html
 http://web-platform.test:8000/css/css-conditional/container-queries/container-units-selection-pseudo.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-sharing-via-rule-node.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container-dynamic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-conditional/container-queries/custom-layout-container-001.https.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/dialog-backdrop-create.html
 http://web-platform.test:8000/css/css-conditional/container-queries/dialog-backdrop-remove.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/display-in-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/fieldset-legend-change.html
+http://web-platform.test:8000/css/css-conditional/container-queries/display-in-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/fieldset-legend-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/flex-basis-with-container-type.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-bfc-floats.html
 http://web-platform.test:8000/css/css-conditional/container-queries/inner-first-line-non-matching.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/multicol-inside-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/multiple-conditions-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-abspos-dynamic.html
+http://web-platform.test:8000/css/css-conditional/container-queries/multicol-inside-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/multiple-conditions-001.html
+http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-abspos-dynamic.html
 http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-abspos.html
 http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-baseline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-fixedpos-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-fixedpos.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002b.html
+http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002.html
+http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-002b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-009.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-011.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/pseudo-elements-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/query-style-color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/resize-while-content-visibility-hidden.html
+http://web-platform.test:8000/css/css-conditional/container-queries/resize-while-content-visibility-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/scrollbar-container-units-block.html
 http://web-platform.test:8000/css/css-conditional/container-queries/scrollbar-container-units-inline.html
 http://web-platform.test:8000/css/css-conditional/container-queries/size-container-popover-change.html
 http://web-platform.test:8000/css/css-conditional/container-queries/size-container-with-quotes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/style-negation-with-container-name.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-no-size-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/svg-g-no-size-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/table-inside-container-changing-display.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-backdrop.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-conditional/container-queries/whitespace-update-after-removal.html
+http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-no-size-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/svg-g-no-size-container.html
+http://web-platform.test:8000/css/css-conditional/container-queries/table-inside-container-changing-display.html
+# [vacuous-pass:BACKDROP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-backdrop.html
+http://web-platform.test:8000/css/css-conditional/container-queries/whitespace-update-after-removal.html
 http://web-platform.test:8000/css/css-conditional/css-supports-001.xht
 http://web-platform.test:8000/css/css-conditional/css-supports-002.xht
 http://web-platform.test:8000/css/css-conditional/css-supports-003.xht

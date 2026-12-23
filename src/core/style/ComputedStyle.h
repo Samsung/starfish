@@ -2594,9 +2594,46 @@ public:
         return m_rareComputedStyleData.containerNames();
     }
 
+    bool hasContainerName(const AtomicString& name)
+    {
+        Optional<ContainerNameList*> names = containerNames();
+        return names &&
+               std::find(names->begin(), names->end(), name) != names->end();
+    }
+
     void setContainerNames(Optional<ContainerNameList*> v)
     {
         m_rareComputedStyleData.setContainerNames(v);
+    }
+
+    bool isInQueryContainer() const
+    {
+        return m_isInQueryContainer;
+    }
+
+    void setIsInQueryContainer(bool v)
+    {
+        m_isInQueryContainer = v;
+    }
+
+    bool dependsOnContainerQuery() const
+    {
+        return m_dependsOnContainerQuery;
+    }
+
+    void setDependsOnContainerQuery(bool v)
+    {
+        m_dependsOnContainerQuery = v;
+    }
+
+    bool isFirstStyle() const
+    {
+        return m_isFirstStyle;
+    }
+
+    void setIsFirstStyle(bool v)
+    {
+        m_isFirstStyle = v;
     }
 
     StylePaintData* stopColor()
@@ -5263,6 +5300,25 @@ public:
         }
     }
 
+    void removeCachedPseudoStyle(PseudoElementType pid);
+    void clearSeenPseudoElement(PseudoElementType pseudoId)
+    {
+        if (pseudoId == PseudoElementType::PseudoElementBefore) {
+            m_seenPseudoElementBefore = false;
+        } else if (pseudoId == PseudoElementType::PseudoElementAfter) {
+            m_seenPseudoElementAfter = false;
+        } else if (pseudoId == PseudoElementType::PseudoElementFirstLetter) {
+            m_seenPseudoElementFirstLetter = false;
+        } else if (pseudoId == PseudoElementType::PseudoElementFirstLine) {
+            m_seenPseudoElementFirstLine = false;
+        } else if (pseudoId ==
+                   PseudoElementType::PseudoElementScrollMarkerGroup) {
+            m_seenPseudoElementScrollMarkerGroup = false;
+        } else if (pseudoId == PseudoElementType::PseudoElementScrollMarker) {
+            m_seenPseudoElementScrollMarker = false;
+        }
+    }
+
     bool hasRareComputeStyleData() const
     {
         return m_rareComputedStyleData.m_styles.size();
@@ -5881,7 +5937,6 @@ protected:
     static ComputedStyle* pseudoStyleForElementInternal(
         Node* node, PseudoElementType pseudoId, ComputedStyle* parentStyle,
         ComputedStyle* oldPseudoStyleIfHas, Optional<StyleResolveContext*> ctx);
-    void removeCachedPseudoStyle(PseudoElementType pid);
 
     void applyFlowRelativeBlockProperties();
     void applyFlowRelativeInlineProperties();
@@ -5915,6 +5970,9 @@ protected:
         m_aspectRatioWithAuto = false;
         m_widthIsFormControlIntrinsicSize = false;
         m_containerType = NormalContainerTypeValue;
+        m_isInQueryContainer = false;
+        m_dependsOnContainerQuery = false;
+        m_isFirstStyle = false;
         m_overflowX = OverflowValue::VisibleOverflow;
         m_overflowY = OverflowValue::VisibleOverflow;
         m_verticalAlign = VerticalAlignValue::BaselineVAlignValue;
@@ -6013,6 +6071,12 @@ protected:
     // arrangeStyleValues().
     bool m_widthIsFormControlIntrinsicSize : 1;
     ContainerTypeValue m_containerType : 2;
+    // The element or a flat tree ancestor has a container-type.
+    bool m_isInQueryContainer : 1;
+    // An @container rule selects the element or a pseudo-element of it.
+    bool m_dependsOnContainerQuery : 1;
+    // See QueryContainers::didStyleFirstTime().
+    bool m_isFirstStyle : 1;
 
 public:
     // Prototype (measure/tile-cost-breakdown): lazy cache for

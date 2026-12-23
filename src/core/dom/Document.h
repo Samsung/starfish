@@ -71,6 +71,7 @@ class DOMImplementation;
 class DeferredScriptDownloadClient;
 class DeferredSVGScriptDownloadClient;
 class PreloadScanner;
+class QueryContainers;
 class HTMLAllCollection;
 class ContentSecurityPolicy;
 class ExecutionContext;
@@ -533,6 +534,13 @@ public:
         return m_fonts;
     }
 
+    // Absent if the document never had one.
+    Optional<QueryContainers*> queryContainers() const
+    {
+        return m_queryContainers;
+    }
+    QueryContainers* ensureQueryContainers();
+
     bool domContentLoadedFired() const
     {
         return m_domContentLoadedFired;
@@ -944,6 +952,7 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_resourceLoader));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_fontSelector));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_fonts));
+        GC_set_bit(desc, GC_WORD_OFFSET(Document, m_queryContainers));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_preloadScanner));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_webFontList));
         GC_set_bit(desc, GC_WORD_OFFSET(Document, m_loadedWebFontList));
@@ -1025,6 +1034,7 @@ protected:
     ResourceLoader* m_resourceLoader;
     FontSelector* m_fontSelector;
     FontFaceSet* m_fonts;
+    Optional<QueryContainers*> m_queryContainers;
     GCVector<WebFont> m_webFontList;
     GCVector<FontResource*> m_loadedWebFontList;
     PreloadScanner* m_preloadScanner;

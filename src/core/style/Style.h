@@ -3974,9 +3974,15 @@ public:
 
     void* allocateComputedStyle();
 
+    // An element that is not rendered keeps no style. When the style of one
+    // is resolved to be read, these are those of its ancestors like it.
+    using UnrenderedStyles = GCVector<std::pair<Element*, ComputedStyle*>>;
+    ComputedStyle* styleOf(Element* element) const;
+
     StyleResolver* m_styleResolver;
     std::unique_ptr<AncestorSelectorFilter> m_ancestorSelectorFilter;
     GCVector<ComputedStyle*>* m_computedStylePool;
+    const UnrenderedStyles* m_unrenderedStyles;
 };
 
 enum PseudoElementType ENSURE_ENUM_UNSIGNED {
@@ -4156,7 +4162,9 @@ public:
         const GCAtomicTightVector<AtomicString>& elementClasses,
         MatchedStyleRules<>& authorRules, ComputedStyle* ret,
         PseudoElementType pseudoElementType);
-    void addMatchedRuleForPseudoElement(const MatchedStyleRule& matchedRule,
+    void addMatchedRuleForPseudoElement(const StyleResolveContext& ctx,
+                                        Element* element,
+                                        const MatchedStyleRule& matchedRule,
                                         PseudoElementType rulePseudoType,
                                         PseudoElementType pseudoElementType,
                                         ComputedStyle* ret,

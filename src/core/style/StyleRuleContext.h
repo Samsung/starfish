@@ -26,13 +26,29 @@ namespace Starfish {
 
 class ResourceURL;
 class StyleRule;
+class StyleRuleContainer;
+
+// The @container rules around a place of a style sheet, from the inside out.
+struct ContainerRuleChain : public gc {
+    ContainerRuleChain(StyleRuleContainer* rule,
+                       Optional<ContainerRuleChain*> outer)
+        : rule(rule)
+        , outer(outer)
+    {
+    }
+
+    StyleRuleContainer* rule;
+    Optional<ContainerRuleChain*> outer;
+};
 
 // What applies to all style rules at one place of a style sheet.
 class StyleRuleContext : public gc {
 public:
-    StyleRuleContext(ResourceURL* url, CascadeLayer* layer)
+    StyleRuleContext(ResourceURL* url, CascadeLayer* layer,
+                     Optional<ContainerRuleChain*> containerRules = {})
         : m_url(url)
         , m_layer(layer)
+        , m_containerRules(containerRules)
     {
     }
 
@@ -46,9 +62,15 @@ public:
         return m_layer;
     }
 
+    Optional<ContainerRuleChain*> containerRules() const
+    {
+        return m_containerRules;
+    }
+
 private:
     ResourceURL* m_url;
     CascadeLayer* m_layer;
+    Optional<ContainerRuleChain*> m_containerRules;
 };
 
 using CollectedStyleRule = std::pair<StyleRule*, StyleRuleContext*>;

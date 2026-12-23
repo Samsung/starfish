@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>@container rules follow the size of the container</title>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[container-rules] " + document.title);
+  };
+}
+</script>
+<style>
+.box { container-type: inline-size; width: 300px; }
+.item { width: 10px; height: 10px; }
+
+/* An outer container decides the size of an inner one. */
+#outer { container-name: outer; }
+@container outer (min-width: 200px) { #inner { width: 50%; } }
+@container outer not (min-width: 200px) { #inner { width: 100%; } }
+@container (width < 120px) { #inner .item { width: 20px; } }
+@layer low, high;
+@layer high { @container (width > 100px) { #inner .item { min-height: 30px; } } }
+@layer low { @container (width > 100px) { #inner .item { min-height: 40px; } } }
+
+/* The size of a container is not known when its content is first styled. */
+#first .item { width: 100px; transition: width 100s; }
+@container (width = 300px) { #first .item { width: 200px; } }
+
+/* A pseudo-element can query its own element. */
+#pseudo { display: flex; height: 10px; }
+#pseudo::before { content: ""; width: 10px; }
+#pseudo::after { content: ""; flex: 1; }
+@container (width = 300px) { #pseudo::before { width: 40px; } }
+
+/* A scroll container inside, whose content changes. */
+#scroller { height: 50px; overflow: auto; }
+#scroller .item { height: 200px; }
+@container (width < 200px) { #scroller .item { height: 300px; } }
+
+/* The width of this one is animated from the start. */
+@keyframes narrow { from { width: 100px; } to { width: 90px; } }
+@keyframes grow { from { height: 70px; } to { height: 80px; } }
+#animated { animation: narrow 100s paused; }
+@container (min-width: 200px) { #animated .item { animation: grow 100s paused; } }
+
+#hidden { display: none; }
+@container (min-width: 200px) { #hidden { height: 50px; } }
+</style>
+<div id="outer" class="box"><div id="inner" class="box"><div class="item"></div></div></div>
+<div id="first" class="box"><div class="item"></div></div>
+<div id="pseudo" class="box"><i></i></div>
+<div class="box"><div id="scroller"><div class="item"></div></div></div>
+<div id="animated" class="box"><div class="item"></div></div>
+<div class="box"><div id="hidden"></div></div>
+<script>
+function expect(what, value, expected) {
+  console.assert(value == expected, what + ": " + value + ", not " + expected);
+}
+function item(id) {
+  return document.querySelector("#" + id + " .item");
+}
+function resize(element, width) {
+  element.style.width = width;
+}
+
+expect("inner at 300", inner.offsetWidth, 150);
+expect("inner item at 150", item("inner").offsetWidth, 10);
+expect("the higher layer wins", item("inner").offsetHeight, 30);
+resize(outer, "220px");
+expect("inner at 220", inner.offsetWidth, 110);
+expect("inner item at 110", item("inner").offsetWidth, 20);
+resize(outer, "150px");
+expect("inner at 150", inner.offsetWidth, 150);
+expect("inner item at 150 again", item("inner").offsetWidth, 10);
+resize(outer, "90px");
+expect("inner item at 90", item("inner").offsetWidth, 20);
+expect("no layered rule at 90", item("inner").offsetHeight, 10);
+
+expect("no transition at first", item("first").offsetWidth, 200);
+resize(first, "250px");
+expect("a transition later", item("first").offsetWidth, 200);
+
+var mark = document.querySelector("#pseudo i");
+expect("::before at 300", mark.offsetLeft - pseudo.offsetLeft, 40);
+resize(pseudo, "250px");
+expect("::before at 250", mark.offsetLeft - pseudo.offsetLeft, 10);
+
+scroller.scrollTop = 120;
+resize(scroller.parentNode, "150px");
+expect("content of the scroller", scroller.scrollHeight, 300);
+expect("scroll offset", scroller.scrollTop, 120);
+
+expect("animated container", animated.offsetWidth, 100);
+expect("no animation in it", item("animated").offsetHeight, 10);
+
+expect("not rendered", getComputedStyle(hidden).height, "50px");
+resize(hidden.parentNode, "150px");
+expect("not rendered, at 150", getComputedStyle(hidden).height, "auto");
+testEnd();
+</script>

@@ -3195,9 +3195,12 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 
+    // The container a query selects for a descendant can change with either
+    // property, so the descendants are resolved again.
     if (newStyle->containerType() != oldStyle->containerType()) {
         damagedKeys[CSSStyleValuePair::KeyKind::ContainerType] = true;
         damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageInherited |
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 
@@ -3206,6 +3209,8 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
     if (newNames.hasValue() != oldNames.hasValue() ||
         (newNames && !(*newNames.value() == *oldNames.value()))) {
         damagedKeys[CSSStyleValuePair::KeyKind::ContainerName] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageInherited | damage);
     }
 
     if (newStyle->rowGap() != oldStyle->rowGap()) {
@@ -3570,6 +3575,10 @@ ComputedStyle* ComputedStyle::pseudoStyle(Element* containerElement,
             containerElement, pseudoType,
             stickyInheritFrom ? stickyInheritFrom : this, oldPseudoStyleIfHas,
             ctx);
+        if (!cs) {
+            clearSeenPseudoElement(pseudoType);
+            return nullptr;
+        }
         addCachedPseudoStyle(cs);
 
         m_styleDamageSource = (StyleResolver::StyleDamageSource)(
@@ -3591,7 +3600,6 @@ ComputedStyle* ComputedStyle::pseudoStyleForElementInternal(
     } else {
         style = new ComputedStyle(parentStyle);
     }
-    style->setPseudoType(pseudoId);
 
     StyleResolveContext* resolveContext;
 
@@ -3604,6 +3612,13 @@ ComputedStyle* ComputedStyle::pseudoStyleForElementInternal(
 
     parent->styleResolver().matchAllRules(*resolveContext, parent->asElement(),
                                           style, parentStyle, pseudoId);
+    if (style->pseudoType() != pseudoId) {
+        // The rules that select it are in @container rules that do not apply.
+        if (!ctx) {
+            resolveContext->~StyleResolveContext();
+        }
+        return nullptr;
+    }
     Length fontSize = style->fontSize();
     fontSize.changeToFixedIfNeeded(
         parentStyle->fontSize(),

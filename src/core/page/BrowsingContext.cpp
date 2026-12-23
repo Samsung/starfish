@@ -55,6 +55,7 @@
 #include "core/style/CSSStyleDeclaration.h"
 #include "core/style/FontFaceSrcData.h"
 #include "core/style/FontFaceSet.h"
+#include "core/style/QueryContainers.h"
 #include "core/style/StyleRule.h"
 #include "core/layout/Frame.h"
 #include "core/layout/FrameBlockBox.h"
@@ -157,6 +158,7 @@ void BrowsingContext::initFlags()
     m_needsFrameTreeBuild = false;
     m_needsLayout = false;
     m_needsStickyPositionUpdate = false;
+    m_isResolvingContainerQueries = false;
 
     m_keydownEventDefaultPrevented = false;
     m_spaceActivationPending = false;
@@ -316,8 +318,13 @@ void BrowsingContext::resolveStyleIfNeeds()
         INSTALL_PROFILE_TIMER("resolve style");
 
         // An extra pass completes the same frame, so it keeps that time.
-        if (!document()->animationExecutor()->isRecascading()) {
+        if (!document()->animationExecutor()->isRecascading() &&
+            !m_isResolvingContainerQueries) {
             m_styleResolveStartTick = tickCount();
+        }
+        if (m_needsStyleRecalcForWholeDocument &&
+            document()->queryContainers()) {
+            document()->queryContainers()->clearAnswers();
         }
         document()->styleResolver().resolveDOMStyle(
             document(), m_needsStyleRecalcForWholeDocument);
@@ -426,6 +433,14 @@ void BrowsingContext::resolveStyleIfNeeds()
     }
 }
 
+void BrowsingContext::resolveContainerQueriesIfNeeded()
+{
+    if (document()->queryContainers() && document()->frame() &&
+        (m_needsStyleRecalc || m_needsFrameTreeBuild || m_needsLayout)) {
+        layoutIfNeeded();
+    }
+}
+
 void BrowsingContext::buildFrameTreeIfNeeds()
 {
     resolveStyleIfNeeds();
@@ -519,6 +534,47 @@ void BrowsingContext::layoutSVGViewportsNeedingContentLayout()
     }
 }
 
+// Returns false if container queries have other results after this pass, so
+// that it takes another one with the styles they select.
+bool BrowsingContext::layoutFrameTree(unsigned pass)
+{
+    LayoutContext ctx(starfish(), document()
+                                      ->frame()
+                                      ->asFrameBox()
+                                      ->asFrameBlockBox()
+                                      ->asFrameDocument());
+
+    document()->frame()->layout(ctx, Frame::LayoutWantToResolve::ResolveAll);
+
+    if (auto containers = document()->queryContainers()) {
+        if (containers->update(pass)) {
+            return false;
+        }
+    }
+
+    // compute scroll width & height of each FrameBlockBox if need. Only
+    // blocks that completed a real layout this pass can have a new scroll
+    // rect (that is also where the needs-compute flag is raised), so
+    // visit those instead of the whole frame tree.
+    document()->frame()->asFrameBlockBox()->computeScrollRectIfNeeded();
+    if (pass > 1) {
+        // The blocks laid out only by an earlier pass are not in |ctx|.
+        document()->frame()->asFrameBox()->iterateChildFrameBox(
+            [](FrameBox* fb) {
+                if (fb->isFrameBlockBox()) {
+                    fb->asFrameBlockBox()->computeScrollRectIfNeeded();
+                }
+            });
+        return true;
+    }
+    for (FrameBlockBox* fb : ctx.blocksForScrollRectUpdate()) {
+        if (fb != document()->frame()) {
+            fb->computeScrollRectIfNeeded();
+        }
+    }
+    return true;
+}
+
 bool BrowsingContext::layoutIfNeeded()
 {
     buildFrameTreeIfNeeds();
@@ -529,24 +585,18 @@ bool BrowsingContext::layoutIfNeeded()
         INSTALL_RECORDABLE_PROFILE_TIMER(ProfileKind::kLayout,
                                          "layout frame tree");
 
-        LayoutContext ctx(starfish(), document()
-                                          ->frame()
-                                          ->asFrameBox()
-                                          ->asFrameBlockBox()
-                                          ->asFrameDocument());
-
-        document()->frame()->layout(ctx,
-                                    Frame::LayoutWantToResolve::ResolveAll);
-
-        // compute scroll width & height of each FrameBlockBox if need. Only a
-        // block that completed a real layout this pass can have a new scroll
-        // rect (that is also where the needs-compute flag is raised), so
-        // visit those instead of the whole frame tree.
-        document()->frame()->asFrameBlockBox()->computeScrollRectIfNeeded();
-        for (FrameBlockBox* fb : ctx.blocksForScrollRectUpdate()) {
-            if (fb != document()->frame()) {
-                fb->computeScrollRectIfNeeded();
-            }
+        auto animationExecutor = document()->animationExecutor();
+        bool wasRecascading = animationExecutor->isRecascading();
+        unsigned pass = 1;
+        while (!layoutFrameTree(pass)) {
+            pass++;
+            m_needsStyleRecalc = true;
+            m_isResolvingContainerQueries = true;
+            // Unlike a recascade, this can also take animations away.
+            animationExecutor->setIsRecascading(false);
+            buildFrameTreeIfNeeds();
+            animationExecutor->setIsRecascading(wasRecascading);
+            m_isResolvingContainerQueries = false;
         }
 
         // Sticky offsets depend on the scrollports laid out above.
@@ -582,6 +632,10 @@ bool BrowsingContext::layoutIfNeeded()
         document()->animationExecutor()->setIsRecascading(true);
         ret = layoutIfNeeded() || ret;
         document()->animationExecutor()->setIsRecascading(false);
+    }
+
+    if (auto containers = document()->queryContainers()) {
+        containers->didFinishUpdate();
     }
 
     if (!webView()->hasActiveAnimationExecutor()) {

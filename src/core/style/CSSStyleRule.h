@@ -39,6 +39,7 @@ class StyleRuleNamespace;
 class StyleRuleProperty;
 class StyleRuleLayerBlock;
 class StyleRuleLayerStatement;
+class StyleRuleContainer;
 class StyleRuleKeyframes;
 class StyleRuleKeyframe;
 class MediaQuerySet;
@@ -297,6 +298,36 @@ private:
         return static_cast<CSSRule::Type>(0);
     }
     StyleRuleLayerStatement* m_layerRule;
+};
+
+// https://drafts.csswg.org/css-conditional-5/#dictdef-csscontainercondition
+struct CSSContainerCondition {
+    DEFINE_GETTER_SETTER(String*, name, Name);
+    DEFINE_GETTER_SETTER(String*, query, Query);
+
+    String* m_name;
+    String* m_query;
+};
+
+// https://drafts.csswg.org/css-conditional-5/#the-csscontainerrule-interface
+class CSSContainerRule : public CSSConditionRule {
+public:
+    virtual void init(ScriptBindingInstance* instance,
+                      void* domObjectPointer) override;
+    DECLARE_BINDING_TYPE(CSSContainerRule);
+
+    CSSContainerRule(StyleRuleContainer* containerRule, CSSStyleSheet* parent);
+    String* cssText() override;
+    String* conditionText() const override;
+    String* containerName() const;
+    String* containerQuery() const;
+    GCVector<CSSContainerCondition> conditions() const;
+
+private:
+    CSSRule::Type type() const override
+    {
+        return static_cast<CSSRule::Type>(0);
+    }
 };
 
 class CSSKeyframeRule : public CSSRule {
