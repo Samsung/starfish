@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FinalizationRegistry targets collected after the page navigated away</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/webappapis.html#hostenqueuefinalizationregistrycleanupjob">
+<body>
+<script>
+// The targets and their registry stay reachable until the document goes away,
+// so the collection that finalizes them runs once the old page's script engine
+// has been disposed. The page passes if the new document survives it.
+if (location.search === "?done") {
+  onload = function () {
+    if (typeof forceGC === "function") {
+      forceGC();
+    }
+    // Collect again without the navigation's frames on the stack.
+    setTimeout(function () {
+      if (typeof forceGC === "function") {
+        forceGC();
+      }
+      if (typeof testEnd === "function") {
+        testEnd();
+      }
+    }, 100);
+  };
+} else {
+  onload = function () {
+    window.targets = [];
+    window.registry = new FinalizationRegistry(function () {});
+    for (var i = 0; i < 500; i++) {
+      var target = { payload: new Array(8) };
+      targets.push(target);
+      registry.register(target, i);
+    }
+    location.replace("?done");
+  };
+}
+</script>
+</body>

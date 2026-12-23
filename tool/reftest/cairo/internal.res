@@ -1365,6 +1365,7 @@ tests/assertion/scripting/module/test2.html
 tests/assertion/scripting/module/test3.html
 tests/assertion/scripting/module/importmap_shared_specifier.html
 tests/assertion/scripting/finalization-registry-cleanup.html
+tests/crash/finalization-registry-cleanup-after-navigation.html
 # [known-fail:PRE_FIX_BASELINE] tests/assertion/indexeddb/idb_put_object.html
 tests/assertion/custom-element-registry/define.html
 tests/assertion/custom-element-registry/reactions.html

@@ -1042,7 +1042,8 @@ void WebView::removeScriptEngineInstance()
         m_scriptEngineInstance->dispose();
         // Left to the collector: the bindings of the old document still point
         // to it, and an object of the next document that reused its memory
-        // would be kept alive through them.
+        // would be kept alive through them. A FinalizationRegistry finalizer
+        // of the old realm can also write to it after this.
         m_scriptEngineInstance = nullptr;
     }
 }
