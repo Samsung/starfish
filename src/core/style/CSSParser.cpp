@@ -914,6 +914,36 @@ String* CSSPropertyParser::serializeIdent(String* ident)
     return builder.finalize();
 }
 
+// https://drafts.csswg.org/css-conditional-5/#container-name
+static bool isContainerName(CSSToken* token)
+{
+    for (const char* reserved :
+         { "none", "and", "or", "not", "default", "initial", "inherit", "unset",
+           "revert", "revert-layer" }) {
+        if (token->isIdent(reserved)) {
+            return false;
+        }
+    }
+    return token->isIdent();
+}
+
+bool CSSPropertyParser::parseContainerNames(String* value,
+                                            GCVector<String*>& names)
+{
+    CSSScanner scanner(nullptr, value);
+    for (RefPtr<CSSToken> token = scanner.nextToken(); token->isNotNull();
+         token = scanner.nextToken()) {
+        if (token->isWhiteSpace()) {
+            continue;
+        }
+        if (!isContainerName(token.get())) {
+            return false;
+        }
+        names.push_back(token->value()->toString());
+    }
+    return names.size() > 0;
+}
+
 bool CSSPropertyParser::parseLocal(const CSSTokenValue& token, String** result)
 {
     if (token.length() < 7 || !token.startsWith("local(") ||
@@ -2518,7 +2548,11 @@ CSSParser::ParseResult CSSParser::parseDeclaration(
             // src is parsed again by CSSPropertyParser. Preserve its source
             // so decoded quotes and backslashes cannot become CSS syntax.
             // https://drafts.csswg.org/css-syntax/#consume-string-token
-            bool preserveSource = allowSrcProperty && aToken->isIdent("src");
+            // The identifiers of container-name are read again as well.
+            bool preserveSource =
+                (allowSrcProperty && aToken->isIdent("src")) ||
+                aToken->isIdent("container-name") ||
+                aToken->isIdent("container");
             token = getToken(true, true, false, preserveSource);
             CSSTokenString value =
                 parseDefaultPropertyValue(token, preserveSource);

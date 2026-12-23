@@ -2723,6 +2723,21 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
         p.setStringValue(style->gridColumnEnd());
         addValuePair(p);
     } break;
+    case CSSStyleValuePair::KeyKind::ContainerName: {
+        CSSStyleValuePair p;
+        p.setKeyKind(CSSStyleValuePair::KeyKind::ContainerName);
+        if (Optional<ContainerNameList*> names = style->containerNames()) {
+            ValueList* list = new ValueList(Separator::SpaceSeparator);
+            for (AtomicString& name : *names.value()) {
+                list->emplace_back(CSSStyleValuePair::CustomIdentValueKind,
+                                   name);
+            }
+            p.setValueList(list);
+        } else {
+            p.setValueKind(CSSStyleValuePair::None);
+        }
+        addValuePair(p);
+    } break;
     case CSSStyleValuePair::KeyKind::WillChange: {
         CSSStyleValuePair p;
         p.setKeyKind(CSSStyleValuePair::WillChange);
@@ -2977,6 +2992,7 @@ void ComputedStyleCSSStyleDeclaration::updateValue(
                        contentVisibility)
         ADD_VALUE_PAIR(ScrollMarkerGroup, ScrollMarkerGroupValueKind,
                        scrollMarkerGroup)
+        ADD_VALUE_PAIR(ContainerType, ContainerTypeValueKind, containerType)
         ADD_VALUE_PAIR(TextTransform, TextTransformValueKind, textTransform)
         ADD_VALUE_PAIR(Direction, DirectionValueKind, direction)
         // `collapse` is the computed value on every element; only

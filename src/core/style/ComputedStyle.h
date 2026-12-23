@@ -111,6 +111,8 @@ struct PendingColor {
 };
 typedef GCVector<PendingColor> PendingColorList;
 
+typedef GCAtomicVector<AtomicString> ContainerNameList;
+
 class RareComputedStyleData : public gc {
 public:
     enum KeyKind : unsigned {
@@ -225,7 +227,8 @@ public:
         ScrollMarkerGroup,
         AspectRatio,
         OverflowClipMargin,
-        OverflowClipMarginBox
+        OverflowClipMarginBox,
+        ContainerNames
     };
 
     union RareComputedStyleValue {
@@ -281,6 +284,7 @@ public:
         BlendMode m_blendMode;
         ScrollMarkerGroupValue m_scrollMarkerGroup;
         AspectRatioData m_aspectRatio;
+        ContainerNameList* m_containerNames;
 
         RareComputedStyleValue()
             : m_int32Value(0)
@@ -550,6 +554,11 @@ public:
 
         RareComputedStyleValue(AspectRatioData v)
             : m_aspectRatio(v)
+        {
+        }
+
+        RareComputedStyleValue(ContainerNameList* v)
+            : m_containerNames(v)
         {
         }
     };
@@ -841,6 +850,23 @@ public:
         }
     }
 
+    Optional<ContainerNameList*> containerNames()
+    {
+        FIND_VALUE(ContainerNames);
+        if (it == m_styles.end()) {
+            return nullptr;
+        }
+        return (*it).m_value.m_containerNames;
+    }
+
+    void setContainerNames(Optional<ContainerNameList*> v)
+    {
+        clearContainerNames();
+        if (v) {
+            appendValue(KeyKind::ContainerNames, v.value());
+        }
+    }
+
     void setTextDecorationLine(ValueList* v)
     {
         clearTextDecorationLine();
@@ -885,6 +911,7 @@ public:
     CLEARER(CounterReset);
     CLEARER(CounterIncrement);
     CLEARER(WillChange);
+    CLEARER(ContainerNames);
     CLEARER(TextDecorationLine);
     CLEARER(TextDecorationColor);
     CLEARER(Clip);
@@ -2549,6 +2576,27 @@ public:
         }
         *m_rareComputedStyleData.ensureOverflowClipMargin() = margin;
         *m_rareComputedStyleData.ensureOverflowClipMarginBox() = box;
+    }
+
+    ContainerTypeValue containerType() const
+    {
+        return m_containerType;
+    }
+
+    void setContainerType(ContainerTypeValue v)
+    {
+        m_containerType = v;
+    }
+
+    // Absent for none.
+    Optional<ContainerNameList*> containerNames()
+    {
+        return m_rareComputedStyleData.containerNames();
+    }
+
+    void setContainerNames(Optional<ContainerNameList*> v)
+    {
+        m_rareComputedStyleData.setContainerNames(v);
     }
 
     StylePaintData* stopColor()
@@ -5866,6 +5914,7 @@ protected:
         m_hasAspectRatio = false;
         m_aspectRatioWithAuto = false;
         m_widthIsFormControlIntrinsicSize = false;
+        m_containerType = NormalContainerTypeValue;
         m_overflowX = OverflowValue::VisibleOverflow;
         m_overflowY = OverflowValue::VisibleOverflow;
         m_verticalAlign = VerticalAlignValue::BaselineVAlignValue;
@@ -5963,6 +6012,7 @@ protected:
     // See markWidthAsFormControlIntrinsicSize(); consumed by
     // arrangeStyleValues().
     bool m_widthIsFormControlIntrinsicSize : 1;
+    ContainerTypeValue m_containerType : 2;
 
 public:
     // Prototype (measure/tile-cost-breakdown): lazy cache for

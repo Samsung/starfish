@@ -284,6 +284,9 @@ public:
     // https://drafts.csswg.org/cssom-1/#serialize-an-identifier
     static String* serializeIdent(String* ident);
 
+    // Reads the names of a container-name value other than none.
+    static bool parseContainerNames(String* value, GCVector<String*>& names);
+
     char* curPos() const
     {
         return m_curPos;

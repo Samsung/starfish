@@ -455,7 +455,7 @@ private:
     void appendGridTrack(GCVector<GridTrack>& gridTracks,
                          GridTrackSize* gridTrackSize, bool isColumnDirection);
 
-    void placeGridItemsIntoCells();
+    void placeGridItemsIntoCells(bool measuringPreferredWidth);
     void placeGridAreasWithDefinitePositions(
         GCVector<GridArea*>& gridAreaDefinite);
     bool addImplicitGridLineRows(GridArea* gridArea);

@@ -490,6 +490,12 @@ enum ScrollMarkerGroupValue ENSURE_ENUM_UNSIGNED {
     AfterScrollMarkerGroupValue,
 };
 
+enum ContainerTypeValue ENSURE_ENUM_UNSIGNED {
+    NormalContainerTypeValue,
+    SizeContainerTypeValue,
+    InlineSizeContainerTypeValue,
+};
+
 enum TextDecorationLineValue ENSURE_ENUM_UNSIGNED {
     NoneTextDecorationLineValue,
     UnderlineTextDecorationLineValue,
@@ -1051,7 +1057,9 @@ class CSSFilterFunction;
     F(LineClamp, lineClamp, "line-clamp")                                      \
     F(MixBlendMode, mixBlendMode, "mix-blend-mode")                            \
     F(ScrollMarkerGroup, scrollMarkerGroup, "scroll-marker-group")             \
-    F(OverflowClipMargin, overflowClipMargin, "overflow-clip-margin")
+    F(OverflowClipMargin, overflowClipMargin, "overflow-clip-margin")          \
+    F(ContainerType, containerType, "container-type")                          \
+    F(ContainerName, containerName, "container-name")
 
 // font related properties must be followed end of this
 // define(FOR_EACH_STYLE_ATTRIBUTE)
@@ -1121,6 +1129,7 @@ class CSSFilterFunction;
     F(Font, font, "font")                                            \
     F(Outline, outline, "outline")                                   \
     F(Columns, columns, "columns")                                   \
+    F(Container, container, "container")                             \
     F(ColumnRule, columnRule, "column-rule")                         \
     F(PageBreakBefore, pageBreakBefore, "page-break-before")         \
     F(PageBreakAfter, pageBreakAfter, "page-break-after")            \
@@ -1468,6 +1477,12 @@ public:
         // scroll-marker-group
         ScrollMarkerGroupValueKind,
 
+        // container-type
+        ContainerTypeValueKind,
+
+        // An AtomicString identifier whose escapes are decoded.
+        CustomIdentValueKind,
+
         // Temporary kind for a longhand from a logical inset var() shorthand.
         PendingInsetShorthand
     };
@@ -1676,6 +1691,12 @@ public:
         return m_value.m_scrollMarkerGroup;
     }
 
+    ContainerTypeValue containerTypeValue() const
+    {
+        STARFISH_ASSERT(m_valueKind == ContainerTypeValueKind);
+        return m_value.m_containerType;
+    }
+
     AspectRatioData aspectRatioValue() const
     {
         STARFISH_ASSERT(m_valueKind == AspectRatioValueKind ||
@@ -1824,7 +1845,8 @@ public:
 
     const AtomicString& atomicStringValue() const
     {
-        STARFISH_ASSERT(m_valueKind == AtomicStringValueKind);
+        STARFISH_ASSERT(m_valueKind == AtomicStringValueKind ||
+                        m_valueKind == CustomIdentValueKind);
         return m_value.m_atomicStringValue;
     }
 
@@ -2361,6 +2383,7 @@ public:
         TextTransformValue m_textTransform;
         ObjectFitValue m_objectFit;
         ScrollMarkerGroupValue m_scrollMarkerGroup;
+        ContainerTypeValue m_containerType;
         AspectRatioData m_aspectRatio;
         ListStylePositionValue m_listStylePosition;
         UserSelectValue m_userSelect;
@@ -2665,6 +2688,11 @@ public:
 
         ValueData(ScrollMarkerGroupValue v)
             : m_scrollMarkerGroup(v)
+        {
+        }
+
+        ValueData(ContainerTypeValue v)
+            : m_containerType(v)
         {
         }
 

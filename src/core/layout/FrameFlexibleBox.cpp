@@ -512,7 +512,9 @@ void FlexFormattingContext::computeMainSize()
     }
 
     if (!m_isMainAxisInInlineAxis) {
-        m_container->computeContentHeight(m_layoutContext, maxMainSize);
+        m_container->computeContentHeight(
+            m_layoutContext,
+            m_container->hasSizeContainment() ? LayoutUnit(0) : maxMainSize);
         if (m_availableMainSize == intMaxForLayoutUnit) {
             m_availableMainSize = m_container->contentHeight();
         }
@@ -1395,7 +1397,9 @@ void FlexFormattingContext::computeCrossSize()
     }
 
     if (m_isMainAxisInInlineAxis) {
-        m_container->computeContentHeight(m_layoutContext, sumOfCrossSize);
+        m_container->computeContentHeight(
+            m_layoutContext,
+            m_container->hasSizeContainment() ? LayoutUnit(0) : sumOfCrossSize);
         if (m_availableCrossSize == intMaxForLayoutUnit) {
             m_availableCrossSize = m_container->contentHeight();
         }

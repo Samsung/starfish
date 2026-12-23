@@ -430,6 +430,10 @@ protected:
     void setColumns(const char* value, size_t len, bool isImportant);
     void removeColumns();
 
+    String* Container();
+    void setContainer(const char* value, size_t len, bool isImportant);
+    void removeContainer();
+
     String* ColumnRule();
     void setColumnRule(const char* value, size_t len, bool isImportant);
     void removeColumnRule();

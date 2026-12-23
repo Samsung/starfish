@@ -2544,6 +2544,8 @@ bool CSSStyleDeclaration::setPropertyInternalFor<
         tokenizeCSSValue(tokens, value, valueLength, "", 0, true, true);
     } else if (UNLIKELY(keyKind == CSSStyleValuePair::KeyKind::Transform)) {
         tokenizeCSSValue(tokens, value, valueLength, ",", 1, true);
+    } else if (keyKind == CSSStyleValuePair::KeyKind::ContainerName) {
+        tokenizeCSSValue(tokens, value, valueLength, ",", 1, true);
     } else {
         bool hasCustomProperty = strnstr(value, "--", valueLength);
         tokenizeCSSValue(tokens, value, valueLength, ",", 1, hasCustomProperty);
@@ -5309,6 +5311,93 @@ void CSSStyleDeclaration::removeColumns()
     removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnWidth);
     removeCSSValuePair(CSSStyleValuePair::KeyKind::ColumnCount);
     removeCSSValuePair(CSSStyleValuePair::KeyKind::Columns);
+}
+
+// https://drafts.csswg.org/css-conditional-5/#container-shorthand
+String* CSSStyleDeclaration::Container()
+{
+    String* name = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::ContainerName);
+    String* type = getPropertyValueInternalFor<PropertyType::kLonghand>(
+        CSSStyleValuePair::KeyKind::ContainerType);
+    if (name->equals(String::emptyString) ||
+        type->equals(String::emptyString)) {
+        return String::emptyString;
+    }
+    if (isCSSWideKeywordString(name) || isCSSWideKeywordString(type)) {
+        return name->equals(type) ? name : String::emptyString;
+    }
+    if (type->equals("normal")) {
+        return name;
+    }
+    StringBuilder builder;
+    builder.appendString(name);
+    builder.appendString(" / ");
+    builder.appendString(type);
+    return builder.finalize();
+}
+
+void CSSStyleDeclaration::setContainer(const char* value, size_t length,
+                                       bool isImportant)
+{
+    if (length == 0) {
+        removeContainer();
+        return;
+    }
+
+    CSSTokenVector tokens;
+    tokenizeCSSValue(tokens, value, length, "/", 1, true);
+
+    CSSStyleValuePair name, type;
+    if (name.updateValueVarReferences(tokens)) {
+        name.setValue(String::fromUTF8(value, length));
+        name.setFlagImportant(isImportant);
+        addCSSValuePair(CSSStyleValuePair::KeyKind::Container, name);
+        return;
+    }
+
+    // <'container-name'> [ / <'container-type'> ]?
+    CSSTokenVector nameTokens, typeTokens;
+    bool hasType = false;
+    for (size_t i = 0; i < tokens.size(); i++) {
+        if (hasType) {
+            std::transform(tokens[i].begin(), tokens[i].end(),
+                           tokens[i].begin(), tolower);
+            typeTokens.push_back(tokens[i]);
+        } else if (tokens[i].equals("/")) {
+            hasType = true;
+        } else {
+            nameTokens.push_back(tokens[i]);
+        }
+    }
+    if (!name.updateValueContainerName(m_node->document(), nameTokens)) {
+        return;
+    }
+    bool isWide =
+        name.valueKind() != CSSStyleValuePair::ValueKind::None &&
+        name.valueKind() != CSSStyleValuePair::ValueKind::ValueListKind;
+    if (hasType) {
+        if (isWide ||
+            !type.updateValueContainerType(m_node->document(), typeTokens)) {
+            return;
+        }
+    } else if (isWide) {
+        type = name;
+    } else {
+        type.setValueKind(CSSStyleValuePair::ValueKind::ContainerTypeValueKind);
+        type.setValue(NormalContainerTypeValue);
+    }
+    name.setFlagImportant(isImportant);
+    type.setFlagImportant(isImportant);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ContainerName, name);
+    addCSSValuePair(CSSStyleValuePair::KeyKind::ContainerType, type);
+}
+
+void CSSStyleDeclaration::removeContainer()
+{
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ContainerName);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::ContainerType);
+    removeCSSValuePair(CSSStyleValuePair::KeyKind::Container);
 }
 
 // https://drafts.csswg.org/css-multicol-1/#column-rule

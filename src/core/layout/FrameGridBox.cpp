@@ -170,9 +170,13 @@ void GridFormattingContext::layoutGridItems()
         gridItem->setY(yPosSoFar);
     }
 
+    // Without its items a grid keeps the rows of a fixed size.
+    bool fixedRowsOnly = m_container->hasSizeContainment();
     LayoutUnit sumOfHeights = 0;
     for (size_t i = 1; i < m_gridTemplateRows.size(); i++) {
-        sumOfHeights += m_gridTemplateRows[i].size();
+        if (!fixedRowsOnly || m_gridTemplateRows[i].isLength()) {
+            sumOfHeights += m_gridTemplateRows[i].size();
+        }
     }
 
     sumOfHeights += m_rowGap * gutterCount(m_gridTemplateRows);
@@ -260,10 +264,14 @@ const GCVector<GridTrack>& GridFormattingContext::gridTemplateColumns() const
 }
 
 // https://drafts.csswg.org/css-grid/#grid-item-placement-algorithm
-void GridFormattingContext::placeGridItemsIntoCells()
+void GridFormattingContext::placeGridItemsIntoCells(
+    bool measuringPreferredWidth)
 {
     // Create areas from grid items.
-    GCVector<GridArea*> areas = createGridAreas();
+    GCVector<GridArea*> areas;
+    if (!measuringPreferredWidth || !m_container->hasInlineSizeContainment()) {
+        areas = createGridAreas();
+    }
 
     // Initialize grid track from grid-template-columns and rows.
     initializeGridTracksFromGridTemplateColumnsAndRows(areas);
@@ -1010,7 +1018,7 @@ void GridFormattingContext::initializeGridTracksWithAutoRepeat(
 void GridFormattingContext::buildGridTrackTemplate(bool measuringPreferredWidth)
 {
     initializeGridTemplateAreas();
-    placeGridItemsIntoCells();
+    placeGridItemsIntoCells(measuringPreferredWidth);
 
     initializePreferredWidths();
     resolveIntrinsicColumnTrackSizes(measuringPreferredWidth);

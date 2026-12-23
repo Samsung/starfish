@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A size query container is sized as if it was empty</title>
+<link rel="help" href="https://drafts.csswg.org/css-conditional-5/#container-type">
+<link rel="help" href="https://drafts.csswg.org/css-contain-3/#containment-inline-size">
+<style>
+body { margin: 0; }
+.inline { container-type: inline-size; }
+.size { container-type: size; }
+.content { width: 50px; height: 20px; }
+.float { float: left; clear: left; }
+.outer { position: relative; width: 200px; height: 100px; }
+</style>
+<div class="float inline" data-size="0x20"><div class="content"></div></div>
+<div class="float size" data-size="0x0"><div class="content"></div></div>
+<div class="float inline" style="font-size: 0" data-size="0x20"><span style="display: inline-block" class="content"></span></div>
+<div class="float inline" style="min-width: 30px" data-size="30x20"><div class="content"></div></div>
+<div class="float size" style="min-height: 10px; padding: 1px" data-size="2x12"><div class="content"></div></div>
+<div class="float size" style="width: 40px; aspect-ratio: 2" data-size="40x20"><div class="content" style="height: 60px"></div></div>
+<div class="float inline" style="display: flex" data-size="0x20"><div class="content"></div></div>
+<div class="float size" style="display: flex; flex-direction: column" data-size="0x0"><div class="content"></div></div>
+<div class="float inline" style="display: grid; grid-template-columns: 30px auto" data-size="30x20"><div></div><div class="content"></div></div>
+<div class="float size" style="display: grid; grid-template-rows: 7px auto" data-size="0x7"><div class="content"></div><div class="content"></div></div>
+<div class="outer"><div class="size" style="position: absolute" data-size="0x0"><div class="content"></div></div></div>
+<div class="outer"><div class="size" style="position: absolute; top: 10px; bottom: 30px; right: 0" data-size="0x60"><div class="content"></div></div></div>
+
+<!-- Items of flex and grid containers. -->
+<div style="display: flex">
+    <div class="inline" data-size="0x20"><div class="content"></div></div>
+    <div class="inline" style="flex: 0 0 60px" data-size="60x20"><div class="content"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; width: 70px">
+    <div class="size" data-size="70x0"><div class="content"></div></div>
+</div>
+<div style="display: grid; grid-template-columns: auto; justify-content: start">
+    <div class="inline" data-size="0x20"><div class="content"></div></div>
+</div>
+
+<!-- Neither a cell nor an inline box can be contained. -->
+<div style="display: table"><div class="size" style="display: table-cell" data-size="50x20"><div class="content"></div></div></div>
+<span class="size" data-size="50x"><span class="content" style="display: inline-block"></span></span>
+
+<!-- A container establishes a formatting context: floats and margins stay in. -->
+<div class="inline" style="width: 80px" data-size="80x20"><div class="content" style="float: left"></div></div>
+<div class="inline" style="width: 80px" data-size="80x30"><div class="content" style="margin: 5px 0"></div></div>
+
+<div id="dynamic" class="float" data-size="50x20"><div class="content"></div></div>
+<script>
+function check(element) {
+    const [width, height] = element.dataset.size.split("x");
+    const rect = element.getBoundingClientRect();
+    const what = element.outerHTML.split(">")[0] + ">";
+    console.assert(rect.width === Number(width), what + " has width " + rect.width);
+    if (height) {
+        console.assert(rect.height === Number(height), what + " has height " + rect.height);
+    }
+}
+document.querySelectorAll("[data-size]").forEach(check);
+
+const dynamic = document.getElementById("dynamic");
+for (const [type, size] of [["inline-size", "0x20"], ["size", "0x0"], ["normal", "50x20"]]) {
+    dynamic.style.containerType = type;
+    dynamic.dataset.size = size;
+    check(dynamic);
+}
+if (typeof testEnd === "function") {
+    testEnd();
+}
+</script>

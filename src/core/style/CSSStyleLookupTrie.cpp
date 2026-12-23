@@ -312,6 +312,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
             if (memcmp(data, "clip-path", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::ClipPath;
             }
+            if (memcmp(data, "container", 9) == 0) {
+                return CSSStyleValuePair::KeyKind::Container;
+            }
             break;
         case 'f':
             if (memcmp(data, "font-size", 9) == 0) {
@@ -861,7 +864,17 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyle(const char* data,
         // stroke-linecap
         // stroke-opacity
         // mix-blend-mode
+        // container-type
+        // container-name
         switch (data[0]) {
+        case 'c':
+            if (memcmp(data, "container-type", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::ContainerType;
+            }
+            if (memcmp(data, "container-name", 14) == 0) {
+                return CSSStyleValuePair::KeyKind::ContainerName;
+            }
+            break;
         case 'a':
 #if defined(STARFISH_ENABLE_ANIMATION)
             if (memcmp(data, "animation-name", 14) == 0) {
@@ -1971,6 +1984,9 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
             if (memcmp(data, "columnGap", 9) == 0) {
                 return CSSStyleValuePair::KeyKind::ColumnGap;
             }
+            if (memcmp(data, "container", 9) == 0) {
+                return CSSStyleValuePair::KeyKind::Container;
+            }
             break;
         case 't':
             if (memcmp(data, "transform", 9) == 0) {
@@ -2374,6 +2390,14 @@ CSSStyleValuePair::KeyKind CSSStyleLookupTrie::lookupCSSStyleCamelCase(
         case 'i':
             if (memcmp(data, "insetBlockEnd", 13) == 0) {
                 return CSSStyleValuePair::KeyKind::InsetBlockEnd;
+            }
+            break;
+        case 'c':
+            if (memcmp(data, "containerType", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::ContainerType;
+            }
+            if (memcmp(data, "containerName", 13) == 0) {
+                return CSSStyleValuePair::KeyKind::ContainerName;
             }
             break;
         case 'a':

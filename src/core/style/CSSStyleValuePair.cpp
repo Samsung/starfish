@@ -471,6 +471,7 @@ bool CSSStyleValuePair::valueEquals(const CSSStyleValuePair& src) const
                m_value.m_stringValue->equals(src.m_value.m_stringValue);
 
     case AtomicStringValueKind:
+    case CustomIdentValueKind:
         return m_value.m_atomicStringValue == src.m_value.m_atomicStringValue;
 
     case ColorValueKind:
@@ -582,6 +583,9 @@ bool CSSStyleValuePair::valueEquals(const CSSStyleValuePair& src) const
 
     case ScrollMarkerGroupValueKind:
         return m_value.m_scrollMarkerGroup == src.m_value.m_scrollMarkerGroup;
+
+    case ContainerTypeValueKind:
+        return m_value.m_containerType == src.m_value.m_containerType;
 
     case OverflowValueKind:
         return m_value.m_overflow == src.m_value.m_overflow;
@@ -951,6 +955,8 @@ String* CSSStyleValuePair::toString() const
     }
     case CSSStyleValuePair::ValueKind::AtomicStringValueKind:
         return atomicStringValue().string();
+    case CSSStyleValuePair::ValueKind::CustomIdentValueKind:
+        return CSSPropertyParser::serializeIdent(atomicStringValue().string());
     case CSSStyleValuePair::ValueKind::KeywordValueKind:
         return keywordValue();
     case CSSStyleValuePair::ValueKind::ColorValueKind:
@@ -1902,6 +1908,18 @@ String* CSSStyleValuePair::toString() const
             return String::fromUTF8("before");
         case AfterScrollMarkerGroupValue:
             return String::fromUTF8("after");
+        default:
+            STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+        }
+        break;
+    case CSSStyleValuePair::ValueKind::ContainerTypeValueKind:
+        switch (containerTypeValue()) {
+        case NormalContainerTypeValue:
+            return String::fromUTF8("normal");
+        case SizeContainerTypeValue:
+            return String::fromUTF8("size");
+        case InlineSizeContainerTypeValue:
+            return String::fromUTF8("inline-size");
         default:
             STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
         }

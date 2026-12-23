@@ -949,6 +949,11 @@ public:
 
     // https://drafts.csswg.org/css-multicol-1/#multi-column-container
     bool isMultiColumnContainer();
+
+    // The intrinsic sizes of a contained axis are those of an empty box.
+    // https://drafts.csswg.org/css-contain-3/#containment-inline-size
+    bool hasInlineSizeContainment();
+    bool hasSizeContainment();
     virtual Frame* hitTestChildrenWith(LayoutUnit x, LayoutUnit y,
                                        HitTestStage stage) override;
 

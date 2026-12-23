@@ -333,6 +333,9 @@ void FrameBlockBox::computeContentHeight(LayoutContext& ctx, FrameBox* cb)
         } else {
             contentHeight = layoutInline(ctx);
         }
+        if (hasSizeContainment()) {
+            contentHeight = 0;
+        }
 
         if (!ctx.inComputingBasisSize() &&
             (isFrameTableCellBox() || isFlexItem() || isFrameButtonBox())) {
@@ -469,6 +472,18 @@ void FrameBlockBox::computeContentHeight(LayoutContext& ctx,
     if (isFrameTableCellBox() && autoHeight > this->contentHeight()) {
         setContentHeight(autoHeight);
     }
+}
+
+bool FrameBlockBox::hasInlineSizeContainment()
+{
+    return style()->containerType() != NormalContainerTypeValue &&
+           !isAnonymous() && !isFrameTableCellBox();
+}
+
+bool FrameBlockBox::hasSizeContainment()
+{
+    return style()->containerType() == SizeContainerTypeValue &&
+           hasInlineSizeContainment();
 }
 
 bool FrameBlockBox::widthIsStretchedByInsets()

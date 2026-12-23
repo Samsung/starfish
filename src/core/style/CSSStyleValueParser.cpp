@@ -7970,6 +7970,65 @@ bool CSSStyleValuePair::updateValueWillChange(Document* document,
     return true;
 }
 
+bool CSSStyleValuePair::updateValueContainerType(Document* document,
+                                                 const CSSTokenVector& tokens)
+{
+    if (tokens.size() != 1) {
+        return false;
+    }
+    if (tokens[0].equals("normal")) {
+        m_value.m_containerType = NormalContainerTypeValue;
+    } else if (tokens[0].equals("size")) {
+        m_value.m_containerType = SizeContainerTypeValue;
+    } else if (tokens[0].equals("inline-size")) {
+        m_value.m_containerType = InlineSizeContainerTypeValue;
+    } else {
+        return false;
+    }
+    m_valueKind = ContainerTypeValueKind;
+    return true;
+}
+
+bool CSSStyleValuePair::updateValueContainerName(Document* document,
+                                                 const CSSTokenVector& tokens)
+{
+    // The tokens keep the case of the names.
+    if (tokens.size() == 1) {
+        CSSTokenVector keyword = tokens;
+        std::transform(keyword[0].begin(), keyword[0].end(), keyword[0].begin(),
+                       tolower);
+        if (updateValueCommon(keyword)) {
+            return true;
+        }
+        if (keyword[0].equals("none")) {
+            setValueKind(None);
+            return true;
+        }
+    }
+
+    // White space may have split a token inside an escape.
+    StringBuilder source;
+    for (size_t i = 0; i < tokens.size(); i++) {
+        if (i) {
+            source.appendChar(' ');
+        }
+        source.appendString(
+            String::fromUTF8(tokens[i].data(), tokens[i].length()));
+    }
+    GCVector<String*> names;
+    if (!CSSPropertyParser::parseContainerNames(source.finalize(), names)) {
+        return false;
+    }
+    ValueList* list = new ValueList(Separator::SpaceSeparator);
+    for (String* name : names) {
+        list->emplace_back(
+            CustomIdentValueKind,
+            AtomicString::createAtomicString(document->starfish(), name));
+    }
+    setValueList(list);
+    return true;
+}
+
 bool CSSStyleValuePair::updateValueBoxDecorationBreak(
     Document* document, const CSSTokenVector& tokens)
 {

@@ -3195,6 +3195,19 @@ ComputedStyleDamage compareStyle(ComputedStyle* oldStyle,
             ComputedStyleDamage::ComputedStyleDamageLayout | damage);
     }
 
+    if (newStyle->containerType() != oldStyle->containerType()) {
+        damagedKeys[CSSStyleValuePair::KeyKind::ContainerType] = true;
+        damage = static_cast<ComputedStyleDamage>(
+            ComputedStyleDamage::ComputedStyleDamageLayout | damage);
+    }
+
+    Optional<ContainerNameList*> newNames = newStyle->containerNames();
+    Optional<ContainerNameList*> oldNames = oldStyle->containerNames();
+    if (newNames.hasValue() != oldNames.hasValue() ||
+        (newNames && !(*newNames.value() == *oldNames.value()))) {
+        damagedKeys[CSSStyleValuePair::KeyKind::ContainerName] = true;
+    }
+
     if (newStyle->rowGap() != oldStyle->rowGap()) {
         damagedKeys[CSSStyleValuePair::KeyKind::RowGap] = true;
         damage = static_cast<ComputedStyleDamage>(

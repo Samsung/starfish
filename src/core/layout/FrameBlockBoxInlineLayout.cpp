@@ -5478,7 +5478,7 @@ void FrameBlockBox::computePreferredWidth(PreferredWidthContext& ctx)
         w = contentWidthAfterApplyingBoxSizing(w);
         ctx.updatePreferredMinWidth(w);
         ctx.updatePreferredWidth(w);
-    } else {
+    } else if (!hasInlineSizeContainment()) {
         if (hasBlockFlow()) {
             Frame* f = firstChild();
             LayoutUnit w;
@@ -5584,7 +5584,7 @@ void FrameFlexibleBox::computePreferredWidth(PreferredWidthContext& ctx)
         w = contentWidthAfterApplyingBoxSizing(w);
         ctx.updatePreferredMinWidth(w);
         ctx.updatePreferredWidth(w);
-    } else {
+    } else if (!hasInlineSizeContainment()) {
         FlexFormattingContext fCtx(ctx.layoutContext(), this,
                                    ctx.remainingWidth(), false);
         Frame* f = firstChild();

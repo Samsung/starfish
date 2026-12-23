@@ -5503,6 +5503,43 @@ void StyleResolver::applyProperty(Element* element,
             }
         }
         break;
+    case CSSStyleValuePair::KeyKind::ContainerType:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setContainerType(parentStyle->containerType());
+            break;
+        case CSSStyleValuePair::ValueKind::Initial:
+        case CSSStyleValuePair::ValueKind::Unset:
+            style->setContainerType(NormalContainerTypeValue);
+            break;
+        default:
+            style->setContainerType(newCssValue.containerTypeValue());
+            break;
+        }
+        break;
+    case CSSStyleValuePair::KeyKind::ContainerName:
+        switch (newCssValue.valueKind()) {
+        case CSSStyleValuePair::ValueKind::Inherit:
+            MARK_SOME_NONE_INHERIT_MEMBER_EXPLICITLY_INHERITED();
+            style->setContainerNames(parentStyle->containerNames());
+            break;
+        case CSSStyleValuePair::ValueKind::Initial:
+        case CSSStyleValuePair::ValueKind::Unset:
+        case CSSStyleValuePair::ValueKind::None:
+            style->setContainerNames(nullptr);
+            break;
+        default: {
+            ValueList* list = newCssValue.multiValue();
+            ContainerNameList* names = new ContainerNameList();
+            for (size_t i = 0; i < list->size(); i++) {
+                names->push_back(list->at(i).atomicStringValue());
+            }
+            style->setContainerNames(names);
+            break;
+        }
+        }
+        break;
     case CSSStyleValuePair::KeyKind::WillChange:
         switch (newCssValue.valueKind()) {
         case CSSStyleValuePair::ValueKind::Inherit:
