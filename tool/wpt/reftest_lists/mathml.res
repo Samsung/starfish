@@ -111,7 +111,7 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-8.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-empty-and-three-chars.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-002.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/stretchy-underbar-1.xhtml
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/mathml/presentation-markup/radicals/dynamic-radical-paint-invalidation-001.html

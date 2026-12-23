@@ -4,7 +4,15 @@ enum FontFaceSetLoadStatus { "loading", "loaded" };
 
 [Exposed=Window]
 interface FontFaceSet : EventTarget {
-  // setlike<FontFace> is not supported; only its explicitly declared members.
+  // setlike<FontFace>, whose members the binding generator does not add;
+  // FontFaceSetCustomBinding.cpp also defines @@iterator.
+  readonly attribute unsigned long size;
+  [Custom] any entries();
+  [Custom] any keys();
+  [Custom] any values();
+  [Custom] undefined forEach(any callback, optional any thisArg);
+  boolean has(FontFace font);
+
   [RaisesException] FontFaceSet add(FontFace font);
   [Rename=deleteFace] boolean delete(FontFace font);
   undefined clear();

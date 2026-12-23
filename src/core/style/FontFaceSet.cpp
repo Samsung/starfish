@@ -377,6 +377,60 @@ void FontFaceSetLoadClient::didLoadFailed()
     m_load->didComplete(true);
 }
 
+// Collects the active document rules. The renderer's font list also contains
+// previously resolved rules and is not the document font set.
+GCVector<FontFaceSet::RuleFont> FontFaceSet::ruleFonts()
+{
+    auto& resolver = m_document->styleResolver();
+    resolver.recalcRuleSetIfNeeds();
+    GCVector<RuleFont> fonts;
+    for (const auto& rule : resolver.m_webFonts) {
+        if (auto font = resolver.resolveWebFont(rule.first, rule.second)) {
+            fonts.emplace_back(rule.first, font.value());
+        }
+    }
+    for (auto it = m_faces.begin(); it != m_faces.end();) {
+        if (std::none_of(fonts.begin(), fonts.end(), [&](const RuleFont& item) {
+                return item.first == it->first;
+            })) {
+            it = m_faces.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    return fonts;
+}
+
+FontFace* FontFaceSet::faceForRule(const RuleFont& rule)
+{
+    auto& face = m_faces[rule.first];
+    if (!face || !(face->font() == rule.second)) {
+        face = new FontFace(m_document, rule.second);
+    }
+    return face;
+}
+
+GCVector<FontFace*> FontFaceSet::faces()
+{
+    GCVector<FontFace*> faces;
+    for (const auto& rule : ruleFonts()) {
+        faces.push_back(faceForRule(rule));
+    }
+    faces.insert(faces.end(), m_addedFaces.begin(), m_addedFaces.end());
+    return faces;
+}
+
+uint32_t FontFaceSet::size()
+{
+    return ruleFonts().size() + m_addedFaces.size();
+}
+
+bool FontFaceSet::has(FontFace* face)
+{
+    const auto entries = faces();
+    return std::find(entries.begin(), entries.end(), face) != entries.end();
+}
+
 // https://drafts.csswg.org/css-font-loading/#font-face-set-load
 Promise* FontFaceSet::load(String* font, String* text)
 {
@@ -384,28 +438,7 @@ Promise* FontFaceSet::load(String* font, String* text)
     auto families =
         parseFontQuery(executionContext(), font, style, weight, true);
     GCVector<FontFace*> matches;
-
-    // Match the active document rules. The renderer's font list also
-    // contains previously resolved rules and is not the document font set.
-    auto& resolver = m_document->styleResolver();
-    resolver.recalcRuleSetIfNeeds();
-    GCVector<std::pair<CSSStyleDeclaration*, WebFont>> candidates;
-    for (const auto& rule : resolver.m_webFonts) {
-        if (auto face = resolver.resolveWebFont(rule.first, rule.second)) {
-            candidates.emplace_back(rule.first, face.value());
-        }
-    }
-    for (auto it = m_faces.begin(); it != m_faces.end();) {
-        if (std::none_of(
-                candidates.begin(), candidates.end(),
-                [&](const std::pair<CSSStyleDeclaration*, WebFont>& item) {
-                    return item.first == it->first;
-                })) {
-            it = m_faces.erase(it);
-        } else {
-            ++it;
-        }
-    }
+    auto candidates = ruleFonts();
 
     if (text->length()) {
         auto sample = text->toUTF32NonGCString();
@@ -433,10 +466,7 @@ Promise* FontFaceSet::load(String* font, String* text)
                                            })) {
                     continue;
                 }
-                auto& scriptFace = m_faces[candidate.first];
-                if (!scriptFace || !(scriptFace->font() == face)) {
-                    scriptFace = new FontFace(m_document, face);
-                }
+                auto* scriptFace = faceForRule(candidate);
                 if (std::find(matches.begin(), matches.end(), scriptFace) ==
                     matches.end()) {
                     matches.push_back(scriptFace);

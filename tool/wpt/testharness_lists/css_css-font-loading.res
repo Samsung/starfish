@@ -1,9 +1,9 @@
-# FontFace BinaryData sources, FontFaceSet setlike members, and worker font sets are not implemented.
+# FontFace BinaryData sources and worker font sets are not implemented.
 http://web-platform.test:8000/css/css-font-loading/fontface-fonts-loading.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-update-after-stylesheet-change.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected.html
-# http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected.html
-# http://web-platform.test:8000/css/css-font-loading/nonexistent-file-url.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-update-after-stylesheet-change.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected.html
+http://web-platform.test:8000/css/css-font-loading/nonexistent-file-url.html
 http://web-platform.test:8000/css/css-font-loading/empty-family-load.html
 http://web-platform.test:8000/css/css-font-loading/font-face-reject.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-font-loading/fontface-descriptor-updates-2.html
@@ -13,7 +13,7 @@ http://web-platform.test:8000/css/css-font-loading/font-face-reject.html
 http://web-platform.test:8000/css/css-font-loading/fontface-load-in-modal-dialog.html
 http://web-platform.test:8000/css/css-font-loading/fontface-loadingevent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-font-loading/fontface-override-descriptor-getter-setter.sub.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-font-loading/fontfaceset-has.html
+http://web-platform.test:8000/css/css-font-loading/fontfaceset-has.html
 http://web-platform.test:8000/css/css-font-loading/fontfaceset-load-css-connected.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-font-loading/fontfaceset-load-css-wide-keywords.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-font-loading/fontfaceset-load-var.html

@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<style id="rules">
+@font-face {
+    font-family: AhemSecondName;
+    src: url("../../../fixtures/resources/webkit/Ahem.woff");
+}
+@font-face {
+    font-family: AhemWithoutSource;
+}
+@font-face {
+    font-family: AhemFirstName;
+    src: url("../../../fixtures/resources/webkit/Ahem.ttf");
+}
+</style>
+<script>
+if (typeof testEnd !== "function") {
+    let passed = 0;
+    let failed = 0;
+    const assert = console.assert.bind(console);
+    console.assert = (condition, message) => {
+        if (condition) {
+            ++passed;
+        } else {
+            ++failed;
+            assert(false, message);
+        }
+    };
+    window.testEnd = () => {
+        document.title = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+        console.log("[font-face-set-iteration] " + document.title);
+    };
+}
+
+function check(actual, expected, what) {
+    console.assert(actual === expected, what + ": expected " + expected + ", got " + actual);
+}
+
+function families(faces) {
+    return Array.from(faces, face => face.family).join(" ");
+}
+
+function thrown(callback) {
+    try {
+        callback();
+    } catch (error) {
+        return error.name;
+    }
+    return "nothing";
+}
+
+try {
+    const fonts = document.fonts;
+    const prototype = FontFaceSet.prototype;
+
+    // https://drafts.csswg.org/css-font-loading/#set-entries
+    check(fonts.size, 2, "size with two valid rules");
+    check(families(fonts), "AhemSecondName AhemFirstName", "document order");
+    const [connected] = fonts;
+    check([...fonts][0], connected, "a rule keeps its face");
+
+    const added = new FontFace("AhemAdded", "local(Ahem)");
+    check(fonts.has(added), false, "has() before add()");
+    fonts.add(added);
+    check(fonts.has(added) && fonts.has(connected), true, "has() of both kinds");
+    check(fonts.size, 3, "size after add()");
+    check(families(fonts), "AhemSecondName AhemFirstName AhemAdded", "added faces come last");
+
+    // https://webidl.spec.whatwg.org/#js-setlike
+    check(families(fonts.keys()), families(fonts), "keys()");
+    check(families(fonts.values()), families(fonts), "values()");
+    const pairs = [...fonts.entries()];
+    check(pairs.length, 3, "entries()");
+    check(pairs.every(pair => pair.length === 2 && pair[0] === pair[1]), true, "an entry repeats the face");
+    check(prototype[Symbol.iterator], prototype.values, "@@iterator is values()");
+    check(Object.keys(prototype).includes("forEach"), true, "forEach() is enumerable");
+
+    const calls = [];
+    const receiver = {};
+    const result = fonts.forEach(function (value, key, set) {
+        calls.push(value.family);
+        check(value === key && set === fonts && this === receiver, true, "forEach() arguments");
+    }, receiver);
+    check(calls.join(" "), families(fonts), "forEach() order");
+    check(result, undefined, "forEach() result");
+
+    check(thrown(() => fonts.forEach()), "TypeError", "forEach() without a callback");
+    check(thrown(() => fonts.forEach({})), "TypeError", "forEach() with an object");
+    check(thrown(() => fonts.has({})), "TypeError", "has() of another object");
+    check(thrown(() => prototype.values.call({})), "TypeError", "values() of another object");
+
+    fonts.add(new FontFace("AhemAddedLater", "local(Ahem)"));
+    const visited = [];
+    for (const face of fonts) {
+        visited.push(face.family);
+        fonts.delete(face);
+    }
+    check(visited.length, 4, "deleting faces must not skip any");
+    check(families(fonts), "AhemSecondName AhemFirstName", "only added faces can be deleted");
+
+    document.getElementById("rules").remove();
+    check(fonts.size, 0, "size without the rules");
+    check(fonts.has(connected), false, "has() of a removed rule's face");
+} catch (error) {
+    console.assert(false, error.name + ": " + error.message);
+}
+testEnd();
+</script>

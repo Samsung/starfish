@@ -479,6 +479,7 @@ tests/crash/css-variable-cycle-blowup.html
 tests/assertion/css/cssom/cssfontfacerule-style.html
 tests/assertion/css/text/font-face-set-load.html
 tests/assertion/css/text/font-face-constructor.html
+tests/assertion/css/text/font-face-set-iteration.html
 tests/assertion/css/text/font-face-rule-added-after-layout.html
 tests/assertion/css/text/font-face-import-only-sheet.html
 tests/assertion/css/text/font-face-rule-removed.html

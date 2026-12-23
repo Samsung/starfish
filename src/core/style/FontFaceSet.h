@@ -32,17 +32,23 @@ class WebFont;
 
 // https://drafts.csswg.org/css-font-loading/#fontfaceset-interface
 // The CSS-connected fonts of the document plus the faces script added are
-// tracked; the setlike FontFace members are not implemented, so
-// loadingdone/loadingerror are plain Events rather than FontFaceSetLoadEvent
-// carrying the font faces.
+// tracked. loadingdone/loadingerror are plain Events rather than
+// FontFaceSetLoadEvent carrying the font faces.
 class FontFaceSet : public EventTarget {
 public:
     FontFaceSet(Document* document);
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
+    virtual void postInit(ScriptBindingInstance* instance) override;
     DECLARE_BINDING_TYPE(FontFaceSet);
     virtual ExecutionContext* executionContext() const override;
+
+    // https://drafts.csswg.org/css-font-loading/#set-entries
+    // The faces of the @font-face rules in document order, then the added ones.
+    GCVector<FontFace*> faces();
+    uint32_t size();
+    bool has(FontFace* face);
 
     FontFaceSet* add(FontFace* face);
     bool deleteFace(FontFace* face);
@@ -80,6 +86,10 @@ public:
 #undef OVERRIDE
 
 private:
+    using RuleFont = std::pair<CSSStyleDeclaration*, WebFont>;
+
+    GCVector<RuleFont> ruleFonts();
+    FontFace* faceForRule(const RuleFont& rule);
     bool hasLoadingFonts() const;
     bool isPendingOnTheEnvironment() const;
     void fireEvent(String* type);
