@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- https://drafts.csswg.org/css-shadow-1/#host-selector
+     Outside a shadow tree, :host and :host() match nothing: a sheet of
+     the document neither styles a shadow host with them nor overrides
+     the :host rules of its shadow tree. -->
+<html>
+<head>
+<style>
+  :host { color: red; width: 50px; }
+  :host(.a) { background-color: red; }
+</style>
+</head>
+<body>
+<div id="host" class="a"></div>
+<script>
+  var host = document.getElementById("host");
+  host.attachShadow({ mode: "open" }).innerHTML =
+    "<style>:host { width: 100px; }</style>";
+  var style = getComputedStyle(host);
+  console.assert(style.color === "rgb(0, 0, 0)", "color is " + style.color);
+  console.assert(style.backgroundColor === "rgba(0, 0, 0, 0)",
+                 "background-color is " + style.backgroundColor);
+  console.assert(style.width === "100px", "width is " + style.width);
+  testEnd();
+</script>
+</body>
+</html>

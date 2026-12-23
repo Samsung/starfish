@@ -2356,13 +2356,9 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
                                                      ownerHost());
                 hostTreeResolver().m_hasSimplePseudoClassHostSelector = true;
                 addedCrossScopeRule = true;
-            } else {
-                // Preserve the existing document-scope :host handling. CSS
-                // Shadow requires it to match nothing outside a shadow-tree
-                // context; fixing that behavior is a separate conformance
-                // change with its own WPT coverage.
-                addToRuleSet(sheet->styleRules()[j]);
             }
+            // https://drafts.csswg.org/css-shadow-1/#host-selector
+            // Outside a shadow tree, :host and :host() match nothing.
             break;
         case StyleRule::ShadowScopeRuleTarget::Slotted:
             if (UNLIKELY(isInShadowScope)) {

@@ -1415,6 +1415,7 @@ tests/assertion/shadowdom/style_ordinary_rule_after_first_resolution.html
 tests/assertion/shadowdom/sheet_added_to_one_of_many_trees.html
 tests/assertion/shadowdom/slot_unassign_stale_style.html
 tests/assertion/shadowdom/nested_host_promotion.html
+tests/assertion/shadowdom/host_outside_shadow_tree.html
 tests/assertion/css/var-calc-four-sided-shorthand.html
 tests/assertion/css/dynamic-viewport-height.html
 tests/assertion/shadowdom/slot_outside_shadow_tree.html
