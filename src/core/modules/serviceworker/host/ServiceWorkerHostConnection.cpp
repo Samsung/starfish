@@ -184,6 +184,18 @@ void ServiceWorkerHostConnection::notifyControllerChange(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::notifyActivate(String* scope,
+                                                 String* scriptURL)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("notifyActivate");
+    msg.addParam(new StringArchivable(TypeName::String, scope));
+    msg.addParam(new StringArchivable(TypeName::String, scriptURL));
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::notifyUnregister(String* scope)
 {
     TRACE_SCOPE(HOST);

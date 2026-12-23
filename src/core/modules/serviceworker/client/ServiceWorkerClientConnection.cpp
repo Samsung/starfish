@@ -193,17 +193,6 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         }
     } else if (msgName == "updateRegistrationState") {
         auto data = reinterpret_cast<UpdateRegistrationState*>(msg.param(0));
-        if (data->target == ServiceWorkerRegistrationState::Active) {
-            // A cleared registration loses its active worker.
-            auto manager =
-                ServiceWorkerProcessManager::instance()->registrationManager();
-            if (data->source) {
-                manager->activateRegistration(data->registration->scope,
-                                              data->source->scriptURL);
-            } else {
-                manager->unregisterRegistration(data->registration->scope);
-            }
-        }
         updateRegistrationState(data->registration, data->target, data->source);
     } else if (msgName == "updateWorkerState") {
         // This is like a notification from the host.
@@ -227,6 +216,12 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         if (container) {
             container->notifyControllerChange(worker);
         }
+    } else if (msgName == "notifyActivate") {
+        auto scope = reinterpret_cast<StringArchivable*>(msg.param(0));
+        auto scriptURL = reinterpret_cast<StringArchivable*>(msg.param(1));
+        ServiceWorkerProcessManager::instance()
+            ->registrationManager()
+            ->activateRegistration(scope->value(), scriptURL->value());
     } else if (msgName == "notifyUnregister") {
         auto scope = reinterpret_cast<StringArchivable*>(msg.param(0));
         ServiceWorkerProcessManager::instance()

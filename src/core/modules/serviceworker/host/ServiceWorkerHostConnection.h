@@ -64,6 +64,7 @@ public:
     void respondFetchEvent(FetchEventResponseData* data) override;
     void postMessageToClient(ServiceWorkerMessageData* data) override;
     void notifyControllerChange(ServiceWorkerData* worker) override;
+    void notifyActivate(String* scope, String* scriptURL) override;
     void notifyUnregister(String* scope) override;
 
     // receive

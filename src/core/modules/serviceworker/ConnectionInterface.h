@@ -89,8 +89,9 @@ public:
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     // worker->clientContextId names the client whose controller changed.
     virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;
-    // The registration for scope left the registration map, so pages created
-    // from now on must not match it.
+    // The registration for scope got an active worker, or left the
+    // registration map: pages created from now on match it, or no longer do.
+    virtual void notifyActivate(String* scope, String* scriptURL) = 0;
     virtual void notifyUnregister(String* scope) = 0;
 
     // receive

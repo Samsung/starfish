@@ -1148,9 +1148,18 @@ void ServiceWorkerHostJobHandler::updateRegistrationState(
                 connection->onUpdateRegistrationState(registration, target,
                                                       source);
             }
-        }
 
-        m_registrationStore->add(registration);
+            // Only a registration still in the map is matched by new pages
+            // or restored later; Clear Registration and an unregistered
+            // registration finishing activation pass here too.
+            if (source && !registration->isUninstalling()) {
+                m_registrationStore->add(registration);
+                for (const auto& connection : connections) {
+                    connection->notifyActivate(registration->scope,
+                                               source->scriptURL);
+                }
+            }
+        }
 
         break;
     default:
