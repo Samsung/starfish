@@ -14,7 +14,7 @@ interface FetchEvent : ExtendableEvent {
   readonly attribute DOMString replacesClientId;
   readonly attribute Promise<undefined> handled;
 
-  void respondWith(Promise<Response> r);
+  [RaisesException] void respondWith(Promise<Response> r);
 };
 
 [ STARFISH_ENABLE_SERVICE_WORKER,

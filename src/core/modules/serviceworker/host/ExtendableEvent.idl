@@ -8,7 +8,7 @@
 ]
 interface ExtendableEvent : Event {
   constructor(DOMString type, optional ExtendableEventInit eventInitDict);
-  void waitUntil(Promise<any> f); 
+  [RaisesException] void waitUntil(Promise<any> f); 
 };
 
 [ STARFISH_ENABLE_SERVICE_WORKER,
