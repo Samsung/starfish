@@ -33,8 +33,8 @@ class JsonReader;
 
 struct RegistrationStoreData : public gc {
     std::string registrationDataPath;
-    String* scopeURL;
-    String* scriptURL;
+    String* scopeURL{ nullptr };
+    String* scriptURL{ nullptr };
     std::string scriptPath;
 
     bool writeJsonData(JsonWriter& writer);
@@ -55,7 +55,9 @@ public:
     virtual void saveWorkerScripts(String* scope, String* urlString,
                                    String* scriptText) = 0;
     virtual Optional<String*> loadWorkerScript(String* scope) = 0;
-    virtual bool hasRegistraionSW(String* scope) = 0;
+    // The registrations stored as activated, as the store last loaded them.
+    virtual void activatedRegistrations(
+        GCVector<RegistrationStoreData*>& result) = 0;
     virtual Optional<RegistrationStoreData*> findRegistraionStoreData(
         size_t scopeHash) = 0;
 
@@ -78,7 +80,8 @@ public:
     void saveWorkerScripts(String* scope, String* urlString,
                            String* scriptText) override;
     Optional<String*> loadWorkerScript(String* scope) override;
-    bool hasRegistraionSW(String* scope) override;
+    void activatedRegistrations(
+        GCVector<RegistrationStoreData*>& result) override;
     Optional<RegistrationStoreData*> findRegistraionStoreData(
         size_t scopeHash) override;
 

@@ -59,7 +59,7 @@ public:
 
     ScriptLoadResult loadJavaScript(ResourceURL* resourceURL) override;
 
-    ScriptLoadResult loadJavaScriptFromCache(ResourceURL* resourceURL);
+    ScriptLoadResult loadJavaScriptFromCache(String* scope);
 
     RegistrationStore* registrationStore()
     {

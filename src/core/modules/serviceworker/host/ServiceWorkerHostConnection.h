@@ -64,6 +64,7 @@ public:
     void respondFetchEvent(FetchEventResponseData* data) override;
     void postMessageToClient(ServiceWorkerMessageData* data) override;
     void notifyControllerChange(ServiceWorkerData* worker) override;
+    void notifyUnregister(String* scope) override;
 
     // receive
     void onReceived(Socket* socket, const char* data, size_t len) override;

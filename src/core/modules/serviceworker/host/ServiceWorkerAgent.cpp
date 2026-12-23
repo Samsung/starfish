@@ -171,7 +171,7 @@ void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
         TRACE(HOST, "Load main script from cache");
         evaluationStatus =
             serviceWorkerScriptController->loadJavaScriptFromCache(
-                workerGlobalScope->executionContext()->documentURI());
+                serviceWorker->scopeURL);
     } else {
         TRACE(HOST, "Load main script from network");
         evaluationStatus = serviceWorkerScriptController->loadJavaScript(

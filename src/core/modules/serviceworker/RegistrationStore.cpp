@@ -154,9 +154,18 @@ void RegistrationStoreLocalStorage::saveRegistrationList()
     }
 }
 
-bool RegistrationStoreLocalStorage::hasRegistraionSW(String* scope)
+void RegistrationStoreLocalStorage::activatedRegistrations(
+    GCVector<RegistrationStoreData*>& result)
 {
-    return m_registrationSW.find(scope->hashValue()) != m_registrationSW.end();
+    // The registration data is written only once the registration activates;
+    // the worker script alone is saved while it is still installing.
+    for (const auto& entry : m_registrationSW) {
+        auto data = entry.second;
+        if (!data->registrationDataPath.empty() && data->scopeURL &&
+            data->scriptURL) {
+            result.push_back(data);
+        }
+    }
 }
 
 void RegistrationStoreLocalStorage::load(ServiceWorkerRegistrationMap& map)
@@ -194,6 +203,7 @@ void RegistrationStoreLocalStorage::add(ServiceWorkerRegistrationData* data)
 
     auto storeData = getRegistraionStoreData(scopeHash);
     storeData->registrationDataPath = dataPath;
+    storeData->scopeURL = data->scope;
 
     saveRegistrationList();
 }

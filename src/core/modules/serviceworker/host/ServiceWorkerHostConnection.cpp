@@ -184,6 +184,16 @@ void ServiceWorkerHostConnection::notifyControllerChange(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::notifyUnregister(String* scope)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("notifyUnregister");
+    msg.addParam(new StringArchivable(TypeName::String, scope));
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
                                              size_t len)
 {

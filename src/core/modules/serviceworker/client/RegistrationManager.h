@@ -24,6 +24,7 @@
 namespace Starfish {
 
 class RegistrationStore;
+struct RegistrationStoreData;
 
 class RegistrationManager : public gc {
 public:
@@ -31,13 +32,20 @@ public:
 
     void refreshRegistrationList(const std::string path = "");
 
-    bool isActivatedRegistration(String* scope);
+    // https://w3c.github.io/ServiceWorker/#scope-match-algorithm
+    Optional<RegistrationStoreData*> matchRegistration(String* clientURL);
+    // The service worker host announces these, so a page created later in
+    // this process finds registrations made after the process started.
+    void activateRegistration(String* scope, String* scriptURL);
+    void unregisterRegistration(String* scope);
+
     void startRegisteredServiceWorkerContext(
         ServiceWorkerClientConnection* connection, Id<GlobalScope> id,
-        String* scope);
+        RegistrationStoreData* registration);
 
 private:
     RegistrationStore* m_registrationStore;
+    GCVector<RegistrationStoreData*> m_activatedRegistrations;
 };
 
 } // namespace Starfish

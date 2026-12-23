@@ -23,6 +23,8 @@
 #include "binding/ScriptWrappable.h"
 #include "core/modules/serviceworker/host/ServiceWorkerScriptController.h"
 #include "core/modules/serviceworker/RegistrationStore.h"
+#include "core/modules/serviceworker/ServiceWorkerData.h"
+#include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/DOMException.h"
@@ -54,14 +56,17 @@ void ServiceWorkerScriptControllerClient::onReadyStateChange(
             if (m_serviceWorkerScriptController->evaluatefromString(text)) {
                 m_scriptLoadResult = ScriptLoadResult::Success;
 
+                // Keyed by the registration's scope, the same key as the
+                // stored registration: clients match it as a scope, and
+                // unregistering removes it.
+                auto context =
+                    m_serviceWorkerScriptController->executionContext();
                 m_serviceWorkerScriptController->registrationStore()
-                    ->saveWorkerScripts(
-                        m_serviceWorkerScriptController->executionContext()
-                            ->baseURL()
-                            ->baseURI(),
-                        m_serviceWorkerScriptController->executionContext()
-                            ->urlString(),
-                        text);
+                    ->saveWorkerScripts(static_cast<ServiceWorkerGlobalScope*>(
+                                            context->globalScope())
+                                            ->serviceWorkerData()
+                                            ->scopeURL,
+                                        context->urlString(), text);
 
             } else {
                 m_scriptLoadResult = ScriptLoadResult::ScriptError;
@@ -93,9 +98,8 @@ ScriptLoadResult ServiceWorkerScriptController::loadJavaScript(
 }
 
 ScriptLoadResult ServiceWorkerScriptController::loadJavaScriptFromCache(
-    ResourceURL* resourceURL)
+    String* scope)
 {
-    String* scope = resourceURL->baseURI();
     auto script = m_registrationStore->loadWorkerScript(scope);
     if (!script.hasValue()) {
         return ScriptLoadResult::FileError;

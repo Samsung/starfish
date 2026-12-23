@@ -1237,6 +1237,13 @@ void ServiceWorkerHostJobHandler::unregisterServiceWorker(ServiceWorkerJob* job)
     m_uninstallingRegistrations.push_back(registration);
 
     m_registrationStore->remove(registration);
+    {
+        GCVector<IServiceWorkerClientConnection*> connections;
+        m_SWServer->getConnections(connections);
+        for (const auto& connection : connections) {
+            connection->notifyUnregister(registration->scope);
+        }
+    }
 
     // 5. Invoke Resolve Job Promise with job and true.
     resolveJobPromise(job, registration);

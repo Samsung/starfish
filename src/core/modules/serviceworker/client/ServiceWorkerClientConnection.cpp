@@ -49,6 +49,7 @@
 #include "core/modules/serviceworker/ServiceWorkerRequest.h"
 #include "core/modules/serviceworker/ServiceWorkerContainer.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#include "core/modules/serviceworker/client/RegistrationManager.h"
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/FetchEventData.h"
@@ -192,6 +193,17 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         }
     } else if (msgName == "updateRegistrationState") {
         auto data = reinterpret_cast<UpdateRegistrationState*>(msg.param(0));
+        if (data->target == ServiceWorkerRegistrationState::Active) {
+            // A cleared registration loses its active worker.
+            auto manager =
+                ServiceWorkerProcessManager::instance()->registrationManager();
+            if (data->source) {
+                manager->activateRegistration(data->registration->scope,
+                                              data->source->scriptURL);
+            } else {
+                manager->unregisterRegistration(data->registration->scope);
+            }
+        }
         updateRegistrationState(data->registration, data->target, data->source);
     } else if (msgName == "updateWorkerState") {
         // This is like a notification from the host.
@@ -215,6 +227,11 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         if (container) {
             container->notifyControllerChange(worker);
         }
+    } else if (msgName == "notifyUnregister") {
+        auto scope = reinterpret_cast<StringArchivable*>(msg.param(0));
+        ServiceWorkerProcessManager::instance()
+            ->registrationManager()
+            ->unregisterRegistration(scope->value());
     } else if (msgName == "respondFetchEvent") {
         auto data = reinterpret_cast<FetchEventResponseData*>(msg.param(0));
         respondFetchEvent(data);

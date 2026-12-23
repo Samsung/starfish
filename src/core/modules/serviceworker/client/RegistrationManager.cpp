@@ -44,27 +44,62 @@ void RegistrationManager::refreshRegistrationList(const std::string path)
         m_registrationStore->setWorkingPath(path);
     }
     m_registrationStore->loadRegistrationList();
+    m_activatedRegistrations.clear();
+    m_registrationStore->activatedRegistrations(m_activatedRegistrations);
 }
 
-bool RegistrationManager::isActivatedRegistration(String* scope)
+Optional<RegistrationStoreData*> RegistrationManager::matchRegistration(
+    String* clientURL)
 {
-    return m_registrationStore->hasRegistraionSW(scope);
+    // The longest scope that prefixes the client URL wins.
+    Optional<RegistrationStoreData*> match;
+    for (auto registration : m_activatedRegistrations) {
+        if (clientURL->startsWith(registration->scopeURL) &&
+            (!match ||
+             registration->scopeURL->length() > match->scopeURL->length())) {
+            match = registration;
+        }
+    }
+    return match;
+}
+
+void RegistrationManager::activateRegistration(String* scope, String* scriptURL)
+{
+    TRACE(CLIENT, CSTR(scope), CSTR(scriptURL));
+    for (auto registration : m_activatedRegistrations) {
+        if (registration->scopeURL->equals(scope)) {
+            registration->scriptURL = scriptURL;
+            return;
+        }
+    }
+    auto registration = new RegistrationStoreData();
+    registration->scopeURL = scope;
+    registration->scriptURL = scriptURL;
+    m_activatedRegistrations.push_back(registration);
+}
+
+void RegistrationManager::unregisterRegistration(String* scope)
+{
+    TRACE(CLIENT, CSTR(scope));
+    for (auto it = m_activatedRegistrations.begin();
+         it != m_activatedRegistrations.end(); it++) {
+        if ((*it)->scopeURL->equals(scope)) {
+            m_activatedRegistrations.erase(it);
+            return;
+        }
+    }
 }
 
 void RegistrationManager::startRegisteredServiceWorkerContext(
     ServiceWorkerClientConnection* connection, Id<GlobalScope> id,
-    String* scope)
+    RegistrationStoreData* registration)
 {
     TRACE(CLIENT);
 
-    auto scopeHash = scope->hashValue();
-    auto storeData = m_registrationStore->findRegistraionStoreData(scopeHash);
-    STARFISH_ASSERT(storeData.hasValue());
-
     auto worker = new ServiceWorkerData();
     worker->clientContextId = id;
-    worker->scopeURL = storeData->scopeURL;
-    worker->scriptURL = storeData->scriptURL;
+    worker->scopeURL = registration->scopeURL;
+    worker->scriptURL = registration->scriptURL;
 
     connection->startServiceWorkerContext(worker);
 }

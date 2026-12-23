@@ -89,6 +89,9 @@ public:
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     // worker->clientContextId names the client whose controller changed.
     virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;
+    // The registration for scope left the registration map, so pages created
+    // from now on must not match it.
+    virtual void notifyUnregister(String* scope) = 0;
 
     // receive
     // NOTE: For rapid development, declaring receive handler isn't compulsory

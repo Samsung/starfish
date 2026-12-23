@@ -58,6 +58,7 @@ extern Starfish::Starfish* g_starfishInstance;
 #endif
 #include "core/modules/serviceworker/ServiceWorker.h"
 #include "core/modules/serviceworker/client/RegistrationManager.h"
+#include "core/modules/serviceworker/RegistrationStore.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
 
 #include "core/modules/serviceworker/push/PushServiceAgent.h"
@@ -317,14 +318,16 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
     auto fetchEventHandler = new FetchEventHandler();
     m_fetchEventHandlers.insert(std::make_pair(id, fetchEventHandler));
 
-    auto scope = globalScope->executionContext()->baseURL()->baseURI();
-    if (m_registrationManager->isActivatedRegistration(scope)) {
+    auto registration = m_registrationManager->matchRegistration(
+        globalScope->executionContext()->urlString());
+    if (registration) {
+        auto scope = registration->scopeURL;
         TRACEF(CLIENT, "'%s' is a registered service worker.", CSTR(scope));
         TRACE(CLIENT, "ServiceWorker network mode");
 
         auto connection = getConnection(scope);
-        m_registrationManager->startRegisteredServiceWorkerContext(connection,
-                                                                   id, scope);
+        m_registrationManager->startRegisteredServiceWorkerContext(
+            connection, id, registration.getValue());
         fetchEventHandler->start(connection, scope);
         fetchEventHandler->setFetchFromServiceWorker(true);
     } else {
