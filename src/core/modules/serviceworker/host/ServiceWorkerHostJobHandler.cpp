@@ -670,7 +670,7 @@ void ServiceWorkerHostJobHandler::install(
     // unloaded, `skipWaiting()` is asynchronously called, or the extend
     // lifetime promises for the existing active worker settle.
 
-    // TODO: tryActivate(registration);
+    tryActivate(registration);
 }
 
 void ServiceWorkerHostJobHandler::tryActivate(
