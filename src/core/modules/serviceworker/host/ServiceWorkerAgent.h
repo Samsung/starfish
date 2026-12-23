@@ -64,12 +64,6 @@ public:
         return m_SWServer;
     }
 
-    void addGlobalScope(ServiceWorkerContextId id,
-                        ServiceWorkerGlobalScope* globalScope);
-    void removeGlobalScope(ServiceWorkerContextId id);
-    Optional<ServiceWorkerGlobalScope*> findGlobalScopeByContextId(
-        ServiceWorkerContextId id);
-
     WorkerHostManager* workerHostManager() const
     {
         return m_workerHostManager;
@@ -90,8 +84,6 @@ private:
     NotificationService* m_notificationService;
 #endif
     GCVector<WebWorker*> m_webWorkerList;
-    GCUnorderedMap<ServiceWorkerContextId, ServiceWorkerGlobalScope*, IdHash>
-        m_globalScopeMap;
 };
 } // namespace Starfish
 

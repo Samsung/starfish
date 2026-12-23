@@ -139,7 +139,6 @@ void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
         webWorker->createGlobalScope<ServiceWorkerGlobalScope>(
             new ResourceURL(serviceWorker->scriptURL, serviceWorker->scopeURL));
     m_webWorkerList.push_back(webWorker);
-    addGlobalScope(serviceWorker->clientContextId, workerGlobalScope);
 
     TRACE(SVCWORKER, "create a global scope",
           serviceWorker->scriptURL->toUTF8NonGCString());
@@ -189,29 +188,6 @@ void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
     // it is destroyed.
 
     // 4.16. Empty workerGlobalScope’s list of active timers.
-}
-
-void ServiceWorkerAgent::addGlobalScope(ServiceWorkerContextId id,
-                                        ServiceWorkerGlobalScope* globalScope)
-{
-    STARFISH_ASSERT(m_globalScopeMap.find(id) == m_globalScopeMap.end());
-
-    m_globalScopeMap.insert(std::make_pair(id, globalScope));
-}
-
-void ServiceWorkerAgent::removeGlobalScope(ServiceWorkerContextId id)
-{
-    m_globalScopeMap.erase(id);
-}
-
-Optional<ServiceWorkerGlobalScope*>
-ServiceWorkerAgent::findGlobalScopeByContextId(ServiceWorkerContextId id)
-{
-    auto it = m_globalScopeMap.find(id);
-    if (it == m_globalScopeMap.end()) {
-        return nullptr;
-    }
-    return it->second;
 }
 
 void ServiceWorkerAgent::runServiceWorker(ResourceURL* scriptURL)

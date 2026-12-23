@@ -536,7 +536,25 @@ void ServiceWorkerHostJobHandler::startServiceWorkerContext(
 {
     TRACE(HOST, CSTR(serviceWorkerData->scopeURL));
 
-    ServiceWorkerAgent::instance()->runServiceWorker(serviceWorkerData, true);
+    // A client restored from a stored registration asks for its worker here.
+    // Adopt that worker as the registration's active worker, so every client
+    // of the scope shares one worker and fetches route through the
+    // registration like those of any other controlled client.
+    auto scope = serviceWorkerData->scopeURL;
+    auto registration = getRegistration(scope);
+    if (!registration) {
+        setRegistration(scope, ServiceWorkerUpdateViaCache::Imports);
+        registration = getRegistration(scope);
+    }
+    if (!registration->activeWorker()) {
+        serviceWorkerData->registrationId = registration->id;
+        serviceWorkerData->state = ServiceWorkerState::Activated;
+        ServiceWorkerAgent::instance()->runServiceWorker(serviceWorkerData,
+                                                         true);
+        registration->setActiveWorker(serviceWorkerData);
+    }
+    m_clientIdToRegistrationIdMap[serviceWorkerData->clientContextId] =
+        registration->id;
 }
 
 void ServiceWorkerHostJobHandler::install(
@@ -1006,9 +1024,6 @@ void ServiceWorkerHostJobHandler::terminateServiceWorker(
 
     // 6. Abort the script currently running in serviceWorker.
     ServiceWorkerAgent::instance()->abortServiceWorkerScript(serviceWorker);
-
-    ServiceWorkerAgent::instance()->removeGlobalScope(
-        serviceWorker->clientContextId);
 }
 
 void ServiceWorkerHostJobHandler::rejectJobPromise(ServiceWorkerJob* job,
@@ -1451,14 +1466,19 @@ void ServiceWorkerHostJobHandler::handleFetch(
     TRACE(HOST);
     auto contextId = data->contextId;
 
-    auto clientValue =
-        ServiceWorkerAgent::instance()->findGlobalScopeByContextId(contextId);
-    if (!clientValue.hasValue()) {
+    // https://w3c.github.io/ServiceWorker/#handle-fetch
+    // The fetch goes to the active worker of the registration that controls
+    // the client, not to a worker of the client's own.
+    auto registration = getRegistration(controllingRegistrationId(contextId));
+    ServiceWorkerData* worker =
+        registration ? registration->activeWorker() : nullptr;
+    if (!worker || !worker->globalObject()) {
         STARFISH_LOG_WARN("Cannot find global scope!");
         return;
     }
 
-    auto client = clientValue.getValue();
+    auto client =
+        static_cast<ServiceWorkerGlobalScope*>(worker->globalObject());
     auto fetchJob = new ServiceWorkerFetchJob(client, contextId, connection);
     fetchJob->handleFetch(data);
 }
