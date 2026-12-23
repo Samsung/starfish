@@ -1209,6 +1209,7 @@ tests/assertion/css/overflow/overflowhittest.html
 tests/assertion/css/overflow/overflowhittest2.html
 tests/assertion/css/overflow/overflowhittest3.html
 tests/assertion/css/overflow/scroll-offset-kept-across-layout.html
+tests/assertion/css/overflow/scroll-out-of-flow-boxes.html
 tests/assertion/css/overflow/overflow-shorthand-two-values.html
 tests/pixel/css/overflow/fixed-positioned-parent-box-and-fixed-positioned-child-box.html
 tests/pixel/css/overflow/fixed-positioned-parent-box-and-transform-child-box.html

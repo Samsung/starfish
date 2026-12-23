@@ -174,7 +174,7 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-column-rev
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-001.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-002.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-004.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-004.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-002.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-003.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-iframe.html

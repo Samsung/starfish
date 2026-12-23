@@ -32,105 +32,76 @@
 
 namespace Starfish {
 
+// Walks up from a box and tells which ancestors clip it with their overflow and
+// move it with their scroll offset. An out-of-flow box skips the ones below its
+// containing block, which the walk follows from there on.
 struct OverflowStatus {
-    Frame* m_child;
-    FrameBox* m_absChild;
-    bool m_seenContainingBlockForAbsBlock;
-    bool m_seenAbsBlock; // FIXME: dup with m_absChild
-    bool m_seenFixedBlock;
-    OverflowStatus(Frame* child)
+    // The box the walk follows, if it is out of flow.
+    Frame* m_outOfFlowBox;
+    // Whether the scroll offset of the last ancestor applies.
+    bool m_canScroll;
+
+    explicit OverflowStatus(Frame* box)
+        : m_canScroll(false)
     {
-        reset(child);
+        follow(box);
     }
 
-    bool canApplyOverflow(Frame* parent, bool considerIFrame = true)
+    // Steps to the next ancestor, or to the box itself in the first step, and
+    // returns whether its overflow applies.
+    bool canApplyOverflow(Frame* ancestor, bool considerIFrame = true)
     {
-        if (!parent) {
+        m_canScroll = false;
+        if (!ancestor) {
             return false;
         }
 
-        if (!parent->style()) {
-            STARFISH_ASSERT(parent->isLineBox());
+        if (!ancestor->style()) {
+            STARFISH_ASSERT(ancestor->isLineBox());
             return false;
         }
 
-        if (considerIFrame && parent->isFrameReplaced() &&
-            parent->asFrameReplaced()->isFrameReplacedIFrame()) {
-            return true;
+        if (m_outOfFlowBox &&
+            !ancestor->canBeContainingBlockOfAbsolutePositionedBox(
+                m_outOfFlowBox)) {
+            return false;
         }
 
-        if (!m_seenAbsBlock && parent->isAbsolutePositioned()) {
-            m_seenAbsBlock = true;
-            m_absChild = parent->asFrameBox();
-            return parent->shouldApplyOverflow();
-        }
+        // The viewport does not scroll the fixed boxes it contains.
+        m_canScroll =
+            !(ancestor->isFrameDocument() && followsFixedPositionedBox());
+        follow(ancestor);
 
-        if (m_seenAbsBlock) {
-            if (m_seenFixedBlock) {
-                return false;
-            }
-            if (parent->style()->position() ==
-                PositionValue::FixedPositionValue) {
-                m_seenFixedBlock = true;
-                if (m_child && m_child->style() &&
-                    m_child->style()->position() ==
-                        PositionValue::FixedPositionValue) {
-                    return false;
-                }
-                return parent->shouldApplyOverflow();
-            } else {
-                bool b = parent->canBeContainingBlockOfAbsolutePositionedBox(
-                    m_absChild);
-                if (!m_seenContainingBlockForAbsBlock && b) {
-                    if (parent->isInFlowPositioned()) {
-                        m_seenAbsBlock = false;
-                        return parent->shouldApplyOverflow();
-                    }
-                }
-                m_seenContainingBlockForAbsBlock =
-                    b || m_seenContainingBlockForAbsBlock;
-                return b && parent->shouldApplyOverflow();
-            }
-        }
-
-        return parent->shouldApplyOverflow();
+        return ancestor->shouldApplyOverflow() ||
+               (considerIFrame && ancestor->isFrameReplaced() &&
+                ancestor->asFrameReplaced()->isFrameReplacedIFrame());
     }
 
-    static bool isScrollableFrame(Frame* f)
+    bool followsFixedPositionedBox() const
     {
-        if (!f || !f->style()) {
-            STARFISH_LOG_WARN("Wrong frame is used for checking scrollable");
-            return false;
-        }
-
-        if (f->style()->position() == FixedPositionValue) {
-            return false;
-        }
-
-        if (!f->isInlineLevel()) {
-            OverflowStatus status(f);
-            status.canApplyOverflow(f->parent());
-            if (status.m_seenAbsBlock &&
-                !status.m_seenContainingBlockForAbsBlock) {
-                return false;
-            }
-        }
-
-        return true;
+        return m_outOfFlowBox &&
+               m_outOfFlowBox->style()->position() == FixedPositionValue;
     }
 
-    void reset(Frame* f)
+private:
+    void follow(Frame* box)
     {
-        m_child = f;
-        if (m_child->isAbsolutePositioned()) {
-            m_absChild = f->asFrameBox();
-            m_seenAbsBlock = true;
-        } else {
-            m_absChild = nullptr;
-            m_seenAbsBlock = false;
+        m_outOfFlowBox =
+            box->isAbsolutePositioned() && !isContainedByInline(box) ? box
+                                                                     : nullptr;
+    }
+
+    // Such a box moves with the line its containing block is on. The walk may
+    // not meet that inline box: a block-level box is put in the line box.
+    static bool isContainedByInline(Frame* box)
+    {
+        for (Frame* f = box->parent(); f && f->isFrameInline();
+             f = f->parent()) {
+            if (f->canBeContainingBlockOfAbsolutePositionedBox(box)) {
+                return true;
+            }
         }
-        m_seenContainingBlockForAbsBlock = false;
-        m_seenFixedBlock = false;
+        return false;
     }
 };
 
@@ -201,30 +172,16 @@ private:
                    childStackingContext);
     }
 
-    void insertOverflowOrScroll(Frame* frame, OverflowStatus& status,
-                                bool& canScroll)
+    void insertOverflowOrScroll(Frame* frame, OverflowStatus& status)
     {
         bool applyOverflow = status.canApplyOverflow(frame);
         if (forDrawScrollBar && !applyOverflow) {
             applyOverflow =
                 frame && frame->style() && frame->style()->hasBorderRadius();
         }
-        if (applyOverflow) {
-            status.reset(frame);
-            canScroll =
-                status.m_child->style()->position() != FixedPositionValue;
-            insertIntoCanApplyOverflowOrScrolls(
-                frame, std::make_pair(true, canScroll && frame &&
-                                                frame->isFrameBlockBox()));
-        } else {
-            if (status.m_seenAbsBlock &&
-                !status.m_seenContainingBlockForAbsBlock) {
-                canScroll = false;
-            }
-            insertIntoCanApplyOverflowOrScrolls(
-                frame, std::make_pair(false, canScroll && frame &&
-                                                 frame->isFrameBlockBox()));
-        }
+        insertIntoCanApplyOverflowOrScrolls(
+            frame, std::make_pair(applyOverflow, status.m_canScroll &&
+                                                     frame->isFrameBlockBox()));
     }
 
     bool isFixedPosition(Frame* frame)
@@ -343,17 +300,12 @@ public:
         m_canApplyOverflowOrScrolls.reserve(32);
 
         OverflowStatus status(frame);
-        bool canScroll = OverflowStatus::isScrollableFrame(frame);
 
         Frame* f = frame;
         while (f) {
             f = f->layoutParent();
 
-            insertOverflowOrScroll(f, status, canScroll);
-
-            if (canScroll && isFixedPosition(f)) {
-                canScroll = false;
-            }
+            insertOverflowOrScroll(f, status);
         }
     }
 
@@ -401,7 +353,6 @@ public:
         {
             Frame* frame = childFrameBox;
             OverflowStatus status(frame);
-            bool canScroll = OverflowStatus::isScrollableFrame(frame);
 
             while (frame) {
                 frameList.push_back(frame->asFrameBox());
@@ -420,11 +371,7 @@ public:
                 // resetMatrixAndClip wipes the canvas clip set by
                 // fillGraphicsBufferContents.
                 if (needToShareBuffer || isNearestBufferedFrame) {
-                    insertOverflowOrScroll(frame, status, canScroll);
-                }
-
-                if (canScroll && isFixedPosition(frame)) {
-                    canScroll = false;
+                    insertOverflowOrScroll(frame, status);
                 }
             }
         }
@@ -669,17 +616,12 @@ public:
         {
             Frame* frame = childFrameBox;
             OverflowStatus status(frame);
-            bool canScroll = OverflowStatus::isScrollableFrame(frame);
 
             while (frame) {
                 frameList.push_back(frame->asFrameBox());
                 frame = frame->layoutParent();
 
-                insertOverflowOrScroll(frame, status, canScroll);
-
-                if (canScroll && isFixedPosition(frame)) {
-                    canScroll = false;
-                }
+                insertOverflowOrScroll(frame, status);
             }
         }
 

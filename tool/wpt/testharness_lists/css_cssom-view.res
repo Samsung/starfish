@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/cssom-view/elementsFromPoint-simple.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-empty-inline-002.html
 http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-empty-inline.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-newline.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-scroll.html
+http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-scroll.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-shy.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-svg.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-zoom.html

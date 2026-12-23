@@ -5537,67 +5537,40 @@ ALWAYS_INLINE void applyTransformIfNeeded(FrameBox* fBox, SkMatrix& m,
 }
 
 // The ancestor walk in computeBoxMatrix() carries a small amount of state
-// upward (the overflow status and whether scroll offsets still apply). Two
-// walks that reach the same box with the same state produce the same matrix
-// for everything above it, which is what the cache below keys on.
+// upward (the overflow status). Two walks that reach the same box with the same
+// state produce the same matrix for everything above it, and the cache below
+// keys on that.
 //
-// The walk above a box reads OverflowStatus::m_child and m_absChild only for
-// whether they are fixed positioned (OverflowStatus::canApplyOverflow and
-// Frame::canBeContainingBlockOfAbsolutePositionedBox), so the key holds that
-// rather than the frames themselves. Keying on the frames gave every sibling
-// under a stacking context its own entry, and the linear scan in lookup()
-// made a repaint of many siblings quadratic.
-static bool isFixedPositioned(Frame* f)
-{
-    return f && f->style() && f->style()->position() == FixedPositionValue;
-}
-
+// The walk above a box reads OverflowStatus::m_outOfFlowBox only for whether it
+// is fixed positioned (Frame::canBeContainingBlockOfAbsolutePositionedBox()),
+// so the key holds that rather than the frame itself. Keying on the frames gave
+// every sibling under a stacking context its own entry, and the linear scan in
+// lookup() made a repaint of many siblings quadratic.
 struct ScreenMatrixCacheState {
     ComputeMatrixFor forWhat;
-    bool childIsFixed;
-    bool absChildIsFixed;
-    bool seenContainingBlockForAbsBlock;
-    bool seenAbsBlock;
-    bool seenFixedBlock;
-    bool canScroll;
-    bool viewportFixed;
+    bool followsOutOfFlowBox;
+    bool followsFixedPositionedBox;
 
     ScreenMatrixCacheState()
         : forWhat(ComputeMatrixFor::Screen)
-        , childIsFixed(false)
-        , absChildIsFixed(false)
-        , seenContainingBlockForAbsBlock(false)
-        , seenAbsBlock(false)
-        , seenFixedBlock(false)
-        , canScroll(false)
-        , viewportFixed(false)
+        , followsOutOfFlowBox(false)
+        , followsFixedPositionedBox(false)
     {
     }
 
     ScreenMatrixCacheState(const OverflowStatus& status,
-                           ComputeMatrixFor forWhat, bool canScroll,
-                           bool viewportFixed)
+                           ComputeMatrixFor forWhat)
         : forWhat(forWhat)
-        , childIsFixed(isFixedPositioned(status.m_child))
-        , absChildIsFixed(isFixedPositioned(status.m_absChild))
-        , seenContainingBlockForAbsBlock(
-              status.m_seenContainingBlockForAbsBlock)
-        , seenAbsBlock(status.m_seenAbsBlock)
-        , seenFixedBlock(status.m_seenFixedBlock)
-        , canScroll(canScroll)
-        , viewportFixed(viewportFixed)
+        , followsOutOfFlowBox(status.m_outOfFlowBox)
+        , followsFixedPositionedBox(status.followsFixedPositionedBox())
     {
     }
 
     bool operator==(const ScreenMatrixCacheState& o) const
     {
-        return forWhat == o.forWhat && childIsFixed == o.childIsFixed &&
-               absChildIsFixed == o.absChildIsFixed &&
-               seenContainingBlockForAbsBlock ==
-                   o.seenContainingBlockForAbsBlock &&
-               seenAbsBlock == o.seenAbsBlock &&
-               seenFixedBlock == o.seenFixedBlock && canScroll == o.canScroll &&
-               viewportFixed == o.viewportFixed;
+        return forWhat == o.forWhat &&
+               followsOutOfFlowBox == o.followsOutOfFlowBox &&
+               followsFixedPositionedBox == o.followsFixedPositionedBox;
     }
 };
 
@@ -5663,7 +5636,6 @@ static SkMatrix computeBoxMatrix(
     FrameBox* self, ComputeMatrixFor forWhat,
     bool includesScrollOnTopForGraphicsLayerMode = false)
 {
-    Frame* fixedBox = nullptr;
     bool inRendering = false;
 
     if (self->node() && self->node()->webView()->inRendering()) {
@@ -5678,12 +5650,10 @@ static SkMatrix computeBoxMatrix(
 
     Frame* f = self;
     OverflowStatus status(f);
-    bool canScroll = OverflowStatus::isScrollableFrame(f);
 
     if (forWhat == ComputeMatrixFor::GraphicsLayerOnGraphicsLayer) {
         forWhat = GraphicsLayer;
-        frameList.push_back(std::make_pair(f->asFrameBox(), canScroll));
-        fixedBox = isFixedPositioned(f) ? f : nullptr;
+        frameList.push_back(std::make_pair(f->asFrameBox(), false));
         f = f->layoutParent();
     }
 
@@ -5714,8 +5684,7 @@ static SkMatrix computeBoxMatrix(
         }
 
         if (cache && f != self && f->asFrameBox()->stackingContext()) {
-            ScreenMatrixCacheState state(status, forWhat, canScroll,
-                                         fixedBox != nullptr);
+            ScreenMatrixCacheState state(status, forWhat);
             if (cache->lookup(f->asFrameBox(), state, cachedMatrix,
                               graphicsLayerHolder)) {
                 cachedFrom = f->asFrameBox();
@@ -5724,43 +5693,14 @@ static SkMatrix computeBoxMatrix(
             cacheProbes.push_back(std::make_pair(frameList.size(), state));
         }
 
-        // A fixed subtree follows document scrolling only when an ancestor
-        // establishes its fixed-position containing block.
-        if (fixedBox && !f->isFrameDocument() &&
-            f->canBeContainingBlockOfAbsolutePositionedBox(fixedBox)) {
-            fixedBox = nullptr;
-        }
-        if (isFixedPositioned(f)) {
-            fixedBox = f;
-        }
-        bool applyOverflow = status.canApplyOverflow(f);
-        bool canScrollNow = false;
-        if (applyOverflow) {
-            status.reset(f);
-            canScroll =
-                status.m_child->style()->position() != FixedPositionValue;
-            canScrollNow = canScroll && f && f->isFrameBlockBox();
-        } else {
-            if (status.m_seenAbsBlock &&
-                !status.m_seenContainingBlockForAbsBlock) {
-                canScroll = false;
-            }
-            canScrollNow = canScroll && f && f->isFrameBlockBox();
-        }
-
-        if (canScroll) {
-            if (f && f->style() &&
-                f->style()->position() == FixedPositionValue) {
-                canScroll = false;
-            }
-        }
+        status.canApplyOverflow(f);
 
         if (forWhat == ComputeMatrixFor::Window && f->isFrameDocument()) {
             break;
         }
 
-        frameList.push_back(std::make_pair(
-            f->asFrameBox(), f->isFrameDocument() ? !fixedBox : canScrollNow));
+        frameList.push_back(
+            std::make_pair(f->asFrameBox(), status.m_canScroll));
 
         f = f->layoutParent();
     }

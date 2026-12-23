@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Out-of-flow boxes scroll with their containing blocks only</title>
+<link rel="help" href="https://drafts.csswg.org/css-overflow-3/#scrollable">
+<style>
+  body { margin: 0; height: 2000px; }
+  .scroller { width: 100px; height: 100px; overflow: auto; }
+  .box { left: 20px; width: 20px; height: 20px; background: green; }
+  .outer { position: absolute; width: 100px; height: 100px; }
+  .outer .box { position: absolute; top: 10px; }
+</style>
+<div style="height: 100px"></div>
+<!-- The scroller is not a containing block; the box between it and .outer is. -->
+<div class="scroller" id="staticScroller">
+  <div style="position: relative; height: 600px">
+    <div class="outer" style="top: 150px"><div class="box" id="nested"></div></div>
+  </div>
+</div>
+<div class="scroller" id="fixedScroller" style="position: fixed; left: 100px; top: 0">
+  <div style="height: 160px"></div>
+  <div class="box" id="inFlow" style="margin-left: 20px"></div>
+  <div style="height: 400px"></div>
+</div>
+<div class="outer" style="left: 200px; top: 100px">
+  <div class="box" id="layer" style="will-change: transform"></div>
+</div>
+<iframe id="frame" style="position: absolute; left: 300px; top: 100px; width: 100px; height: 100px; border: 0" srcdoc="
+  <style>
+    body { margin: 0; height: 500px; }
+    div { left: 20px; width: 20px; height: 20px; background: green; }
+  </style>
+  <div id='fixed' style='position: fixed; top: 10px'></div>
+  <div id='absolute' style='position: absolute; top: 140px; will-change: transform'></div>"></iframe>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = () => { document.title = 'DONE (paint is checked by the engine only)'; };
+}
+const frames = (count, f) => count ? requestAnimationFrame(() => frames(count - 1, f)) : f();
+
+const checkTop = (doc, id, expected) => {
+  const top = doc.getElementById(id).getBoundingClientRect().top;
+  console.assert(top === expected, id + ': at ' + top + ', not ' + expected);
+};
+
+onload = () => frames(2, () => {
+  window.scrollTo(0, 100);
+  document.getElementById('staticScroller').scrollTop = 150;
+  document.getElementById('fixedScroller').scrollTop = 150;
+  const frame = document.getElementById('frame');
+  frame.contentWindow.scrollTo(0, 100);
+
+  checkTop(document, 'nested', 10);
+  checkTop(document, 'inFlow', 10);
+  checkTop(document, 'layer', 10);
+  checkTop(frame.contentDocument, 'fixed', 10);
+  checkTop(frame.contentDocument, 'absolute', 40);
+
+  frames(2, () => {
+    if (typeof screenShot !== 'function') {
+      testEnd();
+      return;
+    }
+    const img = 'scroll-out-of-flow-boxes.png';
+    screenShot(img, () => {
+      const green = (x, y, id) =>
+        console.assert(checkPixelColor(img, x, y, 0, 128, 0, 255, 8), id + ' is painted there');
+      green(30, 20, 'nested');
+      green(130, 20, 'inFlow');
+      green(230, 20, 'layer');
+      green(330, 20, 'fixed');
+      green(330, 50, 'absolute');
+      testEnd();
+    });
+  });
+});
+</script>

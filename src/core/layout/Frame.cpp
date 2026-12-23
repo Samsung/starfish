@@ -1342,7 +1342,6 @@ void Frame::ComputeVisibleRectContext::uniteMappedRect(LayoutRect tmp)
                                      sourceStackingContext
                                          ->inScrollWithGraphicsBufferActive()));
 #endif
-                    status.reset(f);
                 }
             }
         }
