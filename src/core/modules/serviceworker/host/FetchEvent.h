@@ -46,9 +46,9 @@ public:
 private:
     Request* m_request;
     Promise* m_preloadResponse;
-    String* m_clientId;
-    String* m_resultingClientId;
-    String* m_replacesClientId;
+    String* m_clientId{ String::emptyString };
+    String* m_resultingClientId{ String::emptyString };
+    String* m_replacesClientId{ String::emptyString };
     Promise* m_handled;
 };
 
@@ -89,9 +89,9 @@ public:
 private:
     Request* m_request;
     Promise* m_preloadResponse;
-    String* m_clientId;
-    String* m_resultingClientId;
-    String* m_replacesClientId;
+    String* m_clientId{ String::emptyString };
+    String* m_resultingClientId{ String::emptyString };
+    String* m_replacesClientId{ String::emptyString };
     Promise* m_handled;
 
     Response* m_potentialResponse{ nullptr };
