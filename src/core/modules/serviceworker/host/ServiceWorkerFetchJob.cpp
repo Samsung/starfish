@@ -168,7 +168,9 @@ void ServiceWorkerFetchJob::onCompleteFetch(FetchEvent* event)
         setHandleFetchFailed(true);
     }
 
-    if (!respondWithEntered()) {
+    // The event's own flag: a respondWith() from a microtask settles during
+    // the dispatch, before the job learns that respondWith was entered.
+    if (!event->respondWithEntered()) {
         if (eventCanceled()) {
             return failJob();
         }
