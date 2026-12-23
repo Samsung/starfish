@@ -140,6 +140,9 @@ CSSStyleSheet::CSSStyleSheet(Node* origin, String* str)
 void CSSStyleSheet::addRule(StyleRuleBase* rule)
 {
     if (rule->isImportRule()) {
+        if (m_importRules.empty()) {
+            m_rulesBeforeImports.swap(m_childRules);
+        }
         STARFISH_ASSERT(m_childRules.size() == 0);
 
         StyleRuleImport* importRule = rule->asStyleRuleImport();
@@ -306,8 +309,8 @@ static unsigned calcSpecificity(CSSSelectorList& selectorList)
     return total;
 }
 
-static bool compareSpecificity(const std::pair<StyleRule*, ResourceURL*>& r1,
-                               const std::pair<StyleRule*, ResourceURL*>& r2)
+static bool compareSpecificity(const CollectedStyleRule& r1,
+                               const CollectedStyleRule& r2)
 {
     return calcSpecificity(r1.first->selectorList()) <
            calcSpecificity(r2.first->selectorList());
@@ -345,43 +348,47 @@ bool CSSStyleSheet::matchesMediaQueries(
                           deviceDependentResult);
 }
 
-void CSSStyleSheet::collectRulesFromImportedSheet(
-    GCVector<StyleRuleImport*>& rules,
+void CSSStyleSheet::collectRulesOfSheet(
+    CSSStyleSheet* sheet,
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-    StyleResolver& resolver, MediaQueryResultList* viewportDependentResult,
+    StyleRuleContext* context, StyleResolver& resolver,
+    MediaQueryResultList* viewportDependentResult,
     MediaQueryResultList* deviceDependentResult)
 {
     if (disabled()) {
         return;
     }
-    for (unsigned i = 0; i < rules.size(); i++) {
-        if (rules[i]->isLoading()) {
+    collectStyleRules(sheet->m_rulesBeforeImports, webFonts, context, resolver,
+                      viewportDependentResult, deviceDependentResult);
+    for (StyleRuleImport* rule : sheet->importRules()) {
+        if (!matchesMediaQueries(resolver.mediaQueryEvaluator(),
+                                 rule->mediaQuerySet(), viewportDependentResult,
+                                 deviceDependentResult)) {
             continue;
         }
-        if (matchesMediaQueries(
-                resolver.mediaQueryEvaluator(), rules[i]->mediaQuerySet(),
-                viewportDependentResult, deviceDependentResult)) {
-            if (rules[i]->styleSheet()->importRules().size() > 0) {
-                collectRulesFromImportedSheet(
-                    rules[i]->styleSheet()->importRules(), webFonts, resolver,
-                    viewportDependentResult, deviceDependentResult);
-            }
-            if (rules[i]->styleSheet()->childRules().size() > 0) {
-                ResourceURL* url = new ResourceURL(
-                    rules[i]->href(),
-                    rules[i]->parentStyleSheet()->url()->urlString());
-                collectStyleRules(
-                    rules[i]->styleSheet()->childRules(), webFonts, url,
-                    resolver, viewportDependentResult, deviceDependentResult);
-            }
+        // https://drafts.csswg.org/css-cascade-5/#at-import
+        // The layer is there even if the sheet fails to load.
+        CascadeLayer* layer = context->layer();
+        if (rule->layerName()) {
+            layer = layer->declare(*rule->layerName().value(), rule);
         }
+        if (rule->isLoading()) {
+            continue;
+        }
+        ResourceURL* url = new ResourceURL(
+            rule->href(), rule->parentStyleSheet()->url()->urlString());
+        collectRulesOfSheet(rule->styleSheet(), webFonts,
+                            new StyleRuleContext(url, layer), resolver,
+                            viewportDependentResult, deviceDependentResult);
     }
+    collectStyleRules(sheet->m_childRules, webFonts, context, resolver,
+                      viewportDependentResult, deviceDependentResult);
 }
 
 void CSSStyleSheet::collectStyleRules(
     GCVector<StyleRuleBase*>& rules,
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-    ResourceURL* url, StyleResolver& resolver,
+    StyleRuleContext* context, StyleResolver& resolver,
     MediaQueryResultList* viewportDependentResult,
     MediaQueryResultList* deviceDependentResult)
 {
@@ -392,25 +399,40 @@ void CSSStyleSheet::collectStyleRules(
     while (iter != rules.end()) {
         auto rule = (*iter);
         if (rule->isStyleRule()) {
-            m_styleRules.push_back(std::make_pair((StyleRule*)(*iter), url));
+            m_styleRules.push_back(
+                std::make_pair((StyleRule*)(*iter), context));
         } else if (rule->isMediaRule()) {
             StyleRuleMedia* media = (StyleRuleMedia*)(*iter);
             if (matchesMediaQueries(
                     resolver.mediaQueryEvaluator(), media->mediaQuerySet(),
                     viewportDependentResult, deviceDependentResult)) {
-                collectStyleRules(media->childRules(), webFonts, url, resolver,
-                                  viewportDependentResult,
+                collectStyleRules(media->childRules(), webFonts, context,
+                                  resolver, viewportDependentResult,
                                   deviceDependentResult);
             }
         } else if (rule->isFontFaceRule()) {
-            webFonts.push_back(std::make_pair(
-                rule->asStyleRuleFontFace()->styleDeclaration(), url));
+            webFonts.push_back(
+                std::make_pair(rule->asStyleRuleFontFace()->styleDeclaration(),
+                               context->url()));
         } else if (rule->isSupportsRule()) {
             StyleRuleSupports* supports = rule->asStyleRuleSupports();
             if (supports->isSupported()) {
-                collectStyleRules(supports->childRules(), webFonts, url,
+                collectStyleRules(supports->childRules(), webFonts, context,
                                   resolver, viewportDependentResult,
                                   deviceDependentResult);
+            }
+        } else if (rule->isLayerBlockRule()) {
+            StyleRuleLayerBlock* block = rule->asStyleRuleLayerBlock();
+            CascadeLayer* layer =
+                context->layer()->declare(block->name(), block);
+            collectStyleRules(block->childRules(), webFonts,
+                              new StyleRuleContext(context->url(), layer),
+                              resolver, viewportDependentResult,
+                              deviceDependentResult);
+        } else if (rule->isLayerStatementRule()) {
+            for (const auto& name :
+                 rule->asStyleRuleLayerStatement()->names()) {
+                context->layer()->declare(name, rule);
             }
         } else if (rule->isKeyframesRule() == true) {
             m_keyframes.push_back(rule->asStyleRuleKeyframes());
@@ -425,8 +447,8 @@ void CSSStyleSheet::collectStyleRules(
 
 static void invalidateStyleOfMatchedElementWorker(
     Node* parentElement, StyleResolver& styleResolver,
-    AncestorSelectorFilter& filter,
-    GCVector<std::pair<StyleRule*, ResourceURL*>>& styleRules, bool adding)
+    AncestorSelectorFilter& filter, GCVector<CollectedStyleRule>& styleRules,
+    bool adding)
 {
     filter.pushNode(parentElement);
 
@@ -519,11 +541,9 @@ void CSSStyleSheet::willAddToDocument()
 
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>> webFonts;
     clearStyleRules();
-    collectRulesFromImportedSheet(importRules(), webFonts, resolver,
-                                  viewportDependentResult,
-                                  deviceDependentResult);
-    collectStyleRules(childRules(), webFonts, url(), resolver,
-                      viewportDependentResult, deviceDependentResult);
+    collectRulesOfSheet(
+        this, webFonts, new StyleRuleContext(url(), new CascadeLayer()),
+        resolver, viewportDependentResult, deviceDependentResult);
 
     AncestorSelectorFilter filter;
     invalidateStyleOfMatchedElementWorker(m_root, m_root->styleResolver(),
@@ -626,6 +646,22 @@ bool CSSStyleSheet::wrapperInsertRule(StyleRuleBase* rule, unsigned index)
     // TODO: We need to check security issues.
     STARFISH_ASSERT(index <= length());
 
+    if (m_importRules.empty()) {
+        // Without an import, all rules are in one list.
+        m_childRules.insert(m_childRules.begin(), m_rulesBeforeImports.begin(),
+                            m_rulesBeforeImports.end());
+        m_rulesBeforeImports.clear();
+    } else if (index < m_rulesBeforeImports.size() ||
+               (index == m_rulesBeforeImports.size() &&
+                rule->isLayerStatementRule())) {
+        if (!rule->isLayerStatementRule()) {
+            return false;
+        }
+        m_rulesBeforeImports.insert(m_rulesBeforeImports.begin() + index, rule);
+        return true;
+    }
+    index -= m_rulesBeforeImports.size();
+
     if (index < m_importRules.size() ||
         (index == m_importRules.size() && rule->isImportRule())) {
         if (!rule->isImportRule()) {
@@ -714,6 +750,12 @@ bool CSSStyleSheet::wrapperDeleteRule(unsigned index)
     // TODO: We need to check security issues.
     STARFISH_ASSERT(index < length());
 
+    if (index < m_rulesBeforeImports.size()) {
+        m_rulesBeforeImports.erase(m_rulesBeforeImports.begin() + index);
+        return true;
+    }
+    index -= m_rulesBeforeImports.size();
+
     if (index < m_importRules.size()) {
         m_importRules[index]->clearParentStyleSheet();
         m_importRules.erase(m_importRules.begin() + index);
@@ -762,12 +804,18 @@ void CSSStyleSheet::deleteRule(unsigned index)
 
 unsigned CSSStyleSheet::length() const
 {
-    return m_importRules.size() + m_childRules.size();
+    return m_rulesBeforeImports.size() + m_importRules.size() +
+           m_childRules.size();
 }
 
 StyleRuleBase* CSSStyleSheet::ruleAt(unsigned index) const
 {
     STARFISH_ASSERT(index < length());
+
+    if (index < m_rulesBeforeImports.size()) {
+        return m_rulesBeforeImports[index];
+    }
+    index -= m_rulesBeforeImports.size();
 
     if (index < m_importRules.size()) {
         return m_importRules[index];

@@ -2981,6 +2981,12 @@ static CSSParser::AllowedRulesType computeNewAllowedRules(
         return allowedRules;
     }
     STARFISH_ASSERT(allowedRules <= CSSParser::RegularRules);
+    if (rule->isLayerStatementRule() &&
+        allowedRules == CSSParser::AllowCharsetRules) {
+        // https://drafts.csswg.org/css-cascade-5/#layer-empty
+        // It does not end the @import rules unless it comes after one.
+        return allowedRules;
+    }
     if (rule->isCharsetRule() || rule->isImportRule()) {
         return CSSParser::AllowImportRules;
     }
@@ -3128,8 +3134,38 @@ StyleRuleImport* CSSParser::parseImportRule()
     }
 
     getToken(true, false);
+    Optional<CascadeLayerName*> layerName = parseImportLayer();
     MediaQuerySet* mediaQuery = parseMediaQuery();
-    return new StyleRuleImport(url.getValue(), mediaQuery);
+    return new StyleRuleImport(url.getValue(), layerName, mediaQuery);
+}
+
+Optional<CascadeLayerName*> CSSParser::parseImportLayer()
+{
+    RefPtr<CSSToken> token = currentToken();
+    if (token->isIdent("layer")) {
+        getToken(true, true);
+        return new CascadeLayerName();
+    }
+    if (!token->isFunction("layer(")) {
+        return NullOption;
+    }
+
+    preserveState();
+    token = getToken(true, true);
+    CascadeLayerName* name = new CascadeLayerName();
+    if (parseLayerName(token, *name)) {
+        if (token->isWhiteSpace()) {
+            token = getToken(true, true);
+        }
+        if (token->isSymbol(')')) {
+            forgetState();
+            getToken(true, true);
+            return name;
+        }
+    }
+    // An invalid layer() is a <general-enclosed> media query.
+    restoreState();
+    return NullOption;
 }
 
 static bool isFontRelatedKey(CSSStyleValuePair::KeyKind key)
@@ -4116,6 +4152,65 @@ StyleRuleProperty* CSSParser::parsePropertyRule()
                                  initialValue);
 }
 
+// https://drafts.csswg.org/css-cascade-5/#at-ruledef-layer
+StyleRuleBase* CSSParser::parseLayerRule()
+{
+    preserveState();
+    RefPtr<CSSToken> token = getToken(true, true);
+
+    GCVector<CascadeLayerName> names;
+    bool hasNextName = !token->isSymbol('{');
+    while (hasNextName) {
+        CascadeLayerName name;
+        if (!parseLayerName(token, name)) {
+            restoreState();
+            return nullptr;
+        }
+        names.push_back(name);
+        if (token->isWhiteSpace()) {
+            token = getToken(true, true);
+        }
+        hasNextName = token->isSymbol(',');
+        if (hasNextName) {
+            token = getToken(true, true);
+        }
+    }
+
+    if (token->isSymbol('{') && names.size() <= 1) {
+        GCVector<StyleRuleBase*> rules;
+        parseRules(token, rules, RuleListType::RegularRuleList);
+        forgetState();
+        return new StyleRuleLayerBlock(
+            names.empty() ? CascadeLayerName() : names[0], rules);
+    }
+    if (names.size() && (token->isSymbol(';') || token->isNull())) {
+        forgetState();
+        return new StyleRuleLayerStatement(names);
+    }
+    restoreState();
+    return nullptr;
+}
+
+// <layer-name> = <ident> [ '.' <ident> ]*
+bool CSSParser::parseLayerName(RefPtr<CSSToken>& token, CascadeLayerName& name)
+{
+    while (true) {
+        // https://drafts.csswg.org/css-cascade-5/#typedef-layer-name
+        // The CSS-wide keywords are reserved.
+        if (!token->isIdent() || token->isIdent("initial") ||
+            token->isIdent("inherit") || token->isIdent("unset") ||
+            token->isIdent("revert") || token->isIdent("revert-layer")) {
+            return false;
+        }
+        name.push_back(token->value()->toAtomicString(starfish()));
+        token = getToken(false, true);
+        if (!token->isSymbol('.')) {
+            return true;
+        }
+        token = getToken(false, true);
+    }
+}
+
 StyleRuleNamespace* CSSParser::parseNamespaceRule()
 {
     preserveState();
@@ -4418,7 +4513,8 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
                        token->isAtRule("@import")) {
                 rule = parseImportRule();
             } else if (!allowNestedBlocks && (token->isAtRule("@media") ||
-                                              token->isAtRule("@supports"))) {
+                                              token->isAtRule("@supports") ||
+                                              token->isAtRule("@layer"))) {
                 // Dropped as invalid; addUnknownAtRule() below skips it.
             } else if (token->isAtRule("@media")) {
                 rule = parseMediaRule(isInsertedByUser);
@@ -4444,6 +4540,8 @@ void CSSParser::parseRules(RefPtr<CSSToken> token,
                 rule = parseKeyframesRule();
             } else if (token->isAtRule("@property")) {
                 rule = parsePropertyRule();
+            } else if (token->isAtRule("@layer")) {
+                rule = parseLayerRule();
             }
 
             if (rule) {

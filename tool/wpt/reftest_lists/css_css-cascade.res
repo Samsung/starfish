@@ -14,9 +14,9 @@ http://web-platform.test:8000/css/css-cascade/import-conditional-001.html
 http://web-platform.test:8000/css/css-cascade/initial-background-color.html
 http://web-platform.test:8000/css/css-cascade/initial-color-background-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/layer-media-toggle.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/layer-slotted-rule.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/layer-stylesheet-sharing-important.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/layer-stylesheet-sharing.html
+http://web-platform.test:8000/css/css-cascade/layer-slotted-rule.html
+http://web-platform.test:8000/css/css-cascade/layer-stylesheet-sharing-important.html
+http://web-platform.test:8000/css/css-cascade/layer-stylesheet-sharing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-003.html
@@ -28,8 +28,8 @@ http://web-platform.test:8000/css/css-cascade/initial-color-background-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-cascade/revert-layer-014.html
+# [vacuous-pass:REVERT_LAYER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-cascade/revert-layer-013.html
+# [vacuous-pass:REVERT_LAYER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-cascade/revert-layer-014.html
 http://web-platform.test:8000/css/css-cascade/revert-layer-015.html
 http://web-platform.test:8000/css/css-cascade/revert-val-001.html
 http://web-platform.test:8000/css/css-cascade/revert-val-002.html

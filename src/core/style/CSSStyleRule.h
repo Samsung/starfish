@@ -37,6 +37,8 @@ class StyleRuleSupports;
 class StyleRuleCounterStyle;
 class StyleRuleNamespace;
 class StyleRuleProperty;
+class StyleRuleLayerBlock;
+class StyleRuleLayerStatement;
 class StyleRuleKeyframes;
 class StyleRuleKeyframe;
 class MediaQuerySet;
@@ -142,6 +144,7 @@ public:
     String* href() const;
     Optional<CSSStyleSheet*> styleSheet();
     MediaList* media();
+    Optional<String*> layerName() const;
 
 private:
     CSSRule::Type type() const override
@@ -256,6 +259,44 @@ private:
         return static_cast<CSSRule::Type>(0);
     }
     StyleRuleProperty* m_propertyRule;
+};
+
+// https://drafts.csswg.org/css-cascade-5/#the-csslayerblockrule-interface
+class CSSLayerBlockRule : public CSSGroupingRule {
+public:
+    virtual void init(ScriptBindingInstance* instance,
+                      void* domObjectPointer) override;
+    DECLARE_BINDING_TYPE(CSSLayerBlockRule);
+
+    CSSLayerBlockRule(StyleRuleLayerBlock* layerRule, CSSStyleSheet* parent);
+    String* cssText() override;
+    String* name() const;
+
+private:
+    CSSRule::Type type() const override
+    {
+        return static_cast<CSSRule::Type>(0);
+    }
+};
+
+// https://drafts.csswg.org/css-cascade-5/#the-csslayerstatementrule-interface
+class CSSLayerStatementRule : public CSSRule {
+public:
+    virtual void init(ScriptBindingInstance* instance,
+                      void* domObjectPointer) override;
+    DECLARE_BINDING_TYPE(CSSLayerStatementRule);
+
+    CSSLayerStatementRule(StyleRuleLayerStatement* layerRule,
+                          CSSStyleSheet* parent);
+    String* cssText() override;
+    GCVector<String*> nameList() const;
+
+private:
+    CSSRule::Type type() const override
+    {
+        return static_cast<CSSRule::Type>(0);
+    }
+    StyleRuleLayerStatement* m_layerRule;
 };
 
 class CSSKeyframeRule : public CSSRule {

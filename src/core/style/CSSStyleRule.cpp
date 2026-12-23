@@ -352,6 +352,14 @@ String* CSSImportRule::cssText()
     StyleUtil::appendCSSString(result, m_importRule->href());
     result.appendChar(')');
 
+    if (Optional<String*> layer = layerName()) {
+        result.appendString(" layer");
+        if (!layer.value()->isEmpty()) {
+            result.appendChar('(');
+            result.appendString(layer.value());
+            result.appendChar(')');
+        }
+    }
     if (m_importRule->mediaQuerySet()) {
         String* mediaText = m_importRule->mediaQuerySet()->mediaText();
         if (!mediaText->isEmpty()) {
@@ -377,6 +385,15 @@ MediaList* CSSImportRule::media()
             m_importRule->mediaQuerySet());
     }
     return m_mediaWrapper;
+}
+
+// https://drafts.csswg.org/cssom/#dom-cssimportrule-layername
+Optional<String*> CSSImportRule::layerName() const
+{
+    if (!m_importRule->layerName()) {
+        return NullOption;
+    }
+    return cascadeLayerNameText(*m_importRule->layerName().value());
 }
 
 Optional<CSSStyleSheet*> CSSImportRule::styleSheet()
@@ -559,6 +576,62 @@ bool CSSPropertyRule::inherits() const
 Optional<String*> CSSPropertyRule::initialValue() const
 {
     return m_propertyRule->initialValue();
+}
+
+CSSLayerBlockRule::CSSLayerBlockRule(StyleRuleLayerBlock* layerRule,
+                                     CSSStyleSheet* parent)
+    : CSSGroupingRule(layerRule, parent)
+{
+}
+
+String* CSSLayerBlockRule::cssText()
+{
+    StringBuilder result;
+    result.appendString("@layer ");
+    if (!name()->isEmpty()) {
+        result.appendString(name());
+        result.appendChar(' ');
+    }
+    result.appendString("{\n");
+    appendCSSTextForItems(result);
+    result.appendChar('}');
+    return result.finalize();
+}
+
+String* CSSLayerBlockRule::name() const
+{
+    return cascadeLayerNameText(m_groupRule->asStyleRuleLayerBlock()->name());
+}
+
+CSSLayerStatementRule::CSSLayerStatementRule(StyleRuleLayerStatement* layerRule,
+                                             CSSStyleSheet* parent)
+    : CSSRule(parent)
+    , m_layerRule(layerRule)
+{
+}
+
+String* CSSLayerStatementRule::cssText()
+{
+    StringBuilder result;
+    result.appendString("@layer ");
+    const auto& names = m_layerRule->names();
+    for (size_t i = 0; i < names.size(); i++) {
+        if (i) {
+            result.appendString(", ");
+        }
+        result.appendString(cascadeLayerNameText(names[i]));
+    }
+    result.appendChar(';');
+    return result.finalize();
+}
+
+GCVector<String*> CSSLayerStatementRule::nameList() const
+{
+    GCVector<String*> result;
+    for (const auto& name : m_layerRule->names()) {
+        result.push_back(cascadeLayerNameText(name));
+    }
+    return result;
 }
 
 CSSKeyframeRule::CSSKeyframeRule(StyleRuleKeyframe* keyframeRule,

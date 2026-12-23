@@ -21,6 +21,7 @@
 #define __StarfishStyleRule__
 
 #include "core/style/CSSRule.h"
+#include "core/style/CascadeLayer.h"
 #include "core/style/CounterStyle.h"
 
 namespace Starfish {
@@ -39,6 +40,8 @@ class StyleRuleSupports;
 class StyleRuleCounterStyle;
 class StyleRuleNamespace;
 class StyleRuleProperty;
+class StyleRuleLayerBlock;
+class StyleRuleLayerStatement;
 class StyleRuleKeyframe;
 class StyleRuleKeyframes;
 
@@ -138,6 +141,16 @@ public:
         return type() == CSSRule::Type::PROPERTY_RULE;
     }
 
+    bool isLayerBlockRule()
+    {
+        return type() == CSSRule::Type::LAYER_BLOCK_RULE;
+    }
+
+    bool isLayerStatementRule()
+    {
+        return type() == CSSRule::Type::LAYER_STATEMENT_RULE;
+    }
+
     inline StyleRule* asStyleRule();
     inline StyleRuleMedia* asStyleRuleMedia();
     inline StyleRuleImport* asStyleRuleImport();
@@ -146,6 +159,8 @@ public:
     inline StyleRuleCounterStyle* asStyleRuleCounterStyle();
     inline StyleRuleNamespace* asStyleRuleNamespace();
     inline StyleRuleProperty* asStyleRuleProperty();
+    inline StyleRuleLayerBlock* asStyleRuleLayerBlock();
+    inline StyleRuleLayerStatement* asStyleRuleLayerStatement();
     inline StyleRuleKeyframe* asStyleRuleKeyframe();
     inline StyleRuleKeyframes* asStyleRuleKeyframes();
 
@@ -339,7 +354,14 @@ class StyleRuleImport : public StyleRuleBase {
     friend class ImportedStyleSheetDownloadClient;
 
 public:
-    StyleRuleImport(String* href, MediaQuerySet* media);
+    StyleRuleImport(String* href, Optional<CascadeLayerName*> layerName,
+                    MediaQuerySet* media);
+
+    // The layer the imported rules go to, if any.
+    Optional<CascadeLayerName*> layerName() const
+    {
+        return m_layerName;
+    }
 
     MediaQuerySet* mediaQuerySet() const
     {
@@ -381,6 +403,7 @@ protected:
     void didStyleSheetLoadComplete();
 
     String* m_strHref;
+    Optional<CascadeLayerName*> m_layerName;
     MediaQuerySet* m_mediaQuerySet;
     CSSStyleSheet* m_generatedSheet;
     TextResource* m_styleSheetTextResource;
@@ -552,6 +575,35 @@ private:
     bool m_inherits;
 };
 
+// https://drafts.csswg.org/css-cascade-5/#layer-block
+class StyleRuleLayerBlock : public StyleRuleGroup {
+public:
+    StyleRuleLayerBlock(const CascadeLayerName& name,
+                        GCVector<StyleRuleBase*>& rules);
+
+    const CascadeLayerName& name() const
+    {
+        return m_name;
+    }
+
+private:
+    CascadeLayerName m_name;
+};
+
+// https://drafts.csswg.org/css-cascade-5/#layer-empty
+class StyleRuleLayerStatement : public StyleRuleBase {
+public:
+    StyleRuleLayerStatement(const GCVector<CascadeLayerName>& names);
+
+    const GCVector<CascadeLayerName>& names() const
+    {
+        return m_names;
+    }
+
+private:
+    GCVector<CascadeLayerName> m_names;
+};
+
 // <keyframe-block> = <keyframe-selector># { <declaration-list> }
 class StyleRuleKeyframe : public StyleRuleBase {
 public:
@@ -669,6 +721,18 @@ inline StyleRuleProperty* StyleRuleBase::asStyleRuleProperty()
 {
     STARFISH_ASSERT(isPropertyRule());
     return (StyleRuleProperty*)this;
+}
+
+inline StyleRuleLayerBlock* StyleRuleBase::asStyleRuleLayerBlock()
+{
+    STARFISH_ASSERT(isLayerBlockRule());
+    return (StyleRuleLayerBlock*)this;
+}
+
+inline StyleRuleLayerStatement* StyleRuleBase::asStyleRuleLayerStatement()
+{
+    STARFISH_ASSERT(isLayerStatementRule());
+    return (StyleRuleLayerStatement*)this;
 }
 
 inline StyleRuleKeyframe* StyleRuleBase::asStyleRuleKeyframe()

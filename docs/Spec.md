@@ -421,6 +421,7 @@ section are supported.
 |  | attribute | href | Returns the URL specified by the @import at-rule. |
 |  | attribute | media | Returns the value of the media attribute of the associated CSS style sheet. |
 |  | attribute | styleSheet | Returns a CSS style sheet downloaded by @import at-rule. |
+|  | attribute | layerName | Returns the layer name of the at-rule, an empty string for an anonymous layer, or null when the rule has no layer. |
 | [CSSGroupingRule](https://drafts.csswg.org/cssom/#the-cssgroupingrule-interface) | interface | CSSGroupingRule | Represents an at-rule that contains other rules nested inside itself. |
 |  | attribute | cssRules | Returns a CSSRuleList object for the child CSS rules. |
 |  | method | unsigned long insertRule(CSSOMString rule, optional unsigned long index = 0) | Returns the result of invoking insert a CSS rule rule into the child CSS rules at index. |
@@ -438,6 +439,10 @@ section are supported.
 |  | attribute | syntax | Returns the syntax descriptor, without its quotes. |
 |  | attribute | inherits | Returns the inherits descriptor. |
 |  | attribute | initialValue | Returns the initial-value descriptor, or null when the rule has none. |
+| [CSSLayerBlockRule](https://drafts.csswg.org/css-cascade-5/#the-csslayerblockrule-interface) | interface | CSSLayerBlockRule | Represents an @layer block at-rule. `type` is 0, as the spec gives it no constant. |
+|  | attribute | name | Returns the layer name, or an empty string for an anonymous layer. |
+| [CSSLayerStatementRule](https://drafts.csswg.org/css-cascade-5/#the-csslayerstatementrule-interface) | interface | CSSLayerStatementRule | Represents an @layer statement at-rule. `type` is 0, as the spec gives it no constant. |
+|  | attribute | nameList | Returns the layer names the rule declares. |
 | [CSSKeyframesRule](https://drafts.csswg.org/css-animations/#interface-csskeyframesrule) | interface | CSSKeyframesRule | Represents a complete set of keyframes for a single animation. |
 |  | attribute | name | Returns the name of the keyframes, used by the animation-name property. |
 |  | attribute | cssRules | Gives access to the keyframes in the list. |
@@ -2079,7 +2084,7 @@ The CSS section above does not enumerate at-rules. Implementation status:
 
 | @-rule | Status |
 |--------|--------|
-| `@import` | Supported. Forms: `@import url("a.css");`, `@import url("a.css") <media-query>;`. **The CSS Cascade 5 `supports(<condition>)` clause** (`@import url(...) supports(<cond>) <media-query>;`) is **NOT specifically parsed** — the `supports(...)` function tokens are consumed as media query text and the import is loaded unconditionally. |
+| `@import` | Supported. Forms: `@import url("a.css");`, `@import url("a.css") <media-query>;`, both also with `layer` or `layer(<layer-name>)` after the URL. **The CSS Cascade 5 `supports(<condition>)` clause** (`@import url(...) supports(<cond>) <media-query>;`) is **NOT specifically parsed** — the `supports(...)` function tokens are consumed as media query text and the import is loaded unconditionally. |
 | `@media` | Supported. |
 | `@font-face` | Supported (descriptor `font-display` is NOT). On FreeType backends, downloadable font formats depend on the platform FreeType build. The current Tizen TV platform FreeType build lacks WOFF2 decoding. Use WOFF or TrueType (TTF) on that platform. `unicode-range` limits a face to its code points: the best-matching faces of a family form a composite font tried in reverse declaration order, and a ranged face is downloaded only once a character in its range is laid out. The descriptor is not exposed through CSSOM (`CSSFontFaceRule.style.getPropertyValue("unicode-range")` returns an empty string). |
 | `@keyframes` | Supported. **`@-webkit-keyframes` is NOT recognized** — only the unprefixed `@keyframes` token is in `CSSParser::parseAtRule`. (Earlier docs claiming the prefixed form worked were incorrect.) |
@@ -2089,7 +2094,8 @@ The CSS section above does not enumerate at-rules. Implementation status:
 | `@counter-style` | Supported for `list-style-type` and `counter()`/`counters()`. Descriptors: `system` (`cyclic`, `numeric`, `alphabetic`, `symbolic`, `additive`, `fixed [<integer>]`, `extends <name>`), `symbols`, `additive-symbols`, `negative`, `prefix`, `suffix`, `range`, `pad`, `fallback`; `speak-as` is ignored. Symbols are strings or identifiers (`<image>` symbols are **NOT supported**), and integer descriptors accept integers or `calc()`/`sign()` over numbers and lengths (font-relative units resolve against a 16px font). Rules are document-wide; a shadow tree sees its own rules first, then the document's. `decimal` and the symbolic predefined styles cannot be redefined. **CSSOM**: the rule is exposed in `cssRules` but `CSSCounterStyleRule` has no descriptor attributes. |
 | `@page` | **Not parsed** — falls through `addUnknownAtRule()`. No rendering effect (LWE has no print pipeline). |
 | `@property` | Supported. A rule needs `syntax` and `inherits`, and `initial-value` unless the syntax is `*`; an invalid rule is dropped. A registered property that does not inherit takes its own value or its initial value, never its parent's, and an unset one resolves to its initial value in `var()` and `getComputedStyle()`. The syntax string is not validated and values are not checked against it, so a value of the wrong type is not replaced by the initial value. The rule is exposed as a `CSSPropertyRule`. An `@property` inside a shadow tree does not register. `CSS.registerProperty()` is not exposed. |
-| `@layer`, `@container`, `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
+| `@layer` | Supported: named, nested (`a.b`), and anonymous layers, in blocks, statements, and `@import`. The layers of each shadow tree are its own. A block nested inside a style rule is **NOT supported**. |
+| `@container`, `@scope`, `@viewport`, `@document`, `@font-feature-values`, `@color-profile`, `@view-transition`, `@position-try`, `@starting-style`, `@nest` | **Not supported.** Silently skipped by the parser (`addUnknownAtRule()`). |
 
 ### @media query features
 
@@ -3252,6 +3258,7 @@ rules cascade before their parent rule per the spec.
 | `::slotted(...)` | Implemented — contributes its own pseudo-element unit plus its argument compound. |
 | `:has(...)` | Contributes the specificity of its most specific argument. |
 | Rules of different shadow trees (`:host`, `::slotted(...)`) | Compared by tree before specificity, per CSS Cascade 5: the outer tree wins for normal declarations, the inner one for `!important` declarations. |
+| Cascade layers (`@layer`) | Compared before specificity, per CSS Cascade 5: the later layer wins for normal declarations, the earlier one for `!important` declarations. Unlayered rules form the last layer. The layer order does not decide between `@keyframes`, `@property`, `@counter-style`, or `@font-face` rules of the same name. |
 | `<style>` element vs inline `style=""` | Inline declarations win against same-specificity rules per spec. **`!important` from `<style>` elements correctly overrides inline non-important.** |
 | `!important` on a normal property | Honored (`setFlagImportant(true)` on the value pair). |
 | `!important` on a CSS custom property (`--x: 1 !important;`) | **Silently dropped** — `setCustomProperty` has no priority parameter; `getPropertyPriority('--x')` always returns `""`. (Already noted under Custom Properties.) |

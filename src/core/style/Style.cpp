@@ -1870,6 +1870,7 @@ void StyleResolver::removeAllRules()
     } else {
         m_ruleSet->clear();
     }
+    m_rootLayer = nullptr;
     m_ruleSetAttrFilter.clear();
     m_lastAttrFilterArguments = nullptr;
     m_hostScopedRules.clear();
@@ -2022,6 +2023,7 @@ void StyleResolver::recalcRuleSetIfNeeds()
     if (m_needsRecalcRuleSet) {
         m_needsRecalcRuleSet = false;
 
+        Optional<CascadeLayer*> oldRootLayer = m_rootLayer;
         removeAllRules();
 
         m_viewportDependentMediaQueryResults.clear();
@@ -2054,6 +2056,13 @@ void StyleResolver::recalcRuleSetIfNeeds()
         size_t adopted = m_adoptedSheets.size();
         for (size_t i = 0; i < adopted; i++) {
             addToRuleSet(m_adoptedSheets[i]);
+        }
+
+        if (oldRootLayer && m_rootLayer &&
+            !CascadeLayer::haveSameOrder(oldRootLayer.value(),
+                                         m_rootLayer.value())) {
+            // Rules of sheets that did not change can win or lose now.
+            document()->browsingContext()->setWholeDocumentNeedsStyleRecalc();
         }
 
         recalcWebFonts();
@@ -2331,15 +2340,17 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
         return false;
     }
 
+    if (!m_rootLayer) {
+        m_rootLayer = new CascadeLayer();
+    }
     sheet->clearStyleRules();
     sheet->clearKeyframesRules();
-    sheet->collectRulesFromImportedSheet(sheet->importRules(), m_webFonts,
-                                         *this,
-                                         &m_viewportDependentMediaQueryResults,
-                                         &m_deviceDependentMediaQueryResults);
-    sheet->collectStyleRules(sheet->childRules(), m_webFonts, sheet->url(),
-                             *this, &m_viewportDependentMediaQueryResults,
-                             &m_deviceDependentMediaQueryResults);
+    sheet->collectRulesOfSheet(
+        sheet, m_webFonts,
+        new StyleRuleContext(sheet->url(), m_rootLayer.value()), *this,
+        &m_viewportDependentMediaQueryResults,
+        &m_deviceDependentMediaQueryResults);
+    m_rootLayer->updateOrder();
 
     bool addedCrossScopeRule = false;
     bool isInShadowScope = isShadowResolver();
@@ -2436,8 +2447,7 @@ void StyleResolver::registerAttrFilterFromSelectorArguments(
     m_lastAttrFilterArguments = pseudoSelector;
 }
 
-void StyleResolver::addHostScopedRule(std::pair<StyleRule*, ResourceURL*> rule,
-                                      Element* host)
+void StyleResolver::addHostScopedRule(CollectedStyleRule rule, Element* host)
 {
     rule.first->initFlagsRelatedWithSelectorList();
 
@@ -2471,8 +2481,7 @@ void StyleResolver::addHostScopedRule(std::pair<StyleRule*, ResourceURL*> rule,
         HostScopedRule{ rule.first, rule.second, host });
 }
 
-void StyleResolver::addSlottedScopedRule(
-    std::pair<StyleRule*, ResourceURL*> rule, Element* host)
+void StyleResolver::addSlottedScopedRule(CollectedStyleRule rule, Element* host)
 {
     rule.first->initFlagsRelatedWithSelectorList();
 
@@ -2509,7 +2518,7 @@ void StyleResolver::addSlottedScopedRule(
         SlottedScopedRule{ rule.first, rule.second, host });
 }
 
-void StyleResolver::addToRuleSet(std::pair<StyleRule*, ResourceURL*> rule)
+void StyleResolver::addToRuleSet(CollectedStyleRule rule)
 {
     rule.first->initFlagsRelatedWithSelectorList();
     auto selectorList = rule.first->selectorList();

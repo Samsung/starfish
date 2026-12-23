@@ -28,7 +28,7 @@ http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html
 # [vacuous-pass:LOGICAL_SIZE_PROPS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-logical/logicalprops-quirklength.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
+# [vacuous-pass:REVERT_LAYER_UNIMPLEMENTED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables.html
 http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html

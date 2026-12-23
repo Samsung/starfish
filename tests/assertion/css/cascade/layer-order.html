@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>The layer order follows style sheets that come and go</title>
+<link rel="help" href="https://drafts.csswg.org/css-cascade-5/#layer-ordering">
+<style id="before"></style>
+<style>
+@layer a { #target { color: red; margin-left: 1px !important; } }
+@layer b { #target { color: green; margin-left: 2px !important; } }
+</style>
+<style id="rules">
+@layer a;
+@import url("data:text/css,") print;
+@layer b { }
+</style>
+<div id="target"></div>
+<script>
+function check(description, color, marginLeft) {
+    const style = getComputedStyle(document.getElementById("target"));
+    console.assert(style.color === color, description + ": color is " + style.color);
+    console.assert(style.marginLeft === marginLeft,
+        description + ": margin-left is " + style.marginLeft);
+}
+const red = "rgb(255, 0, 0)";
+const green = "rgb(0, 128, 0)";
+const before = document.getElementById("before");
+
+// Chrome 157 does not restyle the element when only the order changes.
+check("a, b", green, "1px");
+before.textContent = "@layer b;";
+check("b, a", red, "2px");
+before.textContent = "@layer a.b, a, b;";
+check("a, b again", green, "1px");
+before.remove();
+check("sheet removed", green, "1px");
+
+const sheet = document.getElementById("rules").sheet;
+function insert(text, index) {
+    try {
+        sheet.insertRule(text, index);
+        return "";
+    } catch (e) {
+        return e.name;
+    }
+}
+for (const text of ["@layer a", "@layer a,b;", "@layer a/**/.b;", "@layer default;"]) {
+    console.assert(insert(text, 0) === "", text + " is valid");
+    sheet.deleteRule(0);
+}
+for (const text of ["@layer a, {}", "@layer a,;", "@layer a.;", "@layer 'a';"]) {
+    console.assert(insert(text, 0) === "SyntaxError", text + " is not valid");
+}
+
+const importRule = '@import url("data:text/css,") print;';
+function checkRules(...expected) {
+    const actual = Array.from(sheet.cssRules, rule => rule.cssText.replace(/\s+/g, " "));
+    console.assert(actual.join(" ") === expected.join(" "), "rules are " + actual.join(" "));
+}
+insert("@layer c;", 2);
+insert("@layer d;", 0);
+for (const index of [0, 1, 4]) {
+    console.assert(insert(importRule, index) === "HierarchyRequestError", "import at " + index);
+}
+console.assert(insert("p { }", 1) === "HierarchyRequestError", "style rule before the import");
+checkRules("@layer d;", "@layer a;", importRule, "@layer c;", "@layer b { }");
+sheet.deleteRule(2);
+console.assert(insert("p { }", 1) === "", "style rule once the import is gone");
+checkRules("@layer d;", "p { }", "@layer a;", "@layer c;", "@layer b { }");
+if (typeof testEnd === "function") {
+    testEnd();
+}
+</script>

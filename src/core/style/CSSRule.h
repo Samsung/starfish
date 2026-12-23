@@ -51,9 +51,11 @@ public:
         FONT_FEATURE_VALUES_RULE = 14,
         VIEWPORT_RULE = 15,
         REGION_STYLE_RULE = 16,
-        // Internal only. css-properties-values-api gives @property no
-        // type constant, so its CSSPropertyRule reports 0.
+        // Internal only. The specifications of these rules define no type
+        // constant, so their CSSRule objects report 0.
         PROPERTY_RULE = 17,
+        LAYER_BLOCK_RULE = 18,
+        LAYER_STATEMENT_RULE = 19,
     };
 
     virtual void init(ScriptBindingInstance* instance,

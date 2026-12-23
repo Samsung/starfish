@@ -23,6 +23,7 @@
 #include "core/style/StyleSheet.h"
 #include "core/style/MediaQueryEvaluator.h"
 #include "core/style/CSSStyleSheetInit.h"
+#include "core/style/StyleRuleContext.h"
 
 namespace Starfish {
 
@@ -44,21 +45,18 @@ class CounterStyle;
 class URL;
 
 class RuleSetData
-    : public GCUnorderedMap<AtomicString,
-                            GCVector<std::pair<StyleRule*, ResourceURL*>>> {
+    : public GCUnorderedMap<AtomicString, GCVector<CollectedStyleRule>> {
 public:
-    void insert(const std::pair<AtomicString,
-                                std::pair<StyleRule*, ResourceURL*>>& pair)
+    void insert(const std::pair<AtomicString, CollectedStyleRule>& pair)
     {
         auto iter = find(pair.first);
         if (iter != end()) {
             iter.value().push_back(pair.second);
         } else {
-            GCVector<std::pair<StyleRule*, ResourceURL*>> v;
+            GCVector<CollectedStyleRule> v;
             v.push_back(pair.second);
-            GCUnorderedMap<AtomicString,
-                           GCVector<std::pair<StyleRule*, ResourceURL*>>>::
-                insert(std::make_pair(pair.first, std::move(v)));
+            GCUnorderedMap<AtomicString, GCVector<CollectedStyleRule>>::insert(
+                std::make_pair(pair.first, std::move(v)));
         }
     }
 };
@@ -80,7 +78,7 @@ public:
         return m_tagRules;
     }
 
-    GCVector<std::pair<StyleRule*, ResourceURL*>>& universalRules()
+    GCVector<CollectedStyleRule>& universalRules()
     {
         return m_universalRules;
     }
@@ -124,7 +122,7 @@ private:
     RuleSetData m_idRules;
     RuleSetData m_classRules;
     RuleSetData m_tagRules;
-    GCVector<std::pair<StyleRule*, ResourceURL*>> m_universalRules;
+    GCVector<CollectedStyleRule> m_universalRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
     GCVector<StyleRuleProperty*> m_propertyRules;
     GCVector<StyleRuleCounterStyle*> m_counterStyleRules;
@@ -157,7 +155,7 @@ public:
 
     void parseSheetIfneeds();
 
-    GCVector<std::pair<StyleRule*, ResourceURL*>>& styleRules()
+    GCVector<CollectedStyleRule>& styleRules()
     {
         return m_styleRules;
     }
@@ -202,6 +200,7 @@ public:
         m_childRuleWrappers.clear();
         m_childRules.clear();
         m_importRules.clear();
+        m_rulesBeforeImports.clear();
         clearStyleRules();
         clearKeyframesRules();
     }
@@ -245,15 +244,17 @@ public:
                              MediaQuerySet* mediaQueres,
                              MediaQueryResultList* viewportDependentResult,
                              MediaQueryResultList* deviceDependentResult);
-    void collectRulesFromImportedSheet(
-        GCVector<StyleRuleImport*>& rules,
+    // Collects the rules of |sheet|, which is this sheet or one it imports.
+    void collectRulesOfSheet(
+        CSSStyleSheet* sheet,
         GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-        StyleResolver& resolver, MediaQueryResultList* viewportDependentResult,
-        MediaQueryResultList* deviceDependentResult);
+        StyleRuleContext* context, StyleResolver& resolver,
+        MediaQueryResultList* viewportDependentResult = nullptr,
+        MediaQueryResultList* deviceDependentResult = nullptr);
     void collectStyleRules(
         GCVector<StyleRuleBase*>& rules,
         GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>& webFonts,
-        ResourceURL* url, StyleResolver& resolver,
+        StyleRuleContext* context, StyleResolver& resolver,
         MediaQueryResultList* viewportDependentResult = nullptr,
         MediaQueryResultList* deviceDependentResult = nullptr);
 
@@ -344,7 +345,9 @@ protected:
 
     GCVector<StyleRuleBase*> m_childRules;
     GCVector<StyleRuleImport*> m_importRules;
-    GCVector<std::pair<StyleRule*, ResourceURL*>> m_styleRules;
+    // The layer statements that come before m_importRules.
+    GCVector<StyleRuleBase*> m_rulesBeforeImports;
+    GCVector<CollectedStyleRule> m_styleRules;
     GCVector<StyleRuleKeyframes*> m_keyframes;
     GCVector<StyleRuleProperty*> m_propertyRules;
     GCVector<StyleRuleCounterStyle*> m_counterStyleRules;

@@ -10,6 +10,7 @@ interface CSSImportRule : CSSRule {
   readonly attribute USVString href;
   [SameObject, PutForwards=mediaText] readonly attribute MediaList media;
   [SameObject] readonly attribute CSSStyleSheet? styleSheet;
+  readonly attribute CSSOMString? layerName;
 };
 
 // https://drafts.csswg.org/cssom/#the-cssgroupingrule-interface
@@ -54,6 +55,16 @@ interface CSSPropertyRule : CSSRule {
     readonly attribute CSSOMString syntax;
     readonly attribute boolean inherits;
     readonly attribute CSSOMString? initialValue;
+};
+
+// https://drafts.csswg.org/css-cascade-5/#the-csslayerblockrule-interface
+interface CSSLayerBlockRule : CSSGroupingRule {
+    readonly attribute CSSOMString name;
+};
+
+// https://drafts.csswg.org/css-cascade-5/#the-csslayerstatementrule-interface
+interface CSSLayerStatementRule : CSSRule {
+    readonly attribute FrozenArray<CSSOMString> nameList;
 };
 
 // https://drafts.csswg.org/css-animations/#interface-csskeyframesrule

@@ -256,9 +256,10 @@ Document::Document(Window* window, ScriptBindingInstance* scriptBindingInstance,
         new CSSStyleSheet(this, String::createASCIIStringWithNoCopy(ua));
     userAgentStyleSheet->parseSheetIfneeds();
     GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>> webFonts;
-    userAgentStyleSheet->collectStyleRules(userAgentStyleSheet->childRules(),
-                                           webFonts, userAgentStyleSheet->url(),
-                                           styleResolver());
+    userAgentStyleSheet->collectRulesOfSheet(
+        userAgentStyleSheet, webFonts,
+        new StyleRuleContext(userAgentStyleSheet->url(), new CascadeLayer()),
+        styleResolver());
 
     size_t rules = userAgentStyleSheet->styleRules().size();
     for (size_t j = 0; j < rules; j++) {

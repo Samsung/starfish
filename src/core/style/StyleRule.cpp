@@ -76,6 +76,14 @@ CSSRule* StyleRuleBase::createCSSOMWrapper(CSSStyleSheet* parentSheet,
     case CSSRule::Type::PROPERTY_RULE:
         rule = new CSSPropertyRule(self->asStyleRuleProperty(), parentSheet);
         break;
+    case CSSRule::Type::LAYER_BLOCK_RULE:
+        rule =
+            new CSSLayerBlockRule(self->asStyleRuleLayerBlock(), parentSheet);
+        break;
+    case CSSRule::Type::LAYER_STATEMENT_RULE:
+        rule = new CSSLayerStatementRule(self->asStyleRuleLayerStatement(),
+                                         parentSheet);
+        break;
     case CSSRule::Type::KEYFRAME_RULE:
         rule = new CSSKeyframeRule(self->asStyleRuleKeyframe(), parentSheet);
         break;
@@ -266,9 +274,12 @@ StyleRuleMedia::StyleRuleMedia(StyleRuleMedia& o)
     }
 }
 
-StyleRuleImport::StyleRuleImport(String* href, MediaQuerySet* media)
+StyleRuleImport::StyleRuleImport(String* href,
+                                 Optional<CascadeLayerName*> layerName,
+                                 MediaQuerySet* media)
     : StyleRuleBase(CSSRule::Type::IMPORT_RULE)
     , m_strHref(href)
+    , m_layerName(layerName)
     , m_mediaQuerySet(media)
     , m_generatedSheet(nullptr)
     , m_styleSheetTextResource(nullptr)
@@ -511,6 +522,20 @@ bool StyleRuleProperty::isNumericSyntax() const
            m_syntax->equals("<length>") || m_syntax->equals("<percentage>") ||
            m_syntax->equals("<length-percentage>") ||
            m_syntax->equals("<angle>") || m_syntax->equals("<time>");
+}
+
+StyleRuleLayerBlock::StyleRuleLayerBlock(const CascadeLayerName& name,
+                                         GCVector<StyleRuleBase*>& rules)
+    : StyleRuleGroup(CSSRule::Type::LAYER_BLOCK_RULE, rules)
+    , m_name(name)
+{
+}
+
+StyleRuleLayerStatement::StyleRuleLayerStatement(
+    const GCVector<CascadeLayerName>& names)
+    : StyleRuleBase(CSSRule::Type::LAYER_STATEMENT_RULE)
+    , m_names(names)
+{
 }
 
 StyleRuleKeyframe::StyleRuleKeyframe(GCAtomicVector<double>& selectorList,

@@ -339,8 +339,7 @@ void CSSDomain::handleGetMatchedStylesForNode(CDPCommand& cmd,
             }
             sheet->parseSheetIfneeds();
             std::string sheetId = "sheet-" + std::to_string(si);
-            GCVector<std::pair<StyleRule*, ResourceURL*>>& rules =
-                sheet->styleRules();
+            GCVector<CollectedStyleRule>& rules = sheet->styleRules();
             for (size_t ri = 0; ri < rules.size(); ri++) {
                 StyleRule* sr = rules[ri].first;
                 if (!sr) {

@@ -40,6 +40,7 @@
 #include "core/style/TextOverflowData.h"
 #include "core/style/MutablePropertyValue.h"
 #include "core/style/MutablePropertyValueList.h"
+#include "core/style/StyleRuleContext.h"
 #include "core/modules/canvas/BlendMode.h"
 #include "core/util/VectorWithInlineStorage.h"
 #include "core/util/BloomFilter.h"
@@ -3907,7 +3908,7 @@ using Declarations = GCVector<std::pair<CSSStyleDeclaration*, ResourceURL*>>;
 
 struct MatchedStyleRule {
     StyleRule* rule;
-    ResourceURL* url;
+    StyleRuleContext* context;
     // Where the tree of the rule comes in shadow-including tree order among
     // the trees that have rules for the element: 0 is the element's own tree.
     unsigned treeOrder;
@@ -3972,10 +3973,6 @@ class WebFont;
 class StyleResolver : public DocumentHoldable, public gc {
     friend class FontFace;
     friend class FontFaceSet;
-    friend void computeCSSCombinatorSelectorCache(
-        StyleResolver* resolver, Element* element,
-        const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& begin,
-        const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& end);
     friend class BrowsingContext; // for updating m_mediumFontSize
 public:
     enum Match ENSURE_ENUM_UNSIGNED {
@@ -4056,11 +4053,10 @@ public:
     // its scope so the document resolver can restrict matching to that element.
     struct HostScopedRule {
         StyleRule* rule;
-        ResourceURL* url;
+        StyleRuleContext* context;
         Element* host; // ShadowRoot::host() of the originating shadow tree
     };
-    void addHostScopedRule(std::pair<StyleRule*, ResourceURL*> rule,
-                           Element* host);
+    void addHostScopedRule(CollectedStyleRule rule, Element* host);
 
     // ::slotted() is the mirror image of :host(): the rule also lives in a
     // shadow resolver, but the element it matches is a slotted light-DOM
@@ -4069,11 +4065,10 @@ public:
     // tree this element is slotted into".
     struct SlottedScopedRule {
         StyleRule* rule;
-        ResourceURL* url;
+        StyleRuleContext* context;
         Element* host; // ShadowRoot::host() of the originating shadow tree
     };
-    void addSlottedScopedRule(std::pair<StyleRule*, ResourceURL*> rule,
-                              Element* host);
+    void addSlottedScopedRule(CollectedStyleRule rule, Element* host);
 
     GCVector<CSSStyleSheet*>& sheets()
     {
@@ -4126,8 +4121,8 @@ public:
                         MatchResult& result, bool isQueryingSelector = false);
     void collectMatchingRulesFromAuthorSheet(
         StyleResolveContext& ctx,
-        const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& begin,
-        const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& end,
+        const GCVector<CollectedStyleRule>::iterator& begin,
+        const GCVector<CollectedStyleRule>::iterator& end,
         CSSSelector::Type type, Element* element, AtomicString elementName,
         AtomicString elementId,
         const GCAtomicTightVector<AtomicString>& elementClasses,
@@ -4241,7 +4236,7 @@ protected:
     Optional<WebFont> resolveWebFont(CSSStyleDeclaration* decl,
                                      ResourceURL* baseURL, bool track = true);
     bool addToRuleSet(CSSStyleSheet* sheet);
-    void addToRuleSet(std::pair<StyleRule*, ResourceURL*> rule);
+    void addToRuleSet(CollectedStyleRule rule);
     void registerAttrFilterFromSelectorArguments(
         CSSPseudoSelector* pseudoSelector);
     void addToKeyframesRule(StyleRuleKeyframes* rule);
@@ -4336,6 +4331,8 @@ protected:
     MediaQueryResultList m_viewportDependentMediaQueryResults;
     MediaQueryResultList m_deviceDependentMediaQueryResults;
     RuleSet* m_ruleSet;
+    // The layers of the rules this resolver collected, if there are any.
+    Optional<CascadeLayer*> m_rootLayer;
     // Document resolver only: see userAgentResolver().
     Optional<StyleResolver*> m_userAgentResolver;
     size_t m_nextRuleSetOrder;

@@ -784,10 +784,9 @@ void StyleResolver::addMatchedRuleForPseudoElement(
 
 void StyleResolver::collectMatchingRulesFromAuthorSheet(
     StyleResolveContext& ctx,
-    const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& begin,
-    const GCVector<std::pair<StyleRule*, ResourceURL*>>::iterator& end,
-    CSSSelector::Type type, Element* element, AtomicString elementName,
-    AtomicString elementId,
+    const GCVector<CollectedStyleRule>::iterator& begin,
+    const GCVector<CollectedStyleRule>::iterator& end, CSSSelector::Type type,
+    Element* element, AtomicString elementName, AtomicString elementId,
     const GCAtomicTightVector<AtomicString>& elementClasses,
     MatchedStyleRules<>& authorRules, ComputedStyle* ret,
     PseudoElementType pseudoElementType)
@@ -800,22 +799,22 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
 
     for (auto it = begin; it != end; ++it) {
         StyleRule* rule = it->first;
-        ResourceURL* url = it->second;
+        StyleRuleContext* context = it->second;
 
         if (pseudoElementType == PseudoElementType::PseudoElementNone) {
             if (type == CSSSelector::Type::Id && rule->isSimpleIDSelector()) {
-                authorRules.push_back({ rule, url, 0 });
+                authorRules.push_back({ rule, context, 0 });
                 continue;
             }
             if (type == CSSSelector::Type::Class &&
                 rule->isSimpleClassSelector()) {
-                authorRules.push_back({ rule, url, 0 });
+                authorRules.push_back({ rule, context, 0 });
                 continue;
             }
             if (type == CSSSelector::Type::Tag && rule->isSimpleTagSelector()) {
                 if (rule->selectorList()[0].m_selector->matchesLocalName(
                         element, elementName)) {
-                    authorRules.push_back({ rule, url, 0 });
+                    authorRules.push_back({ rule, context, 0 });
                 }
                 continue;
             }
@@ -846,8 +845,9 @@ void StyleResolver::collectMatchingRulesFromAuthorSheet(
         MatchResult result(nullptr, trackHas ? element : nullptr);
         if (matchSelector(element, elementName, elementId, elementClasses,
                           selectorList, 0, result) == Match::SelectorMatches) {
-            addMatchedRuleForPseudoElement({ rule, url, 0 }, result.pseudoType,
-                                           pseudoElementType, ret, authorRules);
+            addMatchedRuleForPseudoElement({ rule, context, 0 },
+                                           result.pseudoType, pseudoElementType,
+                                           ret, authorRules);
         }
 
         if (result.seenCombinator) {
@@ -884,6 +884,14 @@ static bool comparingRules(const MatchedStyleRule& r1,
     // The outer tree wins for normal declarations.
     if (r1.treeOrder != r2.treeOrder) {
         return r1.treeOrder > r2.treeOrder;
+    }
+
+    // https://drafts.csswg.org/css-cascade-5/#cascade-layering
+    // The later layer wins for normal declarations.
+    unsigned layerOrderA = r1.context->layer()->order();
+    unsigned layerOrderB = r2.context->layer()->order();
+    if (layerOrderA != layerOrderB) {
+        return layerOrderA < layerOrderB;
     }
 
     unsigned int specificityA = a->selectorList().specificity();
@@ -1026,7 +1034,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                               hsrResult) == Match::SelectorMatches) {
                 // The shadow tree of the element is the innermost one.
                 addMatchedRuleForPseudoElement(
-                    { hsr.rule, hsr.url, UINT_MAX }, hsrResult.pseudoType,
+                    { hsr.rule, hsr.context, UINT_MAX }, hsrResult.pseudoType,
                     pseudoElementType, ret, matchedRules);
             }
             // Propagate damage-source flags so that attribute/state changes
@@ -1085,7 +1093,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                                       elementClasses, ssr.rule->selectorList(),
                                       0, ssrResult) == Match::SelectorMatches) {
                         addMatchedRuleForPseudoElement(
-                            { ssr.rule, ssr.url, treeOrder },
+                            { ssr.rule, ssr.context, treeOrder },
                             ssrResult.pseudoType, pseudoElementType, ret,
                             matchedRules);
                     }
@@ -1224,7 +1232,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
                 break;
             }
             apply(element, iter->rule->styleDeclaration()->m_cssValues,
-                  iter->url, ret, parent, false);
+                  iter->context->url(), ret, parent, false);
             iter++;
         }
     }
@@ -1262,7 +1270,7 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
         for (auto iter = first; iter != last; ++iter) {
             STARFISH_ASSERT(!iter->rule->isUARule());
             apply(element, iter->rule->styleDeclaration()->m_cssValues,
-                  iter->url, ret, parent, important, collect);
+                  iter->context->url(), ret, parent, important, collect);
         }
     };
     auto applyInlineStyle = [&](bool important) {
@@ -1274,14 +1282,15 @@ void StyleResolver::matchAllRules(StyleResolveContext& ctx, Element* element,
         applyInlineStyle(false);
     }
 
-    // https://drafts.csswg.org/css-cascade-5/#cascade-context
-    // The inner tree wins for important declarations, also over the style
-    // attribute, which belongs to the tree of the element.
+    // https://drafts.csswg.org/css-cascade-5/#cascade-sort
+    // For important declarations, the inner tree and then the earlier layer
+    // win. The style attribute wins over all layers of the element's tree.
     bool inlineStyleApplied = !inlineStyle;
     for (auto last = end; last != authorBegin;) {
         auto first = last - 1;
         while (first != authorBegin &&
-               (first - 1)->treeOrder == first->treeOrder) {
+               (first - 1)->treeOrder == first->treeOrder &&
+               (first - 1)->context->layer() == first->context->layer()) {
             first--;
         }
         if (!inlineStyleApplied && first->treeOrder) {
