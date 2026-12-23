@@ -263,6 +263,9 @@ void MediaPlayer::probeResponseURL(ResourceURL* url,
     // No destination: the loader exempts audio/video destinations from the
     // CORS check (it gates only <img crossorigin> among subresources).
     request->m_syncLevel = RequestSyncLevel::NeverSync;
+    // The players fetch the media past any service worker, so a worker must
+    // not answer for the response they are going to get.
+    request->m_skipServiceWorker = true;
     resource->request(request, false);
 }
 

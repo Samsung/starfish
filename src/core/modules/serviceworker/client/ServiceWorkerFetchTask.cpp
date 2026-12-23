@@ -63,7 +63,8 @@ bool ServiceWorkerFetchTask::request(String* body, bool allowCache)
     // Only a controlled client's requests go to the service worker. Queuing an
     // uncontrolled one would replay it to the worker once some registration
     // activates, after the network has already answered it.
-    if (!m_enabled || !m_fetchEventHandler->fetchFromServiceWorker()) {
+    if (!m_enabled || m_resourceRequest->requestData()->m_skipServiceWorker ||
+        !m_fetchEventHandler->fetchFromServiceWorker()) {
         return false;
     }
     m_body = body;

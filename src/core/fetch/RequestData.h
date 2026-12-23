@@ -127,6 +127,9 @@ public:
     bool m_useCorsPreflightFlag;
     // https://fetch.spec.whatwg.org/#unsafe-request-flag
     bool m_unsafeRequestFlag;
+    // https://fetch.spec.whatwg.org/#request-service-workers-mode
+    // True for "none": the request never reaches a service worker.
+    bool m_skipServiceWorker;
 
     ResponseTainting m_responseTainting;
 
