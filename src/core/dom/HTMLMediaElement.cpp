@@ -103,7 +103,9 @@ HTMLMediaElement::HTMLMediaElement(Document* document,
                               : element->isHTMLAudioElement() ? "AUDIO"
                                                               : "ETC",
                               element);
-            element->closeMediaPlayer();
+            // An unreachable AudioContext can finalize before its media
+            // element, leaving its native audio graph already destroyed.
+            element->destroyMediaPlayer();
         },
         NULL, NULL, NULL);
 }
@@ -325,17 +327,20 @@ void HTMLMediaElement::load()
 
 void HTMLMediaElement::closeMediaPlayer()
 {
-    if (m_mediaPlayer) {
 #if defined(STARFISH_ENABLE_WEBAUDIO)
-        if (m_audioSourceNode) {
-            m_audioSourceNode->setPlaybackState(nullptr);
-        }
+    if (m_mediaPlayer && m_audioSourceNode) {
+        m_audioSourceNode->setPlaybackState(nullptr);
+    }
 #endif
-        // Surfaces the single chokepoint where every JS-side reset path
-        // (load(), src change, resourceSelection) tears down the player
-        // and detaches any attached MediaSource.
+    destroyMediaPlayer();
+}
+
+void HTMLMediaElement::destroyMediaPlayer()
+{
+    if (m_mediaPlayer) {
+        // Player teardown also detaches any attached MediaSource.
         STARFISH_LOG_INFO(
-            "HTMLMediaElement::closeMediaPlayer() destroying player");
+            "HTMLMediaElement::destroyMediaPlayer() destroying player");
         m_mediaPlayer->destroy();
         m_mediaPlayer = nullptr;
     }

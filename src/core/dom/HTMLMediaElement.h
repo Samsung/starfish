@@ -507,6 +507,7 @@ protected:
 
     void initMediaPlayer(ResourceURL* url = nullptr);
     void closeMediaPlayer();
+    void destroyMediaPlayer();
 
     void resourceSelection();
 
