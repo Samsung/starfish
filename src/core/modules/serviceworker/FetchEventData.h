@@ -29,8 +29,6 @@
 
 namespace Starfish {
 
-class Response;
-
 class FetchEventRequestData : public Archivable {
 public:
     // data
@@ -70,6 +68,8 @@ public:
     String* url;
     bool isCached{ false };
     bool isSuccessful{ false };
+    // The worker did not call respondWith(): fetch from the network instead.
+    bool isFallback{ false };
     std::string cachePath;
     std::string responsePath;
 
@@ -82,13 +82,14 @@ public:
         ar.Member("url") & url;
         ar.Member("isCached") & isCached;
         ar.Member("isSuccessful") & isSuccessful;
+        ar.Member("isFallback") & isFallback;
         ar.Member("cachePath") & cachePath;
         ar.Member("responsePath") & responsePath;
     }
 
     static FetchEventResponseData* createFetchEventResponseData(
         ServiceWorkerContextId id, ServiceWorkerFetchKey fetchTaskId,
-        Response* response);
+        String* url);
 };
 
 } // namespace Starfish

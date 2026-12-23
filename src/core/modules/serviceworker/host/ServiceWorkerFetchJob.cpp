@@ -140,6 +140,14 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
 
             if (event->respondWithEntered()) {
                 p->job->setRespondWithEntered(true);
+            } else if (event->defaultPrevented()) {
+                // https://w3c.github.io/ServiceWorker/#handle-fetch
+                // 24.14. If e’s canceled flag is set, set handleFetchFailed.
+                p->job->failJob();
+            } else {
+                // 26. If respondWithEntered is false, ... return null: the
+                // request goes to the network as if no worker were there.
+                p->job->fallBackToNetwork();
             }
 
             // 24-16. If response is null, request’s body is not null, and
@@ -185,8 +193,22 @@ void ServiceWorkerFetchJob::failJob()
     }
 
     auto data = FetchEventResponseData::createFetchEventResponseData(
-        m_contextId, m_id, m_response);
+        m_contextId, m_id, m_url);
     data->isSuccessful = false;
+
+    m_connection->respondFetchEvent(data);
+}
+
+void ServiceWorkerFetchJob::fallBackToNetwork()
+{
+    TRACE(HOST);
+    if (eventHandled()) {
+        eventHandled()->fulfill(scriptUndefined());
+    }
+
+    auto data = FetchEventResponseData::createFetchEventResponseData(
+        m_contextId, m_id, m_url);
+    data->isFallback = true;
 
     m_connection->respondFetchEvent(data);
 }
@@ -200,8 +222,7 @@ void ServiceWorkerFetchJob::successJob()
     }
 
     auto data = FetchEventResponseData::createFetchEventResponseData(
-        m_contextId, m_id, m_response);
-    data->url = m_url;
+        m_contextId, m_id, m_url);
     data->isSuccessful = true;
 
     if (m_response->cachePath().empty()) {

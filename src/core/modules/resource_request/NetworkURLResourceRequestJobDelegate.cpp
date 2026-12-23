@@ -571,7 +571,7 @@ NetworkURLResourceRequestJobDelegate::NetworkURLResourceRequestJobDelegate(
     : m_orgProxy(proxy)
 #if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
     defined(STARFISH_WEBWORKER_NOT_HOST)
-    , m_serviceWorkerFetchTask(new ServiceWorkerFetchTask(proxy))
+    , m_serviceWorkerFetchTask(new ServiceWorkerFetchTask(proxy, this))
 #endif
 {
 }
@@ -623,7 +623,7 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
 
 #if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
     defined(STARFISH_WEBWORKER_NOT_HOST)
-    if (m_serviceWorkerFetchTask->request(body)) {
+    if (m_serviceWorkerFetchTask->request(body, allowCache)) {
         return;
     }
 #endif

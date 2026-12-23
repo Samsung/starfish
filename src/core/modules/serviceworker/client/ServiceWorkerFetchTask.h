@@ -26,14 +26,18 @@
 namespace Starfish {
 
 class ResourceRequest;
+class ResourceRequestJobInterface;
 class FetchEventResponseData;
 class FetchEventHandler;
 
 class ServiceWorkerFetchTask : public gc {
 public:
-    ServiceWorkerFetchTask(ResourceRequest* resourceRequest);
+    // job sends the request again, to the network, when the worker does not
+    // answer it.
+    ServiceWorkerFetchTask(ResourceRequest* resourceRequest,
+                           ResourceRequestJobInterface* job);
 
-    bool request(String* body);
+    bool request(String* body, bool allowCache);
 
     void onResponse(FetchEventResponseData* data);
 
@@ -42,6 +46,9 @@ public:
 
 private:
     ResourceRequest* m_resourceRequest;
+    ResourceRequestJobInterface* m_job;
+    String* m_body{ nullptr };
+    bool m_allowCache{ false };
     FetchEventHandler* m_fetchEventHandler{ nullptr };
     ServiceWorkerFetchKey m_id{ 0 };
     bool m_enabled{ false };

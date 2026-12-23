@@ -21,7 +21,6 @@
 
 #include "core/dom/ExecutionContext.h"
 #include "core/page/GlobalScope.h"
-#include "core/fetch/Response.h"
 #include "core/modules/resource_request/ResourceRequest.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 
@@ -55,12 +54,12 @@ RequestData* FetchEventRequestData::toRequestData()
 
 FetchEventResponseData* FetchEventResponseData::createFetchEventResponseData(
     ServiceWorkerContextId contextId, ServiceWorkerFetchKey fetchTaskId,
-    Response* response)
+    String* url)
 {
     auto data = new FetchEventResponseData();
     data->contextId = contextId;
     data->fetchTaskId = fetchTaskId;
-    data->url = response->url();
+    data->url = url;
     return data;
 }
 

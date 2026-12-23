@@ -34,13 +34,16 @@
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 #include "core/modules/serviceworker/FetchCacheStream.h"
+#include "core/modules/resource_request/ResourceRequestJob.h"
 #include "core/fetch/Request.h"
 #include "core/page/WebBase.h"
 
 namespace Starfish {
 
-ServiceWorkerFetchTask::ServiceWorkerFetchTask(ResourceRequest* resourceRequest)
+ServiceWorkerFetchTask::ServiceWorkerFetchTask(ResourceRequest* resourceRequest,
+                                               ResourceRequestJobInterface* job)
     : m_resourceRequest(resourceRequest)
+    , m_job(job)
 {
     auto fetchEventHandler =
         ServiceWorkerProcessManager::instance()->findFetchEventHandler(
@@ -55,11 +58,13 @@ ServiceWorkerFetchTask::ServiceWorkerFetchTask(ResourceRequest* resourceRequest)
     }
 }
 
-bool ServiceWorkerFetchTask::request(String* body)
+bool ServiceWorkerFetchTask::request(String* body, bool allowCache)
 {
     if (!m_enabled) {
         return false;
     }
+    m_body = body;
+    m_allowCache = allowCache;
 
     TRACE(CLIENT, m_resourceRequest->url()->href()->toUTF8String().data(),
           CSTR(body));
@@ -76,6 +81,13 @@ bool ServiceWorkerFetchTask::request(String* body)
 void ServiceWorkerFetchTask::onResponse(FetchEventResponseData* data)
 {
     TRACE(CLIENT, m_resourceRequest->url()->href()->toUTF8String().data());
+
+    if (data->isFallback) {
+        // Send it again with this task disabled, so it goes to the network.
+        m_enabled = false;
+        m_job->send(m_body, m_allowCache);
+        return;
+    }
 
     if (!data->isSuccessful) {
         m_resourceRequest->handleError(ProgressState::InError,

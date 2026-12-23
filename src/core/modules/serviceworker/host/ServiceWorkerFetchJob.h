@@ -50,6 +50,7 @@ public:
     void onCompleteFetch(FetchEvent* event);
 
     void failJob();
+    void fallBackToNetwork();
     void successJob();
 
     DEFINE_GETTER(ServiceWorkerGlobalScope*, client);
