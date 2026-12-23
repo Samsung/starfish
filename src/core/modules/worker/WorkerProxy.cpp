@@ -33,8 +33,13 @@
 namespace Starfish {
 
 namespace {
+    // Destinations that are not a port identifier; those count up from 1.
+    enum : uint64_t {
+        ToEventTarget = 0,
+    };
+
     struct WorkerMessage : public SerializeWithTransferResult {
-        uint64_t destination = 0;
+        uint64_t destination = ToEventTarget;
     };
 } // namespace
 
@@ -87,7 +92,7 @@ void WorkerProxy::postMessage(ScriptValue message,
     Serializer::serializeWithTransfer(m_ownerExecutionContext, message,
                                       transfer, *serializedMessage);
 
-    sendMessage(serializedMessage, 0);
+    sendMessage(serializedMessage, ToEventTarget);
 }
 
 void WorkerProxy::registerPort(uint64_t id, WorkerMessagePort* port)
@@ -113,6 +118,15 @@ void WorkerProxy::closePort(uint64_t id)
     }
 }
 
+static void moveRecord(SerializeWithTransferResult* from,
+                       SerializeWithTransferResult* to)
+{
+    std::swap(to->m_serialized, from->m_serialized);
+    to->m_serializedTransfer.swap(from->m_serializedTransfer);
+    to->m_deserializer = from->m_deserializer;
+    delete from;
+}
+
 void WorkerProxy::postPortMessage(uint64_t id,
                                   SerializeWithTransferResult* source)
 {
@@ -121,10 +135,7 @@ void WorkerProxy::postPortMessage(uint64_t id,
         return;
     }
     auto* message = createSerializedMessage();
-    std::swap(message->m_serialized, source->m_serialized);
-    message->m_serializedTransfer.swap(source->m_serializedTransfer);
-    message->m_deserializer = source->m_deserializer;
-    delete source;
+    moveRecord(source, message);
     sendMessage(message, id);
 }
 
@@ -186,7 +197,7 @@ void WorkerProxy::postMessageToEntangledEventTarget(
                 sender->targetExecutionContext()->isContextThread());
             uint64_t destination =
                 static_cast<WorkerMessage*>(serializedMessage)->destination;
-            if (!destination) {
+            if (destination == ToEventTarget) {
                 MessageEvent* event = new MessageEvent(
                     sender->targetExecutionContext(), serializedMessage);
                 sender->entangledEventTarget()->dispatchEventByUA(event);
