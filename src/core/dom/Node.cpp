@@ -2839,7 +2839,13 @@ void Node::didComputedStyleChanged(ComputedStyle* oldStyle,
                                    Optional<StyleResolveContext*> ctx)
 {
     if (newStyle && frame()) {
+        bool wasRoot = frame()->needToEstablishBlockFormattingContext();
         frame()->computeStyleFlags();
+        // The change marked the formatting context that the content was in.
+        // Now it has its own, which is laid out only if it is marked itself.
+        if (!wasRoot && frame()->needToEstablishBlockFormattingContext()) {
+            frame()->markNeedsLayout();
+        }
     }
     if (newStyle) {
         m_canBeCountingRoot =

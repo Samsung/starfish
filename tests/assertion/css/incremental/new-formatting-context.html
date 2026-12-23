@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A box that starts to establish a formatting context is laid out again</title>
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed + " passed, " + failed + " failed)";
+    console.log("[new-formatting-context] " + document.title);
+  };
+}
+</script>
+<style>
+.float { float: left; width: 50px; height: 50px; }
+</style>
+<div id="overflow"><div class="float"></div></div>
+<div id="container"><div class="float"></div></div>
+<div id="size" style="width: fit-content">text</div>
+<script>
+// CSS2 10.6.7: only the root of a block formatting context grows to contain
+// its floats.
+function check(id, property, value, before, after) {
+  var element = document.getElementById(id);
+  function expect(height, step) {
+    console.assert(element.offsetHeight == height, id + " " + step +
+                   ": height " + element.offsetHeight + ", not " + height);
+  }
+  expect(before, "at first");
+  element.style[property] = value;
+  expect(after, "with " + property);
+  element.style[property] = "";
+  expect(before, "without " + property);
+}
+check("overflow", "overflow", "hidden", 0, 50);
+check("container", "containerType", "inline-size", 0, 50);
+
+// css-contain-2, Section 3.1: with size containment, the box is sized as if
+// it had no content.
+var size = document.getElementById("size");
+var width = size.offsetWidth;
+console.assert(width > 0, "the text has a width");
+size.style.containerType = "size";
+console.assert(size.offsetWidth == 0 && size.offsetHeight == 0,
+               "contained: " + size.offsetWidth + "x" + size.offsetHeight);
+size.style.containerType = "";
+console.assert(size.offsetWidth == width && size.offsetHeight > 0,
+               "released: " + size.offsetWidth + "x" + size.offsetHeight);
+testEnd();
+</script>

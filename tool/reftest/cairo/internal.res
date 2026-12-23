@@ -942,6 +942,7 @@ tests/assertion/css/incremental/quicklayout-abspos-in-basis-measurement.html
 tests/assertion/css/incremental/flex-item-resolve-height-correctly.html
 tests/assertion/css/incremental/quicklayout-table-cell-first-baseline.html
 tests/assertion/css/incremental/flex-item-moved-fixed-descendant.html
+tests/assertion/css/incremental/new-formatting-context.html
 tests/pixel/css/stackingcontext/iframe_border_with_composite.html
 tests/pixel/css/stackingcontext/fixed-inside-buffered-ancestors.html
 tests/assertion/css/flex/flex-webkit-prefix.html
