@@ -301,12 +301,11 @@ static StyleRuleKeyframes* findStyleRuleKeyframes(const StyleResolver& resolver,
                                                   String* animationName)
 {
     STARFISH_ASSERT(animationName != nullptr);
-    const GCVector<StyleRuleKeyframes*>& keyframes =
-        resolver.ruleSet()->keyframes();
-    size_t size = keyframes.size();
-    for (size_t i = 0; i < size; i++) {
-        if (keyframes[i]->keyframesName()->equals(animationName) == true) {
-            return keyframes[i];
+    const auto& keyframes = resolver.ruleSet()->keyframes();
+    for (size_t i = keyframes.size(); i > 0; i--) {
+        StyleRuleKeyframes* rule = keyframes[i - 1].first;
+        if (rule->keyframesName()->equals(animationName)) {
+            return rule;
         }
     }
     return nullptr;
@@ -2386,23 +2385,26 @@ bool StyleResolver::addToRuleSet(CSSStyleSheet* sheet)
         }
     }
 
-    size_t keyframes = sheet->keyframes().size();
-    for (size_t k = 0; k < keyframes; k++) {
-        addToKeyframesRule(sheet->keyframes()[k]);
+    for (const auto& rule : sheet->keyframes()) {
+        m_ruleSet->keyframes().push_back(rule);
     }
 
     // shortcut: an @property in a shadow tree does not register, although
     // registrations are document-wide; collect those into the document's
     // resolver once a page needs them.
     if (!isInShadowScope) {
-        for (StyleRuleProperty* rule : sheet->propertyRules()) {
+        for (const auto& rule : sheet->propertyRules()) {
             m_ruleSet->propertyRules().push_back(rule);
         }
     }
 
-    for (StyleRuleCounterStyle* rule : sheet->counterStyleRules()) {
+    for (const auto& rule : sheet->counterStyleRules()) {
         m_ruleSet->counterStyleRules().push_back(rule);
         m_ruleSet->counterStyles().push_back(nullptr);
+    }
+
+    if (m_rootLayer->hasSublayers()) {
+        m_ruleSet->sortNameRulesByLayer();
     }
 
     return addedCrossScopeRule;
@@ -2599,21 +2601,13 @@ void StyleResolver::addToRuleSet(CollectedStyleRule rule)
 Optional<StyleRuleProperty*> StyleResolver::registeredProperty(
     const AtomicString& name) const
 {
-    const GCVector<StyleRuleProperty*>& rules =
-        document()->styleResolver().ruleSet()->propertyRules();
+    const auto& rules = document()->styleResolver().ruleSet()->propertyRules();
     for (size_t i = rules.size(); i > 0; i--) {
-        if (rules[i - 1]->name() == name) {
-            return rules[i - 1];
+        if (rules[i - 1].first->name() == name) {
+            return rules[i - 1].first;
         }
     }
     return NullOption;
-}
-
-void StyleResolver::addToKeyframesRule(StyleRuleKeyframes* rule)
-{
-    STARFISH_ASSERT(rule != nullptr);
-    STARFISH_ASSERT(rule->isKeyframesRule() == true);
-    m_ruleSet->keyframes().push_back(rule);
 }
 
 const CounterStyle* StyleResolver::counterStyle(String* name)
@@ -2645,13 +2639,13 @@ const CounterStyle* StyleResolver::counterStyle(String* name)
 // The last @counter-style rule with |name| wins the cascade.
 Optional<const CounterStyle*> StyleResolver::authorCounterStyle(String* name)
 {
-    GCVector<StyleRuleCounterStyle*>& rules = m_ruleSet->counterStyleRules();
+    const auto& rules = m_ruleSet->counterStyleRules();
     for (size_t i = rules.size(); i-- > 0;) {
-        if (!rules[i]->name()->equals(name)) {
+        if (!rules[i].first->name()->equals(name)) {
             continue;
         }
         if (!m_ruleSet->counterStyles()[i]) {
-            StyleRuleCounterStyle* rule = rules[i];
+            StyleRuleCounterStyle* rule = rules[i].first;
             const CounterStyle* extended =
                 CounterStyle::getDecimalCounter(document()->starfish());
             Optional<String*> extendsName = rule->extendsName();
@@ -2674,7 +2668,7 @@ Optional<const CounterStyle*> StyleResolver::authorCounterStyle(String* name)
 // decimal instead.
 bool StyleResolver::extendsLoopsBack(StyleRuleCounterStyle* start)
 {
-    GCVector<StyleRuleCounterStyle*>& rules = m_ruleSet->counterStyleRules();
+    const auto& rules = m_ruleSet->counterStyleRules();
     StyleRuleCounterStyle* rule = start;
     for (size_t step = 0; step < rules.size(); step++) {
         Optional<String*> extendsName = rule->extendsName();
@@ -2683,8 +2677,8 @@ bool StyleResolver::extendsLoopsBack(StyleRuleCounterStyle* start)
         }
         Optional<StyleRuleCounterStyle*> next;
         for (size_t i = rules.size(); i-- > 0 && !next;) {
-            if (rules[i]->name()->equals(extendsName.value())) {
-                next = rules[i];
+            if (rules[i].first->name()->equals(extendsName.value())) {
+                next = rules[i].first;
             }
         }
         if (!next) {

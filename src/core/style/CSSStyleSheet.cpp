@@ -74,6 +74,24 @@ private:
     CSSStyleSheet* m_styleSheet;
 };
 
+template <typename RuleType>
+static void sortByLayer(GCVector<CollectedNameRule<RuleType>>& rules)
+{
+    std::stable_sort(rules.begin(), rules.end(),
+                     [](const CollectedNameRule<RuleType>& a,
+                        const CollectedNameRule<RuleType>& b) {
+                         return a.second->order() < b.second->order();
+                     });
+}
+
+void RuleSet::sortNameRulesByLayer()
+{
+    sortByLayer(m_keyframes);
+    sortByLayer(m_propertyRules);
+    sortByLayer(m_counterStyleRules);
+    std::fill(m_counterStyles.begin(), m_counterStyles.end(), nullptr);
+}
+
 static Node* findRootOfStyleSheet(Node* origin)
 {
     if (origin->isInShadowRoot()) {
@@ -435,11 +453,14 @@ void CSSStyleSheet::collectStyleRules(
                 context->layer()->declare(name, rule);
             }
         } else if (rule->isKeyframesRule() == true) {
-            m_keyframes.push_back(rule->asStyleRuleKeyframes());
+            m_keyframes.push_back(
+                std::make_pair(rule->asStyleRuleKeyframes(), context->layer()));
         } else if (rule->isPropertyRule()) {
-            m_propertyRules.push_back(rule->asStyleRuleProperty());
+            m_propertyRules.push_back(
+                std::make_pair(rule->asStyleRuleProperty(), context->layer()));
         } else if (rule->isCounterStyleRule()) {
-            m_counterStyleRules.push_back(rule->asStyleRuleCounterStyle());
+            m_counterStyleRules.push_back(std::make_pair(
+                rule->asStyleRuleCounterStyle(), context->layer()));
         }
         iter++;
     }

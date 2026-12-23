@@ -3258,7 +3258,7 @@ rules cascade before their parent rule per the spec.
 | `::slotted(...)` | Implemented — contributes its own pseudo-element unit plus its argument compound. |
 | `:has(...)` | Contributes the specificity of its most specific argument. |
 | Rules of different shadow trees (`:host`, `::slotted(...)`) | Compared by tree before specificity, per CSS Cascade 5: the outer tree wins for normal declarations, the inner one for `!important` declarations. |
-| Cascade layers (`@layer`) | Compared before specificity, per CSS Cascade 5: the later layer wins for normal declarations, the earlier one for `!important` declarations. Unlayered rules form the last layer. The layer order does not decide between `@keyframes`, `@property`, `@counter-style`, or `@font-face` rules of the same name. |
+| Cascade layers (`@layer`) | Compared before specificity, per CSS Cascade 5: the later layer wins for normal declarations, the earlier one for `!important` declarations. Unlayered rules form the last layer. The last `@keyframes`, `@property`, or `@counter-style` rule of a name in layer order wins; `@font-face` rules do not follow the layer order. |
 | `<style>` element vs inline `style=""` | Inline declarations win against same-specificity rules per spec. **`!important` from `<style>` elements correctly overrides inline non-important.** |
 | `!important` on a normal property | Honored (`setFlagImportant(true)` on the value pair). |
 | `!important` on a CSS custom property (`--x: 1 !important;`) | **Silently dropped** — `setCustomProperty` has no priority parameter; `getPropertyPriority('--x')` always returns `""`. (Already noted under Custom Properties.) |

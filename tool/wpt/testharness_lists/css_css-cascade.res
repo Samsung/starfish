@@ -27,12 +27,12 @@ http://web-platform.test:8000/css/css-cascade/inherit-initial.html
 http://web-platform.test:8000/css/css-cascade/inline-style-background.html
 http://web-platform.test:8000/css/css-cascade/layer-basic.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-counter-style-override.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-cssom-order-reverse-at-property.html
+http://web-platform.test:8000/css/css-cascade/layer-cssom-order-reverse-at-property.html
 http://web-platform.test:8000/css/css-cascade/layer-cssom-order-reverse.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-font-face-override.html
 http://web-platform.test:8000/css/css-cascade/layer-import.html
 http://web-platform.test:8000/css/css-cascade/layer-important.html
-# [vacuous-pass:CASCADE_LAYERS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-cascade/layer-keyframes-override.html
+http://web-platform.test:8000/css/css-cascade/layer-keyframes-override.html
 http://web-platform.test:8000/css/css-cascade/layer-media-query.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/layer-property-override.html
 http://web-platform.test:8000/css/css-cascade/layer-replaceSync-clears-stale.html

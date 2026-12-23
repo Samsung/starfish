@@ -53,6 +53,12 @@ private:
 
 using CollectedStyleRule = std::pair<StyleRule*, StyleRuleContext*>;
 
+// An at-rule that defines a name, with its layer. The last rule of a name in
+// layer order wins.
+// https://drafts.csswg.org/css-cascade-5/#layering
+template <typename RuleType>
+using CollectedNameRule = std::pair<RuleType*, CascadeLayer*>;
+
 } // namespace Starfish
 
 #endif

@@ -4239,7 +4239,6 @@ protected:
     void addToRuleSet(CollectedStyleRule rule);
     void registerAttrFilterFromSelectorArguments(
         CSSPseudoSelector* pseudoSelector);
-    void addToKeyframesRule(StyleRuleKeyframes* rule);
     Optional<const CounterStyle*> authorCounterStyle(String* name);
     bool extendsLoopsBack(StyleRuleCounterStyle* rule);
     void removeAllRules();

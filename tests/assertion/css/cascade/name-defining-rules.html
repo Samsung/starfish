@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>The last at-rule of a name wins, in layer order</title>
+<link rel="help" href="https://drafts.csswg.org/css-animations/#keyframes">
+<link rel="help" href="https://drafts.csswg.org/css-cascade-5/#layering">
+<style>
+@layer low, high;
+@keyframes twice { from { color: red; } }
+@keyframes twice { from { color: green; } }
+@layer high {
+    @counter-style layered { system: cyclic; symbols: "0000"; }
+}
+@layer low {
+    @counter-style layered { system: cyclic; symbols: "0"; }
+}
+#animated { animation: twice 1s paused; }
+#counter, #reference { float: left; font: 16px monospace; }
+#counter::before { content: counter(any, layered); }
+</style>
+<div id="animated"></div>
+<div id="counter"></div>
+<div id="reference">0000</div>
+<script>
+const color = getComputedStyle(document.getElementById("animated")).color;
+console.assert(color === "rgb(0, 128, 0)", "@keyframes: color is " + color);
+const width = document.getElementById("counter").offsetWidth;
+const expected = document.getElementById("reference").offsetWidth;
+console.assert(width === expected, "@counter-style: " + width + ", not " + expected);
+if (typeof testEnd === "function") {
+    testEnd();
+}
+</script>

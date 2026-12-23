@@ -444,6 +444,7 @@ tests/assertion/css/values/calc-subtracted-sum-serialize.html
 tests/assertion/css/values/integer-math-function-z-index.html
 tests/assertion/css/values/string-token-boundaries.html
 tests/assertion/css/cascade/layer-order.html
+tests/assertion/css/cascade/name-defining-rules.html
 tests/assertion/css/cssom/supports-value-open-block.html
 tests/assertion/css/values/line-height-percent-recomputed.html
 tests/crash/calc-empty-comparison-function.html

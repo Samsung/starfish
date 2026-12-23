@@ -83,19 +83,17 @@ public:
         return m_universalRules;
     }
 
-    GCVector<StyleRuleKeyframes*>& keyframes()
+    GCVector<CollectedNameRule<StyleRuleKeyframes>>& keyframes()
     {
         return m_keyframes;
     }
 
-    // Registered custom properties, in document order: a later @property for
-    // the same name wins.
-    GCVector<StyleRuleProperty*>& propertyRules()
+    GCVector<CollectedNameRule<StyleRuleProperty>>& propertyRules()
     {
         return m_propertyRules;
     }
 
-    GCVector<StyleRuleCounterStyle*>& counterStyleRules()
+    GCVector<CollectedNameRule<StyleRuleCounterStyle>>& counterStyleRules()
     {
         return m_counterStyleRules;
     }
@@ -105,6 +103,8 @@ public:
     {
         return m_counterStyles;
     }
+
+    void sortNameRulesByLayer();
 
     void clear()
     {
@@ -123,9 +123,9 @@ private:
     RuleSetData m_classRules;
     RuleSetData m_tagRules;
     GCVector<CollectedStyleRule> m_universalRules;
-    GCVector<StyleRuleKeyframes*> m_keyframes;
-    GCVector<StyleRuleProperty*> m_propertyRules;
-    GCVector<StyleRuleCounterStyle*> m_counterStyleRules;
+    GCVector<CollectedNameRule<StyleRuleKeyframes>> m_keyframes;
+    GCVector<CollectedNameRule<StyleRuleProperty>> m_propertyRules;
+    GCVector<CollectedNameRule<StyleRuleCounterStyle>> m_counterStyleRules;
     GCVector<const CounterStyle*> m_counterStyles;
 };
 
@@ -165,17 +165,17 @@ public:
         return m_importRules;
     }
 
-    GCVector<StyleRuleKeyframes*>& keyframes()
+    GCVector<CollectedNameRule<StyleRuleKeyframes>>& keyframes()
     {
         return m_keyframes;
     }
 
-    GCVector<StyleRuleProperty*>& propertyRules()
+    GCVector<CollectedNameRule<StyleRuleProperty>>& propertyRules()
     {
         return m_propertyRules;
     }
 
-    GCVector<StyleRuleCounterStyle*>& counterStyleRules()
+    GCVector<CollectedNameRule<StyleRuleCounterStyle>>& counterStyleRules()
     {
         return m_counterStyleRules;
     }
@@ -348,9 +348,9 @@ protected:
     // The layer statements that come before m_importRules.
     GCVector<StyleRuleBase*> m_rulesBeforeImports;
     GCVector<CollectedStyleRule> m_styleRules;
-    GCVector<StyleRuleKeyframes*> m_keyframes;
-    GCVector<StyleRuleProperty*> m_propertyRules;
-    GCVector<StyleRuleCounterStyle*> m_counterStyleRules;
+    GCVector<CollectedNameRule<StyleRuleKeyframes>> m_keyframes;
+    GCVector<CollectedNameRule<StyleRuleProperty>> m_propertyRules;
+    GCVector<CollectedNameRule<StyleRuleCounterStyle>> m_counterStyleRules;
     GCVector<CSSRule*> m_childRuleWrappers;
 
     // @namespace prefix -> URI, scoped to this stylesheet. See
