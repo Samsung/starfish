@@ -28,6 +28,7 @@
 #include "binding/ScriptEngineInstance.h"
 #include "core/dom/Attr.h"
 #include "core/dom/Attribute.h"
+#include "core/dom/BroadcastChannel.h"
 #include "core/dom/CDATASection.h"
 #include "core/dom/Comment.h"
 #include "core/dom/CustomEvent.h"
@@ -1059,6 +1060,9 @@ void Document::dispose()
 #if defined(STARFISH_ENABLE_WORKER) && !defined(STARFISH_WEBWORKER_HOST)
     executionContext()->disposeActiveWorkers();
 #endif
+    if (auto channels = starfish()->broadcastChannels()) {
+        channels.value()->removeAll(executionContext());
+    }
     executionContext()->disposeActiveResourceRequests();
 #ifdef STARFISH_ENABLE_WEBSOCKET
     executionContext()->disposeActiveWebSockets();

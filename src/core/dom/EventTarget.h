@@ -299,6 +299,10 @@ public:
     }
 
 protected:
+    virtual void didAddEventListener()
+    {
+    }
+
     GCVector<std::pair<String*, GCVector<EventListener*>*>> m_eventListeners;
 
 private:

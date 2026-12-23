@@ -1154,6 +1154,13 @@ section are supported.
 |  | methods | addListener | Adds a listener to associated list of event listeners that will run a custom callback function in response to the media query status changing. |
 |  | methods | removeListener | Removes a listener from the associated list of event listeners. |
 |  | attribute | onchange | An event handler property representing a function that is invoked when the change event fires. |
+| [BroadcastChannel](https://html.spec.whatwg.org/multipage/web-messaging.html#broadcasting-to-other-browsing-contexts) | interface | BroadcastChannel | Sends messages to every other channel of the same name and origin. Reaches the documents of every window of the process and their dedicated workers. Not exposed in shared and service workers, which run in processes of their own. |
+|  | constructor | new BroadcastChannel(name) | Opens a channel. |
+|  | attribute | name | Returns the name of the channel. |
+|  | method | postMessage(message) | Sends a structured clone of the message to the other channels. |
+|  | method | close() | Closes the channel. |
+|  | attribute | onmessage | An event handler invoked when a message arrives. |
+|  | attribute | onmessageerror | An event handler invoked when a message that arrived cannot be deserialized. |
 | [MessageChannel](https://www.w3.org/TR/webmessaging/#messagechannel) | interface | MessageChannel | To enable independent pieces of code (e.g. running in different browsing contexts) to communicate directly, authors can use channel messaging. |
 |  | attribute | port1 | Returns the first MessagePort object. |
 |  | attribute | port2 | Returns the second MessagePort object. |
@@ -4139,7 +4146,6 @@ A final pass of runtime probes (see also [Build-Conditional Surface](#build-cond
 
 | API | Notes / alternative in LWE |
 |---|---|
-| `BroadcastChannel` | Not implemented. For same-origin tab-to-tab signalling, LWE webapps run as a single document context anyway; use direct in-page events. |
 | `URLPattern` | Not implemented. Use manual `URL` parsing + `RegExp` against `pathname`/`search`. |
 | `CompressionStream` / `DecompressionStream` | Not implemented. No built-in gzip/deflate in JS; bundle a JS-side library (e.g. `pako`) if compression is required, or rely on HTTP `Content-Encoding`. |
 | `FileSystem`, `FileSystemHandle`, `FileSystemFileHandle`, `FileSystemDirectoryHandle`, `FileSystemWritableFileStream` | Modern File System Access API not implemented. |

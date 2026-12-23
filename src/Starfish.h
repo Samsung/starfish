@@ -33,6 +33,7 @@ class WorkerManager;
 class Profiler;
 class StorageNamespace;
 class CounterStyle;
+class BroadcastChannelRegistry;
 
 #if defined(STARFISH_ENABLE_HTTPCACHE)
 class HTTPCache;
@@ -109,6 +110,15 @@ public:
     Optional<HTTPCache*> httpCache();
 #endif
 
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    // Created by the first BroadcastChannel of a document or its workers.
+    BroadcastChannelRegistry* ensureBroadcastChannels();
+    Optional<BroadcastChannelRegistry*> broadcastChannels()
+    {
+        return m_broadcastChannels;
+    }
+#endif
+
     size_t webViewInstanceCount()
     {
         return m_webViewInstanceCount;
@@ -169,6 +179,7 @@ protected:
     GCUnorderedMap<String*, size_t> m_caseInsensitiveAttrSet;
     StorageNamespace* m_localStorageNamespace = nullptr;
     GCVector<const CounterStyle*> m_counterStyles;
+    Optional<BroadcastChannelRegistry*> m_broadcastChannels;
 
 #ifdef STARFISH_ENABLE_HTTPCACHE
     HTTPCache* m_httpCache = nullptr;

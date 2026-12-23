@@ -230,6 +230,7 @@ bool EventTarget::addEventListener(const String* eventType,
     v->push_back(listener);
     // STARFISH_LOG_INFO("EventTarget::addEventListener - Added \"%s[%lu]\"",
     // eventType.string()->toUTF8NonGCString().data(), v->size() - 1);
+    didAddEventListener();
     return true;
 }
 

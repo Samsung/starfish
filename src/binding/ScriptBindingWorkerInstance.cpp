@@ -83,6 +83,7 @@ ScriptBindingWorkerInstance<ServiceWorkerGlobalScope>::
 // file. Some are exposed to workers by their IDL.
 // TODO: Remove mockup function
 #define FOR_EACH_MOCKUP_INTERFACE(F) \
+    F(BroadcastChannel)              \
     F(CSS)                           \
     F(EventSource)                   \
     F(FormData)                      \

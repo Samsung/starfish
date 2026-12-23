@@ -18,10 +18,15 @@
  */
 
 #if defined(STARFISH_ENABLE_WORKER)
+#include <EscargotPublic.h>
+
 #include "StarfishConfig.h"
 #include "binding/ScriptWrappable.h"
 #include "core/page/WebBase.h"
 #include "core/serialize/Serializer.h"
+#if !defined(STARFISH_WEBWORKER_HOST)
+#include "core/dom/BroadcastChannel.h"
+#endif
 #include "core/dom/EventTarget.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/dom/MessageEvent.h"
@@ -36,10 +41,15 @@ namespace {
     // Destinations that are not a port identifier; those count up from 1.
     enum : uint64_t {
         ToEventTarget = 0,
+        BroadcastChannelOpened = UINT64_MAX - 2,
+        BroadcastChannelClosed,
+        BroadcastMessage,
     };
 
     struct WorkerMessage : public SerializeWithTransferResult {
         uint64_t destination = ToEventTarget;
+        // Copied from the String, which belongs to the sending heap.
+        Optional<SerializedStringData*> channelName;
     };
 } // namespace
 
@@ -139,6 +149,55 @@ void WorkerProxy::postPortMessage(uint64_t id,
     sendMessage(message, id);
 }
 
+#if !defined(STARFISH_WEBWORKER_HOST)
+void WorkerProxy::postBroadcastChannelOpened(String* name)
+{
+    sendBroadcast(BroadcastChannelOpened, name, {});
+}
+
+void WorkerProxy::postBroadcastChannelClosed(String* name)
+{
+    sendBroadcast(BroadcastChannelClosed, name, {});
+}
+
+void WorkerProxy::postBroadcastMessage(String* name,
+                                       SerializeWithTransferResult* record)
+{
+    sendBroadcast(BroadcastMessage, name, record);
+}
+
+void WorkerProxy::sendBroadcast(uint64_t destination, String* name,
+                                Optional<SerializeWithTransferResult*> record)
+{
+    if (isClosed()) {
+        if (record) {
+            delete record.value();
+        }
+        return;
+    }
+    auto* message = createSerializedMessage();
+    static_cast<WorkerMessage*>(message)->channelName =
+        new SerializedStringData(createScriptString(name));
+    if (record) {
+        moveRecord(record.value(), message);
+    }
+    sendMessage(message, destination);
+}
+
+void WorkerProxy::receiveBroadcast(uint64_t destination, String* name,
+                                   SerializeWithTransferResult* record)
+{
+    auto* channels = BroadcastChannelRegistry::ensure(m_ownerExecutionContext);
+    if (destination == BroadcastChannelOpened) {
+        channels->addWorkerChannel(this, name);
+    } else if (destination == BroadcastChannelClosed) {
+        channels->removeWorkerChannel(this, name);
+    } else {
+        channels->receive(this, name, record);
+    }
+}
+#endif
+
 void WorkerProxy::sendMessage(SerializeWithTransferResult* message,
                               uint64_t destination)
 {
@@ -201,6 +260,17 @@ void WorkerProxy::postMessageToEntangledEventTarget(
                 MessageEvent* event = new MessageEvent(
                     sender->targetExecutionContext(), serializedMessage);
                 sender->entangledEventTarget()->dispatchEventByUA(event);
+#if !defined(STARFISH_WEBWORKER_HOST)
+            } else if (destination >= BroadcastChannelOpened) {
+                auto* name = static_cast<WorkerMessage*>(serializedMessage)
+                                 ->channelName.value();
+                receiver->receiveBroadcast(
+                    destination,
+                    toBrowserString(receiver->ownerExecutionContext()
+                                        ->scriptBindingInstance(),
+                                    name->toScriptString()),
+                    serializedMessage);
+#endif
             } else if (receiver->m_ports) {
                 auto* ports = receiver->m_ports.value();
                 auto it = ports->find(destination);

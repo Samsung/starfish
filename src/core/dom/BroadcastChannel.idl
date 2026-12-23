@@ -1,0 +1,16 @@
+// https://html.spec.whatwg.org/multipage/web-messaging.html#broadcasting-to-other-browsing-contexts
+//
+// The specification exposes this to every worker. Shared and service workers
+// run in host processes that a message of this process cannot reach, so the
+// interface stays absent there rather than looking usable.
+[
+    Constructor(DOMString name), ConstructorCallWith = ExecutionContext,
+    Exposed = (Window, DedicatedWorker)
+] interface BroadcastChannel : EventTarget
+{
+    readonly attribute DOMString name;
+    [RaisesException] void postMessage(any message);
+    void close();
+    attribute EventHandler onmessage;
+    attribute EventHandler onmessageerror;
+};

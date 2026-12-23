@@ -53,6 +53,14 @@ public:
     void closePort(uint64_t id);
     void postPortMessage(uint64_t id, SerializeWithTransferResult* message);
 
+#if !defined(STARFISH_WEBWORKER_HOST)
+    void postBroadcastChannelOpened(String* name);
+    void postBroadcastChannelClosed(String* name);
+    // Consumes the record.
+    void postBroadcastMessage(String* name,
+                              SerializeWithTransferResult* record);
+#endif
+
     void postMessage(ScriptValue message,
                      const GCVector<ScriptObject>& transfer);
 
@@ -85,6 +93,12 @@ protected:
         SerializeWithTransferResult* serializedMessage);
 
     void clearPendingPostTask();
+#if !defined(STARFISH_WEBWORKER_HOST)
+    void sendBroadcast(uint64_t destination, String* name,
+                       Optional<SerializeWithTransferResult*> record);
+    void receiveBroadcast(uint64_t destination, String* name,
+                          SerializeWithTransferResult* record);
+#endif
     void sendMessage(SerializeWithTransferResult* message,
                      uint64_t destination);
 

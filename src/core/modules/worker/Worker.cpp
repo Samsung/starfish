@@ -20,6 +20,7 @@
 #if defined(STARFISH_ENABLE_WORKER) && !defined(STARFISH_WEBWORKER_HOST)
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "core/dom/BroadcastChannel.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/worker/DedicatedWorkerThread.h"
 #include "core/modules/worker/WorkerHostProxy.h"
@@ -67,6 +68,9 @@ void Worker::terminate()
 
     m_workerHostProxy->terminateWorkerGlobalScope();
     m_workerHostProxy->close();
+    if (auto channels = BroadcastChannelRegistry::find(m_executionContext)) {
+        channels.value()->removeWorker(m_workerHostProxy);
+    }
 
     m_workerThread->setOnTerminatedCallback(
         [](void* data) {

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BroadcastChannel between the documents and dedicated workers of a page</title>
+</head>
+<body>
+<p>A message reaches every other open channel of its name once: in sibling
+workers, in a worker's own worker, and in the page. A data: worker has an
+opaque origin, so it reaches only itself, and a worker that called close()
+neither sends nor receives. The page must log no failed assertion.</p>
+<script>
+// https://html.spec.whatwg.org/multipage/web-messaging.html#broadcasting-to-other-browsing-contexts
+// The lone surrogate checks that a name crosses threads unchanged.
+var NAME = 'channel あ \ud800';
+
+function workerMain(id) {
+  var channel = new BroadcastChannel(name);
+  channel.onmessage = function (e) {
+    if (e.data.to !== undefined && e.data.to !== id) return;
+    if (e.data.close) {
+      channel.close();
+      postMessage({ id: id, closed: true });
+      return;
+    }
+    postMessage({ id: id, data: e.data, origin: e.origin });
+  };
+  onmessage = function (e) {
+    if (e.data.nested) {
+      var url = URL.createObjectURL(
+          new Blob([e.data.nested], { type: 'text/javascript' }));
+      var nested = new Worker(url, { name: name });
+      nested.onmessage = function (e) { postMessage(e.data); };
+      return;
+    }
+    channel.postMessage(e.data.post);
+  };
+  postMessage({ id: id, ready: true });
+}
+
+function source(id) {
+  return '(' + workerMain + ')(' + JSON.stringify(id) + ')';
+}
+function blobURL(id) {
+  return URL.createObjectURL(new Blob([source(id)], { type: 'text/javascript' }));
+}
+
+var waiting = null;
+var log = [];
+function record(entry) {
+  log.push(entry);
+  if (waiting && waiting.until()) {
+    var resolve = waiting.resolve;
+    waiting = null;
+    resolve();
+  }
+}
+function wait(what, until) {
+  return new Promise(function (resolve) {
+    if (until()) { resolve(); return; }
+    var timer = setTimeout(function () {
+      console.assert(false, 'timed out: ' + what + ' ' + JSON.stringify(log));
+      waiting = null;
+      resolve();
+    }, 5000);
+    waiting = { until: until, resolve: function () { clearTimeout(timer); resolve(); } };
+  });
+}
+function start(id, url) {
+  var worker = new Worker(url || blobURL(id), { name: NAME });
+  worker.onmessage = function (e) { record(e.data); };
+  return wait(id + ' is ready', function () {
+    return log.some(function (m) { return m.id === id && m.ready; });
+  }).then(function () { return worker; });
+}
+function receivers(text) {
+  return log.filter(function (m) { return m.data && m.data.text === text; })
+      .map(function (m) { return m.id; }).sort().join();
+}
+// Every receiver has the message. Another one after it shows that no
+// duplicate of it was still on its way.
+function expect(text, ids) {
+  return wait(text, function () {
+    return receivers(text).split(',').length >= ids.split(',').length;
+  }).then(function () {
+    return new Promise(function (resolve) { setTimeout(resolve, 100); });
+  }).then(function () {
+    console.assert(receivers(text) === ids,
+                   text + ' reached ' + receivers(text) + ', not ' + ids);
+  });
+}
+
+// A worker that called close() is not eligible for messaging, whether its
+// channels are older than the call or newer. Creating one still works.
+function closedWorker(closeFirst) {
+  var name = 'closed worker ' + closeFirst;
+  var source = '(' + function (closeFirst) {
+    if (closeFirst) close();
+    var one = new BroadcastChannel(name);
+    var two = new BroadcastChannel(name);
+    one.onmessage = two.onmessage = function (e) { postMessage('got ' + e.data); };
+    if (!closeFirst) close();
+    one.postMessage('from closed worker');
+    postMessage('posted');
+  } + ')(' + closeFirst + ')';
+  var got = [];
+  var channel = new BroadcastChannel(name);
+  channel.onmessage = function (e) { got.push('page ' + e.data); };
+  var worker = new Worker(URL.createObjectURL(
+      new Blob([source], { type: 'text/javascript' })), { name: name });
+  return new Promise(function (resolve) {
+    var timer = setTimeout(resolve, 5000);
+    worker.onmessage = function (e) {
+      got.push(e.data);
+      if (e.data !== 'posted') return;
+      clearTimeout(timer);
+      channel.postMessage('from page');
+      setTimeout(resolve, 100);
+    };
+  }).then(function () {
+    console.assert(got.join() === 'posted', name + ': ' + got.join());
+    channel.close();
+    worker.terminate();
+  });
+}
+
+var page = new BroadcastChannel(NAME);
+page.onmessage = function (e) {
+  record({ id: 'page', data: e.data, origin: e.origin });
+};
+var a, b;
+
+start('a').then(function (worker) {
+  a = worker;
+  return start('b');
+}).then(function (worker) {
+  b = worker;
+  b.postMessage({ nested: source('nested') });
+  return wait('nested is ready', function () {
+    return log.some(function (m) { return m.id === 'nested'; });
+  });
+}).then(function () {
+  return start('data', 'data:text/javascript,' + encodeURIComponent(source('data')));
+}).then(function () {
+  page.postMessage({ text: 'from page' });
+  return expect('from page', 'a,b,nested');
+}).then(function () {
+  a.postMessage({ post: { text: 'from a', map: new Map([[1, new Date(5)]]) } });
+  return expect('from a', 'b,nested,page');
+}).then(function () {
+  log.filter(function (m) { return m.data && m.data.text === 'from a'; })
+      .forEach(function (m) {
+        console.assert(m.data.map.get(1).getTime() === 5, 'structured clone in ' + m.id);
+        console.assert(m.origin === self.location.origin || m.origin === 'null',
+                       'origin in ' + m.id + ': ' + m.origin);
+      });
+  // The getter runs once even though the message leaves in several copies.
+  var reads = 0;
+  page.postMessage({ text: 'getter', get value() { return ++reads; } });
+  console.assert(reads === 1, 'getter ran ' + reads + ' times');
+  return expect('getter', 'a,b,nested');
+}).then(function () {
+  page.postMessage({ to: 'b', close: true });
+  return wait('b closed', function () {
+    return log.some(function (m) { return m.id === 'b' && m.closed; });
+  });
+}).then(function () {
+  // The worker of b still has the name open, so b must keep passing it on.
+  page.postMessage({ text: 'after close' });
+  return expect('after close', 'a,nested');
+}).then(function () {
+  // The first listener ends the worker whose heap holds the message.
+  var second = new BroadcastChannel(NAME);
+  page.onmessage = function (e) { a.terminate(); record({ id: 'first', data: e.data }); };
+  second.onmessage = function (e) { record({ id: 'second', data: e.data }); };
+  a.postMessage({ post: { text: 'last', filler: new Array(20000).join('x') } });
+  return expect('last', 'first,nested,second');
+}).then(function () {
+  return closedWorker(true);
+}).then(function () {
+  return closedWorker(false);
+}).then(function () {
+  if (window.testEnd) testEnd();
+});
+</script>
+</body>
+</html>

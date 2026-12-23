@@ -107,7 +107,9 @@ SET (STARFISH_WORKER_EXPOSED_INTERFACE_SRC)
 
 # TODO: include this interface or completely exclude in Worker.
 SET (EXCLUDE_INTERFACE_NAME
-    "Navigator" "EventSource" "FormData"  "CSS" "Worker")
+    "Navigator" "EventSource" "FormData"  "CSS" "Worker"
+    # It cannot reach other processes, see BroadcastChannel.idl
+    "BroadcastChannel")
 
 FOREACH (IDL_FILE ${STARFISH_IDL})
     FILE (READ ${IDL_FILE} IDL_STRING)

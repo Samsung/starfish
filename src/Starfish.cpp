@@ -19,6 +19,9 @@
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+#include "core/dom/BroadcastChannel.h"
+#endif
 #include "core/modules/threading/Locker.h"
 #include "core/modules/threading/Thread.h"
 #include "core/modules/threading/ThreadPool.h"
@@ -142,6 +145,7 @@ void* Starfish::operator new(size_t size)
         markHashTable(desc, GC_WORD_OFFSET(Starfish, m_caseInsensitiveAttrSet));
         GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_localStorageNamespace));
         GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_counterStyles));
+        GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_broadcastChannels));
 
 #if defined(STARFISH_ENABLE_HTTPCACHE)
         GC_set_bit(desc, GC_WORD_OFFSET(Starfish, m_httpCache));
@@ -155,6 +159,16 @@ void* Starfish::operator new(size_t size)
     }
     return GC_MALLOC_EXPLICITLY_TYPED(size, descr);
 }
+
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+BroadcastChannelRegistry* Starfish::ensureBroadcastChannels()
+{
+    if (!m_broadcastChannels) {
+        m_broadcastChannels = new BroadcastChannelRegistry();
+    }
+    return m_broadcastChannels.value();
+}
+#endif
 
 void Starfish::destroy()
 {

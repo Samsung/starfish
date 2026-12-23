@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BroadcastChannel in documents with an opaque origin</title>
+</head>
+<body>
+<p>Each data: document has an opaque origin of its own. Its channels reach
+each other and those of a worker it starts, but no other document, and the
+origin of their messages is "null". The page must log no failed assertion.</p>
+<script>
+// https://html.spec.whatwg.org/multipage/web-messaging.html#dom-broadcastchannel-postmessage
+function frameMain(id) {
+  var channel = new BroadcastChannel('opaque');
+  channel.onmessage = function (e) {
+    parent.postMessage({ id: id, data: e.data, origin: e.origin }, '*');
+  };
+  var worker = "new BroadcastChannel('opaque').postMessage('worker of " + id + "')";
+  new Worker(URL.createObjectURL(new Blob([worker], { type: 'text/javascript' })));
+  onmessage = function () {
+    new BroadcastChannel('opaque').postMessage('frame ' + id);
+  };
+}
+
+var log = [];
+var page = new BroadcastChannel('opaque');
+page.onmessage = function (e) { log.push('page got ' + e.data); };
+
+function start(id) {
+  var frame = document.createElement('iframe');
+  // Unlike a sandboxed document, a data: one needs no flag to be opaque.
+  frame.src = 'data:text/html,' + encodeURIComponent(
+      '<script>(' + frameMain + ')("' + id + '")<\/script>');
+  document.body.appendChild(frame);
+  return new Promise(function (resolve) {
+    var timer = setTimeout(resolve, 5000);
+    addEventListener('message', function listener(e) {
+      if (e.source !== frame.contentWindow) return;
+      log.push(e.data.id + ' got ' + e.data.data + ' from ' + e.data.origin);
+      if (e.data.data === 'worker of ' + id) {
+        frame.contentWindow.postMessage('go', '*');
+      } else {
+        clearTimeout(timer);
+        removeEventListener('message', listener);
+        resolve();
+      }
+    });
+  });
+}
+
+start('a').then(function () {
+  return start('b');
+}).then(function () {
+  page.postMessage('from page');
+  return new Promise(function (resolve) { setTimeout(resolve, 100); });
+}).then(function () {
+  var expected = ['a got worker of a from null', 'a got frame a from null',
+                  'b got worker of b from null', 'b got frame b from null'];
+  console.assert(log.join() === expected.join(), log.join());
+  if (window.testEnd) testEnd();
+});
+</script>
+</body>
+</html>

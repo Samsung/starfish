@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BroadcastChannel lifetime</title>
+</head>
+<body>
+<p>A message posted by a document that goes away right after is still
+delivered. A channel with a listener stays alive without a reference from
+script; one without a listener can be collected before close(). The page must
+log no failed assertion.</p>
+<script>
+// https://html.spec.whatwg.org/multipage/web-messaging.html#broadcasting-to-other-browsing-contexts
+var received = [];
+(function () {
+  new BroadcastChannel('lifetime').onmessage = function (e) { received.push(e.data); };
+  new BroadcastChannel('lifetime').addEventListener('message', function (e) {
+    received.push(e.data);
+  });
+})();
+
+// A plain browser exposes no way to force a collection.
+var collect = typeof forceGC === 'function' ? forceGC :
+              typeof gc === 'function' ? gc : null;
+function later(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+var dropped = [];
+function dropChannels() {
+  for (var i = 0; i < 50; i++) {
+    dropped.push(new WeakRef(new BroadcastChannel('dropped')));
+  }
+}
+
+if (collect) collect();
+later(0).then(function () {
+  if (collect) collect();
+  var frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  var channel = new frame.contentWindow.BroadcastChannel('lifetime');
+  channel.onmessage = function () { received.push('removed frame'); };
+  channel.postMessage('goodbye');
+  frame.remove();
+  channel.postMessage('too late');
+  return later(100);
+}).then(function () {
+  console.assert(received.join() === 'goodbye,goodbye', 'received ' + received.join());
+
+  var self = new BroadcastChannel('closed');
+  var other = new BroadcastChannel('closed');
+  var late = 0;
+  other.onmessage = function () { late++; };
+  self.postMessage('x');
+  other.close();
+  return later(100).then(function () {
+    console.assert(late === 0, 'a channel closed before delivery got the message');
+  });
+}).then(function () {
+  dropChannels();
+  return later(0);
+}).then(function () {
+  if (!collect) return;
+  collect();
+  return later(0).then(function () {
+    collect();
+    var alive = dropped.filter(function (ref) { return ref.deref(); }).length;
+    // A conservative collector may keep a few.
+    console.assert(alive < 25, alive + ' of 50 dropped channels are alive');
+  });
+}).then(function () {
+  if (window.testEnd) testEnd();
+});
+</script>
+</body>
+</html>

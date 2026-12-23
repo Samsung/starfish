@@ -24,6 +24,9 @@
 #include "binding/ScriptBindingWorkerInstance.h"
 
 #include "core/modules/message_loop/MessageLoop.h"
+#if !defined(STARFISH_WEBWORKER_HOST)
+#include "core/dom/BroadcastChannel.h"
+#endif
 #include "core/dom/ErrorEvent.h"
 #include "core/dom/Event.h"
 #include "core/dom/ExecutionContext.h"
@@ -110,6 +113,16 @@ void DedicatedWorkerGlobalScope::postMessage(
     STARFISH_ASSERT(m_workerObjectProxy);
     m_workerObjectProxy->postMessage(message, options.transfer());
 }
+
+#if !defined(STARFISH_WEBWORKER_HOST)
+BroadcastChannelRegistry* DedicatedWorkerGlobalScope::ensureBroadcastChannels()
+{
+    if (!m_broadcastChannels) {
+        m_broadcastChannels = new BroadcastChannelRegistry();
+    }
+    return m_broadcastChannels.value();
+}
+#endif
 
 void DedicatedWorkerGlobalScope::close()
 {
