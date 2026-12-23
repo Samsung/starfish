@@ -72,8 +72,8 @@ Deltas and emphases on top of `docs/Coding_Style_Guide.md`:
   trivially destructible C++ `thread_local` types and release any associated
   resources during explicit teardown. Exercise affected paths in the
   `--host-thread` impl unload test.
-- Keep the dynamic Tizen impl's exports limited to the loader contract in
-  `build/starfish_impl_tizen.map`. Test builds also export their unload
+- Keep dynamic Linux and Tizen impl exports limited to the loader contract
+  in `build/starfish_impl.map`. Test builds also export their unload
   probes from `build/test/ImplUnloadTest.cpp`.
 - Final product builds must not contain environment-variable switches for debug or test paths. Compile CI-only instrumentation out by default.
 - Fix root causes. Don't paper over a symptom with a defensive null check

@@ -1,3 +1,4 @@
+/* Dynamic Linux and Tizen implementations share the loader ABI. */
 {
     global:
         LWEDelegate_*;

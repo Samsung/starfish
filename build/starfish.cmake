@@ -234,10 +234,10 @@ TARGET_COMPILE_OPTIONS (${STARFISH_OBJECT_LIBRARY} PUBLIC ${LWE_CXXFLAGS})
 TARGET_LINK_LIBRARIES (starfish.shared_library ${STARFISH_LINK_LIBRARIES} ${LWE_LDFLAGS})
 TARGET_LINK_LIBRARIES (starfish.static_library ${STARFISH_LINK_LIBRARIES} ${LWE_LDFLAGS})
 
-IF (CMAKE_SYSTEM_NAME STREQUAL "Tizen" AND ENABLE_DYNAMIC_LOADER STREQUAL "1")
+IF (ENABLE_DYNAMIC_LOADER STREQUAL "1" AND CMAKE_SYSTEM_NAME MATCHES "^(Linux|Tizen)$")
     # Long-lived dependencies can bind to weak C++ definitions in the impl
     # and keep it mapped after dlclose. Expose only the loader contract.
-    SET (STARFISH_IMPL_SYMBOL_MAP "${CMAKE_CURRENT_LIST_DIR}/starfish_impl_tizen.map")
+    SET (STARFISH_IMPL_SYMBOL_MAP "${CMAKE_CURRENT_LIST_DIR}/starfish_impl.map")
     TARGET_LINK_LIBRARIES (starfish.shared_library
         "-Wl,--version-script,${STARFISH_IMPL_SYMBOL_MAP}")
     SET_PROPERTY (TARGET starfish.shared_library APPEND PROPERTY LINK_DEPENDS "${STARFISH_IMPL_SYMBOL_MAP}")

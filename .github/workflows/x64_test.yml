@@ -303,6 +303,23 @@ jobs:
             -DCLI=1
           cmake --build out/webgl-ci --target starfish.executable starfish.cli.executable --parallel
 
+      - name: Check Release impl exports and API reload
+        shell: bash
+        run: |
+          impl=out/webgl-ci/lib/liblightweight-web-engine-impl.so
+          api=out/webgl-ci/lib/liblightweight-web-engine.so
+          nm -D --defined-only --format=posix "$impl" | awk '
+            $1 !~ /^(LWEDelegate_|LWEWorkerDelegate_|LWEImplTest_)/ {
+              print "Unexpected impl export:", $1
+              failed = 1
+            }
+            END { exit failed }
+          '
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py \
+            --impl "$impl" --api "$api" --host-thread --cycles 2
+          xvfb-run -s '-screen 0 1920x1080x24' -a python3 tool/runner/impl_unload_test.py \
+            --impl "$impl" --api "$api" --cycles 2
+
       - name: Package WebGL Release artifact
         run: |
           tar czf starfish-x64_gcc_webgl_release.tar.gz \
