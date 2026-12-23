@@ -77,6 +77,38 @@ ScriptBindingWorkerInstance<ServiceWorkerGlobalScope>::
     { #name, &ScriptBindingInstance::fn##name, \
       &ScriptBindingInstance::m_value##name },
 
+#if defined(STARFISH_WEBWORKER_HOST)
+// Interfaces the worker host build doesn't compile (EXCLUDE_INTERFACE_NAME in
+// build/worker.cmake), with a placeholder binding defined at the end of this
+// file. Some are exposed to workers by their IDL.
+// TODO: Remove mockup function
+#define FOR_EACH_MOCKUP_INTERFACE(F) \
+    F(CSS)                           \
+    F(EventSource)                   \
+    F(FormData)                      \
+    F(Option)                        \
+    F(Image)                         \
+    F(Worker)
+
+// They stay off the global object, so a script touching one gets a
+// ReferenceError as for any unsupported API, not a dead worker process.
+static bool isMockupInterface(const GlobalBindingName& binding)
+{
+#define IS_MOCKUP_NAME(iface)            \
+    if (!strcmp(binding.name, #iface)) { \
+        return true;                     \
+    }
+    FOR_EACH_MOCKUP_INTERFACE(IS_MOCKUP_NAME)
+#undef IS_MOCKUP_NAME
+    return false;
+}
+#else
+static bool isMockupInterface(const GlobalBindingName&)
+{
+    return false;
+}
+#endif
+
 template <typename T>
 static OptionalRef<ValueRef> virtualIdentifierCallback(ExecutionStateRef* state,
                                                        ValueRef* key)
@@ -102,6 +134,9 @@ void DedicatedWorkerGlobalScope::initJavaScriptGlobalBinding(
             WORKER_GLOBAL_BINDING)
     };
     for (const auto& binding : bindings) {
+        if (isMockupInterface(binding)) {
+            continue;
+        }
         scriptBindingInstance->defineGlobalBindingNameAccessor(
             state, globalObject, binding);
     }
@@ -119,6 +154,9 @@ void SharedWorkerGlobalScope::initJavaScriptGlobalBinding(
         STARFISH_ENUM_GLOBAL_BINDING_SHAREDWORKER_NAMES(WORKER_GLOBAL_BINDING)
     };
     for (const auto& binding : bindings) {
+        if (isMockupInterface(binding)) {
+            continue;
+        }
         scriptBindingInstance->defineGlobalBindingNameAccessor(
             state, globalObject, binding);
     }
@@ -135,6 +173,9 @@ void ServiceWorkerGlobalScope::initJavaScriptGlobalBinding(
         STARFISH_ENUM_GLOBAL_BINDING_SERVICEWORKER_NAMES(WORKER_GLOBAL_BINDING)
     };
     for (const auto& binding : bindings) {
+        if (isMockupInterface(binding)) {
+            continue;
+        }
         scriptBindingInstance->defineGlobalBindingNameAccessor(
             state, globalObject, binding);
     }
@@ -201,15 +242,6 @@ bool ScriptBindingWorkerInstance<T>::dispatchErrorEventToGlobalScope(
 }
 
 #if defined(STARFISH_WEBWORKER_HOST)
-// TODO: Remove mockup function
-#define FOR_EACH_MOCKUP_INTERFACE(F) \
-    F(CSS)                           \
-    F(EventSource)                   \
-    F(FormData)                      \
-    F(Option)                        \
-    F(Image)                         \
-    F(Worker)
-
 #define DEFINE_BINDING_FN(exportName)                 \
     Escargot::FunctionObjectRef* binding##exportName( \
         ScriptBindingInstance* scriptBindingInstance) \
