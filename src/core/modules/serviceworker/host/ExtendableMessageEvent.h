@@ -62,11 +62,11 @@ public:
     {
         m_lastEventId = lastEventId;
     }
-    Client* source() const
+    Optional<Client*> source() const
     {
         return m_source;
     }
-    void setSource(Client* source)
+    void setSource(Optional<Client*> source)
     {
         m_source = source;
     }
@@ -83,7 +83,7 @@ private:
     ScriptValue m_data{ scriptNull() };
     String* m_origin{ String::emptyString };
     String* m_lastEventId{ String::emptyString };
-    Client* m_source{ nullptr };
+    Optional<Client*> m_source;
     GCVector<MessagePort*> m_ports;
 };
 
@@ -123,7 +123,7 @@ public:
     {
         return m_lastEventId;
     }
-    Client* source() const
+    Optional<Client*> source() const
     {
         return m_source;
     }
@@ -136,7 +136,7 @@ private:
     ScriptValue m_data{ scriptNull() };
     String* m_origin{ String::emptyString };
     String* m_lastEventId{ String::emptyString };
-    Client* m_source{ nullptr };
+    Optional<Client*> m_source;
     GCVector<MessagePort*> m_ports;
 };
 
