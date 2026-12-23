@@ -684,8 +684,10 @@ void ServiceWorkerContainer::resolveJobPromise(
                 ServiceWorkerJob* job = castTo<ServiceWorkerJob*>(data);
                 ServiceWorkerContainer* container =
                     castTo<ServiceWorkerContainer*>(data1);
-                ServiceWorkerRegistrationData* registration =
-                    castTo<ServiceWorkerRegistrationData*>(data2);
+                // Null for a job that resolves without a registration, such as
+                // unregister().
+                NULLABLE ServiceWorkerRegistrationData* registration =
+                    static_cast<ServiceWorkerRegistrationData*>(data2);
 
                 // 1.1 Let convertedValue be null.
                 auto convertedValue = scriptNull();
