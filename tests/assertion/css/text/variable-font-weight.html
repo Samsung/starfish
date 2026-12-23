@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A variable web font takes the weight of its @font-face rule or the text</title>
+<link rel="help" href="https://drafts.csswg.org/css-fonts-4/#font-prop-desc">
+<link rel="help" href="https://drafts.csswg.org/css-fonts-4/#apply-font-matching-variations">
+<style>
+  body { margin: 0; background: white; }
+  div { height: 50px; font-size: 40px; line-height: 50px; color: green; }
+</style>
+</head>
+<body>
+<script>
+  // The only glyph, A, is a box as wide as its advance: 1/4 em at weight 100,
+  // 1/2 em at 400, which is the default, and 1 em at 900.
+  var FONT = "data:font/woff;base64," +
+    "d09GRgABAAAAAANEAA0AAAAAA7QAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABIVkFSAAABMA" +
+    "AAACoAAABCAgn/O09TLzIAAAFcAAAARAAAAGAx/i1ZY21hcAAAAaAAAAAmAAAALAAMAHRm" +
+    "dmFyAAAByAAAACQAAAAkfPFpkmdseWYAAAHsAAAAHgAAACIEIgTsZ3ZhcgAAAgwAAAA9AA" +
+    "AAUPo27j1oZWFkAAACTAAAAC4AAAA2JHmmBWhoZWEAAAJ8AAAAHAAAACQFFgEvaG10eAAA" +
+    "ApgAAAAIAAAACAPoAABsb2NhAAACoAAAAAYAAAAGABEAAG1heHAAAAKoAAAAFwAAACAABA" +
+    "AFbmFtZQAAAsAAAABtAAAAwgzOJtxwb3N0AAADMAAAABMAAAAg/58AMnjaY2BkAAERBmQA" +
+    "EuMBkzJAkukAwwGwsAMQMjCBIUQNw382xi8ARvkERAAAeNpjYGH8wjiBgZWBgamLaQ8DA0" +
+    "MPhGZ8wGDE8IsBFTAicxSAgMGBwZHBkVnhvwUDA7MCwwmYGmYFIA+ohIERAHgOCq142mNg" +
+    "YGBkYAZiBgYeBhYGBSDNAoQgvuP//xDy/wEwnwEATZMGfQAAAAEAAAAQAAIAAQAUAAAACH" +
+    "dnaHQAZAAAAZAAAAOEAAAAAAEAeNpjYGQAAsYvzAoMzEAaCCB8EAkUY/jzAAAsKgQVAAB4" +
+    "2mNgZGBgYGRgApJSYJKBQQ5MSh5gcGAAivAwCCswADEjgztI+D/bfzYQCWK3Q4QYvzB+AZ" +
+    "FgIQDtcQlXAAAAeNpjYGRgYADiPQtv3o7nt/nKwMz8AijC8HD7RgZkmvELswKQ4mBgAvEA" +
+    "avILVQAAeNpjYGRgYFb4b8HAwPiFgQFMMjKgAiYAUvIDSQH0AAAB9AAAAAAAAAARAAB42m" +
+    "NgZGBgYGJgYQDRDFASCQAAAQEACgB42nXLvQqDUAxA4XO9/iCUO3ZycO4guvkUDg4KxaWD" +
+    "qCAWtL6/AbNYcMp3EgJEvLEYP8bgQO2JndqKErUvfqkDnpTqUPbVaQMPOlp6JgZGfmzUUg" +
+    "M7Mx/Wv9u1GqlV5sSXhZSCjPz+4wCViRbIAAAAeNpjYGYAg/9zGIwYsAAAKoMB0QA=";
+
+  function rule(family, descriptors) {
+    return "@font-face { font-family: " + family + "; " + descriptors +
+        "src: url(" + FONT + "); }";
+  }
+  var style = document.createElement("style");
+  style.textContent = [
+    // Rules of several weights that share one file.
+    rule("AhemShared", "font-weight: 100; "),
+    rule("AhemShared", "font-weight: 400; "),
+    rule("AhemShared", "font-weight: 900; "),
+    rule("AhemRanged", "font-weight: 400; unicode-range: U+41; "),
+    rule("AhemRanged", "font-weight: 900; unicode-range: U+41; "),
+    rule("AhemSingle", "font-weight: 400; "),
+    rule("AhemUnspecified", ""),
+  ].join("\n");
+  document.head.appendChild(style);
+
+  // Family, weight of the text, and width of "A" in em.
+  var cases = [
+    ["AhemShared", 400, 0.5], ["AhemShared", 100, 0.25],
+    ["AhemShared", 900, 1], ["AhemShared", 700, 1], ["AhemShared", 400, 0.5],
+    ["AhemRanged", 400, 0.5], ["AhemRanged", 900, 1],
+    ["AhemUnspecified", 400, 0.5], ["AhemUnspecified", 100, 0.25],
+    ["AhemUnspecified", 900, 1], ["AhemUnspecified", 600, 0.7],
+    ["AhemSingle", 400, 0.5], ["AhemSingle", 900, 0.5],
+  ];
+  var spans = cases.map(function (c) {
+    var line = document.createElement("div");
+    var span = document.createElement("span");
+    span.style.fontFamily = c[0] + ", monospace";
+    span.style.fontWeight = c[1];
+    span.textContent = "A";
+    line.appendChild(span);
+    document.body.appendChild(line);
+    return span;
+  });
+
+  function finish() {
+    if (typeof testEnd === "function") {
+      testEnd();
+    }
+  }
+  function checkWidths() {
+    cases.forEach(function (c, i) {
+      var width = spans[i].getBoundingClientRect().width;
+      // Synthetic bold may add a little.
+      var extra = c[0] === "AhemSingle" && c[1] > 400 ? 3 : 0;
+      console.assert(width > c[2] * 40 - 0.1 &&
+                     width < c[2] * 40 + 0.1 + extra,
+                     c[0] + " at " + c[1] + ": " + width);
+    });
+  }
+  // The glyphs have to be drawn at those weights as well.
+  function checkInk() {
+    if (typeof screenShot !== "function") {
+      finish();
+      return;
+    }
+    var shot = "variable-font-weight.html.png";
+    screenShot(shot, function () {
+      cases.forEach(function (c, i) {
+        // Synthetic bold paints outside of the box.
+        if (c[0] === "AhemSingle" && c[1] > 400) {
+          return;
+        }
+        var y = i * 50 + 25;
+        var green = { x: c[2] * 40 - 2, y: y, r: 0, g: 128, b: 0, a: 255 };
+        var white = { x: c[2] * 40 + 2, y: y, r: 255, g: 255, b: 255, a: 255 };
+        console.assert(checkPixelColors(shot, [green, white], 3),
+                       c[0] + " at " + c[1] + " is drawn that wide");
+      });
+      finish();
+    });
+  }
+  // The engine fetches a ranged face when the first layout needs it.
+  document.body.offsetWidth;
+  setTimeout(function () {
+    document.fonts.ready.then(function () {
+      checkWidths();
+      setTimeout(checkInk, 100);
+    });
+  }, 100);
+</script>
+</body>
+</html>

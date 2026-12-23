@@ -130,6 +130,14 @@ public:
         return m_fontWeightValue;
     }
 
+    // The weight a variable font takes for text of a weight: that of
+    // the rule, or without one the text's own.
+    // https://drafts.csswg.org/css-fonts-4/#font-prop-desc
+    char axisWeight(char textWeight) const
+    {
+        return m_isFontWeightSpecified ? m_fontWeightValue : textWeight;
+    }
+
     FontResource* fontResource()
     {
         STARFISH_ASSERT(!m_fromLocal);

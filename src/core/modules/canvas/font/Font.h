@@ -82,6 +82,12 @@ public:
     virtual void clearCache()
     {
     }
+    // This font with its weight axis at a weight (1-9 for 100-900), or itself
+    // when it has no such axis.
+    virtual PlatformFontFace* faceWithWeight(char weight)
+    {
+        return this;
+    }
 
     static PlatformFontFace* create(const uint8_t* data, size_t dataLen);
 
@@ -119,13 +125,15 @@ public:
         FontResource* m_resource;
         // Index in the face list the font takes once fetched.
         size_t m_position;
+        char m_weight;
     };
 
 protected:
     void pushRangedFace(PlatformFontFace* face, UnicodeRangeList* ranges);
     void insertRangedFace(size_t position, PlatformFontFace* face,
                           UnicodeRangeList* ranges);
-    void addPendingRangedFont(UnicodeRangeList* ranges, FontResource* resource);
+    void addPendingRangedFont(UnicodeRangeList* ranges, FontResource* resource,
+                              char weight);
     void rebuildPendingCoverage();
 
     size_t m_seenUnresolvedWebFontIndex;

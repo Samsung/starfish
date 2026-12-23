@@ -148,6 +148,33 @@ FontResource* FontResource::createSourceList(ResourceURL* base,
                                       weight);
 }
 
+PlatformFontFace* FontResource::fontFace(char weight)
+{
+    for (const auto& face : m_weightFaces) {
+        if (face.first == weight) {
+            return face.second;
+        }
+    }
+    if (!m_fontFace) {
+        return nullptr;
+    }
+    PlatformFontFace* face = m_fontFace->faceWithWeight(weight);
+    if (face != m_fontFace) {
+        m_weightFaces.push_back(std::make_pair(weight, face));
+    }
+    return face;
+}
+
+void FontResource::clearGlyphCaches()
+{
+    if (m_fontFace) {
+        m_fontFace->clearCache();
+    }
+    for (const auto& face : m_weightFaces) {
+        face.second->clearCache();
+    }
+}
+
 void FontResource::requestIfNeeded()
 {
     if (isRequested()) {

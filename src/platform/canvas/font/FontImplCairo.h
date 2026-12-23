@@ -82,8 +82,8 @@ public:
     void operator delete[](void*) = delete;
 
     FontFaceImplCairo(FT_Face face, hb_font_t* hbFace,
-                      uint8_t* dataBuffer = nullptr, size_t dataBufferSize = 0,
-                      const char* path = nullptr)
+                      const std::shared_ptr<uint8_t>& dataBuffer = nullptr,
+                      size_t dataBufferSize = 0, const char* path = nullptr)
     {
         m_dataBuffer = dataBuffer;
         m_dataBufferSize = dataBufferSize;
@@ -218,6 +218,8 @@ public:
         return m_dataBufferSize;
     }
 
+    PlatformFontFace* faceWithWeight(char weight) override;
+
     FT_Face freetypeFace()
     {
         ensureFonts();
@@ -230,7 +232,8 @@ public:
         return m_hbFace;
     }
 
-    Optional<uint8_t*> m_dataBuffer;
+    // Shared with the faces of other weights.
+    std::shared_ptr<uint8_t> m_dataBuffer;
     const char* m_path;
     size_t m_dataBufferSize;
     int m_xHeight;
@@ -250,8 +253,8 @@ private:
         if (m_face == nullptr) {
             FT_Error error;
             if (m_dataBuffer) {
-                error = openMemoryFontFace(m_dataBuffer.value(),
-                                           m_dataBufferSize, &m_face);
+                error = openMemoryFontFace(m_dataBuffer.get(), m_dataBufferSize,
+                                           &m_face);
             } else {
                 error = openFontFace(m_path, &m_face);
             }

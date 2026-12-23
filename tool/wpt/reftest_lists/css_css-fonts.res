@@ -331,7 +331,7 @@ http://web-platform.test:8000/css/css-fonts/standard-font-family-7.html
 http://web-platform.test:8000/css/css-fonts/standard-font-family-8.html
 http://web-platform.test:8000/css/css-fonts/standard-font-family-9.html
 http://web-platform.test:8000/css/css-fonts/standard-font-family.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/synthetic-bold-out-of-capabilities-range.html
+http://web-platform.test:8000/css/css-fonts/synthetic-bold-out-of-capabilities-range.html
 http://web-platform.test:8000/css/css-fonts/synthetic-bold-space-width.html
 http://web-platform.test:8000/css/css-fonts/synthetic-oblique-out-of-capabilities-range.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/system-ui-ar.html
@@ -353,7 +353,7 @@ http://web-platform.test:8000/css/css-fonts/variations/font-slant-2a.html
 http://web-platform.test:8000/css/css-fonts/variations/font-slant-2b.html
 http://web-platform.test:8000/css/css-fonts/variations/font-slant-2c.html
 http://web-platform.test:8000/css/css-fonts/variations/font-slant-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/variations/font-weight-metrics.html
+http://web-platform.test:8000/css/css-fonts/variations/font-weight-metrics.html
 http://web-platform.test:8000/css/css-fonts/variations/slnt-backslant-variable.html
 http://web-platform.test:8000/css/css-fonts/variations/slnt-variable.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-fonts/variations/variable-avar2-rvrn.html

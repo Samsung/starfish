@@ -1114,14 +1114,12 @@ void Document::onIdle()
 {
     const auto& v = loadedWebFontList();
     for (size_t i = 0; i < v.size(); i++) {
-        if (v[i]->fontFace()) {
-            v[i]->fontFace()->clearCache();
-        }
+        v[i]->clearGlyphCaches();
     }
     // Faces script added to document.fonts are not in that list.
     for (auto& font : m_webFontList) {
-        if (!font.fromLocal() && font.fontResource()->fontFace()) {
-            font.fontResource()->fontFace()->clearCache();
+        if (!font.fromLocal()) {
+            font.fontResource()->clearGlyphCaches();
         }
     }
 

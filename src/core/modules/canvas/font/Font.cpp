@@ -241,12 +241,12 @@ void FontFaceList::insertRangedFace(size_t position, PlatformFontFace* face,
 }
 
 void FontFaceList::addPendingRangedFont(UnicodeRangeList* ranges,
-                                        FontResource* resource)
+                                        FontResource* resource, char weight)
 {
     if (!m_pendingRangedFonts) {
         m_pendingRangedFonts = new GCVector<PendingRangedFont>();
     }
-    m_pendingRangedFonts->push_back({ ranges, resource, size() });
+    m_pendingRangedFonts->push_back({ ranges, resource, size(), weight });
 }
 
 void FontFaceList::rebuildPendingCoverage()
@@ -303,7 +303,8 @@ void FontSelector::loadPendingRangedFonts(FontFaceList* list, char32_t ch)
         // the character falls back like any uncovered one. This runs while
         // text is measured, so the request must not complete here.
         entry.m_resource->requestIfNeededLater();
-        if (PlatformFontFace* face = entry.m_resource->fontFace()) {
+        if (PlatformFontFace* face =
+                entry.m_resource->fontFace(entry.m_weight)) {
             list->insertRangedFace(entry.m_position, face, entry.m_ranges);
         }
     }
@@ -412,12 +413,13 @@ Font* FontSelector::loadFont(String* familyNameArray[],
                     if (!ranges) {
                         resource->requestIfNeeded();
                     }
-                    face = resource->fontFace();
+                    char axisWeight = webFont.axisWeight(weight);
+                    face = resource->fontFace(axisWeight);
                     if (!face && !resource->isFaildToFetchResource()) {
                         usable = true;
                         if (ranges && !resource->isRequested()) {
                             result->m_fontFaceList->addPendingRangedFont(
-                                ranges, resource);
+                                ranges, resource, axisWeight);
                         } else if (!ranges &&
                                    result->m_fontFaceList
                                            ->m_seenUnresolvedWebFontIndex ==
@@ -443,7 +445,8 @@ Font* FontSelector::loadFont(String* familyNameArray[],
                 if (selectedWebFont->fontResource()->fontFace()) {
                     // fontface loaded!
                     PlatformFontFace* face =
-                        selectedWebFont->fontResource()->fontFace();
+                        selectedWebFont->fontResource()->fontFace(
+                            selectedWebFont->axisWeight(weight));
                     result->m_fontFaceList->push_back(face);
                     continue;
                 } else if (!selectedWebFont->fontResource()

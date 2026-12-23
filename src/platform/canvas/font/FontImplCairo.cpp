@@ -24,6 +24,7 @@
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_MULTIPLE_MASTERS_H
 
 #include <fontconfig/fontconfig.h>
 #include <hb.h>
@@ -50,6 +51,12 @@ FT_Error openMemoryFontFace(const uint8_t* data, size_t size, FT_Face* face)
 {
     std::lock_guard<std::mutex> lock(fontFaceMutex);
     return FT_New_Memory_Face(g_freeTypeInstance, data, size, 0, face);
+}
+
+static void closeFontFace(FT_Face face)
+{
+    std::lock_guard<std::mutex> lock(fontFaceMutex);
+    FT_Done_Face(face);
 }
 
 FcConfig* cairoFontConfig()
@@ -99,14 +106,10 @@ void FontFaceImplCairo::clearNativeResources()
         m_hbFace = nullptr;
     }
     if (m_face) {
-        std::lock_guard<std::mutex> lock(fontFaceMutex);
-        FT_Done_Face(m_face);
+        closeFontFace(m_face);
         m_face = nullptr;
     }
-    if (m_dataBuffer) {
-        delete[] m_dataBuffer.value();
-        m_dataBuffer = nullptr;
-    }
+    m_dataBuffer.reset();
     GlyphIndexCache().swap(m_glyphIndexCache);
 }
 
@@ -191,19 +194,75 @@ PlatformFontCache* PlatformFontCache::create()
     return new PlatformFontCacheImplCairo();
 }
 
+static std::shared_ptr<uint8_t> allocateFontData(size_t size)
+{
+    return std::shared_ptr<uint8_t>(new uint8_t[size],
+                                    std::default_delete<uint8_t[]>());
+}
+
 PlatformFontFace* PlatformFontFace::create(const uint8_t* data, size_t dataLen)
 {
-    uint8_t* newBuf = new uint8_t[dataLen];
-    memcpy(newBuf, data, dataLen);
+    std::shared_ptr<uint8_t> newBuf = allocateFontData(dataLen);
+    memcpy(newBuf.get(), data, dataLen);
     FT_Face face;
-    FT_Error error = openMemoryFontFace(newBuf, dataLen, &face);
+    FT_Error error = openMemoryFontFace(newBuf.get(), dataLen, &face);
     if (error) {
-        delete[] newBuf;
         return nullptr;
+    }
+    // FreeType unpacks a WOFF font for each face it opens, and a variable font
+    // gets a face per weight, so let those share the unpacked data.
+    FT_ULong unpackedLen = 0;
+    if (FT_HAS_MULTIPLE_MASTERS(face) &&
+        !FT_Load_Sfnt_Table(face, 0, 0, nullptr, &unpackedLen) &&
+        unpackedLen != dataLen) {
+        newBuf = allocateFontData(unpackedLen);
+        error = FT_Load_Sfnt_Table(face, 0, 0, newBuf.get(), &unpackedLen);
+        closeFontFace(face);
+        dataLen = unpackedLen;
+        if (error || openMemoryFontFace(newBuf.get(), dataLen, &face)) {
+            return nullptr;
+        }
     }
     FT_Set_Pixel_Sizes(face, 0, 16);
     auto hbFace = hb_ft_font_create(face, [](void* userData) {});
     return new FontFaceImplCairo(face, hbFace, newBuf, dataLen);
+}
+
+PlatformFontFace* FontFaceImplCairo::faceWithWeight(char weight)
+{
+    FT_MM_Var* axes;
+    if (!m_dataBuffer || !FT_HAS_MULTIPLE_MASTERS(freetypeFace()) ||
+        FT_Get_MM_Var(freetypeFace(), &axes)) {
+        return this;
+    }
+    bool isBold = weight >= 6;
+    bool needsFace = false;
+    std::vector<FT_Fixed> coordinates(axes->num_axis);
+    for (size_t i = 0; i < coordinates.size(); i++) {
+        const FT_Var_Axis& axis = axes->axis[i];
+        coordinates[i] = axis.def;
+        if (axis.tag == FT_MAKE_TAG('w', 'g', 'h', 't')) {
+            FT_Fixed value = static_cast<FT_Fixed>(weight * 100) << 16;
+            coordinates[i] =
+                std::max(axis.minimum, std::min(axis.maximum, value));
+            needsFace = coordinates[i] != axis.def || isBold != m_isBold;
+        }
+    }
+    FT_Done_MM_Var(g_freeTypeInstance, axes);
+
+    FT_Face face;
+    if (!needsFace ||
+        openMemoryFontFace(m_dataBuffer.get(), m_dataBufferSize, &face)) {
+        return this;
+    }
+    // The shaper and cairo read the axes when they first see the face.
+    FT_Set_Var_Design_Coordinates(face, coordinates.size(), coordinates.data());
+    FT_Set_Pixel_Sizes(face, 0, 16);
+    auto hbFace = hb_ft_font_create(face, [](void* userData) {});
+    auto* result =
+        new FontFaceImplCairo(face, hbFace, m_dataBuffer, m_dataBufferSize);
+    result->m_isBold = isBold;
+    return result;
 }
 
 std::pair<std::pair<FontFaceImplCairo*, size_t>,

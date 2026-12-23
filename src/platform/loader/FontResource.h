@@ -58,6 +58,10 @@ public:
     {
         return m_fontFace;
     }
+    // The face for a weight (1-9 for 100-900), which differs from fontFace()
+    // for a variable font only.
+    PlatformFontFace* fontFace(char weight);
+    void clearGlyphCaches();
 
     virtual size_t contentSize()
     {
@@ -97,6 +101,7 @@ public:
 
 protected:
     PlatformFontFace* m_fontFace;
+    GCVector<std::pair<char, PlatformFontFace*>> m_weightFaces;
     bool m_isRequestScheduled = false;
 };
 } // namespace Starfish
