@@ -179,7 +179,8 @@ void WebGL2RenderingContext::onResize()
     // NONE the page set on the default framebuffer must stay (the draw buffer
     // is WebGLRenderingContext::onResize()'s).
     GLContextScope contextScope(m_context);
-    if (!m_readFramebuffer && m_defaultReadBuffer == GL_NONE) {
+    if (!contextScope.hasError() && !m_readFramebuffer &&
+        m_defaultReadBuffer == GL_NONE) {
         gl()->readBuffer(GL_NONE);
     }
 }

@@ -489,6 +489,10 @@ void WebGLRenderingContext::flushForCompositing()
 
 void WebGLRenderingContext::onResize()
 {
+    // The window releases the context when it goes away (finalize()).
+    if (!m_context.isValid()) {
+        return;
+    }
     WebGLRenderingContextBaseMixIn::onResize();
 
     // Resizing replaces only the drawing buffer; the page's framebuffer
@@ -541,6 +545,9 @@ void WebGLRenderingContext::onResize()
 GLenum WebGLRenderingContext::getError()
 {
     GLContextScope contextScope(m_context);
+    if (contextScope.hasError()) {
+        return GL_NO_ERROR;
+    }
 
     hasNewGLError();
 
@@ -552,14 +559,15 @@ GLenum WebGLRenderingContext::getError()
     return code;
 }
 
+// A context that its window has released has no drawing buffer.
 GLsizei WebGLRenderingContext::drawingBufferWidth() const
 {
-    return m_canvasSurface->bufferWidth();
+    return m_canvasSurface ? m_canvasSurface->bufferWidth() : 0;
 }
 
 GLsizei WebGLRenderingContext::drawingBufferHeight() const
 {
-    return m_canvasSurface->bufferHeight();
+    return m_canvasSurface ? m_canvasSurface->bufferHeight() : 0;
 }
 
 static bool isPredefinedColorSpace(String* value)

@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A WebGL context whose iframe is removed does not crash</title>
+<p>This test should not crash.</p>
+<body>
+<script>
+['webgl', 'webgl2'].forEach(function (type) {
+  var frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  var canvases = [frame.contentDocument.createElement('canvas')];
+  if (frame.contentWindow.OffscreenCanvas) {
+    canvases.push(new frame.contentWindow.OffscreenCanvas(4, 4));
+  }
+  var contexts = canvases.map(function (canvas) {
+    return canvas.getContext(type);
+  });
+  frame.remove();
+  contexts.forEach(function (gl, index) {
+    if (!gl) {
+      return;
+    }
+    gl.drawingBufferWidth;
+    gl.drawingBufferHeight;
+    canvases[index].width = 8;
+    canvases[index].height = 8;
+    gl.drawingBufferWidth;
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.getContextAttributes();
+  });
+});
+if (window.testEnd) testEnd();
+</script>
+</body>

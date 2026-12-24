@@ -104,7 +104,8 @@ thread_local GLContext GLContextScope::currentContext;
 
 GLContextScope::GLContextScope(GLContext context)
 {
-    m_result = context.setCurrent();
+    // A context that its window has released is not valid.
+    m_result = context.isValid() && context.setCurrent();
 
     STARFISH_ASSERT(currentContext.isValid() == false);
     currentContext = context;
