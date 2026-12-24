@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A canvas gets one context even if its options ask for one</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#dom-canvas-getcontext">
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-get-context-while-reading-options] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+function createElement() {
+  return document.createElement('canvas');
+}
+
+function createOffscreen() {
+  return new OffscreenCanvas(300, 150);
+}
+
+// getContext(|type|) on a canvas of |create| with options whose getter asks
+// the same canvas for |innerType| first.
+function check(create, type, innerType) {
+  var label = create.name + ' ' + type + ' with ' + innerType + ' inside';
+  var canvas = create();
+  var inner = null;
+  var outer = canvas.getContext(type, {
+    get alpha() {
+      inner = canvas.getContext(innerType);
+      return false;
+    }
+  });
+  console.assert(inner !== null, label + ': the getter gets a context');
+  if (type !== innerType) {
+    console.assert(outer === null, label + ': no second context, got ' + outer);
+    return;
+  }
+  console.assert(outer === inner, label + ': both are the same context');
+  console.assert(outer.getContextAttributes().alpha === true,
+                 label + ': the context has the options of the inner call');
+  canvas.width = 10;
+  console.assert(outer.drawingBufferWidth === 10,
+                 label + ': the drawing buffer follows the canvas');
+}
+
+[createElement, createOffscreen].forEach(function (create) {
+  ['webgl', 'webgl2'].forEach(function (type) {
+    ['webgl', 'webgl2', '2d'].forEach(function (innerType) {
+      check(create, type, innerType);
+    });
+  });
+});
+testEnd();
+</script>
+</body>

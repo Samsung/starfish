@@ -158,36 +158,38 @@ Optional<RenderingContextBindindingUnion> HTMLCanvasElement::getContext(
         // getContext() returns null. WebGL 1.0 section 2.1 also fires
         // webglcontextcreationerror first; that event is not implemented.
     } else if (contextId->equals("webgl") ||
-               contextId->equals("experimental-webgl")) {
+               contextId->equals("experimental-webgl") ||
+               contextId->equals("webgl2")) {
+        const CanvasContextMode mode = contextId->equals("webgl2")
+                                           ? CanvasContextModeWebGL2
+                                           : CanvasContextModeWebGL;
         if (m_contextMode == CanvasContextModeNone) {
-            m_contextMode = CanvasContextModeWebGL;
-            auto context = new WebGLRenderingContext(this);
+            WebGLRenderingContext* context;
+            if (mode == CanvasContextModeWebGL) {
+                context = new WebGLRenderingContext(this);
+            } else {
+                context = new WebGL2RenderingContext(this);
+            }
+            // Reading the options runs script, which may give the canvas its
+            // context first; that one stays the only one.
             context->preInitialize(arguments.empty() ? scriptUndefined()
                                                      : arguments[0]);
-            m_canvasRenderingContext = context;
-            m_canvasRenderingContext->initialize();
-            m_canvasRenderingContext->setOriginCleanFlag(true);
+            if (m_contextMode == CanvasContextModeNone) {
+                m_contextMode = mode;
+                m_canvasRenderingContext = context;
+                m_canvasRenderingContext->initialize();
+                m_canvasRenderingContext->setOriginCleanFlag(true);
+            }
         }
-        if (m_contextMode == CanvasContextModeWebGL) {
+        if (m_contextMode != mode) {
+            return nullptr;
+        }
+        if (mode == CanvasContextModeWebGL) {
             return RenderingContextBindindingUnion::createWebGLRenderingContext(
                 static_cast<WebGLRenderingContext*>(m_canvasRenderingContext));
         }
-    } else if (contextId->equals("webgl2")) {
-        if (m_contextMode == CanvasContextModeNone) {
-            m_contextMode = CanvasContextModeWebGL2;
-            auto context = new WebGL2RenderingContext(this);
-            context->preInitialize(arguments.empty() ? scriptUndefined()
-                                                     : arguments[0]);
-            m_canvasRenderingContext = context;
-            m_canvasRenderingContext->initialize();
-            m_canvasRenderingContext->setOriginCleanFlag(true);
-        }
-        if (m_contextMode == CanvasContextModeWebGL2) {
-            return RenderingContextBindindingUnion::
-                createWebGL2RenderingContext(
-                    static_cast<WebGL2RenderingContext*>(
-                        m_canvasRenderingContext));
-        }
+        return RenderingContextBindindingUnion::createWebGL2RenderingContext(
+            static_cast<WebGL2RenderingContext*>(m_canvasRenderingContext));
 #endif
     }
     return nullptr;

@@ -492,6 +492,7 @@ tests/assertion/css/cssom/rule-csstext-custom-properties.html
 tests/assertion/css/cssom/rule-name-escapes.html
 tests/assertion/media/video-frame-pixels.html
 tests/crash/gif-empty-extension.html
+tests/assertion/canvas/webgl-get-context-while-reading-options.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html
 tests/assertion/css/cssom/computed-value-serialization.html
