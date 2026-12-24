@@ -24,6 +24,7 @@
 #include "binding/ScriptBindingWorkerInstance.h"
 
 #include "core/modules/message_loop/MessageLoop.h"
+#include "core/dom/ErrorEvent.h"
 #include "core/dom/Event.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/modules/worker/Worker.h"
@@ -125,6 +126,24 @@ void DedicatedWorkerGlobalScope::close()
             self->workerObjectProxy()->terminateWorker();
         },
         this);
+}
+
+bool DedicatedWorkerGlobalScope::dispatchErrorEvent(ErrorEventInit& errorInfo)
+{
+    // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
+    // 6. An error that an error handler throws is not given to the handlers
+    //    again.
+    bool notHandled = true;
+    if (!m_isReportingError) {
+        m_isReportingError = true;
+        notHandled = WorkerGlobalScope::dispatchErrorEvent(errorInfo);
+        m_isReportingError = false;
+    }
+    // 7.2. An error the worker did not handle goes to its Worker object.
+    if (notHandled) {
+        m_workerObjectProxy->reportError(errorInfo);
+    }
+    return notHandled;
 }
 
 void DedicatedWorkerGlobalScope::dispose()

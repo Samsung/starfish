@@ -84,7 +84,7 @@ DedicatedWorkerGlobalScope* WorkerGlobalScope::asDedicatedWorkerGlobalScope()
     return reinterpret_cast<DedicatedWorkerGlobalScope*>(this);
 }
 
-void WorkerGlobalScope::dispatchErrorEvent(ErrorEventInit& errorInfo)
+bool WorkerGlobalScope::dispatchErrorEvent(ErrorEventInit& errorInfo)
 {
     // HTML reports an uncaught exception with a cancelable error event.
     // https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception
@@ -92,6 +92,7 @@ void WorkerGlobalScope::dispatchErrorEvent(ErrorEventInit& errorInfo)
     Event* errorEvent = new ErrorEvent(
         m_executionContext, staticStrings()->m_error.localName(), errorInfo);
     dispatchEventByUA(errorEvent);
+    return !errorEvent->defaultPrevented();
 }
 
 bool WorkerGlobalScope::terminate()
@@ -185,6 +186,13 @@ void WorkerGlobalScope::clearInterval(int32_t id)
 void WorkerGlobalScope::importScripts(GCVector<String*>& urls)
 {
     TRACE_SCOPE(HOST);
+    // https://html.spec.whatwg.org/multipage/workers.html#import-scripts-into-worker-global-scope
+    // 1. If worker global scope's type is "module", throw a TypeError.
+    if (m_type == WorkerType::Module) {
+        throw new DOMException(executionContext(),
+                               DOMException::Code::SCRIPT_TYPE_ERR,
+                               "A module worker cannot call importScripts()");
+    }
     if (urls.empty()) {
         return;
     }
@@ -242,6 +250,8 @@ void WorkerGlobalScope::importModuleScript(ResourceURL* url)
 bool WorkerGlobalScope::loadMainScript(WorkerType type)
 {
     TRACE(WORKER, "load main script");
+
+    m_type = type;
 
     if (m_inlineMainScript) {
         String* source = m_inlineMainScript;

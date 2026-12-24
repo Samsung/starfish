@@ -59,6 +59,8 @@ public:
 
     void dispose() override;
 
+    bool dispatchErrorEvent(ErrorEventInit& errorInfo) override;
+
     DEFINE_GETTER(WorkerObjectProxy*, workerObjectProxy);
 
 #define VIRTUAL
@@ -72,6 +74,7 @@ private:
     WorkerObjectProxy* m_workerObjectProxy;
     String* m_name;
     bool m_wasTerminated;
+    bool m_isReportingError{ false };
 };
 
 } // namespace Starfish

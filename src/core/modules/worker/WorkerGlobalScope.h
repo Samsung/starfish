@@ -102,7 +102,8 @@ public:
         return m_scriptBindingInstance;
     }
 
-    void dispatchErrorEvent(ErrorEventInit& errorInfo);
+    // Returns whether the event was not canceled, i.e. the error not handled.
+    virtual bool dispatchErrorEvent(ErrorEventInit& errorInfo);
 
     bool terminate();
 
@@ -185,6 +186,7 @@ protected:
     WorkerNavigator* m_workerNavigator{ nullptr };
     Crypto* m_crypto{ nullptr };
     std::atomic_bool m_closing;
+    WorkerType m_type{ WorkerType::Classic };
     String* m_inlineMainScript{ nullptr };
 
 #if defined(STARFISH_ENABLE_IDB)

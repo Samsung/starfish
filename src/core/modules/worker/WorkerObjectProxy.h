@@ -29,6 +29,7 @@ class ExecutionContext;
 class WorkerThread;
 class MessageLoop;
 class Worker;
+class ErrorData;
 
 class WorkerObjectProxy final : public WorkerProxy {
 public:
@@ -39,6 +40,9 @@ public:
     WorkerType workerType() const;
 
     void terminateWorker();
+
+    // Fires an ErrorEvent at the Worker object.
+    void reportError(const ErrorData& error);
 
     DEFINE_GETTER(Worker*, workerObject);
 
