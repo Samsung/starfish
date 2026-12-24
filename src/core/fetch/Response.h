@@ -172,8 +172,15 @@ public:
         return m_cachePath;
     }
 
+    // What an opaque response hides from script. A worker keeps it because it
+    // can answer a page's request, or fill a cache, with the response.
+    // https://fetch.spec.whatwg.org/#concept-internal-response
+    DEFINE_GETTER_SETTER(Optional<Response*>, internalResponse,
+                         InternalResponse);
+
 private:
     std::string m_cachePath;
+    Optional<Response*> m_internalResponse;
 #endif
 };
 } // namespace Starfish

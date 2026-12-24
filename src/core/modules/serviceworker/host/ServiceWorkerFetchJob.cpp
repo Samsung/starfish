@@ -30,13 +30,17 @@
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/worker/WebWorker.h"
+#include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
+#include "core/fetch/stream/ReadableStream.h"
+#include "core/fetch/stream/ReadableStreamDefaultReader.h"
 #include "core/fetch/ResponseData.h"
 #include "core/fetch/stream/ReadableStreamBuffer.h"
 #include "core/fetch/stream/ReadableStream.h"
 #include "core/modules/worker/WorkerGlobalScope.h"
 #include "core/modules/worker/WorkerManager.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/util/String.h"
 #include "core/modules/serviceworker/FetchCacheStream.h"
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/serviceworker/host/ServiceWorkerHostConnection.h"
@@ -61,7 +65,6 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
     m_eventCanceled = false;
     m_response = nullptr;
     m_eventHandled = nullptr;
-    ServiceWorkerRegistration* registration = nullptr;
     auto scriptBindingInstance =
         client()->executionContext()->scriptBindingInstance();
 
@@ -72,13 +75,9 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
 
     if (requestData->m_destination == RequestDestination::Embed ||
         requestData->m_destination == RequestDestination::Object) {
+        // Return null: the request goes to the network.
+        fallBackToNetwork();
         return nullptr;
-    }
-
-    if (!requestData->isSubresourceRequest()) {
-        // 15. Else if request is a non-subresource request, then:
-    } else {
-        // 16. Else if request is a subresource request, then:
     }
 
     m_eventHandled = new Promise(scriptBindingInstance);
@@ -97,6 +96,10 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
     };
 
     auto request = new Request(client()->executionContext(), requestData);
+    if (data->hasBody) {
+        request->requestBody()->setBodyInit(
+            Optional<BodyInit>(BodyInit::createUSVString(data->body)));
+    }
     for (auto header : data->headerMap) {
         request->headers()->set(
             String::fromUTF8(header.first.data(), header.first.size()),
@@ -216,10 +219,119 @@ void ServiceWorkerFetchJob::fallBackToNetwork()
     m_connection->respondFetchEvent(data);
 }
 
+// Reads the body of the response to its end and passes it on to the client.
+class ServiceWorkerFetchJob::BodySender final : public ReadRequest {
+public:
+    BodySender(ServiceWorkerFetchJob* job, ReadableStream* stream)
+        : m_job(job)
+        , m_stream(stream)
+    {
+    }
+
+    void readNext()
+    {
+        m_stream->reader()->readDefaultReadRequest(this);
+    }
+
+    void chunkSteps(ScriptBindingInstance* instance, ScriptValue chunk) override
+    {
+        // https://fetch.spec.whatwg.org/#incrementally-read-loop
+        // A chunk that is not a Uint8Array object is an error.
+        auto bytes = scriptBufferSourceBytes(chunk);
+        if (!bytes) {
+            send(FetchEventBodyData::Type::Error);
+            return;
+        }
+        auto data = reinterpret_cast<const char*>(bytes.value().first);
+        send(
+            FetchEventBodyData::Type::Chunk,
+            Base64Utils::encodeBase64(std::string(data, bytes.value().second)));
+        enqueueMicrotask(
+            instance,
+            [](void* data) { static_cast<BodySender*>(data)->readNext(); },
+            this);
+    }
+
+    void closeSteps(ScriptBindingInstance*, ScriptValue) override
+    {
+        send(FetchEventBodyData::Type::Close);
+    }
+
+    void errorSteps(ScriptBindingInstance*, ScriptValue) override
+    {
+        send(FetchEventBodyData::Type::Error);
+    }
+
+private:
+    void send(FetchEventBodyData::Type type,
+              const std::string& chunk = std::string())
+    {
+        auto data = new FetchEventBodyData();
+        data->contextId = m_job->m_contextId;
+        data->fetchTaskId = m_job->m_id;
+        data->type = type;
+        data->chunk = chunk;
+        m_job->m_connection->sendFetchEventBody(data);
+    }
+
+    ServiceWorkerFetchJob* m_job;
+    ReadableStream* m_stream;
+};
+
 void ServiceWorkerFetchJob::successJob()
 {
     TRACE(HOST, "successJob:", CSTR(m_url));
 
+    // The response of a cache is in a file already, unless the worker has
+    // deleted the cache since.
+    if (LocalStorageHelper::File::exists(m_response->cachePath()) &&
+        !m_response->responseBody()->bodyDisturbedOrLocked()) {
+        respond(m_response->cachePath(), true);
+        return;
+    }
+
+    auto stream = new FetchCacheStream(ServiceWorkerAgent::instance()
+                                           ->starfish()
+                                           ->storagePathProvider()
+                                           .getServiceWorkerDataDirectoryPath(),
+                                       true);
+    stream->open("temp");
+    // A stream that script has not closed yet may stay open for as long as the
+    // page reads it.
+    auto body = m_response->responseBody();
+    if (body->bodyInit().hasValue() &&
+        body->bodyInit().value().isReadableStreamValue() &&
+        !body->body()->bodyComplete() && !body->bodyDisturbedOrLocked()) {
+        auto path = stream->writeResponseHead(m_url, m_response);
+        if (path.empty()) {
+            failJob();
+            return;
+        }
+        respond(path, false, true);
+        body->body()->lock();
+        (new BodySender(this, body->body()))->readNext();
+        return;
+    }
+
+    stream->writeResponse(
+        m_url, m_response,
+        [](void* data, const std::string& path) {
+            auto job = static_cast<ServiceWorkerFetchJob*>(data);
+            // A body that was used or that fails makes the response a network
+            // error.
+            // https://w3c.github.io/ServiceWorker/#fetch-event-respondwith
+            if (path.empty()) {
+                job->failJob();
+            } else {
+                job->respond(path, false);
+            }
+        },
+        this);
+}
+
+void ServiceWorkerFetchJob::respond(const std::string& path, bool isCached,
+                                    bool isStreaming)
+{
     if (eventHandled()) {
         eventHandled()->fulfill(scriptUndefined());
     }
@@ -227,24 +339,9 @@ void ServiceWorkerFetchJob::successJob()
     auto data = FetchEventResponseData::createFetchEventResponseData(
         m_contextId, m_id, m_url);
     data->isSuccessful = true;
-
-    // The worker may have deleted the cache its response came from.
-    if (!LocalStorageHelper::File::exists(m_response->cachePath())) {
-        data->isCached = false;
-        auto stream =
-            new FetchCacheStream(ServiceWorkerAgent::instance()
-                                     ->starfish()
-                                     ->storagePathProvider()
-                                     .getServiceWorkerDataDirectoryPath(),
-                                 true);
-        stream->open("temp");
-        stream->writeResponse(data->url->hashValue(), m_response);
-        data->responsePath = m_response->cachePath();
-    } else {
-        data->isCached = true;
-        data->cachePath = m_response->cachePath();
-    }
-
+    data->isCached = isCached;
+    data->isStreaming = isStreaming;
+    (isCached ? data->cachePath : data->responsePath) = path;
     m_connection->respondFetchEvent(data);
 }
 

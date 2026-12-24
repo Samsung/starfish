@@ -230,6 +230,14 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
     } else if (msgName == "respondFetchEvent") {
         auto data = reinterpret_cast<FetchEventResponseData*>(msg.param(0));
         respondFetchEvent(data);
+    } else if (msgName == "sendFetchEventBody") {
+        auto data = downcast<FetchEventBodyData*>(msg.param(0));
+        auto handler =
+            ServiceWorkerProcessManager::instance()->findFetchEventHandler(
+                data->contextId);
+        if (handler) {
+            handler->receiveFetchEventBody(data);
+        }
     } else {
         STARFISH_LOG_ERROR("Unknown message is received: %s", msgName.c_str());
         STARFISH_ASSERT_NOT_REACHED();

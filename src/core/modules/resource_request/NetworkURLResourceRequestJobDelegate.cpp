@@ -1479,9 +1479,12 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
                 }
                 request->m_responseData->m_passedCorsCheck = allowed;
             }
-            request->m_lastLocation =
+            // Without a redirect of its own it keeps the one that a service
+            // worker's response made before.
+            auto lastLocation =
                 nwd->httpTransaction->httpResponse().lastLocation();
-            if (request->m_lastLocation.size() > 0) {
+            if (lastLocation.size() > 0) {
+                request->m_lastLocation = lastLocation;
                 char* effectiveURL = nwd->httpTransaction->effectiveURL();
                 if (effectiveURL != nullptr) {
                     request->setLastEffectiveURL(effectiveURL);

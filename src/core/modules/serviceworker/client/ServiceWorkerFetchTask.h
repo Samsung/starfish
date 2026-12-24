@@ -28,7 +28,9 @@ namespace Starfish {
 class ResourceRequest;
 class ResourceRequestJobInterface;
 class FetchEventResponseData;
+class FetchEventBodyData;
 class FetchEventHandler;
+struct StoredResponse;
 
 class ServiceWorkerFetchTask : public gc {
 public:
@@ -40,11 +42,16 @@ public:
     bool request(String* body, bool allowCache);
 
     void onResponse(FetchEventResponseData* data);
+    void onBody(FetchEventBodyData* data);
 
     DEFINE_GETTER(ResourceRequest*, resourceRequest);
     DEFINE_GETTER(ServiceWorkerFetchKey, id);
+    DEFINE_GETTER(NULLABLE String*, body);
 
 private:
+    // False when the response is not to be followed.
+    bool followRedirect(const StoredResponse& response);
+
     ResourceRequest* m_resourceRequest;
     ResourceRequestJobInterface* m_job;
     String* m_body{ nullptr };
@@ -52,6 +59,7 @@ private:
     FetchEventHandler* m_fetchEventHandler{ nullptr };
     ServiceWorkerFetchKey m_id{ 0 };
     bool m_enabled{ false };
+    uint8_t m_redirectCount{ 0 };
 };
 
 } // namespace Starfish

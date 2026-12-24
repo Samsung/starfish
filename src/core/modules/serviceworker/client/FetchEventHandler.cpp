@@ -82,9 +82,24 @@ void FetchEventHandler::respondFetchEvent(FetchEventResponseData* data)
     STARFISH_ASSERT(
         task->resourceRequest()->url()->urlString()->equals(data->url));
 
+    // First, as following a redirect adds the task again.
+    if (!data->isStreaming) {
+        m_fetchTaskMap.erase(it);
+    }
     task->onResponse(data);
+}
 
-    m_fetchTaskMap.erase(it);
+void FetchEventHandler::receiveFetchEventBody(FetchEventBodyData* data)
+{
+    auto it = m_fetchTaskMap.find(data->fetchTaskId);
+    if (it == m_fetchTaskMap.end()) {
+        return;
+    }
+    auto task = it->second;
+    if (data->type != FetchEventBodyData::Type::Chunk) {
+        m_fetchTaskMap.erase(it);
+    }
+    task->onBody(data);
 }
 
 void FetchEventHandler::sendEvent(ServiceWorkerFetchTask* task)
@@ -93,9 +108,18 @@ void FetchEventHandler::sendEvent(ServiceWorkerFetchTask* task)
         task->resourceRequest());
     data->scopeURL = m_scopeURL;
     data->fetchTaskId = task->id();
+    if (task->body() && !task->body()->isEmpty()) {
+        data->hasBody = true;
+        data->body = task->body();
+    }
 
     TRACE(CLIENT, CSTR(data->url));
     m_connection->fetchEvent(data);
+}
+
+bool FetchEventHandler::isInScope(ResourceURL* url)
+{
+    return m_scopeURL && url->urlString()->startsWith(m_scopeURL);
 }
 
 ServiceWorkerFetchKey FetchEventHandler::fetchTaskId()

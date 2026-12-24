@@ -27,6 +27,7 @@
 #include "core/fetch/HeadersData.h"
 #include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
+#include "core/fetch/stream/ReadableStream.h"
 #include "platform/network/http/HTTPStatus.h"
 #if defined(STARFISH_ENABLE_CDP)
 #include "core/cdp/CDPDispatcher.h"
@@ -50,6 +51,16 @@ public:
         }
 #endif
         if (fromExplicit) {
+            // shortcut: only a response that a service worker is still
+            // producing is given to script before its end. Do the same for one
+            // from the network once Body can consume a native stream that is
+            // still open.
+            if (request->isResponseStreaming() &&
+                request->redirectAllowedByConnectSrc() &&
+                (request->readyState() == ReadyState::HeadersReceived ||
+                 request->readyState() == ReadyState::Loading)) {
+                m_fetch->stream(request);
+            }
             if (request->readyState() == ReadyState::Done) {
                 // Checked first so that a blocked redirect is reported even
                 // when the request failed in another way too.
@@ -235,9 +246,56 @@ void Fetch::start()
     }
 }
 
+static void fillResponse(Response* response, ResourceRequest* request)
+{
+    auto status = request->status();
+    response->setStatus(status);
+    response->setStatusText(request->responseStatusText());
+    response->setOk(response->ok());
+    response->setRedirected(request->isRedirected());
+    response->setType(request->responseType());
+    response->setMimeType(request->responseMimeType());
+    response->setUrl(request->responseURL());
+    response->setHeadersFromHeaderMap(request->responseHeaderMap(), request);
+    response->responseBody()->pushResponseData(request);
+}
+
 void Fetch::reject(ScriptValue reason)
 {
-    m_promise->reject(reason);
+    if (m_stream) {
+        m_stream->error(reason);
+    } else {
+        m_promise->reject(reason);
+    }
+}
+
+void Fetch::stream(ResourceRequest* request)
+{
+    if (m_isFinished) {
+        return;
+    }
+    auto instance = executionContext()->scriptBindingInstance();
+    if (!m_stream) {
+        fillResponse(m_response, request);
+        m_stream = new ReadableStream(executionContext(), NullOption,
+                                      scriptUndefined());
+        BodyInit body;
+        m_response->responseBody()->setBodyInit(
+            BodyInit(BodyInit::createReadableStream(m_stream.value())));
+        m_promise->fulfill(m_response->scriptValue());
+    }
+    auto& bytes = request->response();
+    if (!bytes.empty()) {
+        void* buffer = malloc(bytes.size());
+        STARFISH_RELEASE_ASSERT(buffer);
+        memcpy(buffer, bytes.data(), bytes.size());
+        auto chunk = createScriptUint8Array(instance, buffer, bytes.size());
+        bytes.clear();
+        // A stream that script has cancelled takes no more.
+        if (m_stream->state() == ReadableStream::Readable) {
+            m_stream->enqueueScriptChunk(createScriptValue(chunk));
+        }
+    }
 }
 
 bool Fetch::finish()
@@ -275,6 +333,10 @@ void Fetch::success(ResourceRequest* request)
     if (!finish()) {
         return;
     }
+    if (m_stream) {
+        m_stream->close();
+        return;
+    }
     auto type = request->responseType();
     // An opaque filtered response exposes no URL, headers, or body, and an
     // opaque-redirect one only the URL.
@@ -283,24 +345,20 @@ void Fetch::success(ResourceRequest* request)
     if (type == ResponseType::Opaque || type == ResponseType::Opaqueredirect) {
         m_response->setType(type);
         if (type == ResponseType::Opaqueredirect) {
-            m_response->setUrl(request->url()->urlString());
+            m_response->setUrl(request->responseURL());
         }
         m_response->setStatus(0);
         m_response->headers()->setGuard(Guard::Immutable);
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && defined(STARFISH_WEBWORKER_HOST)
+        auto internalResponse = new Response(executionContext());
+        fillResponse(internalResponse, request);
+        m_response->setInternalResponse(internalResponse);
+#endif
         m_promise->fulfill(m_response->scriptValue());
         return;
     }
 
-    auto status = request->status();
-    m_response->setStatus(status);
-    m_response->setStatusText(httpStatusCodeToText(status));
-    m_response->setOk(m_response->ok());
-    m_response->setRedirected(request->isRedirected());
-    m_response->setType(request->responseType());
-    m_response->setMimeType(request->responseMimeType());
-    m_response->setUrl(request->url()->urlString());
-    m_response->setHeadersFromHeaderMap(request->responseHeaderMap(), request);
-    m_response->responseBody()->pushResponseData(request);
+    fillResponse(m_response, request);
     m_promise->fulfill(m_response->scriptValue());
 }
 

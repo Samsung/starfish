@@ -196,6 +196,7 @@ void Message::archive(Archiver& ar, Archivable** archivable_)
     ARCHIVE(ExceptionData);
     ARCHIVE(UpdateRegistrationState);
     ARCHIVE(UpdateWorkerStateData);
+    ARCHIVE(FetchEventBodyData);
     ARCHIVE(ContextRequestData);
     ARCHIVE(ServiceWorkerMessageData);
     ARCHIVE(FetchEventRequestData);

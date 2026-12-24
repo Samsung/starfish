@@ -39,7 +39,16 @@ FetchEventRequestData* FetchEventRequestData::createFetchEventRequestData(
     data->destination = request->requestDestination();
     data->method = request->method();
     data->headerMap = request->resquestHeaderMap();
-    // TODO: copy other options
+    auto requestData = request->requestData();
+    data->mode = requestData->m_mode;
+    data->credentials = requestData->m_credentials;
+    data->cache = requestData->m_cache;
+    // https://html.spec.whatwg.org/multipage/browsing-the-web.html#create-navigation-params-by-fetching
+    // The redirect mode of a navigation request is "manual", though the
+    // engine lets the network follow its redirects.
+    data->redirect = requestData->m_mode == RequestMode::Navigate
+                         ? RequestRedirect::Manual
+                         : requestData->m_redirect;
     return data;
 }
 
@@ -49,6 +58,10 @@ RequestData* FetchEventRequestData::toRequestData()
     data->m_url = new ResourceURL(url, baseURL);
     data->m_destination = destination;
     data->m_method = method;
+    data->m_mode = mode;
+    data->m_credentials = credentials;
+    data->m_cache = cache;
+    data->m_redirect = redirect;
     return data;
 }
 

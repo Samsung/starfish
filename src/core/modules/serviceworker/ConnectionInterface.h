@@ -34,6 +34,7 @@ class ExceptionData;
 class ContextRequestData;
 class FetchEventRequestData;
 class FetchEventResponseData;
+class FetchEventBodyData;
 class ServiceWorkerMessageData;
 
 // IServiceWorkerHostConnection which is used on `Client`
@@ -84,6 +85,7 @@ public:
     virtual void fireEventRequest(String* scriptURL, String* eventName) = 0;
 
     virtual void respondFetchEvent(FetchEventResponseData* data) = 0;
+    virtual void sendFetchEventBody(FetchEventBodyData* data) = 0;
     // https://w3c.github.io/ServiceWorker/#dom-client-postmessage
     virtual void postMessageToClient(ServiceWorkerMessageData* data) = 0;
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm

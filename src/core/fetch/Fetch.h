@@ -34,6 +34,7 @@ namespace Starfish {
 extern RequestOrUSVString toRequestOrUSVStringFromValueRef(
     Escargot::ExecutionStateRef* state, Escargot::ValueRef* from);
 
+class ReadableStream;
 class Request;
 #if defined(STARFISH_ENABLE_CDP)
 struct DocumentRequestToken;
@@ -52,6 +53,7 @@ public:
 
     void start();
     void success(ResourceRequest* request);
+    void stream(ResourceRequest* request);
     void fail();
     void abort(ScriptValue reason);
 #if defined(STARFISH_ENABLE_CDP)
@@ -75,6 +77,8 @@ private:
     ResourceRequest* m_resourceRequest;
     Promise* m_promise;
     Optional<Abort*> m_abort;
+    // The body of a response that was given to script before its end.
+    Optional<ReadableStream*> m_stream;
     bool m_isFinished;
 #if defined(STARFISH_ENABLE_CDP)
     Optional<DocumentRequestToken*> m_cdpFetchToken;
@@ -93,6 +97,7 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_resourceRequest));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_promise));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_abort));
+        GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_stream));
 #if defined(STARFISH_ENABLE_CDP)
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_cdpFetchToken));
 #endif

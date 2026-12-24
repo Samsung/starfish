@@ -1,6 +1,3 @@
-const map = new WeakMap();
-const wm = (o) => map.get(o);
-
 const requires = (i, args) => {
   if (args.length < i) {
     throw new TypeError(
@@ -11,34 +8,26 @@ const requires = (i, args) => {
 
 const isReq = (req) => req && req instanceof Request;
 
-function openDB() {
-  return new Promise((rs) => {
-    // Open (or create) the database
-    const open = indexedDB.open('cachestorage', 4);
-    // Create the schema
-    open.onupgradeneeded = () => {
-      const db = open.result;
-      // cointains all storage containsers
-      db.createObjectStore('storages', { keyPath: 'cacheName' });
-      // contains all cache of request and responses
-      const cacheStore = db.createObjectStore('caches', {
-        autoIncrement: true,
-      });
-      cacheStore.createIndex('cacheName', 'cacheName', { unique: false });
-    };
+const strip = (url, ignoreSearch) => {
+  url = url.split('#')[0];
+  return ignoreSearch ? url.split('?')[0] : url;
+};
 
-    open.onsuccess = () => {
-      // Start a new transaction
-      rs(open.result);
-    };
-  });
+// The URLs of the entries that match, in the order they were added.
+async function matchingURLs(wrap, request, options) {
+  const { ignoreMethod, ignoreSearch } = options || {};
+  if (request === undefined) return internal.cache_keys(wrap);
+  request = isReq(request) ? request : new Request(request);
+  if (request.method !== 'GET' && !ignoreMethod) return [];
+  const url = strip(request.url, ignoreSearch);
+  const urls = await internal.cache_keys(wrap);
+  return urls.filter((entry) => strip(entry, ignoreSearch) === url);
 }
 
 const kWrap = Symbol('kWrap');
 
 class Cache {
   constructor(cacheName, wrap) {
-    map.set(this, cacheName);
     this[kWrap] = wrap;
   }
 
@@ -50,53 +39,22 @@ class Cache {
    * @return {Promise}      [description]
    */
   async match(req, options) {
+    requires(1, arguments);
+    req = isReq(req) ? req : new Request(req);
     return (await this.matchAll(req, options))[0];
   }
 
   // Returns a Promise that resolves to an array
   // of all matching requests in the Cache object.
-  async matchAll(req, options = {}) {
-    if (req.method === 'HEAD') return [];
-    return new Promise(async (resolve) => {
-      let result = [];
-      try {
-        result = await internal.matchAll(this[kWrap], req.url);
-        resolve(result);
-      } catch (e) {
-        throw e;
-      }
-    });
-
-    // Start a new transaction
-    /*
-    const cacheName = wm(this);
-    const db = await openDB();
-    const result = [];
-    const tx = db.transaction('caches', 'readonly');
-    const caches = tx.objectStore('caches');
-    const index = caches.index('cacheName');
-    const request = index.openCursor(IDBKeyRange.only(cacheName));
-    request.onsuccess = function () {
-      const cursor = this.result;
-
-      if (cursor) {
-        if ((req.url || req) === cursor.value.reqUrl) {
-          const initData = Object.assign(
-            {
-              url: cursor.value.resUrl,
-            },
-            cursor.value,
-          );
-
-          const res = new Response(cursor.value.body, initData);
-          result.push(res);
-        }
-        cursor.continue();
-      }
-    };
-
-    return new Promise((rs) => (tx.oncomplete = () => rs(result)));
-    */
+  async matchAll(req, options) {
+    if (req === undefined || (options && options.ignoreSearch)) {
+      const urls = await matchingURLs(this[kWrap], req, options);
+      const found = urls.map((url) => internal.matchAll(this[kWrap], url));
+      return (await Promise.all(found)).map((responses) => responses[0]);
+    }
+    if (isReq(req) && req.method !== 'GET' && !(options && options.ignoreMethod))
+      return [];
+    return internal.matchAll(this[kWrap], req);
   }
 
   // Takes a URL, retrieves it and adds the resulting response
@@ -242,88 +200,21 @@ class Cache {
   // Finds the Cache entry whose key is the request, and if found,
   // deletes the Cache entry and returns a Promise that resolves to true.
   // If no Cache entry is found, it returns false.
-  async delete(request, options = {}) {
+  async delete(request, options) {
     requires(1, arguments);
-    const cacheName = wm(this);
-
-    const { ignoreMethod } = options;
-    const r = isReq(request) ? request : new Request(request);
-
-    if (!['GET', 'HEAD'].includes(r.method) && ignoreMethod) {
-      return false;
-    }
-
-    const { method } = r;
-    const url = r.url.replace(/#.*$/, '');
-    const db = await openDB();
-
-    // Start a new transaction
-    const tx = db.transaction('caches', 'readwrite');
-    const caches = tx.objectStore('caches');
-    const index = caches.index('cacheName');
-    const query = index.openCursor(IDBKeyRange.only(cacheName));
+    request = isReq(request) ? request : new Request(request);
 
     let deleted = false;
-
-    query.onsuccess = function () {
-      const cursor = this.result;
-
-      if (cursor) {
-        if (
-          url === cursor.value.reqUrl &&
-          (ignoreMethod || method === cursor.value.reqMethod)
-        ) {
-          deleted = true;
-          caches.delete(cursor.primaryKey);
-        }
-        cursor.continue();
-      }
-    };
-
-    return new Promise((rs) => (tx.oncomplete = () => rs(deleted)));
+    for (const url of await matchingURLs(this[kWrap], request, options)) {
+      if (await internal.cache_delete(this[kWrap], url)) deleted = true;
+    }
+    return deleted;
   }
 
   // Returns a Promise that resolves to an array of Cache keys.
-  async keys(request, options = {}) {
-    let url;
-    const folder = wm(this);
-    const { ignoreMethod = false, ignoreSearch = false } = options;
-
-    // using new Request to normalize fragment and trailing slash
-    if (request !== undefined) {
-      request = new Request(request);
-
-      url = request.url.split('#')[0];
-
-      if (request.method !== 'GET' && !ignoreMethod) return [];
-    }
-
-    const search =
-      request === undefined
-        ? (a) => a
-        : (a) =>
-            a.filter((a) => {
-              if (ignoreSearch) {
-                a = a.reqUrl.split('?')[0];
-                url = url.split('?')[0];
-              } else {
-                a = a.reqUrl;
-              }
-
-              return a === url;
-            });
-
-    const db = await openDB();
-
-    const responses = await new Promise((rs) => {
-      const tx = db.transaction('caches', 'readonly');
-      const store = tx.objectStore('caches');
-      const cacheName = store.index('cacheName');
-      const request = cacheName.getAll(IDBKeyRange.only(folder));
-      request.onsuccess = () => rs(request.result);
-    });
-
-    return search(responses).map((response) => new Request(response.reqUrl));
+  async keys(request, options) {
+    const urls = await matchingURLs(this[kWrap], request, options);
+    return urls.map((url) => new Request(url));
   }
 }
 

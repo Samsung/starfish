@@ -26,9 +26,11 @@
 
 namespace Starfish {
 
+class ResourceURL;
 class ServiceWorkerFetchTask;
 class ServiceWorkerClientConnection;
 class FetchEventResponseData;
+class FetchEventBodyData;
 class GlobalScope;
 
 class FetchEventHandler : public gc {
@@ -37,8 +39,10 @@ public:
     void start(ServiceWorkerClientConnection* connection, String* scopeURL);
 
     void respondFetchEvent(FetchEventResponseData* data);
+    void receiveFetchEventBody(FetchEventBodyData* data);
 
     ServiceWorkerFetchKey fetchTaskId();
+    bool isInScope(ResourceURL* url);
 
     DEFINE_GETTER_SETTER(bool, fetchFromServiceWorker, FetchFromServiceWorker);
 

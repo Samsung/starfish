@@ -35,6 +35,8 @@ class ServiceWorkerGlobalScope;
 class ServiceWorkerHostConnection;
 
 class ServiceWorkerFetchJob : public gc {
+    class BodySender;
+
 public:
     ServiceWorkerFetchJob(ServiceWorkerGlobalScope* client,
                           ServiceWorkerContextId contextId,
@@ -52,6 +54,8 @@ public:
     void failJob();
     void fallBackToNetwork();
     void successJob();
+    void respond(const std::string& path, bool isCached,
+                 bool isStreaming = false);
 
     DEFINE_GETTER(ServiceWorkerGlobalScope*, client);
     DEFINE_GETTER(ServiceWorkerHostConnection*, connection);

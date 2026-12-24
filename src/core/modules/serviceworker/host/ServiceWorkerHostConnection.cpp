@@ -135,6 +135,16 @@ void ServiceWorkerHostConnection::respondFetchEvent(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::sendFetchEventBody(FetchEventBodyData* data)
+{
+    JsonWriter writer;
+    Message msg("sendFetchEventBody");
+    msg.addParam(data);
+    msg.archive(writer);
+
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::onUpdateWorkerState(String* scriptURL,
                                                       ServiceWorkerState state)
 {

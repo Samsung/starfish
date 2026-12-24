@@ -48,7 +48,10 @@ RequestData::RequestData()
 // https://fetch.spec.whatwg.org/#subresource-request
 bool RequestData::isSubresourceRequest()
 {
+    // https://fetch.spec.whatwg.org/#subresource-request
+    // The empty string is one of them: fetch(), XMLHttpRequest and so on.
     switch (m_destination) {
+    case RequestDestination::Empty:
     case RequestDestination::Audio:
     case RequestDestination::AudioWorkLet:
     case RequestDestination::Font:

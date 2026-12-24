@@ -20,6 +20,10 @@
 #if defined(STARFISH_ENABLE_SERVICE_WORKER)
 
 #include "StarfishConfig.h"
+
+#include <chrono>
+#include <map>
+
 #include "core/modules/threading/Thread.h"
 #include "core/modules/profiling/Profiling.h"
 #include "core/modules/resource_request/ResourceRequest.h"
@@ -29,36 +33,53 @@
 #include "core/fetch/Response.h"
 #include "core/fetch/ResponseData.h"
 #include "core/fetch/Body.h"
+#include "core/fetch/Headers.h"
+#include "core/fetch/HeadersData.h"
+#include "binding/ScriptBindingInstance.h"
+#include "core/dom/ExecutionContext.h"
 #include "core/fetch/Request.h"
 #include "core/fetch/stream/ReadableStreamBuffer.h"
 #include "core/fetch/stream/ReadableStream.h"
 #include "core/modules/serviceworker/FetchCacheStream.h"
+#include "platform/network/http/HTTPUtil.h"
 
 namespace Starfish {
 
-FetchCacheStreamResponseData* FetchCacheStreamResponseData::create(
-    Response* response)
+// Names the layout below, so that a file in another one reads as absent.
+static const char* const s_responseFormat = "response-2";
+static const char* const s_temporarySuffix = ".tmp";
+
+bool StoredResponse::read(const std::string& path)
 {
-    STARFISH_ASSERT(isMainThread());
-
-    auto data = new FetchCacheStreamResponseData;
-    data->mimeType = response->mimeType()->toUTF8NonGCString();
-    auto responseBuffer = response->body()->streamBuffer()->buffer();
-    data->buffer.assign(responseBuffer.begin(), responseBuffer.end());
-    return data;
-}
-
-void FetchCacheStreamResponseData::applyResponse(Response* response)
-{
-    STARFISH_ASSERT(isMainThread());
-
-    response->setMimeType(String::fromUTF8(mimeType.data(), mimeType.size()));
-    response->createReadableStream();
-    response->body()->streamBuffer()->buffer().assign(buffer.begin(),
-                                                      buffer.end());
-    if (!cachePath.empty()) {
-        response->setCachePath(cachePath);
+    LocalStorageHelper::Reader reader(path);
+    std::string format, number;
+    if (!reader.readString(format) || format != s_responseFormat) {
+        return false;
     }
+    auto readNumber = [&]() {
+        number.clear();
+        reader.readString(number);
+        return std::strtoul(number.data(), nullptr, 10);
+    };
+    // The time and the request URL, which only entryURLs() needs.
+    std::string requestURL;
+    readNumber();
+    reader.readString(requestURL);
+    type = static_cast<ResponseType>(readNumber());
+    status = readNumber();
+    redirected = readNumber();
+    reader.readString(url);
+    reader.readString(statusText);
+    reader.readString(mimeType);
+    for (size_t count = readNumber(); count > 0; count--) {
+        std::string name, value;
+        reader.readString(name);
+        reader.readString(value);
+        // Headers keeps its names in lower case, and the loader looks them up
+        // as HTTPHeaderMap spells them.
+        headers[HTTPUtil::tryToConvertToHeaderMapString(name)] = value;
+    }
+    return reader.readVector(body);
 }
 
 FetchCacheStream::FetchCacheStream(const std::string& rootPath,
@@ -111,59 +132,155 @@ bool FetchCacheStream::open(const std::string& dirName)
     return true;
 }
 
-bool FetchCacheStream::writeResponse(size_t urlHashValue,
-                                     FetchCacheStreamResponseData* data)
+#if defined(STARFISH_WEBWORKER_HOST)
+// Orders the entries of a cache, so no two are the same.
+static uint64_t nextEntryTime()
 {
-    TRACE(SVCWORKER);
-    auto path = getCachePath(urlHashValue);
-
-    LocalStorageHelper::Writer writer(path);
-    RETURN_FALSE_IF_FAILED(writer.writeString(data->mimeType));
-
-    RETURN_FALSE_IF_FAILED(writer.writeVector(data->buffer));
-
-    data->cachePath = path;
-
-    return true;
+    static uint64_t s_lastTime = 0;
+    uint64_t now = std::chrono::duration_cast<std::chrono::microseconds>(
+                       std::chrono::system_clock::now().time_since_epoch())
+                       .count();
+    s_lastTime = std::max(now, s_lastTime + 1);
+    return s_lastTime;
 }
 
-bool FetchCacheStream::writeResponse(size_t urlHashValue, Response* response)
+static bool writeFile(const std::string& path, uint64_t time,
+                      const std::string& requestURL, Response* response,
+                      const char* body, size_t size)
 {
-    STARFISH_ASSERT(isMainThread());
-    TRACE(SVCWORKER);
-
-    auto path = getCachePath(urlHashValue);
-    response->createReadableStream();
-    auto streamBuffer = response->body()->streamBuffer();
-
-    LocalStorageHelper::Writer writer(path);
-    RETURN_FALSE_IF_FAILED(writer.writeString(streamBuffer->mineType()));
-
-    RETURN_FALSE_IF_FAILED(writer.writeVector(streamBuffer->buffer()));
-
-    response->setCachePath(path);
-
-    return true;
+    Response* source = response->internalResponse()
+                           ? response->internalResponse().value()
+                           : response;
+    // A page may be reading the entry this replaces.
+    std::string temporaryPath = path + s_temporarySuffix;
+    {
+        LocalStorageHelper::Writer writer(temporaryPath);
+        RETURN_FALSE_IF_FAILED(writer.writeString(s_responseFormat));
+        writer.writeString(std::to_string(time));
+        writer.writeString(requestURL);
+        writer.writeString(
+            std::to_string(static_cast<int>(response->typeValue())));
+        writer.writeString(std::to_string(source->status()));
+        writer.writeString(std::to_string(source->redirected()));
+        writer.writeString(source->url()->toUTF8NonGCString());
+        writer.writeString(source->statusText()->toUTF8NonGCString());
+        writer.writeString(source->mimeType()->toUTF8NonGCString());
+        auto& headers =
+            source->headers()->headersData()->httpHeaderMap()->headerMap();
+        writer.writeString(std::to_string(headers.size()));
+        for (const auto& header : headers) {
+            writer.writeString(header.first);
+            writer.writeString(header.second);
+        }
+        writer.writeBuffer(body, size);
+    }
+    return rename(temporaryPath.data(), path.data()) == 0;
 }
 
-bool FetchCacheStream::writeResponse(Request* request, Response* response)
+std::string FetchCacheStream::writeResponseHead(String* url, Response* response)
 {
-    return writeResponse(request->url()->hashValue(), response);
+    auto path = getCachePath(url->hashValue());
+    return writeFile(path, nextEntryTime(), url->toUTF8NonGCString(), response,
+                     "", 0)
+               ? path
+               : std::string();
 }
 
-bool FetchCacheStream::readResponse(size_t urlHashValue,
-                                    FetchCacheStreamResponseData* data)
+void FetchCacheStream::writeResponse(String* url, Response* response,
+                                     WriteCallback callback, void* data)
 {
     TRACE(SVCWORKER);
-    auto path = getCachePath(urlHashValue);
+    auto path = getCachePath(url->hashValue());
+    std::string requestURL = url->toUTF8NonGCString();
+    // Taken here as bodies may end in another order than they were put.
+    uint64_t time = nextEntryTime();
 
-    LocalStorageHelper::Reader reader(path);
-    RETURN_FALSE_IF_FAILED(reader.readString(data->mimeType));
-    RETURN_FALSE_IF_FAILED(reader.readVector(data->buffer));
+    if (response->internalResponse()) {
+        // It has been received to its end, and script cannot have read it.
+        auto buffer = response->internalResponse()
+                          ->responseBody()
+                          ->body()
+                          ->streamBuffer();
+        bool written = writeFile(path, time, requestURL, response,
+                                 buffer->data(), buffer->size());
+        callback(data, written ? path : std::string());
+        return;
+    }
 
-    data->cachePath = path;
+    Body* body = response->responseBody();
+    if (!body->bodyInit().hasValue() && !body->body()) {
+        callback(data, writeFile(path, time, requestURL, response, "", 0)
+                           ? path
+                           : std::string());
+        return;
+    }
+    if (body->bodyDisturbedOrLocked()) {
+        callback(data, std::string());
+        return;
+    }
 
-    return true;
+    struct Params : public gc {
+        std::string* path;
+        uint64_t time;
+        String* requestURL;
+        Response* response;
+        WriteCallback callback;
+        void* data;
+
+        void finish(bool written)
+        {
+            std::string result;
+            if (written) {
+                result.swap(*path);
+            }
+            delete path;
+            path = nullptr;
+            callback(data, result);
+        }
+    };
+    auto params = new Params;
+    params->path = new std::string(path);
+    params->time = time;
+    params->requestURL = url;
+    params->response = response;
+    params->callback = callback;
+    params->data = data;
+
+    auto instance = response->executionContext()->scriptBindingInstance();
+    auto onRead = createScriptFunction(
+        instance, std::string(""),
+        [](Escargot::ExecutionStateRef* state, ScriptValue thisValue,
+           size_t argc, ScriptValue* argv,
+           bool isNewExpression) -> ScriptValue {
+            auto params = static_cast<Params*>(state->resolveCallee()
+                                                   .value()
+                                                   ->asFunctionObject()
+                                                   ->extraData());
+            auto bytes = scriptBufferSourceBytes(argv[0]);
+            params->finish(
+                bytes &&
+                writeFile(*params->path, params->time,
+                          params->requestURL->toUTF8NonGCString(),
+                          params->response,
+                          reinterpret_cast<const char*>(bytes.value().first),
+                          bytes.value().second));
+            return scriptUndefined();
+        },
+        1, true, false);
+    onRead->asFunctionObject()->setExtraData(params);
+    auto onError = createScriptFunction(
+        instance, std::string(""),
+        [](Escargot::ExecutionStateRef* state, ScriptValue thisValue,
+           size_t argc, ScriptValue* argv,
+           bool isNewExpression) -> ScriptValue {
+            static_cast<Params*>(
+                state->resolveCallee().value()->asFunctionObject()->extraData())
+                ->finish(false);
+            return scriptUndefined();
+        },
+        1, true, false);
+    onError->asFunctionObject()->setExtraData(params);
+    body->arrayBuffer()->then(onRead, onError);
 }
 
 bool FetchCacheStream::readResponse(String* url, Response* response)
@@ -172,37 +289,71 @@ bool FetchCacheStream::readResponse(String* url, Response* response)
     TRACE(SVCWORKER);
 
     auto path = getCachePath(url->hashValue());
-    response->createReadableStream();
-    auto streamBuffer = response->body()->streamBuffer();
+    StoredResponse stored;
+    RETURN_FALSE_IF_FAILED(stored.read(path));
 
-    LocalStorageHelper::Reader reader(path);
-    String* mineType = nullptr;
-    RETURN_FALSE_IF_FAILED(reader.readString(mineType));
-    response->setMimeType(mineType);
-
-    RETURN_FALSE_IF_FAILED(reader.readVector(streamBuffer->buffer()));
-
+    response->setType(stored.type);
     response->setCachePath(path);
+    Response* target = response;
+    if (stored.type == ResponseType::Opaque ||
+        stored.type == ResponseType::Opaqueredirect) {
+        target = new Response(response->executionContext());
+        response->setStatus(0);
+        response->setInternalResponse(target);
+    }
+    target->setUrl(String::fromUTF8(stored.url.data(), stored.url.size()));
+    target->setStatus(stored.status);
+    target->setStatusText(
+        String::fromUTF8(stored.statusText.data(), stored.statusText.size()));
+    target->setRedirected(stored.redirected);
+    target->setMimeType(
+        String::fromUTF8(stored.mimeType.data(), stored.mimeType.size()));
+    target->setHeadersFromHeaderMap(stored.headers);
+    response->headers()->setGuard(Guard::Immutable);
+    target->createReadableStream();
+    auto buffer = target->responseBody()->body()->streamBuffer();
+    buffer->setMimeType(target->mimeType());
+    buffer->push(stored.body.data(), stored.body.size());
 
     return true;
 }
 
-bool FetchCacheStream::readResponseFromFile(const std::string& path,
-                                            ResourceRequest* resourceRequest)
+std::vector<std::string> FetchCacheStream::entryURLs()
 {
+    std::vector<std::string> names;
+    LocalStorageHelper::File::getFileNamesInDirectory(
+        names, m_cacheDirPath, LocalStorageHelper::File::Type::REGULAR);
+    std::map<uint64_t, std::string> entries;
+    for (const auto& name : names) {
+        // A file whose writing was interrupted.
+        if (name.find(s_temporarySuffix) != std::string::npos) {
+            continue;
+        }
+        // Reads no further than it needs, as the bodies may be large.
+        LocalStorageHelper::Reader reader(m_cacheDirPath + "/" + name);
+        std::string format, time, url;
+        if (reader.readString(format) && format == s_responseFormat &&
+            reader.readString(time) && reader.readString(url)) {
+            entries[std::strtoull(time.data(), nullptr, 10)] = url;
+        }
+    }
+    std::vector<std::string> urls;
+    for (const auto& entry : entries) {
+        urls.push_back(entry.second);
+    }
+    return urls;
+}
+
+bool FetchCacheStream::deleteEntry(String* url)
+{
+    auto path = getCachePath(url->hashValue());
     if (!LocalStorageHelper::File::exists(path)) {
         return false;
     }
-    TRACE(SVCWORKER);
-
-    LocalStorageHelper::Reader reader(path);
-    RETURN_FALSE_IF_FAILED(
-        reader.readString(resourceRequest->m_responseData->m_mimeType));
-    RETURN_FALSE_IF_FAILED(
-        reader.readVector(resourceRequest->m_responseData->m_responseBody));
-
+    LocalStorageHelper::File::remove(path);
     return true;
 }
+#endif
 
 bool FetchCacheStream::getKeys(size_t cacheScopeDirHash,
                                Escargot::ValueVectorRef* result)

@@ -38,7 +38,13 @@ public:
     String* url;
     String* scopeURL;
     RequestDestination destination;
+    RequestMode mode;
+    RequestCredentials credentials;
+    RequestCache cache;
+    RequestRedirect redirect;
     String* method;
+    bool hasBody{ false };
+    String* body{ String::emptyString };
     std::unordered_map<std::string, std::string> headerMap;
 
     DEFINE_ARCHIVE_ID_GETTER(FetchEventRequestData);
@@ -51,7 +57,13 @@ public:
         ar.Member("url") & url;
         ar.Member("scopeURL") & scopeURL;
         ar.MemberEnum("destination", destination);
+        ar.MemberEnum("mode", mode);
+        ar.MemberEnum("credentials", credentials);
+        ar.MemberEnum("cache", cache);
+        ar.MemberEnum("redirect", redirect);
         ar.Member("method") & method;
+        ar.Member("hasBody") & hasBody;
+        ar.Member("body") & body;
         ar.Member("headerMap") & headerMap;
     }
 
@@ -70,6 +82,8 @@ public:
     bool isSuccessful{ false };
     // The worker did not call respondWith(): fetch from the network instead.
     bool isFallback{ false };
+    // The body follows in FetchEventBodyData, as responsePath has none.
+    bool isStreaming{ false };
     std::string cachePath;
     std::string responsePath;
 
@@ -83,6 +97,7 @@ public:
         ar.Member("isCached") & isCached;
         ar.Member("isSuccessful") & isSuccessful;
         ar.Member("isFallback") & isFallback;
+        ar.Member("isStreaming") & isStreaming;
         ar.Member("cachePath") & cachePath;
         ar.Member("responsePath") & responsePath;
     }
@@ -90,6 +105,32 @@ public:
     static FetchEventResponseData* createFetchEventResponseData(
         ServiceWorkerContextId id, ServiceWorkerFetchKey fetchTaskId,
         String* url);
+};
+
+// A part of the body of a response that the worker is still producing.
+class FetchEventBodyData : public Archivable {
+public:
+    enum class Type : unsigned {
+        Chunk,
+        Close,
+        Error,
+    };
+
+    ServiceWorkerContextId contextId;
+    ServiceWorkerFetchKey fetchTaskId;
+    Type type{ Type::Chunk };
+    // The bytes of a chunk, base64-encoded for the JSON channel.
+    std::string chunk;
+
+    DEFINE_ARCHIVE_ID_GETTER(FetchEventBodyData);
+
+    void archive(Archiver& ar) override
+    {
+        ar.MemberId("contextId", contextId);
+        ar.Member("fetchTaskId") & fetchTaskId;
+        ar.MemberEnum("type", type);
+        ar.Member("chunk") & chunk;
+    }
 };
 
 } // namespace Starfish

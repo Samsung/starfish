@@ -163,6 +163,10 @@ public:
 
     void open(RequestData* reqData, HeadersData* headersData);
     void abort(bool isExplicitAction = true);
+    bool isResponseStreaming() const
+    {
+        return m_responseData->m_isStreaming;
+    }
     virtual void send(String* body = String::emptyString,
                       bool allowCache = false);
 
@@ -270,6 +274,10 @@ public:
         return m_responseData->m_type == ResponseType::Basic ||
                m_responseData->m_passedCorsCheck;
     }
+
+    // A service worker's response brings its own URL and status text.
+    String* responseURL();
+    String* responseStatusText();
 
     String* responseMimeType()
     {

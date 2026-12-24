@@ -8,6 +8,10 @@ interface Internal {
           put(object fetchCacheStreamWrap, Request request, Response response);
   [NewObject, CallWith=ExecutionContext] Promise<FrozenArray<Response>>
           matchAll(object fetchCacheStreamWrap, RequestInfo request);
+  [NewObject] Promise<sequence<USVString>>
+          cache_keys(object fetchCacheStreamWrap);
+  [NewObject] Promise<boolean>
+          cache_delete(object fetchCacheStreamWrap, USVString url);
 
   // https://w3c.github.io/ServiceWorker/#cachestorage-interface
   [NewObject] Promise<any> open(DOMString cacheName);

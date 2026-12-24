@@ -41,6 +41,7 @@
 #include "core/extra/MimeType.h"
 #include "platform/network/http/HTTPHeaderMap.h"
 #include "platform/network/http/HTTPResponse.h"
+#include "platform/network/http/HTTPStatus.h"
 #include "platform/network/http/HTTPUtil.h"
 #if defined(STARFISH_ENABLE_CDP)
 #include "core/cdp/CDPDispatcher.h"
@@ -367,8 +368,10 @@ void ResourceRequest::changeReadyState(ReadyState readyState,
         }
 
         auto resWebOrigin = WebOrigin::createDocumentOrigin(resURL);
-        if (m_requestData->m_redirect == RequestRedirect::Manual &&
-            Response::isValidRedirectStatus(m_responseData->m_status)) {
+        if (m_responseData->m_fromServiceWorker) {
+            // It already is a filtered response, whose type is its own.
+        } else if (m_requestData->m_redirect == RequestRedirect::Manual &&
+                   Response::isValidRedirectStatus(m_responseData->m_status)) {
             // https://fetch.spec.whatwg.org/#concept-http-fetch
             // The redirect mode "manual" makes a redirect an opaque-redirect
             // filtered response.
@@ -519,6 +522,20 @@ bool ResourceRequest::isSameOriginRequest()
 {
     STARFISH_ASSERT(m_requestWebOrigin);
     return executionContext()->webOrigin()->isSameOrigin(m_requestWebOrigin);
+}
+
+String* ResourceRequest::responseURL()
+{
+    // A response without a URL, as script makes them, takes the request's.
+    // https://fetch.spec.whatwg.org/#main-fetch
+    return m_responseData->m_url->isEmpty() ? url()->urlString()
+                                            : m_responseData->m_url;
+}
+
+String* ResourceRequest::responseStatusText()
+{
+    return m_responseData->m_fromServiceWorker ? m_responseData->m_statusText
+                                               : httpStatusCodeToText(status());
 }
 
 bool ResourceRequest::isBlockedByNosniff()

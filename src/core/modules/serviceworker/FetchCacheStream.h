@@ -21,6 +21,8 @@
     !defined(__StarfishServiceWorkerFetchCacheStream__)
 #define __StarfishServiceWorkerFetchCacheStream__
 
+#include "platform/network/http/HTTPUtil.h"
+
 namespace Escargot {
 class ValueVectorRef;
 }
@@ -28,17 +30,26 @@ class ValueVectorRef;
 namespace Starfish {
 
 class Response;
-class Request;
-class ResourceRequest;
 class String;
+enum class ResponseType;
 
-struct FetchCacheStreamResponseData : public gc {
+// A response as it is kept in a file, which is how a cache stores one and how
+// the service worker process hands one to the page.
+// https://fetch.spec.whatwg.org/#concept-response
+struct StoredResponse {
+    // The type script sees. The other members are the internal response's, so
+    // an opaque response keeps what the page needs to use it.
+    ResponseType type;
+    std::string url;
+    uint32_t status{ 0 };
+    std::string statusText;
+    bool redirected{ false };
     std::string mimeType;
-    std::vector<char> buffer;
-    std::string cachePath;
+    HeaderMap headers;
+    std::vector<char> body;
 
-    static FetchCacheStreamResponseData* create(Response* response);
-    void applyResponse(Response* response);
+    // False when there is no such file, or it has another format.
+    bool read(const std::string& path);
 };
 
 class FetchCacheStream : public gc {
@@ -49,15 +60,23 @@ public:
     bool open(size_t originHashValue, String* cacheName);
     bool open(const std::string& dirName);
 
-    bool writeResponse(size_t urlHashValue, FetchCacheStreamResponseData* data);
-    bool writeResponse(size_t urlHashValue, Response* response);
-    bool writeResponse(Request* request, Response* response);
+#if defined(STARFISH_WEBWORKER_HOST)
+    // Stores the response without its body. Returns an empty path on failure.
+    std::string writeResponseHead(String* url, Response* response);
 
-    bool readResponse(size_t urlHashValue, FetchCacheStreamResponseData* data);
+    // |path| is empty if the response could not be stored.
+    typedef void (*WriteCallback)(void* data, const std::string& path);
+    // Reads the response's body to its end, then stores the response.
+    void writeResponse(String* url, Response* response, WriteCallback callback,
+                       void* data);
+
     bool readResponse(String* url, Response* response);
 
-    static bool readResponseFromFile(const std::string& path,
-                                     ResourceRequest* resourceRequest);
+    // The request URLs of the cache's entries, in the order they were added.
+    std::vector<std::string> entryURLs();
+    // False when there is no such entry.
+    bool deleteEntry(String* url);
+#endif
 
     bool getKeys(size_t cacheScopeDirHash, Escargot::ValueVectorRef* result);
     bool deleteCache(size_t cacheScopeDirHash, String* cacheName);

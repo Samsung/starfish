@@ -37,15 +37,7 @@ class CacheStorage {
 
     return new Promise((rs) => (keys.onsuccess = () => rs(keys.result)));
     */
-    return new Promise(async (resolve) => {
-      let result = [];
-      try {
-        result = await internal.cache_storage_keys();
-        resolve(result);
-      } catch (e) {
-        throw e;
-      }
-    });
+    return internal.cache_storage_keys();
   }
 
   /**

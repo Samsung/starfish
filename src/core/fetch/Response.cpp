@@ -211,6 +211,9 @@ Response* Response::cloneWithoutBody()
     Response* clonedResponse = new Response(executionContext());
     clonedResponse->copyResponseData(this);
     clonedResponse->m_headers->copyHeaders(m_headers);
+#if defined(STARFISH_ENABLE_SERVICE_WORKER)
+    clonedResponse->m_internalResponse = m_internalResponse;
+#endif
     return clonedResponse;
 }
 

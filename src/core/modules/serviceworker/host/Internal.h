@@ -69,6 +69,10 @@ public:
     Promise* matchAll(ExecutionContext* executionContext,
                       Escargot::ObjectRef* fetchCacheStreamWrap,
                       RequestInfo& request); // binding interface
+    // binding interfaces
+    Promise* cache_keys(Escargot::ObjectRef* fetchCacheStreamWrap);
+    Promise* cache_delete(Escargot::ObjectRef* fetchCacheStreamWrap,
+                          String* url);
 
     ScriptObject wrapFetchCacheStream(FetchCacheStream* stream);
     Optional<FetchCacheStream*> unwrapFetchCacheStream(ScriptObject wrap);

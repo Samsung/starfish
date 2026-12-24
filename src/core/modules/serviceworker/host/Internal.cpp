@@ -172,29 +172,17 @@ Promise* Internal::open(String* cacheName)
     return promise;
 }
 
+// A cache compares URLs without their fragments.
+// https://w3c.github.io/ServiceWorker/#request-matches-cached-item-algorithm
+static String* cacheKey(String* url)
+{
+    size_t fragment = url->find("#");
+    return fragment == SIZE_MAX ? url : url->substring(0, fragment);
+}
+
 Promise* Internal::put(ObjectRef* fetchCacheStreamWrap, Request* request,
                        Response* response)
 {
-    class CachePutTask : public CacheTask {
-    public:
-        CachePutTask(Internal* i, Promise* p)
-            : CacheTask(i, p)
-        {
-        }
-
-        void run() override
-        {
-            TRACE(INTERNAL, taskId(), CSTR(m_request->url()));
-            STARFISH_ASSERT(m_request != nullptr);
-            STARFISH_ASSERT(m_response != nullptr);
-            STARFISH_ASSERT(m_fetchCacheStream != nullptr);
-            m_result = m_fetchCacheStream->writeResponse(m_request, m_response);
-        }
-        Request* m_request{ nullptr };
-        Response* m_response{ nullptr };
-        FetchCacheStream* m_fetchCacheStream{ nullptr };
-    };
-
     auto promise = new Promise(m_scriptBindingInstance);
     Optional<FetchCacheStream*> stream =
         unwrapFetchCacheStream(fetchCacheStreamWrap);
@@ -204,11 +192,19 @@ Promise* Internal::put(ObjectRef* fetchCacheStreamWrap, Request* request,
                             String::createASCIIString("Invalid cache handle")));
         return promise;
     }
-    auto task = new CachePutTask(this, promise);
-    task->m_request = request;
-    task->m_response = response;
-    task->m_fetchCacheStream = stream.value();
-    task->start();
+    stream->writeResponse(
+        cacheKey(request->url()), response,
+        [](void* data, const std::string& path) {
+            auto promise = static_cast<Promise*>(data);
+            if (path.empty()) {
+                promise->reject(scriptTypeError(
+                    promise->scriptBindingInstance(),
+                    String::createASCIIString("Failed to store the response")));
+            } else {
+                promise->fulfill(scriptUndefined());
+            }
+        },
+        promise);
 
     return promise;
 }
@@ -276,11 +272,50 @@ Promise* Internal::matchAll(ExecutionContext* executionContext,
     task->m_context = m_scriptBindingInstance->scriptContext();
 
     task->m_fetchCacheStream = stream.value();
-    task->m_url = (new Request(executionContext, requestInfo))->url();
+    task->m_url = cacheKey((new Request(executionContext, requestInfo))->url());
     task->m_response = new Response(executionContext);
 
     task->start();
 
+    return promise;
+}
+
+Promise* Internal::cache_keys(ObjectRef* fetchCacheStreamWrap)
+{
+    auto promise = new Promise(m_scriptBindingInstance);
+    auto stream = unwrapFetchCacheStream(fetchCacheStreamWrap);
+    if (!stream) {
+        promise->reject(
+            scriptTypeError(m_scriptBindingInstance,
+                            String::createASCIIString("Invalid cache handle")));
+        return promise;
+    }
+    ValueVectorRef* elements = ValueVectorRef::create();
+    for (const auto& url : stream->entryURLs()) {
+        elements->pushBack(StringRef::createFromUTF8(url.data(), url.length()));
+    }
+    const auto& r = Evaluator::execute(
+        m_scriptBindingInstance->scriptContext(),
+        [](ExecutionStateRef* state, ValueVectorRef* elements) -> ValueRef* {
+            return ArrayObjectRef::create(state, elements);
+        },
+        elements);
+    STARFISH_ASSERT(r.isSuccessful());
+    promise->fulfill(r.result);
+    return promise;
+}
+
+Promise* Internal::cache_delete(ObjectRef* fetchCacheStreamWrap, String* url)
+{
+    auto promise = new Promise(m_scriptBindingInstance);
+    auto stream = unwrapFetchCacheStream(fetchCacheStreamWrap);
+    if (!stream) {
+        promise->reject(
+            scriptTypeError(m_scriptBindingInstance,
+                            String::createASCIIString("Invalid cache handle")));
+        return promise;
+    }
+    promise->fulfill(ValueRef::create(stream->deleteEntry(cacheKey(url))));
     return promise;
 }
 

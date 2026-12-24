@@ -51,13 +51,16 @@ public:
     bool m_ok;
     // The response is "cors" even if its URL is same origin
     // (https://fetch.spec.whatwg.org/#main-fetch): a redirect chain left the
-    // request's origin at any hop or ended without a final HTTP response, or
-    // a service worker provided the response without its tainting.
+    // request's origin at any hop or ended without a final HTTP response.
     bool m_corsTainted;
     // Set by the network job when the final response of a cross-origin
     // request passed the CORS check
     // (https://fetch.spec.whatwg.org/#concept-cors-check).
     bool m_passedCorsCheck;
+    // A service worker provided the response, and with it the type.
+    // Clients may read the body as it arrives.
+    bool m_isStreaming{ false };
+    bool m_fromServiceWorker;
     uint32_t m_status;
     String* m_statusText;
     String* m_mimeType;
