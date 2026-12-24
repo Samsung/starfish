@@ -235,6 +235,10 @@ ServiceWorkerClientConnection* ServiceWorkerProcessManager::getConnection(
             args.push_back("./Starfish-serviceworker");
             args.push_back("--debug-worker=" +
                            GlobalOptions::instance().get("DEBUG_WORKER"));
+            // They meet at a socket in this directory.
+            args.push_back("--data-dir=" + m_perProcess->starfish()
+                                               ->storagePathProvider()
+                                               .getStorageDirectoryPath());
 
             if (!processExist(connectionName)) {
                 if (ProcessUtil::launchProcess(args, &processData->pid) ==
