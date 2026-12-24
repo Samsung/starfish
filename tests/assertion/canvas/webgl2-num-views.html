@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The name num_views in shaders without OVR_multiview2</title>
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/2.0/">
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl2-num-views] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+function test() {
+  var canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 4;
+  var gl = canvas.getContext('webgl2', { antialias: false });
+  if (!gl) {
+    console.log('skip: no webgl2');
+    return;
+  }
+  function compile(type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, '#version 300 es\n' + source);
+    gl.compileShader(shader);
+    return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+  }
+
+  // The layout qualifier needs the extension.
+  ['layout(num_views = 2) in;',
+   'const int n = 2;\nlayout(num_views = n) in;',
+   'const int n = 2;\nlayout(num_views = n + 1) in;',
+   'const ivec2 n = ivec2(2);\nlayout(num_views = n.x) in;',
+   'uniform int n;\nlayout(num_views = n) in;',
+   'const int n = 2;\nlayout(num_views = n) in vec4 a;',
+   'const int n = 2;\n#define NAME num_views\nlayout(NAME = n) in;'
+  ].forEach(function (declaration) {
+    console.assert(!compile(gl.VERTEX_SHADER, declaration +
+      '\nvoid main() {\n  gl_Position = vec4(1);\n}'), declaration);
+    console.assert(!compile(gl.FRAGMENT_SHADER, 'precision highp float;\n' +
+      declaration + '\nout vec4 color;\nvoid main() {\n  color = vec4(1);\n}'),
+      declaration + ' in a fragment shader');
+  });
+
+  // Elsewhere the name is an ordinary one.
+  var vertex = compile(gl.VERTEX_SHADER, 'uniform float num_views[2];\n' +
+    '#define ADD(num_views) (num_views + 0.25)\nout float sum;\n' +
+    'void main() {\n  gl_Position = vec4(0, 0, 0, 1);\n' +
+    '  gl_PointSize = 9.0;\n  sum = ADD(num_views[0]) + num_views[1];\n}');
+  var fragment = compile(gl.FRAGMENT_SHADER, 'precision highp float;\n' +
+    'in float sum;\nout vec4 color;\nvoid main() {\n' +
+    '  float num_views = sum;\n  color = vec4(0, num_views, 0, 1);\n}');
+  console.assert(vertex && fragment, 'an ordinary name compiles');
+  if (!vertex || !fragment) {
+    return;
+  }
+  var program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  var uniform = gl.getActiveUniform(program, 0);
+  console.assert(uniform && uniform.name === 'num_views[0]',
+    'the active uniform is ' + (uniform && uniform.name));
+  gl.uniform1fv(gl.getUniformLocation(program, 'num_views'), [0.25, 0]);
+  gl.uniform1f(gl.getUniformLocation(program, 'num_views[1]'), 0.5);
+  gl.drawArrays(gl.POINTS, 0, 1);
+  var pixel = new Uint8Array(4);
+  gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  console.assert(pixel[1] === 255, 'the sum is ' + pixel[1] / 255);
+  console.assert(gl.getError() === gl.NO_ERROR, 'no error');
+}
+test();
+testEnd();
+</script>

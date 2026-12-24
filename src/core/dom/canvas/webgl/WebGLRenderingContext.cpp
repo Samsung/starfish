@@ -1755,8 +1755,13 @@ static bool isWebGLReservedESSL3Word(const std::string& name)
 
 // dmat2 .. dmat4 and dmat2x2 .. dmat4x4: desktop GLSL 4.00 types that GLSL ES
 // does not reserve (GLSL ES 1.00 §3.7, 3.00 §3.8) but a driver may (Mesa does).
+// num_views: a layout qualifier of OVR_multiview, which Mesa 25.2.8 takes
+// without the extension; it crashes if the value is a variable.
 static bool isDriverReservedWord(const std::string& name)
 {
+    if (name == "num_views") {
+        return true;
+    }
     auto isSize = [](char c) { return c >= '2' && c <= '4'; };
     return name.compare(0, 4, "dmat") == 0 &&
            ((name.size() == 5 && isSize(name[4])) ||

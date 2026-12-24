@@ -494,6 +494,7 @@ tests/assertion/media/video-frame-pixels.html
 tests/crash/gif-empty-extension.html
 tests/assertion/canvas/webgl-get-context-while-reading-options.html
 tests/crash/webgl-context-of-removed-iframe.html
+tests/assertion/canvas/webgl2-num-views.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html
 tests/assertion/css/cssom/computed-value-serialization.html
