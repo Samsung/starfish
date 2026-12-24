@@ -40,6 +40,7 @@
 #include "core/modules/serviceworker/ExceptionData.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/ConnectionInterface.h"
+#include "core/modules/serviceworker/BlobURLData.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 #include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/RemoteMessagePort.h"
@@ -196,6 +197,15 @@ void ServiceWorkerHostConnection::postMessageToPort(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::requestBlobURL(BlobURLData* data)
+{
+    JsonWriter writer;
+    Message msg("requestBlobURL");
+    msg.addParam(data);
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::closePort(String* id)
 {
     TRACE_SCOPE(HOST);
@@ -292,6 +302,8 @@ void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
     } else if (msgName == "closePort") {
         RemoteMessagePort::receiveClose(
             downcast<StringArchivable*>(msg.param(0))->value());
+    } else if (msgName == "answerBlobURL") {
+        handler->receiveBlobURL(downcast<BlobURLData*>(msg.param(0)));
     } else if (msgName == "fetchEvent") {
         auto data = downcast<FetchEventRequestData*>(msg.param(0));
         handler->handleFetch(data, this);

@@ -24,6 +24,7 @@
 #include "core/util/Id.h"
 #include "core/util/Archivable.h"
 #include "core/page/GlobalScope.h"
+#include "core/page/WebBase.h"
 #include "platform/file/PlatformFile.h"
 #include "platform/process/base/ProcessType.h"
 #include "platform/process/base/Process.h"
@@ -356,6 +357,22 @@ void ServiceWorkerProcessManager::registerClient(GlobalScope* globalScope)
         }
     }
     m_connection->updateServiceWorkerClient(data);
+}
+
+Optional<Blob*> ServiceWorkerProcessManager::findBlob(String* blobURL)
+{
+    BlobURLStore entry;
+    if (!WebBase::stringToBlobURLString(blobURL, entry)) {
+        return NullOption;
+    }
+    for (const auto& item : m_mapIdToActiveGlobalScope) {
+        // A blob URL of an opaque origin is for its own environment only.
+        if (item.second->webBase()->isValidBlobURL(entry) &&
+            !entry.m_environmentOrigin->isOpaque()) {
+            return static_cast<Blob*>(entry.m_blob);
+        }
+    }
+    return NullOption;
 }
 
 void ServiceWorkerProcessManager::notifyFocus(Id<GlobalScope> id)

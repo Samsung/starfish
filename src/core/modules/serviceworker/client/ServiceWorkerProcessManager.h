@@ -38,6 +38,7 @@ class ServiceWorkerAgent;
 class PushServiceAgent;
 class ServiceWorkerFetchTask;
 class FetchEventHandler;
+class Blob;
 class String;
 class RegistrationManager;
 class RemoteMessagePort;
@@ -71,6 +72,7 @@ public:
     void notifyFocus(Id<GlobalScope> id);
     // Tells the service workers' process of a client, or of its new state.
     void registerClient(GlobalScope* globalScope);
+    Optional<Blob*> findBlob(String* blobURL);
     NULLABLE GlobalScope* findGlobalScope(Id<GlobalScope> id);
     GCVector<ServiceWorkerEnvironment*> getSettingsObjects(String* scriptURL);
 

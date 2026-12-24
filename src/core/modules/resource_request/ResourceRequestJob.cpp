@@ -34,6 +34,11 @@
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/util/URL.h"
 #include "core/page/WebBase.h"
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && defined(STARFISH_WEBWORKER_HOST)
+#include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
+#include "core/modules/serviceworker/host/ServiceWorkerHostJobHandler.h"
+#include "core/modules/serviceworker/host/ServiceWorkerServer.h"
+#endif
 
 namespace Starfish {
 
@@ -525,6 +530,16 @@ void BlobURLResourceRequestJobDelegate::send(String* body, bool allowCache)
         }
 #endif
     }
+
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && defined(STARFISH_WEBWORKER_HOST)
+    if (!blob && !request->isSync() &&
+        ServiceWorkerAgent::instance()
+            ->serviceWorkerServer()
+            ->jobHandler()
+            ->fetchBlobURL(request)) {
+        return;
+    }
+#endif
 
     if (request->isSync()) {
         worker(request, blob);

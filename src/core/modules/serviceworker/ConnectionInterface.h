@@ -37,6 +37,7 @@ class FetchEventResponseData;
 class FetchEventBodyData;
 class ServiceWorkerMessageData;
 class NavigationPreloadData;
+class BlobURLData;
 
 // IServiceWorkerHostConnection which is used on `Client`
 
@@ -58,6 +59,7 @@ public:
     virtual void postMessageToServiceWorker(ServiceWorkerMessageData* data) = 0;
     virtual void postMessageToPort(ServiceWorkerMessageData* data) = 0;
     virtual void closePort(String* id) = 0;
+    virtual void answerBlobURL(BlobURLData* data) = 0;
 
     // receive
     // NOTE: For rapid development, declaring receive handler isn't compulsory
@@ -96,6 +98,7 @@ public:
     virtual void postMessageToClient(ServiceWorkerMessageData* data) = 0;
     virtual void postMessageToPort(ServiceWorkerMessageData* data) = 0;
     virtual void closePort(String* id) = 0;
+    virtual void requestBlobURL(BlobURLData* data) = 0;
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     // worker->clientContextId names the client whose controller changed.
     virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;

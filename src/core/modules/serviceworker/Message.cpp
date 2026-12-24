@@ -37,6 +37,7 @@
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/ServiceWorkerRequest.h"
+#include "core/modules/serviceworker/BlobURLData.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/FetchEventData.h"
@@ -198,6 +199,7 @@ void Message::archive(Archiver& ar, Archivable** archivable_)
     ARCHIVE(UpdateRegistrationState);
     ARCHIVE(UpdateWorkerStateData);
     ARCHIVE(NavigationPreloadData);
+    ARCHIVE(BlobURLData);
     ARCHIVE(FetchEventBodyData);
     ARCHIVE(ContextRequestData);
     ARCHIVE(ServiceWorkerMessageData);

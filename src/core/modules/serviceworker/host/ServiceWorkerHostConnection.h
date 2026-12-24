@@ -67,6 +67,7 @@ public:
     void postMessageToClient(ServiceWorkerMessageData* data) override;
     void postMessageToPort(ServiceWorkerMessageData* data) override;
     void closePort(String* id) override;
+    void requestBlobURL(BlobURLData* data) override;
     void notifyControllerChange(ServiceWorkerData* worker) override;
     void notifyActivate(ServiceWorkerData* worker) override;
     void notifyUnregister(String* scope) override;

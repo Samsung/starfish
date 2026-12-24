@@ -48,7 +48,10 @@
 #include "core/modules/serviceworker/host/ServiceWorkerFetchJob.h"
 #include "core/modules/serviceworker/ConnectionInterface.h"
 #include "core/modules/message_loop/Timer.h"
+#include "core/fileapi/Blob.h"
+#include "core/modules/resource_request/ResourceRequestJob.h"
 #include "core/page/WebBase.h"
+#include "core/modules/serviceworker/BlobURLData.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 #include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/ServiceWorkerContainer.h"
@@ -1496,6 +1499,73 @@ ServiceWorkerHostJobHandler::matchRegistration(ServiceWorkerRequest* request,
 
     // 10. Return registration.
     return registration;
+}
+
+bool ServiceWorkerHostJobHandler::fetchBlobURL(ResourceRequest* request)
+{
+    // https://fetch.spec.whatwg.org/#scheme-fetch
+    // The blob URL store is partitioned: only same-origin blobs are found.
+    auto origin = request->url()->origin();
+    if (!origin->equals(
+            request->executionContext()->webOrigin()->serialize()) ||
+        origin->equals("null")) {
+        return false;
+    }
+    GCVector<ServiceWorkerHostConnection*> connections;
+    for (const auto& client : m_clients) {
+        auto connection = client.second->connection;
+        if (std::find(connections.begin(), connections.end(), connection) ==
+            connections.end()) {
+            connections.push_back(connection);
+        }
+    }
+    if (connections.empty()) {
+        return false;
+    }
+    // shortcut: a client process that dies before it answers leaves the
+    // request pending. Settle those of a connection when it closes once the
+    // connections report that.
+    auto entry = new BlobURLRequest();
+    entry->id = ++m_lastBlobURLRequestId;
+    entry->request = request;
+    entry->pendingAnswers = connections.size();
+    m_blobURLRequests.push_back(entry);
+    auto data = new BlobURLData();
+    data->requestId = entry->id;
+    data->url = request->url()->urlString();
+    for (auto connection : connections) {
+        connection->requestBlobURL(data);
+    }
+    return true;
+}
+
+void ServiceWorkerHostJobHandler::receiveBlobURL(BlobURLData* data)
+{
+    auto it = std::find_if(
+        m_blobURLRequests.begin(), m_blobURLRequests.end(),
+        [&](BlobURLRequest* entry) { return entry->id == data->requestId; });
+    if (it == m_blobURLRequests.end()) {
+        return;
+    }
+    auto entry = *it;
+    if (!data->isFound && --entry->pendingAnswers > 0) {
+        return;
+    }
+    m_blobURLRequests.erase(it);
+    auto request = entry->request;
+    // It may have been aborted since.
+    if (request->readyState() != ReadyState::Opened) {
+        return;
+    }
+    Optional<Blob*> blob;
+    if (data->isFound) {
+        std::string bytes = Base64Utils::decodeBase64(data->bytes);
+        auto buffer = GC_MALLOC_ATOMIC_IGNORE_OFF_PAGE(bytes.size() + 1);
+        memcpy(buffer, bytes.data(), bytes.size());
+        blob = new Blob(request->executionContext(), bytes.size(),
+                        data->mimeType, buffer, false, false);
+    }
+    BlobURLResourceRequestJobDelegate::worker(request, blob);
 }
 
 void ServiceWorkerHostJobHandler::runNavigationPreload(

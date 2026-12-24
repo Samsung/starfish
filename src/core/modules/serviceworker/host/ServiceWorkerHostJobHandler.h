@@ -44,6 +44,8 @@ class RegistrationStore;
 class RemoteMessagePort;
 class NavigationPreloadData;
 class ServiceWorkerGlobalScope;
+class BlobURLData;
+class ResourceRequest;
 class ServiceWorkerMessageData;
 class ServiceWorkerContainer;
 
@@ -138,6 +140,11 @@ public:
     NULLABLE ServiceWorkerRegistrationData* matchRegistration(
         ServiceWorkerRequest* request, String* clientURL);
 
+    // Asks the clients for the Blob of a blob URL that this process does not
+    // have, and answers |request| with it. Returns false if none can have it.
+    bool fetchBlobURL(ResourceRequest* request);
+    void receiveBlobURL(BlobURLData* data);
+
     // Fills in the result.
     void runNavigationPreload(NavigationPreloadData* data);
 
@@ -208,6 +215,14 @@ private:
         m_clientIdToRegistrationIdMap;
     ServiceWorkerClientMap m_clients;
     uint32_t m_clientOrder{ 0 };
+
+    struct BlobURLRequest : public gc {
+        uint32_t id;
+        ResourceRequest* request;
+        size_t pendingAnswers;
+    };
+    GCVector<BlobURLRequest*> m_blobURLRequests;
+    uint32_t m_lastBlobURLRequestId{ 0 };
 
     ServiceWorkerRegistrationMap m_scopeToRegistrationMap;
     // Unregistered registrations that clients still use: out of the scope

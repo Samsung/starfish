@@ -52,6 +52,8 @@
 #include "core/modules/serviceworker/client/RegistrationManager.h"
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
+#include "core/modules/serviceworker/BlobURLData.h"
+#include "core/fileapi/Blob.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 #include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/RemoteMessagePort.h"
@@ -138,6 +140,18 @@ void ServiceWorkerClientConnection::postMessageToPort(
 {
     TRACE_SCOPE(CLIENT);
     sendMessage("postMessageToPort", data);
+}
+
+void ServiceWorkerClientConnection::answerBlobURL(BlobURLData* data)
+{
+    auto blob = ServiceWorkerProcessManager::instance()->findBlob(data->url);
+    if (blob) {
+        data->isFound = true;
+        data->mimeType = blob->type();
+        data->bytes = Base64Utils::encodeBase64(
+            std::string(static_cast<const char*>(blob->data()), blob->size()));
+    }
+    sendMessage("answerBlobURL", data);
 }
 
 void ServiceWorkerClientConnection::closePort(String* id)
@@ -236,6 +250,8 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
     } else if (msgName == "postMessageToPort") {
         RemoteMessagePort::receiveMessage(
             downcast<ServiceWorkerMessageData*>(msg.param(0)));
+    } else if (msgName == "requestBlobURL") {
+        answerBlobURL(downcast<BlobURLData*>(msg.param(0)));
     } else if (msgName == "closePort") {
         RemoteMessagePort::receiveClose(
             downcast<StringArchivable*>(msg.param(0))->value());
