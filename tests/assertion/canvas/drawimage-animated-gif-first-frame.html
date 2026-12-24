@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>An animated GIF is drawn with its first frame as soon as it loads</title>
+<!-- https://html.spec.whatwg.org/multipage/canvas.html#drawing-images -->
+</head>
+<body>
+<script>
+// 1x1, two frames of 655 s each: rgb(64, 4, 30), then rgb(10, 153, 30).
+var gif = 'data:image/gif;base64,' +
+    'R0lGODlhAQABAIACAEAEHgqZHiH+EUNyZWF0ZWQgd2l0aCBHSU1QACH5BAn//wEA' +
+    'LAAAAAABAAEAAAICRAEAIfkECP///wAsAAAAAAEAAQAAAgJMAQA7';
+
+function check(source, name) {
+  var ctx = document.createElement('canvas').getContext('2d');
+  ctx.drawImage(source, 0, 0);
+  var p = ctx.getImageData(0, 0, 1, 1).data;
+  console.assert(p[0] === 64 && p[1] === 4 && p[2] === 30 && p[3] === 255,
+                 name + ' draws the first frame, got ' + Array.from(p));
+}
+
+function load(connected, next) {
+  var img = new Image();
+  img.onload = function () {
+    check(img, connected ? 'a connected image' : 'a detached image');
+    next();
+  };
+  img.onerror = function () {
+    console.assert(false, 'the GIF loads');
+    testEnd();
+  };
+  // A fragment keeps the two images from sharing decoded data.
+  img.src = gif + (connected ? '#connected' : '#detached');
+  if (connected) {
+    document.body.appendChild(img);
+  }
+}
+
+load(false, function () {
+  load(true, testEnd);
+});
+</script>
+</body>
+</html>

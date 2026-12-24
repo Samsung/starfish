@@ -151,6 +151,13 @@ public:
 
     virtual uint8_t* data() override
     {
+        // https://html.spec.whatwg.org/multipage/canvas.html#drawing-images
+        // An animated image is drawn with its first frame even when no
+        // rendering has advanced it yet: in the load event, or while it is
+        // detached.
+        if (!m_image) {
+            prepareNextFrame();
+        }
         return (uint8_t*)m_image;
     }
 
@@ -240,7 +247,8 @@ private:
     {
         if (!m_image) {
             STARFISH_ASSERT(m_stride == m_width * 4);
-            m_image = (uint8_t*)malloc(m_width * m_height * 4);
+            // Zeroed, as a broken first frame leaves it untouched.
+            m_image = (uint8_t*)calloc(m_width * m_height, 4);
             STARFISH_RELEASE_ASSERT(m_image != nullptr);
         }
 
