@@ -642,113 +642,121 @@ void ResourceLoader::fireDocumentOnLoadEventIfNeeded()
 
         m_isDocumentInOpenState = false;
         m_document->m_onLoadFired = true;
+        // https://html.spec.whatwg.org/multipage/parsing.html#the-end
+        // 9. One task completes the document and fires load. With another one
+        // in between, the answer to a fetch of the page could come first.
+        auto fireLoad = [](void* data) {
+            Document* doc = static_cast<Document*>(data);
+            doc->setReadyState(DocumentReadyStateComplete);
+            if (!doc->doesParticipateInRendering()) {
+                return;
+            }
+
+            doc->webView()->layoutIfNeeded();
+
+            if (doc->browsingContext()->isTopLevelBrowsingContext()) {
+                STARFISH_LOG_INFO(
+                    "will fire top browsing context Window.onload "
+                    "event");
+            }
+
+            doc->window()->performance()->timing()->m_loadEventStart =
+                timestamp();
+
+            String* eventType =
+                doc->starfish()->staticStrings()->m_load.localName();
+            Event* e = new Event(doc->executionContext(), eventType,
+                                 EventInit(false, false));
+            doc->window()->dispatchEventByUA(e);
+            doc->window()->performance()->timing()->m_loadEventEnd =
+                timestamp();
+            // https://html.spec.whatwg.org/multipage/parsing.html#the-end
+            // pageshow follows load. The legacy target override,
+            // which retargets it to the document, is not applied.
+            if (!doc->pageShowing()) {
+                doc->setPageShowing(true);
+                doc->window()->dispatchEventByUA(new PageTransitionEvent(
+                    doc->executionContext(),
+                    doc->starfish()->staticStrings()->m_pageshow.localName(),
+                    PageTransitionEventInit(true, true)));
+            }
+            if (!doc->browsingContext()->isTopLevelBrowsingContext()) {
+                doc->browsingContext()
+                    ->sourceElement()
+                    ->childBrowsingContextLoaded();
+#if defined(STARFISH_ENABLE_CDP)
+                // The child iframe's BrowsingContext is now loaded;
+                // announce it to any attached CDP client (frames
+                // created asynchronously after the navigate
+                // handler).
+                WebView* cdpWv = doc->webView();
+                if (cdpWv && cdpWv->cdpServer() &&
+                    cdpWv->cdpServer()->dispatcher()) {
+                    cdpWv->cdpServer()->dispatcher()->emitChildFrameLoaded(
+                        cdpWv);
+                }
+#endif
+            } else {
+#if defined(STARFISH_ENABLE_CDP)
+                // The top-level document is loaded, which is
+                // when the accessibility tree is complete.
+                notifyAXLoadComplete(doc);
+                notifyAuditsDocumentLoaded(doc);
+                auto& observer = doc->resourceLoader().m_cdpLoadObserver;
+                if (observer) {
+                    auto* completed = observer.value();
+                    observer = nullptr;
+                    if (doc->webView()->mainBrowsingContext() ==
+                            doc->browsingContext() &&
+                        doc->browsingContext()->document() == doc) {
+                        completed->didLoad();
+                    }
+                }
+#endif
+                struct Param : public gc {
+                    String* url;
+                };
+                Param* p = new Param;
+                p->url = doc->urlString();
+                doc->webView()->callPublicWebViewHandler(OnPageLoaded, p);
+            }
+#ifdef STARFISH_ENABLE_TEST
+            if (doc->browsingContext()->isTopLevelBrowsingContext()) {
+                // We need to wait few milliseconds
+                // because some tests has
+                // setTimeout(0,...) in
+                // onload
+                // handler
+                doc->window()->setTimeout(startTestAfterLoad, 250,
+                                          doc->window());
+            }
+#endif
+        };
+        struct Param : public gc {
+            Document* document;
+            void (*fireLoad)(void*);
+        };
+        Param* param = new Param;
+        param->document = document();
+        param->fireLoad = fireLoad;
         webView()->messageLoop()->addIdler(
             window(),
             [](size_t, void* data) {
-                Document* doc = (Document*)data;
-                doc->window()->setTimeout(
-                    [](void* data) {
-                        Document* doc = static_cast<Document*>(data);
-                        doc->setReadyState(DocumentReadyStateComplete);
-                        if (!doc->doesParticipateInRendering()) {
-                            return;
-                        }
-
-                        doc->webView()->layoutIfNeeded();
-
-                        if (doc->browsingContext()
-                                ->isTopLevelBrowsingContext()) {
-                            STARFISH_LOG_INFO(
-                                "will fire top browsing context Window.onload "
-                                "event");
-                        }
-
-                        doc->window()
-                            ->performance()
-                            ->timing()
-                            ->m_loadEventStart = timestamp();
-
-                        String* eventType = doc->starfish()
-                                                ->staticStrings()
-                                                ->m_load.localName();
-                        Event* e = new Event(doc->executionContext(), eventType,
-                                             EventInit(false, false));
-                        doc->window()->dispatchEventByUA(e);
-                        doc->window()->performance()->timing()->m_loadEventEnd =
-                            timestamp();
-                        // https://html.spec.whatwg.org/multipage/parsing.html#the-end
-                        // pageshow follows load. The legacy target override,
-                        // which retargets it to the document, is not applied.
-                        if (!doc->pageShowing()) {
-                            doc->setPageShowing(true);
-                            doc->window()->dispatchEventByUA(
-                                new PageTransitionEvent(
-                                    doc->executionContext(),
-                                    doc->starfish()
-                                        ->staticStrings()
-                                        ->m_pageshow.localName(),
-                                    PageTransitionEventInit(true, true)));
-                        }
-                        if (!doc->browsingContext()
-                                 ->isTopLevelBrowsingContext()) {
-                            doc->browsingContext()
-                                ->sourceElement()
-                                ->childBrowsingContextLoaded();
-#if defined(STARFISH_ENABLE_CDP)
-                            // The child iframe's BrowsingContext is now loaded;
-                            // announce it to any attached CDP client (frames
-                            // created asynchronously after the navigate
-                            // handler).
-                            WebView* cdpWv = doc->webView();
-                            if (cdpWv && cdpWv->cdpServer() &&
-                                cdpWv->cdpServer()->dispatcher()) {
-                                cdpWv->cdpServer()
-                                    ->dispatcher()
-                                    ->emitChildFrameLoaded(cdpWv);
-                            }
-#endif
-                        } else {
-#if defined(STARFISH_ENABLE_CDP)
-                            // The top-level document is loaded, which is
-                            // when the accessibility tree is complete.
-                            notifyAXLoadComplete(doc);
-                            notifyAuditsDocumentLoaded(doc);
-                            auto& observer =
-                                doc->resourceLoader().m_cdpLoadObserver;
-                            if (observer) {
-                                auto* completed = observer.value();
-                                observer = nullptr;
-                                if (doc->webView()->mainBrowsingContext() ==
-                                        doc->browsingContext() &&
-                                    doc->browsingContext()->document() == doc) {
-                                    completed->didLoad();
-                                }
-                            }
-#endif
-                            struct Param : public gc {
-                                String* url;
-                            };
-                            Param* p = new Param;
-                            p->url = doc->urlString();
-                            doc->webView()->callPublicWebViewHandler(
-                                OnPageLoaded, p);
-                        }
-#ifdef STARFISH_ENABLE_TEST
-                        if (doc->browsingContext()
-                                ->isTopLevelBrowsingContext()) {
-                            // We need to wait few milliseconds
-                            // because some tests has
-                            // setTimeout(0,...) in
-                            // onload
-                            // handler
-                            doc->window()->setTimeout(startTestAfterLoad, 250,
-                                                      doc->window());
-                        }
-#endif
-                    },
-                    0, doc);
+                Param* param = static_cast<Param*>(data);
+                Document* doc = param->document;
+                // shortcut: an iframe without src should fire load while it is
+                // inserted. Until it does, its load stays a task later, so that
+                // a navigation which the inserting script starts replaces the
+                // blank document first.
+                // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#process-the-iframe-attributes
+                if (!doc->browsingContext()->isTopLevelBrowsingContext() &&
+                    doc->documentURI()->urlString()->equals("about:blank")) {
+                    doc->window()->setTimeout(param->fireLoad, 0, doc);
+                } else {
+                    param->fireLoad(doc);
+                }
             },
-            document());
+            param);
     }
 }
 
