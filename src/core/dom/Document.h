@@ -35,6 +35,7 @@
 
 namespace Starfish {
 
+enum class HistoryManagerAction;
 class Attr;
 class CSSStyleSheet;
 class CDATASection;
@@ -437,7 +438,8 @@ public:
     void setCookie(String* cookie);
     bool isCookieAverse() const;
 
-    void init(ReferrerURL* referrerURL, Optional<String*> srcdocSource = {},
+    void init(HistoryManagerAction type, ReferrerURL* referrerURL,
+              Optional<String*> srcdocSource = {},
               bool pendingNavigation = false);
     void activatePendingNavigation(Resource* resource);
     void dispose();

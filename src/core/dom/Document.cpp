@@ -403,8 +403,8 @@ void Document::activatePendingNavigation(Resource* resource)
     m_resourceLoader->trackDocumentResource(resource);
 }
 
-void Document::init(ReferrerURL* referrerURL, Optional<String*> srcdocSource,
-                    bool pendingNavigation)
+void Document::init(HistoryManagerAction type, ReferrerURL* referrerURL,
+                    Optional<String*> srcdocSource, bool pendingNavigation)
 {
     if (!pendingNavigation) {
         m_resourceLoader->markDocumentOpenState();
@@ -440,7 +440,7 @@ void Document::init(ReferrerURL* referrerURL, Optional<String*> srcdocSource,
             builder, srcdocSource.value());
         return;
     }
-    builder->build(documentURI(), referrerURL);
+    builder->build(documentURI(), referrerURL, type);
 }
 
 WindowProxy* Document::open(String* url, String* name, String* features)

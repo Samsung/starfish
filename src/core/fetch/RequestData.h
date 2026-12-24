@@ -135,6 +135,10 @@ public:
 
     String* m_integrity;
     bool m_keepalive;
+    // https://fetch.spec.whatwg.org/#concept-request-reload-navigation-flag
+    bool m_reloadNavigation;
+    // https://fetch.spec.whatwg.org/#concept-request-history-navigation-flag
+    bool m_historyNavigation;
 #if defined(STARFISH_ENABLE_CDP)
     bool m_cdpClonedBody;
 #endif
@@ -150,6 +154,7 @@ public:
     static String* requestCredentialsString(RequestCredentials credentials);
     static RequestRedirect requestRedirectFromString(String* inputString);
     static RequestDestination requestDestinationFromString(String* inputString);
+    static String* requestDestinationString(RequestDestination destination);
 };
 } // namespace Starfish
 

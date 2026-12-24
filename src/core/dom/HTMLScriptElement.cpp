@@ -258,10 +258,10 @@ public:
         if (promise || !delayLoad) {
             res->markThisResourceIsDoesNotAffectWindowOnLoad();
         }
-        res->addResourceClient(new DeferredScriptDownloadClient(
-            res, document, nonce,
-            integrity ? integrity.value()
-                      : document->moduleIntegrity(targetURL)));
+        auto* metadata = integrity ? integrity.value()
+                                   : document->moduleIntegrity(targetURL);
+        res->addResourceClient(
+            new DeferredScriptDownloadClient(res, document, nonce, metadata));
 
         RequestData* reqData = new RequestData();
         reqData->m_url = targetURL;
@@ -270,6 +270,7 @@ public:
         reqData->m_syncLevel = RequestSyncLevel::NeverSync;
         reqData->m_mode = RequestMode::CORS;
         reqData->m_credentials = credentials;
+        reqData->m_integrity = metadata;
         res->request(reqData, true);
     }
 
@@ -585,18 +586,16 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         module ? loader.fetchModuleScript(targetURL)
                : loader.fetchClassicScript(targetURL, element->charset());
     const bool queuedClassic = !module && !async && (defer || !fromParser);
+    auto integrity = element->getAttribute(
+        element->starfish()->staticStrings()->m_integrity);
+    if (module && !integrity) {
+        // An explicitly empty attribute also overrides the import map.
+        integrity = element->document()->moduleIntegrity(targetURL);
+    }
     if (module || queuedClassic) {
-        auto* integrity = String::emptyString;
-        if (module) {
-            auto attribute = element->getAttribute(
-                element->starfish()->staticStrings()->m_integrity);
-            // An explicitly empty attribute also overrides the import map.
-            integrity = attribute
-                            ? attribute.value()
-                            : element->document()->moduleIntegrity(targetURL);
-        }
         res->addResourceClient(new DeferredScriptDownloadClient(
-            element, res, fromParser, module, integrity));
+            element, res, fromParser, module,
+            integrity.valueOr(String::emptyString)));
     } else {
         res->addResourceClient(
             new ScriptDownloadClient(element, res, shouldResumeParsing));
@@ -624,6 +623,7 @@ static void buildScriptResourceRequest(HTMLScriptElement* element,
         reqData->m_mode = RequestMode::CORS;
         reqData->m_credentials = moduleCredentials(element);
     }
+    reqData->m_integrity = integrity.valueOr(String::emptyString);
 
     res->request(reqData, true);
 }

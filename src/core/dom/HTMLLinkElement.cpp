@@ -340,6 +340,8 @@ void HTMLLinkElement::loadStyleSheet()
     } else {
         reqData->m_mode = RequestMode::NoCORS;
     }
+    reqData->m_integrity =
+        getAttributeOrEmpty(starfish()->staticStrings()->m_integrity);
 
     m_styleSheetTextResource->request(reqData, true);
 }

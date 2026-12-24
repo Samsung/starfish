@@ -794,7 +794,8 @@ private:
     }
 };
 
-void HTMLDocumentBuilder::build(ResourceURL* url, ReferrerURL* referrerURL)
+void HTMLDocumentBuilder::build(ResourceURL* url, ReferrerURL* referrerURL,
+                                HistoryManagerAction type)
 {
 #if defined(STARFISH_ENABLE_NETWORK_PROFILING) || \
     defined(STARFISH_ENABLE_SCRIPT_PROFILING)
@@ -810,6 +811,9 @@ void HTMLDocumentBuilder::build(ResourceURL* url, ReferrerURL* referrerURL)
     reqData->m_referrer = referrerURL;
     reqData->m_mode = RequestMode::Navigate;
     reqData->m_destination = RequestDestination::Document;
+    // https://html.spec.whatwg.org/#create-navigation-params-by-fetching
+    reqData->m_reloadNavigation = type == HistoryManagerAction::Reload;
+    reqData->m_historyNavigation = type == HistoryManagerAction::Intact;
 
     if (url->urlString()->isEmpty() ||
         url->urlString()->equals("about:blank")) {

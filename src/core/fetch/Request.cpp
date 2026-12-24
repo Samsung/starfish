@@ -154,6 +154,8 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
         m_data->m_redirect = data->m_redirect;
         m_data->m_integrity = data->m_integrity;
         m_data->m_keepalive = data->m_keepalive;
+        m_data->m_reloadNavigation = data->m_reloadNavigation;
+        m_data->m_historyNavigation = data->m_historyNavigation;
         m_sourceSignal = request->m_sourceSignal;
 
         if (!init || init->headers()->isUndefinedOrNull()) {
@@ -204,7 +206,8 @@ void Request::buildRequestInit(RequestInit* init, String* fallbackMode)
         m_data->m_mode = RequestMode::SameOrigin;
     }
 
-    // TODO: Unset reload-navigation and history-navigation flag
+    m_data->m_reloadNavigation = false;
+    m_data->m_historyNavigation = false;
 
     if (init->hasReferrer()) {
         m_data->m_referrer =
@@ -377,7 +380,7 @@ String* Request::url()
 
 String* Request::destination()
 {
-    return String::emptyString;
+    return RequestData::requestDestinationString(m_data->m_destination);
 }
 
 String* Request::referrer()
@@ -486,11 +489,11 @@ bool Request::keepalive()
 
 bool Request::isReloadNavigation()
 {
-    return false;
+    return m_data->m_reloadNavigation;
 }
 
 bool Request::isHistoryNavigation()
 {
-    return false;
+    return m_data->m_historyNavigation;
 }
 } // namespace Starfish

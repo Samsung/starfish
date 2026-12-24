@@ -38,6 +38,8 @@ RequestData::RequestData()
     , m_responseTainting(ResponseTainting::Basic)
     , m_integrity(String::emptyString)
     , m_keepalive(false)
+    , m_reloadNavigation(false)
+    , m_historyNavigation(false)
 #if defined(STARFISH_ENABLE_CDP)
     , m_cdpClonedBody(false)
 #endif
@@ -240,5 +242,52 @@ RequestDestination RequestData::requestDestinationFromString(
         return RequestDestination::Xslt;
     }
     return RequestDestination::Empty;
+}
+
+String* RequestData::requestDestinationString(RequestDestination destination)
+{
+    // https://fetch.spec.whatwg.org/#requestdestination
+    switch (destination) {
+    case RequestDestination::Empty:
+        return String::emptyString;
+    case RequestDestination::Audio:
+        return String::createASCIIString("audio");
+    case RequestDestination::AudioWorkLet:
+        return String::createASCIIString("audioworklet");
+    case RequestDestination::Document:
+        return String::createASCIIString("document");
+    case RequestDestination::Embed:
+        return String::createASCIIString("embed");
+    case RequestDestination::Font:
+        return String::createASCIIString("font");
+    case RequestDestination::Image:
+        return String::createASCIIString("image");
+    case RequestDestination::Manifest:
+        return String::createASCIIString("manifest");
+    case RequestDestination::Object:
+        return String::createASCIIString("object");
+    case RequestDestination::PaintWorkLet:
+        return String::createASCIIString("paintworklet");
+    case RequestDestination::Report:
+        return String::createASCIIString("report");
+    case RequestDestination::Script:
+        return String::createASCIIString("script");
+    case RequestDestination::ServiceWorker:
+        return String::createASCIIString("serviceworker");
+    case RequestDestination::SharedWorker:
+        return String::createASCIIString("sharedworker");
+    case RequestDestination::Style:
+        return String::createASCIIString("style");
+    case RequestDestination::Track:
+        return String::createASCIIString("track");
+    case RequestDestination::Video:
+        return String::createASCIIString("video");
+    case RequestDestination::Worker:
+        return String::createASCIIString("worker");
+    case RequestDestination::Xslt:
+        return String::createASCIIString("xslt");
+    }
+    STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
+    return String::emptyString;
 }
 } // namespace Starfish

@@ -22,6 +22,11 @@
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/page/Location.h"
+#if defined(STARFISH_ENABLE_SERVICE_WORKER)
+#include "core/modules/serviceworker/RegistrationStore.h"
+#include "core/modules/serviceworker/client/RegistrationManager.h"
+#include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#endif
 #include "core/util/URL.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
@@ -418,8 +423,20 @@ void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
 #endif
     // check whether the resource can be displayed
     HeaderResource* resource = document()->resourceLoader().fetchHeader(url);
-    resource->addResourceClient(new HeaderResourceClient(
-        this, url, referrerURL, force, action, resource));
+    auto* client = new HeaderResourceClient(this, url, referrerURL, force,
+                                            action, resource);
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    // The service worker answers the navigation, maybe for a URL that the
+    // network does not have, so there are no headers to check first.
+    if (ServiceWorkerProcessManager::instance()
+            ->registrationManager()
+            ->matchRegistration(url->urlString())) {
+        client->didHeaderReceived({});
+        return;
+    }
+#endif
+    resource->addResourceClient(client);
 
     RequestData* reqData = new RequestData();
     reqData->m_url = url;
@@ -428,6 +445,8 @@ void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
     reqData->m_syncLevel = RequestSyncLevel::NeverSync;
     reqData->m_method = String::createASCIIString("HEAD");
     reqData->m_mode = RequestMode::Navigate;
+    // Not a request of any spec, so no service worker may see it.
+    reqData->m_skipServiceWorker = true;
 
     resource->request(reqData, true);
 }

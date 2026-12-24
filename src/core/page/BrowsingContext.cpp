@@ -215,7 +215,7 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
 
     if (pendingEngine) {
         m_window->performance()->timing()->m_requestStart = timestamp();
-        m_window->document()->init(referrerURL, {}, true);
+        m_window->document()->init(type, referrerURL, {}, true);
         return;
     }
 
@@ -243,7 +243,7 @@ void BrowsingContext::open(ResourceURL* url, HistoryManagerAction type,
     }
 
     activateDocument(url, type);
-    m_window->document()->init(referrerURL, srcdocSource);
+    m_window->document()->init(type, referrerURL, srcdocSource);
     m_window->performance()->timing()->m_requestStart = timestamp();
 }
 

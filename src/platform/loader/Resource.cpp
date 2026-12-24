@@ -65,6 +65,14 @@ void Resource::request(RequestData* requestData, bool allowCache)
     STARFISH_ASSERT(requestData->m_referrer);
     auto syncLevel = requestData->m_syncLevel;
 
+    // A navigation and a load without a CORS attribute include credentials.
+    // https://html.spec.whatwg.org/#create-a-potential-cors-request
+    if (requestData->m_credentials == RequestCredentials::SameOrigin &&
+        (requestData->m_mode == RequestMode::NoCORS ||
+         requestData->m_mode == RequestMode::Navigate)) {
+        requestData->m_credentials = RequestCredentials::Include;
+    }
+
     m_isRequested = true;
     m_requestErrorType = RequestErrorType::NoError;
 

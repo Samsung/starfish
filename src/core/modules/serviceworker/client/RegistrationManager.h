@@ -23,6 +23,7 @@
 
 namespace Starfish {
 
+class ServiceWorkerClientConnection;
 class RegistrationStore;
 struct RegistrationStoreData;
 

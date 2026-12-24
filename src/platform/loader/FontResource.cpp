@@ -158,6 +158,8 @@ void FontResource::requestIfNeeded()
     requestData->m_url = url();
     requestData->m_referrer = new ReferrerURL(document->documentURI());
     requestData->m_destination = RequestDestination::Font;
+    // https://drafts.csswg.org/css-fonts-4/#font-fetching-requirements
+    requestData->m_mode = RequestMode::CORS;
     requestData->m_syncLevel = RequestSyncLevel::SyncIfAlreadyLoaded;
 
     request(requestData, true);

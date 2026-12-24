@@ -25,6 +25,7 @@
 
 namespace Starfish {
 
+enum class HistoryManagerAction;
 class HTMLDocumentBuilder;
 
 class DocumentBuilder : public gc, public DocumentHoldable {
@@ -38,7 +39,8 @@ public:
     {
     }
 
-    virtual void build(ResourceURL* url, ReferrerURL* referrerURL) = 0;
+    virtual void build(ResourceURL* url, ReferrerURL* referrerURL,
+                       HistoryManagerAction type) = 0;
     virtual void build(String* str) = 0;
     virtual void resume() = 0;
 

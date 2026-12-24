@@ -42,6 +42,9 @@ public:
     RequestCredentials credentials;
     RequestCache cache;
     RequestRedirect redirect;
+    String* integrity;
+    bool isReloadNavigation;
+    bool isHistoryNavigation;
     String* method;
     bool hasBody{ false };
     String* body{ String::emptyString };
@@ -61,6 +64,9 @@ public:
         ar.MemberEnum("credentials", credentials);
         ar.MemberEnum("cache", cache);
         ar.MemberEnum("redirect", redirect);
+        ar.Member("integrity") & integrity;
+        ar.Member("isReloadNavigation") & isReloadNavigation;
+        ar.Member("isHistoryNavigation") & isHistoryNavigation;
         ar.Member("method") & method;
         ar.Member("hasBody") & hasBody;
         ar.Member("body") & body;

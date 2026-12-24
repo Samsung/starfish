@@ -49,6 +49,9 @@ FetchEventRequestData* FetchEventRequestData::createFetchEventRequestData(
     data->redirect = requestData->m_mode == RequestMode::Navigate
                          ? RequestRedirect::Manual
                          : requestData->m_redirect;
+    data->integrity = requestData->m_integrity;
+    data->isReloadNavigation = requestData->m_reloadNavigation;
+    data->isHistoryNavigation = requestData->m_historyNavigation;
     return data;
 }
 
@@ -62,6 +65,9 @@ RequestData* FetchEventRequestData::toRequestData()
     data->m_credentials = credentials;
     data->m_cache = cache;
     data->m_redirect = redirect;
+    data->m_integrity = integrity;
+    data->m_reloadNavigation = isReloadNavigation;
+    data->m_historyNavigation = isHistoryNavigation;
     return data;
 }
 
