@@ -54,6 +54,7 @@
 #include "core/animation/AnimationTask.h"
 #include "core/animation/AnimationExecutor.h"
 
+#include "core/dom/FocusEvent.h"
 #include "core/dom/MouseEvent.h"
 #include "core/dom/KeyboardEvent.h"
 #include "core/dom/Touch.h"
@@ -385,6 +386,7 @@ WebView::WebView(Starfish* starfish, const char* locale, const char* timezoneID,
     , m_needsFullPainting(false)
     , m_didCompositeBefore(false)
     , m_lastInputWasPointer(false)
+    , m_systemFocus(SystemFocus::Implicit)
     , m_isActive(true)
     , m_inIdleMode(false)
     , m_didFirstRenderingAfterWakeup(true)
@@ -2618,15 +2620,44 @@ BrowsingContext* WebView::focusedBrowsingContext()
 
 bool WebView::hasFocus()
 {
-    return focusedNode() != nullptr;
+    // Embedders that do not report system focus use the DOM focus state.
+    if (m_systemFocus == SystemFocus::Implicit) {
+        return mainBrowsingContext() && mainBrowsingContext()->focusedNode();
+    }
+    return m_systemFocus == SystemFocus::Focused;
+}
+
+void WebView::dispatchWindowFocusEvent(bool focused)
+{
+    if (m_topLevelBrowsingContext) {
+        Window* window = mainBrowsingContext()->window();
+        auto* strings = starfish()->staticStrings();
+        String* type = focused ? strings->m_focus.localName()
+                               : strings->m_blur.localName();
+        window->dispatchEventByUA(new FocusEvent(
+            window->executionContext(), type, FocusEventInit(false, false)));
+    }
+}
+
+void WebView::focus()
+{
+    if (m_systemFocus == SystemFocus::Focused) {
+        return;
+    }
+    m_systemFocus = SystemFocus::Focused;
+    dispatchWindowFocusEvent(true);
 }
 
 void WebView::blur()
 {
-    if (!m_topLevelBrowsingContext) {
-        return;
+    bool wasFocused = hasFocus();
+    m_systemFocus = SystemFocus::Blurred;
+    if (m_topLevelBrowsingContext) {
+        mainBrowsingContext()->releaseFocusedNode(nullptr);
     }
-    mainBrowsingContext()->releaseFocusedNode(nullptr);
+    if (wasFocused) {
+        dispatchWindowFocusEvent(false);
+    }
 }
 
 void WebView::pause()

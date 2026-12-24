@@ -404,6 +404,45 @@ TEST_F(WebContainerAPITest, CustomFileResourceHandlers)
     EXPECT_NE(std::string::npos, opened[0].find("lwe-custom-io.html"));
 }
 
+TEST_F(WebContainerAPITest, SystemFocus)
+{
+    loadData("<input><iframe></iframe><iframe></iframe>");
+    js("window.focusEvents = [];"
+       "for (const type of ['focus', 'blur']) {"
+       "  addEventListener(type, e => focusEvents.push("
+       "    [e.type, document.hasFocus(), e.isTrusted].join(':')));"
+       "}");
+    EXPECT_EQ("false", js("document.hasFocus()"));
+
+    m_lwe->Focus();
+    m_lwe->Focus();
+    ASSERT_TRUE(runUntil([&] { return js("focusEvents.length") == "1"; }));
+    EXPECT_EQ("focus:true:true", js("focusEvents.join(',')"));
+    EXPECT_EQ("BODY", js("document.activeElement.tagName"));
+    EXPECT_EQ("false", js("frames[0].document.hasFocus()"));
+
+    js("document.querySelector('iframe').focus()");
+    EXPECT_EQ("true", js("frames[0].document.hasFocus()"));
+    EXPECT_EQ("false", js("frames[1].document.hasFocus()"));
+
+    m_lwe->Blur();
+    m_lwe->Blur();
+    ASSERT_TRUE(runUntil([&] { return js("focusEvents.length") == "2"; }));
+    EXPECT_EQ("focus:true:true,blur:false:true", js("focusEvents.join(',')"));
+    EXPECT_EQ("false", js("frames[0].document.hasFocus()"));
+    js("document.querySelector('input').focus()");
+    EXPECT_EQ("false", js("document.hasFocus()"));
+
+    m_lwe->Focus();
+    ASSERT_TRUE(runUntil([&] { return js("focusEvents.length") == "3"; }));
+    EXPECT_EQ("focus:true:true,blur:false:true,focus:true:true",
+              js("focusEvents.join(',')"));
+    EXPECT_EQ("INPUT", js("document.activeElement.tagName"));
+
+    loadData("<p>Next document</p>");
+    EXPECT_EQ("true", js("document.hasFocus()"));
+}
+
 TEST_F(WebContainerAPITest, InputEventDispatch)
 {
     bool keyboardShown = false;

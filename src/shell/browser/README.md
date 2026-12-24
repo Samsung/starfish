@@ -530,11 +530,9 @@ would run into as well:
   link, `history.pushState`): the page-started and page-loaded callbacks
   are not called. A tab's URL and its back and forward state are read in
   those callbacks, so they are stale until the next full load.
-- The engine has no notion of a view having the system focus.
-  `WebContainer::Focus()` does nothing and `Blur()` makes the page drop its
-  focused element, so moving the focus between the tab strip and a page
-  loses that page's caret, and pages get no window `focus` or `blur`
-  events. Switching tabs avoids `Blur()` and keeps the caret.
+- `WebContainer::Blur()` clears the focused element, so moving focus
+  between the tab strip and a page loses the page's caret. Switching tabs
+  avoids `Blur()` and keeps the caret.
 
 - The page-started callback comes on a later turn of the loop, by which
   time the first scripts of the new document may have run and logged. The

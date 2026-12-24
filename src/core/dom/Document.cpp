@@ -2386,18 +2386,20 @@ Element* Document::activeElement()
 
 bool Document::hasFocus() const
 {
-    if (browsingContext()->focusedNode()) {
-        return true;
+    auto* context = browsingContext();
+    if (!context || !context->webView()->hasFocus()) {
+        return false;
     }
 
-    bool hasFocus = false;
-    if (!browsingContext()->focusedNode()) {
-        browsingContext()->iterateChildContext(
-            [&hasFocus](BrowsingContext* ctx) {
-                hasFocus |= ctx->document()->hasFocus();
-            });
+    // https://html.spec.whatwg.org/multipage/interaction.html#has-focus-steps
+    // Only documents on the focused navigable chain have focus.
+    for (auto* candidate = context->webView()->focusedBrowsingContext();
+         candidate; candidate = candidate->parentBrowsingContext()) {
+        if (candidate->document() == this) {
+            return true;
+        }
     }
-    return hasFocus;
+    return false;
 }
 
 // https://fullscreen.spec.whatwg.org/

@@ -1187,10 +1187,8 @@ void WebContainerImpl::Pause()
 void WebContainerImpl::Focus()
 {
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadAsync(
-        m_webView->messageLoop(), [=]() -> void {
-            // TODO
-            STARFISH_UNIMPLEMENTED();
-        });
+        m_webView->messageLoop(),
+        [=]() -> void { m_webView->renderer()->webView()->focus(); });
 }
 
 void WebContainerImpl::Blur()
