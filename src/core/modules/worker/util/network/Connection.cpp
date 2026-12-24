@@ -66,7 +66,11 @@ void Connection::send(const char* data, size_t len)
         // Note: At the first sending, send() works in blocking mode. Since
         // we're using IPC or in-process commnication for service worker, we
         // assume that we can wait till the endpoint is ready.
-        m_socket->send(data, len, m_blockingMode ? SCK_WAIT : SCK_DONTWAIT);
+        if (m_socket->send(data, len,
+                           m_blockingMode ? SCK_WAIT : SCK_DONTWAIT) < 0) {
+            STARFISH_LOG_WARN("The peer is gone or slow: %zu bytes dropped",
+                              len);
+        }
         if (m_blockingMode == true) {
             m_blockingMode = false;
         }
