@@ -150,11 +150,15 @@ private:
 
 class MemorySerializer {
 public:
-    static SerializedTypedData* serialize(ExecutionContext* executionContext,
-                                          ScriptValue value);
+    // An object of |transferred| is written as its index there, and read back
+    // as the object at that index of the reader's |transferred|.
+    static SerializedTypedData* serialize(
+        ExecutionContext* executionContext, ScriptValue value,
+        const GCVector<ScriptObject>& transferred = GCVector<ScriptObject>());
 
-    static ScriptValue deserialize(ExecutionContext* executionContext,
-                                   const char* data, size_t size);
+    static ScriptValue deserialize(
+        ExecutionContext* executionContext, const char* data, size_t size,
+        const GCVector<ScriptObject>& transferred = GCVector<ScriptObject>());
 
     static void serializeWithTransfer(
         ExecutionContext* executionContext, ScriptValue value,

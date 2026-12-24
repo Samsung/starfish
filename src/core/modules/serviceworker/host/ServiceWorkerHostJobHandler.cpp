@@ -1667,7 +1667,9 @@ void ServiceWorkerHostJobHandler::notifyControllerChange(
 }
 
 void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
-    ServiceWorkerMessageData* data)
+    ServiceWorkerMessageData* data,
+    Optional<ServiceWorkerHostConnection*> connection,
+    Optional<ServiceWorkerData*> sender)
 {
     // https://w3c.github.io/ServiceWorker/#service-worker-postmessage-options
     auto registration = getRegistration(data->registrationId);
@@ -1696,9 +1698,11 @@ void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
     class MessageTask : public IdleTask {
     public:
         MessageTask(ServiceWorkerGlobalScope* globalScope,
-                    ServiceWorkerMessageData* data)
+                    ServiceWorkerMessageData* data,
+                    Optional<ServiceWorkerData*> sender)
             : IdleTask(globalScope)
             , m_data(data)
+            , m_sender(sender)
         {
         }
         void run() override
@@ -1720,16 +1724,23 @@ void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
                 init.setOrigin(
                     WebOrigin::createDocumentOrigin(new ResourceURL(url))
                         ->serialize());
-                init.setSource(new WindowClient(global, m_data->clientId));
+                init.setSource((new WindowClient(global, m_data->clientId))
+                                   ->scriptValue());
+            } else if (m_sender) {
+                // From another service worker of this process.
+                init.setOrigin(
+                    global->executionContext()->webOrigin()->serialize());
+                init.setSource(global->serviceWorkerObject(m_sender.value())
+                                   ->scriptValue());
             }
             // 6.6. Let deserializeRecord be
             // StructuredDeserializeWithTransfer(serializeWithTransferResult,
             // destination's Realm).
             String* type = staticStrings->m_message.localName();
-            auto data = ServiceWorkerMessageData::deserialize(
-                context, m_data->serialized);
+            auto data = m_data->deserialize(context);
             if (data) {
                 init.setData(data.value());
+                init.setPorts(m_data->receivedPorts());
             } else {
                 // If this throws an exception, catch it, fire an event named
                 // messageerror at destination, using ExtendableMessageEvent,
@@ -1745,9 +1756,12 @@ void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
 
     private:
         ServiceWorkerMessageData* m_data;
+        Optional<ServiceWorkerData*> m_sender;
     };
-    IdleTask::queue(new MessageTask(
-        static_cast<ServiceWorkerGlobalScope*>(worker->globalObject()), data));
+    auto global =
+        static_cast<ServiceWorkerGlobalScope*>(worker->globalObject());
+    data->receivePorts(global->executionContext(), connection);
+    IdleTask::queue(new MessageTask(global, data, sender));
 }
 
 void ServiceWorkerHostJobHandler::postMessageToClient(
@@ -1758,6 +1772,7 @@ void ServiceWorkerHostJobHandler::postMessageToClient(
         return;
     }
     client->second->connection->postMessageToClient(data);
+    data->didSend();
 }
 
 void ServiceWorkerHostJobHandler::handleFetch(

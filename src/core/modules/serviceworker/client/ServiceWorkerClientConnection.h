@@ -49,6 +49,8 @@ public:
     void startServiceWorkerContext(
         ServiceWorkerData* serviceWorkerData) override;
     void postMessageToServiceWorker(ServiceWorkerMessageData* data) override;
+    void postMessageToPort(ServiceWorkerMessageData* data) override;
+    void closePort(String* id) override;
 
     void sendMessage(const char* msgName, NULLABLE Archivable* param1 = nullptr,
                      NULLABLE Archivable* param2 = nullptr);

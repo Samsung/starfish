@@ -40,6 +40,7 @@ class ServiceWorkerFetchTask;
 class FetchEventHandler;
 class String;
 class RegistrationManager;
+class RemoteMessagePort;
 class WorkerIPCAddress;
 
 struct ProcessData {
@@ -83,6 +84,12 @@ public:
         return m_registrationManager;
     }
 
+    // Kept alive by the process at their other side.
+    GCVector<RemoteMessagePort*>& remotePorts()
+    {
+        return m_remotePorts;
+    }
+
     Optional<FetchEventHandler*> findFetchEventHandler(Id<GlobalScope> id);
 
 private:
@@ -99,6 +106,7 @@ private:
     PushServiceAgent* m_pushServiceAgent{ nullptr };
     ServiceWorkerClientConnection* m_connection{ nullptr };
     RegistrationManager* m_registrationManager{ nullptr };
+    GCVector<RemoteMessagePort*> m_remotePorts;
 
     std::unordered_map<std::string, std::shared_ptr<ProcessData>>
         m_mapOriginToProcessData;

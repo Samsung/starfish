@@ -23,6 +23,7 @@
 
 #include "binding/ScriptWrappable.h"
 #include "core/util/Archivable.h"
+#include "core/serialize/Serializer.h"
 #include "core/modules/serviceworker/ServiceWorkerTypes.h"
 
 namespace Starfish {
@@ -30,6 +31,18 @@ class String;
 class ExecutionContext;
 class ServiceWorkerData;
 class ServiceWorkerRegistrationData;
+class MessagePort;
+class RemoteMessagePort;
+
+// The connection to the process at the other side: the service workers' for a
+// page, a page's for a service worker.
+#if defined(STARFISH_WEBWORKER_HOST)
+class ServiceWorkerHostConnection;
+typedef ServiceWorkerHostConnection ServiceWorkerPeerConnection;
+#else
+class ServiceWorkerClientConnection;
+typedef ServiceWorkerClientConnection ServiceWorkerPeerConnection;
+#endif
 
 class UpdateRegistrationState : public Archivable {
 public:
@@ -129,15 +142,34 @@ public:
     ServiceWorkerId workerId;
     ServiceWorkerRegistrationId registrationId;
     String* scriptURL{ String::emptyString };
+    // For a message between ports: the RemoteMessagePort it is for.
+    String* targetPort{ String::emptyString };
     // StructuredSerialize() output, base64-encoded for the JSON channel.
     String* serialized{ String::emptyString };
+    // The ids of the RemoteMessagePorts that stand for the transferred ports,
+    // separated by commas.
+    String* ports{ String::emptyString };
 
-    // StructuredSerialize(value); throws a DataCloneError DOMException.
-    static String* serialize(ExecutionContext* context, ScriptValue value);
+    // StructuredSerializeWithTransfer(value, transfer), to be received at the
+    // other end of |connection|, or in this process if there is none; throws a
+    // DataCloneError DOMException.
+    void serialize(ExecutionContext* context, ScriptValue value,
+                   const GCVector<ScriptObject>& transfer,
+                   Optional<ServiceWorkerPeerConnection*> connection);
+    // Lets the messages of the ports that serialize() moved follow this one.
+    // To be called once this message has been sent.
+    void didSend();
+    // Creates the transferred ports. To be called as the message arrives, as
+    // messages for them may follow at once.
+    void receivePorts(ExecutionContext* context,
+                      Optional<ServiceWorkerPeerConnection*> connection);
+    GCVector<MessagePort*>& receivedPorts()
+    {
+        return m_receivedPorts;
+    }
     // StructuredDeserialize(serialized, context's realm); empty on failure,
     // which the receiver reports as a messageerror event.
-    static Optional<ScriptValue> deserialize(ExecutionContext* context,
-                                             String* serialized);
+    Optional<ScriptValue> deserialize(ExecutionContext* context);
 
     void archive(Archiver& ar) override
     {
@@ -145,8 +177,16 @@ public:
         ar.MemberId("workerId", workerId);
         ar.MemberId("registrationId", registrationId);
         ar.Member("scriptURL") & scriptURL;
+        ar.Member("targetPort") & targetPort;
         ar.Member("serialized") & serialized;
+        ar.Member("ports") & ports;
     }
+
+private:
+    GCVector<RemoteMessagePort*> m_movedPorts;
+    // The transferred ports of a message that stays in this process.
+    GCVector<TransferedData*> m_portsInProcess;
+    GCVector<MessagePort*> m_receivedPorts;
 };
 
 } // namespace Starfish

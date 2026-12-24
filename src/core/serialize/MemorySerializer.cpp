@@ -150,6 +150,7 @@ enum class ScriptValueSerializerTag : uint8_t {
     Float64Array,
     BigInt64Array,
     BigUint64Array,
+    TransferredObject,
     Unknown,
 };
 
@@ -173,8 +174,11 @@ struct MemoryCloneDepthScope {
 
 class StructuredSerialize : public gc {
 public:
-    StructuredSerialize(ExecutionContext* executionContext)
+    StructuredSerialize(
+        ExecutionContext* executionContext,
+        const GCVector<ScriptObject>& transferred = GCVector<ScriptObject>())
         : m_executionContext(executionContext)
+        , m_transferred(transferred)
         , m_data(new MemorySerializedVectorData())
         , m_writer(new MemorySerializeWriter(m_data->vectorData()))
     {
@@ -197,6 +201,7 @@ public:
 
 private:
     ExecutionContext* m_executionContext;
+    GCVector<ScriptObject> m_transferred;
     MemorySerializedVectorData* m_data;
     MemorySerializeWriter* m_writer;
     size_t m_depth = 0;
@@ -225,7 +230,12 @@ private:
                                    DOMException::DATA_CLONE_ERR);
         } else if (value->isObject()) {
             ScriptObject obj = value->asObject();
-            if (obj->isArrayObject()) {
+            auto transferred =
+                std::find(m_transferred.begin(), m_transferred.end(), obj);
+            if (transferred != m_transferred.end()) {
+                writeTag(ScriptValueSerializerTag::TransferredObject);
+                m_writer->write<uint32_t>(transferred - m_transferred.begin());
+            } else if (obj->isArrayObject()) {
                 writeArrayObject(obj->asArrayObject());
             } else if (obj->isArrayBufferObject()) {
                 writeArrayBufferObject(obj->asArrayBufferObject());
@@ -435,9 +445,11 @@ private:
 
 class StructuredDeserialize : public gc {
 public:
-    StructuredDeserialize(ExecutionContext* executionContext, const char* data,
-                          size_t len)
+    StructuredDeserialize(
+        ExecutionContext* executionContext, const char* data, size_t len,
+        const GCVector<ScriptObject>& transferred = GCVector<ScriptObject>())
         : m_executionContext(executionContext)
+        , m_transferred(transferred)
         , m_reader(data, len)
     {
         TRACE(SERIALIZE, "size:", len);
@@ -455,6 +467,7 @@ public:
 
 private:
     ExecutionContext* m_executionContext;
+    GCVector<ScriptObject> m_transferred;
     MemorySerializeReader m_reader;
     size_t m_depth = 0;
 
@@ -495,6 +508,16 @@ private:
                 readTag(tag);
                 readArrayBufferView(scriptValue, arrayBufferScriptValue);
             }
+        } else if (tag == ScriptValueSerializerTag::TransferredObject) {
+            uint32_t index = 0;
+            m_reader.read<uint32_t>(index);
+            checkError();
+            if (index >= m_transferred.size()) {
+                throw new DOMException(m_executionContext,
+                                       DOMException::DATA_CLONE_ERR,
+                                       "Invalid transferred object");
+            }
+            scriptValue = createScriptValue(m_transferred[index]);
         } else {
             TRACE(SERIALIZE, "Unknown Tag");
             throw new DOMException(m_executionContext,
@@ -791,16 +814,19 @@ MemorySerializedData::MemorySerializedData(const char* data, size_t size)
 }
 
 SerializedTypedData* MemorySerializer::serialize(
-    ExecutionContext* executionContext, ScriptValue value)
+    ExecutionContext* executionContext, ScriptValue value,
+    const GCVector<ScriptObject>& transferred)
 {
-    StructuredSerialize serializer(executionContext);
+    StructuredSerialize serializer(executionContext, transferred);
     return serializer.serialize(value);
 }
 
-ScriptValue MemorySerializer::deserialize(ExecutionContext* executionContext,
-                                          const char* data, size_t size)
+ScriptValue MemorySerializer::deserialize(
+    ExecutionContext* executionContext, const char* data, size_t size,
+    const GCVector<ScriptObject>& transferred)
 {
-    StructuredDeserialize deserializer(executionContext, data, size);
+    StructuredDeserialize deserializer(executionContext, data, size,
+                                       transferred);
 
     ScriptValue result = scriptNull();
     deserializer.deserialize(result);

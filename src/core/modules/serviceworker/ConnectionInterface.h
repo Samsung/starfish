@@ -53,6 +53,8 @@ public:
         ServiceWorkerData* serviceWorkerData) = 0;
     // https://w3c.github.io/ServiceWorker/#dom-serviceworker-postmessage
     virtual void postMessageToServiceWorker(ServiceWorkerMessageData* data) = 0;
+    virtual void postMessageToPort(ServiceWorkerMessageData* data) = 0;
+    virtual void closePort(String* id) = 0;
 
     // receive
     // NOTE: For rapid development, declaring receive handler isn't compulsory
@@ -89,6 +91,8 @@ public:
     virtual void sendFetchEventBody(FetchEventBodyData* data) = 0;
     // https://w3c.github.io/ServiceWorker/#dom-client-postmessage
     virtual void postMessageToClient(ServiceWorkerMessageData* data) = 0;
+    virtual void postMessageToPort(ServiceWorkerMessageData* data) = 0;
+    virtual void closePort(String* id) = 0;
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     // worker->clientContextId names the client whose controller changed.
     virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;

@@ -53,6 +53,7 @@
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/RemoteMessagePort.h"
 
 #include "core/util/debug/Trace.h"
 #include "Starfish.h"
@@ -122,6 +123,19 @@ void ServiceWorkerClientConnection::postMessageToServiceWorker(
 {
     TRACE_SCOPE(CLIENT);
     sendMessage("postMessageToServiceWorker", data);
+}
+
+void ServiceWorkerClientConnection::postMessageToPort(
+    ServiceWorkerMessageData* data)
+{
+    TRACE_SCOPE(CLIENT);
+    sendMessage("postMessageToPort", data);
+}
+
+void ServiceWorkerClientConnection::closePort(String* id)
+{
+    TRACE_SCOPE(CLIENT);
+    sendMessage("closePort", new StringArchivable(TypeName::String, id));
 }
 
 void ServiceWorkerClientConnection::sendMessage(const char* msgName,
@@ -211,6 +225,12 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
         if (container) {
             container->receiveMessage(data);
         }
+    } else if (msgName == "postMessageToPort") {
+        RemoteMessagePort::receiveMessage(
+            downcast<ServiceWorkerMessageData*>(msg.param(0)));
+    } else if (msgName == "closePort") {
+        RemoteMessagePort::receiveClose(
+            downcast<StringArchivable*>(msg.param(0))->value());
     } else if (msgName == "notifyControllerChange") {
         auto worker = downcast<ServiceWorkerData*>(msg.param(0));
         auto container = findServiceWorkerContainer(worker->clientContextId);

@@ -11,10 +11,10 @@ interface ExtendableMessageEvent : ExtendableEvent {
   readonly attribute any data;
   readonly attribute USVString origin;
   readonly attribute DOMString lastEventId;
-  // The spec types source as (Client or ServiceWorker or MessagePort)?.
-  // Only clients can message a service worker here (no service worker to
-  // service worker messaging, no transferred ports), so it is a Client.
-  [SameObject] readonly attribute Client? source;
+  // The spec types source as (Client or ServiceWorker or MessagePort)?. The
+  // binding generator leaves a type that only workers have out of a union, so
+  // a source of another type given to the constructor is not rejected.
+  [SameObject] readonly attribute any source;
   readonly attribute FrozenArray<MessagePort> ports;
 };
 
@@ -26,6 +26,6 @@ dictionary ExtendableMessageEventInit : ExtendableEventInit {
   any data = null;
   USVString origin = "";
   DOMString lastEventId = "";
-  Client? source = null;
+  any source = null;
   sequence<MessagePort> ports;
 };

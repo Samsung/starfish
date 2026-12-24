@@ -41,6 +41,7 @@ class ContextRequestData;
 class FetchEventRequestData;
 class ServiceWorkerHostConnection;
 class RegistrationStore;
+class RemoteMessagePort;
 class ServiceWorkerGlobalScope;
 class ServiceWorkerMessageData;
 class ServiceWorkerContainer;
@@ -152,7 +153,12 @@ public:
                ServiceWorkerRegistrationData* registration);
     void notifyControllerChange(ServiceWorkerClientId clientId,
                                 ServiceWorkerRegistrationData* registration);
-    void postMessageToServiceWorker(ServiceWorkerMessageData* data);
+    // |connection| is the sending client's, if it is one.
+    // |connection| is that of a client, |sender| another service worker.
+    void postMessageToServiceWorker(
+        ServiceWorkerMessageData* data,
+        Optional<ServiceWorkerHostConnection*> connection,
+        Optional<ServiceWorkerData*> sender = NullOption);
     void postMessageToClient(ServiceWorkerMessageData* data);
 
     // Nothing left to serve: no registration, not even an unregistered one
@@ -165,6 +171,12 @@ public:
 
     void handleFetch(FetchEventRequestData* data,
                      ServiceWorkerHostConnection* connection);
+
+    // Kept alive by the process at their other side.
+    GCVector<RemoteMessagePort*>& remotePorts()
+    {
+        return m_remotePorts;
+    }
 
     RegistrationStore* registrationStore()
     {
@@ -198,6 +210,7 @@ private:
     // map, but still found by id until Clear Registration.
     GCVector<ServiceWorkerRegistrationData*> m_uninstallingRegistrations;
     GCVector<FetchWaitingForActivation*> m_fetchesWaitingForActivation;
+    GCVector<RemoteMessagePort*> m_remotePorts;
 };
 } // namespace Starfish
 

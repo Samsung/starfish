@@ -643,6 +643,11 @@ void ServiceWorkerContainer::updateWorkerState(ServiceWorkerId workerId,
 void ServiceWorkerContainer::receiveMessage(ServiceWorkerMessageData* data)
 {
     // https://w3c.github.io/ServiceWorker/#client-postmessage-options
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    data->receivePorts(executionContext(),
+                       ServiceWorkerProcessManager::instance()->getConnection(
+                           executionContext()->baseURL()->baseURI()));
+#endif
     // 4. ... queue a task on the client's event loop.
     // Handling the message from the worker's process is that task.
     // The client message queue is always enabled: messages are dispatched
@@ -669,10 +674,10 @@ void ServiceWorkerContainer::receiveMessage(ServiceWorkerMessageData* data)
     //      destination's relevant Realm). If this throws, fire
     //      messageerror at destination with origin and source.
     String* type = staticStrings->m_message.localName();
-    auto value =
-        ServiceWorkerMessageData::deserialize(context, data->serialized);
+    auto value = data->deserialize(context);
     if (value) {
         init.setData(value.value());
+        init.setPorts(data->receivedPorts());
     } else {
         type = staticStrings->m_messageerror.localName();
     }

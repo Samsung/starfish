@@ -41,6 +41,7 @@
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/ConnectionInterface.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/RemoteMessagePort.h"
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/ServiceWorkerJobData.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
@@ -183,6 +184,27 @@ void ServiceWorkerHostConnection::postMessageToClient(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
+void ServiceWorkerHostConnection::postMessageToPort(
+    ServiceWorkerMessageData* data)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("postMessageToPort");
+    msg.addParam(data);
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
+void ServiceWorkerHostConnection::closePort(String* id)
+{
+    TRACE_SCOPE(HOST);
+    JsonWriter writer;
+    Message msg("closePort");
+    msg.addParam(new StringArchivable(TypeName::String, id));
+    msg.archive(writer);
+    send(writer.GetString(), writer.GetSize() + 1);
+}
+
 void ServiceWorkerHostConnection::notifyControllerChange(
     ServiceWorkerData* worker)
 {
@@ -258,7 +280,13 @@ void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
             downcast<ContextRequestData*>(msg.param(0)), this);
     } else if (msgName == "postMessageToServiceWorker") {
         handler->postMessageToServiceWorker(
+            downcast<ServiceWorkerMessageData*>(msg.param(0)), this);
+    } else if (msgName == "postMessageToPort") {
+        RemoteMessagePort::receiveMessage(
             downcast<ServiceWorkerMessageData*>(msg.param(0)));
+    } else if (msgName == "closePort") {
+        RemoteMessagePort::receiveClose(
+            downcast<StringArchivable*>(msg.param(0))->value());
     } else if (msgName == "fetchEvent") {
         auto data = downcast<FetchEventRequestData*>(msg.param(0));
         handler->handleFetch(data, this);

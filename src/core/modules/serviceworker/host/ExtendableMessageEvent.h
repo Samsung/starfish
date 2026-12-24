@@ -25,7 +25,6 @@
 
 namespace Starfish {
 
-class Client;
 class MessagePort;
 
 // https://w3c.github.io/ServiceWorker/#dictdef-extendablemessageeventinit
@@ -62,11 +61,11 @@ public:
     {
         m_lastEventId = lastEventId;
     }
-    Optional<Client*> source() const
+    ScriptValue source() const
     {
         return m_source;
     }
-    void setSource(Optional<Client*> source)
+    void setSource(ScriptValue source)
     {
         m_source = source;
     }
@@ -83,7 +82,7 @@ private:
     ScriptValue m_data{ scriptNull() };
     String* m_origin{ String::emptyString };
     String* m_lastEventId{ String::emptyString };
-    Optional<Client*> m_source;
+    ScriptValue m_source{ scriptNull() };
     GCVector<MessagePort*> m_ports;
 };
 
@@ -123,7 +122,7 @@ public:
     {
         return m_lastEventId;
     }
-    Optional<Client*> source() const
+    ScriptValue source() const
     {
         return m_source;
     }
@@ -136,7 +135,7 @@ private:
     ScriptValue m_data{ scriptNull() };
     String* m_origin{ String::emptyString };
     String* m_lastEventId{ String::emptyString };
-    Optional<Client*> m_source;
+    ScriptValue m_source{ scriptNull() };
     GCVector<MessagePort*> m_ports;
 };
 

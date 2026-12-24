@@ -26,6 +26,12 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/page/GlobalScope.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
+#if defined(STARFISH_WEBWORKER_HOST)
+#include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
+#include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
+#include "core/modules/serviceworker/host/ServiceWorkerHostJobHandler.h"
+#include "core/modules/serviceworker/host/ServiceWorkerServer.h"
+#endif
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
@@ -71,15 +77,13 @@ void ServiceWorker::postMessage(ScriptValue message,
     if (m_data->state == ServiceWorkerState::Redundant) {
         return;
     }
-    // Transferring needs the transferred objects to be re-created in the
-    // service worker process, which only works for MessagePort there; refuse
-    // the transfer list rather than silently cloning instead of moving.
-    if (!transfer.empty()) {
-        throw new DOMException(m_executionContext, DOMException::DATA_CLONE_ERR,
-                               "Transferring objects to a service worker is "
-                               "not supported");
-    }
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
+    auto connection = ServiceWorkerProcessManager::instance()->getConnection(
+        m_executionContext->baseURL()->baseURI());
+#else
+    // Both service workers are in this process.
+    Optional<ServiceWorkerPeerConnection*> connection;
+#endif
     // 4. Let serializeWithTransferResult be
     //    StructuredSerializeWithTransfer(message, options["transfer"]).
     //    Rethrow any exceptions.
@@ -88,13 +92,20 @@ void ServiceWorker::postMessage(ScriptValue message,
     data->workerId = m_data->id;
     data->registrationId = m_data->registrationId;
     data->scriptURL = m_data->scriptURL;
-    data->serialized =
-        ServiceWorkerMessageData::serialize(m_executionContext, message);
+    data->serialize(m_executionContext, message, transfer, connection);
     // 5. ... queue a task on the service worker's event loop to dispatch an
     //    ExtendableMessageEvent; the service worker lives in another process.
-    ServiceWorkerProcessManager::instance()
-        ->getConnection(m_executionContext->baseURL()->baseURI())
-        ->postMessageToServiceWorker(data);
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    connection->postMessageToServiceWorker(data);
+    data->didSend();
+#else
+    ServiceWorkerAgent::instance()
+        ->serviceWorkerServer()
+        ->jobHandler()
+        ->postMessageToServiceWorker(data, NullOption,
+                                     static_cast<ServiceWorkerGlobalScope*>(
+                                         m_executionContext->globalScope())
+                                         ->serviceWorkerData());
 #endif
 }
 

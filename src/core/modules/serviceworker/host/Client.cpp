@@ -68,14 +68,11 @@ String* Client::type() const
 void Client::postMessage(ScriptValue message, GCVector<ScriptObject>& transfer)
 {
     // https://w3c.github.io/ServiceWorker/#client-postmessage-options
-    // Transferring needs the transferred objects to be re-created in the
-    // client's process; refuse the transfer list rather than silently
-    // cloning instead of moving.
-    if (!transfer.empty()) {
-        throw new DOMException(m_globalScope->executionContext(),
-                               DOMException::DATA_CLONE_ERR,
-                               "Transferring objects to a client is not "
-                               "supported");
+    auto handler =
+        ServiceWorkerAgent::instance()->serviceWorkerServer()->jobHandler();
+    auto client = handler->clients().find(m_id);
+    if (client == handler->clients().end()) {
+        return;
     }
     // 3. Let serializeWithTransferResult be
     //    StructuredSerializeWithTransfer(message, options["transfer"]).
@@ -85,14 +82,11 @@ void Client::postMessage(ScriptValue message, GCVector<ScriptObject>& transfer)
     data->workerId = m_globalScope->serviceWorkerData()->id;
     data->registrationId = m_globalScope->serviceWorkerData()->registrationId;
     data->scriptURL = m_globalScope->serviceWorkerData()->scriptURL;
-    data->serialized = ServiceWorkerMessageData::serialize(
-        m_globalScope->executionContext(), message);
+    data->serialize(m_globalScope->executionContext(), message, transfer,
+                    client->second->connection);
     // 4. Run the following steps in parallel: ... queue a task on the
     //    client's event loop; the client lives in another process.
-    ServiceWorkerAgent::instance()
-        ->serviceWorkerServer()
-        ->jobHandler()
-        ->postMessageToClient(data);
+    handler->postMessageToClient(data);
 }
 
 } // namespace Starfish

@@ -65,6 +65,8 @@ public:
     void respondFetchEvent(FetchEventResponseData* data) override;
     void sendFetchEventBody(FetchEventBodyData* data) override;
     void postMessageToClient(ServiceWorkerMessageData* data) override;
+    void postMessageToPort(ServiceWorkerMessageData* data) override;
+    void closePort(String* id) override;
     void notifyControllerChange(ServiceWorkerData* worker) override;
     void notifyActivate(ServiceWorkerData* worker) override;
     void notifyUnregister(String* scope) override;
