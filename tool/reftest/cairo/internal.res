@@ -1314,6 +1314,7 @@ tests/assertion/websocket/bufferedAmount-after-close.html
 tests/assertion/websocket/worker-terminate.html
 tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html
+tests/assertion/worker/import-scripts-base-url.html
 tests/assertion/worker/script-load-failure-error.html
 tests/assertion/worker/module-runtime-error-keeps-running.html
 tests/assertion/indexeddb/worker-concurrent.html

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>importScripts() resolves against the worker's URL</title>
+<script>
+// https://html.spec.whatwg.org/#script-settings-for-workers: the API base URL
+// is the worker script's URL, so ./dep.js is next to the worker, not the page.
+function finish(ok, message) {
+  clearTimeout(timer);
+  console.assert(ok, message);
+  if (window.testEnd) testEnd();
+}
+var timer = setTimeout(function () { finish(false, 'no answer in 5 s'); }, 5000);
+var worker = new Worker('import-base/worker.js');
+worker.onmessage = function (e) { finish(e.data, 'dep.js was loaded'); };
+worker.onerror = function () { finish(false, 'importScripts() failed'); };
+</script>
