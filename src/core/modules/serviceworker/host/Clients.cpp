@@ -49,6 +49,14 @@ static bool isSameOrigin(ServiceWorkerGlobalScope* globalScope, String* url)
     return origin->isSameOrigin(globalScope->executionContext()->webOrigin());
 }
 
+static Client* createClient(ServiceWorkerGlobalScope* globalScope,
+                            ServiceWorkerClientId id,
+                            ServiceWorkerClientEntry* entry)
+{
+    return entry->isWorker ? new Client(globalScope, id, entry)
+                           : new WindowClient(globalScope, id);
+}
+
 Clients::Clients(ServiceWorkerGlobalScope* globalScope)
     : ScriptWrappable(this)
     , m_globalScope(globalScope)
@@ -82,7 +90,8 @@ Promise* Clients::get(String* id)
                     continue;
                 }
                 m_promise->fulfill(
-                    (new WindowClient(global, client.first))->scriptValue());
+                    createClient(global, client.first, client.second)
+                        ->scriptValue());
                 return;
             }
             m_promise->fulfill(scriptUndefined());
@@ -112,11 +121,13 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
     class MatchAllTask : public IdleTask {
     public:
         MatchAllTask(ServiceWorkerGlobalScope* globalScope, Promise* promise,
-                     bool includeUncontrolled, bool includeWindows)
+                     bool includeUncontrolled, bool includeWindows,
+                     bool includeWorkers)
             : IdleTask(globalScope)
             , m_promise(promise)
             , m_includeUncontrolled(includeUncontrolled)
             , m_includeWindows(includeWindows)
+            , m_includeWorkers(includeWorkers)
         {
         }
         void run() override
@@ -130,8 +141,9 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
             //      whose origin is the same as the associated service
             //      worker's origin:
             for (const auto& client : handler->clients()) {
-                if (!m_includeWindows) {
-                    break;
+                if (client.second->isWorker ? !m_includeWorkers
+                                            : !m_includeWindows) {
+                    continue;
                 }
                 if (!isSameOrigin(global, client.second->url)) {
                     continue;
@@ -145,7 +157,8 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
                     continue;
                 }
                 matched.push_back(std::make_pair(
-                    client.second, new WindowClient(global, client.first)));
+                    client.second,
+                    createClient(global, client.first, client.second)));
             }
             // 2.5.4. Sort clientObjects such that WindowClients that have been
             // focused come first, the most recently focused one first, and the
@@ -187,16 +200,18 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
         Promise* m_promise;
         bool m_includeUncontrolled;
         bool m_includeWindows;
+        bool m_includeWorkers;
     };
     // 1. Let promise be a new promise.
     auto promise = new Promise(scriptBindingInstance());
-    // Only window clients are tracked, so "worker" and "sharedworker"
-    // queries match nothing.
+    // Shared workers are not tracked, so "sharedworker" matches nothing.
     String* type = options.type();
     bool includeWindows = type->equals("window") || type->equals("all");
+    bool includeWorkers = type->equals("worker") || type->equals("all");
     // 2. Run the following steps in parallel: ... resolve in a task.
-    IdleTask::queue(new MatchAllTask(
-        m_globalScope, promise, options.includeUncontrolled(), includeWindows));
+    IdleTask::queue(new MatchAllTask(m_globalScope, promise,
+                                     options.includeUncontrolled(),
+                                     includeWindows, includeWorkers));
     // 3. Return promise.
     return promise;
 }

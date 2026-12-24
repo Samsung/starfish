@@ -40,6 +40,7 @@
 #include "core/modules/serviceworker/FetchCacheStream.h"
 #include "core/modules/resource_request/ResourceRequestJob.h"
 #include "core/fetch/HeadersData.h"
+#include "core/modules/worker/WorkerGlobalScope.h"
 #include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
 #include "core/fetch/ResponseData.h"
@@ -53,9 +54,12 @@ ServiceWorkerFetchTask::ServiceWorkerFetchTask(ResourceRequest* resourceRequest,
     : m_resourceRequest(resourceRequest)
     , m_job(job)
 {
+    auto context = m_resourceRequest->executionContext();
     auto fetchEventHandler =
-        ServiceWorkerProcessManager::instance()->findFetchEventHandler(
-            m_resourceRequest->executionContext()->globalScope()->uid());
+        context->hasWorkerGlobalScope()
+            ? context->workerGlobalScope()->fetchEventHandler()
+            : ServiceWorkerProcessManager::instance()->findFetchEventHandler(
+                  context->globalScope()->uid());
 
     // In the global scope where the service worker is not registered, the
     // service worker fetch is disabled.
@@ -82,6 +86,10 @@ bool ServiceWorkerFetchTask::request(String* body, bool allowCache)
           CSTR(body));
 
     m_fetchEventHandler->addFetch(this);
+    if (m_resourceRequest->isSync() &&
+        m_resourceRequest->executionContext()->hasWorkerGlobalScope()) {
+        m_fetchEventHandler->waitFor(this);
+    }
     return true;
 }
 
@@ -100,8 +108,7 @@ void ServiceWorkerFetchTask::onResponse(FetchEventResponseData* data)
     }
 
     if (!data->isSuccessful) {
-        m_resourceRequest->handleError(ProgressState::InError,
-                                       RequestErrorType::UnknownError);
+        fail();
         return;
     }
 
@@ -125,8 +132,7 @@ void ServiceWorkerFetchTask::onResponse(FetchEventResponseData* data)
         (response.type == ResponseType::Opaqueredirect &&
          redirect != RequestRedirect::Manual) ||
         (response.redirected && redirect != RequestRedirect::Follow)) {
-        m_resourceRequest->handleError(ProgressState::InError,
-                                       RequestErrorType::UnknownError);
+        fail();
         return;
     }
 
@@ -184,9 +190,14 @@ void ServiceWorkerFetchTask::onBody(FetchEventBodyData* data)
     } else if (data->type == FetchEventBodyData::Type::Close) {
         m_resourceRequest->handleResponseEOF();
     } else {
-        m_resourceRequest->handleError(ProgressState::InError,
-                                       RequestErrorType::UnknownError);
+        fail();
     }
+}
+
+void ServiceWorkerFetchTask::fail()
+{
+    m_resourceRequest->handleError(ProgressState::InError,
+                                   RequestErrorType::UnknownError);
 }
 
 // https://fetch.spec.whatwg.org/#http-redirect-fetch
@@ -203,8 +214,7 @@ bool ServiceWorkerFetchTask::followRedirect(const StoredResponse& response)
     bool isNavigation = requestData->m_mode == RequestMode::Navigate;
     if (!url->isHTTPFamilyURL() || ++m_redirectCount > 20 ||
         (requestData->m_redirect != RequestRedirect::Follow && !isNavigation)) {
-        m_resourceRequest->handleError(ProgressState::InError,
-                                       RequestErrorType::UnknownError);
+        fail();
         return true;
     }
     bool isPost = requestData->m_method->equals("POST");
@@ -222,12 +232,15 @@ bool ServiceWorkerFetchTask::followRedirect(const StoredResponse& response)
     auto href = url->urlString()->toUTF8NonGCString();
     m_resourceRequest->m_lastLocation = std::string(href.data(), href.size());
     m_resourceRequest->m_lastEffectiveURL = m_resourceRequest->m_lastLocation;
-    // A navigation matches a registration again for each URL.
+    // A navigation, like a worker's own script, matches a registration again
+    // for each URL.
     // https://fetch.spec.whatwg.org/#concept-http-fetch
     // shortcut: outside the scope of this registration it goes to the network,
     // though another one may match. Match it again once a navigation can
     // change its controller.
-    if (isNavigation && !m_fetchEventHandler->isInScope(url)) {
+    if ((isNavigation ||
+         requestData->m_destination == RequestDestination::Worker) &&
+        !m_fetchEventHandler->isInScope(url)) {
         m_enabled = false;
     }
     m_job->send(m_body, m_allowCache);

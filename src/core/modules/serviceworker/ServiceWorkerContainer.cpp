@@ -732,6 +732,7 @@ void ServiceWorkerContainer::notifyControllerChange(ServiceWorkerData* worker)
         handler->start(manager->getConnection(worker->scopeURL),
                        worker->scopeURL);
         handler->setFetchFromServiceWorker(true);
+        handler->setController(worker);
     }
 #endif
     dispatchEventByUA(new Event(

@@ -102,6 +102,8 @@ public:
     // document of an iframe, and whether it is visible.
     ServiceWorkerContextId parentId;
     bool isVisible{ false };
+    // Whether the client is a dedicated worker rather than a window.
+    bool isWorker{ false };
 
     // constructor
     ContextRequestData() = default;
@@ -125,6 +127,7 @@ public:
         ar.Member("url") & url;
         ar.MemberId("parentId", parentId);
         ar.Member("isVisible") & isVisible;
+        ar.Member("isWorker") & isWorker;
     }
 };
 

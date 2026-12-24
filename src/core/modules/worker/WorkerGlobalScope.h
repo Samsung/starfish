@@ -41,6 +41,7 @@ class IDBFactory;
 typedef void (*TimerHandler)(void* data);
 
 class FontSelector;
+class FetchEventHandler;
 
 class WorkerGlobalScope : public EventTarget, public GlobalScope {
 public:
@@ -96,6 +97,13 @@ public:
     {
         return m_closing;
     }
+
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    // Empty if no service worker controls this worker.
+    DEFINE_GETTER_SETTER(Optional<FetchEventHandler*>, fetchEventHandler,
+                         FetchEventHandler);
+#endif
 
     ScriptBindingInstance* scriptBindingInstance() override
     {
@@ -188,6 +196,10 @@ protected:
     std::atomic_bool m_closing;
     WorkerType m_type{ WorkerType::Classic };
     String* m_inlineMainScript{ nullptr };
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    Optional<FetchEventHandler*> m_fetchEventHandler;
+#endif
 
 #if defined(STARFISH_ENABLE_IDB)
     IDBFactory* m_idbFactory{ nullptr };
@@ -212,6 +224,11 @@ protected:
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_workerNavigator));
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_crypto));
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_inlineMainScript));
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+        GC_set_bit(desc,
+                   GC_WORD_OFFSET(WorkerGlobalScope, m_fetchEventHandler));
+#endif
 #if defined(STARFISH_ENABLE_IDB)
         GC_set_bit(desc, GC_WORD_OFFSET(WorkerGlobalScope, m_idbFactory));
 #endif

@@ -1665,12 +1665,14 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
             entry = new ServiceWorkerClientEntry();
             entry->creationOrder = ++m_clientOrder;
             // A page opens with the focus on its top-level document.
-            entry->focusOrder =
-                request->parentId.isValid() ? 0 : ++m_clientOrder;
+            entry->focusOrder = request->parentId.isValid() || request->isWorker
+                                    ? 0
+                                    : ++m_clientOrder;
             entry->parentId = request->parentId;
         }
         entry->url = request->url;
         entry->isVisible = request->isVisible;
+        entry->isWorker = request->isWorker;
         entry->connection = connection;
         if (request->registrationId.isValid()) {
             TRACE(HOST, "1: client is registered to regId: %s",

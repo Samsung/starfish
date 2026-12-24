@@ -43,6 +43,8 @@ public:
 
     void onResponse(FetchEventResponseData* data);
     void onBody(FetchEventBodyData* data);
+    // A network error.
+    void fail();
 
     DEFINE_GETTER(ResourceRequest*, resourceRequest);
     DEFINE_GETTER(ServiceWorkerFetchKey, id);

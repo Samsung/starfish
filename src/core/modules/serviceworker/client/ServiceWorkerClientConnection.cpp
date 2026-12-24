@@ -52,6 +52,7 @@
 #include "core/modules/serviceworker/client/RegistrationManager.h"
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
+#include "core/modules/serviceworker/client/WorkerFetchBridge.h"
 #include "core/modules/serviceworker/BlobURLData.h"
 #include "core/fileapi/Blob.h"
 #include "core/modules/serviceworker/FetchEventData.h"
@@ -190,6 +191,7 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
     TRACE_SCOPE(CLIENT);
     Connection::onReceived(socket, data, len);
 
+    const char* text = data;
     JsonReader reader(data);
     Message msg;
     msg.archive(reader);
@@ -278,9 +280,19 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
             ->unregisterRegistration(scope->value());
     } else if (msgName == "respondFetchEvent") {
         auto data = reinterpret_cast<FetchEventResponseData*>(msg.param(0));
+        if (auto bridge = ServiceWorkerProcessManager::instance()->findWorker(
+                data->contextId)) {
+            bridge->receive(data->fetchTaskId, text);
+            return;
+        }
         respondFetchEvent(data);
     } else if (msgName == "sendFetchEventBody") {
         auto data = downcast<FetchEventBodyData*>(msg.param(0));
+        if (auto bridge = ServiceWorkerProcessManager::instance()->findWorker(
+                data->contextId)) {
+            bridge->receive(data->fetchTaskId, text);
+            return;
+        }
         auto handler =
             ServiceWorkerProcessManager::instance()->findFetchEventHandler(
                 data->contextId);

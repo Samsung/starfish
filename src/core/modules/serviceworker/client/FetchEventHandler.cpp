@@ -26,6 +26,7 @@
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/ServiceWorkerFetchTask.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
+#include "core/modules/serviceworker/client/WorkerFetchBridge.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 
 namespace Starfish {
@@ -41,7 +42,7 @@ void FetchEventHandler::addFetch(ServiceWorkerFetchTask* task)
     }
 
     TRACE_SCOPE(CLIENT, CSTR(task->resourceRequest()->url()->urlString()));
-    STARFISH_ASSERT(m_connection);
+    STARFISH_ASSERT(m_connection || m_bridge);
     STARFISH_ASSERT(m_scopeURL);
     sendEvent(task);
 }
@@ -62,6 +63,28 @@ void FetchEventHandler::start(ServiceWorkerClientConnection* connection,
     m_pendingTasks.clear();
 
     m_isStarted = true;
+}
+
+void FetchEventHandler::start(WorkerFetchBridge* bridge)
+{
+    m_bridge = bridge;
+    auto& scopeURL = bridge->scopeURL();
+    m_scopeURL = String::fromUTF8(scopeURL.data(), scopeURL.size());
+    m_isStarted = true;
+    m_fetchFromServiceWorker = true;
+    bridge->setHandler(this);
+}
+
+void FetchEventHandler::waitFor(ServiceWorkerFetchTask* task)
+{
+    STARFISH_ASSERT(m_bridge);
+    // A streamed body follows its response in answers of its own.
+    while (m_fetchTaskMap.find(task->id()) != m_fetchTaskMap.end()) {
+        if (!m_bridge->waitFor(task->id())) {
+            m_fetchTaskMap.erase(task->id());
+            task->fail();
+        }
+    }
 }
 
 void FetchEventHandler::respondFetchEvent(FetchEventResponseData* data)
@@ -110,7 +133,11 @@ void FetchEventHandler::sendEvent(ServiceWorkerFetchTask* task)
     }
 
     TRACE(CLIENT, CSTR(data->url));
-    m_connection->fetchEvent(data);
+    if (m_bridge) {
+        m_bridge->send(data);
+    } else {
+        m_connection->fetchEvent(data);
+    }
 }
 
 bool FetchEventHandler::isInScope(ResourceURL* url)

@@ -62,6 +62,7 @@ private:
     ServiceWorkerClientId m_id;
     String* m_url;
     bool m_isNested;
+    bool m_isWorker;
 };
 
 } // namespace Starfish

@@ -60,6 +60,8 @@ struct ServiceWorkerClientEntry : public gc {
     // The client that contains this one, if it is that of an iframe.
     ServiceWorkerClientId parentId;
     bool isVisible;
+    // A dedicated worker rather than a window.
+    bool isWorker;
 };
 // A fetch that arrived while the worker to handle it was still activating.
 struct FetchWaitingForActivation : public gc {

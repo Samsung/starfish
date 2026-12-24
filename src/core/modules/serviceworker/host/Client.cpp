@@ -38,6 +38,7 @@ Client::Client(ServiceWorkerGlobalScope* globalScope, ServiceWorkerClientId id,
     , m_id(id)
     , m_url(entry->url)
     , m_isNested(entry->parentId.isValid())
+    , m_isWorker(entry->isWorker)
 {
 }
 
@@ -54,6 +55,9 @@ String* Client::id() const
 
 String* Client::frameType() const
 {
+    if (m_isWorker) {
+        return String::fromUTF8("none");
+    }
     // A page cannot open an auxiliary browsing context here.
     return m_isNested ? String::fromUTF8("nested")
                       : String::fromUTF8("top-level");
@@ -61,8 +65,7 @@ String* Client::frameType() const
 
 String* Client::type() const
 {
-    // Only window clients are tracked.
-    return String::fromUTF8("window");
+    return String::fromUTF8(m_isWorker ? "worker" : "window");
 }
 
 void Client::postMessage(ScriptValue message, GCVector<ScriptObject>& transfer)

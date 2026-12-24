@@ -27,6 +27,14 @@
 #include "core/modules/worker/WorkerObjectProxy.h"
 #include "core/modules/worker/Worker.h"
 #include "core/modules/worker/DedicatedWorkerThread.h"
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+#include "core/dom/Document.h"
+#include "core/page/Window.h"
+#include "core/modules/serviceworker/client/FetchEventHandler.h"
+#include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#include "core/modules/serviceworker/client/WorkerFetchBridge.h"
+#endif
 
 namespace Starfish {
 
@@ -37,6 +45,16 @@ DedicatedWorkerThread::DedicatedWorkerThread(WebBase* webBase, Worker* worker)
 {
     m_workerHostInitData.isSecureContext =
         worker->executionContext()->isSecureContext();
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    // shortcut: a worker of a worker is no client, as only the page's thread
+    // knows the registrations; register it over there once that matters.
+    if (worker->executionContext()->hasDocument()) {
+        m_fetchBridge = ServiceWorkerProcessManager::instance()->registerWorker(
+            worker->executionContext()->document()->window(),
+            worker->scriptURL()->urlString());
+    }
+#endif
     GC_REGISTER_FINALIZER_NO_ORDER(
         this,
         [](void* obj, void* cd) {
@@ -60,6 +78,15 @@ WorkerGlobalScope* DedicatedWorkerThread::createWorkerGlobalScope(
     if (workerHostInitData().hasInlineMainScript) {
         globalScope->setInlineMainScript(workerHostInitData().inlineMainScript);
     }
+
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (m_fetchBridge && !m_fetchBridge->scopeURL().empty()) {
+        auto handler = new FetchEventHandler();
+        handler->start(m_fetchBridge.get());
+        globalScope->setFetchEventHandler(handler);
+    }
+#endif
 
     globalScope->initialize(
         workerHost,

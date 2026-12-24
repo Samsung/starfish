@@ -38,6 +38,7 @@ class WebBase;
 class WebWorker;
 class WorkerGlobalScope;
 class WorkerHost;
+class WorkerFetchBridge;
 
 class WorkerThreadClient : public ThreadClient, public gc {
 public:
@@ -102,6 +103,11 @@ protected:
     GlobalScope* m_workerMessageLoopGlobalScope;
     WorkerHostInitData m_workerHostInitData;
     std::shared_ptr<BlobURLRegistry> m_blobURLRegistry;
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    // Empty if the worker is not a service worker client.
+    std::shared_ptr<WorkerFetchBridge> m_fetchBridge;
+#endif
 
 private:
     WorkerThread(Starfish* starfish, MessageLoop* messageLoop);

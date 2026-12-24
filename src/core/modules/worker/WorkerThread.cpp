@@ -37,6 +37,11 @@
 #include "core/util/debug/Trace.h"
 
 #include "core/modules/worker/WorkerThread.h"
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+#include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#include "core/modules/serviceworker/client/WorkerFetchBridge.h"
+#endif
 
 namespace Starfish {
 
@@ -170,6 +175,15 @@ void WorkerThread::terminate()
 
     m_state = State::Terminated;
 
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (m_fetchBridge) {
+        m_fetchBridge->close();
+        ServiceWorkerProcessManager::instance()->deregisterWorker(
+            m_fetchBridge.get());
+    }
+#endif
+
     Locker<Mutex> locker(*m_mutex);
 
     if (m_workerMessageLoop) {
@@ -190,6 +204,12 @@ void WorkerThread::setWorkerMessageLoop(Optional<MessageLoop*> messageLoop)
 {
     Locker<Mutex> locker(*m_mutex);
     m_workerMessageLoop = messageLoop;
+#if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
+    defined(STARFISH_WEBWORKER_NOT_HOST)
+    if (m_fetchBridge) {
+        m_fetchBridge->setWorkerLoop(messageLoop.valueOrNull());
+    }
+#endif
 }
 
 void WorkerThread::join()

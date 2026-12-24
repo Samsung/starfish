@@ -52,6 +52,7 @@
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
+#include "core/modules/serviceworker/client/WorkerFetchBridge.h"
 
 #if !defined(STARFISH_USE_WORKER_PROCESS)
 #include "core/modules/serviceworker/host/ServiceWorkerServerInterface.h"
@@ -270,6 +271,9 @@ ServiceWorkerClientConnection* ServiceWorkerProcessManager::getConnection(
             for (auto id : m_activeGlobalScopeIds) {
                 registerClient(m_mapIdToActiveGlobalScope[id]);
             }
+            for (const auto& worker : m_workers) {
+                registerWorkerClient(worker.first);
+            }
         }
 #endif
     }
@@ -318,8 +322,20 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
     auto fetchEventHandler = new FetchEventHandler();
     m_fetchEventHandlers.insert(std::make_pair(id, fetchEventHandler));
 
-    auto registration = m_registrationManager->matchRegistration(
-        globalScope->executionContext()->urlString());
+    // shortcut: the parent, which is who sets the src, is taken to be the
+    // creator of a blob URL; use the real one once the URL's entry knows it.
+    auto context = globalScope->executionContext();
+    Optional<Window*> creator;
+    if (context->hasDocument()) {
+        auto parent =
+            context->document()->browsingContext()->parentBrowsingContext();
+        if (parent && parent->document()->webOrigin()->isSameOrigin(
+                          context->webOrigin())) {
+            creator = parent->window();
+        }
+    }
+
+    auto registration = matchClient(context->urlString(), creator);
     if (registration) {
         auto scope = registration->scopeURL;
         TRACEF(CLIENT, "'%s' is a registered service worker.", CSTR(scope));
@@ -336,6 +352,77 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
     }
 
     registerClient(globalScope);
+}
+
+Optional<RegistrationStoreData*> ServiceWorkerProcessManager::matchClient(
+    String* url, Optional<Window*> creator)
+{
+    // https://html.spec.whatwg.org/#navigate-fetch
+    if (creator && url->startsWith("blob:")) {
+        auto handler = findFetchEventHandler(creator->uid());
+        if (!handler || !handler->controller()) {
+            return NullOption;
+        }
+        url = handler->controller()->scopeURL;
+    }
+    return m_registrationManager->matchRegistration(url);
+}
+
+std::shared_ptr<WorkerFetchBridge> ServiceWorkerProcessManager::registerWorker(
+    Window* creator, String* scriptURL)
+{
+    auto registration = matchClient(scriptURL, creator);
+    auto id = Id<GlobalScope>::generate();
+    auto bridge = std::make_shared<WorkerFetchBridge>(
+        creator->webBase()->messageLoop(), id,
+        registration ? CSTR(registration->scopeURL) : "");
+    m_workers.insert(std::make_pair(
+        id, WorkerClient{ bridge, std::string(CSTR(scriptURL)) }));
+    if (registration) {
+        m_registrationManager->startRegisteredServiceWorkerContext(
+            getConnection(registration->scopeURL), id, registration.value());
+    }
+    registerWorkerClient(id);
+    return bridge;
+}
+
+void ServiceWorkerProcessManager::registerWorkerClient(Id<GlobalScope> id)
+{
+    if (!m_connection) {
+        return;
+    }
+    auto& url = m_workers.at(id).url;
+    auto data =
+        new ContextRequestData(id, ServiceWorkerClientRequestType::Register,
+                               ServiceWorkerRegistrationId(),
+                               String::fromUTF8(url.data(), url.size()));
+    data->isWorker = true;
+    m_connection->updateServiceWorkerClient(data);
+}
+
+void ServiceWorkerProcessManager::deregisterWorker(WorkerFetchBridge* bridge)
+{
+    m_workers.erase(bridge->clientId());
+    if (m_connection) {
+        m_connection->updateServiceWorkerClient(new ContextRequestData(
+            bridge->clientId(), ServiceWorkerClientRequestType::Unregister,
+            ServiceWorkerRegistrationId()));
+    }
+}
+
+Optional<WorkerFetchBridge*> ServiceWorkerProcessManager::findWorker(
+    Id<GlobalScope> id)
+{
+    auto worker = m_workers.find(id);
+    if (worker == m_workers.end()) {
+        return NullOption;
+    }
+    return worker->second.bridge.get();
+}
+
+void ServiceWorkerProcessManager::sendMessage(const std::string& message)
+{
+    m_connection->send(message.c_str(), message.size() + 1);
 }
 
 void ServiceWorkerProcessManager::registerClient(GlobalScope* globalScope)

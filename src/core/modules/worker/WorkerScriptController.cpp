@@ -178,6 +178,17 @@ ScriptLoadResult WorkerScriptController::loadJavaScript(
                                   WorkerScriptController>(resourceURL, this);
 }
 
+RequestDestination WorkerScriptController::destinationOf(
+    ResourceURL* resourceURL)
+{
+    // https://html.spec.whatwg.org/multipage/workers.html#run-a-worker
+    // The worker's own script, for which loadMainScript() passes the worker's
+    // URL object itself, has the destination "worker"; imports have "script".
+    return resourceURL == executionContext()->documentURI()
+               ? RequestDestination::Worker
+               : RequestDestination::Script;
+}
+
 template <typename ClientType, typename ControllerType>
 ScriptLoadResult WorkerScriptController::loadJavaScriptInternal(
     ResourceURL* resourceURL, ControllerType* controller)
@@ -185,7 +196,7 @@ ScriptLoadResult WorkerScriptController::loadJavaScriptInternal(
     STARFISH_ASSERT(resourceURL != nullptr);
     RequestData* requestData = new RequestData();
     requestData->m_url = resourceURL;
-    requestData->m_destination = RequestDestination::Script;
+    requestData->m_destination = destinationOf(resourceURL);
     requestData->m_syncLevel = RequestSyncLevel::AlwaysSync;
 
     ResourceRequest* resourceRequest = new ResourceRequest(executionContext());
@@ -226,7 +237,7 @@ Optional<ScriptModule> WorkerScriptController::fetchModuleTree(
 
     RequestData* requestData = new RequestData();
     requestData->m_url = resourceURL;
-    requestData->m_destination = RequestDestination::Script;
+    requestData->m_destination = destinationOf(resourceURL);
     requestData->m_syncLevel = RequestSyncLevel::AlwaysSync;
 
     ResourceRequest* resourceRequest = new ResourceRequest(executionContext());

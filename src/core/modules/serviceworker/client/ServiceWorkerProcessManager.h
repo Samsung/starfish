@@ -44,6 +44,10 @@ class RegistrationManager;
 class RemoteMessagePort;
 class WorkerIPCAddress;
 
+class Window;
+class WorkerFetchBridge;
+struct RegistrationStoreData;
+
 struct ProcessData {
     ProcessData()
         : pid(-1)
@@ -68,6 +72,13 @@ public:
     void registerActiveGlobalScope(Id<GlobalScope> id,
                                    GlobalScope* globalScope);
     void deregisterActiveGlobalScope(Id<GlobalScope> id);
+    // For a dedicated worker that |creator| starts, which is a client too.
+    std::shared_ptr<WorkerFetchBridge> registerWorker(Window* creator,
+                                                      String* scriptURL);
+    void deregisterWorker(WorkerFetchBridge* bridge);
+    Optional<WorkerFetchBridge*> findWorker(Id<GlobalScope> id);
+    // Sends the text of a message as it is.
+    void sendMessage(const std::string& message);
     // The Clients API lists the most recently focused client first.
     void notifyFocus(Id<GlobalScope> id);
     // Tells the service workers' process of a client, or of its new state.
@@ -99,7 +110,11 @@ private:
     ~ServiceWorkerProcessManager() = default;
 
     bool processExist(const std::string identifier);
-    // Tells the service worker process about a client.
+    // The registration that controls a new client. A blob URL inherits the
+    // controller of |creator|.
+    Optional<RegistrationStoreData*> matchClient(String* url,
+                                                 Optional<Window*> creator);
+    void registerWorkerClient(Id<GlobalScope> id);
 
     static ServiceWorkerProcessManager* m_instance;
 
@@ -114,6 +129,11 @@ private:
         m_mapOriginToProcessData;
     GCUnorderedMap<Id<GlobalScope>, GlobalScope*, IdHash>
         m_mapIdToActiveGlobalScope;
+    struct WorkerClient {
+        std::shared_ptr<WorkerFetchBridge> bridge;
+        std::string url;
+    };
+    std::unordered_map<Id<GlobalScope>, WorkerClient, IdHash> m_workers;
     // In the order they were created.
     std::vector<Id<GlobalScope>> m_activeGlobalScopeIds;
     // The client last reported to have the focus.

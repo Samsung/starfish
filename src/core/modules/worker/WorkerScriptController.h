@@ -21,6 +21,7 @@
     !defined(__StarfishWorkerScriptController__)
 #define __StarfishWorkerScriptController__
 
+#include "core/fetch/RequestData.h"
 #include "StarfishBase.h"
 #include "core/dom/Document.h"
 
@@ -72,6 +73,8 @@ protected:
                                             ControllerType* controller);
 
 private:
+    RequestDestination destinationOf(ResourceURL* resourceURL);
+
     ExecutionContext* m_executionContext;
     GCVector<Document::ScriptModuleData*> m_moduleScripts;
 };
