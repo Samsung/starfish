@@ -36,6 +36,7 @@ class ServiceWorker;
 class ServiceWorkerData;
 class String;
 class ServiceWorkerRegistrationData;
+class NavigationPreloadManager;
 
 class ServiceWorkerRegistration : public EventTarget {
 public:
@@ -48,13 +49,14 @@ public:
 
     virtual ExecutionContext* executionContext() const override;
 
-    String* scope() const;             // binding interface
-    String* updateViaCache() const;    // binding interface
-    ServiceWorker* installing() const; // binding interface
-    ServiceWorker* waiting() const;    // binding interface
-    ServiceWorker* active() const;     // binding interface
-    Promise* unregister();             // binding interface
-    Promise* update();                 // binding interface
+    String* scope() const;                         // binding interface
+    String* updateViaCache() const;                // binding interface
+    ServiceWorker* installing() const;             // binding interface
+    ServiceWorker* waiting() const;                // binding interface
+    ServiceWorker* active() const;                 // binding interface
+    Promise* unregister();                         // binding interface
+    Promise* update();                             // binding interface
+    NavigationPreloadManager* navigationPreload(); // binding interface
 #if defined(STARFISH_ENABLE_SERVICE_WORKER_NOTIFICATION)
     Promise* showNotification(String* title); // binding interface
     Promise* showNotification(
@@ -65,6 +67,7 @@ public:
 
     DEFINE_GETTER_SETTER(ServiceWorkerRegistrationData*, data, Data);
     DEFINE_GETTER_SETTER(PushManager*, pushManager, PushManager);
+    DEFINE_GETTER(ServiceWorkerJobClientInterface*, jobClient);
 
 #define VIRTUAL
 #define OVERRIDE
@@ -81,6 +84,7 @@ private:
     ServiceWorkerRegistrationData* m_data;
     ServiceWorkerJobClientInterface* m_jobClient;
     PushManager* m_pushManager;
+    Optional<NavigationPreloadManager*> m_navigationPreload;
 };
 } // namespace Starfish
 

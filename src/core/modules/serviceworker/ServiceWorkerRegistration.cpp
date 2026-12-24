@@ -29,6 +29,7 @@
 #include "core/modules/serviceworker/notification/NotificationJob.h"
 
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
@@ -152,6 +153,14 @@ Promise* ServiceWorkerRegistration::unregister()
 
     // 4. Return promise.
     return promise;
+}
+
+NavigationPreloadManager* ServiceWorkerRegistration::navigationPreload()
+{
+    if (!m_navigationPreload) {
+        m_navigationPreload = new NavigationPreloadManager(this);
+    }
+    return m_navigationPreload.value();
 }
 
 Promise* ServiceWorkerRegistration::update()

@@ -38,6 +38,7 @@
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/ServiceWorkerRequest.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 
 namespace Starfish {
@@ -196,6 +197,7 @@ void Message::archive(Archiver& ar, Archivable** archivable_)
     ARCHIVE(ExceptionData);
     ARCHIVE(UpdateRegistrationState);
     ARCHIVE(UpdateWorkerStateData);
+    ARCHIVE(NavigationPreloadData);
     ARCHIVE(FetchEventBodyData);
     ARCHIVE(ContextRequestData);
     ARCHIVE(ServiceWorkerMessageData);

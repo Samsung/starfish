@@ -50,6 +50,7 @@
 #include "core/modules/message_loop/Timer.h"
 #include "core/page/WebBase.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/ServiceWorkerContainer.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 #include "core/modules/serviceworker/host/ServiceWorkerScriptController.h"
@@ -1497,6 +1498,39 @@ ServiceWorkerHostJobHandler::matchRegistration(ServiceWorkerRequest* request,
     return registration;
 }
 
+void ServiceWorkerHostJobHandler::runNavigationPreload(
+    NavigationPreloadData* data)
+{
+    // https://w3c.github.io/ServiceWorker/#navigation-preload-manager
+    typedef NavigationPreloadData::Operation Operation;
+    auto registration = getRegistration(data->registrationId);
+    if (data->operation != Operation::GetState &&
+        (!registration || !registration->activeWorker())) {
+        data->isInvalidState = true;
+        return;
+    }
+    // shortcut: the state is not stored, so it is lost when this process
+    // ends. Store it with the registration once stored workers can be run on
+    // demand.
+    switch (data->operation) {
+    case Operation::Enable:
+        registration->isNavigationPreloadEnabled = true;
+        break;
+    case Operation::Disable:
+        registration->isNavigationPreloadEnabled = false;
+        break;
+    case Operation::SetHeaderValue:
+        registration->navigationPreloadHeaderValue = data->headerValue;
+        break;
+    case Operation::GetState:
+        break;
+    }
+    if (registration) {
+        data->enabled = registration->isNavigationPreloadEnabled;
+        data->headerValue = registration->navigationPreloadHeaderValue;
+    }
+}
+
 // https://w3c.github.io/ServiceWorker/#soft-update-algorithm
 void ServiceWorkerHostJobHandler::softUpdate(
     ServiceWorkerRegistrationData* registration,
@@ -1808,7 +1842,7 @@ void ServiceWorkerHostJobHandler::handleFetch(
     auto client =
         static_cast<ServiceWorkerGlobalScope*>(worker->globalObject());
     auto fetchJob = new ServiceWorkerFetchJob(client, contextId, connection);
-    fetchJob->handleFetch(data);
+    fetchJob->handleFetch(data, registration);
 
     // 26-29. If request is a non-subresource request, invoke Soft Update with
     // registration.

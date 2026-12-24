@@ -53,6 +53,7 @@
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/RemoteMessagePort.h"
 
 #include "core/util/debug/Trace.h"
@@ -123,6 +124,13 @@ void ServiceWorkerClientConnection::postMessageToServiceWorker(
 {
     TRACE_SCOPE(CLIENT);
     sendMessage("postMessageToServiceWorker", data);
+}
+
+void ServiceWorkerClientConnection::navigationPreload(
+    ServiceWorkerRequest* request, NavigationPreloadData* data)
+{
+    TRACE_SCOPE(CLIENT);
+    sendMessage("navigationPreload", request, data);
 }
 
 void ServiceWorkerClientConnection::postMessageToPort(

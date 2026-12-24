@@ -41,6 +41,7 @@
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/ConnectionInterface.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/RemoteMessagePort.h"
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/ServiceWorkerJobData.h"
@@ -275,6 +276,10 @@ void ServiceWorkerHostConnection::onReceived(Socket* socket, const char* data,
         auto registration = handler->matchRegistration(request, clientURL);
         resolveRequest(request, registration);
 
+    } else if (msgName == "navigationPreload") {
+        auto data = downcast<NavigationPreloadData*>(msg.param(1));
+        handler->runNavigationPreload(data);
+        resolveRequest(downcast<ServiceWorkerRequest*>(msg.param(0)), data);
     } else if (msgName == "updateServiceWorkerClient") {
         handler->updateServiceWorkerClient(
             downcast<ContextRequestData*>(msg.param(0)), this);

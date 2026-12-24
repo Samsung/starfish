@@ -48,6 +48,7 @@
 #include "core/storage/StorageInternal.h"
 #include "core/modules/message_loop/MessageLoop.h"
 
+#include "core/modules/serviceworker/NavigationPreloadManager.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 
 #if defined(STARFISH_WEBWORKER_HOST)
@@ -496,6 +497,33 @@ void ServiceWorkerContainer::matchRegistration(ServiceWorkerRequest* request,
         request, clientURL->urlString());
 
     m_requestMap.insert(std::make_pair(request->id, request));
+}
+
+void ServiceWorkerContainer::runNavigationPreload(NavigationPreloadData* data,
+                                                  Promise* promise)
+{
+#if defined(STARFISH_WEBWORKER_HOST)
+    ServiceWorkerAgent::instance()
+        ->serviceWorkerServer()
+        ->jobHandler()
+        ->runNavigationPreload(data);
+    data->settle(executionContext(), promise);
+#else
+    auto request = createRequest("navigationPreload", promise);
+    request->setPostTask(new RequestTask(
+        [](ServiceWorkerRequest& req, TaskResult& results, TaskParam& params) {
+            auto request = castTo<ServiceWorkerRequest*>(params[0]);
+            auto container = castTo<ServiceWorkerContainer*>(params[1]);
+            static_cast<NavigationPreloadData*>(results[0])
+                ->settle(container->executionContext(), request->promise());
+            container->finishRequest(request);
+        },
+        { request, this }));
+    m_requestMap.insert(std::make_pair(request->id, request));
+    ServiceWorkerProcessManager::instance()
+        ->getConnection(request->scope)
+        ->navigationPreload(request, data);
+#endif
 }
 
 Promise* ServiceWorkerContainer::registerServiceWorker(String* url)

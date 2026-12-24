@@ -48,6 +48,8 @@ public:
     void fetchEvent(FetchEventRequestData* FetchEventRequestData) override;
     void startServiceWorkerContext(
         ServiceWorkerData* serviceWorkerData) override;
+    void navigationPreload(ServiceWorkerRequest* request,
+                           NavigationPreloadData* data) override;
     void postMessageToServiceWorker(ServiceWorkerMessageData* data) override;
     void postMessageToPort(ServiceWorkerMessageData* data) override;
     void closePort(String* id) override;

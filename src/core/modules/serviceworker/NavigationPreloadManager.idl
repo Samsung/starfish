@@ -1,0 +1,14 @@
+// https://w3c.github.io/ServiceWorker/#navigation-preload-manager
+
+[STARFISH_ENABLE_SERVICE_WORKER, SecureContext, Exposed=(Window,Worker)]
+interface NavigationPreloadManager {
+  [NewObject] Promise<undefined> enable();
+  [NewObject] Promise<undefined> disable();
+  [NewObject] Promise<undefined> setHeaderValue(ByteString value);
+  [NewObject] Promise<NavigationPreloadState> getState();
+};
+
+// dictionary NavigationPreloadState {
+//   boolean enabled = false;
+//   ByteString headerValue;
+// };

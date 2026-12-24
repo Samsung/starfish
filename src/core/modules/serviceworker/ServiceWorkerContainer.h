@@ -98,6 +98,8 @@ public:
         ServiceWorkerRegistrationData* registration);
 
     ServiceWorkerEnvironment* serviceWorkerEnvironment() override;
+    void runNavigationPreload(NavigationPreloadData* data,
+                              Promise* promise) override;
 
     Optional<ServiceWorkerJob*> findJob(Id<ServiceWorkerJob> id);
 

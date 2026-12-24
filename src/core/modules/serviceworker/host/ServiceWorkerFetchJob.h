@@ -30,7 +30,7 @@ class FetchEventRequestData;
 class Response;
 class FetchEvent;
 class Promise;
-class ServiceWorkerRegistration;
+class ServiceWorkerRegistrationData;
 class ServiceWorkerGlobalScope;
 class ServiceWorkerHostConnection;
 
@@ -47,7 +47,9 @@ public:
     {
     }
 
-    Optional<Response*> handleFetch(FetchEventRequestData* data);
+    Optional<Response*> handleFetch(
+        FetchEventRequestData* data,
+        ServiceWorkerRegistrationData* registration);
 
     void onCompleteFetch(FetchEvent* event);
 

@@ -42,6 +42,7 @@ class FetchEventRequestData;
 class ServiceWorkerHostConnection;
 class RegistrationStore;
 class RemoteMessagePort;
+class NavigationPreloadData;
 class ServiceWorkerGlobalScope;
 class ServiceWorkerMessageData;
 class ServiceWorkerContainer;
@@ -136,6 +137,9 @@ public:
 
     NULLABLE ServiceWorkerRegistrationData* matchRegistration(
         ServiceWorkerRequest* request, String* clientURL);
+
+    // Fills in the result.
+    void runNavigationPreload(NavigationPreloadData* data);
 
     void updateServiceWorkerClient(ContextRequestData* request,
                                    ServiceWorkerHostConnection* connection);

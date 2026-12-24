@@ -23,6 +23,8 @@
 
 namespace Starfish {
 
+class NavigationPreloadData;
+
 class ServiceWorkerJobClientInterface {
 public:
     virtual void scheduleJob(ServiceWorkerJob* job) = 0;
@@ -31,6 +33,8 @@ public:
         NULLABLE String* scriptURL, Promise* p,
         NULLABLE ServiceWorkerEnvironment* client) = 0;
     virtual ServiceWorkerEnvironment* serviceWorkerEnvironment() = 0;
+    virtual void runNavigationPreload(NavigationPreloadData* data,
+                                      Promise* promise) = 0;
 };
 
 } // namespace Starfish

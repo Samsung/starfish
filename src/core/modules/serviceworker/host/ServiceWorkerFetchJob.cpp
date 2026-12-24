@@ -30,6 +30,7 @@
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/message_loop/MessageLoop.h"
 #include "core/modules/worker/WebWorker.h"
+#include "core/fetch/Fetch.h"
 #include "core/fetch/Request.h"
 #include "core/fetch/Response.h"
 #include "core/fetch/stream/ReadableStream.h"
@@ -41,6 +42,7 @@
 #include "core/modules/worker/WorkerManager.h"
 #include "core/modules/serviceworker/FetchEventData.h"
 #include "core/util/String.h"
+#include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
 #include "core/modules/serviceworker/FetchCacheStream.h"
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
 #include "core/modules/serviceworker/host/ServiceWorkerHostConnection.h"
@@ -53,7 +55,7 @@ namespace Starfish {
 
 // https://w3c.github.io/ServiceWorker/#on-fetch-request-algorithm
 Optional<Response*> ServiceWorkerFetchJob::handleFetch(
-    FetchEventRequestData* data)
+    FetchEventRequestData* data, ServiceWorkerRegistrationData* registration)
 {
     TRACE(HOST);
     m_id = data->fetchTaskId;
@@ -67,8 +69,6 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
     m_eventHandled = nullptr;
     auto scriptBindingInstance =
         client()->executionContext()->scriptBindingInstance();
-
-    auto preloadResponse = new Promise(scriptBindingInstance);
 
     STARFISH_ASSERT(requestData->m_destination !=
                     RequestDestination::ServiceWorker);
@@ -104,6 +104,24 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
         request->headers()->set(
             String::fromUTF8(header.first.data(), header.first.size()),
             String::fromUTF8(header.second.data(), header.second.size()));
+    }
+
+    // 15.6-15.8 If request is a navigation request and the registration's
+    // navigation preload enabled flag is set, fetch it now, alongside the
+    // event. A preload that fails rejects preloadResponse.
+    Promise* preloadResponse;
+    if (requestData->m_mode == RequestMode::Navigate &&
+        requestData->m_method->equals("GET") &&
+        registration->isNavigationPreloadEnabled) {
+        auto preloadRequest = request->clone();
+        preloadRequest->headers()->noCheckValidSet(
+            "service-worker-navigation-preload",
+            registration->navigationPreloadHeaderValue->toUTF8NonGCString());
+        RequestInfo info = RequestOrUSVString::createRequest(preloadRequest);
+        preloadResponse = Fetch::fetch(client()->executionContext(), info);
+    } else {
+        preloadResponse = new Promise(scriptBindingInstance);
+        preloadResponse->fulfill(scriptUndefined());
     }
 
     // 24. Queue a task task to run the following substeps: ... dispatch e at

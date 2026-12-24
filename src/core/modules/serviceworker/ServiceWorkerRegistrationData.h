@@ -48,8 +48,11 @@ public:
         ServiceWorkerUpdateViaCache::None
     };
 
-    // Only the service worker process has this.
+    // https://w3c.github.io/ServiceWorker/#dfn-navigation-preload-enabled-flag
+    // Only the service worker process has these.
+    bool isNavigationPreloadEnabled{ false };
     bool isSoftUpdatePending{ false };
+    String* navigationPreloadHeaderValue{ String::createASCIIString("true") };
 
     bool isValid()
     {

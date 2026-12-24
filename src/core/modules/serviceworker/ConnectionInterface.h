@@ -36,6 +36,7 @@ class FetchEventRequestData;
 class FetchEventResponseData;
 class FetchEventBodyData;
 class ServiceWorkerMessageData;
+class NavigationPreloadData;
 
 // IServiceWorkerHostConnection which is used on `Client`
 
@@ -48,6 +49,8 @@ public:
     virtual void matchRegistration(ServiceWorkerRequest* request,
                                    String* clientURL) = 0;
     virtual void updateServiceWorkerClient(ContextRequestData* request) = 0;
+    virtual void navigationPreload(ServiceWorkerRequest* request,
+                                   NavigationPreloadData* data) = 0;
     virtual void fetchEvent(FetchEventRequestData* FetchEventRequestData) = 0;
     virtual void startServiceWorkerContext(
         ServiceWorkerData* serviceWorkerData) = 0;
