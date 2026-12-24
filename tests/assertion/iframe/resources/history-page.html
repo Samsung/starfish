@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<body>
+<script>
+// Files have opaque origins, so the parent cannot reach into this document.
+addEventListener("message", (event) => {
+    if (event.data === "reload") {
+        location.reload();
+    } else {
+        history.go(event.data);
+    }
+});
+addEventListener("load", () => parent.postMessage(location.search, "*"));
+</script>
+</body>

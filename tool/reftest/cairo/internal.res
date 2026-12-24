@@ -1168,6 +1168,7 @@ tests/pixel/css/overflow/overflow-pseudo-element.html
 #tests/pixel/iframe/iframe-hittest.html
 # [known-fail:PRE_FIX_BASELINE] tests/pixel/iframe/webgl-blend-in-iframe.html
 tests/assertion/iframe/postmessage-typedarray.html
+tests/assertion/iframe/iframe-src-history.html
 tests/assertion/iframe/iframe-click-event-isolation.html
 tests/assertion/iframe/iframe-mouse-screen-coords.html
 tests/assertion/iframe/iframe-resize-media-query.html

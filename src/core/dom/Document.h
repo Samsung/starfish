@@ -365,6 +365,11 @@ public:
 
     void setVisibilityState(VisibilityState visibilityState);
 
+    bool isReadyStateComplete()
+    {
+        return m_readyState == DocumentReadyStateComplete;
+    }
+
     String* readyState()
     {
         String* str = String::emptyString;

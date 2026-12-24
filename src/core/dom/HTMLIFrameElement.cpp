@@ -215,15 +215,27 @@ void HTMLIFrameElement::loadSrc()
     // URL resolves an explicitly empty attribute against the document base.
     // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#the-iframe-element
     String* s = getAttributeOrEmpty(starfish()->staticStrings()->m_src);
-    // Attribute navigations currently maintain the frame's active entry.
-    // Accounting for new steps in the parent's joint session history is
-    // separate. A new document must start with null classic history state.
+    // A frame that has loaded gets a new entry in its own history, unless it
+    // navigates to its current URL. Accounting for new steps in the parent's
+    // joint session history is separate.
+    // https://html.spec.whatwg.org/multipage/iframe-embed-object.html#navigate-an-iframe-or-frame
+    auto historyAction = [this](ResourceURL* url) {
+        if (!m_browsingContext) {
+            return HistoryManagerAction::Replace;
+        }
+        auto* current = m_browsingContext->document();
+        return current->isReadyStateComplete() &&
+                       !current->documentURI()->urlString()->equals(
+                           url->urlString())
+                   ? HistoryManagerAction::Add
+                   : HistoryManagerAction::Replace;
+    };
     GET_EFFECTIVE_REFERRERPOLICY();
     if (s->length()) {
         ResourceURL* url = new ResourceURL(scalarValueString(s),
                                            document()->baseURL()->urlString(),
                                            document()->characterSet());
-        navigate(url, HistoryManagerAction::Replace,
+        navigate(url, historyAction(url),
                  new ReferrerURL(document()->documentURI(), policy));
         // Only the container's document can set src, so it initiated this
         // javascript: navigation and the script runs with its origin.
@@ -233,8 +245,8 @@ void HTMLIFrameElement::loadSrc()
                 document()->webOrigin());
         }
     } else {
-        navigate(new ResourceURL(String::createASCIIString("about:blank")),
-                 HistoryManagerAction::Replace,
+        auto* url = new ResourceURL(String::createASCIIString("about:blank"));
+        navigate(url, historyAction(url),
                  new ReferrerURL(document()->documentURI(), policy));
     }
 }

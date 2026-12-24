@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.body.append("done");
+    };
+}
+// Changing the src of a loaded iframe adds an entry to its history, and a
+// reload stays at the current one, so both directions can be traversed.
+// https://html.spec.whatwg.org/multipage/iframe-embed-object.html#navigate-an-iframe-or-frame
+// https://html.spec.whatwg.org/multipage/browsing-the-web.html#reload
+const frame = document.createElement("iframe");
+const navigate = (action) => new Promise((resolve) => {
+    addEventListener("message", (event) => resolve(event.data), { once: true });
+    action();
+});
+const send = (command) => frame.contentWindow.postMessage(command, "*");
+const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+(async () => {
+    const check = async (action, expected) => {
+        const search = await navigate(action);
+        console.assert(search === expected, search + " is not " + expected);
+        // The frame's load event may still be running.
+        await wait();
+    };
+    await check(() => {
+        frame.src = "resources/history-page.html?a";
+        document.body.appendChild(frame);
+    }, "?a");
+    await check(() => { frame.src = "resources/history-page.html?b"; }, "?b");
+    await check(() => send(-1), "?a");
+    await check(() => send("reload"), "?a");
+    await check(() => send(1), "?b");
+    testEnd();
+})();
+</script>
+</body>
+</html>

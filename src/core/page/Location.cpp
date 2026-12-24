@@ -336,9 +336,14 @@ private:
             if (canNavigate) {
                 if (m_force || !m_location->url()->urlString()->equals(
                                    m_url->urlString())) {
-                    navigateImpl(m_location->document()->browsingContext(),
-                                 m_url, m_referrerURL,
-                                 HistoryManagerAction::Add);
+                    navigateImpl(
+                        m_location->document()->browsingContext(), m_url,
+                        m_referrerURL,
+                        // Only reload() forces, and it stays at the
+                        // current entry.
+                        // https://html.spec.whatwg.org/multipage/browsing-the-web.html#reload
+                        m_force ? HistoryManagerAction::Intact
+                                : HistoryManagerAction::Add);
                 }
             }
         }
