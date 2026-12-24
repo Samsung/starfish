@@ -117,7 +117,7 @@ void ServiceWorkerAgent::onWebWorkerTerminated(WebWorker* worker)
     STARFISH_ASSERT(worker != nullptr);
 }
 
-void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
+bool ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
                                           bool forceBypassCache)
 {
     TRACE_SCOPE(SVCWORKER);
@@ -181,13 +181,14 @@ void ServiceWorkerAgent::runServiceWorker(ServiceWorkerData* serviceWorker,
     if (evaluationStatus != ScriptLoadResult::Success) {
         STARFISH_LOG_WARN("Fail to load script: %s",
                           CSTR(serviceWorker->scriptURL));
-        return;
+        return false;
     }
 
     // 4.15. Run the responsible event loop specified by settingsObject until
     // it is destroyed.
 
     // 4.16. Empty workerGlobalScope’s list of active timers.
+    return true;
 }
 
 void ServiceWorkerAgent::runServiceWorker(ResourceURL* scriptURL)

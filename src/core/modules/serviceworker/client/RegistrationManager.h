@@ -36,7 +36,8 @@ public:
     Optional<RegistrationStoreData*> matchRegistration(String* clientURL);
     // The service worker host announces these, so a page created later in
     // this process finds registrations made after the process started.
-    void activateRegistration(String* scope, String* scriptURL);
+    void activateRegistration(ServiceWorkerData* worker);
+    void updateWorkerState(ServiceWorkerId workerId, ServiceWorkerState state);
     void unregisterRegistration(String* scope);
 
     void startRegisteredServiceWorkerContext(

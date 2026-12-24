@@ -262,6 +262,10 @@ ServiceWorkerClientConnection* ServiceWorkerProcessManager::getConnection(
 #ifdef SERVICE_WORKER_USE_SINGLE_HOST_CONNECTION
         if (m_connection == nullptr) {
             m_connection = processData->connection;
+            // The clients created before there was a connection.
+            for (auto id : m_activeGlobalScopeIds) {
+                registerClient(m_mapIdToActiveGlobalScope[id]);
+            }
         }
 #endif
     }
@@ -274,35 +278,24 @@ ServiceWorkerClientConnection* ServiceWorkerProcessManager::getConnection(
     return processData->connection;
 }
 
-const GCVector<ServiceWorkerEnvironment*>&
+GCVector<ServiceWorkerEnvironment*>
 ServiceWorkerProcessManager::getSettingsObjects(String* scriptURL)
 {
     TRACE_SCOPE(SVCWORKER);
-
-    if (m_settingsObjectsNeedUpdated) {
-        m_settingsObjects.clear();
-
-        for (auto it = m_mapIdToActiveGlobalScope.begin();
-             it != m_mapIdToActiveGlobalScope.end(); it++) {
-            GlobalScope* globalScope = it->second;
-            auto executionContext = globalScope->executionContext();
-
-            // 3. Let settingsObjects be all environment settings objects whose
-            // origin is worker’s script url's origin.
-            // The origin, not the script's directory: a page outside the
-            // script's directory still observes the worker's state changes.
-            auto origin =
-                WebOrigin::createDocumentOrigin(new ResourceURL(scriptURL));
-
-            if ((executionContext != nullptr) &&
-                origin->isSameOrigin(executionContext->webOrigin())) {
-                TRACE(SVCWORKER, "a settingsObject is found");
-                m_settingsObjects.push_back(it->second->executionContext());
-            }
+    // Let settingsObjects be all environment settings objects whose origin is
+    // worker's script url's origin.
+    // The origin, not the script's directory: a page outside the script's
+    // directory still observes the worker's state changes.
+    auto origin = WebOrigin::createDocumentOrigin(new ResourceURL(scriptURL));
+    GCVector<ServiceWorkerEnvironment*> settingsObjects;
+    for (const auto& entry : m_mapIdToActiveGlobalScope) {
+        auto executionContext = entry.second->executionContext();
+        if (executionContext &&
+            origin->isSameOrigin(executionContext->webOrigin())) {
+            settingsObjects.push_back(executionContext);
         }
-        m_settingsObjectsNeedUpdated = false;
     }
-    return m_settingsObjects;
+    return settingsObjects;
 }
 
 void ServiceWorkerProcessManager::registerActiveGlobalScope(
@@ -313,7 +306,10 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
 
     TRACE(CLIENT, "1: ", CSTR(globalScope->executionContext()->urlString()));
 
-    m_mapIdToActiveGlobalScope.insert(std::make_pair(id, globalScope));
+    if (m_mapIdToActiveGlobalScope.insert(std::make_pair(id, globalScope))
+            .second) {
+        m_activeGlobalScopeIds.push_back(id);
+    }
 
     auto fetchEventHandler = new FetchEventHandler();
     m_fetchEventHandlers.insert(std::make_pair(id, fetchEventHandler));
@@ -330,16 +326,25 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
             connection, id, registration.getValue());
         fetchEventHandler->start(connection, scope);
         fetchEventHandler->setFetchFromServiceWorker(true);
+        fetchEventHandler->setController(registration->activeWorker);
     } else {
         TRACE(CLIENT, "Starfish network mode");
     }
 
-    if (m_connection) {
-        // TODO: check whether of not this context's serviceworker is valid.
-        // m_connection->sendContextRequest(new ContextRequestData(
-        //     id, ServiceWorkerClientRequestType::Register));
+    registerClient(globalScope);
+}
+
+void ServiceWorkerProcessManager::registerClient(GlobalScope* globalScope)
+{
+    // The Clients API enumerates every client, controlled or not.
+    if (!m_connection || !findGlobalScope(globalScope->uid())) {
+        return;
     }
-    m_settingsObjectsNeedUpdated = true;
+    auto context = globalScope->executionContext();
+    auto data = new ContextRequestData(
+        globalScope->uid(), ServiceWorkerClientRequestType::Register,
+        ServiceWorkerRegistrationId(), context->urlString());
+    m_connection->updateServiceWorkerClient(data);
 }
 
 void ServiceWorkerProcessManager::deregisterActiveGlobalScope(
@@ -354,6 +359,9 @@ void ServiceWorkerProcessManager::deregisterActiveGlobalScope(
     TRACE(CLIENT, "1: ", CSTR(globalScope->executionContext()->urlString()));
 
     m_mapIdToActiveGlobalScope.erase(id);
+    m_activeGlobalScopeIds.erase(std::remove(m_activeGlobalScopeIds.begin(),
+                                             m_activeGlobalScopeIds.end(), id),
+                                 m_activeGlobalScopeIds.end());
 
     if (GlobalOptions::instance().has("--leave-ipc-handle") == false) {
         if (m_connection != nullptr) {
@@ -371,7 +379,6 @@ void ServiceWorkerProcessManager::deregisterActiveGlobalScope(
     } else {
         TRACE(IPC, "Not send unregistering service worker");
     }
-    m_settingsObjectsNeedUpdated = true;
 }
 
 NULLABLE GlobalScope* ServiceWorkerProcessManager::findGlobalScope(

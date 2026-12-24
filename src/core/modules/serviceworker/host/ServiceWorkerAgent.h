@@ -47,7 +47,7 @@ public:
 
     void onWebWorkerTerminated(WebWorker* worker);
 
-    void runServiceWorker(ServiceWorkerData* serviceWorker,
+    bool runServiceWorker(ServiceWorkerData* serviceWorker,
                           bool forceBypassCache = false);
     void runServiceWorker(ResourceURL* scriptURL);
     void abortServiceWorkerScript(ServiceWorkerData* serviceWorker);

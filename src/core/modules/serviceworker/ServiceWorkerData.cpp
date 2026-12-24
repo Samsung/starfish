@@ -36,6 +36,10 @@ const char* ServiceWorkerData::archiveId() const
 
 void ServiceWorkerData::archive(Archiver& ar)
 {
+    // A registration stored by an earlier version has no worker id.
+    if (!ar.IsReader() || ar.HasMember("id")) {
+        ar.MemberId("id", id);
+    }
     ar.Member("scriptURL") & scriptURL;
     ar.Member("scopeURL") & scopeURL;
     ar.MemberEnum("state", state);

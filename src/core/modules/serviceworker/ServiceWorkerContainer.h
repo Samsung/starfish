@@ -83,9 +83,19 @@ public:
     void receiveMessage(ServiceWorkerMessageData* data);
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     void notifyControllerChange(ServiceWorkerData* worker);
-    // Resolves the ready promise when an active registration covers this
+    // Resolves a pending ready promise if an active registration matches this
     // client. https://w3c.github.io/ServiceWorker/#activation-algorithm
-    void registrationActivated(ServiceWorkerRegistration* registration);
+    void updateReadyPromise();
+    void updateRegistrationState(ServiceWorkerRegistrationData* registration,
+                                 ServiceWorkerRegistrationState target,
+                                 NULLABLE ServiceWorkerData* source);
+    void updateWorkerState(ServiceWorkerId workerId, ServiceWorkerState state);
+
+    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-object
+    ServiceWorker* serviceWorkerObject(ServiceWorkerData* worker);
+    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-registration-object
+    ServiceWorkerRegistration* registrationObject(
+        ServiceWorkerRegistrationData* registration);
 
     ServiceWorkerEnvironment* serviceWorkerEnvironment() override;
 
@@ -136,10 +146,7 @@ private:
         NULLABLE ServiceWorkerEnvironment* client) override;
     void finishJob(ServiceWorkerJob* job);
 
-    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-object
-    ServiceWorker* serviceWorkerObject(ServiceWorkerData* worker);
-    bool coversClient(ServiceWorkerRegistration* registration);
-
+    GCVector<ServiceWorker*> m_serviceWorkers;
     GCVector<ServiceWorkerRegistration*> m_serviceWorkerRegistrations;
     Promise* m_readyPromise{ nullptr };
     bool m_readyPromiseResolved{ false };

@@ -36,6 +36,10 @@
 #include "core/dom/Document.h"
 #include "core/page/Window.h"
 #include "core/page/Navigator.h"
+#include "core/dom/DOMException.h"
+#if defined(STARFISH_WEBWORKER_HOST)
+#include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
+#endif
 
 namespace Starfish {
 
@@ -93,10 +97,6 @@ void ServiceWorkerRegistration::updateRegistrationState(
         break;
     case ServiceWorkerRegistrationState::Active:
         m_activeWorker = serviceWorker;
-        //  Start fetch event task
-#if defined(STARFISH_WEBWORKER_NOT_HOST)
-        handleTaskSource(m_data->scope);
-#endif
         break;
     default:
         STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
@@ -154,6 +154,49 @@ Promise* ServiceWorkerRegistration::unregister()
     return promise;
 }
 
+Promise* ServiceWorkerRegistration::update()
+{
+    // https://w3c.github.io/ServiceWorker/#service-worker-registration-update
+    Promise* promise = new Promise(scriptBindingInstance());
+    // 2. Let newestWorker be the result of running Get Newest Worker.
+    ServiceWorker* newestWorker = m_installingWorker;
+    if (!newestWorker) {
+        newestWorker = m_waitingWorker ? m_waitingWorker : m_activeWorker;
+    }
+    // 3. If newestWorker is null, return a promise rejected with an
+    //    "InvalidStateError" DOMException and abort these steps.
+    // 4. If this's relevant global object is a ServiceWorkerGlobalScope and
+    //    its associated service worker's state is "installing", the same.
+    //    The state is "parsed" while the script is evaluated, where a script
+    //    that updates its own registration would never stop doing so.
+    bool isInstalling = false;
+#if defined(STARFISH_WEBWORKER_HOST)
+    isInstalling = static_cast<ServiceWorkerGlobalScope*>(
+                       executionContext()->globalScope())
+                       ->serviceWorkerData()
+                       ->state <= ServiceWorkerState::Installing;
+#endif
+    if (!newestWorker || isInstalling) {
+        promise->reject(
+            (new DOMException(executionContext(),
+                              DOMException::INVALID_STATE_ERR,
+                              "The registration has no worker to update"))
+                ->scriptValue());
+        return promise;
+    }
+    // 6. Let job be the result of running Create Job with update, this's
+    //    scope url, newestWorker's script url, promise, and this's relevant
+    //    settings object.
+    auto job =
+        m_jobClient->createJob(ServiceWorkerJobType::Update, data()->scope,
+                               newestWorker->data()->scriptURL, promise,
+                               m_jobClient->serviceWorkerEnvironment());
+    job->data()->updateViaCacheMode = data()->updateViaCache;
+    // 8. Invoke Schedule Job with job.
+    m_jobClient->scheduleJob(job);
+    return promise;
+}
+
 #if defined(STARFISH_ENABLE_SERVICE_WORKER_NOTIFICATION)
 Promise* ServiceWorkerRegistration::showNotification(String* title)
 {
@@ -181,21 +224,6 @@ Promise* ServiceWorkerRegistration::showNotification(
 
 #endif // defined(STARFISH_ENABLE_SERVICE_WORKER_NOTIFICATION)
 
-#if defined(STARFISH_WEBWORKER_NOT_HOST)
-void ServiceWorkerRegistration::handleTaskSource(String* scopeURL)
-{
-    auto swProcessManager = ServiceWorkerProcessManager::instance();
-
-    auto fetchEventHandler = swProcessManager->findFetchEventHandler(
-        executionContext()->globalScope()->uid());
-    if (fetchEventHandler.hasValue()) {
-        auto connection = swProcessManager->getConnection(
-            executionContext()->baseURL()->baseURI());
-        fetchEventHandler->start(connection, scopeURL);
-    }
-}
-
-#endif // #if defined(STARFISH_WEBWORKER_NOT_HOST)
 } // namespace Starfish
 
 #endif

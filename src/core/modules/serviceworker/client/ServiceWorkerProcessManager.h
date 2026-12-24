@@ -66,9 +66,10 @@ public:
     void registerActiveGlobalScope(Id<GlobalScope> id,
                                    GlobalScope* globalScope);
     void deregisterActiveGlobalScope(Id<GlobalScope> id);
+    // Tells the service workers' process of a client, or of its new state.
+    void registerClient(GlobalScope* globalScope);
     NULLABLE GlobalScope* findGlobalScope(Id<GlobalScope> id);
-    const GCVector<ServiceWorkerEnvironment*>& getSettingsObjects(
-        String* scriptURL);
+    GCVector<ServiceWorkerEnvironment*> getSettingsObjects(String* scriptURL);
 
     PushServiceAgent* pushServiceAgent()
     {
@@ -87,6 +88,7 @@ private:
     ~ServiceWorkerProcessManager() = default;
 
     bool processExist(const std::string identifier);
+    // Tells the service worker process about a client.
 
     static ServiceWorkerProcessManager* m_instance;
 
@@ -98,14 +100,12 @@ private:
 
     std::unordered_map<std::string, std::shared_ptr<ProcessData>>
         m_mapOriginToProcessData;
-    // TODO: replace m_mapIdToActiveGlobalScope with m_settingsObjects.
     GCUnorderedMap<Id<GlobalScope>, GlobalScope*, IdHash>
         m_mapIdToActiveGlobalScope;
+    // In the order they were created.
+    std::vector<Id<GlobalScope>> m_activeGlobalScopeIds;
     GCUnorderedMap<Id<GlobalScope>, FetchEventHandler*, IdHash>
         m_fetchEventHandlers;
-
-    GCVector<ServiceWorkerEnvironment*> m_settingsObjects;
-    bool m_settingsObjectsNeedUpdated{ true };
 
 #if !defined(STARFISH_USE_WORKER_PROCESS)
     std::promise<void> m_promiseStopThreadSignal;

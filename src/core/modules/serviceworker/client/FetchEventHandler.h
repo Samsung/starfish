@@ -45,6 +45,8 @@ public:
     bool isInScope(ResourceURL* url);
 
     DEFINE_GETTER_SETTER(bool, fetchFromServiceWorker, FetchFromServiceWorker);
+    // The worker that controlled the client when it was created.
+    DEFINE_GETTER_SETTER(NULLABLE ServiceWorkerData*, controller, Controller);
 
 private:
     GCVector<ServiceWorkerFetchTask*> m_pendingTasks;
@@ -54,6 +56,7 @@ private:
     ServiceWorkerClientConnection* m_connection{ nullptr };
     String* m_scopeURL{ nullptr }; // TODO: change to storage key
     bool m_fetchFromServiceWorker{ false };
+    ServiceWorkerData* m_controller{ nullptr };
     ServiceWorkerFetchKey m_fetchTaskId{ 0 };
 
     void sendEvent(ServiceWorkerFetchTask* task);

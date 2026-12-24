@@ -33,6 +33,7 @@ class ServiceWorkerJob;
 class ServiceWorkerRequest;
 class ServiceWorkerRegistration;
 class ServiceWorkerRegistrationData;
+class ServiceWorkerData;
 
 // https://w3c.github.io/ServiceWorker/#serviceworker
 enum class ServiceWorkerState : unsigned {
@@ -69,6 +70,7 @@ using ServiceWorkerJobId = Id<ServiceWorkerJob>;
 using ServiceWorkerContextId = Id<GlobalScope>;
 using ServiceWorkerClientId = ServiceWorkerContextId;
 using ServiceWorkerRegistrationId = Id<ServiceWorkerRegistration>;
+using ServiceWorkerId = Id<ServiceWorkerData>;
 using RequestId = Id<ServiceWorkerRequest>;
 using PushManagerId = Id<GlobalScope>;
 

@@ -29,6 +29,7 @@ namespace Starfish {
 
 class ServiceWorkerContainer;
 class FetchEventRequestData;
+class UpdateWorkerStateData;
 class String;
 class ServiceWorkerData;
 class ServiceWorkerRegistrationData;
@@ -61,12 +62,20 @@ public:
     void updateRegistrationState(ServiceWorkerRegistrationData* registration,
                                  ServiceWorkerRegistrationState target,
                                  ServiceWorkerData* source);
-    void updateWorkerState(String* scriptURL, ServiceWorkerState target);
-    void fireEventRequest(String* scriptURL, String* eventName);
+    void updateWorkerState(UpdateWorkerStateData* update);
+    void fireEventRequest(ServiceWorkerRegistrationData* registration,
+                          String* eventName);
     void respondFetchEvent(FetchEventResponseData* data);
 
     Optional<ServiceWorkerContainer*> findServiceWorkerContainer(
         ServiceWorkerContextId id);
+
+private:
+    // Runs task with the ServiceWorkerContainer of every client that is same
+    // origin with url, each on its own event loop.
+    void runContainerTask(String* url,
+                          void (*task)(ServiceWorkerContainer*, void*),
+                          void* data = nullptr);
 };
 
 } // namespace Starfish

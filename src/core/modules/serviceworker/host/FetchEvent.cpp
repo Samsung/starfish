@@ -59,6 +59,10 @@ void FetchEvent::respondWith(Promise* response)
 
     TRACE_SCOPE(HOST);
 
+    // https://w3c.github.io/ServiceWorker/#fetch-event-respondwith
+    // 3. Add lifetime promise r to event.
+    addLifetimePromise(response);
+
     struct Params : public gc {
         Params(FetchEvent* event_, Promise* response_)
             : event(event_)

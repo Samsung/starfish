@@ -74,6 +74,7 @@ void Client::postMessage(ScriptValue message, GCVector<ScriptObject>& transfer)
     //    Rethrow any exceptions.
     auto data = new ServiceWorkerMessageData();
     data->clientId = m_id;
+    data->workerId = m_globalScope->serviceWorkerData()->id;
     data->registrationId = m_globalScope->serviceWorkerData()->registrationId;
     data->scriptURL = m_globalScope->serviceWorkerData()->scriptURL;
     data->serialized = ServiceWorkerMessageData::serialize(

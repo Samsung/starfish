@@ -36,6 +36,8 @@ struct RegistrationStoreData : public gc {
     String* scopeURL{ nullptr };
     String* scriptURL{ nullptr };
     std::string scriptPath;
+    // Not stored here: what the registration data or the host says it is.
+    ServiceWorkerData* activeWorker{ nullptr };
 
     bool writeJsonData(JsonWriter& writer);
     bool readJsonData(JsonReader& reader);

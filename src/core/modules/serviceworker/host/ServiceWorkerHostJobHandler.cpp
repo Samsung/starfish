@@ -47,7 +47,12 @@
 #include "core/modules/serviceworker/ServiceWorkerJob.h"
 #include "core/modules/serviceworker/host/ServiceWorkerFetchJob.h"
 #include "core/modules/serviceworker/ConnectionInterface.h"
+#include "core/modules/message_loop/Timer.h"
+#include "core/page/WebBase.h"
 #include "core/modules/serviceworker/FetchEventData.h"
+#include "core/modules/serviceworker/ServiceWorkerContainer.h"
+#include "core/modules/serviceworker/ServiceWorkerRegistration.h"
+#include "core/modules/serviceworker/host/ServiceWorkerScriptController.h"
 #include "core/modules/serviceworker/RegistrationStore.h"
 #include "core/modules/serviceworker/host/ExtendableEvent.h"
 #include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
@@ -146,17 +151,43 @@ public:
             map = newestWorker->urlToScriptResourceMap();
         }
 
-        // TODO (b): 9.23 If a) map is null or b) map[url]'s body is not
-        // byte-for-byte identical with response’s body, set hasUpdatedResources
-        // to true.
-        if (map == nullptr) {
-            hasUpdatedResources = true;
-        } else if (!newestWorker->scriptURL->equals(job->data()->scriptURL)) {
-            // map has no entry for a script url the newest worker never
-            // loaded, so this is a new script whatever its bytes.
+        // 9.23 If map is null or map[url]'s body is not byte-for-byte identical
+        // with response's body, set hasUpdatedResources to true.
+        // 9.24 Else, the same for each of newestWorker's imported scripts.
+        if (map == nullptr || !newestWorker->globalObject() ||
+            !newestWorker->scriptURL->equals(job->data()->scriptURL)) {
             hasUpdatedResources = true;
         } else {
-            // 9.24 Else if newestWorker’s classic scripts imported flag is set
+            auto controller = static_cast<ServiceWorkerGlobalScope*>(
+                                  newestWorker->globalObject())
+                                  ->serviceWorkerScriptController();
+            auto viaCache = registration->updateViaCache;
+            bool isMainScript = true;
+            for (const auto& script : controller->loadedScripts()) {
+                // 9.4 Set request's cache mode to "no-cache" unless the
+                // registration's update via cache mode covers the script.
+                bool useCache =
+                    viaCache == ServiceWorkerUpdateViaCache::All ||
+                    (!isMainScript &&
+                     viaCache == ServiceWorkerUpdateViaCache::Imports);
+                auto text = controller->fetchScriptText(
+                    script.url,
+                    useCache ? RequestCache::Default : RequestCache::NoCache);
+                if (isMainScript && !text) {
+                    m_jobHandler->rejectJobPromise(
+                        job,
+                        new ExceptionData(ExceptionCode::SCRIPT_TYPE_ERR,
+                                          "Failed to update a ServiceWorker: "
+                                          "the script could not be fetched"));
+                    m_jobHandler->finishJob(job);
+                    return;
+                }
+                if (text && text.value()->hashValue() != script.hash) {
+                    hasUpdatedResources = true;
+                    break;
+                }
+                isMainScript = false;
+            }
         }
 
         // Else, continue the rest of these steps after the algorithm’s
@@ -179,6 +210,7 @@ public:
         // 11. Let worker be a new service worker.
         auto worker = new ServiceWorkerData();
 
+        worker->id = ServiceWorkerId::generate();
         worker->registrationId = registration->id;
         worker->clientContextId = m_job->data()->contextId;
 
@@ -198,9 +230,22 @@ public:
         worker->scriptResource().referrerPolicy = referrerPolicy;
 
         // 16. Invoke Run Service Worker algorithm given worker
-        ServiceWorkerAgent::instance()->runServiceWorker(worker);
-        // TODO: 16.1 If evaluationStatus is an abrupt completion or
+        // 16.1 If evaluationStatus is an abrupt completion or
         // evaluationStatus.[[Value]] is empty, then:
+        if (!ServiceWorkerAgent::instance()->runServiceWorker(worker)) {
+            // 16.1.1 Invoke Reject Job Promise with job and TypeError.
+            m_jobHandler->rejectJobPromise(
+                job, new ExceptionData(ExceptionCode::SCRIPT_TYPE_ERR,
+                                       "Failed to register a ServiceWorker: "
+                                       "the script could not be run"));
+            // 16.1.2 If newestWorker is null, then remove registration.
+            if (!newestWorker) {
+                m_jobHandler->clearRegistration(registration);
+            }
+            // 16.1.3 Invoke Finish Job with job and abort these steps.
+            m_jobHandler->finishJob(job);
+            return;
+        }
 
         // 16.2 Else, invoke Install algorithm with job, worker, and
         // registration as its arguments.
@@ -265,17 +310,13 @@ void ServiceWorkerHostJobHandler::scheduleJob(ServiceWorkerJob* job)
         // 5.2. Invoke Run Job with jobQueue.
         runJob(jobQueue);
     } else {
-        STARFISH_UNSUPPORTED(
-            "ServiceWorker: schedule job when there is a job in the queue");
-
         // 6. Else:
-        // 6.1 Let lastJob be the element at the back of jobQueue.
-
-        // 6.2 If job is equivalent to lastJob and lastJob’s job promise has not
-        // settled, append job to lastJob’s list of equivalent jobs.
-
-        // 6.3 Else, set job’s containing job queue to jobQueue, and enqueue job
-        // to jobQueue.
+        // shortcut: 6.1-6.2 only fold an equivalent job into the last one;
+        // running it after that one resolves its promise all the same.
+        // 6.3 Set job's containing job queue to jobQueue, and enqueue job to
+        // jobQueue. Finish Job runs it.
+        job->setContainingJobQueue(jobQueue);
+        jobQueue->enqueueJob(job);
     }
 }
 
@@ -427,8 +468,7 @@ void ServiceWorkerHostJobHandler::registerServiceWorker(ServiceWorkerJob* job)
         if (newstWorker &&
             job->data()->scriptURL->equals(newstWorker->scriptURL) &&
             job->data()->workerType == newstWorker->type() &&
-            job->data()->updateViaCacheMode ==
-                newstWorker->updateViaCacheMode()) {
+            job->data()->updateViaCacheMode == registration->updateViaCache) {
             TRACE_SCOPE(HOST);
 
             resolveJobPromise(job, registration);
@@ -555,12 +595,20 @@ void ServiceWorkerHostJobHandler::startServiceWorkerContext(
         setRegistration(scope, ServiceWorkerUpdateViaCache::Imports);
         registration = getRegistration(scope);
     }
-    if (!registration->activeWorker()) {
-        serviceWorkerData->registrationId = registration->id;
-        serviceWorkerData->state = ServiceWorkerState::Activated;
-        ServiceWorkerAgent::instance()->runServiceWorker(serviceWorkerData,
-                                                         true);
-        registration->setActiveWorker(serviceWorkerData);
+    ServiceWorkerData* worker = registration->activeWorker();
+    if (!worker) {
+        worker = serviceWorkerData;
+        if (!worker->id) {
+            worker->id = ServiceWorkerId::generate();
+        }
+        worker->registrationId = registration->id;
+        registration->setActiveWorker(worker);
+    }
+    if (!worker->globalObject()) {
+        // Stored registrations keep the state they had on the way to
+        // activation, whose events are not replayed.
+        worker->state = ServiceWorkerState::Activated;
+        ServiceWorkerAgent::instance()->runServiceWorker(worker, true);
     }
     m_clientIdToRegistrationIdMap[serviceWorkerData->clientContextId] =
         registration->id;
@@ -621,52 +669,66 @@ void ServiceWorkerHostJobHandler::install(
 
         for (const auto& connection : connections) {
             connection->fireEventRequest(
-                worker->scriptURL, String::createASCIIString("updatefound"));
+                registration, String::createASCIIString("updatefound"));
         }
     }
-    // 10. Let installingWorker be registration’s installing worker.
-    auto installingWorker = registration->installingWorker();
+    queueContainerTask(
+        registration,
+        [](ServiceWorkerContainer* container, void* data) {
+            for (auto object : container->serviceWorkerRegistrations()) {
+                object->dispatchEventByUA(
+                    new Event(container->executionContext(),
+                              String::createASCIIString("updatefound")));
+            }
+        },
+        nullptr);
+    // 11.3.1. ... Dispatch e at installingWorker's global object.
+    struct Params : public gc {
+        ServiceWorkerHostJobHandler* self;
+        ServiceWorkerJob* job;
+        ServiceWorkerData* worker;
+        ServiceWorkerRegistrationData* registration;
+    };
+    auto params = new Params();
+    params->self = this;
+    params->job = job;
+    params->worker = worker;
+    params->registration = registration;
+    auto event = new ExtendableEvent(worker->globalObject()->executionContext(),
+                                     String::createASCIIString("install"));
+    worker->globalObject()->dispatchEventByUA(event);
+    // 11.3.1.4. WaitForAsynchronousExtensions
+    event->whenExtensionsSettled(
+        [](void* data, bool rejected) {
+            auto p = static_cast<Params*>(data);
+            p->self->finishInstall(p->job, p->worker, p->registration,
+                                   rejected);
+        },
+        params);
+}
 
-    // 11. If the result of running the Should Skip Event algorithm with
-    //     installingWorker and "install" is false, then:
-
-    // 11.1. Let forceBypassCache be true if job’s force bypass cache flag is
-    // set, and false otherwise.
-    // TODO: update job to have forceBypassCache
-
-    bool forceBypassCache = false;
-    if (forceBypassCache) {
-        // 11.2. If the result of running the Run Service Worker algorithm with
-        // installingWorker and forceBypassCache is failure, then:
-        // 11.2.1. Set installFailed to true.
-    } else {
-        // 11.3. Else:
-
-        // 11.3.1. Queue a task task on installingWorker’s event loop using the
-        // DOM manipulation task source to run the following steps:
-        // 11.3.1.1. Let e be the result of creating an event with
-        // ExtendableEvent.
-        // 11.3.1.2. Initialize e’s type attribute to install.
-        // 11.3.1.3. Dispatch e at installingWorker’s global object.
-        auto event = new ExtendableEvent(
-            installingWorker->globalObject()->executionContext(),
-            String::fromUTF8("install"));
-        installingWorker->globalObject()->dispatchEventByUA(event);
-        // 11.3.1.4. WaitForAsynchronousExtensions: Run the following substeps
-        // in parallel:
-        // 11.3.1.4.1. Wait until e is not active.
-        // 11.3.1.4.2. If e’s timed out flag is set, set installFailed to true.
-
-        // 11.3.1.4.3. Let p be the result of getting a promise to wait for all
-        // of e’s extend lifetime promises.
-
-        // 11.3.1.4.4. Upon rejection of p, set installFailed to true.
-
-        //         If task is discarded, set installFailed to true.
-
-        // 11.3.2. Wait for task to have executed or been discarded.
-        // 11.3.3. Wait for the step labeled WaitForAsynchronousExtensions to
-        // complete.
+void ServiceWorkerHostJobHandler::finishInstall(
+    ServiceWorkerJob* job, ServiceWorkerData* worker,
+    ServiceWorkerRegistrationData* registration, bool installFailed)
+{
+    TRACE_SCOPE(HOST);
+    // https://w3c.github.io/ServiceWorker/#install
+    // 12. If installFailed is true, then:
+    if (installFailed) {
+        // 12.1. Run the Update Worker State algorithm passing registration's
+        // installing worker and "redundant" as the arguments.
+        updateWorkerState(worker, ServiceWorkerState::Redundant);
+        // 12.2. Run the Update Registration State algorithm passing
+        // registration, "installing" and null as the arguments.
+        updateRegistrationState(
+            registration, ServiceWorkerRegistrationState::Installing, nullptr);
+        // 12.3. If newestWorker is null, invoke Clear Registration.
+        if (!getNewestWorker(registration)) {
+            clearRegistration(registration);
+        }
+        // 12.4. Invoke Finish Job with job and abort these steps.
+        finishJob(job);
+        return;
     }
 
     // 17. Run the Update Registration State algorithm passing registration,
@@ -697,7 +759,7 @@ void ServiceWorkerHostJobHandler::install(
     // unloaded, `skipWaiting()` is asynchronously called, or the extend
     // lifetime promises for the existing active worker settle.
 
-    tryActivate(registration);
+    extensionsSettled(registration);
 }
 
 void ServiceWorkerHostJobHandler::tryActivate(
@@ -759,9 +821,12 @@ void ServiceWorkerHostJobHandler::activate(
     // 2. If registration’s active worker is not null, then:
     if (registration->activeWorker()) {
         // 2.1. Terminate registration’s active worker.
+        terminateServiceWorker(registration->activeWorker());
 
         // 2.2. Run the Update Worker State algorithm passing registration’s
         // active worker and "redundant" as the arguments.
+        updateWorkerState(registration->activeWorker(),
+                          ServiceWorkerState::Redundant);
     }
 
     // 3. Run the Update Registration State algorithm passing registration,
@@ -822,63 +887,76 @@ void ServiceWorkerHostJobHandler::activate(
     }
 
     // 9. For each service worker client client who is using registration:
-    {
-        // 9.1. Set client’s active worker to registration’s active worker.
-
-        // 9.2. Invoke Notify Controller Change algorithm with client as the
-        // argument.
+    for (const auto& client : m_clients) {
+        if (controllingRegistrationId(client.first) == registration->id) {
+            // 9.1. Set client's active worker to registration's active worker.
+            // 9.2. Invoke Notify Controller Change algorithm with client.
+            notifyControllerChange(client.first, registration);
+        }
     }
 
     // 10. Let activeWorker be registration’s active worker.
     ServiceWorkerData* activeWorker = registration->activeWorker();
 
-    // 11. If the result of running the "Should Skip Event" algorithm with
-    //     activeWorker and "activate" is false, then:
-
-    if (shouldSkipEvent("activate", activeWorker)) {
-        // 11.1. If the result of running the Run Service Worker algorithm with
-        // activeWorker is not failure, then:
-
-        // 11.1.1. Queue a task task on activeWorker’s event loop using the DOM
-        // manipulation task source to run the following steps:
-        // 11.1.1.1. Let e be the result of creating an event with
-        // ExtendableEvent.
-        // 11.1.1.2. Initialize e’s type attribute to activate.
-        // 11.1.1.3. Dispatch e at activeWorker’s global object.
-        auto event = new ExtendableEvent(
-            activeWorker->globalObject()->executionContext(),
-            String::fromUTF8("activate"));
-        activeWorker->globalObject()->dispatchEventByUA(event);
-
-        // 11.1.1.4. WaitForAsynchronousExtensions: Wait, in parallel, until e
-        // is not active.
-
-        // 11.1.2. Wait for task to have executed or been discarded.
-
-        // 11.1.3. Wait for the step labeled WaitForAsynchronousExtensions to
-        // complete.
-    }
-
-    // 12. Run the Update Worker State algorithm passing registration’s active
-    //     worker and "activated" as the arguments.
-    updateWorkerState(activeWorker, ServiceWorkerState::Activated);
+    // 11.1.1. ... Dispatch e at activeWorker's global object.
+    struct Params : public gc {
+        ServiceWorkerHostJobHandler* self;
+        ServiceWorkerData* worker;
+        ServiceWorkerRegistrationData* registration;
+    };
+    auto params = new Params();
+    params->self = this;
+    params->worker = activeWorker;
+    params->registration = registration;
+    auto event =
+        new ExtendableEvent(activeWorker->globalObject()->executionContext(),
+                            String::createASCIIString("activate"));
+    activeWorker->globalObject()->dispatchEventByUA(event);
+    // 11.1.1.4. WaitForAsynchronousExtensions: activation completes whether or
+    // not the promises are fulfilled.
+    event->whenExtensionsSettled(
+        [](void* data, bool rejected) {
+            auto p = static_cast<Params*>(data);
+            p->self->finishActivate(p->worker, p->registration);
+        },
+        params);
 }
 
-bool ServiceWorkerHostJobHandler::shouldSkipEvent(
-    std::string eventName, ServiceWorkerData* serviceWorker)
+void ServiceWorkerHostJobHandler::finishActivate(
+    ServiceWorkerData* worker, ServiceWorkerRegistrationData* registration)
 {
-    // Note: To avoid unnecessary delays, this specification permits skipping
-    // event dispatch when no event listeners for the event have been
-    // deterministically added in the service worker’s global during the very
-    // first script execution.
+    // 12. Run the Update Worker State algorithm passing registration's active
+    //     worker and "activated" as the arguments.
+    // The registration may have been cleared while the worker activated.
+    if (worker->state == ServiceWorkerState::Activating) {
+        updateWorkerState(worker, ServiceWorkerState::Activated);
+    }
 
-    // If serviceWorker’s set of event types to handle does not contain
-    // eventName, then the user agent may return true.
+    GCVector<FetchWaitingForActivation*> fetches;
+    fetches.swap(m_fetchesWaitingForActivation);
+    for (auto fetch : fetches) {
+        if (fetch->worker == worker) {
+            handleFetch(fetch->data, fetch->connection);
+        } else {
+            m_fetchesWaitingForActivation.push_back(fetch);
+        }
+    }
 
-    // TODO: A service worker has an associated set of event types to handle.
-    return true;
+    // A worker that finished installing meanwhile was held back by this one.
+    extensionsSettled(registration);
+}
 
-    // Return false.
+void ServiceWorkerHostJobHandler::extensionsSettled(
+    ServiceWorkerRegistrationData* registration)
+{
+    // https://w3c.github.io/ServiceWorker/#dom-extendableevent-waituntil
+    // 5.2.1. If registration is unregistered, invoke Try Clear Registration.
+    // 5.2.2. Otherwise, invoke Try Activate with registration.
+    if (registration->isUninstalling()) {
+        tryClearRegistration(registration);
+    } else {
+        tryActivate(registration);
+    }
 }
 
 bool ServiceWorkerHostJobHandler::serviceWorkerHasNoPendingEvents(
@@ -888,9 +966,10 @@ bool ServiceWorkerHostJobHandler::serviceWorkerHasNoPendingEvents(
     // https://w3c.github.io/ServiceWorker/#service-worker-has-no-pending-events
     // 1. For each event of worker’s set of extended events:
     // 1.1 If event is active, return false.
-
     // 2. Return true.
-    return true;
+    // shortcut: an event whose promises never settle keeps the next worker
+    // waiting. Limit how long an event may last, as the spec allows.
+    return !serviceWorker->hasPendingEvents();
 }
 
 void ServiceWorkerHostJobHandler::resolveJobPromise(
@@ -898,11 +977,26 @@ void ServiceWorkerHostJobHandler::resolveJobPromise(
 {
     TRACE_SCOPE(HOST);
     STARFISH_ASSERT(job != nullptr);
-    STARFISH_ASSERT(job->hostConnection() != nullptr);
 
     // https://w3c.github.io/ServiceWorker/#resolve-job-promise-algorithm
     // is implemented on ServiceWorkerContainer.
-    job->hostConnection()->resolveJobPromise(job, registration);
+    if (job->hostConnection()) {
+        job->hostConnection()->resolveJobPromise(job, registration);
+    } else if (job->client()) {
+        // The job of a service worker, which runs in this process.
+        job->client()->webBase()->messageLoop()->addIdler(
+            job->client()->globalScope(),
+            [](size_t handle, void* data1, void* data2) {
+                auto job = static_cast<ServiceWorkerJob*>(data1);
+                static_cast<ServiceWorkerGlobalScope*>(
+                    job->client()->globalScope())
+                    ->container()
+                    ->resolveJobPromise(
+                        job,
+                        static_cast<ServiceWorkerRegistrationData*>(data2));
+            },
+            job, registration);
+    }
 }
 
 // https://w3c.github.io/ServiceWorker/#dfn-use
@@ -968,52 +1062,29 @@ void ServiceWorkerHostJobHandler::clearRegistration(
     // https://w3c.github.io/ServiceWorker/#clear-registration
 
     // 1. Run the following steps atomically.
-    // 2. If registration’s installing worker is not null, then:
-    if (registration->installingWorker()) {
-        // 2.1. Terminate registration’s installing worker.
-        terminateServiceWorker(registration->installingWorker());
-
-        // 2.2. Run the `Update Worker State` algorithm passing registration’s
-        // installing worker and redundant as the arguments.
-        updateWorkerState(registration->installingWorker(),
-                          ServiceWorkerState::Redundant);
-
-        // 2.3 Run the Update Registration State algorithm passing registration,
-        // "installing" and null as the arguments.
-        updateRegistrationState(
-            registration, ServiceWorkerRegistrationState::Installing, nullptr);
+    // 2.-4. For each of registration's workers: terminate it, run Update
+    // Worker State with "redundant", and Update Registration State with null.
+    // A page hears of these one by one, so it is told last that a worker is
+    // redundant: its statechange listeners then find the registration empty.
+    const std::pair<ServiceWorkerRegistrationState, ServiceWorkerData*>
+        workers[] = {
+            { ServiceWorkerRegistrationState::Installing,
+              registration->installingWorker() },
+            { ServiceWorkerRegistrationState::Waiting,
+              registration->waitingWorker() },
+            { ServiceWorkerRegistrationState::Active,
+              registration->activeWorker() },
+        };
+    for (const auto& worker : workers) {
+        if (worker.second) {
+            terminateServiceWorker(worker.second);
+            updateRegistrationState(registration, worker.first, nullptr);
+        }
     }
-
-    // 3. If registration’s waiting worker is not null, then:
-    if (registration->waitingWorker()) {
-        // 3.1 Terminate registration’s waiting worker.
-        terminateServiceWorker(registration->waitingWorker());
-
-        // 3.2 Run the Update Worker State algorithm passing registration’s
-        // waiting worker and redundant as the arguments.
-        updateWorkerState(registration->waitingWorker(),
-                          ServiceWorkerState::Redundant);
-
-        // 3.3 Run the Update Registration State algorithm passing registration,
-        // "waiting" and null as the arguments.
-        updateRegistrationState(
-            registration, ServiceWorkerRegistrationState::Waiting, nullptr);
-    }
-
-    // 4. If registration’s active worker is not null, then:
-    if (registration->activeWorker()) {
-        // 4.1 Terminate registration’s active worker.
-        terminateServiceWorker(registration->activeWorker());
-
-        // 4.2 Run the Update Worker State algorithm passing registration’s
-        // active worker and redundant as the arguments.
-        updateWorkerState(registration->activeWorker(),
-                          ServiceWorkerState::Redundant);
-
-        // 4.3 Run the Update Registration State algorithm passing registration,
-        // "active" and null as the arguments.
-        updateRegistrationState(
-            registration, ServiceWorkerRegistrationState::Active, nullptr);
+    for (const auto& worker : workers) {
+        if (worker.second) {
+            updateWorkerState(worker.second, ServiceWorkerState::Redundant);
+        }
     }
 
     // 5. Let scopeString be registration’s serialized scope url.
@@ -1074,7 +1145,54 @@ void ServiceWorkerHostJobHandler::rejectJobPromise(ServiceWorkerJob* job,
     STARFISH_ASSERT(errorData != nullptr);
     // https://w3c.github.io/ServiceWorker/#reject-job-promise-algorithm
     // is implemented on ServiceWorkerContainer.
-    job->hostConnection()->rejectJobPromise(job, errorData);
+    if (job->hostConnection()) {
+        job->hostConnection()->rejectJobPromise(job, errorData);
+    } else if (job->client()) {
+        job->client()->webBase()->messageLoop()->addIdler(
+            job->client()->globalScope(),
+            [](size_t handle, void* data1, void* data2) {
+                auto job = static_cast<ServiceWorkerJob*>(data1);
+                static_cast<ServiceWorkerGlobalScope*>(
+                    job->client()->globalScope())
+                    ->container()
+                    ->rejectJobPromise(job, static_cast<ExceptionData*>(data2));
+            },
+            job, errorData);
+    }
+}
+
+void ServiceWorkerHostJobHandler::queueContainerTask(
+    ServiceWorkerRegistrationData* registration,
+    void (*task)(ServiceWorkerContainer*, void*), void* data)
+{
+    struct Param : public gc {
+        ServiceWorkerContainer* container;
+        void (*task)(ServiceWorkerContainer*, void*);
+        void* data;
+    };
+    for (auto worker :
+         { registration->installingWorker(), registration->waitingWorker(),
+           registration->activeWorker() }) {
+        if (!worker || !worker->globalObject()) {
+            continue;
+        }
+        auto global =
+            static_cast<ServiceWorkerGlobalScope*>(worker->globalObject());
+        if (!global->container()) {
+            continue;
+        }
+        auto param = new Param();
+        param->container = global->container();
+        param->task = task;
+        param->data = data;
+        global->webBase()->messageLoop()->addIdler(
+            global,
+            [](size_t handle, void* data) {
+                auto param = static_cast<Param*>(data);
+                param->task(param->container, param->data);
+            },
+            param);
+    }
 }
 
 void ServiceWorkerHostJobHandler::updateRegistrationState(
@@ -1155,8 +1273,7 @@ void ServiceWorkerHostJobHandler::updateRegistrationState(
             if (source && !registration->isUninstalling()) {
                 m_registrationStore->add(registration);
                 for (const auto& connection : connections) {
-                    connection->notifyActivate(registration->scope,
-                                               source->scriptURL);
+                    connection->notifyActivate(source);
                 }
             }
         }
@@ -1166,6 +1283,17 @@ void ServiceWorkerHostJobHandler::updateRegistrationState(
         STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
         break;
     }
+
+    // The registration objects of the registration's own workers, which
+    // are in this process.
+    queueContainerTask(
+        registration,
+        [](ServiceWorkerContainer* container, void* data) {
+            auto update = static_cast<UpdateRegistrationState*>(data);
+            container->updateRegistrationState(update->registration,
+                                               update->target, update->source);
+        },
+        new UpdateRegistrationState(registration, target, source));
 }
 
 void ServiceWorkerHostJobHandler::updateWorkerState(ServiceWorkerData* worker,
@@ -1185,12 +1313,22 @@ void ServiceWorkerHostJobHandler::updateWorkerState(ServiceWorkerData* worker,
     // NOTE: strategy : Here, we simply broadcast this changes to all the
     // connections. Clients needs to search a ServiceWorker having a registraion
     // with the matched Id, and then, update the state of the ServiceWorkers.
+    if (auto registration = getRegistration(worker->registrationId)) {
+        queueContainerTask(
+            registration,
+            [](ServiceWorkerContainer* container, void* data) {
+                auto update = static_cast<UpdateWorkerStateData*>(data);
+                container->updateWorkerState(update->workerId, update->state);
+            },
+            new UpdateWorkerStateData(worker, state));
+    }
+
     GCVector<IServiceWorkerClientConnection*> connections;
 
     m_SWServer->getConnections(connections);
 
     for (const auto& connection : connections) {
-        connection->onUpdateWorkerState(worker->scriptURL, state);
+        connection->onUpdateWorkerState(worker, state);
     }
 }
 
@@ -1359,6 +1497,55 @@ ServiceWorkerHostJobHandler::matchRegistration(ServiceWorkerRequest* request,
     return registration;
 }
 
+// https://w3c.github.io/ServiceWorker/#soft-update-algorithm
+void ServiceWorkerHostJobHandler::softUpdate(
+    ServiceWorkerRegistrationData* registration,
+    ServiceWorkerGlobalScope* global)
+{
+    if (registration->isSoftUpdatePending) {
+        return;
+    }
+    registration->isSoftUpdatePending = true;
+    // The update fetches the scripts, which must not hold up the page that is
+    // being loaded.
+    constexpr unsigned kDelayInMs = 1000;
+    struct Params : public gc {
+        ServiceWorkerHostJobHandler* self;
+        ServiceWorkerRegistrationData* registration;
+    };
+    auto params = new Params;
+    params->self = this;
+    params->registration = registration;
+    global->webBase()->timer()->addTimer(
+        kDelayInMs, global,
+        [](void* data) {
+            auto params = static_cast<Params*>(data);
+            auto registration = params->registration;
+            registration->isSoftUpdatePending = false;
+            // 1. Let newestWorker be the result of running Get Newest Worker.
+            // 2. If newestWorker is null, abort these steps.
+            auto newestWorker = params->self->getNewestWorker(registration);
+            if (!newestWorker || registration->isUninstalling() ||
+                params->self->getRegistration(registration->scope) !=
+                    registration) {
+                return;
+            }
+            // 3. Let job be the result of running Create Job with update,
+            //    registration's scope url, newestWorker's script url, null,
+            //    and null.
+            auto job = new ServiceWorkerJob();
+            job->data()->id = ServiceWorkerJobId::generate();
+            job->data()->type = ServiceWorkerJobType::Update;
+            job->data()->scopeURL = registration->scope;
+            job->data()->scriptURL = newestWorker->scriptURL;
+            job->data()->workerType = newestWorker->type();
+            job->data()->updateViaCacheMode = registration->updateViaCache;
+            // 5. Invoke Schedule Job with job.
+            params->self->scheduleJob(job);
+        },
+        params, false);
+}
+
 void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
     ContextRequestData* request, ServiceWorkerHostConnection* connection)
 {
@@ -1385,16 +1572,8 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
         }
     } else if (request->type == ServiceWorkerClientRequestType::Unregister) {
         TRACE(HOST, "1: client is unregistered");
-        m_clientIdToRegistrationIdMap.erase(request->contextId);
         m_clients.erase(request->contextId);
-        // https://w3c.github.io/ServiceWorker/#on-client-unload-algorithm
-        // An unregistered registration is cleared once its last client is
-        // gone. Iterate a copy: clearing one removes it from the list.
-        GCVector<ServiceWorkerRegistrationData*> uninstalling(
-            m_uninstallingRegistrations);
-        for (auto registration : uninstalling) {
-            tryClearRegistration(registration);
-        }
+        releaseClient(request->contextId);
         // The last client leaving may leave the daemon with nothing to serve.
         m_SWServer->tryTerminate();
     } else {
@@ -1413,6 +1592,27 @@ ServiceWorkerHostJobHandler::controllingRegistrationId(
     return iter->second;
 }
 
+void ServiceWorkerHostJobHandler::releaseClient(ServiceWorkerClientId clientId)
+{
+    // https://w3c.github.io/ServiceWorker/#on-client-unload-algorithm
+    auto registrationId = controllingRegistrationId(clientId);
+    m_clientIdToRegistrationIdMap.erase(clientId);
+    // 4. If registration is unregistered, invoke Try Clear Registration.
+    // Iterate a copy: clearing one removes it from the list.
+    GCVector<ServiceWorkerRegistrationData*> uninstalling(
+        m_uninstallingRegistrations);
+    for (auto registration : uninstalling) {
+        tryClearRegistration(registration);
+    }
+    // 3. If any other client is using registration, abort these steps.
+    // 5. Invoke Try Activate with registration.
+    auto registration = getRegistration(registrationId);
+    if (registration && !registration->isUninstalling() &&
+        !isUsedByAnyClient(registration)) {
+        tryActivate(registration);
+    }
+}
+
 void ServiceWorkerHostJobHandler::claim(
     ServiceWorkerClientId clientId, ServiceWorkerRegistrationData* registration)
 {
@@ -1422,16 +1622,28 @@ void ServiceWorkerHostJobHandler::claim(
     if (controllingRegistrationId(clientId) == registration->id) {
         return;
     }
-    auto client = m_clients.find(clientId);
-    if (client == m_clients.end()) {
+    if (m_clients.find(clientId) == m_clients.end()) {
         return;
     }
+    // 3.1.6.1. Invoke Handle Service Worker Client Unload with client.
+    releaseClient(clientId);
     // 3.1.6.2. Set client's active service worker to service worker.
     m_clientIdToRegistrationIdMap[clientId] = registration->id;
     // 3.1.6.3. Invoke Notify Controller Change algorithm with client as the
     // argument.
+    notifyControllerChange(clientId, registration);
+}
+
+void ServiceWorkerHostJobHandler::notifyControllerChange(
+    ServiceWorkerClientId clientId, ServiceWorkerRegistrationData* registration)
+{
+    auto client = m_clients.find(clientId);
+    if (client == m_clients.end()) {
+        return;
+    }
     ServiceWorkerData* active = registration->activeWorker();
     auto worker = new ServiceWorkerData();
+    worker->id = active->id;
     worker->scriptURL = active->scriptURL;
     worker->scopeURL = active->scopeURL;
     worker->state = active->state;
@@ -1452,7 +1664,7 @@ void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
     for (auto candidate :
          { registration->activeWorker(), registration->waitingWorker(),
            registration->installingWorker() }) {
-        if (candidate && candidate->scriptURL->equals(data->scriptURL)) {
+        if (candidate && candidate->id == data->workerId) {
             worker = candidate;
             break;
         }
@@ -1547,7 +1759,20 @@ void ServiceWorkerHostJobHandler::handleFetch(
     ServiceWorkerData* worker =
         registration ? registration->activeWorker() : nullptr;
     if (!worker || !worker->globalObject()) {
-        STARFISH_LOG_WARN("Cannot find global scope!");
+        // No worker to run: the request goes to the network as if there were
+        // none. The client waits for an answer, so there must be one.
+        auto response = FetchEventResponseData::createFetchEventResponseData(
+            contextId, data->fetchTaskId, data->url);
+        response->isFallback = true;
+        connection->respondFetchEvent(response);
+        return;
+    }
+
+    // 21. If activeWorker's state is "activating", wait for activeWorker's
+    // state to become "activated".
+    if (worker->state == ServiceWorkerState::Activating) {
+        m_fetchesWaitingForActivation.push_back(
+            new FetchWaitingForActivation{ worker, data, connection });
         return;
     }
 
@@ -1555,6 +1780,15 @@ void ServiceWorkerHostJobHandler::handleFetch(
         static_cast<ServiceWorkerGlobalScope*>(worker->globalObject());
     auto fetchJob = new ServiceWorkerFetchJob(client, contextId, connection);
     fetchJob->handleFetch(data);
+
+    // 26-29. If request is a non-subresource request, invoke Soft Update with
+    // registration.
+    // shortcut: a subresource request never does, though it should for a
+    // registration that was last updated over a day ago. Record the time of
+    // the last update once registrations are kept that long.
+    if (data->mode == RequestMode::Navigate) {
+        softUpdate(registration, client);
+    }
 }
 
 } // namespace Starfish

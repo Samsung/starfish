@@ -59,16 +59,30 @@ public:
 
     void enqueueWaitUntilMicrotask();
 
+    // https://w3c.github.io/ServiceWorker/#wait-for-asynchronous-extensions
+    // Runs callback once every waitUntil() promise has settled, right away if
+    // there is none; rejected tells whether any of them was rejected.
+    using ExtensionsSettledCallback = void (*)(void* data, bool rejected);
+    void whenExtensionsSettled(ExtensionsSettledCallback callback, void* data);
+
     void incrementPendingPromiseCount();
     void decrementPendingPromiseCount();
     unsigned int pendingPromisesCount();
 
 protected:
+    // https://w3c.github.io/ServiceWorker/#extendableevent-add-lifetime-promise
+    void addLifetimePromise(Promise* promise);
+
     unsigned int m_pendingPromisesCount{ 0 };
     GCVector<Promise*> m_extendLifetimePromises;
+    bool m_extensionRejected{ false };
+    ExtensionsSettledCallback m_extensionsSettledCallback{ nullptr };
+    void* m_extensionsSettledData{ nullptr };
 
 private:
+    void queueExtensionsSettledTask();
     bool isEventActive() const;
+    ServiceWorkerData* serviceWorkerData();
 };
 
 } // namespace Starfish

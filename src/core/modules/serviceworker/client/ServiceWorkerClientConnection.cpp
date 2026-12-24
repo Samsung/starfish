@@ -197,12 +197,13 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
     } else if (msgName == "updateWorkerState") {
         // This is like a notification from the host.
         auto data = reinterpret_cast<UpdateWorkerStateData*>(msg.param(0));
-        updateWorkerState(data->scriptURL, data->state);
+        updateWorkerState(data);
 
     } else if (msgName == "fireEventRequest") {
-        auto scriptURL = reinterpret_cast<StringArchivable*>(msg.param(0));
+        auto registration =
+            downcast<ServiceWorkerRegistrationData*>(msg.param(0));
         auto eventName = reinterpret_cast<StringArchivable*>(msg.param(1));
-        fireEventRequest(scriptURL->value(), eventName->value());
+        fireEventRequest(registration, eventName->value());
 
     } else if (msgName == "postMessageToClient") {
         auto data = downcast<ServiceWorkerMessageData*>(msg.param(0));
@@ -217,11 +218,15 @@ void ServiceWorkerClientConnection::onReceived(Socket* socket, const char* data,
             container->notifyControllerChange(worker);
         }
     } else if (msgName == "notifyActivate") {
-        auto scope = reinterpret_cast<StringArchivable*>(msg.param(0));
-        auto scriptURL = reinterpret_cast<StringArchivable*>(msg.param(1));
+        auto worker = downcast<ServiceWorkerData*>(msg.param(0));
         ServiceWorkerProcessManager::instance()
             ->registrationManager()
-            ->activateRegistration(scope->value(), scriptURL->value());
+            ->activateRegistration(worker);
+        // https://w3c.github.io/ServiceWorker/#activation-algorithm
+        // 7. ... If readyPromise is pending, resolve readyPromise.
+        runContainerTask(
+            worker->scopeURL,
+            [](ServiceWorkerContainer* c, void*) { c->updateReadyPromise(); });
     } else if (msgName == "notifyUnregister") {
         auto scope = reinterpret_cast<StringArchivable*>(msg.param(0));
         ServiceWorkerProcessManager::instance()
@@ -285,283 +290,85 @@ void ServiceWorkerClientConnection::rejectJobPromise(ServiceWorkerJob* job,
     }
 }
 
+void ServiceWorkerClientConnection::runContainerTask(
+    String* url, void (*task)(ServiceWorkerContainer*, void*), void* data)
+{
+    // Let settingsObjects be all environment settings objects whose origin is
+    // url's origin. For each settingsObject of settingsObjects, queue a task
+    // on settingsObject's responsible event loop.
+    // The message being handled is that task already. Queueing another one
+    // would let the messages after it, such as the response to a fetch or to
+    // a request, overtake this one.
+    auto manager = ServiceWorkerProcessManager::instance();
+    for (auto settingsObject : manager->getSettingsObjects(url)) {
+        // An earlier task may have closed this one's document.
+        if (manager->findGlobalScope(settingsObject->globalScope()->uid())) {
+            task(settingsObject->document()
+                     ->window()
+                     ->navigator()
+                     ->serviceWorker(),
+                 data);
+        }
+    }
+}
+
 void ServiceWorkerClientConnection::updateRegistrationState(
     ServiceWorkerRegistrationData* registration,
     ServiceWorkerRegistrationState target, ServiceWorkerData* source)
 {
-    // NOTE: This is related to the step below in
-    // https://w3c.github.io/ServiceWorker/#update-registration-state-algorithm.
-
     TRACE_SCOPE(CLIENT);
-    // Let settingsObjects be all environment settings objects whose origin is
-    // worker’s script url's origin.
-
-    auto swpm = ServiceWorkerProcessManager::instance();
-    const GCVector<ServiceWorkerEnvironment*>& settingsObjects =
-        swpm->getSettingsObjects(registration->scope);
-
-    for (auto it = settingsObjects.begin(); it != settingsObjects.end(); it++) {
-        // NOTE: Starfish isn't used with multiple execution contexts. So there
-        // is only one settingsObject.
-
-        ExecutionContext* executionContext =
-            static_cast<ServiceWorkerEnvironment*>(*it);
-
-        // TODO: Use a UpdateRegistrationState instance as an input param.
-        struct Param : public gc {
-            Param(ExecutionContext* settingsObject_,
-                  UpdateRegistrationState* updateRegistrationState_)
-            {
-                settingsObject = settingsObject_;
-                updateRegistrationState = updateRegistrationState_;
-            }
-            ServiceWorkerEnvironment* settingsObject;
-            UpdateRegistrationState* updateRegistrationState;
-        };
-
-        // NOTE: Searching globalScope() with contextId is required if multiple
-        // executionContexts (multiple WebViews) are supported.
-        executionContext->webBase()->messageLoop()->addIdler(
-            executionContext->globalScope(),
-            [](size_t handle, void* data0) {
-                TRACE_SCOPE(CLIENT);
-                Param* param = static_cast<Param*>(data0);
-                ServiceWorkerEnvironment* settingsObject =
-                    param->settingsObject;
-                UpdateRegistrationState* newState =
-                    param->updateRegistrationState;
-
-                // NOTE: This is related to the step 9 below in
-                // https://w3c.github.io/ServiceWorker/#install.
-
-                auto window = settingsObject->document()->window();
-                auto serviceWorkerContainer =
-                    window->navigator()->serviceWorker();
-                auto registrationObjects =
-                    serviceWorkerContainer->serviceWorkerRegistrations();
-
-                // 9.2. For each registrationObject of registrationObjects, fire
-                // an event on registrationObject named `updatefound`. Find
-                // registrations
-
-                auto serviceWorker = settingsObject->activeServiceWorker();
-
-                for (const auto registrationObject : registrationObjects) {
-                    auto registration = registrationObject->data();
-                    if (registration->id == newState->registration->id) {
-                        ServiceWorker* serviceWorker =
-                            newState->source == nullptr
-                                ? nullptr
-                                : serviceWorkerContainer->controller();
-
-                        switch (newState->target) {
-                        case ServiceWorkerRegistrationState::Installing:
-                            // 4.2 For each registrationObject in
-                            // registrationObjects:
-
-                            // 4.2.1 Queue a task to set the active attribute of
-                            // registrationObject to null if registration’s
-                            // active worker is null,
-
-                            // or the result of getting the service worker
-                            // object that represents registration’s active
-                            // worker in registrationObject’s relevant settings
-                            // object.
-                            registration->setInstallingWorker(newState->source);
-                            registrationObject->updateRegistrationState(
-                                newState->target, serviceWorker);
-                            break;
-                        case ServiceWorkerRegistrationState::Waiting:
-                            // 3.1 Set registration’s waiting worker to source.
-                            registration->setWaitingWorker(newState->source);
-                            registrationObject->updateRegistrationState(
-                                newState->target, serviceWorker);
-                            break;
-                        case ServiceWorkerRegistrationState::Active:
-                            // 4.1 Set registration’s active worker to source.
-                            registration->setActiveWorker(newState->source);
-                            registrationObject->updateRegistrationState(
-                                newState->target, serviceWorker);
-                            break;
-                        default:
-                            STARFISH_RELEASE_ASSERT_SHOULD_NOT_BE_HERE();
-                            break;
-                        }
-                        break; // stop for-loop
-                    }
-                }
-
-                delete param;
-            },
-            new Param(executionContext, new UpdateRegistrationState(
-                                            registration, target, source)));
-    }
+    runContainerTask(
+        registration->scope,
+        [](ServiceWorkerContainer* container, void* data) {
+            auto update = static_cast<UpdateRegistrationState*>(data);
+            container->updateRegistrationState(update->registration,
+                                               update->target, update->source);
+        },
+        new UpdateRegistrationState(registration, target, source));
 }
 
-void ServiceWorkerClientConnection::updateWorkerState(String* scriptURL,
-                                                      ServiceWorkerState state)
+void ServiceWorkerClientConnection::updateWorkerState(
+    UpdateWorkerStateData* update)
 {
     TRACE_SCOPE(CLIENT);
-    // https://w3c.github.io/ServiceWorker/#update-worker-state
+    ServiceWorkerProcessManager::instance()
+        ->registrationManager()
+        ->updateWorkerState(update->workerId, update->state);
+    runContainerTask(
+        update->scriptURL,
+        [](ServiceWorkerContainer* container, void* data) {
+            auto update = static_cast<UpdateWorkerStateData*>(data);
+            container->updateWorkerState(update->workerId, update->state);
+        },
+        update);
+}
 
-    // 3. Let settingsObjects be all environment settings objects whose origin
-    //    is worker’s script url's origin.
-
-    auto swpm = ServiceWorkerProcessManager::instance();
-    const GCVector<ServiceWorkerEnvironment*>& settingsObjects =
-        swpm->getSettingsObjects(scriptURL);
-
-    // 4. For each settingsObject of settingsObjects, queue a task on
-    //    settingsObject’s responsible event loop in the DOM manipulation task
-    //    source to run the following steps:
-
-    for (auto it = settingsObjects.begin(); it != settingsObjects.end(); it++) {
-        // NOTE: Starfish isn't used with multiple execution contexts. So there
-        // is only one settingsObject.
-
-        ExecutionContext* executionContext =
-            static_cast<ServiceWorkerEnvironment*>(*it);
-
-        struct Param {
-            Param(ExecutionContext* settingsObject_, ServiceWorkerState state_)
-            {
-                settingsObject = settingsObject_;
-                state = state_;
-            }
-            ServiceWorkerEnvironment* settingsObject;
-            ServiceWorkerState state;
-        };
-
-        executionContext->webBase()->messageLoop()->addIdler(
-            executionContext->globalScope(),
-            [](size_t handle, void* data0) {
-                TRACE_SCOPE(CLIENT);
-                Param* param = static_cast<Param*>(data0);
-                ServiceWorkerEnvironment* settingsObject =
-                    param->settingsObject;
-
-                // 4.1. Let objectMap be settingsObject’s service worker object
-                // map.
-
-                // 4.2. If objectMap[worker] does not exist, then abort these
-                // steps.
-
-                // NOTE: In ExecutionContext.h, use activeServiceWorker instead
-                // of objectMap[worker].
-                auto serviceWorker = settingsObject->activeServiceWorker();
-                if (serviceWorker == nullptr) {
+void ServiceWorkerClientConnection::fireEventRequest(
+    ServiceWorkerRegistrationData* registration, String* eventName)
+{
+    TRACE_SCOPE(CLIENT);
+    struct Param : public gc {
+        ServiceWorkerRegistrationId registrationId;
+        String* eventName;
+    };
+    auto param = new Param();
+    param->registrationId = registration->id;
+    param->eventName = eventName;
+    runContainerTask(
+        registration->scope,
+        [](ServiceWorkerContainer* container, void* data) {
+            auto param = static_cast<Param*>(data);
+            // For each registrationObject of registrationObjects, fire an
+            // event on registrationObject.
+            for (auto registration : container->serviceWorkerRegistrations()) {
+                if (registration->data()->id == param->registrationId) {
+                    registration->dispatchEventByUA(new Event(
+                        container->executionContext(), param->eventName));
                     return;
                 }
-
-                // 4.3. Let workerObj be objectMap[worker].
-                auto workerObj = serviceWorker;
-
-                // 4.4. Set workerObj’s state to state.
-                TRACEF(CLIENT, "state: %d -> %d",
-                       toUnderlyingType(workerObj->data()->state),
-                       toUnderlyingType(param->state));
-                workerObj->data()->state = param->state;
-
-                // 4.5. Fire an event named statechange at workerObj.
-                // dispatchEvent
-                TRACE(CLIENT, "Fire 'statechange' event");
-                String* eventName = settingsObject->starfish()
-                                        ->staticStrings()
-                                        ->m_statechange.localName();
-                Event* e = new Event(settingsObject, eventName);
-                workerObj->dispatchEventByUA(workerObj, e);
-
-                // https://w3c.github.io/ServiceWorker/#activation-algorithm
-                // 7. Once the active worker is activating, resolve the ready
-                //    promise of each client the registration covers.
-                if (param->state == ServiceWorkerState::Activating) {
-                    auto container = settingsObject->document()
-                                         ->window()
-                                         ->navigator()
-                                         ->serviceWorker();
-                    for (auto registration :
-                         container->serviceWorkerRegistrations()) {
-                        if (registration->active() == workerObj) {
-                            container->registrationActivated(registration);
-                        }
-                    }
-                }
-
-                delete param;
-            },
-            new Param(executionContext, state));
-    }
-}
-
-void ServiceWorkerClientConnection::fireEventRequest(String* scriptURL,
-                                                     String* eventName)
-{
-    TRACE_SCOPE(CLIENT);
-    // Let settingsObjects be all environment settings objects whose origin is
-    // worker’s script url's origin.
-
-    auto swpm = ServiceWorkerProcessManager::instance();
-    const GCVector<ServiceWorkerEnvironment*>& settingsObjects =
-        swpm->getSettingsObjects(scriptURL);
-
-    // For each settingsObject of settingsObjects, queue a task on
-    // settingsObject’s responsible event loop in the DOM manipulation task
-    // source to run the following steps:
-
-    for (auto it = settingsObjects.begin(); it != settingsObjects.end(); it++) {
-        // NOTE: Starfish isn't used with multiple execution contexts. So there
-        // is only one settingsObject.
-
-        ExecutionContext* executionContext =
-            static_cast<ServiceWorkerEnvironment*>(*it);
-
-        struct Param : public gc {
-            Param(ExecutionContext* settingsObject_, String* eventName_)
-            {
-                settingsObject = settingsObject_;
-                eventName = eventName_;
             }
-            ServiceWorkerEnvironment* settingsObject;
-            String* eventName;
-        };
-
-        // NOTE: Searching globalScope() with contextId is required if multiple
-        // executionContexts (multiple WebViews) are supported.
-        executionContext->webBase()->messageLoop()->addIdler(
-            executionContext->globalScope(),
-            [](size_t handle, void* data0) {
-                TRACE_SCOPE(CLIENT);
-                Param* param = static_cast<Param*>(data0);
-                ServiceWorkerEnvironment* settingsObject =
-                    param->settingsObject;
-
-                // NOTE: This is related to the step 9 below in
-                // https://w3c.github.io/ServiceWorker/#install.
-
-                // 9.1. Let registrationObjects be every
-                // ServiceWorkerRegistration object in settingsObject’s realm,
-                // whose service worker registration is registration.
-
-                auto window = settingsObject->document()->window();
-                auto serviceWorkerContainer =
-                    window->navigator()->serviceWorker();
-                auto registrationObjects =
-                    serviceWorkerContainer->serviceWorkerRegistrations();
-
-                // 9.2. For each registrationObject of registrationObjects, fire
-                // an event on registrationObject named `updatefound`. Find
-                // registrations
-                for (const auto registrationObject : registrationObjects) {
-                    TRACEF(CLIENT, "Fire '%s' event", CSTR(param->eventName));
-                    Event* e = new Event(settingsObject, param->eventName);
-                    registrationObject->dispatchEventByUA(registrationObject,
-                                                          e);
-                }
-
-                delete param;
-            },
-            new Param(executionContext, eventName));
-    }
+        },
+        param);
 }
 
 void ServiceWorkerClientConnection::respondFetchEvent(

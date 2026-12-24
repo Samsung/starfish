@@ -58,6 +58,11 @@ void ExtendableEvent::waitUntil(Promise* promise)
         return;
     }
 
+    addLifetimePromise(promise);
+}
+
+void ExtendableEvent::addLifetimePromise(Promise* promise)
+{
     auto onSettledCallback = [](Escargot::ExecutionStateRef* state,
                                 ScriptValue thisValue, size_t argc,
                                 ScriptValue* argv,
@@ -78,7 +83,24 @@ void ExtendableEvent::waitUntil(Promise* promise)
                              onSettledCallback, 1, true, false);
     onSettledFunction->asFunctionObject()->setExtraData(this);
 
-    promise->then(onSettledFunction, onSettledFunction);
+    auto onRejectedFunction = createScriptFunction(
+        scriptBindingInstance(), std::string(""),
+        [](Escargot::ExecutionStateRef* state, ScriptValue thisValue,
+           size_t argc, ScriptValue* argv,
+           bool isNewExPression) -> ScriptValue {
+            auto extendableEvent =
+                static_cast<ExtendableEvent*>(state->resolveCallee()
+                                                  .value()
+                                                  ->asFunctionObject()
+                                                  ->extraData());
+            extendableEvent->m_extensionRejected = true;
+            extendableEvent->enqueueWaitUntilMicrotask();
+            return scriptUndefined();
+        },
+        1, true, false);
+    onRejectedFunction->asFunctionObject()->setExtraData(this);
+
+    promise->then(onSettledFunction, onRejectedFunction);
 
     m_extendLifetimePromises.push_back(promise);
     incrementPendingPromiseCount();
@@ -88,14 +110,40 @@ void ExtendableEvent::enqueueWaitUntilMicrotask()
 {
     TRACE_SCOPE(HOST);
 
+    // https://w3c.github.io/ServiceWorker/#dom-extendableevent-waituntil
+    // 5. Upon fulfillment or rejection of f, queue a microtask to run these
+    // substeps:
+    enqueueMicrotask(
+        scriptBindingInstance(),
+        [](void* data) {
+            auto extendableEvent = static_cast<ExtendableEvent*>(data);
+            // 5.1. Decrement the pending promises count by one.
+            extendableEvent->decrementPendingPromiseCount();
+            // 5.2. If the pending promises count is 0, then: ...
+            if (extendableEvent->pendingPromisesCount() == 0) {
+                extendableEvent->queueExtensionsSettledTask();
+            }
+        },
+        this);
+}
+
+void ExtendableEvent::queueExtensionsSettledTask()
+{
     executionContext()->webBase()->messageLoop()->addIdler(
         executionContext()->globalScope(),
         [](size_t handle, void* data) {
             TRACE_SCOPE(HOST);
             auto extendableEvent = static_cast<ExtendableEvent*>(data);
-
-            extendableEvent->decrementPendingPromiseCount();
+            // The event may have been extended again while being dispatched.
             if (extendableEvent->pendingPromisesCount() != 0) {
+                return;
+            }
+
+            if (extendableEvent->m_extensionsSettledCallback) {
+                auto callback = extendableEvent->m_extensionsSettledCallback;
+                extendableEvent->m_extensionsSettledCallback = nullptr;
+                callback(extendableEvent->m_extensionsSettledData,
+                         extendableEvent->m_extensionRejected);
                 return;
             }
 
@@ -113,28 +161,44 @@ void ExtendableEvent::enqueueWaitUntilMicrotask()
             // 2. If registration is unregistered, invoke Try Clear Registration
             // with registration.
             if (!registration) {
-                // TODO: jobHandler->tryClearRegistration(registration);
-                STARFISH_UNSUPPORTED(
-                    "ExtendableEvent waitUntil function: unregistered "
-                    "registration");
+                // It has been cleared already.
                 return;
             }
-
-            // 3. If registration is not null, invoke Try Activate with
-            // registration.
-            jobHandler->tryActivate(registration);
+            jobHandler->extensionsSettled(registration);
         },
         this);
 }
 
+void ExtendableEvent::whenExtensionsSettled(ExtensionsSettledCallback callback,
+                                            void* data)
+{
+    if (pendingPromisesCount() == 0) {
+        callback(data, m_extensionRejected);
+        return;
+    }
+    m_extensionsSettledCallback = callback;
+    m_extensionsSettledData = data;
+}
+
 void ExtendableEvent::incrementPendingPromiseCount()
 {
-    ++m_pendingPromisesCount;
+    if (++m_pendingPromisesCount == 1) {
+        serviceWorkerData()->addPendingEvent();
+    }
 }
 
 void ExtendableEvent::decrementPendingPromiseCount()
 {
-    --m_pendingPromisesCount;
+    if (--m_pendingPromisesCount == 0) {
+        serviceWorkerData()->removePendingEvent();
+    }
+}
+
+ServiceWorkerData* ExtendableEvent::serviceWorkerData()
+{
+    return static_cast<ServiceWorkerGlobalScope*>(
+               executionContext()->globalScope())
+        ->serviceWorkerData();
 }
 
 unsigned int ExtendableEvent::pendingPromisesCount()

@@ -41,12 +41,28 @@ class ContextRequestData;
 class FetchEventRequestData;
 class ServiceWorkerHostConnection;
 class RegistrationStore;
+class ServiceWorkerGlobalScope;
 class ServiceWorkerMessageData;
+class ServiceWorkerContainer;
 
 // A service worker client (a window) connected to this process.
 struct ServiceWorkerClientEntry : public gc {
     String* url;
     ServiceWorkerHostConnection* connection;
+};
+// A fetch that arrived while the worker to handle it was still activating.
+struct FetchWaitingForActivation : public gc {
+    ServiceWorkerData* worker;
+    FetchEventRequestData* data;
+    ServiceWorkerHostConnection* connection;
+    FetchWaitingForActivation(ServiceWorkerData* worker_,
+                              FetchEventRequestData* data_,
+                              ServiceWorkerHostConnection* connection_)
+        : worker(worker_)
+        , data(data_)
+        , connection(connection_)
+    {
+    }
 };
 using ServiceWorkerClientMap =
     GCUnorderedMap<ServiceWorkerClientId, ServiceWorkerClientEntry*, IdHash>;
@@ -73,6 +89,9 @@ public:
     void runServiceWorker(ServiceWorkerData* serviceWorker);
     void install(ServiceWorkerJob* job, ServiceWorkerData* worker,
                  ServiceWorkerRegistrationData* registration);
+    void finishInstall(ServiceWorkerJob* job, ServiceWorkerData* worker,
+                       ServiceWorkerRegistrationData* registration,
+                       bool installFailed);
     void updateRegistrationState(ServiceWorkerRegistrationData* registration,
                                  ServiceWorkerRegistrationState target,
                                  ServiceWorkerData* source);
@@ -81,10 +100,12 @@ public:
         ServiceWorkerRegistrationData* registration);
 
     void activate(ServiceWorkerRegistrationData* registration);
+    void finishActivate(ServiceWorkerData* worker,
+                        ServiceWorkerRegistrationData* registration);
     void tryActivate(ServiceWorkerRegistrationData* registration);
+    // Every waitUntil() promise of an event has settled.
+    void extensionsSettled(ServiceWorkerRegistrationData* registration);
     bool serviceWorkerHasNoPendingEvents(ServiceWorkerData* serviceWorker);
-    bool shouldSkipEvent(std::string eventName,
-                         ServiceWorkerData* serviceWorker);
 
     void resolveJobPromise(
         ServiceWorkerJob* job,
@@ -118,8 +139,12 @@ public:
     // the client is not controlled.
     ServiceWorkerRegistrationId controllingRegistrationId(
         ServiceWorkerClientId clientId);
+    // The client no longer uses the registration that controlled it.
+    void releaseClient(ServiceWorkerClientId clientId);
     void claim(ServiceWorkerClientId clientId,
                ServiceWorkerRegistrationData* registration);
+    void notifyControllerChange(ServiceWorkerClientId clientId,
+                                ServiceWorkerRegistrationData* registration);
     void postMessageToServiceWorker(ServiceWorkerMessageData* data);
     void postMessageToClient(ServiceWorkerMessageData* data);
 
@@ -140,6 +165,13 @@ public:
     }
 
 private:
+    void softUpdate(ServiceWorkerRegistrationData* registration,
+                    ServiceWorkerGlobalScope* global);
+    // Runs task with the container of each of the registration's workers that
+    // has one, on the worker's event loop.
+    void queueContainerTask(ServiceWorkerRegistrationData* registration,
+                            void (*task)(ServiceWorkerContainer*, void*),
+                            void* data);
     void queueTask(void (*fn)(size_t, void*), void* data);
 
     MessageLoop* m_messageLoop;
@@ -157,6 +189,7 @@ private:
     // Unregistered registrations that clients still use: out of the scope
     // map, but still found by id until Clear Registration.
     GCVector<ServiceWorkerRegistrationData*> m_uninstallingRegistrations;
+    GCVector<FetchWaitingForActivation*> m_fetchesWaitingForActivation;
 };
 } // namespace Starfish
 

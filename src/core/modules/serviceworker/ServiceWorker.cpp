@@ -85,6 +85,7 @@ void ServiceWorker::postMessage(ScriptValue message,
     //    Rethrow any exceptions.
     auto data = new ServiceWorkerMessageData();
     data->clientId = m_executionContext->globalScope()->uid();
+    data->workerId = m_data->id;
     data->registrationId = m_data->registrationId;
     data->scriptURL = m_data->scriptURL;
     data->serialized =

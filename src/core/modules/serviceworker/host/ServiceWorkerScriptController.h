@@ -59,6 +59,23 @@ public:
 
     ScriptLoadResult loadJavaScript(ResourceURL* resourceURL) override;
 
+    // A script this worker has run: the main script first, then those from
+    // importScripts(). The hash tells an update whether it has changed.
+    struct LoadedScript {
+        String* url;
+        size_t hash;
+    };
+    const GCVector<LoadedScript>& loadedScripts() const
+    {
+        return m_loadedScripts;
+    }
+    void addLoadedScript(String* url, String* text)
+    {
+        m_loadedScripts.push_back({ url, text->hashValue() });
+    }
+    // The text at url, or nothing when it is not a script a worker may run.
+    Optional<String*> fetchScriptText(String* url, RequestCache cache);
+
     ScriptLoadResult loadJavaScriptFromCache(String* scope);
 
     RegistrationStore* registrationStore()
@@ -68,6 +85,7 @@ public:
 
 private:
     RegistrationStore* m_registrationStore;
+    GCVector<LoadedScript> m_loadedScripts;
 };
 } // namespace Starfish
 

@@ -145,27 +145,27 @@ void ServiceWorkerHostConnection::sendFetchEventBody(FetchEventBodyData* data)
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
-void ServiceWorkerHostConnection::onUpdateWorkerState(String* scriptURL,
+void ServiceWorkerHostConnection::onUpdateWorkerState(ServiceWorkerData* worker,
                                                       ServiceWorkerState state)
 {
     TRACE_SCOPE(HOST);
     JsonWriter writer;
     Message msg("updateWorkerState");
 
-    msg.addParam(new UpdateWorkerStateData(scriptURL, state));
+    msg.addParam(new UpdateWorkerStateData(worker, state));
     msg.archive(writer);
 
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
-void ServiceWorkerHostConnection::fireEventRequest(String* scriptURL,
-                                                   String* eventName)
+void ServiceWorkerHostConnection::fireEventRequest(
+    ServiceWorkerRegistrationData* registration, String* eventName)
 {
     TRACE_SCOPE(HOST);
     JsonWriter writer;
     Message msg("fireEventRequest");
 
-    msg.addParam(new StringArchivable(TypeName::String, scriptURL));
+    msg.addParam(registration);
     msg.addParam(new StringArchivable(TypeName::String, eventName));
     msg.archive(writer);
 
@@ -194,14 +194,12 @@ void ServiceWorkerHostConnection::notifyControllerChange(
     send(writer.GetString(), writer.GetSize() + 1);
 }
 
-void ServiceWorkerHostConnection::notifyActivate(String* scope,
-                                                 String* scriptURL)
+void ServiceWorkerHostConnection::notifyActivate(ServiceWorkerData* worker)
 {
     TRACE_SCOPE(HOST);
     JsonWriter writer;
     Message msg("notifyActivate");
-    msg.addParam(new StringArchivable(TypeName::String, scope));
-    msg.addParam(new StringArchivable(TypeName::String, scriptURL));
+    msg.addParam(worker);
     msg.archive(writer);
     send(writer.GetString(), writer.GetSize() + 1);
 }

@@ -239,6 +239,7 @@ FILE (GLOB STARFISH_WORKER_BINDING_SRC
     # per-file discovery above misses; without them the daemon dies on an
     # unresolved symbol the first time a worker passes such a dictionary.
     ${STARFISH_BINDING_GENERATED_DIR}/ClientQueryOptionsBinding.cpp
+    ${STARFISH_BINDING_GENERATED_DIR}/ExtendableEventInitBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/ExtendableMessageEventInitBinding.cpp
 )
 

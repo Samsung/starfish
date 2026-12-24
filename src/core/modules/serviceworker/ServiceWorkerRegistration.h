@@ -54,6 +54,7 @@ public:
     ServiceWorker* waiting() const;    // binding interface
     ServiceWorker* active() const;     // binding interface
     Promise* unregister();             // binding interface
+    Promise* update();                 // binding interface
 #if defined(STARFISH_ENABLE_SERVICE_WORKER_NOTIFICATION)
     Promise* showNotification(String* title); // binding interface
     Promise* showNotification(
@@ -80,9 +81,6 @@ private:
     ServiceWorkerRegistrationData* m_data;
     ServiceWorkerJobClientInterface* m_jobClient;
     PushManager* m_pushManager;
-#if defined(STARFISH_WEBWORKER_NOT_HOST)
-    void handleTaskSource(String* scopeURL);
-#endif
 };
 } // namespace Starfish
 

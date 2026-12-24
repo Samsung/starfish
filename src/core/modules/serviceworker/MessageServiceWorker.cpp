@@ -26,6 +26,7 @@
 #include "core/modules/serviceworker/ServiceWorkerTypes.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
+#include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/dom/DOMException.h"
 #include "core/serialize/MemorySerializer.h"
 
@@ -44,9 +45,10 @@ void UpdateRegistrationState::archive(Archiver& ar)
 
 // UpdateWorkerStateData
 
-UpdateWorkerStateData::UpdateWorkerStateData(String* scriptURL_,
+UpdateWorkerStateData::UpdateWorkerStateData(ServiceWorkerData* worker,
                                              ServiceWorkerState state_)
-    : scriptURL(scriptURL_)
+    : workerId(worker->id)
+    , scriptURL(worker->scriptURL)
     , state(state_)
 {
 }
@@ -58,6 +60,7 @@ const char* UpdateWorkerStateData::archiveId() const
 
 void UpdateWorkerStateData::archive(Archiver& ar)
 {
+    ar.MemberId("workerId", workerId);
     ar.Member("scriptURL") & scriptURL;
     ar.MemberEnum("state", state);
 }

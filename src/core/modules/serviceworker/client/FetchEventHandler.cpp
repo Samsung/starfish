@@ -49,10 +49,6 @@ void FetchEventHandler::addFetch(ServiceWorkerFetchTask* task)
 void FetchEventHandler::start(ServiceWorkerClientConnection* connection,
                               String* scopeURL)
 {
-    if (m_isStarted) {
-        return;
-    }
-
     TRACE_SCOPE(CLIENT);
     STARFISH_ASSERT(connection);
     STARFISH_ASSERT(scopeURL);

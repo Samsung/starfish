@@ -769,6 +769,8 @@ public:
 #endif
 #if defined(STARFISH_ENABLE_SERVICE_WORKER)
     QualifiedName m_controllerchange;
+    QualifiedName m_install;
+    QualifiedName m_activate;
 #endif
 #if defined(STARFISH_ENABLE_SHARED_WORKER)
     QualifiedName m_connect;

@@ -55,11 +55,12 @@ public:
 
 class UpdateWorkerStateData : public Archivable {
 public:
+    ServiceWorkerId workerId;
     String* scriptURL;
     ServiceWorkerState state;
 
     UpdateWorkerStateData() = default;
-    UpdateWorkerStateData(String* scriptURL, ServiceWorkerState target);
+    UpdateWorkerStateData(ServiceWorkerData* worker, ServiceWorkerState target);
 
     // serialize/deserialize
     const char* archiveId() const override;
@@ -118,6 +119,7 @@ public:
     // The service worker client on the page side of the message.
     ServiceWorkerContextId clientId;
     // The service worker on the other side.
+    ServiceWorkerId workerId;
     ServiceWorkerRegistrationId registrationId;
     String* scriptURL{ String::emptyString };
     // StructuredSerialize() output, base64-encoded for the JSON channel.
@@ -133,6 +135,7 @@ public:
     void archive(Archiver& ar) override
     {
         ar.MemberId("clientId", clientId);
+        ar.MemberId("workerId", workerId);
         ar.MemberId("registrationId", registrationId);
         ar.Member("scriptURL") & scriptURL;
         ar.Member("serialized") & serialized;

@@ -48,6 +48,9 @@ public:
         ServiceWorkerUpdateViaCache::None
     };
 
+    // Only the service worker process has this.
+    bool isSoftUpdatePending{ false };
+
     bool isValid()
     {
         return (scope != String::emptyString);

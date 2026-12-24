@@ -79,10 +79,11 @@ public:
         ServiceWorkerRegistrationData* registration,
         ServiceWorkerRegistrationState target, ServiceWorkerData* source) = 0;
 
-    virtual void onUpdateWorkerState(String* scriptURL,
+    virtual void onUpdateWorkerState(ServiceWorkerData* worker,
                                      ServiceWorkerState target) = 0;
 
-    virtual void fireEventRequest(String* scriptURL, String* eventName) = 0;
+    virtual void fireEventRequest(ServiceWorkerRegistrationData* registration,
+                                  String* eventName) = 0;
 
     virtual void respondFetchEvent(FetchEventResponseData* data) = 0;
     virtual void sendFetchEventBody(FetchEventBodyData* data) = 0;
@@ -93,7 +94,7 @@ public:
     virtual void notifyControllerChange(ServiceWorkerData* worker) = 0;
     // The registration for scope got an active worker, or left the
     // registration map: pages created from now on match it, or no longer do.
-    virtual void notifyActivate(String* scope, String* scriptURL) = 0;
+    virtual void notifyActivate(ServiceWorkerData* worker) = 0;
     virtual void notifyUnregister(String* scope) = 0;
 
     // receive

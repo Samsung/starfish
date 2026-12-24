@@ -56,16 +56,17 @@ public:
                                    ServiceWorkerRegistrationState target,
                                    ServiceWorkerData* source) override;
 
-    void onUpdateWorkerState(String* scriptURL,
+    void onUpdateWorkerState(ServiceWorkerData* worker,
                              ServiceWorkerState target) override;
 
-    void fireEventRequest(String* scriptURL, String* eventName) override;
+    void fireEventRequest(ServiceWorkerRegistrationData* registration,
+                          String* eventName) override;
 
     void respondFetchEvent(FetchEventResponseData* data) override;
     void sendFetchEventBody(FetchEventBodyData* data) override;
     void postMessageToClient(ServiceWorkerMessageData* data) override;
     void notifyControllerChange(ServiceWorkerData* worker) override;
-    void notifyActivate(String* scope, String* scriptURL) override;
+    void notifyActivate(ServiceWorkerData* worker) override;
     void notifyUnregister(String* scope) override;
 
     // receive

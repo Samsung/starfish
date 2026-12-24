@@ -3,11 +3,11 @@
 
 [ STARFISH_ENABLE_SERVICE_WORKER,
   STARFISH_WEBWORKER_HOST,
-  Exposed=Worker, 
+  Exposed=Worker,
+  Constructor(DOMString type, optional ExtendableEventInit eventInitDict),
   ConstructorCallWith=ExecutionContext
 ]
 interface ExtendableEvent : Event {
-  constructor(DOMString type, optional ExtendableEventInit eventInitDict);
   [RaisesException] void waitUntil(Promise<any> f); 
 };
 

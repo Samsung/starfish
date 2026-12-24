@@ -35,6 +35,8 @@ class StorageNamespace;
 class CustomStorage;
 class Internal;
 class Clients;
+class ServiceWorkerContainer;
+class ServiceWorkerRegistration;
 
 class ServiceWorkerGlobalScope final : public WorkerGlobalScope {
 public:
@@ -53,7 +55,9 @@ public:
         ScriptBindingInstance* scriptBindingInstance) override;
 
     // bindings
+    ServiceWorker* serviceWorkerObject(ServiceWorkerData* worker);
     ServiceWorker* serviceWorker();
+    ServiceWorkerRegistration* registration();
     Promise* skipWaiting();
 
     void setServiceWorkerData(ServiceWorkerData* serviceWorker);
@@ -69,8 +73,18 @@ public:
     Internal* internal();
     Clients* clients(); // binding interface
 
+    // Holds the ServiceWorker and ServiceWorkerRegistration objects of this
+    // worker's realm; null until script asks for one of them.
+    NULLABLE ServiceWorkerContainer* container()
+    {
+        return m_container;
+    }
+
 #define VIRTUAL
 #define OVERRIDE
+    DECLARE_EVENT_LISTENER(install);
+    DECLARE_EVENT_LISTENER(activate);
+    DECLARE_EVENT_LISTENER(fetch);
     DECLARE_EVENT_LISTENER(message);
     DECLARE_EVENT_LISTENER(messageerror);
 #undef VIRTUAL
@@ -86,11 +100,15 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope,
                                         m_localStorageNamespace));
         GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_clients));
+        GC_set_bit(desc, GC_WORD_OFFSET(ServiceWorkerGlobalScope, m_container));
     }
     ServiceWorkerData* m_serviceWorker{ nullptr };
     StorageNamespace* m_localStorageNamespace{ nullptr };
     Internal* m_internal{ nullptr };
     Clients* m_clients{ nullptr };
+    ServiceWorkerContainer* m_container{ nullptr };
+
+    ServiceWorkerContainer* ensureContainer();
 };
 } // namespace Starfish
 

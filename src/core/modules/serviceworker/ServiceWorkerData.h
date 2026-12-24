@@ -87,6 +87,9 @@ public:
 
 class ServiceWorkerData : public Archivable {
 public:
+    // Tells apart the service workers of a registration, which may all run the
+    // same script URL.
+    ServiceWorkerId id;
     String* scriptURL{ String::emptyString };
     String* scopeURL{ String::emptyString };
     ServiceWorkerState state{ ServiceWorkerState::Parsed };
@@ -99,7 +102,19 @@ public:
 
     // NOTE: consider seperating ServiceWorker model shared
     // on both client and host.
-    DEFINE_GETTER_SETTER(bool, hasPendingEvents, HasPendingEvents);
+    // https://w3c.github.io/ServiceWorker/#service-worker-has-no-pending-events
+    bool hasPendingEvents() const
+    {
+        return m_pendingEventsCount > 0;
+    }
+    void addPendingEvent()
+    {
+        ++m_pendingEventsCount;
+    }
+    void removePendingEvent()
+    {
+        --m_pendingEventsCount;
+    }
     DEFINE_GETTER_SETTER(ServiceWorkerRunningState, runningState, RunningState);
     DEFINE_GETTER_SETTER(WorkerGlobalScope*, globalObject, GlobalObject);
     DEFINE_GETTER_SETTER(WorkerType, type, Type);
@@ -118,7 +133,7 @@ private:
     ServiceWorkerRunningState m_runningState{
         ServiceWorkerRunningState::NotRunning
     };
-    bool m_hasPendingEvents{ false };
+    uint32_t m_pendingEventsCount{ 0 };
     NULLABLE WorkerGlobalScope* m_globalObject{ nullptr };
     ScriptResourceMap_t* m_urlToScriptResourceMap{ nullptr };
     WorkerType m_type{ WorkerType::Classic };

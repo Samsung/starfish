@@ -25,6 +25,7 @@
 #include "core/modules/worker/util/LocalStorageHelper.h"
 #include "core/modules/serviceworker/RegistrationStore.h"
 #include "core/modules/serviceworker/ServiceWorkerData.h"
+#include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
 #include "core/modules/serviceworker/client/RegistrationManager.h"
@@ -46,6 +47,14 @@ void RegistrationManager::refreshRegistrationList(const std::string path)
     m_registrationStore->loadRegistrationList();
     m_activatedRegistrations.clear();
     m_registrationStore->activatedRegistrations(m_activatedRegistrations);
+    for (auto registration : m_activatedRegistrations) {
+        auto data =
+            m_registrationStore->get(registration->registrationDataPath);
+        if (data && data->activeWorker()) {
+            registration->activeWorker = data->activeWorker();
+            registration->activeWorker->state = ServiceWorkerState::Activated;
+        }
+    }
 }
 
 Optional<RegistrationStoreData*> RegistrationManager::matchRegistration(
@@ -63,19 +72,26 @@ Optional<RegistrationStoreData*> RegistrationManager::matchRegistration(
     return match;
 }
 
-void RegistrationManager::activateRegistration(String* scope, String* scriptURL)
+void RegistrationManager::activateRegistration(ServiceWorkerData* worker)
 {
-    TRACE(CLIENT, CSTR(scope), CSTR(scriptURL));
+    TRACE(CLIENT, CSTR(worker->scopeURL), CSTR(worker->scriptURL));
+    unregisterRegistration(worker->scopeURL);
+    auto registration = new RegistrationStoreData();
+    registration->scopeURL = worker->scopeURL;
+    registration->scriptURL = worker->scriptURL;
+    registration->activeWorker = worker;
+    m_activatedRegistrations.push_back(registration);
+}
+
+void RegistrationManager::updateWorkerState(ServiceWorkerId workerId,
+                                            ServiceWorkerState state)
+{
     for (auto registration : m_activatedRegistrations) {
-        if (registration->scopeURL->equals(scope)) {
-            registration->scriptURL = scriptURL;
-            return;
+        auto worker = registration->activeWorker;
+        if (worker && worker->id == workerId) {
+            worker->state = state;
         }
     }
-    auto registration = new RegistrationStoreData();
-    registration->scopeURL = scope;
-    registration->scriptURL = scriptURL;
-    m_activatedRegistrations.push_back(registration);
 }
 
 void RegistrationManager::unregisterRegistration(String* scope)

@@ -50,8 +50,14 @@
 
 #include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 
+#if defined(STARFISH_WEBWORKER_HOST)
+#include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
+#include "core/modules/serviceworker/host/ServiceWorkerHostJobHandler.h"
+#include "core/modules/serviceworker/host/ServiceWorkerServer.h"
+#endif
 #if defined(STARFISH_WEBWORKER_NOT_HOST)
 #include "core/modules/serviceworker/client/ServiceWorkerClientConnection.h"
+#include "core/modules/serviceworker/client/FetchEventHandler.h"
 #include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
 #endif
 
@@ -70,6 +76,15 @@ ServiceWorkerContainer::ServiceWorkerContainer(
     , m_executionContext(executionContext)
     , m_state(State::Started)
 {
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    auto handler =
+        ServiceWorkerProcessManager::instance()->findFetchEventHandler(
+            executionContext->globalScope()->uid());
+    if (handler && handler->controller()) {
+        executionContext->setActiveServiceWorker(
+            serviceWorkerObject(handler->controller()));
+    }
+#endif
 }
 
 ServiceWorkerContainer::~ServiceWorkerContainer()
@@ -303,13 +318,15 @@ void ServiceWorkerContainer::scheduleJob(ServiceWorkerJob* job)
                     job->data()->scopeURL);
             // Make this client known to the service worker process, which
             // the Clients API enumerates.
-            swConnection->updateServiceWorkerClient(new ContextRequestData(
-                job->data()->contextId,
-                ServiceWorkerClientRequestType::Register,
-                ServiceWorkerRegistrationId(), job->client()->urlString()));
+            ServiceWorkerProcessManager::instance()->registerClient(
+                job->client()->globalScope());
             swConnection->scheduleJob(job);
 #else
-            STARFISH_UNSUPPORTED("ServiceWorker: schedule job on host");
+            // A job of the service worker itself: the job handler is here.
+            ServiceWorkerAgent::instance()
+                ->serviceWorkerServer()
+                ->jobHandler()
+                ->scheduleJob(job);
 #endif
         },
         job);
@@ -390,12 +407,9 @@ Promise* ServiceWorkerContainer::getRegistration(NULLABLE String* rawClientURL)
                 // object which represents registration.
                 TRACE(CLIENT, "7.2.1: ", CSTR(registration->scope));
 
-                auto swRegistration = new ServiceWorkerRegistration(
-                    container->executionContext(), container);
-                swRegistration->setData(registration);
-
                 STARFISH_ASSERT(request->promise());
-                request->promise()->fulfill(swRegistration->scriptValue());
+                request->promise()->fulfill(
+                    container->registrationObject(registration)->scriptValue());
 
             } else {
                 // 7.3 Else:
@@ -403,6 +417,7 @@ Promise* ServiceWorkerContainer::getRegistration(NULLABLE String* rawClientURL)
                 TRACE(CLIENT, "7.3.1: null");
                 request->promise()->fulfill(scriptUndefined());
             }
+            container->finishRequest(request);
         },
         { matchRegistrationRequest, this }));
 
@@ -495,14 +510,6 @@ DEFINE_EVENT_LISTENER(ServiceWorkerContainer, controllerchange);
 DEFINE_EVENT_LISTENER(ServiceWorkerContainer, message);
 DEFINE_EVENT_LISTENER(ServiceWorkerContainer, messageerror);
 
-bool ServiceWorkerContainer::coversClient(
-    ServiceWorkerRegistration* registration)
-{
-    // Match Service Worker Registration: the registration's scope URL is a
-    // prefix of the client's URL.
-    return executionContext()->urlString()->startsWith(registration->scope());
-}
-
 Promise* ServiceWorkerContainer::ready()
 {
     // https://w3c.github.io/ServiceWorker/#navigator-service-worker-ready
@@ -510,35 +517,40 @@ Promise* ServiceWorkerContainer::ready()
     //    new promise.
     if (!m_readyPromise) {
         m_readyPromise = new Promise(scriptBindingInstance());
-        // 3. If readyPromise is pending, ... if registration is not null,
-        //    and registration's active worker is not null, resolve
-        //    readyPromise with registration.
-        for (auto registration : m_serviceWorkerRegistrations) {
-            auto active = registration->active();
-            if (active &&
-                (active->data()->state == ServiceWorkerState::Activating ||
-                 active->data()->state == ServiceWorkerState::Activated)) {
-                registrationActivated(registration);
-            }
-        }
+        updateReadyPromise();
     }
     // 4. Return readyPromise.
     return m_readyPromise;
 }
 
-void ServiceWorkerContainer::registrationActivated(
-    ServiceWorkerRegistration* registration)
+void ServiceWorkerContainer::updateReadyPromise()
 {
-    // https://w3c.github.io/ServiceWorker/#activation-algorithm
-    // 7.2. If readyPromise is null, then continue.
-    // 7.3. If readyPromise is pending, resolve readyPromise with the
-    //      registration.
-    if (!m_readyPromise || m_readyPromiseResolved ||
-        !coversClient(registration)) {
+    if (!m_readyPromise || m_readyPromiseResolved) {
         return;
     }
-    m_readyPromiseResolved = true;
-    m_readyPromise->fulfill(registration->scriptValue());
+    // 3.1. Let registration be the result of running Match Service Worker
+    //      Registration with client's creation URL.
+    auto request = createRequest("matchRegistration", m_readyPromise);
+    request->setPostTask(new RequestTask(
+        [](ServiceWorkerRequest& req, TaskResult& results, TaskParam& params) {
+            auto request = castTo<ServiceWorkerRequest*>(params[0]);
+            auto container = castTo<ServiceWorkerContainer*>(params[1]);
+            auto registration =
+                static_cast<ServiceWorkerRegistrationData*>(results[0]);
+            // 3.2. If registration is not null, and registration's active
+            //      worker is not null, resolve readyPromise with the result
+            //      of getting the service worker registration object.
+            if (registration && registration->activeWorker() &&
+                !container->m_readyPromiseResolved) {
+                container->m_readyPromiseResolved = true;
+                container->m_readyPromise->fulfill(
+                    container->registrationObject(registration)->scriptValue());
+            }
+            container->finishRequest(request);
+        },
+        { request, this }));
+    matchRegistration(request,
+                      new ResourceURL(executionContext()->urlString()));
 }
 
 ServiceWorker* ServiceWorkerContainer::serviceWorkerObject(
@@ -546,78 +558,128 @@ ServiceWorker* ServiceWorkerContainer::serviceWorkerObject(
 {
     // https://w3c.github.io/ServiceWorker/#get-the-service-worker-object
     // 2. If objectMap[serviceWorker] does not exist, then: ... create one.
-    auto matches = [worker](ServiceWorker* candidate) {
-        return candidate &&
-               candidate->data()->registrationId == worker->registrationId &&
-               candidate->data()->scriptURL->equals(worker->scriptURL);
-    };
-    if (matches(controller())) {
-        return controller();
-    }
-    for (auto registration : m_serviceWorkerRegistrations) {
-        for (auto candidate : { registration->active(), registration->waiting(),
-                                registration->installing() }) {
-            if (matches(candidate)) {
-                return candidate;
-            }
+    for (auto candidate : m_serviceWorkers) {
+        if (candidate->data()->id == worker->id) {
+            return candidate;
         }
     }
     auto serviceWorker = new ServiceWorker(executionContext());
+    serviceWorker->data()->id = worker->id;
     serviceWorker->data()->scriptURL = worker->scriptURL;
     serviceWorker->data()->scopeURL = worker->scopeURL;
     serviceWorker->data()->state = worker->state;
     serviceWorker->data()->registrationId = worker->registrationId;
+    m_serviceWorkers.push_back(serviceWorker);
     return serviceWorker;
+}
+
+ServiceWorkerRegistration* ServiceWorkerContainer::registrationObject(
+    ServiceWorkerRegistrationData* registration)
+{
+    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-registration-object
+    // 2. If objectMap[registration] does not exist, then: ... create one.
+    for (auto candidate : m_serviceWorkerRegistrations) {
+        if (candidate->data()->id == registration->id) {
+            return candidate;
+        }
+    }
+    auto object = new ServiceWorkerRegistration(executionContext(), this);
+    object->data()->id = registration->id;
+    object->data()->scope = registration->scope;
+    object->data()->updateViaCache = registration->updateViaCache;
+    // 2.3-2.5. Set the installing, waiting and active attributes to the
+    // service worker objects that represent the registration's workers.
+    auto worker = [this](ServiceWorkerData* data) -> ServiceWorker* {
+        return data ? serviceWorkerObject(data) : nullptr;
+    };
+    object->updateRegistrationState(ServiceWorkerRegistrationState::Installing,
+                                    worker(registration->installingWorker()));
+    object->updateRegistrationState(ServiceWorkerRegistrationState::Waiting,
+                                    worker(registration->waitingWorker()));
+    object->updateRegistrationState(ServiceWorkerRegistrationState::Active,
+                                    worker(registration->activeWorker()));
+    m_serviceWorkerRegistrations.push_back(object);
+    return object;
+}
+
+void ServiceWorkerContainer::updateRegistrationState(
+    ServiceWorkerRegistrationData* registration,
+    ServiceWorkerRegistrationState target, NULLABLE ServiceWorkerData* source)
+{
+    // https://w3c.github.io/ServiceWorker/#update-registration-state-algorithm
+    for (auto candidate : m_serviceWorkerRegistrations) {
+        if (candidate->data()->id == registration->id) {
+            candidate->updateRegistrationState(
+                target, source ? serviceWorkerObject(source) : nullptr);
+        }
+    }
+}
+
+void ServiceWorkerContainer::updateWorkerState(ServiceWorkerId workerId,
+                                               ServiceWorkerState state)
+{
+    // https://w3c.github.io/ServiceWorker/#update-worker-state
+    for (auto it = m_serviceWorkers.begin(); it != m_serviceWorkers.end();
+         ++it) {
+        auto worker = *it;
+        if (worker->data()->id != workerId) {
+            continue;
+        }
+        // 4.4. Set workerObj's state to state.
+        worker->data()->state = state;
+        if (state == ServiceWorkerState::Redundant) {
+            // The last state: nothing refers to this worker by id anymore.
+            m_serviceWorkers.erase(it);
+        }
+        // 4.5. Fire an event named statechange at workerObj.
+        auto context = executionContext();
+        worker->dispatchEventByUA(new Event(
+            context,
+            context->starfish()->staticStrings()->m_statechange.localName()));
+        return;
+    }
 }
 
 void ServiceWorkerContainer::receiveMessage(ServiceWorkerMessageData* data)
 {
     // https://w3c.github.io/ServiceWorker/#client-postmessage-options
     // 4. ... queue a task on the client's event loop.
+    // Handling the message from the worker's process is that task.
     // The client message queue is always enabled: messages are dispatched
     // without waiting for startMessages() or the document to finish loading.
-    executionContext()->webBase()->messageLoop()->addIdler(
-        executionContext()->globalScope(),
-        [](size_t handle, void* data1, void* data2) {
-            auto container = castTo<ServiceWorkerContainer*>(data1);
-            auto message = castTo<ServiceWorkerMessageData*>(data2);
-            if (container->m_state == State::Disposed) {
-                return;
-            }
-            auto context = container->executionContext();
-            auto staticStrings = context->starfish()->staticStrings();
-            // 4.1. Let destination be the ServiceWorkerContainer object
-            //      whose associated service worker client is client.
-            // 4.2. Let origin be the serialization of the service worker's
-            //      origin.
-            // 4.3. Let source be the result of getting the service worker
-            //      object that represents the service worker.
-            auto worker = new ServiceWorkerData();
-            worker->scriptURL = message->scriptURL;
-            worker->registrationId = message->registrationId;
-            auto source = container->serviceWorkerObject(worker);
-            MessageEventInit init;
-            init.setOrigin(WebOrigin::createDocumentOrigin(
-                               new ResourceURL(message->scriptURL))
-                               ->serialize());
-            // 4.4. Let deserializeRecord be
-            //      StructuredDeserializeWithTransfer(serializeWithTransferResult,
-            //      destination's relevant Realm). If this throws, fire
-            //      messageerror at destination with origin and source.
-            String* type = staticStrings->m_message.localName();
-            auto value = ServiceWorkerMessageData::deserialize(
-                context, message->serialized);
-            if (value) {
-                init.setData(value.value());
-            } else {
-                type = staticStrings->m_messageerror.localName();
-            }
-            // 4.7. Dispatch a MessageEvent named message at destination.
-            auto event = new MessageEvent(context, type, init);
-            event->setSource(MessageEventSource::createServiceWorker(source));
-            container->dispatchEventByUA(event);
-        },
-        this, data);
+    auto context = executionContext();
+    auto staticStrings = context->starfish()->staticStrings();
+    // 4.1. Let destination be the ServiceWorkerContainer object
+    //      whose associated service worker client is client.
+    // 4.2. Let origin be the serialization of the service worker's
+    //      origin.
+    // 4.3. Let source be the result of getting the service worker
+    //      object that represents the service worker.
+    auto worker = new ServiceWorkerData();
+    worker->id = data->workerId;
+    worker->scriptURL = data->scriptURL;
+    worker->registrationId = data->registrationId;
+    auto source = serviceWorkerObject(worker);
+    MessageEventInit init;
+    init.setOrigin(
+        WebOrigin::createDocumentOrigin(new ResourceURL(data->scriptURL))
+            ->serialize());
+    // 4.4. Let deserializeRecord be
+    //      StructuredDeserializeWithTransfer(serializeWithTransferResult,
+    //      destination's relevant Realm). If this throws, fire
+    //      messageerror at destination with origin and source.
+    String* type = staticStrings->m_message.localName();
+    auto value =
+        ServiceWorkerMessageData::deserialize(context, data->serialized);
+    if (value) {
+        init.setData(value.value());
+    } else {
+        type = staticStrings->m_messageerror.localName();
+    }
+    // 4.7. Dispatch a MessageEvent named message at destination.
+    auto event = new MessageEvent(context, type, init);
+    event->setSource(MessageEventSource::createServiceWorker(source));
+    dispatchEventByUA(event);
 }
 
 void ServiceWorkerContainer::notifyControllerChange(ServiceWorkerData* worker)
@@ -625,23 +687,23 @@ void ServiceWorkerContainer::notifyControllerChange(ServiceWorkerData* worker)
     // https://w3c.github.io/ServiceWorker/#notify-controller-change-algorithm
     // 2. Queue a task to fire an event named controllerchange at the
     //    ServiceWorkerContainer object that client is associated with.
-    executionContext()->webBase()->messageLoop()->addIdler(
-        executionContext()->globalScope(),
-        [](size_t handle, void* data1, void* data2) {
-            auto container = castTo<ServiceWorkerContainer*>(data1);
-            auto worker = castTo<ServiceWorkerData*>(data2);
-            if (container->m_state == State::Disposed) {
-                return;
-            }
-            auto context = container->executionContext();
-            context->setActiveServiceWorker(
-                container->serviceWorkerObject(worker));
-            container->dispatchEventByUA(
-                new Event(context, context->starfish()
-                                       ->staticStrings()
-                                       ->m_controllerchange.localName()));
-        },
-        this, worker);
+    // Handling the message from the worker's process is that task.
+    auto context = executionContext();
+    context->setActiveServiceWorker(serviceWorkerObject(worker));
+#if defined(STARFISH_WEBWORKER_NOT_HOST)
+    // From now on the new controller handles the client's fetches.
+    auto manager = ServiceWorkerProcessManager::instance();
+    auto handler =
+        manager->findFetchEventHandler(context->globalScope()->uid());
+    if (handler) {
+        handler->start(manager->getConnection(worker->scopeURL),
+                       worker->scopeURL);
+        handler->setFetchFromServiceWorker(true);
+    }
+#endif
+    dispatchEventByUA(new Event(
+        context,
+        context->starfish()->staticStrings()->m_controllerchange.localName()));
 }
 
 ServiceWorker* ServiceWorkerContainer::controller()
@@ -665,93 +727,29 @@ void ServiceWorkerContainer::resolveJobPromise(
     STARFISH_ASSERT(job != nullptr);
 
     // https://w3c.github.io/ServiceWorker/#resolve-job-promise-algorithm
-    // TODO: get matched registration
-
     // 1. If job’s client is not null, queue a task, on job's client's
     // responsible event loop using the DOM manipulation task source, to run the
     // following substeps:
+    // The caller runs this in that task, in order with the state updates.
+    if (job->client()) {
+        ScriptValue convertedValue;
+        if (job->data()->type == ServiceWorkerJobType::Register ||
+            job->data()->type == ServiceWorkerJobType::Update) {
+            // 1.2. If job's job type is either register or update, set
+            // convertedValue to the result of getting the service worker
+            // registration object that represents value in job's client.
+            convertedValue = registrationObject(registration)->scriptValue();
+        } else {
+            // 1.3 Else, set convertedValue to value, in job's client's Realm.
+            // For unregister() that is whether there was a registration, which
+            // is null if there was none.
+            convertedValue = createScriptValue(registration != nullptr);
+        }
 
-    // TODO: consider moving resolveJobPromise to ServiceWorkerClientConnection
-    auto context = job->client();
-
-    if (context != nullptr) {
-        context->webBase()->messageLoop()->addIdler(
-            context->globalScope(),
-            [](size_t handle, void* data, void* data1, void* data2) {
-                TRACE_SCOPE(SVCWORKER);
-                ServiceWorkerJob* job = castTo<ServiceWorkerJob*>(data);
-                ServiceWorkerContainer* container =
-                    castTo<ServiceWorkerContainer*>(data1);
-                // Null for a job that resolves without a registration, such as
-                // unregister().
-                NULLABLE ServiceWorkerRegistrationData* registration =
-                    static_cast<ServiceWorkerRegistrationData*>(data2);
-
-                // 1.1 Let convertedValue be null.
-                auto convertedValue = scriptNull();
-
-                if (job->data()->type == ServiceWorkerJobType::Register ||
-                    job->data()->type == ServiceWorkerJobType::Update) {
-                    // 1.2. If job's job type is either register or update, set
-                    // convertedValue to the result of getting the service
-                    // worker registration object that represents value in job's
-                    // client.
-                    //
-                    // TODO: Implement `getting the service worker registration
-                    // object`
-                    // https://w3c.github.io/ServiceWorker/#get-the-service-worker-registration-object
-                    auto executionContext = container->executionContext();
-                    TRACE(SVCWORKER,
-                          "new ServiceWorkerRegistration Client Object");
-                    auto newRegistrationObject = new ServiceWorkerRegistration(
-                        executionContext, container);
-
-                    container->serviceWorkerRegistrations().push_back(
-                        newRegistrationObject);
-
-                    TRACE(SVCWORKER, "new ServiceWorker Client Object");
-                    auto serviceWorker = new ServiceWorker(executionContext);
-
-                    executionContext->setActiveServiceWorker(serviceWorker);
-
-                    auto newRegistration = newRegistrationObject->data();
-
-                    newRegistration->id = registration->id;
-                    newRegistration->scope = registration->scope;
-                    newRegistration->updateViaCache =
-                        registration->updateViaCache;
-
-                    serviceWorker->data()->scriptURL = job->data()->scriptURL;
-                    serviceWorker->data()->registrationId = registration->id;
-#if defined(STARFISH_WEBWORKER_NOT_HOST)
-                    // The client now uses this registration's worker as its
-                    // controller (see setActiveServiceWorker above).
-                    ServiceWorkerProcessManager::instance()
-                        ->getConnection(job->data()->scopeURL)
-                        ->updateServiceWorkerClient(new ContextRequestData(
-                            job->data()->contextId,
-                            ServiceWorkerClientRequestType::Register,
-                            registration->id, executionContext->urlString()));
-#endif
-                    newRegistrationObject->updateRegistrationState(
-                        ServiceWorkerRegistrationState::Installing,
-                        serviceWorker);
-
-                    convertedValue = newRegistrationObject->scriptValue();
-                } else {
-                    // 1.3 Else, set convertedValue to value, in job's client's
-                    // Realm.
-                }
-
-                // 1.4 Resolve job's job promise with convertedValue.
-                job->promise()->fulfill(convertedValue);
-
-                container->finishJob(job);
-            },
-            job, this, registration);
-    } else {
-        finishJob(job);
+        // 1.4 Resolve job's job promise with convertedValue.
+        job->promise()->fulfill(convertedValue);
     }
+    finishJob(job);
 }
 
 void ServiceWorkerContainer::rejectJobPromise(ServiceWorkerJob* job,
@@ -766,25 +764,13 @@ void ServiceWorkerContainer::rejectJobPromise(ServiceWorkerJob* job,
     // responsible event loop using the DOM manipulation task source, to reject
     // job’s job promise with a new exception with errorData and a user
     // agent-defined message, in job’s client's Realm.
-    auto context = job->client();
-
-    if (context != nullptr) {
-        context->webBase()->messageLoop()->addIdler(
-            context->globalScope(),
-            [](size_t handle, void* data, void* data1, void* data2) {
-                ServiceWorkerJob* job = castTo<ServiceWorkerJob*>(data);
-                ServiceWorkerContainer* container =
-                    castTo<ServiceWorkerContainer*>(data1);
-                ExceptionData* errorData = castTo<ExceptionData*>(data2);
-
-                // TODO: consider generating an error message here.
-                auto exception =
-                    new DOMException(container->executionContext(),
-                                     errorData->code, CSTR(errorData->message));
-
-                job->promise()->reject(exception->scriptValue());
-            },
-            job, this, errorData);
+    // The caller runs this in that task, in order with the state updates.
+    if (job->client()) {
+        // TODO: consider generating an error message here.
+        auto exception = new DOMException(executionContext(), errorData->code,
+                                          CSTR(errorData->message));
+        job->promise()->reject(exception->scriptValue());
+        finishJob(job);
     }
 
     // 2. For each equivalentJob in job’s list of equivalent jobs:

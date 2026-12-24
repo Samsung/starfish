@@ -43,6 +43,9 @@
 #include "core/modules/serviceworker/cache/CachePolyfillLoader.h"
 #include "core/modules/serviceworker/host/Internal.h"
 #include "core/modules/serviceworker/host/Clients.h"
+#include "core/modules/serviceworker/ServiceWorker.h"
+#include "core/modules/serviceworker/ServiceWorkerContainer.h"
+#include "core/modules/serviceworker/ServiceWorkerRegistration.h"
 
 namespace Starfish {
 
@@ -100,6 +103,9 @@ Internal* ServiceWorkerGlobalScope::internal()
     return m_internal;
 }
 
+DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, install);
+DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, activate);
+DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, fetch);
 DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, message);
 DEFINE_EVENT_LISTENER(ServiceWorkerGlobalScope, messageerror);
 
@@ -113,19 +119,45 @@ Clients* ServiceWorkerGlobalScope::clients()
     return m_clients;
 }
 
+ServiceWorkerContainer* ServiceWorkerGlobalScope::ensureContainer()
+{
+    if (!m_container) {
+        m_container = new ServiceWorkerContainer(m_executionContext);
+    }
+    return m_container;
+}
+
+ServiceWorker* ServiceWorkerGlobalScope::serviceWorkerObject(
+    ServiceWorkerData* worker)
+{
+    return ensureContainer()->serviceWorkerObject(worker);
+}
+
 ServiceWorker* ServiceWorkerGlobalScope::serviceWorker()
 {
-    TRACE_SCOPE(HOST);
-    // 4.1.3. serviceWorker
-    //
-    // The serviceWorker getter steps are to return the result of `getting the
-    // service worker object` that represents this's service worker in this's
-    // relevant settings object.
+    // https://w3c.github.io/ServiceWorker/#dom-serviceworkerglobalscope-serviceworker
+    // Return the result of getting the service worker object that represents
+    // this's service worker in this's relevant settings object.
+    return ensureContainer()->serviceWorkerObject(m_serviceWorker);
+}
 
-    // TODO: `getting the service worker object`
-
-    STARFISH_UNSUPPORTED("ServiceWorkerGlobalScope property: serviceWorker");
-    return nullptr;
+ServiceWorkerRegistration* ServiceWorkerGlobalScope::registration()
+{
+    // https://w3c.github.io/ServiceWorker/#service-worker-global-scope-registration
+    // Return the result of getting the service worker registration object
+    // representing this's service worker's containing registration.
+    auto registration = ServiceWorkerAgent::instance()
+                            ->serviceWorkerServer()
+                            ->jobHandler()
+                            ->getRegistration(m_serviceWorker->registrationId);
+    if (!registration) {
+        // Cleared while the worker still runs; the object map keeps the object
+        // if script has asked for it before.
+        registration = new ServiceWorkerRegistrationData();
+        registration->id = m_serviceWorker->registrationId;
+        registration->scope = m_serviceWorker->scopeURL;
+    }
+    return ensureContainer()->registrationObject(registration);
 }
 
 void ServiceWorkerGlobalScope::setServiceWorkerData(

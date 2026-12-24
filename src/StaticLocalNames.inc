@@ -427,6 +427,8 @@ STATIC_LOCAL_NAME(updatefound, "updatefound")
 #endif
 #if defined(STARFISH_ENABLE_SERVICE_WORKER)
 STATIC_LOCAL_NAME(controllerchange, "controllerchange")
+STATIC_LOCAL_NAME(install, "install")
+STATIC_LOCAL_NAME(activate, "activate")
 #endif
 #if defined(STARFISH_ENABLE_SHARED_WORKER)
 STATIC_LOCAL_NAME(connect, "connect")

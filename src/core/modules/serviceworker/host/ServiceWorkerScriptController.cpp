@@ -53,21 +53,25 @@ void ServiceWorkerScriptControllerClient::onReadyStateChange(
             !request->isBlockedByNosniff()) {
             auto& response = request->response();
             String* text = String::fromUTF8(response.data(), response.size());
-            if (m_serviceWorkerScriptController->evaluatefromString(text)) {
+            auto controller = m_serviceWorkerScriptController;
+            auto context = controller->executionContext();
+            bool isMainScript = controller->loadedScripts().empty();
+            controller->addLoadedScript(request->url()->urlString(), text);
+            if (controller->evaluatefromString(text)) {
                 m_scriptLoadResult = ScriptLoadResult::Success;
 
                 // Keyed by the registration's scope, the same key as the
                 // stored registration: clients match it as a scope, and
-                // unregistering removes it.
-                auto context =
-                    m_serviceWorkerScriptController->executionContext();
-                m_serviceWorkerScriptController->registrationStore()
-                    ->saveWorkerScripts(static_cast<ServiceWorkerGlobalScope*>(
-                                            context->globalScope())
-                                            ->serviceWorkerData()
-                                            ->scopeURL,
-                                        context->urlString(), text);
-
+                // unregistering removes it. Only the main script is stored;
+                // it imports the others again when it runs.
+                if (isMainScript) {
+                    controller->registrationStore()->saveWorkerScripts(
+                        static_cast<ServiceWorkerGlobalScope*>(
+                            context->globalScope())
+                            ->serviceWorkerData()
+                            ->scopeURL,
+                        context->urlString(), text);
+                }
             } else {
                 m_scriptLoadResult = ScriptLoadResult::ScriptError;
             }
@@ -97,6 +101,39 @@ ScriptLoadResult ServiceWorkerScriptController::loadJavaScript(
                                                                  this);
 }
 
+Optional<String*> ServiceWorkerScriptController::fetchScriptText(
+    String* url, RequestCache cache)
+{
+    class TextClient : public ResourceRequestClient {
+    public:
+        void onProgressEvent(ResourceRequest*, bool) override
+        {
+        }
+        void onReadyStateChange(ResourceRequest* request,
+                                bool fromExplicit) override
+        {
+            if (fromExplicit && request->readyState() == ReadyState::Done &&
+                !request->isError() && request->status() == 200 &&
+                !request->isBlockedByNosniff()) {
+                auto& response = request->response();
+                m_text = String::fromUTF8(response.data(), response.size());
+            }
+        }
+        Optional<String*> m_text;
+    };
+    auto requestData = new RequestData();
+    requestData->m_url = new ResourceURL(url);
+    requestData->m_destination = RequestDestination::Script;
+    requestData->m_syncLevel = RequestSyncLevel::AlwaysSync;
+    requestData->m_cache = cache;
+    auto request = new ResourceRequest(executionContext());
+    auto client = new TextClient();
+    request->addResourceRequestClient(client);
+    request->open(requestData, new HeadersData());
+    request->send();
+    return client->m_text;
+}
+
 ScriptLoadResult ServiceWorkerScriptController::loadJavaScriptFromCache(
     String* scope)
 {
@@ -105,6 +142,7 @@ ScriptLoadResult ServiceWorkerScriptController::loadJavaScriptFromCache(
         return ScriptLoadResult::FileError;
     }
 
+    addLoadedScript(executionContext()->urlString(), script.getValue());
     if (!evaluatefromString(script.getValue())) {
         return ScriptLoadResult::ScriptError;
     }
