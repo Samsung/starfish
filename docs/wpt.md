@@ -206,6 +206,8 @@ executables. See `.github/workflows/worker.yml` for the `uv_cairo_gl` build,
 `Starfish-sharedworker` / `Starfish-serviceworker` executables, and dedicated
 suite invocations. `test_runner.py` starts the peers and shares their storage
 directory with clients; the generic status reporter does not do this.
+The ServiceWorker suite runs one test at a time, as its daemon can serve only
+one Starfish process.
 
 WPT runners default to 60 seconds per Starfish process. The standalone
 commands accept `--timeout` to override the default.

@@ -429,7 +429,10 @@ def wpt_serve_testharness_worker():
 
 
 def wpt_serve_testharness_serviceworker():
-    _wpt_serve_run("serviceworker.res", daemons=("Starfish-serviceworker",))
+    # The daemon serves one client process: its nanomsg PAIR socket closes the
+    # connection of a second one, whose messages are then lost.
+    _wpt_serve_run("serviceworker.res", jobs=1,
+                   daemons=("Starfish-serviceworker",))
 
 
 def wpt_serve_testharness_idb():
