@@ -134,7 +134,10 @@ void Response::handleBodyInit(Optional<BodyInit>& body)
 
         m_body->setBodyInit(body.getValue());
 
-        if (m_headers->noCheckValidHas("content-type") == false) {
+        // https://fetch.spec.whatwg.org/#initialize-a-response
+        // Only a body that has a type sets the header.
+        if (!m_body->contentType()->isEmpty() &&
+            m_headers->noCheckValidHas("content-type") == false) {
             m_headers->noCheckValidSet(
                 "content-type", m_body->contentType()->toUTF8NonGCString());
         }
