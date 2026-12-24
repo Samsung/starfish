@@ -217,10 +217,23 @@ void Fetch::start()
 
 void Fetch::success(ResourceRequest* request)
 {
-    // An opaque filtered response exposes no URL, headers, or body.
+    // https://fetch.spec.whatwg.org/#concept-http-fetch
+    // The redirect mode "error" makes a redirect a network error.
+    if (m_request->requestData()->m_redirect == RequestRedirect::Error &&
+        Response::isValidRedirectStatus(request->status())) {
+        fail();
+        return;
+    }
+    auto type = request->responseType();
+    // An opaque filtered response exposes no URL, headers, or body, and an
+    // opaque-redirect one only the URL.
     // https://fetch.spec.whatwg.org/#concept-filtered-response-opaque
-    if (request->responseType() == ResponseType::Opaque) {
-        m_response->setType(ResponseType::Opaque);
+    // https://fetch.spec.whatwg.org/#concept-filtered-response-opaque-redirect
+    if (type == ResponseType::Opaque || type == ResponseType::Opaqueredirect) {
+        m_response->setType(type);
+        if (type == ResponseType::Opaqueredirect) {
+            m_response->setUrl(request->url()->urlString());
+        }
         m_response->setStatus(0);
         m_response->headers()->setGuard(Guard::Immutable);
         m_promise->fulfill(m_response->scriptValue());

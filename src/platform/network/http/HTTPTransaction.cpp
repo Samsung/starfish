@@ -242,7 +242,8 @@ void HTTPTransaction::start()
     STARFISH_ASSERT(getenv("STARFISH_CURL_CA_BUNDLE"));
     curl_easy_setopt(m_curl, CURLOPT_CAINFO, getenv("STARFISH_CURL_CA_BUNDLE"));
 #endif
-    curl_easy_setopt(m_curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(m_curl, CURLOPT_FOLLOWLOCATION,
+                     m_followsRedirects ? 1L : 0L);
     curl_easy_setopt(m_curl, CURLOPT_MAXREDIRS, 128);
     // Fetch only follows redirects to HTTP(S) URLs; anything else is a
     // network error. https://fetch.spec.whatwg.org/#http-redirect-fetch

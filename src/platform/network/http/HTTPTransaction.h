@@ -173,6 +173,11 @@ public:
         return m_useHttp2;
     }
 
+    void setFollowsRedirects(bool b)
+    {
+        m_followsRedirects = b;
+    }
+
     void setHTTPSRedirectsOnly(bool b)
     {
         m_httpsRedirectsOnly = b;
@@ -240,6 +245,7 @@ private:
     bool m_isPreflightReqeustDone;
     bool m_useHttp2;
     bool m_httpsRedirectsOnly{ false };
+    bool m_followsRedirects{ true };
     bool m_sameOriginReferrerPolicy{ false };
 #if defined(STARFISH_ENABLE_CDP)
     bool m_measureEncodedResponseBody{ false };

@@ -367,9 +367,16 @@ void ResourceRequest::changeReadyState(ReadyState readyState,
         }
 
         auto resWebOrigin = WebOrigin::createDocumentOrigin(resURL);
-        if (m_responseData->m_corsTainted ||
-            (!executionContext()->webOrigin()->isSameOrigin(resWebOrigin) &&
-             !resWebOrigin->isOpaque())) {
+        if (m_requestData->m_redirect == RequestRedirect::Manual &&
+            Response::isValidRedirectStatus(m_responseData->m_status)) {
+            // https://fetch.spec.whatwg.org/#concept-http-fetch
+            // The redirect mode "manual" makes a redirect an opaque-redirect
+            // filtered response.
+            m_responseData->m_type = ResponseType::Opaqueredirect;
+        } else if (m_responseData->m_corsTainted ||
+                   (!executionContext()->webOrigin()->isSameOrigin(
+                        resWebOrigin) &&
+                    !resWebOrigin->isOpaque())) {
             // 14.1 If request's response tainting is "cors", then:
             m_responseData->m_type =
                 isNoCorsFetch() ? ResponseType::Opaque : ResponseType::Cors;

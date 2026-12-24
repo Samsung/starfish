@@ -440,7 +440,11 @@ void NetworkURLWorkerHelper::responseHandler(size_t handle, void* data)
         // Keep an opaque fetch out of the shared disk cache.
         bool opaqueFetch =
             request->isNoCorsFetch() && !request->isSameOriginRequest();
-        if (cache.hasValue() && !request->isRedirected() && !opaqueFetch) {
+        // One that follows redirects could not use a stored redirect.
+        bool followsRedirects =
+            request->requestData()->m_redirect == RequestRedirect::Follow;
+        if (cache.hasValue() && !request->isRedirected() && !opaqueFetch &&
+            followsRedirects) {
             // FIXME : remove '!nwd->corsPreflightFlag'
             // When 'network-or-cache-fetch' is implemented, the response for
             // request that has useCorsPreflightFlag can be cached.
@@ -698,6 +702,8 @@ void NetworkURLResourceRequestJobDelegate::send(String* body, bool allowCache)
     fillHeadersWithClientHeaders(headers);
     fillHeadersWithGeneralHeaders(headers);
     nwd->httpTransaction->setUseHttp2(m_orgProxy->webBase()->useHttp2());
+    nwd->httpTransaction->setFollowsRedirects(
+        m_orgProxy->requestData()->m_redirect == RequestRedirect::Follow);
     // curl follows redirects itself, so keep them off plain http too.
     // shortcut: this also refuses a redirect to http://localhost; check each
     // hop's URL once the engine follows redirects.
@@ -1431,14 +1437,16 @@ size_t NetworkURLResourceRequestJobDelegate::curlWriteHeaderCallback(
     bool isEndOfHeaders =
         rawHeader.compare("\r\n") == 0 || rawHeader.compare("\n") == 0;
     // A 3xx response is a redirect only when it has a Location, which curl
-    // follows; without one it is the final response like any other.
+    // follows; without one it is the final response like any other, and so it
+    // is when the request's redirect mode is not "follow".
     // https://fetch.spec.whatwg.org/#http-redirect-fetch
     // This guesses what curl does; curlFollowedLastHop() checks the guess.
     auto location = response.headers().find(HTTPHeaderMap::kLocation);
-    bool isRedirect = response.isRedirectionResponseStatus() &&
-                      isEndOfHeaders &&
-                      location != response.headers().headerMap().end() &&
-                      !location->second.empty();
+    bool isRedirect =
+        request->requestData()->m_redirect == RequestRedirect::Follow &&
+        response.isRedirectionResponseStatus() && isEndOfHeaders &&
+        location != response.headers().headerMap().end() &&
+        !location->second.empty();
 
     // The CORS check applies to every final (non-1xx, non-redirect) response;
     // https://fetch.spec.whatwg.org/#concept-cors-check
