@@ -1399,7 +1399,8 @@ section are supported.
 |  | attribute | self | Returns window. (Per HTML spec equivalent to `window` and `frames`.) |
 |  | attribute | customElements | Returns the [CustomElementRegistry](https://html.spec.whatwg.org/multipage/custom-elements.html#customelementregistry) for this Window. `define()`, `get()`, `getName()`, `whenDefined()`, and `upgrade()` are implemented, including `[CEReactions]` and the `extends` definition option. |
 |  | method | void alert(optional DOMString message = "") | Displays a modal dialog with the given message. LWE prints the message via TTS instead of opening a real dialog. |
-|  | method | void focus() / void blur() | Callable but a no-op (logs `Unsupported Window function: focus/blur`). |
+|  | method | void focus() | Moves the focus to the window's document, within the page: it does not raise the embedder's window. |
+|  | method | void blur() | Callable but a no-op (logs `Unsupported Window function: blur`). |
 |  | method | postMessage(message, targetOrigin, transfer) / postMessage(message, options) | Delivers a message to a window. `WindowPostMessageOptions` accepts `transfer` and defaults `targetOrigin` to `/` (same origin). |
 |  | attribute | locationbar / menubar / personalbar / scrollbars / statusbar / toolbar | Return six distinct [BarProp](https://html.spec.whatwg.org/multipage/nav-history-apis.html#barprop) objects. `visible` is always `true` because the engine never opens popup windows. |
 |  | attribute | isSecureContext | Returns whether the top-level document's URL is potentially trustworthy (always `true` when the embedder disables web security). Exposed on `Window` only; workers do not have it. |

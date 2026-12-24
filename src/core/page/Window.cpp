@@ -32,6 +32,7 @@
 #include "core/dom/PromiseRejectionEvent.h"
 #include "core/dom/HTMLAnchorElement.h"
 #include "core/dom/HTMLDocument.h"
+#include "core/dom/FocusEvent.h"
 #include "core/dom/HTMLIFrameElement.h"
 #include "core/dom/HTMLCollection.h"
 #include "core/dom/KeyboardEvent.h"
@@ -644,9 +645,50 @@ void Window::resize(uint32_t w, uint32_t h)
     document()->evalMediaQueryLists();
 }
 
+// The browsing context whose document or an element in it has the focus. The
+// iframes that lead to it are the focused nodes of their documents.
+static BrowsingContext* focusedBrowsingContext(BrowsingContext* topLevel)
+{
+    BrowsingContext* context = topLevel;
+    while (context->focusedNode() &&
+           context->focusedNode()->isHTMLIFrameElement() &&
+           context->focusedNode()->asHTMLIFrameElement()->browsingContext()) {
+        context =
+            context->focusedNode()->asHTMLIFrameElement()->browsingContext();
+    }
+    return context;
+}
+
+// https://html.spec.whatwg.org/multipage/interaction.html#dom-window-focus
 void Window::focus()
 {
-    STARFISH_UNSUPPORTED("Window function: focus");
+    auto context = browsingContext();
+    if (!context || !document()->browsingContext()) {
+        return;
+    }
+    auto topLevel = webView()->mainBrowsingContext();
+    auto previous = focusedBrowsingContext(topLevel);
+    if (previous == context) {
+        return;
+    }
+    Window* previousWindow = previous->window();
+    context->releaseFocusedNode(nullptr);
+    if (!context->isTopLevelBrowsingContext()) {
+        context->parentBrowsingContext()->setFocusedNode(
+            context->sourceElement(), false);
+    }
+    if (focusedBrowsingContext(topLevel) != context) {
+        return;
+    }
+    // The focus update steps fire at the window of a document that loses or
+    // gains the focus.
+    auto fire = [](Window* window, const QualifiedName& type) {
+        window->dispatchEventByUA(
+            new FocusEvent(window->executionContext(), type.localName(),
+                           FocusEventInit(false, false, nullptr)));
+    };
+    fire(previousWindow, starfish()->staticStrings()->m_blur);
+    fire(this, starfish()->staticStrings()->m_focus);
 }
 
 void Window::blur()
