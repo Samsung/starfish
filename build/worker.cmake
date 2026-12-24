@@ -43,6 +43,10 @@ IF (${USE_LIBWEBSOCKETS} STREQUAL "1")
     LIST (APPEND STARFISH_WORKER_DEFINITIONS -DSTARFISH_ENABLE_WEBSOCKET)
 ENDIF()
 
+IF (${IDB} STREQUAL "1")
+    LIST (APPEND STARFISH_WORKER_DEFINITIONS -DSTARFISH_ENABLE_IDB)
+ENDIF()
+
 LIST (REMOVE_ITEM STARFISH_WORKER_DEFINITIONS
     -DTIZEN_DEVICE_API
 )
@@ -157,6 +161,7 @@ FILE (GLOB STARFISH_WORKER_CORE_SRC
     ${STARFISH_ROOT}/src/core/modules/threading/*.cpp
     ${STARFISH_ROOT}/src/core/modules/resource_request/*.cpp
     ${STARFISH_ROOT}/src/core/modules/networking/*.cpp
+    ${STARFISH_ROOT}/src/core/modules/indexeddb/*.cpp
     ${STARFISH_ROOT}/src/core/modules/worker/*.cpp
     ${STARFISH_ROOT}/src/core/modules/worker/util/*.cpp
     ${STARFISH_ROOT}/src/core/modules/worker/util/network/*.cpp
@@ -247,6 +252,9 @@ FILE (GLOB STARFISH_WORKER_BINDING_SRC
     ${STARFISH_BINDING_GENERATED_DIR}/ClientQueryOptionsBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/ExtendableEventInitBinding.cpp
     ${STARFISH_BINDING_GENERATED_DIR}/ExtendableMessageEventInitBinding.cpp
+    ${STARFISH_BINDING_GENERATED_DIR}/IDBDatabaseInfoBinding.cpp
+    ${STARFISH_BINDING_GENERATED_DIR}/IDBObjectStoreParametersBinding.cpp
+    ${STARFISH_BINDING_GENERATED_DIR}/IDBTransactionOptionsBinding.cpp
 )
 
 FILE (GLOB STARFISH_WORKER_PUBLIC_SRC

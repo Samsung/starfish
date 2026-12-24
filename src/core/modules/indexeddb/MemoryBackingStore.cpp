@@ -100,6 +100,19 @@ void MemoryBackingStore::open(const std::string& origin,
     TRACE(IDB, m_openPath);
 }
 
+void MemoryBackingStore::remove(const std::string& origin,
+                                const std::string& name)
+{
+    String* path =
+        joinPath(IDBStorageManager::instance().getIDBLocalStoragePath(),
+                 toPathComponent(origin), toPathComponent(name));
+    auto directory = PlatformDirectory::create();
+    if (directory->open(path)) {
+        directory->close();
+        directory->removeDir();
+    }
+}
+
 IDBRequestErrorType MemoryBackingStore::addOrPut(const std::string& storeName,
                                                  const char* data,
                                                  size_t dataSize,

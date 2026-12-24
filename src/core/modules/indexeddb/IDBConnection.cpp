@@ -68,6 +68,16 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
     data->connection->m_backingStore->open(data->origin, data->name, dbVersion);
 }
 
+void IDBConnection::deleteDatabase(IDBConnectionData* connectionData,
+                                   OpenDBRequestData* data)
+{
+    // https://w3c.github.io/IndexedDB/#delete-a-database
+    // shortcut: open connections get no versionchange event and are not
+    // waited for; add that once connections can be closed.
+    connectionData->m_versions.erase(data->origin + ' ' + data->name);
+    MemoryBackingStore::remove(data->origin, data->name);
+}
+
 IDBConnection::IDBConnection(const std::string& dbName,
                              IDBDatabaseIdentifier identifier)
     : m_backingStore(std::make_unique<MemoryBackingStore>())

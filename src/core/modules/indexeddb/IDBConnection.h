@@ -56,6 +56,8 @@ public:
 
     static void openDatabase(IDBConnectionData* connectionData,
                              OpenDBRequestData* data);
+    static void deleteDatabase(IDBConnectionData* connectionData,
+                               OpenDBRequestData* data);
 
     IDBRequestErrorType storeRecode(const std::string& name, const char* value,
                                     size_t valueSize, int64_t keyHash,

@@ -129,8 +129,36 @@ IDBOpenDBRequest* IDBFactory::open(String* name,
 
 IDBOpenDBRequest* IDBFactory::deleteDatabase(String* name)
 {
-    STARFISH_UNIMPLEMENTED();
+    // https://w3c.github.io/IndexedDB/#dom-idbfactory-deletedatabase
+    WebOrigin* origin = m_executionContext->webOrigin();
+    if (origin->isOpaque() && !origin->isLocal()) {
+        throw new DOMException(m_executionContext,
+                               DOMException::Code::SECURITY_ERR);
+    }
+
     IDBOpenDBRequest* request = new IDBOpenDBRequest(m_executionContext);
+
+    OpenDBRequestData* data = new OpenDBRequestData();
+    data->idbRequest = request;
+    data->origin = origin->serialize()->toUTF8NonGCString();
+    data->name = name->toUTF8NonGCString();
+
+    IDBStorageManager::instance().taskQueue()->addTask(
+        std::make_unique<IDBTaskQueueItem>(
+            [](IDBConnectionData* connectionData, IDBTaskQueueItemData* data) {
+                IDBConnection::deleteDatabase(
+                    connectionData, static_cast<OpenDBRequestData*>(data));
+            },
+            [](IDBTaskQueueItemData* data) {
+                static_cast<IDBOpenDBRequest*>(data->idbRequest)
+                    ->successDeleteRequest();
+                delete static_cast<OpenDBRequestData*>(data);
+            },
+            [](IDBTaskQueueItemData* data) {
+                delete static_cast<OpenDBRequestData*>(data);
+            },
+            data));
+
     return request;
 }
 } // namespace Starfish

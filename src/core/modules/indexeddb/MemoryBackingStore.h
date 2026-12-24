@@ -41,6 +41,8 @@ public:
     bool get(const std::string& storeName, int64_t keyHash, char*& data,
              size_t& dataSize) override;
 
+    static void remove(const std::string& origin, const std::string& name);
+
 private:
     std::string m_openPath;
 };

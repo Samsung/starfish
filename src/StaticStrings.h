@@ -778,8 +778,10 @@ public:
 #if defined(STARFISH_ENABLE_SERVICE_WORKER)
     QualifiedName m_fetch;
 #endif
-#if defined(STARFISH_ENABLE_WEBAUDIO)
+#if defined(STARFISH_ENABLE_WEBAUDIO) || defined(STARFISH_ENABLE_IDB)
     QualifiedName m_complete;
+#endif
+#if defined(STARFISH_ENABLE_WEBAUDIO)
     QualifiedName m_audioprocess;
 #endif
 #if defined(STARFISH_ENABLE_AUDIO_WORKLET)

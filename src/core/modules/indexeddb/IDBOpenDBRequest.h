@@ -54,6 +54,7 @@ public:
     }
 
     void successOpenRequest();
+    void successDeleteRequest();
     void failOpenRequest(IDBRequestErrorType error);
 
     void upgradeNeeded();

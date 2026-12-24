@@ -11,3 +11,8 @@ http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.work
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbdatabase_transaction.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbdatabase_transaction.any.worker.html
 http://web-platform.test:8000/IndexedDB/ready-state-destroyed-execution-context.html
+http://web-platform.test:8000/IndexedDB/idbfactory-deleteDatabase-request-success.any.html
+http://web-platform.test:8000/IndexedDB/idbfactory-deleteDatabase-request-success.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbfactory_deleteDatabase.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbfactory_deleteDatabase.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/IndexedDB/idbfactory-deleteDatabase-opaque-origin.html

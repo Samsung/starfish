@@ -46,6 +46,15 @@ void IDBOpenDBRequest::successOpenRequest()
     dispatchSuccessEvent();
 }
 
+void IDBOpenDBRequest::successDeleteRequest()
+{
+    m_result = scriptUndefined();
+    m_done = true;
+    // shortcut: the event is no IDBVersionChangeEvent, which does not exist
+    // yet, so it has no oldVersion.
+    dispatchSuccessEvent();
+}
+
 void IDBOpenDBRequest::failOpenRequest(IDBRequestErrorType error)
 {
     STARFISH_ASSERT(m_executionContext->isContextThread());
