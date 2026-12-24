@@ -59,12 +59,13 @@ available throughout that run.
 A definition has a `GET` method, an exact origin-relative `target` (including
 any query), a final HTTP `status`, `headers`, and a `body` with exactly one of
 `text` (UTF-8), `hex`, or canonical `base64`. Bodies are limited to 64 KiB and
-response framing is handled by the server. An optional `eof_delay_ms` from 0 to
-1000 defaults to 0. A nonzero delay requires a non-empty body. The server sends
-and flushes the body before waiting to close the response, without sending a
-`Content-Length` header. Other requests use the normal static handler. The
-manifest cannot name external files or run PHP, CGI, or other scripts. It is
-only for Starfish-owned internal scenarios.
+response framing is handled by the server. To keep a navigation pending before
+commit, `header_delay_ms` waits 0 to 1000 ms before sending headers (default 0).
+`eof_delay_ms` uses the same range and default. A nonzero EOF delay requires a
+non-empty body. The server sends and flushes the body before waiting to close
+the response, without sending a `Content-Length` header. Other requests use the
+normal static handler. The manifest cannot name external files or run PHP, CGI,
+or other scripts. It is only for Starfish-owned internal scenarios.
 
 ## Test lists
 

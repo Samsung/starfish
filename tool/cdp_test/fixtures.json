@@ -1,4 +1,14 @@
 {
+  "network/navigation-resize-before-commit.js": [
+    {
+      "method": "GET",
+      "target": "/inspector-protocol-internal/network/resources/nav-resize",
+      "status": 200,
+      "headers": {"Content-Type": "text/html", "Cache-Control": "no-store"},
+      "header_delay_ms": 500,
+      "body": {"text": "<!doctype html><script>window.initialSize = [innerWidth, innerHeight]</script>"}
+    }
+  ],
   "network/navigation-no-content-retains-page.js": [
     {
       "method": "GET",

@@ -41,6 +41,8 @@ class _InternalHandler(SimpleHTTPRequestHandler):
             else:
                 super().do_HEAD()
             return
+        if response.header_delay_ms:
+            time.sleep(response.header_delay_ms / 1000)
         self.send_response(response.status)
         for name, value in response.headers:
             self.send_header(name, value)

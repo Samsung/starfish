@@ -2414,6 +2414,10 @@
       "expected": "pass",
       "suite": "internal"
     },
+    "network/navigation-resize-before-commit.js": {
+      "expected": "pass",
+      "suite": "internal"
+    },
     "network/navigation-xfer-size.js": {
       "expected": "fail",
       "category": "timeout"

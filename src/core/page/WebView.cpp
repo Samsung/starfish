@@ -2716,6 +2716,12 @@ void WebView::resize(uint32_t width, uint32_t height)
         m_screenInfo.availableRect.setWidth(scaledWidth);
         m_screenInfo.availableRect.setHeight(scaledHeight);
 
+        // Update the staged window before active resize handlers can start
+        // another navigation or resize the view again.
+        if (m_pendingNavigation) {
+            auto* window = m_pendingNavigation.value()->context->window();
+            window->resize(scaledWidth, scaledHeight);
+        }
         mainBrowsingContext()->window()->resize(scaledWidth, scaledHeight);
         setNeedsFullRepainting();
     }

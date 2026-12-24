@@ -28,6 +28,14 @@ class FixtureTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'conflicting fixture'):
                 fixtures.load(['a', 'b'], path)
 
+    def test_header_delay_is_bounded(self):
+        entry = {'method': 'GET', 'target': '/pending', 'status': 200,
+                 'headers': {}, 'body': {'text': 'page'}}
+        for delay in (-1, 1001, True, '500'):
+            with self.subTest(delay=delay), self.assertRaisesRegex(
+                    ValueError, 'invalid header_delay_ms'):
+                fixtures._definition(dict(entry, header_delay_ms=delay))
+
     def test_health_and_missing_service_fail_closed(self):
         with patch.object(blink_service, 'HTTPConnection') as connect:
             response = connect.return_value.getresponse.return_value

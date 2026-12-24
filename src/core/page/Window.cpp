@@ -598,6 +598,12 @@ void Window::resize(uint32_t w, uint32_t h)
     m_width = w;
     m_height = h;
 
+    // A staged document only needs its initial viewport. It has no active
+    // layout and must not receive resize events before commit.
+    if (webView()->isPendingNavigation(browsingContext())) {
+        return;
+    }
+
     bool mediaQueryAffectedByViewportChange =
         document()->styleResolver().mediaQueryAffectedByViewportChange();
     if (mediaQueryAffectedByViewportChange) {

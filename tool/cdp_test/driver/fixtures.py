@@ -12,7 +12,7 @@ from types import MappingProxyType
 MANIFEST = Path(__file__).resolve().parent.parent / 'fixtures.json'
 MAX_MANIFEST_BYTES = 256 * 1024
 MAX_BODY_BYTES = 64 * 1024
-MAX_EOF_DELAY_MS = 1000
+MAX_DELAY_MS = 1000
 _PATH = re.compile(
     r'/[A-Za-z0-9_./~-]+(?:\?(?:[A-Za-z0-9_.~/;=&+-]|%20)+)?'
 )
@@ -26,6 +26,7 @@ class Response:
     headers: tuple
     body: bytes
     eof_delay_ms: int
+    header_delay_ms: int
 
 
 def _unique_object(pairs):
@@ -40,9 +41,9 @@ def _unique_object(pairs):
 def _definition(entry):
     required = {'method', 'target', 'status', 'headers', 'body'}
     if (not isinstance(entry, dict) or not required <= entry.keys() or
-            entry.keys() - required - {'eof_delay_ms'}):
+            entry.keys() - required - {'eof_delay_ms', 'header_delay_ms'}):
         raise ValueError('expected method, target, status, headers and body, '
-                         'with optional eof_delay_ms')
+                         'with optional eof_delay_ms or header_delay_ms')
     method, target = entry['method'], entry['target']
     if method != 'GET':
         raise ValueError('only GET fixtures are supported')
@@ -86,13 +87,19 @@ def _definition(entry):
         raise ValueError('invalid fixture body encoding')
     if len(decoded) > MAX_BODY_BYTES or (status in (204, 205, 304) and decoded):
         raise ValueError('body exceeds limit or is not allowed for this status')
-    delay = entry.get('eof_delay_ms', 0)
-    if type(delay) is not int or not 0 <= delay <= MAX_EOF_DELAY_MS:
-        raise ValueError('invalid eof_delay_ms')
-    if delay and not decoded:
+
+    def delay_ms(key):
+        delay = entry.get(key, 0)
+        if type(delay) is not int or not 0 <= delay <= MAX_DELAY_MS:
+            raise ValueError('invalid ' + key)
+        return delay
+
+    eof_delay = delay_ms('eof_delay_ms')
+    if eof_delay and not decoded:
         raise ValueError('eof_delay_ms requires a non-empty body')
-    return (method, target), Response(status, tuple(sorted(normalized.values())),
-                                      decoded, delay)
+    response = Response(status, tuple(sorted(normalized.values())), decoded,
+                        eof_delay, delay_ms('header_delay_ms'))
+    return (method, target), response
 
 
 def load(selected, path=MANIFEST):

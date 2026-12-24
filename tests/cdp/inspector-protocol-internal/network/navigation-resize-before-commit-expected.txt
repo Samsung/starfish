@@ -1,0 +1,2 @@
+A pending navigation uses the viewport at commit
+1920x1080
