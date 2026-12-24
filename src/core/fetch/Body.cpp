@@ -337,7 +337,12 @@ Promise* Body::json()
 Promise* Body::formData()
 {
     STARFISH_UNSUPPORTED("A Promise that resolves with a FormData object.");
-    return nullptr;
+    auto promise = new Promise(executionContext()->scriptBindingInstance());
+    promise->reject((new DOMException(executionContext(),
+                                      DOMException::Code::SCRIPT_TYPE_ERR,
+                                      "formData() is not supported"))
+                        ->scriptValue());
+    return promise;
 }
 
 struct BodyPromiseHandle : public gc {

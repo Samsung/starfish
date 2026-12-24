@@ -82,3 +82,34 @@ http://web-platform.test:8000/fetch/nosniff/parsing-nosniff.window.html
 http://www.web-platform.test:8000/url/data-uri-fragment.html
 http://web-platform.test:8000/fetch/data-urls/base64.any.html
 http://web-platform.test:8000/fetch/data-urls/base64.any.worker.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/destroyed-context.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/general.any.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/general.any.worker.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/keepalive.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/request.any.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/fetch/api/abort/request.any.worker.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-back-to-original-origin.any.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-back-to-original-origin.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-count.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-count.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-empty-location.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-empty-location.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-keepalive.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-location-escape.tentative.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-location-escape.tentative.any.worker.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-location.any.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-location.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-method.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/redirect/redirect-method.any.worker.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-mode.any.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-mode.any.worker.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-schemes.any.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-schemes.any.worker.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-to-dataurl.any.html
+http://web-platform.test:8000/fetch/api/redirect/redirect-to-dataurl.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/response/response-init-contenttype.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/response/response-init-contenttype.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/fetch/api/abort/cache.https.any.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/fetch/api/abort/cache.https.any.worker.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/fetch/api/abort/serviceworker-intercepted.https.html
+https://web-platform.test:8443/fetch/api/redirect/redirect-keepalive.https.any.html

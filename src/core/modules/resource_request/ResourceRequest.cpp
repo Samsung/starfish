@@ -528,8 +528,15 @@ String* ResourceRequest::responseURL()
 {
     // A response without a URL, as script makes them, takes the request's.
     // https://fetch.spec.whatwg.org/#main-fetch
-    return m_responseData->m_url->isEmpty() ? url()->urlString()
-                                            : m_responseData->m_url;
+    if (!m_responseData->m_url->isEmpty()) {
+        return m_responseData->m_url;
+    }
+    // curl's effective URL is where the redirects led.
+    if (isRedirected() && !m_lastEffectiveURL.empty()) {
+        return String::createASCIIString(m_lastEffectiveURL.data(),
+                                         m_lastEffectiveURL.size());
+    }
+    return url()->urlString();
 }
 
 String* ResourceRequest::responseStatusText()

@@ -1245,6 +1245,7 @@ tests/assertion/window/location-fragment-navigation.html
 tests/assertion/window/location-replace-relative-url.html
 tests/assertion/window/postmessage-file-origin.html
 tests/assertion/window/postmessage-inherited-origin.html
+tests/assertion/window/window-focus.html
 tests/assertion/url/URLsearchParams.html
 tests/assertion/url/root-relative-url-with-query.html
 tests/assertion/url/url-credentials-setters.html
@@ -1361,6 +1362,8 @@ tests/assertion/fetch/fetch-request-init.html
 tests/assertion/fetch/request-info-stringifies-objects.html
 tests/assertion/fetch/response-string-body-utf8.html
 tests/assertion/fetch/data-url-six-char-type.html
+tests/assertion/fetch/fetch-abort.html
+tests/assertion/fetch/response-content-type.html
 tests/assertion/intl/hangle_NFD_to_NFC.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_false.html
 tests/assertion/mutation-observer/attribute_attributeOldValue_true.html

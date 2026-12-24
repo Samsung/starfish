@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.body.append("done");
+    };
+}
+// https://fetch.spec.whatwg.org/#fetch-method
+// Data URLs, so that the page needs no server.
+const url = "data:text/plain,hello";
+const reasonOf = (promise) => promise.then(() => "resolved", (e) => e);
+
+(async () => {
+    const aborted = new AbortController();
+    aborted.abort("early");
+    console.assert(await reasonOf(fetch(url, { signal: aborted.signal })) === "early",
+                   "A fetch with an aborted signal rejects with its reason");
+
+    const inFlight = new AbortController();
+    const fetching = reasonOf(fetch(url, { signal: inFlight.signal }));
+    inFlight.abort();
+    console.assert((await fetching).name === "AbortError",
+                   "Aborting rejects a fetch in flight with an AbortError");
+
+    // A request, and a copy of it, follow the signal without being it.
+    const source = new AbortController();
+    const request = new Request(url, { signal: source.signal });
+    const copy = new Request(request);
+    let events = 0;
+    request.signal.onabort = () => events++;
+    console.assert(request.signal !== source.signal, "Request has its own signal");
+    console.assert(!request.signal.aborted, "Request is not aborted yet");
+    const copyFetching = reasonOf(fetch(copy));
+    source.abort("later");
+    console.assert(request.signal.aborted && request.signal.reason === "later",
+                   "Request's signal takes the reason");
+    console.assert(events === 1, "Request's signal fires abort once");
+    console.assert(await copyFetching === "later", "The copy is aborted too");
+
+    // Aborting a fetch that is over changes nothing.
+    const late = new AbortController();
+    const response = await fetch(url, { signal: late.signal });
+    console.assert(await response.text() === "hello", "The body is complete");
+    late.abort();
+    console.assert(response.status === 200, "The response is kept");
+
+    // https://fetch.spec.whatwg.org/#dom-request
+    // A stream as a body needs the duplex member.
+    const body = () => new ReadableStream();
+    let error;
+    try {
+        new Request("about:blank", { method: "POST", body: body() });
+    } catch (e) {
+        error = e;
+    }
+    console.assert(error instanceof TypeError, "A stream without duplex throws");
+    new Request("about:blank", { method: "POST", body: body(), duplex: "half" });
+    testEnd();
+})();
+</script>
+</body>
+</html>

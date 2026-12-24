@@ -21,6 +21,7 @@
 #include "binding/ScriptWrappable.h"
 #include "core/csp/ContentSecurityPolicy.h"
 #include "core/dom/DOMException.h"
+#include "core/dom/WebOrigin.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/fetch/Fetch.h"
@@ -182,6 +183,16 @@ void Fetch::start()
     // https://fetch.spec.whatwg.org/#main-fetch
     if (!executionContext()->contentSecurityPolicy()->allowSource(
             CSPDirectives::ConnectSrc, m_request->requestData()->m_url)) {
+        fail();
+        return;
+    }
+    // https://fetch.spec.whatwg.org/#main-fetch
+    // The redirect mode of a cross-origin "no-cors" request must be "follow".
+    auto requestData = m_request->requestData();
+    if (requestData->m_mode == RequestMode::NoCORS &&
+        requestData->m_redirect != RequestRedirect::Follow &&
+        !executionContext()->webOrigin()->isSameOrigin(
+            WebOrigin::createDocumentOrigin(requestData->m_url))) {
         fail();
         return;
     }

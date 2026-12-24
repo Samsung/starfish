@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "window focus complete";
+    };
+}
+// https://html.spec.whatwg.org/multipage/interaction.html#dom-window-focus
+const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+window.onload = async () => {
+    const frame = document.createElement("iframe");
+    frame.srcdoc = "<input id=field>";
+    await new Promise((resolve) => {
+        frame.onload = resolve;
+        document.body.appendChild(frame);
+    });
+    // Settles where the focus is before the events are recorded.
+    window.focus();
+    await nextTask();
+
+    const inner = frame.contentWindow;
+    let log = [];
+    for (const [name, target] of [["top", window], ["inner", inner]]) {
+        for (const type of ["focus", "blur"]) {
+            target.addEventListener(type, (event) => {
+                if (event.target === target) {
+                    log.push(name + " " + type);
+                }
+            });
+        }
+    }
+    const check = async (action, element, expected) => {
+        log = [];
+        action();
+        await nextTask();
+        console.assert(document.activeElement === element,
+                       action + ": activeElement is " + document.activeElement);
+        console.assert(log.join() === expected, action + ": " + log.join());
+    };
+    await check(() => inner.focus(), frame, "top blur,inner focus");
+    await check(() => inner.focus(), frame, "");
+    await check(() => window.focus(), document.body, "inner blur,top focus");
+    testEnd();
+};
+</script>
+</body>
+</html>

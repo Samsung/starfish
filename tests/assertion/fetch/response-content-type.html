@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.body.append("done");
+    };
+}
+// https://fetch.spec.whatwg.org/#initialize-a-response
+// Only a body that has a type sets Content-Type, and only if there is none.
+const typeOf = (body, init) =>
+    new Response(body, init).headers.get("Content-Type");
+const check = (actual, expected, name) =>
+    console.assert(actual === expected, name + ": " + actual);
+
+check(typeOf(), null, "no body");
+check(typeOf(new Uint8Array(1)), null, "buffer");
+check(typeOf(new Blob(["a"])), null, "blob without a type");
+check(typeOf(new ReadableStream()), null, "stream");
+check(typeOf(new Blob(["a"], { type: "a/b" })), "a/b", "blob with a type");
+check(typeOf("a"), "text/plain;charset=UTF-8", "string");
+check(typeOf("a", { headers: { "Content-Type": "c/d" } }), "c/d", "given header");
+testEnd();
+</script>
+</body>
+</html>
