@@ -841,7 +841,10 @@ void HTMLFormElement::mutateActionUrl(ResourceURL* url,
                                 formElement->document()->referrerPolicy()));
         } else {
             formElement->document()->window()->location()->assign(
-                urlToOpen, formElement->document()->documentURI());
+                urlToOpen,
+                new ReferrerURL(formElement->document()->documentURI(),
+                                formElement->document()->referrerPolicy()),
+                true);
         }
 
         formElement->clearPlannedNavigationTask();

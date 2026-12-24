@@ -1243,6 +1243,8 @@ tests/crash/structured-clone-deep-nesting.html
 tests/assertion/window/performance-basic.html
 tests/assertion/window/location-fragment-navigation.html
 tests/assertion/window/location-replace-relative-url.html
+tests/assertion/window/location-reload.html
+tests/assertion/window/location-assign-history.html
 tests/assertion/window/postmessage-file-origin.html
 tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/window/window-focus.html

@@ -261,6 +261,7 @@ void BrowsingContext::activateDocument(ResourceURL* url,
         historyManager()->replace(url);
         break;
     case HistoryManagerAction::Intact:
+    case HistoryManagerAction::Reload:
     default:
         break;
     }

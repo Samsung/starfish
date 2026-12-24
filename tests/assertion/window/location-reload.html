@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "location reload complete";
+    };
+}
+// https://html.spec.whatwg.org/multipage/browsing-the-web.html#reload
+// A reload loads the document again, at the current session history entry.
+const key = "location-reload-test";
+window.onload = () => {
+    const before = sessionStorage.getItem(key);
+    if (before === null) {
+        sessionStorage.setItem(key, history.length);
+        window.oldDocument = true;
+        location.reload();
+        setTimeout(() => {
+            sessionStorage.removeItem(key);
+            console.assert(false, "The document was not loaded again");
+            testEnd();
+        }, 5000);
+        return;
+    }
+    sessionStorage.removeItem(key);
+    console.assert(!window.oldDocument, "The window is a new one");
+    console.assert(history.length === Number(before),
+                   "A reload adds no history entry");
+    testEnd();
+};
+</script>
+</body>
+</html>

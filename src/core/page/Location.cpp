@@ -173,7 +173,7 @@ void Location::setPathname(String* newPath, bool needRemovingDots)
 void Location::setSearch(String* search, NavigationSource source)
 {
     ResourceURL* newUrl = url()->setSearch(search);
-    assign(newUrl, false, source);
+    assign(newUrl, source);
 }
 
 void Location::setHash(String* search)
@@ -213,7 +213,11 @@ void Location::assign(String* url)
     if (tryFragmentNavigate(r)) {
         return;
     }
-    assign(r, document()->documentURI());
+    // Assigning the current URL loads it again.
+    assign(r,
+           new ReferrerURL(document()->documentURI(),
+                           document()->referrerPolicy()),
+           true);
 }
 
 void Location::assign(String* url, ReferrerURL* referrerURL,
@@ -256,23 +260,25 @@ static void navigateImpl(BrowsingContext* ctx, ResourceURL* url,
     }
 }
 
-void Location::assign(ResourceURL* url, bool force, NavigationSource source)
+void Location::assign(ResourceURL* url, NavigationSource source)
 {
     assign(url,
            new ReferrerURL(document()->documentURI(),
                            document()->referrerPolicy()),
-           force, source);
+           false, source);
 }
 
 class HeaderResourceClient : public ResourceClient {
 public:
     HeaderResourceClient(Location* location, ResourceURL* url,
-                         ReferrerURL* referrerURL, bool force, Resource* res)
+                         ReferrerURL* referrerURL, bool force,
+                         HistoryManagerAction action, Resource* res)
         : ResourceClient(res)
         , m_location(location)
         , m_url(url)
         , m_referrerURL(referrerURL)
         , m_force(force)
+        , m_action(action)
     {
     }
 
@@ -336,14 +342,8 @@ private:
             if (canNavigate) {
                 if (m_force || !m_location->url()->urlString()->equals(
                                    m_url->urlString())) {
-                    navigateImpl(
-                        m_location->document()->browsingContext(), m_url,
-                        m_referrerURL,
-                        // Only reload() forces, and it stays at the
-                        // current entry.
-                        // https://html.spec.whatwg.org/multipage/browsing-the-web.html#reload
-                        m_force ? HistoryManagerAction::Intact
-                                : HistoryManagerAction::Add);
+                    navigateImpl(m_location->document()->browsingContext(),
+                                 m_url, m_referrerURL, m_action);
                 }
             }
         }
@@ -396,10 +396,11 @@ private:
     ResourceURL* m_url;
     ReferrerURL* m_referrerURL;
     bool m_force;
+    HistoryManagerAction m_action;
 };
 
 void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
-                      NavigationSource source)
+                      NavigationSource source, HistoryManagerAction action)
 {
     if (url->isFileURL() &&
         !document()->executionContext()->allowLocalFileAccess(url)) {
@@ -417,8 +418,8 @@ void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
 #endif
     // check whether the resource can be displayed
     HeaderResource* resource = document()->resourceLoader().fetchHeader(url);
-    resource->addResourceClient(
-        new HeaderResourceClient(this, url, referrerURL, force, resource));
+    resource->addResourceClient(new HeaderResourceClient(
+        this, url, referrerURL, force, action, resource));
 
     RequestData* reqData = new RequestData();
     reqData->m_url = url;
@@ -450,6 +451,11 @@ void Location::replace(String* url)
 void Location::reload(bool force)
 {
     ResourceURL* newUrl = new ResourceURL(*url());
-    assign(newUrl, force);
+    // https://html.spec.whatwg.org/multipage/browsing-the-web.html#reload
+    // It stays at the current session history entry.
+    assign(newUrl,
+           new ReferrerURL(document()->documentURI(),
+                           document()->referrerPolicy()),
+           force, NavigationSource::Other, HistoryManagerAction::Reload);
 }
 } // namespace Starfish

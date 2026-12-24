@@ -30,7 +30,9 @@ class WebView;
 class HTMLIFrameElement;
 class HTMLFormElement;
 
-enum class HistoryManagerAction { Add, Replace, Intact };
+// Intact is a traversal to an entry that is already current. A reload leaves
+// the entries alone too, but always loads the document again.
+enum class HistoryManagerAction { Add, Replace, Intact, Reload };
 
 class NavigationObserver;
 

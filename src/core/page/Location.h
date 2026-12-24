@@ -20,6 +20,7 @@
 #ifndef __StarfishLocation__
 #define __StarfishLocation__
 
+#include "browser/history/HistoryManager.h"
 #include "binding/ScriptWrappable.h"
 #include "binding/DocumentHoldable.h"
 
@@ -73,10 +74,12 @@ public:
                      NavigationSource source = NavigationSource::Other);
 
 private:
-    void assign(ResourceURL* url, bool force = false,
+    void assign(ResourceURL* url,
                 NavigationSource source = NavigationSource::Other);
+    // |force| navigates even to the current URL.
     void assign(ResourceURL* url, ReferrerURL* referrerURL, bool force = false,
-                NavigationSource source = NavigationSource::Other);
+                NavigationSource source = NavigationSource::Other,
+                HistoryManagerAction action = HistoryManagerAction::Add);
 
     // HTML "navigate" algorithm: a URL with a non-empty fragment that is
     // otherwise identical to the current document URL is a same-document

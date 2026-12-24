@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "location assign history complete";
+    };
+}
+// https://html.spec.whatwg.org/multipage/browsing-the-web.html#navigate
+// location.assign() and a submitted GET form each add a session
+// history entry.
+const key = "location-assign-history";
+const step = Number(sessionStorage.getItem(key));
+const expect = (query, added) => {
+    const first = Number(sessionStorage.getItem(key + "-length"));
+    console.assert(location.search === query,
+                   `step ${step} is at "${location.search}"`);
+    console.assert(history.length === first + added,
+                   `step ${step} has ${history.length - first} new entries`);
+};
+window.onload = () => setTimeout(() => {
+    sessionStorage.setItem(key, step + 1);
+    if (step === 0) {
+        sessionStorage.setItem(key + "-length", history.length);
+        location.assign("?assigned");
+    } else if (step === 1) {
+        expect("?assigned", 1);
+        const form = document.createElement("form");
+        const input = document.createElement("input");
+        input.name = "submitted";
+        input.value = "1";
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+    } else {
+        expect("?submitted=1", 2);
+        sessionStorage.clear();
+        testEnd();
+    }
+}, 0);
+</script>
+</body>
+</html>
