@@ -525,7 +525,7 @@ public:
     // Recycled decoded-frame packets (FFmpegMediaPacket header + RGBA buffer).
     // Guarded by m_decodedVideoFrameMutex. All entries match
     // m_framePoolWidth/Height; the producer re-tags and flushes the pool when
-    // the sws context is recreated (resolution change).
+    // the resolution changes.
     static const size_t kMaxPooledFramePackets = 4;
     std::vector<FFmpegMediaPacket*> m_framePool;
     int m_framePoolWidth;
@@ -539,8 +539,6 @@ public:
     void flushFramePoolLocked(int newWidth, int newHeight);
 
     SwsContext* m_swsCtx;
-    int m_swsCtxWidth;
-    int m_swsCtxHeight;
 
     // Wall-clock based playhead tracking for the MSE path. The FFmpeg
     // packet-feed loop has no native player to query for position, so we

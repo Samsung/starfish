@@ -115,6 +115,46 @@ void MediaPlayerFFmpeg::printNativePlayerError(int errorCode)
     }
 }
 
+// swscale's x86 converters write up to 16 pixels at a time: past the end of
+// a row that has no room for them, or not the last pixels of it.
+static int rgbaStride(int width)
+{
+    return FFALIGN(width, 16) * 4;
+}
+
+static uint8_t* allocateRGBAFrame(int width, int height)
+{
+    return static_cast<uint8_t*>(
+        malloc(static_cast<size_t>(rgbaStride(width)) * height));
+}
+
+// Writes |frame| to |pixels|, an allocateRGBAFrame() buffer, as rows of
+// width * 4 bytes. |context| is kept from one frame to the next.
+static bool convertFrameToRGBA(SwsContext*& context, const AVFrame* frame,
+                               int width, int height, uint8_t* pixels)
+{
+    context = sws_getCachedContext(context, frame->width, frame->height,
+                                   static_cast<AVPixelFormat>(frame->format),
+                                   width, height, AV_PIX_FMT_RGBA, SWS_BILINEAR,
+                                   nullptr, nullptr, nullptr);
+    if (context == nullptr) {
+        return false;
+    }
+    const int stride = rgbaStride(width);
+    uint8_t* planes[] = { pixels, nullptr, nullptr, nullptr };
+    int strides[] = { stride, 0, 0, 0 };
+    sws_scale(context, frame->data, frame->linesize, 0, frame->height, planes,
+              strides);
+    const size_t rowBytes = static_cast<size_t>(width) * 4;
+    if (rowBytes != static_cast<size_t>(stride)) {
+        for (int row = 1; row < height; row++) {
+            memmove(pixels + row * rowBytes,
+                    pixels + row * static_cast<size_t>(stride), rowBytes);
+        }
+    }
+    return true;
+}
+
 static void completeCallback(void* data)
 {
     PLAYER_LOGI("completeCallback\n");
@@ -899,16 +939,9 @@ void FfmpegWrapperPlayer::presentVideo(AVFrame* video, SwsContext*& scale)
         outWidth = std::max(1, (int)lround(width * ratio));
         outHeight = std::max(1, (int)lround(height * ratio));
     }
-    scale = sws_getCachedContext(scale, width, height,
-                                 static_cast<AVPixelFormat>(video->format),
-                                 outWidth, outHeight, AV_PIX_FMT_RGBA,
-                                 SWS_BILINEAR, nullptr, nullptr, nullptr);
-    uint8_t* buffer = static_cast<uint8_t*>(malloc(outWidth * outHeight * 4));
-    if (scale && buffer) {
-        uint8_t* planes[] = { buffer, nullptr, nullptr, nullptr };
-        int strides[] = { outWidth * 4, 0, 0, 0 };
-        sws_scale(scale, video->data, video->linesize, 0, height, planes,
-                  strides);
+    uint8_t* buffer = allocateRGBAFrame(outWidth, outHeight);
+    if (buffer &&
+        convertFrameToRGBA(scale, video, outWidth, outHeight, buffer)) {
         FFmpegMediaPacket* decoded =
             new FFmpegMediaPacket(outWidth, outHeight, outWidth * 4);
         decoded->setBuffer(buffer);
@@ -1511,8 +1544,6 @@ MediaPlayerFFmpeg::MediaPlayerFFmpeg(HTMLMediaElement* element)
     , m_framePoolWidth(0)
     , m_framePoolHeight(0)
     , m_swsCtx(nullptr)
-    , m_swsCtxWidth(0)
-    , m_swsCtxHeight(0)
     , m_clockStartMs(0)
     , m_clockOffsetSec(0)
     , m_audioSinkChannels(0)
@@ -3162,51 +3193,36 @@ void MediaPlayerFFmpeg::publishDecodedFrame(AVFrame* frame)
     }
     int width = frame->width;
     int height = frame->height;
-    int stride = width * 4;
     if (m_swsCtx == nullptr) {
         PLAYER_LOGI("FFmpeg decoded video=%dx%d format=%d pts=%lld", width,
                     height, frame->format,
                     static_cast<long long>(frame->best_effort_timestamp));
     }
 
-    if (m_swsCtx == nullptr || m_swsCtxWidth != width ||
-        m_swsCtxHeight != height) {
-        if (m_swsCtx != nullptr) {
-            sws_freeContext(m_swsCtx);
-        }
-        m_swsCtxWidth = width;
-        m_swsCtxHeight = height;
-        m_swsCtx = sws_getContext(width, height, (AVPixelFormat)frame->format,
-                                  width, height, AV_PIX_FMT_RGBA, SWS_BILINEAR,
-                                  nullptr, nullptr, nullptr);
-        if (m_swsCtx == nullptr) {
-            STARFISH_LOG_INFO(
-                "MediaPlayerFFmpeg::publishDecodedFrame sws_getContext failed");
-            return;
-        }
-        {
-            Locker<Mutex> l(*m_decodedVideoFrameMutex);
-            flushFramePoolLocked(width, height);
-        }
-    }
-
     FFmpegMediaPacket* mediaPacket = nullptr;
     {
         Locker<Mutex> l(*m_decodedVideoFrameMutex);
+        if (width != m_framePoolWidth || height != m_framePoolHeight) {
+            flushFramePoolLocked(width, height);
+        }
         mediaPacket = takePooledFramePacketLocked(width, height);
     }
     if (mediaPacket == nullptr) {
-        uint8_t* buffer = (uint8_t*)malloc((size_t)stride * height);
+        uint8_t* buffer = allocateRGBAFrame(width, height);
         if (buffer == nullptr) {
             return;
         }
-        mediaPacket = new FFmpegMediaPacket(width, height, stride);
+        mediaPacket = new FFmpegMediaPacket(width, height, width * 4);
         mediaPacket->setBuffer(buffer);
     }
-    uint8_t* dest[4] = { mediaPacket->buffer(), nullptr, nullptr, nullptr };
-    int destLinesize[4] = { stride, 0, 0, 0 };
-    sws_scale(m_swsCtx, frame->data, frame->linesize, 0, height, dest,
-              destLinesize);
+    if (!convertFrameToRGBA(m_swsCtx, frame, width, height,
+                            mediaPacket->buffer())) {
+        STARFISH_LOG_INFO(
+            "MediaPlayerFFmpeg::publishDecodedFrame conversion failed");
+        Locker<Mutex> l(*m_decodedVideoFrameMutex);
+        releaseFramePacketLocked(mediaPacket);
+        return;
+    }
 
     int64_t pts = frame->best_effort_timestamp;
     if (pts == AV_NOPTS_VALUE) {

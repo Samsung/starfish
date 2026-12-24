@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The pixels of a video frame are those of the video</title>
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/1.0/#5.14.8">
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[video-frame-pixels] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// VP9, red and green above blue and yellow, two frames of half a second each.
+// The width is no multiple of 8 on purpose. (Made with ffmpeg: a picture,
+// libvpx-vp9 -lossless 1, BT.709, limited range.)
+var CLIP = 'resources/quadrants-92x64.webm';
+var WIDTH = 92;
+var HEIGHT = 64;
+var LIMIT = 10000;
+
+var gl = document.createElement('canvas').getContext('webgl');
+gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+
+// Resolves with the name of the first of |types| fired at |target|, or
+// "timeout" so that a hang fails fast.
+function first(target, types) {
+  return new Promise(function (resolve) {
+    types.forEach(function (type) {
+      target.addEventListener(type, function () { resolve(type); },
+                              { once: true });
+    });
+    setTimeout(function () { resolve('timeout'); }, LIMIT);
+  });
+}
+
+function createVideo() {
+  var video = document.createElement('video');
+  video.muted = true;
+  video.preload = 'auto';
+  document.body.appendChild(video);
+  return video;
+}
+
+// Uploads the frame and reads every pixel of it back.
+function framePixels(video) {
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+  var framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D,
+                          gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
+  var pixels = new Uint8Array(WIDTH * HEIGHT * 4);
+  gl.readPixels(0, 0, WIDTH, HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  gl.deleteFramebuffer(framebuffer);
+  return pixels;
+}
+
+function check(video, label) {
+  var pixels = framePixels(video);
+  console.assert(gl.getError() === gl.NO_ERROR, label + ': no GL error');
+  function at(x, y) {
+    return Array.from(pixels.subarray((y * WIDTH + x) * 4,
+                                      (y * WIDTH + x) * 4 + 4));
+  }
+  [['red', 0, 0], ['green', 1, 0], ['blue', 0, 1], ['yellow', 1, 1]]
+    .forEach(function (quadrant) {
+      var left = quadrant[1] * WIDTH / 2;
+      var top = quadrant[2] * HEIGHT / 2;
+      var middle = at(left + WIDTH / 4, top + HEIGHT / 4);
+      // The colors of the outermost pixels mix with nothing.
+      for (var x = quadrant[1] ? left + 4 : 0; x < left + WIDTH / 2 -
+           (quadrant[1] ? 0 : 4); x++) {
+        var pixel = at(x, top + HEIGHT / 4);
+        if (String(pixel) !== String(middle)) {
+          console.assert(false, label + ': column ' + x + ' of the ' +
+                         quadrant[0] + ' quadrant is ' + pixel + ', not ' +
+                         middle);
+          return;
+        }
+      }
+      console.assert(middle[3] === 255, label + ': ' + quadrant[0] +
+                     ' is opaque, got ' + middle);
+    });
+}
+
+async function run() {
+  var bytes = await (await fetch(CLIP)).arrayBuffer();
+
+  // From a Blob URL: a file: document may not read the pixels of a file:
+  // video.
+  var video = createVideo();
+  var loaded = first(video, ['loadeddata', 'error']);
+  video.src = URL.createObjectURL(new Blob([bytes], { type: 'video/webm' }));
+  var event = await loaded;
+  console.assert(event === 'loadeddata', 'Blob URL: loadeddata, got ' + event);
+  check(video, 'Blob URL');
+  video.remove();
+
+  video = createVideo();
+  loaded = first(video, ['loadeddata', 'error']);
+  var source = new MediaSource();
+  var opened = first(source, ['sourceopen']);
+  video.src = URL.createObjectURL(source);
+  await opened;
+  var buffer = source.addSourceBuffer('video/webm; codecs="vp9"');
+  var updated = first(buffer, ['updateend', 'error']);
+  buffer.appendBuffer(bytes);
+  await updated;
+  source.endOfStream();
+  event = await loaded;
+  console.assert(event === 'loadeddata', 'MediaSource: loadeddata, got ' +
+                 event);
+  check(video, 'MediaSource');
+}
+
+run().catch(function (error) {
+  console.assert(false, 'unexpected ' + error);
+}).then(function () {
+  testEnd();
+});
+</script>
+</body>
