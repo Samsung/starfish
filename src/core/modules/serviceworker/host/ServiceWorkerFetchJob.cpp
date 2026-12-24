@@ -127,9 +127,15 @@ Optional<Response*> ServiceWorkerFetchJob::handleFetch(
             event->setCancelable(true);
             event->setRequest(request);
             event->setPreloadResponse(p->preloadResponse);
-            auto clientId = client->uid().toString();
-            event->setClientId(
-                String::createASCIIString(clientId.data(), clientId.size()));
+            // The client's id: of the client that made the request, or, for a
+            // navigation, of the one that the response is going to create.
+            auto id = p->job->contextId().toString();
+            auto clientId = String::createASCIIString(id.data(), id.size());
+            if (request->requestData()->isSubresourceRequest()) {
+                event->setClientId(clientId);
+            } else {
+                event->setResultingClientId(clientId);
+            }
             event->setHandled(p->job->eventHandled());
 
             event->setFetchJob(p->job);

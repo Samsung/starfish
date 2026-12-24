@@ -66,6 +66,8 @@ public:
     void registerActiveGlobalScope(Id<GlobalScope> id,
                                    GlobalScope* globalScope);
     void deregisterActiveGlobalScope(Id<GlobalScope> id);
+    // The Clients API lists the most recently focused client first.
+    void notifyFocus(Id<GlobalScope> id);
     // Tells the service workers' process of a client, or of its new state.
     void registerClient(GlobalScope* globalScope);
     NULLABLE GlobalScope* findGlobalScope(Id<GlobalScope> id);
@@ -104,6 +106,8 @@ private:
         m_mapIdToActiveGlobalScope;
     // In the order they were created.
     std::vector<Id<GlobalScope>> m_activeGlobalScopeIds;
+    // The client last reported to have the focus.
+    Id<GlobalScope> m_focusedClientId;
     GCUnorderedMap<Id<GlobalScope>, FetchEventHandler*, IdHash>
         m_fetchEventHandlers;
 

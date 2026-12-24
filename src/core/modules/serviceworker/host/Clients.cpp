@@ -27,7 +27,7 @@
 #include "core/modules/serviceworker/ServiceWorkerData.h"
 #include "core/modules/serviceworker/ServiceWorkerRegistrationData.h"
 #include "core/modules/serviceworker/util/ParallelTask.h"
-#include "core/modules/serviceworker/host/Client.h"
+#include "core/modules/serviceworker/host/WindowClient.h"
 #include "core/modules/serviceworker/host/Clients.h"
 #include "core/modules/serviceworker/host/ServiceWorkerAgent.h"
 #include "core/modules/serviceworker/host/ServiceWorkerGlobalScope.h"
@@ -82,8 +82,7 @@ Promise* Clients::get(String* id)
                     continue;
                 }
                 m_promise->fulfill(
-                    (new Client(global, client.first, client.second->url))
-                        ->scriptValue());
+                    (new WindowClient(global, client.first))->scriptValue());
                 return;
             }
             m_promise->fulfill(scriptUndefined());
@@ -126,7 +125,7 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
             auto handler = jobHandler();
             auto registrationId = global->serviceWorkerData()->registrationId;
             // 2.1. Let targetClients be a new list.
-            GCVector<ScriptValue> matchedClients;
+            GCVector<std::pair<ServiceWorkerClientEntry*, Client*>> matched;
             // 2.2. For each service worker client client ...
             //      whose origin is the same as the associated service
             //      worker's origin:
@@ -145,9 +144,24 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
                         registrationId) {
                     continue;
                 }
-                matchedClients.push_back(
-                    (new Client(global, client.first, client.second->url))
-                        ->scriptValue());
+                matched.push_back(std::make_pair(
+                    client.second, new WindowClient(global, client.first)));
+            }
+            // 2.5.4. Sort clientObjects such that WindowClients that have been
+            // focused come first, the most recently focused one first, and the
+            // others follow in the order they were created.
+            typedef std::pair<ServiceWorkerClientEntry*, Client*> Match;
+            std::sort(matched.begin(), matched.end(),
+                      [](const Match& a, const Match& b) {
+                          if (a.first->focusOrder != b.first->focusOrder) {
+                              return a.first->focusOrder > b.first->focusOrder;
+                          }
+                          return a.first->creationOrder <
+                                 b.first->creationOrder;
+                      });
+            GCVector<ScriptValue> matchedClients;
+            for (const auto& match : matched) {
+                matchedClients.push_back(match.second->scriptValue());
             }
             // 2.5.5. Resolve promise with a new frozen array of
             // clientObjects in promise's relevant Realm.

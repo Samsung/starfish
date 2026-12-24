@@ -61,7 +61,7 @@
 #include "core/modules/serviceworker/host/ServiceWorkerHostJobHandler.h"
 #include "core/modules/serviceworker/host/ServiceWorkerHostConnection.h"
 #include "core/modules/serviceworker/host/ServiceWorkerServer.h"
-#include "core/modules/serviceworker/host/Client.h"
+#include "core/modules/serviceworker/host/WindowClient.h"
 #include "core/modules/serviceworker/host/ExtendableMessageEvent.h"
 #include "core/modules/serviceworker/util/ParallelTask.h"
 #include "core/modules/serviceworker/MessageServiceWorker.h"
@@ -1555,10 +1555,19 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
     TRACE(HOST, "0: ", request->contextId.toString());
 
     if (request->type == ServiceWorkerClientRequestType::Register) {
-        auto entry = new ServiceWorkerClientEntry();
+        // A client is registered again when its registration becomes known.
+        auto& entry = m_clients[request->contextId];
+        if (!entry) {
+            entry = new ServiceWorkerClientEntry();
+            entry->creationOrder = ++m_clientOrder;
+            // A page opens with the focus on its top-level document.
+            entry->focusOrder =
+                request->parentId.isValid() ? 0 : ++m_clientOrder;
+            entry->parentId = request->parentId;
+        }
         entry->url = request->url;
+        entry->isVisible = request->isVisible;
         entry->connection = connection;
-        m_clients[request->contextId] = entry;
         if (request->registrationId.isValid()) {
             TRACE(HOST, "1: client is registered to regId: %s",
                   request->registrationId.toString().c_str());
@@ -1569,6 +1578,11 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
             } else {
                 iter.value() = request->registrationId;
             }
+        }
+    } else if (request->type == ServiceWorkerClientRequestType::Focus) {
+        auto client = m_clients.find(request->contextId);
+        if (client != m_clients.end()) {
+            client->second->focusOrder = ++m_clientOrder;
         }
     } else if (request->type == ServiceWorkerClientRequestType::Unregister) {
         TRACE(HOST, "1: client is unregistered");
@@ -1706,7 +1720,7 @@ void ServiceWorkerHostJobHandler::postMessageToServiceWorker(
                 init.setOrigin(
                     WebOrigin::createDocumentOrigin(new ResourceURL(url))
                         ->serialize());
-                init.setSource(new Client(global, m_data->clientId, url));
+                init.setSource(new WindowClient(global, m_data->clientId));
             }
             // 6.6. Let deserializeRecord be
             // StructuredDeserializeWithTransfer(serializeWithTransferResult,

@@ -689,6 +689,9 @@ void Window::focus()
     };
     fire(previousWindow, starfish()->staticStrings()->m_blur);
     fire(this, starfish()->staticStrings()->m_focus);
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+    ServiceWorkerProcessManager::instance()->notifyFocus(uid());
+#endif
 }
 
 void Window::blur()

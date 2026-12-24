@@ -72,6 +72,7 @@ public:
 enum class ServiceWorkerClientRequestType : unsigned {
     Register = 0,
     Unregister,
+    Focus,
 };
 
 class ContextRequestData : public Archivable {
@@ -84,6 +85,10 @@ public:
     ServiceWorkerClientRequestType type;
     // The client's creation URL, which the Clients API reports as Client.url.
     String* url{ String::emptyString };
+    // For Register only: the client that contains this one, if it is the
+    // document of an iframe, and whether it is visible.
+    ServiceWorkerContextId parentId;
+    bool isVisible{ false };
 
     // constructor
     ContextRequestData() = default;
@@ -105,6 +110,8 @@ public:
         ar.MemberId("registrationId", registrationId);
         ar.MemberEnum("type", type);
         ar.Member("url") & url;
+        ar.MemberId("parentId", parentId);
+        ar.Member("isVisible") & isVisible;
     }
 };
 

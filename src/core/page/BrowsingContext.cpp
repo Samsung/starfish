@@ -51,6 +51,9 @@
 #include "core/dom/Scrolling.h"
 #include "core/page/Location.h"
 #include "core/page/Window.h"
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+#include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#endif
 #include "core/style/CSSStyleSheet.h"
 #include "core/style/CSSStyleDeclaration.h"
 #include "core/style/FontFaceSrcData.h"
@@ -1183,9 +1186,20 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
             m_focusedNode->asHTMLIFrameElement()
                 ->browsingContext()
                 ->releaseFocusedNode(nullptr);
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+            ServiceWorkerProcessManager::instance()->notifyFocus(
+                m_focusedNode->asHTMLIFrameElement()
+                    ->browsingContext()
+                    ->window()
+                    ->uid());
+#endif
         }
         return;
-    } else if (e->isHTMLBodyElement() || !e->isFocusable()) {
+    }
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+    ServiceWorkerProcessManager::instance()->notifyFocus(window()->uid());
+#endif
+    if (e->isHTMLBodyElement() || !e->isFocusable()) {
         // If the body or non-focusable elements are selected.
         releaseFocusedNode(nullptr);
         return;

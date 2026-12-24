@@ -32,11 +32,12 @@
 namespace Starfish {
 
 Client::Client(ServiceWorkerGlobalScope* globalScope, ServiceWorkerClientId id,
-               String* url)
+               ServiceWorkerClientEntry* entry)
     : ScriptWrappable(this)
     , m_globalScope(globalScope)
     , m_id(id)
-    , m_url(url)
+    , m_url(entry->url)
+    , m_isNested(entry->parentId.isValid())
 {
 }
 
@@ -49,6 +50,13 @@ String* Client::id() const
 {
     std::string id = m_id.toString();
     return String::fromUTF8(id.data(), id.size());
+}
+
+String* Client::frameType() const
+{
+    // A page cannot open an auxiliary browsing context here.
+    return m_isNested ? String::fromUTF8("nested")
+                      : String::fromUTF8("top-level");
 }
 
 String* Client::type() const

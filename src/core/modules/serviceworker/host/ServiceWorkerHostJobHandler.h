@@ -49,6 +49,13 @@ class ServiceWorkerContainer;
 struct ServiceWorkerClientEntry : public gc {
     String* url;
     ServiceWorkerHostConnection* connection;
+    // Both count up, so that the later of two has the larger number.
+    uint32_t creationOrder;
+    // 0 if it has never been focused.
+    uint32_t focusOrder;
+    // The client that contains this one, if it is that of an iframe.
+    ServiceWorkerClientId parentId;
+    bool isVisible;
 };
 // A fetch that arrived while the worker to handle it was still activating.
 struct FetchWaitingForActivation : public gc {
@@ -184,6 +191,7 @@ private:
     GCUnorderedMap<ServiceWorkerClientId, ServiceWorkerRegistrationId, IdHash>
         m_clientIdToRegistrationIdMap;
     ServiceWorkerClientMap m_clients;
+    uint32_t m_clientOrder{ 0 };
 
     ServiceWorkerRegistrationMap m_scopeToRegistrationMap;
     // Unregistered registrations that clients still use: out of the scope

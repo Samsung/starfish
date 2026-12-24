@@ -35,6 +35,9 @@
 #include "core/dom/ProcessingInstruction.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+#include "core/modules/serviceworker/client/ServiceWorkerProcessManager.h"
+#endif
 #include "core/dom/DocumentFragment.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/DOMImplementation.h"
@@ -1704,6 +1707,9 @@ void Document::setVisibilityState(VisibilityState visibilityState)
 {
     if (m_pageVisibilityState != visibilityState) {
         m_pageVisibilityState = visibilityState;
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+        ServiceWorkerProcessManager::instance()->registerClient(window());
+#endif
         String* eventType =
             starfish()->staticStrings()->m_visibilitychange.localName();
         Event* e = new Event(executionContext(), eventType, EventInit(true));

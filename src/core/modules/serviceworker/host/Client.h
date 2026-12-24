@@ -28,12 +28,13 @@ namespace Starfish {
 
 class ServiceWorkerGlobalScope;
 class String;
+struct ServiceWorkerClientEntry;
 
 // https://w3c.github.io/ServiceWorker/#client-interface
 class Client : public ScriptWrappable {
 public:
     Client(ServiceWorkerGlobalScope* globalScope, ServiceWorkerClientId id,
-           String* url);
+           ServiceWorkerClientEntry* entry);
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;
@@ -47,12 +48,20 @@ public:
     }
     String* id() const;
     String* type() const;
+    String* frameType() const;
     void postMessage(ScriptValue message, GCVector<ScriptObject>& transfer);
+
+protected:
+    ServiceWorkerGlobalScope* globalScope() const
+    {
+        return m_globalScope;
+    }
 
 private:
     ServiceWorkerGlobalScope* m_globalScope;
     ServiceWorkerClientId m_id;
     String* m_url;
+    bool m_isNested;
 };
 
 } // namespace Starfish

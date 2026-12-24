@@ -7,10 +7,20 @@
 ]
 interface Client {
   readonly attribute USVString url;
-  // frameType is not supported: clients are reported without their
-  // browsing context nesting.
+  readonly attribute FrameType frameType;
   readonly attribute DOMString id;
   readonly attribute ClientType type;
   [Custom, RaisesException] void postMessage(any message, sequence<object> transfer);
   [Custom, RaisesException] void postMessage(any message, optional StructuredSerializeOptions options /* = {} */);
+};
+
+[ STARFISH_ENABLE_SERVICE_WORKER,
+  STARFISH_WEBWORKER_HOST,
+  Exposed=Worker
+]
+enum FrameType {
+  "auxiliary",
+  "top-level",
+  "nested",
+  "none"
 };

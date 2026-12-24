@@ -33,6 +33,9 @@
 #include "core/modules/threading/AdaptedThread.h"
 #include "core/modules/threading/ThreadPool.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/Document.h"
+#include "core/page/BrowsingContext.h"
+#include "core/page/Window.h"
 #include "core/dom/WebOrigin.h"
 
 #include "core/modules/worker/WorkerConfig.h"
@@ -344,7 +347,25 @@ void ServiceWorkerProcessManager::registerClient(GlobalScope* globalScope)
     auto data = new ContextRequestData(
         globalScope->uid(), ServiceWorkerClientRequestType::Register,
         ServiceWorkerRegistrationId(), context->urlString());
+    if (context->hasDocument()) {
+        data->isVisible = !context->document()->hidden();
+        auto browsingContext = context->document()->browsingContext();
+        if (browsingContext && !browsingContext->isTopLevelBrowsingContext()) {
+            data->parentId =
+                browsingContext->parentBrowsingContext()->window()->uid();
+        }
+    }
     m_connection->updateServiceWorkerClient(data);
+}
+
+void ServiceWorkerProcessManager::notifyFocus(Id<GlobalScope> id)
+{
+    if (m_connection && !(m_focusedClientId == id)) {
+        m_focusedClientId = id;
+        m_connection->updateServiceWorkerClient(
+            new ContextRequestData(id, ServiceWorkerClientRequestType::Focus,
+                                   ServiceWorkerRegistrationId()));
+    }
 }
 
 void ServiceWorkerProcessManager::deregisterActiveGlobalScope(
