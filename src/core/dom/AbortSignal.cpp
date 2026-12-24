@@ -63,6 +63,17 @@ void AbortSignal::signalAbort(ScriptValue reason)
         return;
     }
     setAbortReason(reason);
+    // Every dependent signal is aborted before the steps of any run.
+    for (auto dependent : m_dependents) {
+        dependent->m_reason = m_reason;
+    }
+    runAbortSteps();
+}
+
+void AbortSignal::runAbortSteps()
+{
+    GCVector<AbortSignal*> dependents;
+    dependents.swap(m_dependents);
     // Set the reason before synchronous dispatch, including reentrant abort().
     // https://dom.spec.whatwg.org/#run-the-abort-steps: run then empty the
     // abort algorithms, then fire abort.
@@ -79,8 +90,37 @@ void AbortSignal::signalAbort(ScriptValue reason)
         removal.m_target->removeEventListener(
             removal.m_type, removal.m_listener, removal.m_listener->capture());
     }
+    GCVector<AbortAlgorithm*> algorithms;
+    algorithms.swap(m_algorithms);
+    for (auto algorithm : algorithms) {
+        algorithm->run(m_reason);
+    }
     dispatchEventByUA(
         new Event(executionContext(), staticStrings()->m_abort.localName()));
+    for (auto dependent : dependents) {
+        dependent->runAbortSteps();
+    }
+}
+
+void AbortSignal::addAlgorithm(AbortAlgorithm* algorithm)
+{
+    m_algorithms.push_back(algorithm);
+}
+
+void AbortSignal::removeAlgorithm(AbortAlgorithm* algorithm)
+{
+    m_algorithms.erase(
+        std::remove(m_algorithms.begin(), m_algorithms.end(), algorithm),
+        m_algorithms.end());
+}
+
+void AbortSignal::follow(AbortSignal* source)
+{
+    if (source->aborted()) {
+        m_reason = source->m_reason;
+    } else {
+        source->m_dependents.push_back(this);
+    }
 }
 
 void AbortSignal::addListenerRemoval(EventTarget* target, const String* type,

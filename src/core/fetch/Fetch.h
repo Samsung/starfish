@@ -40,6 +40,7 @@ struct DocumentRequestToken;
 #endif
 
 class Fetch {
+    class Abort;
     Fetch(ExecutionContext* executionContext, Request* request,
           Promise* promise);
 
@@ -52,6 +53,7 @@ public:
     void start();
     void success(ResourceRequest* request);
     void fail();
+    void abort(ScriptValue reason);
 #if defined(STARFISH_ENABLE_CDP)
     void finishCDPRequest(ResourceRequest* request);
 #endif
@@ -61,11 +63,19 @@ public:
     }
 
 private:
+    static Promise* start(ExecutionContext* executionContext, Request* request,
+                          Promise* promise);
+    // Returns false when the promise is settled already.
+    bool finish();
+    void reject(ScriptValue reason);
+
     ExecutionContext* m_executionContext;
     Request* m_request;
     Response* m_response;
     ResourceRequest* m_resourceRequest;
     Promise* m_promise;
+    Optional<Abort*> m_abort;
+    bool m_isFinished;
 #if defined(STARFISH_ENABLE_CDP)
     Optional<DocumentRequestToken*> m_cdpFetchToken;
     void startCDPRequest(bool hasBlobBody = false,
@@ -82,6 +92,7 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_response));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_resourceRequest));
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_promise));
+        GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_abort));
 #if defined(STARFISH_ENABLE_CDP)
         GC_set_bit(desc, GC_WORD_OFFSET(Fetch, m_cdpFetchToken));
 #endif

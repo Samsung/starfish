@@ -76,10 +76,27 @@ Fetch::Fetch(ExecutionContext* executionContext, Request* request,
     , m_response(nullptr)
     , m_resourceRequest(new ResourceRequest(executionContext))
     , m_promise(promise)
+    , m_isFinished(false)
 {
     m_resourceRequest->addResourceRequestClient(
         new FetchResourceRequestClient(this));
 }
+
+class Fetch::Abort final : public AbortAlgorithm {
+public:
+    explicit Abort(Fetch* fetch)
+        : m_fetch(fetch)
+    {
+    }
+
+    void run(ScriptValue reason) override
+    {
+        m_fetch->abort(reason);
+    }
+
+private:
+    Fetch* m_fetch;
+};
 
 void* Fetch::operator new(size_t size)
 {
@@ -211,7 +228,38 @@ void Fetch::start()
 #endif
         m_resourceRequest->send(body);
     } else {
-        STARFISH_UNIMPLEMENTED();
+        // shortcut: the body of a stream cannot be sent, which is reported as
+        // a network error. Send it in parts once ResourceRequest can.
+        STARFISH_UNIMPLEMENTED("a stream as a request body");
+        fail();
+    }
+}
+
+void Fetch::reject(ScriptValue reason)
+{
+    m_promise->reject(reason);
+}
+
+bool Fetch::finish()
+{
+    if (m_isFinished) {
+        return false;
+    }
+    m_isFinished = true;
+    if (m_abort) {
+        // The signal can outlive many fetches.
+        m_request->sourceSignal()->removeAlgorithm(m_abort.value());
+        m_abort = nullptr;
+    }
+    return true;
+}
+
+// https://fetch.spec.whatwg.org/#abort-fetch
+void Fetch::abort(ScriptValue reason)
+{
+    if (finish()) {
+        reject(reason);
+        m_resourceRequest->abort();
     }
 }
 
@@ -222,6 +270,9 @@ void Fetch::success(ResourceRequest* request)
     if (m_request->requestData()->m_redirect == RequestRedirect::Error &&
         Response::isValidRedirectStatus(request->status())) {
         fail();
+        return;
+    }
+    if (!finish()) {
         return;
     }
     auto type = request->responseType();
@@ -255,11 +306,34 @@ void Fetch::success(ResourceRequest* request)
 
 void Fetch::fail()
 {
+    if (!finish()) {
+        return;
+    }
     // fetch() rejects with a TypeError on a network error;
     // https://fetch.spec.whatwg.org/#dom-global-fetch
     auto error = scriptTypeError(executionContext()->scriptBindingInstance(),
                                  String::fromUTF8("Failed to fetch"));
-    m_promise->reject(createScriptValue(error));
+    reject(createScriptValue(error));
+}
+
+// https://fetch.spec.whatwg.org/#fetch-method
+Promise* Fetch::start(ExecutionContext* executionContext, Request* request,
+                      Promise* promise)
+{
+    auto signal = request->sourceSignal();
+    // 4. If requestObject's signal is aborted, reject with its abort reason.
+    if (signal && signal->aborted()) {
+        promise->reject(signal->reason());
+        return promise;
+    }
+    Fetch* f = new Fetch(executionContext, request, promise);
+    if (signal) {
+        // 11. Add the abort steps to requestObject's signal.
+        f->m_abort = new Abort(f);
+        signal->addAlgorithm(f->m_abort.value());
+    }
+    f->start();
+    return promise;
 }
 
 Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info)
@@ -273,10 +347,7 @@ Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info)
         promise->reject(exception->scriptValue());
         return promise;
     }
-    Fetch* f = new Fetch(executionContext, request, promise);
-    f->start();
-
-    return promise;
+    return start(executionContext, request, promise);
 }
 
 Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info,
@@ -291,9 +362,6 @@ Promise* Fetch::fetch(ExecutionContext* executionContext, RequestInfo& info,
         promise->reject(exception->scriptValue());
         return promise;
     }
-    Fetch* f = new Fetch(executionContext, request, promise);
-    f->start();
-
-    return promise;
+    return start(executionContext, request, promise);
 }
 } // namespace Starfish

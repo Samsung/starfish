@@ -154,6 +154,7 @@ void Request::initialize(RequestInfo* input, NULLABLE RequestInit* init)
         m_data->m_redirect = data->m_redirect;
         m_data->m_integrity = data->m_integrity;
         m_data->m_keepalive = data->m_keepalive;
+        m_sourceSignal = request->m_sourceSignal;
 
         if (!init || init->headers()->isUndefinedOrNull()) {
             m_headers->copyHeaders(request->m_headers);
@@ -267,6 +268,10 @@ void Request::buildRequestInit(RequestInit* init, String* fallbackMode)
         m_data->m_keepalive = init->keepalive();
     }
 
+    if (init->hasSignal()) {
+        m_sourceSignal = init->signal();
+    }
+
     if (init->hasMethod()) {
         if (!HeadersData::isValidHTTPToken(init->method()) ||
             FetchUtils::isForbiddenMethod(init->method())) {
@@ -284,6 +289,13 @@ void Request::buildRequestInit(RequestInit* init, String* fallbackMode)
     if (init->hasBody() && init->body().hasValue()) {
         checkMethodCanHaveBody();
 
+        // A body without a source is a stream, which needs init's duplex.
+        if (init->body().value().isReadableStreamValue() &&
+            !init->hasDuplex()) {
+            throw new DOMException(executionContext(),
+                                   DOMException::Code::SCRIPT_TYPE_ERR,
+                                   "A stream body needs the duplex member");
+        }
         m_body->setBodyInit(init->body().value());
 #if defined(STARFISH_ENABLE_CDP)
         m_data->m_cdpClonedBody = false;
@@ -325,6 +337,7 @@ Request* Request::clone()
     Request* request = new Request(executionContext(), m_data);
     request->m_headers->copyHeaders(m_headers);
     request->m_body->copyBody(m_body);
+    request->m_sourceSignal = m_sourceSignal;
 #if defined(STARFISH_ENABLE_CDP)
     // Cloning a request tees its body into both branches.
     // https://fetch.spec.whatwg.org/#concept-request-clone
@@ -334,6 +347,17 @@ Request* Request::clone()
     }
 #endif
     return request;
+}
+
+AbortSignal* Request::signal()
+{
+    if (!m_signal) {
+        m_signal = new AbortSignal(executionContext());
+        if (m_sourceSignal) {
+            m_signal->follow(m_sourceSignal.value());
+        }
+    }
+    return m_signal.value();
 }
 
 Headers* Request::headers()

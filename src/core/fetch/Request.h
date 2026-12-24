@@ -59,6 +59,13 @@ public:
 
     Request* clone();
 
+    AbortSignal* signal();
+    // The signal given to the constructor, which signal() follows.
+    Optional<AbortSignal*> sourceSignal() const
+    {
+        return m_sourceSignal;
+    }
+
     RequestData* requestData()
     {
         return m_data;
@@ -122,6 +129,9 @@ private:
     void checkMethodCanHaveBody();
 
 protected:
+    // Created when script asks for it.
+    Optional<AbortSignal*> m_signal;
+    Optional<AbortSignal*> m_sourceSignal;
     RequestData* m_data;
     Headers* m_headers;
     Body* m_body;

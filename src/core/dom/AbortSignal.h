@@ -24,6 +24,12 @@
 
 namespace Starfish {
 
+// https://dom.spec.whatwg.org/#abortsignal-abort-algorithms
+class AbortAlgorithm : public gc {
+public:
+    virtual void run(ScriptValue reason) = 0;
+};
+
 class AbortSignal : public EventTargetWithExecutionContext {
 public:
     AbortSignal(ExecutionContext* executionContext);
@@ -48,8 +54,16 @@ public:
     void addListenerRemoval(EventTarget* target, const String* type,
                             EventListener* listener);
 
+    void addAlgorithm(AbortAlgorithm* algorithm);
+    void removeAlgorithm(AbortAlgorithm* algorithm);
+
+    // Makes this a dependent signal of source, which keeps it alive.
+    // https://dom.spec.whatwg.org/#create-a-dependent-abort-signal
+    void follow(AbortSignal* source);
+
 private:
     void setAbortReason(ScriptValue reason);
+    void runAbortSteps();
     // A GC-traced JS value also preserves object identity across reason reads.
     ScriptValue m_reason;
 
@@ -59,6 +73,8 @@ private:
         EventListener* m_listener;
     };
     GCVector<ListenerRemoval> m_listenerRemovals;
+    GCVector<AbortAlgorithm*> m_algorithms;
+    GCVector<AbortSignal*> m_dependents;
 };
 
 } // namespace Starfish

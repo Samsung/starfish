@@ -13,9 +13,9 @@ dictionary RequestInit {
     RequestRedirect redirect;
     DOMString integrity;
     boolean keepalive;
+    AbortSignal? signal;
 
-    // AbortSignal? signal;
-    // RequestDuplex duplex;
+    RequestDuplex duplex;
     // RequestPriority priority;
     // any window; // can only be set to null
 };

@@ -22,6 +22,7 @@
 
 #include "binding/ScriptWrappable.h"
 #include "binding/generated/BlobOrBufferSourceOrUSVStringOrReadableStreamUnion.h"
+#include "core/dom/AbortSignal.h"
 #include "core/fetch/Headers.h"
 
 namespace Starfish {
@@ -42,8 +43,12 @@ struct RequestInit : public gc {
     DEFINE_GETTER_SETTER_WITH_HASFLAG(String*, redirect, Redirect);
     DEFINE_GETTER_SETTER_WITH_HASFLAG(String*, integrity, Integrity);
     DEFINE_GETTER_SETTER_WITH_HASFLAG(bool, keepalive, Keepalive);
+    DEFINE_GETTER_SETTER_WITH_HASFLAG(String*, duplex, Duplex);
     DEFINE_GETTER_SETTER_WITH_HASFLAG(Optional<BodyInit>, body, Body);
     DEFINE_GETTER_SETTER_WITH_HASFLAG(HeadersInit, headers, Headers);
+    // The bindings do not set a null signal, so it does not replace the signal
+    // of an input Request as the spec requires.
+    DEFINE_GETTER_SETTER_WITH_HASFLAG(Optional<AbortSignal*>, signal, Signal);
 
 private:
     bool m_hasMethod{ false };
@@ -55,8 +60,10 @@ private:
     bool m_hasRedirect{ false };
     bool m_hasIntegrity{ false };
     bool m_hasKeepalive{ false };
+    bool m_hasDuplex{ false };
     bool m_hasHeaders{ false };
     bool m_hasBody{ false };
+    bool m_hasSignal{ false };
 
     String* m_method{ String::emptyString };
     String* m_referrer{ String::emptyString };
@@ -66,9 +73,11 @@ private:
     String* m_cache{ String::emptyString };
     String* m_redirect{ String::emptyString };
     String* m_integrity{ String::emptyString };
+    String* m_duplex{ String::emptyString };
     bool m_keepalive{ false };
     HeadersInit m_headers{ scriptUndefined() };
     Optional<BodyInit> m_body{ nullptr };
+    Optional<AbortSignal*> m_signal;
 };
 } // namespace Starfish
 #endif

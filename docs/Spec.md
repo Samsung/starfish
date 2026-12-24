@@ -2490,7 +2490,7 @@ is built, Worker globals. Sources: `src/core/dom/AbortController.idl` and
 | `AbortSignal` | Extends `EventTarget`; not directly constructible. Static `abort(optional reason)`, readonly `aborted` and `reason`, `throwIfAborted()`, `onabort`. |
 | Cancellation semantics | Synchronous trusted `abort` event, first reason wins, omitted/undefined reason creates an `AbortError` DOMException in the signal's realm. Arbitrary JS reasons retain identity. Static `abort()` does not dispatch an event. |
 | Listener removal | `addEventListener(type, callback, {signal})` removes the listener when the signal aborts, before the `abort` event; an already aborted signal adds nothing. |
-| Not yet implemented | Static `AbortSignal.timeout()` / `any()`, and Fetch/Request/stream cancellation integration. Providing a signal to these APIs does not enable cancellation. |
+| Not yet implemented | Static `AbortSignal.timeout()` / `any()`, and stream cancellation integration. |
 
 Window coverage is registered in `tool/wpt/testharness_lists/dom_abort.res`:
 `event.any.html`, `AbortSignal.any.html`, and `reason-constructor.html`.
@@ -2504,10 +2504,10 @@ Worker exposure is not a claim that the Worker test variants were verified.
 |-----------|--------|
 | `fetch(input, optional RequestInit)` | Returns `Promise<Response>`. |
 | `Headers` | Full WHATWG surface: constructor (seq-of-seq or string-record), `get`/`set`/`append`/`delete`/`has`/`forEach`/`entries`/`keys`/`values`/`for..of`. |
-| `Request` | Constructor + `clone()`; properties `method`, `url`, `headers`, `mode`, `credentials`, `cache`, `redirect`, `referrer`, `referrerPolicy`, `destination`, `integrity`, `body`. **`Request.signal` is `undefined` (`[Unimplemented]`)** — `RequestInit.signal` is silently ignored. |
+| `Request` | Constructor + `clone()`; properties `method`, `url`, `headers`, `mode`, `credentials`, `cache`, `redirect`, `referrer`, `referrerPolicy`, `destination`, `integrity`, `body`, `signal`. A `ReadableStream` as the body needs `duplex: "half"`, and `fetch()` rejects such a request, as it cannot send it. |
 | `Response` | Constructor; instance methods `text()`, `json()`, `arrayBuffer()`, `blob()`, `formData()`, `clone()`. Static `Response.error()`, `Response.redirect(url, status)`. **`Response.json` static is NOT exposed.** |
 | `Body` mixin | `body` (`ReadableStream`), `bodyUsed`, plus the consumers above. **`BodyInit` does not accept `FormData` or `URLSearchParams`** — only `Blob`/`BufferSource`/`USVString`/`ReadableStream`. |
-| **Cancellation not integrated** | `AbortController` and `AbortSignal` are exposed as DOM cancellation signals, but cannot yet cancel an in-flight `fetch()`. |
+| Cancellation | Aborting `RequestInit.signal` rejects a `fetch()` in flight with the abort reason. The promise is fulfilled only once the whole body is there, so aborting after that does not error the body. A `null` signal does not replace the signal of an input `Request`. |
 
 Local-file policy is independent of `ENABLE_TEST`: a `file:` origin,
 including an inherited `about:blank` or `srcdoc` origin, may read local
