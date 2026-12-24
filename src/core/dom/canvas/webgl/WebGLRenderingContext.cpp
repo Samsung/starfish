@@ -2417,7 +2417,9 @@ bool WebGLRenderingContext::shaderSourceForDriver(
         top += "#line " + std::to_string(number) + "\n";
         out.insert(at, top);
     }
-    writesFragColorToDrawBuffer0Only = usesFragColor && !enablesDrawBuffers;
+    // In GLSL ES 3.00 gl_FragColor is a macro, or in a dropped #if group.
+    writesFragColorToDrawBuffer0Only =
+        !essl3 && usesFragColor && !enablesDrawBuffers;
     // gl_FragData has gl_MaxDrawBuffers elements, more than one once
     // the context enables WEBGL_draw_buffers, directive or not.
     if (essl3) {

@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL 2 shaders with several outputs that name gl_FragColor</title>
+<script>
+// GLSL ES 3.00 has no gl_FragColor built-in, but a shader may define a macro
+// with that name or keep GLSL ES 1.00 code in a dropped #if group. Neither
+// keeps a draw from writing every output that the shader declares.
+var gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  var HEAD = '#version 300 es\nprecision mediump float;\n' +
+             'layout(location = 0) out vec4 color0;\n' +
+             'layout(location = 1) out vec4 color1;\n';
+  var RED = ' = vec4(1, 0, 0, 1);\n', GREEN = ' = vec4(0, 1, 0, 1);\n';
+  var shaders = {
+    'no gl_FragColor':
+      'void main() {\n  color0' + RED + '  color1' + GREEN + '}',
+    'gl_FragColor macro':
+      '#define gl_FragColor color0\n' +
+      'void main() {\n  gl_FragColor' + RED + '  color1' + GREEN + '}',
+    'gl_FragColor in a dropped #if group':
+      'void main() {\n#if __VERSION__ < 300\n  gl_FragColor' + RED +
+      '#else\n  color0' + RED + '  color1' + GREEN + '#endif\n}'
+  };
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1].forEach(function(point) {
+    var rb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1, 1);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, point, gl.RENDERBUFFER, rb);
+  });
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.viewport(0, 0, 1, 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]),
+                gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2]),
+                gl.STATIC_DRAW);
+
+  function program(source) {
+    var p = gl.createProgram();
+    [[gl.VERTEX_SHADER, '#version 300 es\nin vec4 p;\n' +
+                        'void main() { gl_Position = p; }'],
+     [gl.FRAGMENT_SHADER, HEAD + source]].forEach(function(s) {
+      var shader = gl.createShader(s[0]);
+      gl.shaderSource(shader, s[1]);
+      gl.compileShader(shader);
+      gl.attachShader(p, shader);
+    });
+    gl.bindAttribLocation(p, 0, 'p');
+    gl.linkProgram(p);
+    return p;
+  }
+  function read(point) {
+    var pixel = new Uint8Array(4);
+    gl.readBuffer(point);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    return Array.prototype.join.call(pixel, ',');
+  }
+  var draws = {
+    'drawArrays': function() { gl.drawArrays(gl.TRIANGLES, 0, 3); },
+    'drawElements': function() {
+      gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    },
+    'drawRangeElements': function() {
+      gl.drawRangeElements(gl.TRIANGLES, 0, 2, 3, gl.UNSIGNED_SHORT, 0);
+    },
+    'drawArraysInstanced': function() {
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1);
+    },
+    'drawElementsInstanced': function() {
+      gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1);
+    }
+  };
+  Object.keys(shaders).forEach(function(name) {
+    var p = program(shaders[name]);
+    console.assert(gl.getProgramParameter(p, gl.LINK_STATUS), name + ' links');
+    gl.useProgram(p);
+    Object.keys(draws).forEach(function(draw) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      draws[draw]();
+      var first = read(gl.COLOR_ATTACHMENT0);
+      var second = read(gl.COLOR_ATTACHMENT1);
+      console.assert(first === '255,0,0,255' && second === '0,255,0,255',
+                     name + ', ' + draw + '(): got ' + first + ' and ' +
+                     second);
+    });
+    console.assert(gl.getError() === gl.NO_ERROR, name + ': no error');
+  });
+}
+if (typeof testEnd === 'function') testEnd();
+</script>
