@@ -62,6 +62,9 @@ struct ServiceWorkerClientEntry : public gc {
     bool isVisible;
     // A dedicated worker rather than a window.
     bool isWorker;
+    // Not execution ready: its navigation has no response yet.
+    // https://html.spec.whatwg.org/multipage/webappapis.html#concept-environment-execution-ready-flag
+    bool isReserved;
 };
 // A fetch that arrived while the worker to handle it was still activating.
 struct FetchWaitingForActivation : public gc {

@@ -159,6 +159,11 @@ Window::Window(BrowsingContext* browsingContext, ResourceURL* url,
     if (!pendingEngine) {
         initializeForActiveDocument(url);
     }
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+    else {
+        ServiceWorkerProcessManager::instance()->reserveClient(this);
+    }
+#endif
 }
 
 void Window::activatePendingNavigation(ResourceURL* url)
@@ -168,6 +173,9 @@ void Window::activatePendingNavigation(ResourceURL* url)
 
 void Window::discardPendingNavigation()
 {
+#ifdef STARFISH_ENABLE_SERVICE_WORKER
+    ServiceWorkerProcessManager::instance()->discardReservedClient(this);
+#endif
     webView()->messageLoop()->clearPendingIdlers(this);
     executionContext()->clearPointerRootMap();
     m_scriptBindingInstance->destroy();

@@ -1673,6 +1673,7 @@ void ServiceWorkerHostJobHandler::updateServiceWorkerClient(
         entry->url = request->url;
         entry->isVisible = request->isVisible;
         entry->isWorker = request->isWorker;
+        entry->isReserved = request->isReserved;
         entry->connection = connection;
         if (request->registrationId.isValid()) {
             TRACE(HOST, "1: client is registered to regId: %s",

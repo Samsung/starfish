@@ -323,6 +323,36 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
         m_activeGlobalScopeIds.push_back(id);
     }
 
+    // A reserved client has it already.
+    if (!findFetchEventHandler(id)) {
+        createFetchEventHandler(globalScope);
+    }
+
+    registerClient(globalScope);
+}
+
+void ServiceWorkerProcessManager::reserveClient(GlobalScope* globalScope)
+{
+    createFetchEventHandler(globalScope);
+    sendClient(globalScope, true);
+}
+
+void ServiceWorkerProcessManager::discardReservedClient(
+    GlobalScope* globalScope)
+{
+    // An answer that comes later finds no handler and is dropped.
+    m_fetchEventHandlers.erase(globalScope->uid());
+    if (m_connection) {
+        m_connection->updateServiceWorkerClient(new ContextRequestData(
+            globalScope->uid(), ServiceWorkerClientRequestType::Unregister,
+            ServiceWorkerRegistrationId()));
+    }
+}
+
+void ServiceWorkerProcessManager::createFetchEventHandler(
+    GlobalScope* globalScope)
+{
+    auto id = globalScope->uid();
     auto fetchEventHandler = new FetchEventHandler();
     m_fetchEventHandlers.insert(std::make_pair(id, fetchEventHandler));
 
@@ -354,8 +384,6 @@ void ServiceWorkerProcessManager::registerActiveGlobalScope(
     } else {
         TRACE(CLIENT, "Starfish network mode");
     }
-
-    registerClient(globalScope);
 }
 
 Optional<RegistrationStoreData*> ServiceWorkerProcessManager::matchClient(
@@ -431,14 +459,23 @@ void ServiceWorkerProcessManager::sendMessage(const std::string& message)
 
 void ServiceWorkerProcessManager::registerClient(GlobalScope* globalScope)
 {
+    if (findGlobalScope(globalScope->uid())) {
+        sendClient(globalScope, false);
+    }
+}
+
+void ServiceWorkerProcessManager::sendClient(GlobalScope* globalScope,
+                                             bool isReserved)
+{
     // The Clients API enumerates every client, controlled or not.
-    if (!m_connection || !findGlobalScope(globalScope->uid())) {
+    if (!m_connection) {
         return;
     }
     auto context = globalScope->executionContext();
     auto data = new ContextRequestData(
         globalScope->uid(), ServiceWorkerClientRequestType::Register,
         ServiceWorkerRegistrationId(), context->urlString());
+    data->isReserved = isReserved;
     if (context->hasDocument()) {
         data->isVisible = !context->document()->hidden();
         auto browsingContext = context->document()->browsingContext();

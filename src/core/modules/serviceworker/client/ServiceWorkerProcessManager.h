@@ -72,6 +72,12 @@ public:
     void registerActiveGlobalScope(Id<GlobalScope> id,
                                    GlobalScope* globalScope);
     void deregisterActiveGlobalScope(Id<GlobalScope> id);
+    // A navigation that may still leave the active document alone has a
+    // reserved client, whose service worker answers its request. It either
+    // becomes an active global scope or is discarded.
+    // https://html.spec.whatwg.org/multipage/browsing-the-web.html#navigation-params-reserved-environment
+    void reserveClient(GlobalScope* globalScope);
+    void discardReservedClient(GlobalScope* globalScope);
     // For a dedicated worker that |creator| starts, which is a client too.
     std::shared_ptr<WorkerFetchBridge> registerWorker(Window* creator,
                                                       String* scriptURL);
@@ -115,6 +121,9 @@ private:
     Optional<RegistrationStoreData*> matchClient(String* url,
                                                  Optional<Window*> creator);
     void registerWorkerClient(Id<GlobalScope> id);
+    // Sets up who handles the fetches of a new client.
+    void createFetchEventHandler(GlobalScope* globalScope);
+    void sendClient(GlobalScope* globalScope, bool isReserved);
 
     static ServiceWorkerProcessManager* m_instance;
 

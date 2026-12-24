@@ -141,6 +141,10 @@ Promise* Clients::matchAll(ClientQueryOptions& options)
             //      whose origin is the same as the associated service
             //      worker's origin:
             for (const auto& client : handler->clients()) {
+                // 2.2.1. If client's execution ready flag is unset, continue.
+                if (client.second->isReserved) {
+                    continue;
+                }
                 if (client.second->isWorker ? !m_includeWorkers
                                             : !m_includeWindows) {
                     continue;
@@ -251,7 +255,9 @@ Promise* Clients::claim()
             // 3.1. For each service worker client client whose origin is the
             // same as the service worker's origin:
             for (const auto& client : handler->clients()) {
-                if (!isSameOrigin(global, client.second->url)) {
+                // 3.1.1. If client's execution ready flag is unset, continue.
+                if (client.second->isReserved ||
+                    !isSameOrigin(global, client.second->url)) {
                     continue;
                 }
                 // 3.1.4. Let registration be the result of running Match

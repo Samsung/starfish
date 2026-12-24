@@ -1155,11 +1155,6 @@ struct WebView::PendingNavigation : public gc {
 
 bool WebView::canStageNavigation(ResourceURL* url)
 {
-#if defined(STARFISH_ENABLE_SERVICE_WORKER)
-    // Worker routing currently requires the destination's active Window.
-    // Keep the existing navigation path in that configuration.
-    return false;
-#else
 #if defined(STARFISH_ENABLE_CDP)
     if (m_cdpServer && m_cdpServer->dispatcher()) {
         auto* target = m_cdpServer->dispatcher()->contextForWebView(this);
@@ -1171,7 +1166,6 @@ bool WebView::canStageNavigation(ResourceURL* url)
     }
 #endif
     return m_topLevelBrowsingContext && url->isHTTPFamilyURL();
-#endif
 }
 
 bool WebView::isPendingNavigation(BrowsingContext* context) const

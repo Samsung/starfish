@@ -104,6 +104,8 @@ public:
     bool isVisible{ false };
     // Whether the client is a dedicated worker rather than a window.
     bool isWorker{ false };
+    // Whether the client is that of a navigation which has no response yet.
+    bool isReserved{ false };
 
     // constructor
     ContextRequestData() = default;
@@ -128,6 +130,7 @@ public:
         ar.MemberId("parentId", parentId);
         ar.Member("isVisible") & isVisible;
         ar.Member("isWorker") & isWorker;
+        ar.Member("isReserved") & isReserved;
     }
 };
 
