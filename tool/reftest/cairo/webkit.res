@@ -893,7 +893,7 @@ http://localhost:11012/fast/animation/animation-with-DOM-mutation-and-display-no
 http://localhost:11012/fast/animation/height-auto-transition-computed-value.html
 # http://localhost:11012/fast/animation/pseudo-element-style-adjuster.html
 # http://localhost:11012/fast/animation/request-animation-frame-cancel.html
-# http://localhost:11012/fast/animation/request-animation-frame-cancel2.html
+http://localhost:11012/fast/animation/request-animation-frame-cancel2.html
 # http://localhost:11012/fast/animation/request-animation-frame-during-modal.html
 # http://localhost:11012/fast/animation/request-animation-frame-iframe.html
 # http://localhost:11012/fast/animation/request-animation-frame-iframe2.html

@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Animation frame callbacks act on the later ones of their frame</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks">
+<script>
+if (typeof testEnd !== "function") {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? "FAIL" : "PASS") + " (" + passed +
+        " passed, " + failed + " failed)";
+    console.log("[raf-callbacks-in-one-frame] " + document.title);
+  };
+}
+</script>
+<body>
+<iframe id="frame" srcdoc="<p>frame</p>"></iframe>
+<script>
+onload = function () {
+  var order = [];
+  var canceled = 0;
+  var inner = frame.contentWindow;
+
+  requestAnimationFrame(function () {
+    order.push("first");
+    Promise.resolve().then(function () { order.push("microtask"); });
+    cancelAnimationFrame(canceled);
+    // Its document is no longer fully active after this.
+    frame.remove();
+    requestAnimationFrame(function () {
+      order.push("next frame");
+      console.assert(
+        order.join(", ") === "first, microtask, last, next frame",
+        "the callbacks ran in the order: " + order.join(", "));
+      testEnd();
+    });
+  });
+  inner.requestAnimationFrame(function () { order.push("removed iframe"); });
+  canceled = requestAnimationFrame(function () { order.push("canceled"); });
+  requestAnimationFrame(function () { order.push("last"); });
+};
+</script>

@@ -24,6 +24,7 @@ namespace Starfish {
 
 class WebBase;
 class GlobalScope;
+class ScriptEngineInstance;
 
 typedef bool (*GenericAnimationHandler)(void* data);
 typedef void (*TimerHandler)(void* data);
@@ -57,6 +58,7 @@ public:
     uint32_t requestAnimationFrame(GlobalScope* globalScope,
                                    TimerHandler handler, void* data);
     void cancelAnimationFrame(size_t reqID);
+    void runAnimationFrameCallbacks(ScriptEngineInstance* scriptEngine);
 
     // Timer initialization steps for setTimeout()/setInterval(): a timeout
     // scheduled from a timer task nested more than 5 deep waits at least
@@ -96,13 +98,19 @@ protected:
         TimerHandler m_handler;
         GlobalScope* m_globalScope;
     };
+    typedef GCVector<std::pair<uint32_t, RequestAnimationFrameData*>>
+        AnimationFrameCallbacks;
+
+    // Give nullptr to remove those of every global scope.
+    void removeAnimationFrameCallbacks(GlobalScope* globalScope);
 
     WebBase* m_webBase;
     uint32_t m_timeoutCounter;
     GCAtomicUnorderedMap<uint32_t, void*> m_timeoutHandler;
     uint32_t m_requestAnimationFrameCounter;
-    GCVector<std::pair<uint32_t, RequestAnimationFrameData*>>
-        m_requestAnimationFrameHandler;
+    AnimationFrameCallbacks m_requestAnimationFrameHandler;
+    // Those of the frame in progress that have not run yet, the next one last.
+    AnimationFrameCallbacks m_currentFrameHandler;
     size_t m_animationCounter;
     GCAtomicUnorderedMap<uint32_t, void*> m_animationHandler;
     uint8_t m_timerNestingLevel = 0;

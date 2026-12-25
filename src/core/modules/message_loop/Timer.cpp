@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "binding/ScriptEngineInstance.h"
 #include "platform/message_loop/TimerLibUV.h"
 #include "platform/message_loop/TimerGLib.h"
 #include "core/page/WebBase.h"
@@ -71,13 +72,49 @@ uint32_t Timer::requestAnimationFrame(GlobalScope* globalScope,
 
     return id;
 }
+
 void Timer::cancelAnimationFrame(size_t reqID)
 {
-    for (size_t i = 0; i < m_requestAnimationFrameHandler.size(); i++) {
-        if (m_requestAnimationFrameHandler[i].first == reqID) {
-            m_requestAnimationFrameHandler.erase(i);
-            return;
+    for (auto* callbacks :
+         { &m_requestAnimationFrameHandler, &m_currentFrameHandler }) {
+        for (size_t i = 0; i < callbacks->size(); i++) {
+            if ((*callbacks)[i].first == reqID) {
+                callbacks->erase(i);
+                return;
+            }
         }
+    }
+}
+
+void Timer::removeAnimationFrameCallbacks(GlobalScope* globalScope)
+{
+    for (auto* callbacks :
+         { &m_requestAnimationFrameHandler, &m_currentFrameHandler }) {
+        auto iter = callbacks->begin();
+        while (iter != callbacks->end()) {
+            if (!globalScope || iter->second->m_globalScope == globalScope) {
+                iter = callbacks->erase(iter);
+            } else {
+                iter++;
+            }
+        }
+    }
+}
+
+// https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks
+void Timer::runAnimationFrameCallbacks(ScriptEngineInstance* scriptEngine)
+{
+    // A callback can still cancel a later one of the frame, and one that it
+    // adds waits for the next frame.
+    m_currentFrameHandler.insert(m_currentFrameHandler.begin(),
+                                 m_requestAnimationFrameHandler.rbegin(),
+                                 m_requestAnimationFrameHandler.rend());
+    m_requestAnimationFrameHandler.clear();
+    while (!m_currentFrameHandler.empty()) {
+        RequestAnimationFrameData* data = m_currentFrameHandler.back().second;
+        m_currentFrameHandler.pop_back();
+        MicroTaskExecutionManager microTasks(scriptEngine);
+        data->m_handler(data->m_data);
     }
 }
 } // namespace Starfish

@@ -67,7 +67,7 @@ http://localhost:11013/css3/flexbox/position-absolute-child-with-contenteditable
 # http://localhost:11013/css3/flexbox/writing-modes.html
 http://localhost:11013/css3/flexbox/mozilla/flexbox-inlinecontent-horiz-5.xhtml
 http://localhost:11013/fast/animation/request-animation-frame-cancel.html
-# http://localhost:11013/fast/animation/request-animation-frame-cancel2.html
+http://localhost:11013/fast/animation/request-animation-frame-cancel2.html
 http://localhost:11013/fast/animation/request-animation-frame-iframe.html
 http://localhost:11013/fast/animation/request-animation-frame-iframe2.html
 http://localhost:11013/fast/animation/request-animation-frame-missing-arguments.html

@@ -216,17 +216,7 @@ void TimerGLib::clear(GlobalScope* globalScope)
         }
     }
 
-    auto aniIter = m_requestAnimationFrameHandler.begin();
-    while (aniIter != m_requestAnimationFrameHandler.end()) {
-        RequestAnimationFrameData* td =
-            (RequestAnimationFrameData*)aniIter->second;
-        if ((td->m_globalScope && td->m_globalScope == globalScope) ||
-            globalScope == nullptr) {
-            aniIter = m_requestAnimationFrameHandler.erase(aniIter);
-        } else {
-            aniIter++;
-        }
-    }
+    removeAnimationFrameCallbacks(globalScope);
 
     auto aniIter2 = m_animationHandler.begin();
     while (aniIter2 != m_animationHandler.end()) {
@@ -265,13 +255,7 @@ void TimerGLib::destroy()
     }
     m_timeoutHandler.clear();
 
-    auto aniIter = m_requestAnimationFrameHandler.begin();
-    while (aniIter != m_requestAnimationFrameHandler.end()) {
-        RequestAnimationFrameData* td =
-            (RequestAnimationFrameData*)aniIter->second;
-        aniIter++;
-    }
-    m_requestAnimationFrameHandler.clear();
+    removeAnimationFrameCallbacks(nullptr);
 
     auto aniIter2 = m_animationHandler.begin();
     while (aniIter2 != m_animationHandler.end()) {

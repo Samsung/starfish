@@ -30,6 +30,7 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-t
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-basic.html
 http://web-platform.test:8000/html/webappapis/animation-frames/same-dispatch-time.html
 http://web-platform.test:8000/html/webappapis/animation-frames/cancel-invoked.html
+http://web-platform.test:8000/html/webappapis/animation-frames/cancel-pending.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-multicalls.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-invoked.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-exception.html
