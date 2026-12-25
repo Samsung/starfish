@@ -1214,7 +1214,8 @@ ImageDecoder::DecodeResult ImageDecoder::nextFrameOfAnimatedGIF(
             GifByteType* extension = nullptr;
             if (DGifGetExtension(gifFile, &extCode, &extension) == GIF_ERROR)
                 return stopOnError();
-            do {
+            // Null at once for an extension without data.
+            while (extension != nullptr) {
                 switch (extCode) {
                 case COMMENT_EXT_FUNC_CODE: {
                     break;
@@ -1277,7 +1278,7 @@ ImageDecoder::DecodeResult ImageDecoder::nextFrameOfAnimatedGIF(
                 if (DGifGetExtensionNext(gifFile, &extension) == GIF_ERROR) {
                     return stopOnError();
                 }
-            } while (extension != nullptr);
+            }
             break;
         }
         case TERMINATE_RECORD_TYPE: {

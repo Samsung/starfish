@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A GIF extension without data is skipped</title>
+<link rel="help" href="https://www.w3.org/Graphics/GIF/spec-gif89a.txt">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') +
+        ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[gif-empty-extension] ' + document.title);
+  };
+}
+</script>
+<body>
+<p>This test should not crash.</p>
+<script>
+// Two 1x1 frames of 20 ms, with an extension that ends at once in between.
+function animation(label) {
+  var frame = [0x21, 0xF9, 4, 0, 2, 0, 0, 0,
+               0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0];
+  var bytes = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0x80, 0, 0,
+               0, 255, 0, 0, 0, 0]
+                  .concat(frame, [0x21, label, 0], frame, [0x3B]);
+  return URL.createObjectURL(
+      new Blob([new Uint8Array(bytes)], { type: 'image/gif' }));
+}
+
+// Plain text, graphic control, comment, and application extensions.
+Promise.all([0x01, 0xF9, 0xFE, 0xFF].map(function (label) {
+  return new Promise(function (resolve) {
+    var image = new Image();
+    image.onload = function () { resolve(true); };
+    image.onerror = function () { resolve(false); };
+    image.src = animation(label);
+    document.body.appendChild(image);
+  }).then(function (loaded) {
+    console.assert(loaded, 'the GIF with the extension ' + label + ' loads');
+  });
+})).then(function () {
+  // Let several loops play.
+  setTimeout(testEnd, 500);
+});
+</script>
