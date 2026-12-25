@@ -1011,6 +1011,7 @@ void CanvasRenderingContext2DMixIn::strokeRect(float x, float y, float w,
         return;
     }
 
+    willCanvasSurfaceUpdate();
     m_canvas->strokeRect(Unit::Rect(x, y, w, h));
 }
 
@@ -1476,6 +1477,7 @@ void CanvasRenderingContext2DMixIn::fillText(String* text, float x, float y,
         useMaxWidth = true;
     }
 
+    willCanvasSurfaceUpdate();
     if (canUseFastPathText(text, useMaxWidth)) {
         fillTextFastPath(LayoutUnit(x), LayoutUnit(y), textLength,
                          StringView(text));
@@ -1502,6 +1504,7 @@ void CanvasRenderingContext2DMixIn::strokeText(String* text, float x, float y,
         useMaxWidth = true;
     }
 
+    willCanvasSurfaceUpdate();
     if (canUseFastPathText(text, useMaxWidth)) {
         strokeTextFastPath(LayoutUnit(x), LayoutUnit(y), textLength,
                            StringView(text));

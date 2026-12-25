@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canvases that only draw text or stroke a rectangle after a frame</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#drawing-text-to-the-bitmap">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-strokerect">
+<style>
+  body { margin: 0; }
+  canvas { float: left; }
+</style>
+<canvas width="100" height="100"></canvas>
+<canvas width="100" height="100"></canvas>
+<canvas width="100" height="100"></canvas>
+<script>
+  const contexts = [];
+  for (const canvas of document.querySelectorAll("canvas")) {
+    const context = canvas.getContext("2d");
+    context.fillStyle = "silver";
+    context.fillRect(0, 0, 100, 100);
+    context.fillStyle = context.strokeStyle = "green";
+    context.lineWidth = 20;
+    context.font = "bold 100px serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    contexts.push(context);
+  }
+
+  // The stem of the letter covers the middle of the canvas.
+  setTimeout(function () {
+    contexts[0].fillText("I", 50, 50);
+    contexts[1].strokeText("I", 50, 50);
+    contexts[2].strokeRect(50, 20, 30, 60);
+    setTimeout(check, 200);
+  }, 200);
+
+  function check() {
+    if (typeof screenShot !== "function") {
+      return;
+    }
+    const shot = "draw-only-text-after-a-frame.png";
+    screenShot(shot, function () {
+      ["fillText()", "strokeText()", "strokeRect()"].forEach((name, i) => {
+        console.assert(checkPixelColors(shot, [
+          { x: 100 * i + 50, y: 50, r: 0, g: 128, b: 0, a: 255 },
+          { x: 100 * i + 5, y: 50, r: 192, g: 192, b: 192, a: 255 },
+        ], 3), name + " after a frame shows");
+      });
+      testEnd();
+    });
+  }
+</script>

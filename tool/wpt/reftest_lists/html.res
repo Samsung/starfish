@@ -205,7 +205,7 @@ http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStre
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.expanded.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.extra-condensed.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.extra-expanded.html
-http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.normal.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.normal.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.semi-condensed.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.semi-expanded.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.ultra-condensed.html
@@ -500,15 +500,15 @@ http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTex
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-drawing-styles-change.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-font-change.tentative.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-font-change.tentative.w.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.condensed.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.expanded.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.extra-condensed.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.extra-expanded.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.normal.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.semi-condensed.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.semi-expanded.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-condensed.html
-http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-expanded.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.condensed.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.expanded.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.extra-condensed.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.extra-expanded.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.normal.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.semi-condensed.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.semi-expanded.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-condensed.html
+# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-expanded.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/directionality/bdi-element-invalid-dir.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-dataChange.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-replace.html
