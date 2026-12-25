@@ -31,7 +31,8 @@
 namespace Starfish {
 
 MessageEvent::MessageEvent(ExecutionContext* executionContext,
-                           SerializeWithTransferResult* serializedRecord)
+                           SerializeWithTransferResult* serializedRecord,
+                           GCVector<ScriptObject>* transferredObjects)
     : Event(executionContext)
     , m_data(scriptNull())
     , m_origin(String::emptyString)
@@ -59,6 +60,9 @@ MessageEvent::MessageEvent(ExecutionContext* executionContext,
          i++) {
         ScriptValue item = deserializedRecord.m_deserializedTransfer[i];
         STARFISH_ASSERT(isObjectScriptValue(item));
+        if (transferredObjects) {
+            transferredObjects->push_back(scriptValueAsObject(item));
+        }
         ScriptWrappable* sw = toScriptWrappable(item);
         if (sw && sw->isMessagePort()) {
             newPorts.push_back(sw->asMessagePort());

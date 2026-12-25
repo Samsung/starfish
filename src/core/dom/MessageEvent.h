@@ -132,8 +132,10 @@ public:
     {
     }
 
+    // `transferredObjects` gets the ports and all others.
     MessageEvent(ExecutionContext* executionContext,
-                 SerializeWithTransferResult* serializedRecord);
+                 SerializeWithTransferResult* serializedRecord,
+                 GCVector<ScriptObject>* transferredObjects = nullptr);
 
     virtual void init(ScriptBindingInstance* instance,
                       void* domObjectPointer) override;

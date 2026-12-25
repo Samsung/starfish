@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Objects transferred through a port that joins two workers</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/web-messaging.html#message-port-post-message-steps">
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0;
+  var __nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    document.title = (__fail ? 'FAIL' : 'PASS') + ' (' + __pass +
+        ' passed, ' + __fail + ' failed)';
+    console.log('[transfer-between-workers] ' + document.title);
+  };
+}
+</script>
+<script id="worker" type="text/plain">
+var link;
+onmessage = function (event) {
+  if (link) {
+    send();
+  } else {
+    link = event.data;
+    link.onmessage = receive;
+  }
+};
+
+function send() {
+  var canvas = new OffscreenCanvas(3, 4);
+  var buffer = new ArrayBuffer(8);
+  var channel = new MessageChannel();
+  channel.port1.onmessage = function (event) {
+    postMessage({
+      reply: event.data,
+      canvas: [canvas.width, canvas.height],
+      buffer: buffer.byteLength
+    });
+  };
+  link.postMessage(
+      { canvas: canvas, list: [canvas, buffer], port: channel.port2 },
+      [canvas, buffer, channel.port2]);
+}
+
+function receive(event) {
+  var data = event.data;
+  data.port.postMessage([
+    data.canvas instanceof OffscreenCanvas,
+    data.canvas.width, data.canvas.height,
+    data.list[0] === data.canvas,
+    data.list[1].byteLength,
+    event.ports.length, event.ports[0] === data.port
+  ].join());
+}
+</script>
+<script>
+function makeWorker() {
+  return new Worker(URL.createObjectURL(
+      new Blob([document.getElementById('worker').textContent])));
+}
+
+var channel = new MessageChannel();
+var sender = makeWorker();
+var receiver = makeWorker();
+sender.onmessage = function (event) {
+  var data = event.data;
+  console.assert(data.reply === 'true,3,4,true,8,1,true',
+      'the receiver got ' + data.reply);
+  console.assert(data.canvas.join() === '0,0' && data.buffer === 0,
+      'the sender keeps ' + JSON.stringify(data));
+  testEnd();
+};
+sender.postMessage(channel.port1, [channel.port1]);
+receiver.postMessage(channel.port2, [channel.port2]);
+sender.postMessage('send');
+</script>

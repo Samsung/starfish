@@ -381,17 +381,15 @@ void WorkerMessagePort::receive(SerializeWithTransferResult* message)
     // Deserialize in the receiving port's realm, including any transferred
     // objects.
     // https://html.spec.whatwg.org/multipage/web-messaging.html#message-port-post-message-steps
-    auto* event = new MessageEvent(target.value()->executionContext(), message);
+    GCVector<ScriptObject> transfer;
+    auto* event = new MessageEvent(target.value()->executionContext(), message,
+                                   &transfer);
     if (target.value()->dispatchReceivedWorkerEvent(event)) {
         return;
     }
     // Queue a receiver-owned record. The sending heap can release its copy
     // even when this port hasn't started yet or is shipped to another realm.
-    GCVector<ScriptObject> ports;
-    for (auto* port : event->ports()) {
-        ports.push_back(port->scriptObject());
-    }
-    postMessage(event->data(), ports);
+    postMessage(event->data(), transfer);
 }
 
 void TransferedMessagePort::sendQueuedWorkerMessages()
