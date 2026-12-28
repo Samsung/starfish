@@ -220,10 +220,27 @@ public:
     void cancel(ScriptValue reason)
     {
         finish();
-        m_stream->cancelSource(reason);
+        cancelSource(reason);
     }
 
 private:
+    // The pipe reports the outcome to nobody, so its promise is marked
+    // handled: https://streams.spec.whatwg.org/#rs-transfer
+    void cancelSource(ScriptValue reason)
+    {
+        auto result = m_stream->cancelSource(reason);
+        if (isUndefinedScriptValue(result)) {
+            return;
+        }
+        auto* instance = m_stream->scriptBindingInstance();
+        auto ignore = createScriptFunction(
+            instance, "",
+            [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
+               bool) -> ScriptValue { return scriptUndefined(); },
+            1, true, false);
+        thenScriptPromise(instance, result, scriptUndefined(), ignore);
+    }
+
     void flush()
     {
         if (m_finished || !m_demand || !m_chunk) {
@@ -237,7 +254,7 @@ private:
         auto error = sendStreamMessage(m_port, Chunk, value);
         if (error) {
             errorSteps(m_stream->scriptBindingInstance(), error.value());
-            m_stream->cancelSource(error.value());
+            cancelSource(error.value());
         } else {
             readNext();
         }
@@ -563,10 +580,10 @@ void ReadableStream::observeSourceResult(ScriptValue value)
     }
 }
 
-void ReadableStream::cancelSource(ScriptValue reason)
+ScriptValue ReadableStream::cancelSource(ScriptValue reason)
 {
     if (m_state != Readable) {
-        return;
+        return scriptUndefined();
     }
     if (m_source) {
         auto* source = m_source.value();
@@ -582,12 +599,12 @@ void ReadableStream::cancelSource(ScriptValue reason)
             auto callback = source->cancel.value();
             auto receiver = createScriptValue(source->source.value());
             close();
-            callScriptFunction(scriptBindingInstance(), callback, &reason, 1,
-                               receiver);
-            return;
+            return callScriptPromiseFunction(scriptBindingInstance(), callback,
+                                             &reason, 1, receiver);
         }
     }
     close();
+    return scriptUndefined();
 }
 
 ReadableStream::ReadableStream(ExecutionContext* executionContext)

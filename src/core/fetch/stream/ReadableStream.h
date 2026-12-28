@@ -97,7 +97,9 @@ public:
     void error(ScriptValue reason);
     ScriptValue storedError() const;
     void requestChunk(ReadRequest* request);
-    void cancelSource(ScriptValue reason);
+    // Returns the promise of the source's cancel algorithm, or undefined when
+    // there is nothing to wait for.
+    ScriptValue cancelSource(ScriptValue reason);
     bool enqueueScriptChunk(ScriptValue chunk);
     void deliverTransferMessage(MessagePort* port, bool sender, unsigned type,
                                 ScriptValue value);

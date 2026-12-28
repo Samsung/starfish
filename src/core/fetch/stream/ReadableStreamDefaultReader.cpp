@@ -149,21 +149,32 @@ void ReadableStreamDefaultReader::fulfillReadRequest(ScriptValue chunk,
     }
 }
 
+// https://streams.spec.whatwg.org/#readable-stream-cancel
 Promise* ReadableStreamDefaultReader::cancel(ScriptValue reason)
 {
-    Promise* promise = new Promise(scriptBindingInstance());
-
     m_stream->setDisturbed(true);
 
     if (m_stream->state() == ReadableStream::State::Errored) {
+        Promise* promise = new Promise(scriptBindingInstance());
         promise->reject(m_stream->storedError());
-    } else {
-        promise->fulfill(scriptUndefined());
+        return promise;
     }
 
-    m_stream->cancelSource(reason);
-
-    return promise;
+    auto result = m_stream->cancelSource(reason);
+    if (isUndefinedScriptValue(result)) {
+        Promise* promise = new Promise(scriptBindingInstance());
+        promise->fulfill(scriptUndefined());
+        return promise;
+    }
+    // Settles with the source's cancel algorithm, but without its value.
+    auto discardValue = createScriptFunction(
+        scriptBindingInstance(), "",
+        [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
+           bool) -> ScriptValue { return scriptUndefined(); },
+        1, true, false);
+    return new Promise(scriptBindingInstance(),
+                       thenScriptPromise(scriptBindingInstance(), result,
+                                         discardValue, scriptUndefined()));
 }
 
 void ReadableStreamDefaultReader::releaseLock()

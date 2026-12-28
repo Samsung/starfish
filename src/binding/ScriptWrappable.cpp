@@ -1423,6 +1423,28 @@ ScriptValue callScriptFunction(ScriptExecutionState state, ScriptValue fn,
     return fn->call(state, thisValue, argc, argv);
 }
 
+// https://webidl.spec.whatwg.org/#a-promise-resolved-with
+// Unlike Promise.resolve(), this wraps a value that already is a promise.
+static ScriptValue promiseResolvedWith(ScriptExecutionState state,
+                                       ScriptValue value)
+{
+    auto* executor = FunctionObjectRef::create(
+        state, FunctionObjectRef::NativeFunctionInfo(
+                   AtomicStringRef::emptyAtomicString(),
+                   [](ScriptExecutionState state, ScriptValue, size_t,
+                      ScriptValue* argv, bool) -> ScriptValue {
+                       auto value = static_cast<ScriptValue>(
+                           state->resolveCallee().value()->extraData());
+                       return callScriptFunction(state, argv[0], &value, 1,
+                                                 scriptUndefined());
+                   },
+                   2, true, false));
+    executor->setExtraData(value);
+    ScriptValue argument = executor;
+    return state->context()->globalObject()->promise()->construct(state, 1,
+                                                                  &argument);
+}
+
 void observeScriptPromiseResolution(ScriptBindingInstance* instance,
                                     ScriptValue value, ScriptValue fulfilled,
                                     ScriptValue rejected,
@@ -1432,25 +1454,9 @@ void observeScriptPromiseResolution(ScriptBindingInstance* instance,
         instance->scriptContext(),
         [](ScriptExecutionState state, ScriptValue value, ScriptValue fulfilled,
            ScriptValue rejected) -> ScriptValue {
-            auto* executor = FunctionObjectRef::create(
-                state, FunctionObjectRef::NativeFunctionInfo(
-                           AtomicStringRef::emptyAtomicString(),
-                           [](ScriptExecutionState state, ScriptValue, size_t,
-                              ScriptValue* argv, bool) -> ScriptValue {
-                               auto value = static_cast<ScriptValue>(
-                                   state->resolveCallee().value()->extraData());
-                               return callScriptFunction(state, argv[0], &value,
-                                                         1, scriptUndefined());
-                           },
-                           2, true, false));
-            executor->setExtraData(value);
-            ScriptValue argument = executor;
-            auto* promise = state->context()
-                                ->globalObject()
-                                ->promise()
-                                ->construct(state, 1, &argument)
-                                ->asPromiseObject();
-            return promise->then(state, fulfilled, rejected);
+            return promiseResolvedWith(state, value)
+                ->asPromiseObject()
+                ->then(state, fulfilled, rejected);
         },
         value, fulfilled, rejected);
     if (result.error) {
@@ -1458,6 +1464,50 @@ void observeScriptPromiseResolution(ScriptBindingInstance* instance,
     } else {
         error = nullptr;
     }
+}
+
+static ScriptValue promiseOrRejection(ScriptBindingInstance* instance,
+                                      Evaluator::EvaluatorResult result)
+{
+    if (!result.error) {
+        return result.result;
+    }
+    auto* promise = new Promise(instance);
+    promise->reject(result.error.value());
+    return promise->scriptValue();
+}
+
+ScriptValue callScriptPromiseFunction(ScriptBindingInstance* instance,
+                                      ScriptValue fn, ScriptValue* argv,
+                                      size_t argc, ScriptValue thisValue)
+{
+    return promiseOrRejection(
+        instance,
+        Evaluator::execute(
+            instance->scriptContext(),
+            [](ScriptExecutionState state, ScriptValue fn, ScriptValue* argv,
+               size_t argc, ScriptValue thisValue) -> ScriptValue {
+                return promiseResolvedWith(
+                    state,
+                    callScriptFunction(state, fn, argv, argc, thisValue));
+            },
+            fn, argv, argc, thisValue));
+}
+
+ScriptValue thenScriptPromise(ScriptBindingInstance* instance,
+                              ScriptValue promise, ScriptValue fulfilled,
+                              ScriptValue rejected)
+{
+    return promiseOrRejection(
+        instance,
+        Evaluator::execute(
+            instance->scriptContext(),
+            [](ScriptExecutionState state, ScriptValue promise,
+               ScriptValue fulfilled, ScriptValue rejected) -> ScriptValue {
+                return promise->asPromiseObject()->then(state, fulfilled,
+                                                        rejected);
+            },
+            promise, fulfilled, rejected));
 }
 
 ScriptValue createScriptArray(ScriptExecutionState state, ScriptValue* elements,

@@ -3,6 +3,8 @@ http://web-platform.test:8000/streams/queuing-strategies.any.html
 http://web-platform.test:8000/streams/queuing-strategies.any.worker.html
 http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.html
 http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/cancel.any.html
+http://web-platform.test:8000/streams/readable-streams/cancel.any.worker.html
 http://web-platform.test:8000/streams/readable-streams/constructor.any.html
 http://web-platform.test:8000/streams/readable-streams/constructor.any.worker.html
 http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.html

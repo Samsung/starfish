@@ -165,6 +165,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve.any.sharedworker-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.any.sharedworker-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.html
+http://web-platform.test:8000/streams/readable-streams/cancel.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/aborting.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/bad-strategies.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/bad-underlying-sinks.any.sharedworker.html

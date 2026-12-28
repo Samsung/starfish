@@ -281,6 +281,15 @@ void observeScriptPromiseResolution(ScriptBindingInstance* instance,
                                     ScriptValue value, ScriptValue fulfilled,
                                     ScriptValue rejected,
                                     Optional<ScriptValue>& error);
+// Calls a function whose Web IDL return type is a promise: its result becomes
+// a promise and an exception a rejection.
+ScriptValue callScriptPromiseFunction(ScriptBindingInstance* instance,
+                                      ScriptValue fn, ScriptValue* argv,
+                                      size_t argc, ScriptValue thisValue);
+// Reacts to a promise object and returns the promise of the reaction.
+ScriptValue thenScriptPromise(ScriptBindingInstance* instance,
+                              ScriptValue promise, ScriptValue fulfilled,
+                              ScriptValue rejected);
 ScriptValue callScriptFunctionWithError(ScriptBindingInstance* instance,
                                         ScriptValue fn, ScriptValue* argv,
                                         size_t argc, ScriptValue thisValue,
