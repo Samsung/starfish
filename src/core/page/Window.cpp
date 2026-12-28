@@ -966,6 +966,10 @@ bool Window::simulateKeyDown(const std::string& key)
     }
     PlatformKeyEventData data(keyValue);
     webView()->renderer()->dispatchKeyEvent(KeyEventKind::KeyEventDown, data);
+    if (keyValue == KeyValue::EnterKey) {
+        webView()->renderer()->dispatchKeyEvent(KeyEventKind::KeyEventPress,
+                                                data);
+    }
     return true;
 }
 

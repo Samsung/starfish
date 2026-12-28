@@ -1,0 +1,10 @@
+// https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-submitevent-interface
+[Constructor(DOMString type, optional SubmitEventInit eventInitDict),
+ ConstructorCallWith=ExecutionContext, Exposed=Window]
+interface SubmitEvent : Event {
+    readonly attribute HTMLElement? submitter;
+};
+
+dictionary SubmitEventInit : EventInit {
+    HTMLElement? submitter = null;
+};

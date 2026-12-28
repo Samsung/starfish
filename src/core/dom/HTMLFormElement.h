@@ -174,7 +174,8 @@ public:
     Optional<RadioNodeListOrElement> defaultNamedGetter(String* name);
 
     // Other methods
-    void submitFrom(HTMLFormControl* submitter);
+    void submitImplicitly();
+    void submitFrom(Optional<HTMLFormControl*> submitter);
 
     virtual bool isListedElement() override
     {

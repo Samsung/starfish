@@ -1028,6 +1028,22 @@ bool HTMLInputElement::shouldUsePlaceholder()
 
 bool HTMLInputElement::handleDefaultEvent(Event* event)
 {
+    if (event->isTrusted() && event->isKeyboardEvent() &&
+        event->asKeyboardEvent()->keyValue() == LWE::KeyValue::EnterKey &&
+        document()->browsingContext()->focusedNode() == this && isConnected() &&
+        isEditableType() && !isDisabled()) {
+        if (event->type()->equals("keydown") && m_havePreedit) {
+            // Leave composition active until the IME commits it.
+            return true;
+        }
+        if (event->type()->equals("keypress") && !m_havePreedit) {
+            if (auto owner = form()) {
+                owner.value()->submitImplicitly();
+                return true;
+            }
+        }
+    }
+
     if (HTMLTextEditable::handleDefaultEvent(event)) {
         return true;
     }
@@ -1326,7 +1342,8 @@ bool HTMLInputElement::ignoreLineBreaks()
         return true;
     } else if (typeString->equals("search")) {
         return true;
-    } else if (typeString->equals("tel")) {
+    } else if (typeString->equals("tel") || typeString->equals("email") ||
+               typeString->equals("url")) {
         return true;
     } else if (typeString->equals("password")) {
         return true;

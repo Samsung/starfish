@@ -221,6 +221,21 @@ bool isSameNamedAccess(Node* node, void* data, GCVector<Node*>* collection)
     return false;
 };
 
+// https://html.spec.whatwg.org/multipage/dom.html#dom-document-getelementsbyname
+bool hasNameAttribute(Node* node, void* data, GCVector<Node*>* collection)
+{
+    if (!node->isElement()) {
+        return false;
+    }
+    auto* element = node->asElement();
+    if (!element->name().hasSameNamespaceURI(HTML_NAMESPACE)) {
+        return false;
+    }
+    auto name =
+        element->getAttribute(node->starfish()->staticStrings()->m_name);
+    return name && name.value()->equals(static_cast<String*>(data));
+}
+
 struct TableRowsCollectionData : public gc {
     Node* root;
 };

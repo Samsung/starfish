@@ -33,6 +33,7 @@ bool isSameHTMLTagName(Node* node, void* data, GCVector<Node*>* collection);
 bool isSameTagNameNS(Node* node, void* data, GCVector<Node*>* collection);
 bool hasClassNames(Node* node, void* data, GCVector<Node*>* collection);
 bool isSameNamedAccess(Node* node, void* data, GCVector<Node*>* collection);
+bool hasNameAttribute(Node* node, void* data, GCVector<Node*>* collection);
 bool isSameTableElement(Node* node, void* data, GCVector<Node*>* collection);
 bool isTBodiesElement(Node* node, void* data, GCVector<Node*>* collection);
 bool isTableCellsElement(Node* node, void* data, GCVector<Node*>* collection);
@@ -53,6 +54,7 @@ public:
         TagNameNSFilter,
         ClassNamesFilter,
         NamedAccessFilter,
+        NameAttributeFilter,
         TableRowsFilter,
         TBodiesFilter,
         TableCellsFilter,
@@ -95,6 +97,9 @@ public:
             break;
         case NamedAccessFilter:
             m_filter = isSameNamedAccess;
+            break;
+        case NameAttributeFilter:
+            m_filter = hasNameAttribute;
             break;
         case TableRowsFilter:
             m_filter = isSameTableElement;

@@ -157,6 +157,9 @@ void InputDomain::handleDispatchKeyEvent(CDPCommand& cmd, const std::string&)
     // KeyEventPress.
     if (type == "keyDown" || type == "rawKeyDown") {
         wv->dispatchKeyEvent(KeyEventKind::KeyEventDown, data);
+        if (type == "keyDown" && kv == KeyValue::EnterKey) {
+            wv->dispatchKeyEvent(KeyEventKind::KeyEventPress, data);
+        }
     } else if (type == "keyUp") {
         wv->dispatchKeyEvent(KeyEventKind::KeyEventUp, data);
     } else if (type == "char") {

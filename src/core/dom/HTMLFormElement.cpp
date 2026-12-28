@@ -27,6 +27,7 @@
 #include "core/dom/HTMLTextAreaElement.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/Event.h"
+#include "core/dom/SubmitEvent.h"
 #include "core/fetch/FetchUtils.h"
 #include "core/dom/HTMLInputElement.h"
 #include "core/dom/HTMLButtonElement.h"
@@ -647,19 +648,62 @@ void HTMLFormControl::fireEvent(QualifiedName& eventType, bool bubbles,
     EventTarget::dispatchEventByUA(this, e);
 }
 
-void HTMLFormElement::submitFrom(HTMLFormControl* submitter)
+// https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission
+void HTMLFormElement::submitImplicitly()
+{
+    // The first owned submit button in tree order wins, including hidden
+    // buttons and those associated from outside the form by its ID.
+    Node* root = getRootNode();
+    size_t blockingFields = 0;
+    for (Optional<Node*> next = root; next;
+         next = Traverse::next(next.value(), root)) {
+        Node* node = next.value();
+        if (!node->isHTMLInputElement() && !node->isHTMLButtonElement()) {
+            continue;
+        }
+        auto* control = node->asHTMLFormControl();
+        auto owner = control->form();
+        if (!owner || owner.value() != this) {
+            continue;
+        }
+        auto* type = control->type();
+        if (type->equals("submit") || type->equals("image")) {
+            if (!control->isDisabledFormControl()) {
+                control->dispatchEventByUA(
+                    document()->createSimulatedMouseClickEvent());
+            }
+            return;
+        }
+
+        if (node->isHTMLInputElement() &&
+            node->asHTMLInputElement()->isEditableType()) {
+            ++blockingFields;
+        }
+    }
+    if (blockingFields == 1) {
+        submitFrom(NullOption);
+    }
+}
+
+void HTMLFormElement::submitFrom(Optional<HTMLFormControl*> submitter)
 {
     if (m_firingSubmissionEvents) {
         return;
     }
     m_firingSubmissionEvents = true;
-    auto* event = new Event(executionContext(),
-                            starfish()->staticStrings()->m_submit.localName(),
-                            EventInit(true, true));
+    SubmitEventInit init;
+    init.setBubbles(true);
+    init.setCancelable(true);
+    if (submitter) {
+        init.setSubmitter(submitter.value());
+    }
+    auto* event = new SubmitEvent(
+        executionContext(), starfish()->staticStrings()->m_submit.localName(),
+        init);
     bool shouldSubmit = dispatchEventByUA(event);
     m_firingSubmissionEvents = false;
     if (shouldSubmit && isConnected()) {
-        submit(submitter);
+        submit(submitter.valueOr(nullptr));
     }
 }
 
@@ -844,7 +888,7 @@ void HTMLFormElement::mutateActionUrl(ResourceURL* url,
                 urlToOpen,
                 new ReferrerURL(formElement->document()->documentURI(),
                                 formElement->document()->referrerPolicy()),
-                true);
+                true, Location::NavigationSource::GetFormSubmission);
         }
 
         formElement->clearPlannedNavigationTask();

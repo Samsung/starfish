@@ -277,13 +277,15 @@ class HeaderResourceClient : public ResourceClient {
 public:
     HeaderResourceClient(Location* location, ResourceURL* url,
                          ReferrerURL* referrerURL, bool force,
-                         HistoryManagerAction action, Resource* res)
+                         HistoryManagerAction action, Resource* res,
+                         Location::NavigationSource source)
         : ResourceClient(res)
         , m_location(location)
         , m_url(url)
         , m_referrerURL(referrerURL)
         , m_force(force)
         , m_action(action)
+        , m_source(source)
     {
     }
 
@@ -291,7 +293,17 @@ public:
     virtual void didHeaderReceived(
         const std::unordered_map<std::string, std::string>& headers) override
     {
-        auto itr = headers.find("Content-type");
+        auto itr = headers.find(HTTPHeaderMap::kContentDispoition);
+        if (itr != headers.end()) {
+            auto disposition = itr->second.substr(0, itr->second.find(';'));
+            StringUtils::trimHTTPWhitespace(disposition);
+            if (StringUtils::equalsIgnoreCase(disposition, "attachment")) {
+                checkHeader(false, headers);
+                return;
+            }
+        }
+
+        itr = headers.find(HTTPHeaderMap::kContentType);
         if (itr != headers.end()) {
             String* mimetype =
                 String::fromUTF8(itr->second.data(), itr->second.size());
@@ -301,17 +313,15 @@ public:
                 MimeType::parseFromString(mimetype).stringWithoutParameter();
             bool isJSON = essence->equalsIgnoreCase("application/json") ||
                           essence->endsWith("+json", false);
-            if (!isJSON && mimetype->contains("application", false) == true) {
-                checkHeader(false, headers);
-                return;
-            }
-        }
-
-        itr = headers.find("Content-Disposition");
-        if (itr != headers.end()) {
-            String* contentDisposition =
-                String::fromUTF8(itr->second.data(), itr->second.size());
-            if (contentDisposition->contains("attachment") == true) {
+            auto length = headers.find(HTTPHeaderMap::kContentLength);
+            // Some form endpoints return an empty binary HEAD response even
+            // when the GET response is a document. Let the form's GET proceed.
+            bool emptyFormProbe =
+                m_source == Location::NavigationSource::GetFormSubmission &&
+                essence->equalsIgnoreCase("application/octet-stream") &&
+                length != headers.end() && length->second == "0";
+            if (!isJSON && !emptyFormProbe &&
+                mimetype->contains("application", false)) {
                 checkHeader(false, headers);
                 return;
             }
@@ -402,6 +412,7 @@ private:
     ReferrerURL* m_referrerURL;
     bool m_force;
     HistoryManagerAction m_action;
+    Location::NavigationSource m_source;
 };
 
 void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
@@ -424,7 +435,7 @@ void Location::assign(ResourceURL* url, ReferrerURL* referrerURL, bool force,
     // check whether the resource can be displayed
     HeaderResource* resource = document()->resourceLoader().fetchHeader(url);
     auto* client = new HeaderResourceClient(this, url, referrerURL, force,
-                                            action, resource);
+                                            action, resource, source);
 #if defined(STARFISH_ENABLE_SERVICE_WORKER) && \
     defined(STARFISH_WEBWORKER_NOT_HOST)
     // The service worker answers the navigation, maybe for a URL that the

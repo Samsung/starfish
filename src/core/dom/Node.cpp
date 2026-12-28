@@ -133,13 +133,9 @@ NodeList* RareNodeMembers::ensureQueryInActiveNodeListVectorForName(
         }
     }
 
-    QualifiedName* ptr = new QualifiedName(
-        AtomicString::emptyAtomicString(),
-        AtomicString::createAtomicString(ownerNode->starfish(), query));
-
-    m_activeNodeListVectorForName->emplace_back(std::make_pair(
-        query,
-        new NodeList(ownerNode, NodeListImpl::NamedAccessFilter, ptr, false)));
+    m_activeNodeListVectorForName->emplace_back(
+        query, new NodeList(ownerNode, NodeListImpl::NameAttributeFilter, query,
+                            false));
     return m_activeNodeListVectorForName->back().second;
 }
 

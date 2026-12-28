@@ -48,7 +48,7 @@ public:
     String* search();
     String* hash();
 
-    enum class NavigationSource { Other, AnchorClick };
+    enum class NavigationSource { Other, AnchorClick, GetFormSubmission };
 
     void assign(String* url);
     void assign(String* url, ReferrerURL* referrerURL,

@@ -42,6 +42,7 @@ http://web-platform.test:8000/encoding/bom-handling.html
 http://web-platform.test:8000/encoding/remove-only-one-bom.html
 http://web-platform.test:8000/html/syntax/serializing-html-fragments/initial-linefeed-pre.html
 http://web-platform.test:8000/html/syntax/parsing/named-character-references.html
+http://web-platform.test:8000/html/semantics/forms/form-submission-0/implicit-submission.optional.html
 http://web-platform.test:8000/html/semantics/forms/form-submission-0/url-encoded.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-setter-01.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a.text-getter-01.html
@@ -594,6 +595,9 @@ http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.hea
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-same.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-liveness.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-interface.html
+http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-id.html
+http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-namespace.html
+http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-newelements.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/document.getElementsByClassName-same.html
 http://web-platform.test:8000/html/dom/documents/dom-tree-accessors/Document.getElementsByClassName-null-undef.html
 http://web-platform.test:8000/html/browsers/windows/nested-browsing-contexts/window-top.html

@@ -349,6 +349,39 @@ TEST_F(ShellBrowserTest, KeysReachFocusedPage)
     EXPECT_EQ("ab", evaluate("field.value"));
 }
 
+TEST_F(ShellBrowserTest, EnterInSearchFieldActivatesDefaultSubmitButton)
+{
+    open(
+        "<button id='search' type='submit' form='searchForm' hidden>Search"
+        "</button>"
+        "<form id='searchForm'><input id='query' type='search'>"
+        "<button id='other' type='submit'>Other</button></form>"
+        "<script>"
+        "var seen = '', releases = 0, canceledEvent = '';"
+        "function cancel(e) { if (e.type === canceledEvent) e.preventDefault(); }"
+        "query.onkeydown = query.onkeypress = cancel;"
+        "query.onkeyup = function() { releases++; };"
+        "search.onclick = function(e) { seen += 'click:' + e.isTrusted + ' '; };"
+        "searchForm.onsubmit = function(e) {"
+        "  e.preventDefault(); seen += 'submit:' + e.submitter.id; };"
+        "query.focus();"
+        "</script>");
+
+    command(XK_Return, 0);
+    ASSERT_TRUE(runUntil([this] { return evaluate("releases") == "1"; }));
+    EXPECT_EQ("click:true submit:search", evaluate("seen"));
+
+    evaluate("seen = ''; canceledEvent = 'keydown'");
+    command(XK_Return, 0);
+    ASSERT_TRUE(runUntil([this] { return evaluate("releases") == "2"; }));
+    EXPECT_EQ("", evaluate("seen"));
+
+    evaluate("canceledEvent = 'keypress'");
+    command(XK_Return, 0);
+    ASSERT_TRUE(runUntil([this] { return evaluate("releases") == "3"; }));
+    EXPECT_EQ("", evaluate("seen"));
+}
+
 TEST_F(ShellBrowserTest, CompositionTextReachesFocusedPage)
 {
     open(
