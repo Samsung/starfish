@@ -61,7 +61,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)                                      # sibling wpt_*
 sys.path.insert(0, os.path.join(_HERE, os.pardir, os.pardir))  # tool/
 from repo_paths import REPO_ROOT  # noqa: E402
-from wpt_server import DEFAULT_WPT_ROOT, DEFAULT_TEST_TIMEOUT  # noqa: E402
+from wpt_server import DEFAULT_WPT_ROOT, DEFAULT_TEST_TIMEOUT, wpt_direct_env  # noqa: E402
 from wpt_urls import ORIGINS, test_url  # noqa: E402
 
 STARFISH = os.path.abspath(os.environ.get(
@@ -101,12 +101,8 @@ WPT_FONTS_CONF = os.path.join(REPO_ROOT, "tool", "wpt", "fonts.conf")
 def starfish_env():
     """Environment for one Starfish run: hidden window, direct access to the
     WPT hosts, and the pinned font set (see WPT_FONTS_CONF)."""
-    env = dict(os.environ)
+    env = wpt_direct_env()
     env["HIDE_WINDOW"] = "1"
-    wpt_domains = ".web-platform.test,.not-web-platform.test"
-    for key in ("no_proxy", "NO_PROXY"):
-        existing = env.get(key, "")
-        env[key] = (existing + "," + wpt_domains) if existing else wpt_domains
     env.setdefault("FONTCONFIG_FILE", WPT_FONTS_CONF)
     env.setdefault("FC_LANG", "en")
     return env

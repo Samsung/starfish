@@ -58,6 +58,20 @@ DEFAULT_WPT_ROOT = os.environ.get(
     "WPT_ROOT", os.path.join(_REPO_ROOT, "third_party", "wpt"))
 
 
+def wpt_direct_env():
+    """Copy of the environment that reaches the WPT hosts without a proxy.
+
+    They resolve to loopback, so every process requesting them (wpt serve,
+    Starfish, the worker daemons) needs this on a machine with a proxy set.
+    """
+    env = dict(os.environ)
+    wpt_domains = ".web-platform.test,.not-web-platform.test"
+    for key in ("no_proxy", "NO_PROXY"):
+        existing = env.get(key, "")
+        env[key] = (existing + "," + wpt_domains) if existing else wpt_domains
+    return env
+
+
 def _port_open(port, host="127.0.0.1", timeout=0.5):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(timeout)
@@ -194,17 +208,10 @@ def wpt_serve(wpt_root, inject_script=DEFAULT_INJECT, http2=True,
             f.write("/resources/testdriver-vendor.js, %s\n" % alias_dir)
         cmd += ["--alias_file", os.path.join(alias_dir, "aliases.txt")]
 
-    # Ensure wpt serve connects directly to loopback, bypassing any proxy.
-    wpt_domains = ".web-platform.test,.not-web-platform.test"
-    env = os.environ.copy()
-    for key in ("no_proxy", "NO_PROXY"):
-        existing = env.get(key, "")
-        env[key] = (existing + "," + wpt_domains) if existing else wpt_domains
-
     log = open("/tmp/wpt_serve.log", "w")
     proc = subprocess.Popen(cmd, cwd=wpt_root, stdout=log, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, start_new_session=True,
-                            env=env)
+                            env=wpt_direct_env())
     try:
         good = 0
         deadline = time.time() + startup_timeout

@@ -319,7 +319,8 @@ def _wpt_serve_run_groups(groups, daemons=()):
     import tempfile
     from collections import Counter
     import wpt_runner
-    from wpt_server import wpt_serve, DEFAULT_WPT_ROOT, WptServerError
+    from wpt_server import (wpt_serve, wpt_direct_env, DEFAULT_WPT_ROOT,
+                            WptServerError)
 
     batches = []
     for patterns, exclude, jobs, timeout in groups:
@@ -352,7 +353,7 @@ def _wpt_serve_run_groups(groups, daemons=()):
             with wpt_serve(DEFAULT_WPT_ROOT, verbose=True):
                 try:
                     for r in runners:
-                        r.run(shared_storage_dir)
+                        r.run(shared_storage_dir, env=wpt_direct_env())
                     for items, jobs, timeout in batches:
                         if not items:
                             continue

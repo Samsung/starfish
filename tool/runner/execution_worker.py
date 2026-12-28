@@ -27,7 +27,7 @@ class WorkerRunner:
         self.working_directory = REPO_ROOT
         self.worker = None
 
-    def run(self, data_dir=None):
+    def run(self, data_dir=None, env=None):
         """data_dir: passed through as --data-dir=<data_dir> (the daemon
         binary's own flag, src/launcher/SharedWorkerEntry.cpp /
         ServiceWorkerEntry.cpp -- distinct from Starfish's --storage-dir=).
@@ -38,6 +38,8 @@ class WorkerRunner:
         SharedWorker/ServiceWorker IPC socket lives (WorkerIPCAddress
         derives it from this same directory) and every test that actually
         round-trips through the daemon times out / fails.
+
+        env: environment for the daemon; None (default) inherits ours.
         """
         print("run " + self.target_name)
         cmd = ["./" + self.target_name]
@@ -47,6 +49,7 @@ class WorkerRunner:
             cmd,
             cwd=self.working_directory,
             start_new_session=True,
+            env=env,
         )
         time.sleep(1)
 
