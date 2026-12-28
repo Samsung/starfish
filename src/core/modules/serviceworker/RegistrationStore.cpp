@@ -36,6 +36,20 @@ namespace Starfish {
 std::string RegistrationStoreLocalStorage::s_storeName("registration");
 std::string RegistrationStoreLocalStorage::s_scriptName("script");
 
+static bool writeFile(const std::string& path, const char* buffer, size_t size)
+{
+    // Pages read these files when they start, while the host may be writing
+    // them, so each write replaces the whole file at once.
+    std::string temporaryPath = path + ".tmp";
+    {
+        LocalStorageHelper::Writer writer(temporaryPath);
+        if (!writer.write(buffer, size)) {
+            return false;
+        }
+    }
+    return rename(temporaryPath.data(), path.data()) == 0;
+}
+
 bool RegistrationStoreData::writeJsonData(JsonWriter& writer)
 {
     writer.StartObject();
@@ -148,9 +162,9 @@ void RegistrationStoreLocalStorage::saveRegistrationList()
         return;
     }
 
-    {
-        LocalStorageHelper::Writer fileWriter(m_listPath);
-        fileWriter.write(jsonWriter.GetString(), jsonWriter.GetSize());
+    if (!writeFile(m_listPath, jsonWriter.GetString(), jsonWriter.GetSize())) {
+        STARFISH_LOG_WARN("Cannot write registration list file(%s)",
+                          m_listPath.c_str());
     }
 }
 
@@ -198,8 +212,11 @@ void RegistrationStoreLocalStorage::add(ServiceWorkerRegistrationData* data)
     msg.addParam(data);
     msg.archive(jsonWriter);
 
-    LocalStorageHelper::Writer fileWriter(dataPath);
-    fileWriter.write(jsonWriter.GetString(), jsonWriter.GetSize());
+    if (!writeFile(dataPath, jsonWriter.GetString(), jsonWriter.GetSize())) {
+        STARFISH_LOG_WARN("Cannot write registration file(%s)",
+                          dataPath.c_str());
+        return;
+    }
 
     auto storeData = getRegistraionStoreData(scopeHash);
     storeData->registrationDataPath = dataPath;
@@ -271,10 +288,9 @@ void RegistrationStoreLocalStorage::saveWorkerScripts(String* scope,
 
     data->scriptPath = appPath + "/" + s_scriptName;
 
-    LocalStorageHelper::Writer fileWriter(data->scriptPath);
     auto scriptTextUTF8String = scriptText->toUTF8NonGCString();
-    if (!fileWriter.write(scriptTextUTF8String.data(),
-                          scriptTextUTF8String.size())) {
+    if (!writeFile(data->scriptPath, scriptTextUTF8String.data(),
+                   scriptTextUTF8String.size())) {
         STARFISH_LOG_WARN("Cannot save Worker script");
         return;
     }
