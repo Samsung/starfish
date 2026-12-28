@@ -664,12 +664,15 @@ void FrameSVGBox::layout(LayoutContext& ctx,
 FrameSVGSVGBox* FrameSVGBox::outmostSVGViewportBox()
 {
     Frame* f = this;
-    while (true) {
+    while (f) {
         if (f->isFrameSVGSVGBox()) {
             return f->asFrameSVGSVGBox();
         }
         f = f->layoutParent();
     }
+    // Node::setNeedsFrameTreeBuild() took this box, or one above it, out of the
+    // tree and the rebuild has not run yet.
+    return nullptr;
 }
 
 LayoutSize FrameSVGBox::viewport()

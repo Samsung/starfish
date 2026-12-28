@@ -456,6 +456,7 @@ tests/crash/inherited-calc-spacing-survives-gc.html
 tests/crash/font-unicode-range-load-during-layout.html
 tests/crash/svg-animate-rejected-value.html
 tests/crash/svg-zero-sized-nested-viewport.html
+tests/crash/svg-hide-and-transform.html
 tests/crash/style-currentcolor-and-calc.html
 tests/crash/currentcolor-outside-css-properties.html
 tests/crash/filter-function-arguments.html

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hiding an SVG element while changing its transform must not crash</title>
+<svg width="100" height="100">
+  <g id="target"><rect width="50" height="50"/></g>
+</svg>
+<script>
+var target = document.getElementById("target");
+var before = target.getBoundingClientRect();
+target.style.display = "none";
+target.setAttribute("transform", "translate(5,5)");
+document.body.getBoundingClientRect();
+target.style.display = "block";
+target.setAttribute("transform", "translate(10,10)");
+var after = target.getBoundingClientRect();
+console.assert(after.left - before.left === 10 && after.width === before.width,
+               "the element is laid out again once shown");
+if (typeof testEnd === "function")
+    testEnd();
+</script>
