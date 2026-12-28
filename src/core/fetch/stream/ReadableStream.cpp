@@ -22,6 +22,7 @@
 #include "core/dom/MessageEvent.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/fetch/Body.h"
+#include "core/fetch/stream/QueuingStrategy.h"
 #include "core/fetch/stream/ReadableStream.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
@@ -618,49 +619,18 @@ ReadableStream::ReadableStream(ExecutionContext* executionContext,
         [](ScriptExecutionState state, void* data) -> ScriptValue {
             auto* setup = static_cast<SourceSetup*>(data);
             auto* source = setup->source;
-            auto callback = [state](ScriptObject object,
-                                    ScriptString key) -> Optional<ScriptValue> {
-                auto value = getScriptValueProperty(
-                    state, createScriptValue(object), key);
-                if (isUndefinedScriptValue(value)) {
-                    return {};
-                }
-                if (!isCallableScriptValue(value)) {
-                    throwScriptTypeError(
-                        state, createScriptASCIIString(
-                                   "Expected a callable stream callback"));
-                }
-                return value;
-            };
-            if (!isNullOrUndefinedScriptValue(setup->options)) {
-                if (!isObjectScriptValue(setup->options)) {
-                    throwScriptTypeError(
-                        state,
-                        createScriptASCIIString("Expected a queuing strategy"));
-                }
-                auto* strategy = scriptValueAsObject(setup->options);
-                auto mark = getScriptValueProperty(
-                    state, createScriptValue(strategy),
-                    createScriptASCIIString("highWaterMark"));
-                if (!isUndefinedScriptValue(mark)) {
-                    source->highWaterMark = scriptValueToNumber(state, mark);
-                }
-                source->size =
-                    callback(strategy, createScriptASCIIString("size"));
-            }
+            QueuingStrategy strategy(source->highWaterMark);
+            strategy.read(state, setup->options);
             Optional<ScriptValue> start;
             if (source->source) {
                 auto* object = source->source.value();
-                source->cancel =
-                    callback(object, createScriptASCIIString("cancel"));
-                source->pull =
-                    callback(object, createScriptASCIIString("pull"));
-                start = callback(object, createScriptASCIIString("start"));
+                source->cancel = readStreamCallback(state, object, "cancel");
+                source->pull = readStreamCallback(state, object, "pull");
+                start = readStreamCallback(state, object, "start");
             }
-            if (!(source->highWaterMark >= 0)) {
-                throwScriptRangeError(
-                    state, createScriptASCIIString("Invalid highWaterMark"));
-            }
+            strategy.validateHighWaterMark(state);
+            source->highWaterMark = strategy.highWaterMark;
+            source->size = strategy.size;
             return start ? callScriptFunction(
                                state, start.value(), &setup->controller, 1,
                                createScriptValue(source->source.value()))

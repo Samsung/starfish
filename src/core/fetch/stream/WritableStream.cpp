@@ -21,6 +21,7 @@
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/fetch/stream/QueuingStrategy.h"
 #include "core/fetch/stream/WritableStream.h"
 #include "core/fetch/stream/WritableStreamDefaultController.h"
 #include "core/fetch/stream/WritableStreamDefaultWriter.h"
@@ -75,60 +76,31 @@ WritableStream::WritableStream(ExecutionContext* executionContext,
         [](ScriptExecutionState state, void* data) -> ScriptValue {
             auto* setup = static_cast<Setup*>(data);
             auto* stream = setup->stream;
-            auto member = [state](ScriptObject object,
-                                  const char* key) -> ScriptValue {
-                return getScriptValueProperty(
-                    state, createScriptValue(object),
-                    createScriptASCIIString(key, strlen(key)));
-            };
-            auto callback =
-                [state, &member](ScriptObject object,
-                                 const char* key) -> Optional<ScriptValue> {
-                auto value = member(object, key);
-                if (isUndefinedScriptValue(value)) {
-                    return {};
-                }
-                if (!isCallableScriptValue(value)) {
-                    throwScriptTypeError(
-                        state, createScriptASCIIString(
-                                   "Expected a callable stream callback"));
-                }
-                return value;
-            };
             // The strategy is converted as an argument, before the sink
             // dictionary; members are read in lexicographical order.
-            if (!isNullOrUndefinedScriptValue(setup->strategy)) {
-                if (!isObjectScriptValue(setup->strategy)) {
-                    throwScriptTypeError(
-                        state,
-                        createScriptASCIIString("Expected a queuing strategy"));
-                }
-                auto* object = scriptValueAsObject(setup->strategy);
-                auto mark = member(object, "highWaterMark");
-                if (!isUndefinedScriptValue(mark)) {
-                    stream->m_highWaterMark = scriptValueToNumber(state, mark);
-                }
-                stream->m_sizeAlgorithm = callback(object, "size");
-                stream->m_hasChunkSizes = stream->m_sizeAlgorithm.hasValue();
-            }
+            QueuingStrategy strategy(1);
+            strategy.read(state, setup->strategy);
             Optional<ScriptValue> start;
             if (stream->m_sink) {
                 auto* sink = stream->m_sink.value();
-                stream->m_abortAlgorithm = callback(sink, "abort");
-                stream->m_closeAlgorithm = callback(sink, "close");
-                start = callback(sink, "start");
-                auto type = member(sink, "type");
-                stream->m_writeAlgorithm = callback(sink, "write");
+                stream->m_abortAlgorithm =
+                    readStreamCallback(state, sink, "abort");
+                stream->m_closeAlgorithm =
+                    readStreamCallback(state, sink, "close");
+                start = readStreamCallback(state, sink, "start");
+                auto type = readStreamMember(state, sink, "type");
+                stream->m_writeAlgorithm =
+                    readStreamCallback(state, sink, "write");
                 if (!isUndefinedScriptValue(type)) {
                     throwScriptRangeError(
                         state,
                         createScriptASCIIString("Invalid type is specified"));
                 }
             }
-            if (!(stream->m_highWaterMark >= 0)) {
-                throwScriptRangeError(
-                    state, createScriptASCIIString("Invalid highWaterMark"));
-            }
+            strategy.validateHighWaterMark(state);
+            stream->m_highWaterMark = strategy.highWaterMark;
+            stream->m_sizeAlgorithm = strategy.size;
+            stream->m_hasChunkSizes = strategy.size.hasValue();
             stream->m_backpressure = stream->controllerGetBackpressure();
             return start ? callScriptFunction(
                                state, start.value(), &setup->controller, 1,
