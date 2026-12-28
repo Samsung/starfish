@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Option :default follows the selected attribute</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/semantics-other.html#selector-default">
+<style>
+option { color: rgb(0, 0, 0); }
+option:default { color: rgb(0, 128, 0); }
+</style>
+<select multiple><option id="option">one</option></select>
+<script>
+if (typeof testEnd !== "function") {
+    let passed = 0;
+    let failed = 0;
+    const assert = console.assert.bind(console);
+    console.assert = (condition, message) => {
+        if (condition) {
+            passed++;
+        } else {
+            failed++;
+            assert(false, message);
+        }
+    };
+    window.testEnd = () => {
+        document.title = (failed ? "FAIL" : "PASS") +
+            " (" + passed + " passed, " + failed + " failed)";
+    };
+}
+
+const option = document.getElementById("option");
+const black = "rgb(0, 0, 0)";
+const green = "rgb(0, 128, 0)";
+
+function check(matches, expectedColor) {
+    const actualMatch = option.matches(":default");
+    const actualColor = getComputedStyle(option).color;
+    console.assert(actualMatch === matches, "Expected :default match " + matches + ", got " + actualMatch);
+    console.assert(actualColor === expectedColor, "Expected color " + expectedColor + ", got " + actualColor);
+}
+
+check(false, black);
+option.selected = true;
+check(false, black);
+option.defaultSelected = true;
+check(true, green);
+option.defaultSelected = false;
+check(false, black);
+console.assert(option.selected === true, "Expected selectedness to stay true, got " + option.selected);
+testEnd();
+</script>

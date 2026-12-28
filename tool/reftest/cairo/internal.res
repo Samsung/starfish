@@ -1233,6 +1233,7 @@ tests/pixel/css/pseudo/pseudo-class-host_05.html
 tests/pixel/css/pseudo/pseudo-class-host_06.html
 tests/pixel/css/pseudo/pseudo-class-host_07.html
 tests/assertion/css/pseudo/pseudo-class-scope_01.html
+tests/assertion/css/pseudo/option-default-invalidation.html
 tests/assertion/css/css-ui/pointer-events_01.html
 tests/assertion/css/css-ui/outline-grown-in-layer.html
 tests/assertion/css/css-ui/outline-offset-calc.html

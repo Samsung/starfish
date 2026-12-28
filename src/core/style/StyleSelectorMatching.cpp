@@ -2459,6 +2459,14 @@ bool StyleResolver::checkPseudoClass(Element* element,
                (selector->pseudoType() ==
                 CSSSelector::PseudoType::PseudoDisabled);
     }
+    case CSSSelector::PseudoType::PseudoDefault: {
+        // https://html.spec.whatwg.org/multipage/semantics-other.html#selector-default
+        // For options, the selected attribute defines the default.
+        result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
+                                                     StyleDamageFromAttribute);
+        return element->isHTMLOptionElement() &&
+               element->asHTMLOptionElement()->defaultSelected();
+    }
     case CSSSelector::PseudoType::PseudoChecked: {
         result.styleDamageFrom = (StyleDamageSource)(result.styleDamageFrom |
                                                      StyleDamageFromAttribute);

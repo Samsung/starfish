@@ -319,13 +319,19 @@ void HTMLOptionElement::didAttributeChanged(QualifiedName name,
     HTMLFormControl::didAttributeChanged(name, old, val, attributeCreated,
                                          attributeRemoved);
 
-    if ((name == starfish()->staticStrings()->m_selected ||
+    const bool isSelectedAttribute =
+        name == starfish()->staticStrings()->m_selected;
+    if ((isSelectedAttribute ||
          name == starfish()->staticStrings()->m_disabled) &&
         (attributeCreated || attributeRemoved)) {
         bool selectThis = false;
-        if (name == starfish()->staticStrings()->m_selected && !m_dirtiness) {
-            selectThis = attributeCreated && !selectedness();
-            setSelectedness(attributeCreated);
+        if (isSelectedAttribute) {
+            // :default depends on the attribute even for a dirty option.
+            setNeedsStyleRecalc(StyleChangeReason::AttributeChange);
+            if (!m_dirtiness) {
+                selectThis = attributeCreated && !selectedness();
+                setSelectedness(attributeCreated);
+            }
         }
         if (auto select = selectElement()) {
             select->resetSelectedness(selectThis ? this : nullptr);
