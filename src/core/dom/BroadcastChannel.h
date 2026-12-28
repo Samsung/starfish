@@ -115,11 +115,14 @@ private:
     };
 
     void dropCollectedChannels();
+    void didStartDelivery(ExecutionContext* receiver);
     // In creation order, which is also the delivery order.
     GCVector<BroadcastChannel*> openChannels(const WebOrigin* origin,
                                              String* name);
 
     GCVector<Entry> m_entries;
+    // The receiver of each delivery that waits on this heap's message loop.
+    GCVector<ExecutionContext*> m_waitingReceivers;
 #if defined(STARFISH_ENABLE_WORKER)
     // The owner of this heap, if it is a worker's, and the workers that have
     // the name open.

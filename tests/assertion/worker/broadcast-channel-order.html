@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BroadcastChannel delivery order between a page and a worker</title>
+</head>
+<body>
+<p>A worker's answer must not overtake the message it answers, even when the
+page is busy until both wait for it. The page must log no failed
+assertion.</p>
+<script>
+// https://html.spec.whatwg.org/multipage/web-messaging.html#dom-broadcastchannel-postmessage
+// Every delivery is a task of one task source, so they run in posting order.
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('[broadcast-channel-order] done'); };
+}
+
+var source = "var channel = new BroadcastChannel('order');" +
+    "channel.onmessage = function (e) { channel.postMessage('re:' + e.data); };";
+var url = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}));
+var worker = new Worker(url);
+var received = [];
+var sender = new BroadcastChannel('order');
+var other = new BroadcastChannel('order');
+sender.onmessage = function (e) { received.push('sender ' + e.data); };
+other.onmessage = function (e) { received.push('other ' + e.data); };
+
+function finish() {
+  clearTimeout(timer);
+  clearInterval(greeting);
+  // The two answers reach both channels, in creation order.
+  var expected = 'other 1,other 2,sender re:1,other re:1,sender re:2,other re:2';
+  console.assert(received.join() === expected, 'received ' + received.join());
+  worker.terminate();
+  URL.revokeObjectURL(url);
+  sender.close();
+  other.close();
+  testEnd();
+}
+
+function measure() {
+  received = [];
+  sender.postMessage('1');
+  sender.postMessage('2');
+  // Stay busy until the worker has answered.
+  var until = Date.now() + 300;
+  while (Date.now() < until) {}
+  setTimeout(finish, 300);
+}
+
+// A browser may take a while to connect the worker's channel, so greet it
+// until it answers and let the remaining answers arrive.
+var greeting = setInterval(function () {
+  if (received.indexOf('sender re:hello') === -1) {
+    sender.postMessage('hello');
+    return;
+  }
+  clearInterval(greeting);
+  setTimeout(measure, 200);
+}, 50);
+var timer = setTimeout(finish, 5000);
+</script>
+</body>
+</html>

@@ -343,6 +343,18 @@ public:
         return m_disposed;
     }
 
+    // dispose() is running but unload has not been fired yet. HTML keeps the
+    // document fully active until then ("unload a document").
+    bool isUnloading()
+    {
+        return m_isUnloading;
+    }
+
+    void didFireUnload()
+    {
+        m_isUnloading = false;
+    }
+
     bool isDescendantOf(BrowsingContext* other);
 
     HistoryManager* historyManager();
@@ -428,6 +440,7 @@ private:
     HTMLIFrameElement* m_sourceElement;
 
     bool m_disposed : 1;
+    bool m_isUnloading : 1;
     bool m_needsStyleRecalc : 1;
     bool m_styleRecalcRenderingSkipped : 1;
     bool m_needsStyleRecalcForWholeDocument : 1;

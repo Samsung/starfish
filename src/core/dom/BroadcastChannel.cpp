@@ -23,6 +23,7 @@
 #include "core/dom/DOMException.h"
 #include "core/dom/Document.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/dom/HTMLIFrameElement.h"
 #include "core/dom/MessageEvent.h"
 #include "core/dom/WebOrigin.h"
 #include "core/modules/message_loop/MessageLoop.h"
@@ -62,9 +63,8 @@ BroadcastChannel::BroadcastChannel(ExecutionContext* executionContext,
 #endif
 {
     if (executionContext->hasDocument()) {
-        auto* window = executionContext->document()->window();
-        if (!window->browsingContext() ||
-            window->browsingContext()->isDisposed()) {
+        auto* context = executionContext->document()->browsingContext();
+        if (!context || (context->isDisposed() && !context->isUnloading())) {
             // Made with a constructor kept from a destroyed Window, which
             // never becomes eligible for messaging again.
             return;
@@ -78,6 +78,24 @@ BroadcastChannel::BroadcastChannel(ExecutionContext* executionContext,
 #endif
 }
 
+// https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document
+// A document stays fully active while it and its descendants fire pagehide and
+// unload, but Document::isFullyActive() is false from the start of dispose().
+static bool isFullyActiveOrUnloading(Document* document)
+{
+    while (true) {
+        auto* context = document->browsingContext();
+        if (!context || context->document() != document ||
+            (context->isDisposed() && !context->isUnloading())) {
+            return false;
+        }
+        if (context->isTopLevelBrowsingContext()) {
+            return true;
+        }
+        document = context->sourceElement()->document();
+    }
+}
+
 bool BroadcastChannel::isEligibleForMessaging() const
 {
 #if defined(STARFISH_ENABLE_WORKER)
@@ -85,7 +103,7 @@ bool BroadcastChannel::isEligibleForMessaging() const
         return !m_executionContext->workerGlobalScope()->isClosing();
     }
 #endif
-    return m_executionContext->document()->isFullyActive();
+    return isFullyActiveOrUnloading(m_executionContext->document());
 }
 
 void BroadcastChannel::postMessage(ScriptValue message)
@@ -388,6 +406,20 @@ void BroadcastChannelRegistry::removeAll(ExecutionContext* context)
                                       context;
                        }),
         m_entries.end());
+    // The message loop drops the tasks of the context without running them.
+    m_waitingReceivers.erase(std::remove(m_waitingReceivers.begin(),
+                                         m_waitingReceivers.end(), context),
+                             m_waitingReceivers.end());
+}
+
+void BroadcastChannelRegistry::didStartDelivery(ExecutionContext* receiver)
+{
+    auto it = std::find(m_waitingReceivers.begin(), m_waitingReceivers.end(),
+                        receiver);
+    // document.open() calls removeAll() but leaves the tasks in place.
+    if (it != m_waitingReceivers.end()) {
+        m_waitingReceivers.erase(it);
+    }
 }
 
 void BroadcastChannelRegistry::dropCollectedChannels()
@@ -472,11 +504,14 @@ void BroadcastChannelRegistry::post(BroadcastChannel* source,
         // The task belongs to the receiver: it still runs when the sender's
         // window closes, and goes away with the receiver's.
         auto* receiver = channel->executionContext();
+        m_waitingReceivers.push_back(receiver);
         receiver->webBase()->messageLoop()->addIdler(
             receiver->globalScope(),
-            [](size_t, void* data, void* data1) {
+            [](size_t, void* data, void* data1, void* data2) {
                 auto* channel = static_cast<BroadcastChannel*>(data);
                 auto* delivery = static_cast<Delivery*>(data1);
+                static_cast<BroadcastChannelRegistry*>(data2)->didStartDelivery(
+                    channel->executionContext());
                 Optional<MessageEvent*> event;
                 if (!channel->isClosed() && channel->isEligibleForMessaging()) {
                     event = channel->createEvent(delivery->record.value());
@@ -488,7 +523,7 @@ void BroadcastChannelRegistry::post(BroadcastChannel* source,
                     channel->dispatchEventByUA(event.value());
                 }
             },
-            channel, delivery);
+            channel, delivery, this);
     }
 }
 
@@ -642,10 +677,32 @@ void BroadcastChannelRegistry::receive(WorkerProxy* proxy, String* name,
         // The clone failed in this realm as it did for the events above,
         // which report it as messageerror. No script waits for this copy.
     }
+    // A task from another thread can run before older tasks of this thread, but
+    // HTML delivers broadcasts in posting order. Queue behind the ones that
+    // still wait. Decide once: a listener below can post a newer message.
+    bool mustWait = !m_waitingReceivers.empty();
     for (auto& entry : events) {
-        if (!entry.first->isClosed() && entry.first->isEligibleForMessaging()) {
-            entry.first->dispatchEventByUA(entry.second);
+        auto* channel = entry.first;
+        if (!mustWait) {
+            if (!channel->isClosed() && channel->isEligibleForMessaging()) {
+                channel->dispatchEventByUA(entry.second);
+            }
+            continue;
         }
+        auto* receiver = channel->executionContext();
+        m_waitingReceivers.push_back(receiver);
+        receiver->webBase()->messageLoop()->addIdler(
+            receiver->globalScope(),
+            [](size_t, void* data, void* data1, void* data2) {
+                auto* channel = static_cast<BroadcastChannel*>(data);
+                static_cast<BroadcastChannelRegistry*>(data2)->didStartDelivery(
+                    channel->executionContext());
+                if (!channel->isClosed() && channel->isEligibleForMessaging()) {
+                    channel->dispatchEventByUA(
+                        static_cast<MessageEvent*>(data1));
+                }
+            },
+            channel, entry.second, this);
     }
 }
 #endif

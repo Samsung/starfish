@@ -1045,6 +1045,9 @@ void Document::dispose()
         Event* e = new Event(executionContext(), eventType);
         EventTarget::dispatchEventByUA(body, e);
     }
+    if (auto* context = browsingContext()) {
+        context->didFireUnload();
+    }
 
     size_t discardedScripts =
         m_parserModuleScripts.size() + m_dynamicModuleScripts.size();

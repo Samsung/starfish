@@ -154,6 +154,7 @@ BrowsingContext::BrowsingContext(WebView* webView, HTMLIFrameElement* source,
 void BrowsingContext::initFlags()
 {
     m_disposed = false;
+    m_isUnloading = false;
     m_needsStyleRecalc = false;
     m_styleRecalcRenderingSkipped = false;
     m_needsStyleRecalcForWholeDocument = false;
@@ -794,6 +795,7 @@ void BrowsingContext::onIdle()
 void BrowsingContext::dispose()
 {
     m_disposed = true;
+    m_isUnloading = true;
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     for (size_t i = 0; i < m_existingMediaElements.size(); i++) {
         if (auto element = m_existingMediaElements[i].get()) {

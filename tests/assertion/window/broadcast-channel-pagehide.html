@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BroadcastChannel while a document unloads</title>
+</head>
+<body>
+<p>A document is still fully active while it fires pagehide, so a message it
+posts then is delivered. The page must log no failed assertion.</p>
+<script>
+// https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { console.log('[broadcast-channel-pagehide] done'); };
+}
+
+function later(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+// Resolves once the new frame has been shown; only then does it fire pagehide.
+function addFrame(doc) {
+  var frame = doc.createElement('iframe');
+  doc.body.appendChild(frame);
+  return later(100).then(function () { return frame; });
+}
+
+function check(label, expected, act) {
+  var received = [];
+  var channel = new BroadcastChannel(label);
+  channel.onmessage = function (e) { received.push(e.data); };
+  return act(label).then(function () { return later(200); }).then(function () {
+    channel.close();
+    console.assert(received.join() === expected,
+                   label + ': expected "' + expected + '", received "' + received.join() + '"');
+  });
+}
+
+function postOnPagehide(frame, name, data) {
+  var win = frame.contentWindow;
+  var channel = new win.BroadcastChannel(name);
+  win.addEventListener('pagehide', function () { channel.postMessage(data); });
+  return channel;
+}
+
+check('removed frame', 'open,made in pagehide', function (name) {
+  return addFrame(document).then(function (frame) {
+    var Channel = frame.contentWindow.BroadcastChannel;
+    var channel = postOnPagehide(frame, name, 'open');
+    var made;
+    frame.contentWindow.addEventListener('pagehide', function () {
+      made = new Channel(name);
+      made.postMessage('made in pagehide');
+    });
+    frame.remove();
+    channel.postMessage('too late');
+    if (made) made.postMessage('too late');
+  });
+}).then(function () {
+  return check('navigated frame', 'leaving', function (name) {
+    return addFrame(document).then(function (frame) {
+      postOnPagehide(frame, name, 'leaving');
+      frame.src = 'data:text/html,next';
+    });
+  });
+}).then(function () {
+  return check('nested frame', 'outer,inner', function (name) {
+    return addFrame(document).then(function (outer) {
+      return addFrame(outer.contentDocument).then(function (inner) {
+        postOnPagehide(outer, name, 'outer');
+        postOnPagehide(inner, name, 'inner');
+        outer.remove();
+      });
+    });
+  });
+}).then(function () { testEnd(); });
+</script>
+</body>
+</html>
