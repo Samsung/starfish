@@ -22,6 +22,7 @@
 #include "core/dom/DOMException.h"
 #include "core/dom/ExecutionContext.h"
 #include "core/fetch/stream/QueuingStrategy.h"
+#include "core/fetch/stream/TransformStream.h"
 #include "core/fetch/stream/WritableStream.h"
 #include "core/fetch/stream/WritableStreamDefaultController.h"
 #include "core/fetch/stream/WritableStreamDefaultWriter.h"
@@ -43,14 +44,10 @@ struct WritableStream::SinkSettlement : public gc {
     }
 };
 
-// https://streams.spec.whatwg.org/#ws-constructor
-WritableStream::WritableStream(ExecutionContext* executionContext,
-                               Optional<ScriptObject> underlyingSink,
-                               ScriptValue strategy)
+WritableStream::WritableStream(ExecutionContext* executionContext)
     : ScriptWrappable(this)
     , m_executionContext(executionContext)
     , m_controller(new WritableStreamDefaultController(executionContext, this))
-    , m_sink(underlyingSink)
     , m_first(0)
     , m_highWaterMark(1)
     , m_queueTotalSize(0)
@@ -65,6 +62,35 @@ WritableStream::WritableStream(ExecutionContext* executionContext,
     , m_pendingAbortWasAlreadyErroring(false)
     , m_observingSink(false)
 {
+}
+
+void WritableStream::setStrategy(const QueuingStrategy& strategy)
+{
+    m_highWaterMark = strategy.highWaterMark;
+    m_sizeAlgorithm = strategy.size;
+    m_hasChunkSizes = strategy.size.hasValue();
+    m_backpressure = controllerGetBackpressure();
+}
+
+// https://streams.spec.whatwg.org/#create-writable-stream
+WritableStream::WritableStream(ExecutionContext* executionContext,
+                               TransformStream* transform,
+                               const QueuingStrategy& strategy,
+                               ScriptValue startPromise)
+    : WritableStream(executionContext)
+{
+    m_transform = transform;
+    setStrategy(strategy);
+    observeSinkResult(SinkOperation::Start, startPromise, {});
+}
+
+// https://streams.spec.whatwg.org/#ws-constructor
+WritableStream::WritableStream(ExecutionContext* executionContext,
+                               Optional<ScriptObject> underlyingSink,
+                               ScriptValue strategy)
+    : WritableStream(executionContext)
+{
+    m_sink = underlyingSink;
     struct Setup {
         WritableStream* stream;
         ScriptValue strategy;
@@ -98,10 +124,7 @@ WritableStream::WritableStream(ExecutionContext* executionContext,
                 }
             }
             strategy.validateHighWaterMark(state);
-            stream->m_highWaterMark = strategy.highWaterMark;
-            stream->m_sizeAlgorithm = strategy.size;
-            stream->m_hasChunkSizes = strategy.size.hasValue();
-            stream->m_backpressure = stream->controllerGetBackpressure();
+            stream->setStrategy(strategy);
             return start ? callScriptFunction(
                                state, start.value(), &setup->controller, 1,
                                createScriptValue(stream->m_sink.value()))
@@ -252,6 +275,12 @@ void WritableStream::finishErroring()
     ScriptValue reason = m_pendingAbortReason;
     m_pendingAbortReason = scriptUndefined();
     m_abortingPromise = abortPromise;
+    if (m_transform) {
+        auto result = m_transform->sinkAbort(reason);
+        controllerClearAlgorithms();
+        observeSinkPromise(SinkOperation::Abort, result);
+        return;
+    }
     Optional<ScriptValue> exception;
     auto result = invokeSink(m_abortAlgorithm, &reason, 1, exception);
     controllerClearAlgorithms();
@@ -377,6 +406,7 @@ void WritableStream::controllerAdvanceQueueIfNeeded()
 void WritableStream::controllerClearAlgorithms()
 {
     m_sink = NullOption;
+    m_transform = NullOption;
     m_writeAlgorithm = NullOption;
     m_closeAlgorithm = NullOption;
     m_abortAlgorithm = NullOption;
@@ -451,6 +481,12 @@ void WritableStream::controllerProcessClose()
     m_inFlightCloseRequest = m_closeRequest;
     m_closeRequest = NullOption;
     m_closeQueued = false;
+    if (m_transform) {
+        auto result = m_transform->sinkClose();
+        controllerClearAlgorithms();
+        observeSinkPromise(SinkOperation::Close, result);
+        return;
+    }
     Optional<ScriptValue> exception;
     auto result = invokeSink(m_closeAlgorithm, nullptr, 0, exception);
     controllerClearAlgorithms();
@@ -462,6 +498,10 @@ void WritableStream::controllerProcessWrite(ScriptValue chunk)
 {
     m_inFlightWriteRequest = m_writeRequests[m_first];
     m_writeRequests[m_first] = nullptr;
+    if (m_transform) {
+        observeSinkPromise(SinkOperation::Write, m_transform->sinkWrite(chunk));
+        return;
+    }
     ScriptValue argv[] = { chunk, m_controller->scriptValue() };
     Optional<ScriptValue> exception;
     auto result = invokeSink(m_writeAlgorithm, argv, 2, exception);
@@ -582,6 +622,28 @@ void WritableStream::scheduleSinkSettlement(SinkOperation operation,
         new SinkSettlement(this, operation, rejected, value));
 }
 
+// The sink runs one algorithm at a time, so one pair of reaction functions
+// serves every promise it returns.
+void WritableStream::createSinkReactions()
+{
+    if (!m_sinkFulfilled) {
+        m_sinkFulfilled = createScriptCallback("", sinkReaction<false>, 1);
+        m_sinkRejected = createScriptCallback("", sinkReaction<true>, 1);
+    }
+    // The shared reactions can attribute a result to one operation only.
+    STARFISH_ASSERT(!m_observingSink);
+}
+
+void WritableStream::observeSinkPromise(SinkOperation operation,
+                                        ScriptValue promise)
+{
+    createSinkReactions();
+    m_observedOperation = operation;
+    m_observingSink = true;
+    thenScriptPromise(scriptBindingInstance(), promise, m_sinkFulfilled.value(),
+                      m_sinkRejected.value());
+}
+
 // A sink algorithm's outcome is acted on in a promise reaction, also when the
 // algorithm is absent, returned a plain value or threw: the standard wraps
 // each of those in a promise first.
@@ -597,14 +659,7 @@ void WritableStream::observeSinkResult(SinkOperation operation,
         scheduleSinkSettlement(operation, false, scriptUndefined());
         return;
     }
-    // The sink runs one algorithm at a time, so one pair of reaction
-    // functions serves every promise it returns.
-    if (!m_sinkFulfilled) {
-        m_sinkFulfilled = createScriptCallback("", sinkReaction<false>, 1);
-        m_sinkRejected = createScriptCallback("", sinkReaction<true>, 1);
-    }
-    // The shared reactions can attribute a result to one operation only.
-    STARFISH_ASSERT(!m_observingSink);
+    createSinkReactions();
     m_observedOperation = operation;
     m_observingSink = true;
     Optional<ScriptValue> error;

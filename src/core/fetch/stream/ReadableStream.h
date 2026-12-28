@@ -28,7 +28,9 @@ namespace Starfish {
 
 class ReadableStreamDefaultController;
 class MessagePort;
+struct QueuingStrategy;
 class ReadRequest;
+class TransformStream;
 class ReadableStreamDefaultReader;
 class ReadableStreamBuffer;
 enum class BodyType;
@@ -57,6 +59,10 @@ public:
     ReadableStream(ExecutionContext* executionContext,
                    Optional<ScriptObject> underlyingSource,
                    ScriptValue options);
+    // The readable side of |transform|, which supplies the source algorithms.
+    ReadableStream(ExecutionContext* executionContext,
+                   TransformStream* transform, const QueuingStrategy& strategy,
+                   ScriptValue startPromise);
 
     void* operator new(size_t size);
     void* operator new[](size_t size) = delete;
@@ -101,6 +107,14 @@ public:
     // there is nothing to wait for.
     ScriptValue cancelSource(ScriptValue reason);
     bool enqueueScriptChunk(ScriptValue chunk);
+
+    // https://streams.spec.whatwg.org/#rs-default-controller-abstract-ops
+    // Enqueues into a stream that has a source; returns the exception to
+    // throw, if any.
+    Optional<ScriptValue> controllerEnqueue(ScriptValue chunk);
+    bool controllerCanCloseOrEnqueue() const;
+    bool controllerHasBackpressure() const;
+
     void deliverTransferMessage(MessagePort* port, bool sender, unsigned type,
                                 ScriptValue value);
     void resolveData(Promise* promise, ExecutionContext* executionContext,
@@ -120,7 +134,11 @@ private:
     struct SourceState;
     class TransferSender;
     void pullIfNeeded();
+    bool controllerShouldCallPull() const;
     void observeSourceResult(ScriptValue result);
+    void observeSourcePromise(ScriptValue promise);
+    ScriptValue createSourceFulfilledCallback();
+    ScriptValue createSourceRejectedCallback();
     void sourceFulfilled();
     Optional<SourceState*> m_source;
     Optional<ScriptValue> m_error;

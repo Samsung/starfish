@@ -25,6 +25,8 @@
 namespace Starfish {
 
 class ExecutionContext;
+struct QueuingStrategy;
+class TransformStream;
 class WritableStreamDefaultController;
 class WritableStreamDefaultWriter;
 
@@ -40,6 +42,10 @@ public:
 
     WritableStream(ExecutionContext* executionContext,
                    Optional<ScriptObject> underlyingSink, ScriptValue strategy);
+    // The writable side of |transform|, which supplies the sink algorithms.
+    WritableStream(ExecutionContext* executionContext,
+                   TransformStream* transform, const QueuingStrategy& strategy,
+                   ScriptValue startPromise);
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(WritableStream)
 
@@ -91,6 +97,9 @@ public:
     Promise* rejectedWithTypeError(const char* message);
 
 private:
+    explicit WritableStream(ExecutionContext* executionContext);
+    void setStrategy(const QueuingStrategy& strategy);
+
     void dealWithRejection(ScriptValue error);
     void finishErroring();
     void finishInFlightClose();
@@ -119,6 +128,8 @@ private:
                            size_t argc, Optional<ScriptValue>& exception);
     void observeSinkResult(SinkOperation operation, ScriptValue result,
                            Optional<ScriptValue> exception);
+    void observeSinkPromise(SinkOperation operation, ScriptValue promise);
+    void createSinkReactions();
     void sinkSettled(SinkOperation operation, bool rejected, ScriptValue value);
     template <bool rejected>
     static ScriptValue sinkReaction(ScriptExecutionState state, ScriptValue,
@@ -130,7 +141,9 @@ private:
     Optional<WritableStreamDefaultWriter*> m_writer;
 
     // The underlying sink and its algorithms; cleared once no longer callable.
+    // A stream has either a script sink or a transform.
     Optional<ScriptObject> m_sink;
+    Optional<TransformStream*> m_transform;
     Optional<ScriptValue> m_writeAlgorithm;
     Optional<ScriptValue> m_closeAlgorithm;
     Optional<ScriptValue> m_abortAlgorithm;

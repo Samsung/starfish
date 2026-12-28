@@ -1,0 +1,9 @@
+// https://streams.spec.whatwg.org/#ts-class
+[
+  CustomConstructor(optional object transformer, optional any writableStrategy, optional any readableStrategy),
+  Exposed=(Window,Worker),
+  ConstructorCallWith=ExecutionContext
+] interface TransformStream {
+  readonly attribute ReadableStream readable;
+  readonly attribute WritableStream writable;
+};

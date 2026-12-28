@@ -1,0 +1,9 @@
+// https://streams.spec.whatwg.org/#ts-default-controller-class
+[
+  Exposed=(Window,Worker)
+] interface TransformStreamDefaultController {
+  readonly attribute unrestricted double? desiredSize;
+  void enqueue(optional any chunk);
+  void error(optional any reason);
+  void terminate();
+};

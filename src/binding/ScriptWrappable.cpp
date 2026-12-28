@@ -1477,6 +1477,13 @@ static ScriptValue promiseOrRejection(ScriptBindingInstance* instance,
     return promise->scriptValue();
 }
 
+ScriptValue toScriptPromise(ScriptBindingInstance* instance, ScriptValue value)
+{
+    return promiseOrRejection(instance,
+                              Evaluator::execute(instance->scriptContext(),
+                                                 promiseResolvedWith, value));
+}
+
 ScriptValue callScriptPromiseFunction(ScriptBindingInstance* instance,
                                       ScriptValue fn, ScriptValue* argv,
                                       size_t argc, ScriptValue thisValue)
@@ -3338,6 +3345,34 @@ void Promise::reject(ScriptValue v)
             return ValueRef::createUndefined();
         },
         this, v);
+}
+
+void Promise::resolve(ScriptValue v)
+{
+    if (!isObjectScriptValue(v)) {
+        fulfill(v);
+        return;
+    }
+    auto fulfilled = createScriptCallback(
+        "",
+        [](ScriptExecutionState state, ScriptValue, size_t, ScriptValue* argv,
+           bool) -> ScriptValue {
+            static_cast<Promise*>(scriptCalleeWrappable(state))
+                ->fulfill(argv[0]);
+            return scriptUndefined();
+        },
+        1);
+    auto rejected = createScriptCallback(
+        "",
+        [](ScriptExecutionState state, ScriptValue, size_t, ScriptValue* argv,
+           bool) -> ScriptValue {
+            static_cast<Promise*>(scriptCalleeWrappable(state))
+                ->reject(argv[0]);
+            return scriptUndefined();
+        },
+        1);
+    thenScriptPromise(m_instance, toScriptPromise(m_instance, v), fulfilled,
+                      rejected);
 }
 
 ScriptValue Promise::then(ScriptValue handler)

@@ -281,6 +281,8 @@ void observeScriptPromiseResolution(ScriptBindingInstance* instance,
                                     ScriptValue value, ScriptValue fulfilled,
                                     ScriptValue rejected,
                                     Optional<ScriptValue>& error);
+// A new promise resolved with |value|, following it when it is a thenable.
+ScriptValue toScriptPromise(ScriptBindingInstance* instance, ScriptValue value);
 // Calls a function whose Web IDL return type is a promise: its result becomes
 // a promise and an exception a rejection.
 ScriptValue callScriptPromiseFunction(ScriptBindingInstance* instance,
@@ -765,6 +767,8 @@ public:
     }
     void fulfill(ScriptValue v);
     void reject(ScriptValue v);
+    // Unlike fulfill(), follows |v| when it is a thenable.
+    void resolve(ScriptValue v);
     ScriptValue then(ScriptValue handler);
     ScriptValue then(ScriptValue onFulfilled, ScriptValue onRejected);
     ScriptValue promiseResult();

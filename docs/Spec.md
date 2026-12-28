@@ -2577,7 +2577,9 @@ files an installed app can read.
 | `WritableStream` | Accepts an underlying sink with `start`, `write`, `close`, and `abort` callbacks plus a queuing strategy. Exposes `abort`, `close`, `getWriter`, and `locked`. **Not transferable.** |
 | `WritableStreamDefaultWriter` | `write()`, `close()`, `abort()`, `releaseLock()`, `closed`, `ready`, `desiredSize` exposed. |
 | `WritableStreamDefaultController` | Exposes `error` and `signal` on controller objects passed to an underlying sink. |
-| **Not exposed** | `TransformStream`, `ReadableStreamBYOBReader`. Globals are `undefined`. |
+| `TransformStream` | Accepts a transformer with `start`, `transform`, `flush`, and `cancel` callbacks plus writable and readable queuing strategies. Exposes `readable` and `writable`. **Not transferable.** |
+| `TransformStreamDefaultController` | Exposes `enqueue`, `error`, `terminate`, and `desiredSize` on controller objects passed to a transformer. |
+| **Not exposed** | `ReadableStreamBYOBReader`. Global is `undefined`. |
 | **Blob** | `Blob.stream()` is NOT exposed. Use `await blob.text()` / `.arrayBuffer()`. |
 
 ### CSP (Content Security Policy)

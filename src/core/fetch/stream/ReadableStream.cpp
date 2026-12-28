@@ -29,6 +29,7 @@
 #include "core/fetch/stream/ReadableStreamDefaultController.h"
 #include "core/fetch/stream/ReadableStreamDefaultReader.h"
 #include "core/fetch/stream/ReadableStreamBuffer.h"
+#include "core/fetch/stream/TransformStream.h"
 
 namespace Starfish {
 namespace {
@@ -137,7 +138,9 @@ namespace {
 } // namespace
 
 struct ReadableStream::SourceState : public gc {
+    // A stream has either a script source or a transform.
     Optional<ScriptObject> source;
+    Optional<TransformStream*> transform;
     Optional<ScriptValue> pull;
     Optional<ScriptValue> cancel;
     Optional<ScriptValue> size;
@@ -155,6 +158,7 @@ struct ReadableStream::SourceState : public gc {
     void clearAlgorithms()
     {
         source = nullptr;
+        transform = nullptr;
         pull = nullptr;
         cancel = nullptr;
         size = nullptr;
@@ -398,14 +402,42 @@ bool ReadableStream::enqueueScriptChunk(ScriptValue chunk)
     if (!m_source) {
         return false;
     }
+    if (auto exception = controllerEnqueue(chunk)) {
+        throwScriptException(scriptBindingInstance(), exception.value());
+    }
+    return true;
+}
+
+// https://streams.spec.whatwg.org/#readable-stream-default-controller-can-close-or-enqueue
+bool ReadableStream::controllerCanCloseOrEnqueue() const
+{
+    return m_state == Readable &&
+           !(m_source && m_source.value()->closeRequested);
+}
+
+// https://streams.spec.whatwg.org/#rs-default-controller-has-backpressure
+bool ReadableStream::controllerHasBackpressure() const
+{
+    return !controllerShouldCallPull();
+}
+
+// https://streams.spec.whatwg.org/#readable-stream-default-controller-should-call-pull
+bool ReadableStream::controllerShouldCallPull() const
+{
     auto* source = m_source.value();
-    if (m_state != Readable || source->closeRequested) {
-        auto* instance = scriptBindingInstance();
-        throwScriptException(
-            instance,
-            createScriptValue(scriptTypeError(
-                instance, String::fromUTF8("Stream is not readable"))));
-        return true;
+    return source->started && controllerCanCloseOrEnqueue() &&
+           (m_reader->hasReadRequests() ||
+            source->highWaterMark > source->queueTotalSize);
+}
+
+// https://streams.spec.whatwg.org/#readable-stream-default-controller-enqueue
+Optional<ScriptValue> ReadableStream::controllerEnqueue(ScriptValue chunk)
+{
+    auto* source = m_source.value();
+    if (!controllerCanCloseOrEnqueue()) {
+        return createScriptValue(
+            scriptTypeError(scriptBindingInstance(),
+                            String::fromUTF8("Stream is not readable")));
     }
     if (m_reader->hasReadRequests()) {
         m_reader->fulfillReadRequest(chunk, false);
@@ -430,9 +462,7 @@ bool ReadableStream::enqueueScriptChunk(ScriptValue chunk)
                 &call, exception);
             if (exception) {
                 error(exception.value());
-                throwScriptException(scriptBindingInstance(),
-                                     exception.value());
-                return true;
+                return exception;
             }
             size = scriptValueAsDouble(result);
             if (!(size >= 0) || !std::isfinite(size)) {
@@ -440,8 +470,7 @@ bool ReadableStream::enqueueScriptChunk(ScriptValue chunk)
                     scriptRangeError(scriptBindingInstance(),
                                      String::fromUTF8("Invalid chunk size")));
                 error(reason);
-                throwScriptException(scriptBindingInstance(), reason);
-                return true;
+                return reason;
             }
             source->sizes.push_back(size);
         }
@@ -449,7 +478,7 @@ bool ReadableStream::enqueueScriptChunk(ScriptValue chunk)
         source->queueTotalSize += size;
     }
     pullIfNeeded();
-    return true;
+    return {};
 }
 
 void ReadableStream::requestChunk(ReadRequest* request)
@@ -490,9 +519,7 @@ void ReadableStream::requestChunk(ReadRequest* request)
 void ReadableStream::pullIfNeeded()
 {
     auto* source = m_source.value();
-    if (!source->started || m_state != Readable || source->closeRequested ||
-        (!m_reader->hasReadRequests() &&
-         source->highWaterMark <= source->queueTotalSize)) {
+    if (!controllerShouldCallPull()) {
         return;
     }
     if (source->pulling) {
@@ -502,6 +529,11 @@ void ReadableStream::pullIfNeeded()
     if (source->port) {
         source->pulling = true;
         sendStreamMessage(source->port.value(), Pull, scriptUndefined());
+        return;
+    }
+    if (source->transform) {
+        source->pulling = true;
+        observeSourcePromise(source->transform.value()->sourcePull());
         return;
     }
     if (!source->pull) {
@@ -554,7 +586,25 @@ void ReadableStream::observeSourceResult(ScriptValue value)
             this);
         return;
     }
-    auto fulfilled = createScriptCallback(
+    Optional<ScriptValue> exception;
+    observeScriptPromiseResolution(scriptBindingInstance(), value,
+                                   createSourceFulfilledCallback(),
+                                   createSourceRejectedCallback(), exception);
+    if (exception) {
+        error(exception.value());
+    }
+}
+
+void ReadableStream::observeSourcePromise(ScriptValue promise)
+{
+    thenScriptPromise(scriptBindingInstance(), promise,
+                      createSourceFulfilledCallback(),
+                      createSourceRejectedCallback());
+}
+
+ScriptValue ReadableStream::createSourceFulfilledCallback()
+{
+    return createScriptCallback(
         "",
         [](ScriptExecutionState state, ScriptValue, size_t, ScriptValue*,
            bool) -> ScriptValue {
@@ -563,7 +613,11 @@ void ReadableStream::observeSourceResult(ScriptValue value)
             return scriptUndefined();
         },
         1);
-    auto rejected = createScriptCallback(
+}
+
+ScriptValue ReadableStream::createSourceRejectedCallback()
+{
+    return createScriptCallback(
         "",
         [](ScriptExecutionState state, ScriptValue, size_t, ScriptValue* argv,
            bool) -> ScriptValue {
@@ -572,12 +626,6 @@ void ReadableStream::observeSourceResult(ScriptValue value)
             return scriptUndefined();
         },
         1);
-    Optional<ScriptValue> exception;
-    observeScriptPromiseResolution(scriptBindingInstance(), value, fulfilled,
-                                   rejected, exception);
-    if (exception) {
-        error(exception.value());
-    }
 }
 
 ScriptValue ReadableStream::cancelSource(ScriptValue reason)
@@ -601,6 +649,10 @@ ScriptValue ReadableStream::cancelSource(ScriptValue reason)
             close();
             return callScriptPromiseFunction(scriptBindingInstance(), callback,
                                              &reason, 1, receiver);
+        } else if (source->transform) {
+            auto* transform = source->transform.value();
+            close();
+            return transform->sourceCancel(reason);
         }
     }
     close();
@@ -615,6 +667,21 @@ ReadableStream::ReadableStream(ExecutionContext* executionContext)
     , m_state(State::Readable)
     , m_disturbed(false)
 {
+}
+
+// https://streams.spec.whatwg.org/#create-readable-stream
+ReadableStream::ReadableStream(ExecutionContext* executionContext,
+                               TransformStream* transform,
+                               const QueuingStrategy& strategy,
+                               ScriptValue startPromise)
+    : ReadableStream(executionContext)
+{
+    m_source = new SourceState();
+    auto* source = m_source.value();
+    source->transform = transform;
+    source->highWaterMark = strategy.highWaterMark;
+    source->size = strategy.size;
+    observeSourceResult(startPromise);
 }
 
 ReadableStream::ReadableStream(ExecutionContext* executionContext,
