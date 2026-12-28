@@ -42,6 +42,9 @@
 using namespace Escargot;
 
 #ifdef STARFISH_ENABLE_TEST
+#if defined(STARFISH_ENABLE_WORKER)
+#include "core/dom/BroadcastChannel.h"
+#endif
 #include <png.h>
 #include <fstream>
 #include <vector>
@@ -748,6 +751,18 @@ static ValueRef* forceGCFunction(ExecutionStateRef* state, ValueRef* thisValue,
     return scriptUndefined();
 }
 
+#if defined(STARFISH_ENABLE_WORKER)
+static ValueRef* broadcastChannelWorkerSubscriptionCountFunction(
+    ExecutionStateRef* state, ValueRef* thisValue, size_t argc, ValueRef** argv,
+    bool isNewExpression)
+{
+    GENERATE_WINDOW();
+    auto channels = window->starfish()->broadcastChannels();
+    return ValueRef::create(static_cast<double>(
+        channels ? channels.value()->workerSubscriptionCountForTest() : 0));
+}
+#endif
+
 static ValueRef* testEndFunction(ExecutionStateRef* state, ValueRef* thisValue,
                                  size_t argc, ValueRef** argv,
                                  bool isNewExpression)
@@ -1320,6 +1335,9 @@ void Window::postInit(ScriptBindingInstance* instance)
             DEFINE_TEST_FUNCTION(testAssert, 1);
             DEFINE_TEST_FUNCTION(testEnd, 0);
             DEFINE_TEST_FUNCTION(forceGC, 0);
+#if defined(STARFISH_ENABLE_WORKER)
+            DEFINE_TEST_FUNCTION(broadcastChannelWorkerSubscriptionCount, 0);
+#endif
             DEFINE_TEST_FUNCTION(testImgDiff, 2);
             DEFINE_TEST_FUNCTION(wptTestEnd, 0);
             // PNG pixel color check functions

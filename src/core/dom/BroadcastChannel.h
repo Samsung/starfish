@@ -46,6 +46,9 @@ public:
 
     DEFINE_GETTER(String*, name);
     DEFINE_GETTER(bool, isClosed);
+#if defined(STARFISH_ENABLE_WORKER)
+    DEFINE_GETTER(uint64_t, creationSequence);
+#endif
 
     void postMessage(ScriptValue message);
     void close();
@@ -64,11 +67,14 @@ public:
     MessageEvent* createEvent(SerializeWithTransferResult* record);
 
 protected:
-    void didAddEventListener() override;
+    void didChangeEventListeners() override;
 
 private:
     ExecutionContext* m_executionContext;
     String* m_name;
+#if defined(STARFISH_ENABLE_WORKER)
+    uint64_t m_creationSequence;
+#endif
     bool m_isClosed{ false };
 };
 
@@ -76,7 +82,7 @@ private:
 // or those of one dedicated worker. It also lists the names that the workers
 // owned by this heap have open. A message travels from a heap to its owner and
 // to its workers, each of which passes it on, through the proxies that already
-// carry Worker.postMessage(); so threads share no state.
+// carry Worker.postMessage(). Channel objects stay on their own heaps.
 class BroadcastChannelRegistry : public gc {
 public:
     static BroadcastChannelRegistry* ensure(ExecutionContext* context);
@@ -84,7 +90,7 @@ public:
 
     void add(BroadcastChannel* channel);
     void remove(BroadcastChannel* channel);
-    void keepAlive(BroadcastChannel* channel);
+    void updateListenerRoot(BroadcastChannel* channel, bool hasListener);
     void removeAll(ExecutionContext* context);
 
     // Consumes the record.
@@ -95,16 +101,21 @@ public:
     void addWorkerChannel(WorkerProxy* proxy, String* name);
     void removeWorkerChannel(WorkerProxy* proxy, String* name);
     void removeWorker(WorkerProxy* proxy);
+#if defined(STARFISH_ENABLE_TEST)
+    size_t workerSubscriptionCountForTest() const
+    {
+        return m_workerChannels.size();
+    }
+#endif
     // The record belongs to the heap of the other side of the proxy.
     void receive(WorkerProxy* proxy, String* name,
-                 SerializeWithTransferResult* record);
+                 SerializeWithTransferResult* record, uint64_t sequence);
 #endif
 
 private:
     struct Entry {
         WeakPointer<BroadcastChannel> channel;
-        // Set once the channel has a listener. Without one, a channel that
-        // script dropped without close() can be collected.
+        // Only message and messageerror listeners keep an open channel alive.
         Optional<BroadcastChannel*> listening;
     };
 
@@ -124,12 +135,16 @@ private:
     // the name open.
     GCVector<WorkerProxy*> neighbors(ExecutionContext* context, String* name,
                                      Optional<WorkerProxy*> except = {});
-    bool hasOpenChannel(ExecutionContext* context, String* name);
+    bool hasOpenChannel(String* name);
+    void closeUpstreamIfUnused(ExecutionContext* context, String* name);
+    void didCollectWorkerChannel(BroadcastChannel* channel);
     static void sendCopies(const GCVector<WorkerProxy*>& proxies, String* name,
                            ExecutionContext* context,
-                           SerializeWithTransferResult* record);
+                           SerializeWithTransferResult* record,
+                           uint64_t sequence);
 
     GCVector<WorkerChannel> m_workerChannels;
+    GCUnorderedSet<String*> m_collectedWorkerChannelNames;
 #endif
 };
 

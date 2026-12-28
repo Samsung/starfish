@@ -50,6 +50,7 @@ namespace {
         uint64_t destination = ToEventTarget;
         // Copied from the String, which belongs to the sending heap.
         Optional<SerializedStringData*> channelName;
+        uint64_t broadcastSequence = 0;
     };
 } // namespace
 
@@ -161,13 +162,15 @@ void WorkerProxy::postBroadcastChannelClosed(String* name)
 }
 
 void WorkerProxy::postBroadcastMessage(String* name,
-                                       SerializeWithTransferResult* record)
+                                       SerializeWithTransferResult* record,
+                                       uint64_t sequence)
 {
-    sendBroadcast(BroadcastMessage, name, record);
+    sendBroadcast(BroadcastMessage, name, record, sequence);
 }
 
 void WorkerProxy::sendBroadcast(uint64_t destination, String* name,
-                                Optional<SerializeWithTransferResult*> record)
+                                Optional<SerializeWithTransferResult*> record,
+                                uint64_t sequence)
 {
     if (isClosed()) {
         if (record) {
@@ -176,8 +179,9 @@ void WorkerProxy::sendBroadcast(uint64_t destination, String* name,
         return;
     }
     auto* message = createSerializedMessage();
-    static_cast<WorkerMessage*>(message)->channelName =
-        new SerializedStringData(createScriptString(name));
+    auto* broadcast = static_cast<WorkerMessage*>(message);
+    broadcast->channelName = new SerializedStringData(createScriptString(name));
+    broadcast->broadcastSequence = sequence;
     if (record) {
         moveRecord(record.value(), message);
     }
@@ -185,7 +189,8 @@ void WorkerProxy::sendBroadcast(uint64_t destination, String* name,
 }
 
 void WorkerProxy::receiveBroadcast(uint64_t destination, String* name,
-                                   SerializeWithTransferResult* record)
+                                   SerializeWithTransferResult* record,
+                                   uint64_t sequence)
 {
     auto* channels = BroadcastChannelRegistry::ensure(m_ownerExecutionContext);
     if (destination == BroadcastChannelOpened) {
@@ -193,7 +198,7 @@ void WorkerProxy::receiveBroadcast(uint64_t destination, String* name,
     } else if (destination == BroadcastChannelClosed) {
         channels->removeWorkerChannel(this, name);
     } else {
-        channels->receive(this, name, record);
+        channels->receive(this, name, record, sequence);
     }
 }
 #endif
@@ -262,14 +267,15 @@ void WorkerProxy::postMessageToEntangledEventTarget(
                 sender->entangledEventTarget()->dispatchEventByUA(event);
 #if !defined(STARFISH_WEBWORKER_HOST)
             } else if (destination >= BroadcastChannelOpened) {
-                auto* name = static_cast<WorkerMessage*>(serializedMessage)
-                                 ->channelName.value();
+                auto* broadcast =
+                    static_cast<WorkerMessage*>(serializedMessage);
+                auto* name = broadcast->channelName.value();
                 receiver->receiveBroadcast(
                     destination,
                     toBrowserString(receiver->ownerExecutionContext()
                                         ->scriptBindingInstance(),
                                     name->toScriptString()),
-                    serializedMessage);
+                    serializedMessage, broadcast->broadcastSequence);
 #endif
             } else if (receiver->m_ports) {
                 auto* ports = receiver->m_ports.value();

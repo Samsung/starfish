@@ -274,6 +274,7 @@ public:
             }
         }
         m_eventListeners.clear();
+        didChangeEventListeners();
     }
 
 #if defined(STARFISH_ENABLE_CDP)
@@ -299,7 +300,7 @@ public:
     }
 
 protected:
-    virtual void didAddEventListener()
+    virtual void didChangeEventListeners()
     {
     }
 

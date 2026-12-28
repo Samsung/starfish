@@ -57,8 +57,8 @@ public:
     void postBroadcastChannelOpened(String* name);
     void postBroadcastChannelClosed(String* name);
     // Consumes the record.
-    void postBroadcastMessage(String* name,
-                              SerializeWithTransferResult* record);
+    void postBroadcastMessage(String* name, SerializeWithTransferResult* record,
+                              uint64_t sequence);
 #endif
 
     void postMessage(ScriptValue message,
@@ -95,9 +95,11 @@ protected:
     void clearPendingPostTask();
 #if !defined(STARFISH_WEBWORKER_HOST)
     void sendBroadcast(uint64_t destination, String* name,
-                       Optional<SerializeWithTransferResult*> record);
+                       Optional<SerializeWithTransferResult*> record,
+                       uint64_t sequence = 0);
     void receiveBroadcast(uint64_t destination, String* name,
-                          SerializeWithTransferResult* record);
+                          SerializeWithTransferResult* record,
+                          uint64_t sequence);
 #endif
     void sendMessage(SerializeWithTransferResult* message,
                      uint64_t destination);

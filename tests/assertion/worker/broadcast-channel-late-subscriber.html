@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>BroadcastChannel chooses its recipients when a worker posts</title>
+<script>
+const source = `
+  onmessage = ({data: name}) => {
+    const sender = new BroadcastChannel(name);
+    postMessage('creating receiver');
+    sender.postMessage(name);
+    postMessage(Date.now());
+    sender.close();
+  };
+`;
+const url = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}));
+
+async function attempt(number) {
+  const name = 'late subscriber ' + number;
+  const early = new BroadcastChannel(name);
+  const worker = new Worker(url);
+  let late;
+  let received = false;
+  let registeredAt;
+  let deadline;
+  try {
+    const timing = new Promise(resolve => {
+      worker.onmessage = ({data}) => {
+        if (data !== 'creating receiver') {
+          resolve(data);
+          return;
+        }
+        // Keep this task active while the worker finishes posting. Its
+        // broadcast can only be delivered when this callback returns.
+        const until = Date.now() + 50;
+        while (Date.now() < until) {}
+        registeredAt = Date.now();
+        late = new BroadcastChannel(name);
+        late.onmessage = () => { received = true; };
+      };
+    });
+    const delivery = new Promise(resolve => {
+      early.onmessage = ({data}) => resolve(data);
+    });
+    const timeout = new Promise((resolve, reject) => {
+      deadline = setTimeout(() => reject(new Error('worker delivery timed out')), 3000);
+    });
+    worker.postMessage(name);
+    const [postedBy, data] = await Promise.race([Promise.all([timing, delivery]), timeout]);
+    if (postedBy >= registeredAt) return null;
+    // Let the second channel's delivery task run if it was queued.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    console.log('Existing receiver got ' + data + ', late receiver: ' + received);
+    return data === name && !received;
+  } finally {
+    clearTimeout(deadline);
+    worker.terminate();
+    early.close();
+    if (late) late.close();
+  }
+}
+
+async function run() {
+  for (let retry = 0; retry < 5; ++retry) {
+    const result = await attempt(retry);
+    if (result !== null) return result;
+  }
+  throw new Error('could not establish that the worker posted before registration');
+}
+
+run().then(success => {
+  URL.revokeObjectURL(url);
+  console.assert(success, 'a channel created after postMessage received the broadcast');
+  if (window.testEnd) testEnd(success);
+}, error => {
+  URL.revokeObjectURL(url);
+  console.error(error);
+  if (window.testEnd) testEnd(false);
+});
+</script>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>BroadcastChannel with no remaining message listeners can be collected</title>
+<script>
+const collect = globalThis.forceGC || globalThis.gc;
+const refs = new Map();
+const noop = () => {};
+const sender = new BroadcastChannel('once');
+
+function track(name, configure) {
+  const channels = [];
+  for (let i = 0; i < 64; ++i) {
+    const channel = new BroadcastChannel(name);
+    configure(channel);
+    channels.push(new WeakRef(channel));
+  }
+  refs.set(name, channels);
+}
+
+let onceCalls = 0;
+track('never listened', noop);
+track('unrelated listener', channel => channel.addEventListener('other', noop));
+track('removed listener', channel => {
+  channel.addEventListener('message', noop);
+  channel.removeEventListener('message', noop);
+});
+track('cleared handler', channel => {
+  channel.onmessageerror = noop;
+  channel.onmessageerror = null;
+});
+track('aborted listener', channel => {
+  const controller = new AbortController();
+  channel.addEventListener('message', noop, {signal: controller.signal});
+  controller.abort();
+});
+track('once', channel => {
+  channel.addEventListener('message', () => ++onceCalls, {once: true});
+});
+
+function finish(success) {
+  clearTimeout(deadline);
+  sender.close();
+  if (window.testEnd) testEnd(success);
+}
+
+const deadline = setTimeout(() => {
+  clearInterval(interval);
+  console.assert(false, 'the once listeners did not all run');
+  finish(false);
+}, 5000);
+
+sender.postMessage('deliver once');
+const interval = setInterval(() => {
+  if (onceCalls !== 64) return;
+  clearInterval(interval);
+  if (!collect) {
+    console.assert(!window.testEnd, 'GC hook unavailable');
+    finish(false);
+    return;
+  }
+  collect();
+  setTimeout(() => {
+    collect();
+    let success = true;
+    for (const [name, channels] of refs) {
+      const alive = channels.filter(ref => ref.deref() !== undefined).length;
+      console.log(name + ': ' + alive + ' of 64 channels still alive');
+      // Conservative GC can retain a few stale references.
+      console.assert(alive < 8, name + ': ' + alive + ' channels still alive');
+      success = success && alive < 8;
+    }
+    finish(success);
+  }, 0);
+}, 10);
+</script>

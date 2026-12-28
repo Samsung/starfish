@@ -166,6 +166,7 @@ void DedicatedWorkerGlobalScope::dispose()
     }
 
     m_wasTerminated = true;
+    m_closing = true;
 
     if (m_workerObjectProxy) {
         m_workerObjectProxy->dispose();

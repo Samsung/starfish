@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Collected worker channels release their subscriptions</title>
+<script>
+const count = globalThis.broadcastChannelWorkerSubscriptionCount;
+const source = `
+  const size = 128;
+  let channels = Array.from({length: size}, (_, i) => new BroadcastChannel('worker GC ' + i));
+  const refs = channels.map(channel => new WeakRef(channel));
+  postMessage('ready');
+  onmessage = () => {
+    channels = null;
+    check();
+  };
+  function check() {
+    // Trigger worker GC and verify that it actually collected the channels.
+    Array.from({length: 32768}, (_, i) => ({index: i}));
+    const remaining = refs.filter(ref => ref.deref() !== undefined).length;
+    if (remaining <= 4) {
+      postMessage({remaining, size});
+    } else {
+      setTimeout(check, 0);
+    }
+  }
+`;
+const nestedSource = `
+  const url = URL.createObjectURL(new Blob([${JSON.stringify(source)}], {type: 'text/javascript'}));
+  const child = new Worker(url);
+  child.onmessage = ({data}) => postMessage(data);
+  onmessage = ({data}) => child.postMessage(data);
+`;
+
+async function checkWorker(script, label) {
+  const baseline = count ? count() : 0;
+  const url = URL.createObjectURL(new Blob([script], {type: 'text/javascript'}));
+  const worker = new Worker(url);
+  let timer;
+  let registered;
+  try {
+    const collected = new Promise(resolve => {
+      worker.onmessage = ({data}) => {
+        if (data === 'ready') {
+          registered = count ? count() - baseline : 0;
+          worker.postMessage('release channels');
+        } else {
+          resolve(data);
+        }
+      };
+    });
+    const timeout = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(label + ' did not collect channels')), 10000);
+    });
+    const {remaining, size} = await Promise.race([collected, timeout]);
+
+    // Wait for the GC cleanup messages to reach the page, including a
+    // possible hop through the parent worker.
+    const until = Date.now() + 2000;
+    let subscriptions = count ? count() - baseline : 0;
+    while (subscriptions > remaining && Date.now() < until) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      subscriptions = count() - baseline;
+    }
+    console.log(label + ': ' + remaining + ' of ' + size + ' channels remain, with ' +
+                subscriptions + ' subscriptions');
+    console.assert(!count || registered === size, label + ' did not register all channels');
+    console.assert(subscriptions <= remaining, label + ' retained subscriptions for collected channels');
+    return !count || (registered === size && subscriptions <= remaining);
+  } finally {
+    clearTimeout(timer);
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function run() {
+  if (!count && window.testEnd) throw new Error('worker subscription count hook unavailable');
+  const direct = await checkWorker(source, 'dedicated worker');
+  const nested = await checkWorker(nestedSource, 'nested worker');
+  return direct && nested;
+}
+
+run().then(success => {
+  if (window.testEnd) testEnd(success);
+}, error => {
+  console.error(error);
+  if (window.testEnd) testEnd(false);
+});
+</script>

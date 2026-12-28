@@ -1258,6 +1258,7 @@ tests/assertion/window/location-reload.html
 tests/assertion/window/location-assign-history.html
 tests/assertion/window/postmessage-file-origin.html
 tests/assertion/window/broadcast-channel-lifetime.html
+tests/assertion/window/broadcast-channel-listener-gc.html
 tests/assertion/window/broadcast-channel-opaque-origin.html
 tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/window/window-focus.html
@@ -1331,6 +1332,8 @@ tests/assertion/media/media-error-survives-gc.html
 tests/assertion/websocket/bufferedAmount-after-close.html
 tests/assertion/websocket/worker-terminate.html
 tests/assertion/worker/broadcast-channel.html
+tests/assertion/worker/broadcast-channel-late-subscriber.html
+tests/assertion/worker/broadcast-channel-subscription-gc.html
 tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html
 tests/assertion/worker/import-scripts-base-url.html

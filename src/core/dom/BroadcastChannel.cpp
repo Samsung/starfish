@@ -38,11 +38,25 @@
 
 namespace Starfish {
 
+#if defined(STARFISH_ENABLE_WORKER)
+// HTML chooses destinations during postMessage(). A relay may run after
+// another agent creates a channel, so carry the original posting sequence
+// across every hop without sharing GC-managed objects between agents.
+static uint64_t nextBroadcastSequence()
+{
+    static std::atomic<uint64_t> sequence{ 0 };
+    return sequence.fetch_add(1, std::memory_order_relaxed);
+}
+#endif
+
 BroadcastChannel::BroadcastChannel(ExecutionContext* executionContext,
                                    String* name)
     : EventTarget()
     , m_executionContext(executionContext)
     , m_name(name)
+#if defined(STARFISH_ENABLE_WORKER)
+    , m_creationSequence(nextBroadcastSequence())
+#endif
 {
     if (executionContext->hasDocument()) {
         auto* window = executionContext->document()->window();
@@ -88,7 +102,10 @@ void BroadcastChannel::close()
 {
     if (!m_isClosed) {
         m_isClosed = true;
-        BroadcastChannelRegistry::ensure(m_executionContext)->remove(this);
+        if (auto registry =
+                BroadcastChannelRegistry::find(m_executionContext)) {
+            registry.value()->remove(this);
+        }
     }
 }
 
@@ -100,9 +117,19 @@ MessageEvent* BroadcastChannel::createEvent(SerializeWithTransferResult* record)
     return event;
 }
 
-void BroadcastChannel::didAddEventListener()
+void BroadcastChannel::didChangeEventListeners()
 {
-    BroadcastChannelRegistry::ensure(m_executionContext)->keepAlive(this);
+    auto registry = BroadcastChannelRegistry::find(m_executionContext);
+    if (m_isClosed || !registry) {
+        return;
+    }
+
+    auto* strings = staticStrings();
+    auto messages = getEventListeners(strings->m_message.localName());
+    auto errors = getEventListeners(strings->m_messageerror.localName());
+    registry.value()->updateListenerRoot(
+        this, (messages && !messages.value()->empty()) ||
+                  (errors && !errors.value()->empty()));
 }
 
 DEFINE_EVENT_LISTENER(BroadcastChannel, message);
@@ -151,11 +178,21 @@ static Optional<WorkerProxy*> ownerProxy(ExecutionContext* context)
 
 void BroadcastChannelRegistry::add(BroadcastChannel* channel)
 {
-    auto* context = channel->executionContext();
 #if defined(STARFISH_ENABLE_WORKER)
+    auto* context = channel->executionContext();
     auto owner = ownerProxy(context);
-    if (owner && !hasOpenChannel(context, channel->name())) {
-        owner.value()->postBroadcastChannelOpened(channel->name());
+    if (owner && channel->isEligibleForMessaging()) {
+        if (!hasOpenChannel(channel->name())) {
+            owner.value()->postBroadcastChannelOpened(channel->name());
+        }
+        GC_REGISTER_FINALIZER_NO_ORDER(
+            channel,
+            [](void* object, void* data) {
+                static_cast<BroadcastChannelRegistry*>(data)
+                    ->didCollectWorkerChannel(
+                        static_cast<BroadcastChannel*>(object));
+            },
+            this, nullptr, nullptr);
     }
 #endif
     if (m_entries.size() == m_entries.capacity()) {
@@ -171,9 +208,10 @@ void BroadcastChannelRegistry::remove(BroadcastChannel* channel)
             m_entries.erase(it);
 #if defined(STARFISH_ENABLE_WORKER)
             auto* context = channel->executionContext();
-            auto owner = ownerProxy(context);
-            if (owner && !hasOpenChannel(context, channel->name())) {
-                owner.value()->postBroadcastChannelClosed(channel->name());
+            if (ownerProxy(context)) {
+                GC_REGISTER_FINALIZER_NO_ORDER(channel, nullptr, nullptr,
+                                               nullptr, nullptr);
+                closeUpstreamIfUnused(context, channel->name());
             }
 #endif
             return;
@@ -181,11 +219,12 @@ void BroadcastChannelRegistry::remove(BroadcastChannel* channel)
     }
 }
 
-void BroadcastChannelRegistry::keepAlive(BroadcastChannel* channel)
+void BroadcastChannelRegistry::updateListenerRoot(BroadcastChannel* channel,
+                                                  bool hasListener)
 {
     for (auto& entry : m_entries) {
         if (entry.channel.get() == Optional<BroadcastChannel*>(channel)) {
-            entry.listening = channel;
+            entry.listening = hasListener ? channel : nullptr;
             return;
         }
     }
@@ -259,6 +298,9 @@ namespace {
 void BroadcastChannelRegistry::post(BroadcastChannel* source,
                                     SerializeWithTransferResult* record)
 {
+#if defined(STARFISH_ENABLE_WORKER)
+    auto sequence = nextBroadcastSequence();
+#endif
     auto* context = source->executionContext();
     auto* origin = context->webOrigin();
     auto channels = openChannels(origin, source->name());
@@ -268,10 +310,10 @@ void BroadcastChannelRegistry::post(BroadcastChannel* source,
 #if defined(STARFISH_ENABLE_WORKER)
     auto proxies = neighbors(context, source->name());
     if (channels.empty() && proxies.size() == 1) {
-        proxies[0]->postBroadcastMessage(source->name(), record);
+        proxies[0]->postBroadcastMessage(source->name(), record, sequence);
         return;
     }
-    sendCopies(proxies, source->name(), context, record);
+    sendCopies(proxies, source->name(), context, record, sequence);
 #endif
     if (channels.empty()) {
         delete record;
@@ -307,33 +349,54 @@ void BroadcastChannelRegistry::post(BroadcastChannel* source,
 void BroadcastChannelRegistry::addWorkerChannel(WorkerProxy* proxy,
                                                 String* name)
 {
-    removeWorkerChannel(proxy, name);
-    m_workerChannels.push_back({ proxy, name });
-    if (auto owner = ownerProxy(proxy->ownerExecutionContext())) {
-        owner.value()->postBroadcastChannelOpened(name);
+    for (const auto& entry : m_workerChannels) {
+        if (entry.proxy == proxy && entry.name->equals(name)) {
+            return;
+        }
     }
+    auto* context = proxy->ownerExecutionContext();
+    if (auto owner = ownerProxy(context)) {
+        if (!hasOpenChannel(name)) {
+            owner.value()->postBroadcastChannelOpened(name);
+        }
+    }
+    m_workerChannels.push_back({ proxy, name });
 }
 
 void BroadcastChannelRegistry::removeWorkerChannel(WorkerProxy* proxy,
                                                    String* name)
 {
-    m_workerChannels.erase(std::remove_if(m_workerChannels.begin(),
-                                          m_workerChannels.end(),
-                                          [&](const WorkerChannel& entry) {
-                                              return entry.proxy == proxy &&
-                                                     entry.name->equals(name);
-                                          }),
-                           m_workerChannels.end());
+    auto it = std::find_if(m_workerChannels.begin(), m_workerChannels.end(),
+                           [proxy, name](const WorkerChannel& entry) {
+                               return entry.proxy == proxy &&
+                                      entry.name->equals(name);
+                           });
+    if (it != m_workerChannels.end()) {
+        m_workerChannels.erase(it);
+        closeUpstreamIfUnused(proxy->ownerExecutionContext(), name);
+    }
 }
 
 void BroadcastChannelRegistry::removeWorker(WorkerProxy* proxy)
 {
-    m_workerChannels.erase(std::remove_if(m_workerChannels.begin(),
-                                          m_workerChannels.end(),
-                                          [proxy](const WorkerChannel& entry) {
-                                              return entry.proxy == proxy;
-                                          }),
-                           m_workerChannels.end());
+    auto* context = proxy->ownerExecutionContext();
+    auto owner = ownerProxy(context);
+    GCVector<String*> removedNames;
+    m_workerChannels.erase(
+        std::remove_if(m_workerChannels.begin(), m_workerChannels.end(),
+                       [&](const WorkerChannel& entry) {
+                           if (entry.proxy != proxy) {
+                               return false;
+                           }
+                           if (owner) {
+                               removedNames.push_back(entry.name);
+                           }
+                           return true;
+                       }),
+        m_workerChannels.end());
+    for (auto* name : removedNames) {
+        closeUpstreamIfUnused(context, name);
+    }
 }
 
 GCVector<WorkerProxy*> BroadcastChannelRegistry::neighbors(
@@ -356,17 +419,67 @@ GCVector<WorkerProxy*> BroadcastChannelRegistry::neighbors(
     return proxies;
 }
 
-bool BroadcastChannelRegistry::hasOpenChannel(ExecutionContext* context,
-                                              String* name)
+bool BroadcastChannelRegistry::hasOpenChannel(String* name)
 {
-    return !openChannels(context->webOrigin(), name).empty() ||
-           !neighbors(context, name, ownerProxy(context)).empty();
+    // Called only on a dedicated worker with an upstream proxy. Its local
+    // channels and registered child routes already belong to this context.
+    for (auto& entry : m_entries) {
+        auto channel = entry.channel.get();
+        if (channel && channel.value()->name()->equals(name) &&
+            channel.value()->isEligibleForMessaging()) {
+            return true;
+        }
+    }
+    return std::any_of(m_workerChannels.begin(), m_workerChannels.end(),
+                       [name](const WorkerChannel& entry) {
+                           return entry.name->equals(name);
+                       });
+}
+
+void BroadcastChannelRegistry::closeUpstreamIfUnused(ExecutionContext* context,
+                                                     String* name)
+{
+    auto owner = ownerProxy(context);
+    if (owner && !context->workerGlobalScope()->isClosing() &&
+        !hasOpenChannel(name)) {
+        owner.value()->postBroadcastChannelClosed(name);
+    }
+}
+
+void BroadcastChannelRegistry::didCollectWorkerChannel(
+    BroadcastChannel* channel)
+{
+    if (!channel->isEligibleForMessaging()) {
+        return;
+    }
+
+    // Coalesce finalizers and recheck live channels on the worker's loop.
+    // A channel of the same name may have opened since the collection.
+    bool needsTask = m_collectedWorkerChannelNames.empty();
+    m_collectedWorkerChannelNames.insert(channel->name());
+    if (needsTask) {
+        auto* context = channel->executionContext();
+        context->webBase()->messageLoop()->addIdler(
+            context->globalScope(),
+            [](size_t, void* data, void* contextData) {
+                auto* registry = static_cast<BroadcastChannelRegistry*>(data);
+                auto* context = static_cast<ExecutionContext*>(contextData);
+                GCUnorderedSet<String*> names;
+                names.swap(registry->m_collectedWorkerChannelNames);
+                registry->dropCollectedChannels();
+                for (auto* name : names) {
+                    registry->closeUpstreamIfUnused(context, name);
+                }
+            },
+            this, context);
+    }
 }
 
 void BroadcastChannelRegistry::sendCopies(const GCVector<WorkerProxy*>& proxies,
                                           String* name,
                                           ExecutionContext* context,
-                                          SerializeWithTransferResult* record)
+                                          SerializeWithTransferResult* record,
+                                          uint64_t sequence)
 {
     if (proxies.empty()) {
         return;
@@ -379,12 +492,13 @@ void BroadcastChannelRegistry::sendCopies(const GCVector<WorkerProxy*>& proxies,
         auto* copy = new (GC) SerializeWithTransferResult();
         Serializer::serializeWithTransfer(context, clone.m_deserialized, {},
                                           *copy);
-        proxy->postBroadcastMessage(name, copy);
+        proxy->postBroadcastMessage(name, copy, sequence);
     }
 }
 
 void BroadcastChannelRegistry::receive(WorkerProxy* proxy, String* name,
-                                       SerializeWithTransferResult* record)
+                                       SerializeWithTransferResult* record,
+                                       uint64_t sequence)
 {
     auto* context = proxy->ownerExecutionContext();
     auto* origin = context->webOrigin();
@@ -393,21 +507,17 @@ void BroadcastChannelRegistry::receive(WorkerProxy* proxy, String* name,
     // everything is read from it before the first event is dispatched.
     GCVector<std::pair<BroadcastChannel*, MessageEvent*>> events;
     for (auto* channel : openChannels(origin, name)) {
-        events.push_back({ channel, channel->createEvent(record) });
+        if (channel->creationSequence() < sequence) {
+            events.push_back({ channel, channel->createEvent(record) });
+        }
     }
     try {
-        sendCopies(neighbors(context, name, proxy), name, context, record);
+        sendCopies(neighbors(context, name, proxy), name, context, record,
+                   sequence);
     } catch (DOMException*) {
         // The clone failed in this realm as it did for the events above,
         // which report it as messageerror. No script waits for this copy.
     }
-    if (ownerProxy(context) == Optional<WorkerProxy*>(proxy) &&
-        !hasOpenChannel(context, name)) {
-        // The last channel of this name was collected without close(), or
-        // belonged to a worker that ended.
-        proxy->postBroadcastChannelClosed(name);
-    }
-
     for (auto& entry : events) {
         if (!entry.first->isClosed() && entry.first->isEligibleForMessaging()) {
             entry.first->dispatchEventByUA(entry.second);
