@@ -52,8 +52,7 @@ async function checkWorker(script, label) {
     });
     const {remaining, size} = await Promise.race([collected, timeout]);
 
-    // Wait for the GC cleanup messages to reach the page, including a
-    // possible hop through the parent worker.
+    // Wait for the worker event loop to finish its deferred GC cleanup.
     const until = Date.now() + 2000;
     let subscriptions = count ? count() - baseline : 0;
     while (subscriptions > remaining && Date.now() < until) {

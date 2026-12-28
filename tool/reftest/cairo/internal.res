@@ -1333,6 +1333,7 @@ tests/assertion/websocket/bufferedAmount-after-close.html
 tests/assertion/websocket/worker-terminate.html
 tests/assertion/worker/broadcast-channel.html
 tests/assertion/worker/broadcast-channel-late-subscriber.html
+tests/assertion/worker/broadcast-channel-pending-subscription.html
 tests/assertion/worker/broadcast-channel-subscription-gc.html
 tests/assertion/worker/terminate-in-onmessage.html
 tests/assertion/worker/post-then-terminate.html

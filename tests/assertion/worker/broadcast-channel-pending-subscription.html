@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>BroadcastChannel reaches a worker before its owner runs another task</title>
+<script>
+if (typeof testEnd !== 'function') {
+  window.testEnd = success => {
+    document.title = success ? 'PASS' : 'FAIL';
+    console.log('[broadcast-channel-pending-subscription] ' + document.title);
+  };
+}
+
+const source = `
+  onmessage = ({data: name}) => {
+    postMessage('ready');
+    setTimeout(() => {
+      const channel = new BroadcastChannel(name);
+      channel.onmessage = ({data}) => {
+        postMessage(data);
+        if (data === 'control') channel.close();
+      };
+      postMessage({openedAt: Date.now()});
+    }, 100);
+  };
+`;
+const nestedSource = `
+  const url = URL.createObjectURL(new Blob([${JSON.stringify(source)}], {type: 'text/javascript'}));
+  const child = new Worker(url);
+  child.onmessage = ({data}) => {
+    if (data === 'ready') URL.revokeObjectURL(url);
+    postMessage(data);
+  };
+  onmessage = ({data}) => child.postMessage(data);
+`;
+
+function attempt(script, name) {
+  const url = URL.createObjectURL(new Blob([script], {type: 'text/javascript'}));
+  const worker = new Worker(url);
+  const channel = new BroadcastChannel(name);
+  let timer;
+  let postedAt;
+  let received = false;
+  return new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(name + ' did not receive the control message')), 5000);
+    worker.onmessage = ({data}) => {
+      if (data === 'ready') {
+        // Keep this task active while the worker opens its channel. Any
+        // subscription notification sent to the page still has to wait.
+        const until = Date.now() + 500;
+        while (Date.now() < until) {}
+        postedAt = Date.now();
+        channel.postMessage('first');
+      } else if (data.openedAt !== undefined) {
+        if (data.openedAt >= postedAt) {
+          resolve(null);
+          return;
+        }
+        channel.postMessage('control');
+      } else if (data === 'first') {
+        received = true;
+      } else if (data === 'control') {
+        resolve(received);
+      }
+    };
+    worker.postMessage(name);
+  }).finally(() => {
+    clearTimeout(timer);
+    channel.close();
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  });
+}
+
+async function check(script, label) {
+  for (let retry = 0; retry < 4; ++retry) {
+    const received = await attempt(script, label + ' ' + retry);
+    if (received !== null) {
+      console.assert(received, label + ' received control but missed the first broadcast');
+      return received;
+    }
+  }
+  throw new Error(label + ' did not open its channel before the post');
+}
+
+async function run() {
+  const direct = await check(source, 'dedicated worker');
+  const nested = await check(nestedSource, 'nested worker');
+  return direct && nested;
+}
+
+run().then(testEnd, error => {
+  console.assert(false, error.message);
+  testEnd(false);
+});
+</script>

@@ -37,6 +37,8 @@ Worker::Worker(ExecutionContext* executionContext, String* scriptURL,
     , m_wasTerminated(false)
 {
     m_executionContext->addActiveWorker(this);
+    BroadcastChannelRegistry::ensure(m_executionContext)
+        ->addWorker(m_workerHostProxy);
     m_workerThread->start();
 }
 
@@ -68,9 +70,9 @@ void Worker::terminate()
 
     m_workerHostProxy->terminateWorkerGlobalScope();
     m_workerHostProxy->close();
-    if (auto channels = BroadcastChannelRegistry::find(m_executionContext)) {
-        channels.value()->removeWorker(m_workerHostProxy);
-    }
+    BroadcastChannelRegistry::find(m_executionContext)
+        .value()
+        ->removeWorker(m_workerHostProxy);
 
     m_workerThread->setOnTerminatedCallback(
         [](void* data) {

@@ -54,8 +54,6 @@ public:
     void postPortMessage(uint64_t id, SerializeWithTransferResult* message);
 
 #if !defined(STARFISH_WEBWORKER_HOST)
-    void postBroadcastChannelOpened(String* name);
-    void postBroadcastChannelClosed(String* name);
     // Consumes the record.
     void postBroadcastMessage(String* name, SerializeWithTransferResult* record,
                               uint64_t sequence);
@@ -93,14 +91,6 @@ protected:
         SerializeWithTransferResult* serializedMessage);
 
     void clearPendingPostTask();
-#if !defined(STARFISH_WEBWORKER_HOST)
-    void sendBroadcast(uint64_t destination, String* name,
-                       Optional<SerializeWithTransferResult*> record,
-                       uint64_t sequence = 0);
-    void receiveBroadcast(uint64_t destination, String* name,
-                          SerializeWithTransferResult* record,
-                          uint64_t sequence);
-#endif
     void sendMessage(SerializeWithTransferResult* message,
                      uint64_t destination);
 

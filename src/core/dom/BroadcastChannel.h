@@ -97,15 +97,10 @@ public:
     void post(BroadcastChannel* source, SerializeWithTransferResult* record);
 
 #if defined(STARFISH_ENABLE_WORKER)
-    // The other side of the proxy opened or closed its channels of a name.
-    void addWorkerChannel(WorkerProxy* proxy, String* name);
-    void removeWorkerChannel(WorkerProxy* proxy, String* name);
+    void addWorker(WorkerProxy* proxy);
     void removeWorker(WorkerProxy* proxy);
 #if defined(STARFISH_ENABLE_TEST)
-    size_t workerSubscriptionCountForTest() const
-    {
-        return m_workerChannels.size();
-    }
+    size_t workerSubscriptionCountForTest() const;
 #endif
     // The record belongs to the heap of the other side of the proxy.
     void receive(WorkerProxy* proxy, String* name,
@@ -126,11 +121,6 @@ private:
 
     GCVector<Entry> m_entries;
 #if defined(STARFISH_ENABLE_WORKER)
-    struct WorkerChannel {
-        WorkerProxy* proxy;
-        String* name;
-    };
-
     // The owner of this heap, if it is a worker's, and the workers that have
     // the name open.
     GCVector<WorkerProxy*> neighbors(ExecutionContext* context, String* name,
@@ -143,7 +133,7 @@ private:
                            SerializeWithTransferResult* record,
                            uint64_t sequence);
 
-    GCVector<WorkerChannel> m_workerChannels;
+    GCVector<WorkerProxy*> m_workers;
     GCUnorderedSet<String*> m_collectedWorkerChannelNames;
 #endif
 };

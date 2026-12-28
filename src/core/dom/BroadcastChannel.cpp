@@ -31,6 +31,9 @@
 #include "core/page/Window.h"
 #include "core/serialize/Serializer.h"
 #if defined(STARFISH_ENABLE_WORKER)
+#include <mutex>
+#include <unordered_map>
+
 #include "core/modules/worker/DedicatedWorkerGlobalScope.h"
 #include "core/modules/worker/WorkerObjectProxy.h"
 #include "platform/loader/ResourceURL.h"
@@ -55,7 +58,7 @@ BroadcastChannel::BroadcastChannel(ExecutionContext* executionContext,
     , m_executionContext(executionContext)
     , m_name(name)
 #if defined(STARFISH_ENABLE_WORKER)
-    , m_creationSequence(nextBroadcastSequence())
+    , m_creationSequence(0)
 #endif
 {
     if (executionContext->hasDocument()) {
@@ -68,6 +71,11 @@ BroadcastChannel::BroadcastChannel(ExecutionContext* executionContext,
         }
     }
     BroadcastChannelRegistry::ensure(executionContext)->add(this);
+#if defined(STARFISH_ENABLE_WORKER)
+    // Publish the route before assigning the channel's position relative to
+    // posts from other agents.
+    m_creationSequence = nextBroadcastSequence();
+#endif
 }
 
 bool BroadcastChannel::isEligibleForMessaging() const
@@ -174,6 +182,145 @@ static Optional<WorkerProxy*> ownerProxy(ExecutionContext* context)
         ->asDedicatedWorkerGlobalScope()
         ->workerObjectProxy();
 }
+
+namespace {
+    // Routes must be visible even while an ancestor's event loop is busy.
+    // The shared index holds only native names and opaque edge identities.
+    // Each registry keeps its own child proxies on its own GC heap.
+    class WorkerBroadcastRoutes {
+    public:
+        using Edge = uintptr_t;
+
+        static Edge edge(WorkerProxy* proxy)
+        {
+            return reinterpret_cast<Edge>(proxy);
+        }
+
+        void add(Edge edge, Edge parent)
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_routes.emplace(edge, Route{ parent, {} });
+        }
+
+        void remove(Edge edge)
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            auto route = m_routes.find(edge);
+            STARFISH_ASSERT(route != m_routes.end());
+            for (const auto& entry : route->second.names) {
+                updateAncestors(route->second.parent, entry.first, false);
+            }
+            m_routes.erase(route);
+        }
+
+        void setLocal(Edge edge, const std::u16string& name, bool open)
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            auto route = m_routes.find(edge);
+            // The owner can terminate a worker while its script is running.
+            if (route == m_routes.end()) {
+                return;
+            }
+            auto& names = route->second.names;
+            auto entry = names.find(name);
+            if (entry == names.end()) {
+                if (!open) {
+                    return;
+                }
+                entry = names.emplace(name, Subscription{}).first;
+            }
+            if (entry->second.local == open) {
+                return;
+            }
+            auto& subscription = entry->second;
+            subscription.local = open;
+            if (subscription.children == 0) {
+                if (!open) {
+                    names.erase(entry);
+                }
+                updateAncestors(route->second.parent, name, open);
+            }
+        }
+
+        void collect(const GCVector<WorkerProxy*>& workers,
+                     const std::u16string& name,
+                     GCVector<WorkerProxy*>& matches)
+        {
+            // Reserve outside the lock so GC cannot run while it is held.
+            matches.reserve(matches.size() + workers.size());
+            std::lock_guard<std::mutex> lock(m_mutex);
+            for (auto* worker : workers) {
+                auto route = m_routes.find(edge(worker));
+                STARFISH_ASSERT(route != m_routes.end());
+                if (route->second.names.count(name)) {
+                    matches.push_back(worker);
+                }
+            }
+        }
+
+#if defined(STARFISH_ENABLE_TEST)
+        size_t count(const GCVector<WorkerProxy*>& workers)
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            size_t subscriptions = 0;
+            for (auto* worker : workers) {
+                subscriptions += m_routes.at(edge(worker)).names.size();
+            }
+            return subscriptions;
+        }
+#endif
+
+    private:
+        struct Subscription {
+            size_t children = 0;
+            bool local = false;
+        };
+
+        struct Route {
+            Edge parent;
+            std::unordered_map<std::u16string, Subscription> names;
+        };
+
+        void updateAncestors(Edge edge, const std::u16string& name, bool open)
+        {
+            while (edge) {
+                auto route = m_routes.find(edge);
+                if (route == m_routes.end()) {
+                    return;
+                }
+                auto& names = route->second.names;
+                if (open) {
+                    auto& subscription = names[name];
+                    bool alreadySubscribed =
+                        subscription.children || subscription.local;
+                    ++subscription.children;
+                    if (alreadySubscribed) {
+                        return;
+                    }
+                } else {
+                    auto entry = names.find(name);
+                    STARFISH_ASSERT(entry != names.end() &&
+                                    entry->second.children > 0);
+                    if (--entry->second.children || entry->second.local) {
+                        return;
+                    }
+                    names.erase(entry);
+                }
+                edge = route->second.parent;
+            }
+        }
+
+        std::mutex m_mutex;
+        std::unordered_map<Edge, Route> m_routes;
+    };
+
+    WorkerBroadcastRoutes& workerBroadcastRoutes()
+    {
+        static WorkerBroadcastRoutes routes;
+        return routes;
+    }
+} // namespace
+
 #endif
 
 void BroadcastChannelRegistry::add(BroadcastChannel* channel)
@@ -182,9 +329,9 @@ void BroadcastChannelRegistry::add(BroadcastChannel* channel)
     auto* context = channel->executionContext();
     auto owner = ownerProxy(context);
     if (owner && channel->isEligibleForMessaging()) {
-        if (!hasOpenChannel(channel->name())) {
-            owner.value()->postBroadcastChannelOpened(channel->name());
-        }
+        workerBroadcastRoutes().setLocal(
+            WorkerBroadcastRoutes::edge(owner.value()->entangledWorkerProxy()),
+            channel->name()->toUTF16NonGCString(), true);
         GC_REGISTER_FINALIZER_NO_ORDER(
             channel,
             [](void* object, void* data) {
@@ -346,58 +493,31 @@ void BroadcastChannelRegistry::post(BroadcastChannel* source,
 }
 
 #if defined(STARFISH_ENABLE_WORKER)
-void BroadcastChannelRegistry::addWorkerChannel(WorkerProxy* proxy,
-                                                String* name)
+void BroadcastChannelRegistry::addWorker(WorkerProxy* proxy)
 {
-    for (const auto& entry : m_workerChannels) {
-        if (entry.proxy == proxy && entry.name->equals(name)) {
-            return;
-        }
-    }
-    auto* context = proxy->ownerExecutionContext();
-    if (auto owner = ownerProxy(context)) {
-        if (!hasOpenChannel(name)) {
-            owner.value()->postBroadcastChannelOpened(name);
-        }
-    }
-    m_workerChannels.push_back({ proxy, name });
-}
-
-void BroadcastChannelRegistry::removeWorkerChannel(WorkerProxy* proxy,
-                                                   String* name)
-{
-    auto it = std::find_if(m_workerChannels.begin(), m_workerChannels.end(),
-                           [proxy, name](const WorkerChannel& entry) {
-                               return entry.proxy == proxy &&
-                                      entry.name->equals(name);
-                           });
-    if (it != m_workerChannels.end()) {
-        m_workerChannels.erase(it);
-        closeUpstreamIfUnused(proxy->ownerExecutionContext(), name);
-    }
+    auto owner = ownerProxy(proxy->ownerExecutionContext());
+    auto parent =
+        owner
+            ? WorkerBroadcastRoutes::edge(owner.value()->entangledWorkerProxy())
+            : 0;
+    workerBroadcastRoutes().add(WorkerBroadcastRoutes::edge(proxy), parent);
+    m_workers.push_back(proxy);
 }
 
 void BroadcastChannelRegistry::removeWorker(WorkerProxy* proxy)
 {
-    auto* context = proxy->ownerExecutionContext();
-    auto owner = ownerProxy(context);
-    GCVector<String*> removedNames;
-    m_workerChannels.erase(
-        std::remove_if(m_workerChannels.begin(), m_workerChannels.end(),
-                       [&](const WorkerChannel& entry) {
-                           if (entry.proxy != proxy) {
-                               return false;
-                           }
-                           if (owner) {
-                               removedNames.push_back(entry.name);
-                           }
-                           return true;
-                       }),
-        m_workerChannels.end());
-    for (auto* name : removedNames) {
-        closeUpstreamIfUnused(context, name);
-    }
+    auto worker = std::find(m_workers.begin(), m_workers.end(), proxy);
+    STARFISH_ASSERT(worker != m_workers.end());
+    m_workers.erase(worker);
+    workerBroadcastRoutes().remove(WorkerBroadcastRoutes::edge(proxy));
 }
+
+#if defined(STARFISH_ENABLE_TEST)
+size_t BroadcastChannelRegistry::workerSubscriptionCountForTest() const
+{
+    return workerBroadcastRoutes().count(m_workers);
+}
+#endif
 
 GCVector<WorkerProxy*> BroadcastChannelRegistry::neighbors(
     ExecutionContext* context, String* name, Optional<WorkerProxy*> except)
@@ -407,22 +527,27 @@ GCVector<WorkerProxy*> BroadcastChannelRegistry::neighbors(
     if (owner && owner != except) {
         proxies.push_back(owner.value());
     }
-    for (auto& entry : m_workerChannels) {
+    if (!m_workers.empty()) {
+        auto firstChild = proxies.size();
+        workerBroadcastRoutes().collect(m_workers, name->toUTF16NonGCString(),
+                                        proxies);
         // A worker shares the origin of its owner.
-        if (Optional<WorkerProxy*>(entry.proxy) != except &&
-            entry.name->equals(name) &&
-            entry.proxy->ownerExecutionContext()->webOrigin()->isSameOrigin(
-                context->webOrigin())) {
-            proxies.push_back(entry.proxy);
-        }
+        proxies.erase(
+            std::remove_if(proxies.begin() + firstChild, proxies.end(),
+                           [context, except](WorkerProxy* proxy) {
+                               return except == Optional<WorkerProxy*>(proxy) ||
+                                      !proxy->ownerExecutionContext()
+                                           ->webOrigin()
+                                           ->isSameOrigin(context->webOrigin());
+                           }),
+            proxies.end());
     }
     return proxies;
 }
 
 bool BroadcastChannelRegistry::hasOpenChannel(String* name)
 {
-    // Called only on a dedicated worker with an upstream proxy. Its local
-    // channels and registered child routes already belong to this context.
+    // Called only for a dedicated worker's local subscription.
     for (auto& entry : m_entries) {
         auto channel = entry.channel.get();
         if (channel && channel.value()->name()->equals(name) &&
@@ -430,10 +555,7 @@ bool BroadcastChannelRegistry::hasOpenChannel(String* name)
             return true;
         }
     }
-    return std::any_of(m_workerChannels.begin(), m_workerChannels.end(),
-                       [name](const WorkerChannel& entry) {
-                           return entry.name->equals(name);
-                       });
+    return false;
 }
 
 void BroadcastChannelRegistry::closeUpstreamIfUnused(ExecutionContext* context,
@@ -442,7 +564,9 @@ void BroadcastChannelRegistry::closeUpstreamIfUnused(ExecutionContext* context,
     auto owner = ownerProxy(context);
     if (owner && !context->workerGlobalScope()->isClosing() &&
         !hasOpenChannel(name)) {
-        owner.value()->postBroadcastChannelClosed(name);
+        workerBroadcastRoutes().setLocal(
+            WorkerBroadcastRoutes::edge(owner.value()->entangledWorkerProxy()),
+            name->toUTF16NonGCString(), false);
     }
 }
 
