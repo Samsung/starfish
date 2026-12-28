@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>A fragment-only mask url() sends no request</title>
+<!-- url(#id) always refers to the current document, so there is nothing to
+     fetch: https://drafts.csswg.org/css-values-4/#local-urls
+     The base URL makes a wrongly sent request reach a counted path of the test
+     runner's http_server (tool/runner/test_runner.py: internal_test(), port
+     11011): a request to /hit/<key> is counted and /hits/<key> answers how
+     many arrived. -->
+<style>#styled { mask: url(#m); }</style>
+<body>
+<script>
+// Starfish's test build supplies testEnd()/console.assert and reports the
+// verdict. Elsewhere, start the server by hand first:
+//   python3 tool/runner/http_server.py -d <any dir> --bind localhost 11011
+if (typeof testEnd !== 'function') {
+  window.testEnd = function () { document.title = 'done'; };
+}
+
+var SERVER = 'http://localhost:11011/';
+var KEY = 'svg-mask-' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
+
+function hits(key) {
+  return fetch(SERVER + 'hits/' + key).then(function (r) { return r.text(); })
+    .then(function (text) { return parseInt(text, 10); });
+}
+
+function load(url) {
+  return new Promise(function (resolve) {
+    var img = new Image();
+    img.onload = img.onerror = resolve;
+    img.src = url;
+  });
+}
+
+var base = document.createElement('base');
+base.href = SERVER + 'hit/' + KEY + '/';
+document.head.appendChild(base);
+
+var content = document.createElement('div');
+content.innerHTML =
+  '<svg width="100" height="100">' +
+  '<mask id="m"><rect width="50" height="50" fill="white"/></mask>' +
+  '<rect id="attribute" width="100" height="100" mask="url(#m)"/>' +
+  '<rect id="styled" width="100" height="100"/>' +
+  '<rect style="mask: url(#m)" width="100" height="100"/></svg>' +
+  '<div style="mask-image: url(#m); width: 10px; height: 10px"></div>';
+document.body.appendChild(content);
+content.getBoundingClientRect();
+console.assert(
+  getComputedStyle(document.getElementById('attribute')).maskImage ===
+  'url("#m")', 'the computed mask-image keeps the fragment-only URL');
+
+// Shows that requests from this document do reach the counter.
+load(SERVER + 'hit/' + KEY + '-control').then(function () {
+  // Give a request that should not exist time to arrive.
+  return new Promise(function (resolve) { setTimeout(resolve, 1000); });
+}).then(function () {
+  return Promise.all([hits(KEY + '-control'), hits(KEY + '/')]);
+}).then(function (counts) {
+  console.assert(counts[0] >= 1, 'the control request was not counted');
+  console.assert(counts[1] === 0,
+                 'the masks sent ' + counts[1] + ' requests');
+  testEnd();
+}, function (e) {
+  console.assert(false, 'could not read the request counts: ' + e);
+  testEnd();
+});
+</script>
+</body>

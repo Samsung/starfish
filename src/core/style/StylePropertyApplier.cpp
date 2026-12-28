@@ -2232,7 +2232,14 @@ void StyleResolver::applyProperty(Element* element,
                 auto vKind = item.valueKind();
                 ImageValue* imageValue = nullptr;
                 if (vKind == CSSStyleValuePair::ValueKind::UrlValueKind) {
-                    imageValue = new ImageValue(item.urlValue(origin));
+                    // A fragment-only URL refers to the current document, not
+                    // to one relative to the style sheet.
+                    // https://drafts.csswg.org/css-values-4/#local-urls
+                    String* url = item.urlStringValue();
+                    if (!url->startsWith("#")) {
+                        url = item.urlValue(origin);
+                    }
+                    imageValue = new ImageValue(url);
                     style->setMaskImage(imageValue, i);
                 } else if (vKind ==
                            CSSStyleValuePair::ValueKind::GradientValueKind) {

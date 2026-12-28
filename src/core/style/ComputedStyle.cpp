@@ -705,7 +705,10 @@ void ComputedStyle::loadMaskImage(
 {
     for (uint32_t i = 0; i < maskLayerSize(); i++) {
         ImageValue* imageValue = maskImage(i);
-        if (imageValue && imageValue->type().isURL()) {
+        // A fragment-only URL names a <mask> in this document: no resource to
+        // load. https://drafts.csswg.org/css-values-4/#local-urls
+        if (imageValue && imageValue->type().isURL() &&
+            !imageValue->urlValue()->startsWith("#")) {
             ResourceURL* resourceURL =
                 new ResourceURL(imageValue->urlValue(),
                                 consumer->document()->baseURL()->baseURI());
