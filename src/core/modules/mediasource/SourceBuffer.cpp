@@ -217,8 +217,9 @@ public:
             // Let decode timestamp be a double precision floating point
             // representation
             // of the coded frame's decode timestamp in seconds.
-            uint64_t presentationTimestamp = packet->m_pts;
-            uint64_t decodeTimestamp = packet->m_dts;
+            // Negative before the start of the presentation.
+            int64_t presentationTimestamp = (int64_t)packet->m_pts;
+            int64_t decodeTimestamp = (int64_t)packet->m_dts;
 
             // 2. Let frame duration be a double precision floating point
             // representation of the coded frame's duration in seconds.
@@ -264,7 +265,8 @@ public:
 
             // 7. Let frame end timestamp equal the sum of presentation
             // timestamp and frame duration.
-            uint64_t frameEndTimestamp = presentationTimestamp + frameDuration;
+            int64_t frameEndTimestamp =
+                presentationTimestamp + (int64_t)frameDuration;
 
             // 8. If presentation timestamp is less than appendWindowStart, then
             // set the need random access point flag to true, drop the coded
@@ -320,14 +322,13 @@ public:
             trackbufferInfo.m_lastDecodeTimestamp = decodeTimestamp;
             trackbufferInfo.m_lastFrameDuration = frameDuration;
             if (trackbufferInfo.m_highestEndTimestamp < 0 ||
-                frameEndTimestamp >
-                    (uint64_t)trackbufferInfo.m_highestEndTimestamp) {
+                frameEndTimestamp > trackbufferInfo.m_highestEndTimestamp) {
                 trackbufferInfo.m_highestEndTimestamp = frameEndTimestamp;
             }
 
             // 20. If frame end timestamp is greater than group end timestamp,
             //     then set group end timestamp equal to frame end timestamp.
-            if (frameEndTimestamp > groupTimestampEnd) {
+            if ((uint64_t)frameEndTimestamp > groupTimestampEnd) {
                 groupTimestampEnd = frameEndTimestamp;
             }
 

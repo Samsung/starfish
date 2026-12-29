@@ -243,7 +243,6 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
 {
     uint32_t length;
     uint64_t dataLength;
-    size_t lastUnpairedMoofPos = SIZE_MAX;
     char type[5];
     MP4BinaryStreamAdapter src(source, readCache);
     memset(type, 0, 5);
@@ -327,7 +326,6 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
                 source->onSeek(orgPos, DemuxerSource::SeekWhenceSet);
                 break;
             }
-            lastUnpairedMoofPos = orgPos;
         }
 
         if (typeInt == MP4_PARSER_DEFINE_TYPE_STRING("mdat")) {
@@ -336,7 +334,6 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
                 source->onSeek(orgPos, DemuxerSource::SeekWhenceSet);
                 break;
             }
-            lastUnpairedMoofPos = SIZE_MAX;
         }
 
         if ((typeInt == MP4_PARSER_DEFINE_TYPE_STRING("trun") ||
@@ -367,11 +364,6 @@ static bool parseMP4(DemuxerSource* source, bool findPacket,
         if (!success) {
             return false;
         }
-    }
-    if (lastUnpairedMoofPos != SIZE_MAX) {
-        DEMUXERMP4_LOG("Rewind to last unpaired MOOF position %d (end:%d)",
-                       (int)lastUnpairedMoofPos, (int)maxPos);
-        source->onSeek(lastUnpairedMoofPos, DemuxerSource::SeekWhenceSet);
     }
     return true;
 #undef PRINT_STOP_REASON
@@ -434,6 +426,7 @@ public:
         : Demuxer()
         , m_demuxingMutex(new Mutex())
         , m_packetGenerator(new MP4PacketGenerator())
+        , m_hasDemuxedFragment(false)
     {
         GC_REGISTER_FINALIZER_NO_ORDER(
             this,
@@ -450,12 +443,13 @@ public:
     virtual bool findStreamPacket(DemuxerSource* source);
     bool demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
                   const SegmentParsingInfo& parsingInfo, const TrackRun& run,
-                  int64_t start, int64_t mdatEnd, int64_t& next,
                   uint64_t& currentDTS);
 
     std::unordered_map<size_t, StreamInfoMP4> m_streamInfo;
     Mutex* m_demuxingMutex;
     MP4PacketGenerator* m_packetGenerator;
+    // Whether a movie fragment was demuxed: an mdat after it holds no samples.
+    bool m_hasDemuxedFragment;
     // Read-through window storage for MP4BinaryStreamAdapter: absorbs the
     // 4-byte TRUN/box-header reads in parseMP4. Grow-once to 16KB, reused
     // across calls; window state lives in the stack-local adapter. Released
@@ -821,6 +815,8 @@ struct TrackRun {
     // data_offset, from the start of the moof.
     bool m_hasDataOffset;
     int32_t m_dataOffset;
+    // Where the samples start in the source, set by locateRuns().
+    int64_t m_start;
     std::vector<MP4::TRUN::Sample> m_samples;
 };
 
@@ -931,30 +927,89 @@ static size_t resolvePacketDuration(StreamInfoMP4& stream,
     return duration;
 }
 
-// Demuxes the samples of a run from start on; next and currentDTS end up after
-// its last sample.
+enum class RunLocation { Found, NeedMoreData, Invalid };
+
+// Finds the mdat that holds each run of a movie fragment, which may have
+// several. mdats holds the payload ranges read so far, in order.
+static RunLocation
+locateRuns(std::vector<SegmentParsingInfo>& trafs,
+           std::unordered_map<size_t, StreamInfoMP4>& streams, int64_t moofPos,
+           const std::vector<std::pair<int64_t, int64_t>>& mdats)
+{
+    // A run without data_offset follows the previous one.
+    int64_t next = mdats.front().first;
+    for (SegmentParsingInfo& parsingInfo : trafs) {
+        if (!parsingInfo.m_seenTFHD || !parsingInfo.m_seenTFDT ||
+            parsingInfo.m_runs.empty()) {
+            DEMUXERMP4_LOG("Unexpected structure of MP4");
+            DEMUXERMP4_LOG("> MDAT");
+            return RunLocation::Invalid;
+        }
+        auto found = streams.find(parsingInfo.m_trackID);
+        if (found == streams.end()) {
+            DEMUXERMP4_LOG("Unexpected structure of MP4");
+            DEMUXERMP4_LOG("> TFHD: track not in init segment");
+            return RunLocation::Invalid;
+        }
+        for (TrackRun& run : parsingInfo.m_runs) {
+            // Sizes have 32 bits and the buffer bounds the sample count, so
+            // the sum cannot wrap.
+            int64_t size = 0;
+            for (size_t i = 0; i < run.m_samples.size(); i++) {
+                size += (int64_t)resolvePacketSize(found->second, parsingInfo,
+                                                   run, i);
+            }
+            run.m_start =
+                run.m_hasDataOffset ? moofPos + run.m_dataOffset : next;
+            next = run.m_start + size;
+
+            bool isInMdat = false;
+            for (const auto& mdat : mdats) {
+                if (run.m_start >= mdat.first && next <= mdat.second) {
+                    isInMdat = true;
+                    break;
+                }
+            }
+            if (isInMdat) {
+                continue;
+            }
+            if (run.m_start >= mdats.back().second) {
+                return RunLocation::NeedMoreData;
+            }
+            DEMUXERMP4_LOG("Unexpected structure of MP4");
+            DEMUXERMP4_LOG("> TRUN: data outside MDAT");
+            return RunLocation::Invalid;
+        }
+    }
+    return RunLocation::Found;
+}
+
+// Demuxes the samples of a run that locateRuns() found; currentDTS ends up
+// after its last sample.
 bool DemuxerMP4::demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
                           const SegmentParsingInfo& parsingInfo,
-                          const TrackRun& run, int64_t start, int64_t mdatEnd,
-                          int64_t& next, uint64_t& currentDTS)
+                          const TrackRun& run, uint64_t& currentDTS)
 {
-    source->onSeek(start, DemuxerSource::SeekWhenceSet);
-    size_t available = (size_t)(mdatEnd - start);
+    source->onSeek(run.m_start, DemuxerSource::SeekWhenceSet);
 
-    size_t sizeSum = 0;
     for (size_t i = 0; i < run.m_samples.size(); i++) {
         size_t sampleSize = resolvePacketSize(stream, parsingInfo, run, i);
-        // Subtract rather than add: the sum can wrap on 32-bit.
-        if (sampleSize <= 0 || sampleSize > available - sizeSum) {
+        if (sampleSize <= 0) {
             DEMUXERMP4_LOG("Unexpected structure of MP4");
             DEMUXERMP4_LOG("> MDAT: Wrong sample size");
             return false;
         }
-        sizeSum += sampleSize;
 
         // pts / dts
-        int64_t ctsOffset = resolvePacketCTSOffset(stream, run, i);
-        uint64_t pts = stream.codedTimeToMilliseconds(currentDTS + ctsOffset);
+        // A frame before the start of the edit, such as the priming of an
+        // encoder, has a negative pts. It is kept as such for the client to
+        // drop; less than a millisecond counts as 0.
+        int64_t codedPTS = (int64_t)(currentDTS +
+                                     resolvePacketCTSOffset(stream, run, i));
+        uint64_t pts =
+            codedPTS < 0
+                ? 0 - stream.codedTimeToMilliseconds(0 - (uint64_t)codedPTS)
+                : stream.codedTimeToMilliseconds(codedPTS);
         uint64_t dts = stream.codedTimeToMilliseconds(currentDTS);
 
         // duration
@@ -997,7 +1052,6 @@ bool DemuxerMP4::demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
             MediaPacket::destroy(packet);
         }
     }
-    next = start + (int64_t)sizeSum;
     return true;
 }
 
@@ -1005,8 +1059,10 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
 {
     Locker<Mutex> lock(*m_demuxingMutex);
     // A movie fragment holds one traf per track, each with one or more runs
-    // whose samples it locates in the mdat (ISO/IEC 14496-12 8.8.4, 8.8.8).
+    // whose samples it locates in the mdats that follow (ISO/IEC 14496-12
+    // 8.8.4, 8.8.8). trafs is emptied once the fragment is demuxed.
     std::vector<SegmentParsingInfo> trafs;
+    std::vector<std::pair<int64_t, int64_t>> mdats;
     int64_t moofPos = 0;
 
     bool result = parseMP4(
@@ -1030,8 +1086,13 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
                     DEMUXERMP4_LOG("> MOOF before MOOV");
                     return false;
                 }
+                if (!trafs.empty()) {
+                    DEMUXERMP4_LOG("Unexpected structure of MP4");
+                    DEMUXERMP4_LOG("> MOOF: samples of the last one missing");
+                    return false;
+                }
                 moofPos = boxPos;
-                trafs.clear();
+                mdats.clear();
                 return true;
             }
             case MP4_PARSER_DEFINE_TYPE_STRING("traf"): {
@@ -1068,7 +1129,7 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
                     { trun->has_sample_size, trun->has_sample_duration,
                       trun->has_sample_composition_time_offset,
                       parsingInfo.m_isMoofRelative && (flags & 0x000001),
-                      (int32_t)offset, std::move(trun->samples) });
+                      (int32_t)offset, 0, std::move(trun->samples) });
                 return true;
             }
 #ifdef STARFISH_MEDIAPLAYER_DEBUG
@@ -1078,48 +1139,39 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
 #endif
             case MP4_PARSER_DEFINE_TYPE_STRING("mdat"): {
                 if (trafs.empty()) {
+                    if (m_hasDemuxedFragment) {
+                        return true;
+                    }
                     DEMUXERMP4_LOG("Unexpected structure of MP4");
                     DEMUXERMP4_LOG("> MDAT");
                     return false;
                 }
                 MP4::MDAT* mdat = (MP4::MDAT*)atom;
+                mdats.emplace_back((int64_t)mdat->dataPos,
+                                   (int64_t)(mdat->dataPos + mdat->size));
+                // Demux the fragment as a whole: it is parsed again from its
+                // moof when it needs more data.
+                RunLocation location =
+                    locateRuns(trafs, m_streamInfo, moofPos, mdats);
+                if (location != RunLocation::Found) {
+                    return location == RunLocation::NeedMoreData;
+                }
                 int64_t before =
                     source->onSeek(0, DemuxerSource::SeekWhenceCurrent);
-                int64_t mdatEnd = (int64_t)(mdat->dataPos + mdat->size);
-                // A run without data_offset follows the previous one.
-                int64_t next = (int64_t)mdat->dataPos;
-                for (SegmentParsingInfo& parsingInfo : trafs) {
-                    if (!parsingInfo.m_seenTFHD || !parsingInfo.m_seenTFDT ||
-                        parsingInfo.m_runs.empty()) {
-                        DEMUXERMP4_LOG("Unexpected structure of MP4");
-                        DEMUXERMP4_LOG("> MDAT");
-                        return false;
-                    }
-                    auto found = m_streamInfo.find(parsingInfo.m_trackID);
-                    if (found == m_streamInfo.end()) {
-                        DEMUXERMP4_LOG("Unexpected structure of MP4");
-                        DEMUXERMP4_LOG("> TFHD: track not in init segment");
-                        return false;
-                    }
-                    StreamInfoMP4& stream = found->second;
+                for (const SegmentParsingInfo& parsingInfo : trafs) {
+                    StreamInfoMP4& stream =
+                        m_streamInfo.find(parsingInfo.m_trackID)->second;
                     uint64_t currentDTS = parsingInfo.m_DTS;
                     for (const TrackRun& run : parsingInfo.m_runs) {
-                        int64_t start = run.m_hasDataOffset
-                                            ? moofPos + run.m_dataOffset
-                                            : next;
-                        if (start < (int64_t)mdat->dataPos || start > mdatEnd) {
-                            DEMUXERMP4_LOG("Unexpected structure of MP4");
-                            DEMUXERMP4_LOG("> TRUN: data outside MDAT");
-                            return false;
-                        }
-                        if (!demuxRun(source, stream, parsingInfo, run, start,
-                                      mdatEnd, next, currentDTS)) {
+                        if (!demuxRun(source, stream, parsingInfo, run,
+                                      currentDTS)) {
                             return false;
                         }
                     }
                 }
                 source->onSeek(before, DemuxerSource::SeekWhenceSet);
                 trafs.clear();
+                m_hasDemuxedFragment = true;
                 break;
             }
             default:
@@ -1127,6 +1179,10 @@ bool DemuxerMP4::findStreamPacket(DemuxerSource* source)
             }
             return true;
         });
+    if (result && !trafs.empty()) {
+        DEMUXERMP4_LOG("Rewind to MOOF position %d", (int)moofPos);
+        source->onSeek(moofPos, DemuxerSource::SeekWhenceSet);
+    }
     return result;
 }
 

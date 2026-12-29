@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>MP4 edit lists, several runs per track fragment and non-MP4 data in MSE</title>
+<title>MP4 edit lists, several runs and mdats per fragment, and non-MP4 data in MSE</title>
 <link rel="help" href="https://w3c.github.io/mse-byte-stream-format-isobmff/">
 <script>
 if (typeof testEnd !== 'function') {
@@ -79,6 +79,25 @@ function splitRun(bytes, secondHasOffset) {
   return splice(bytes, pos, pos + size, first.concat(second), ['moof', 'traf']);
 }
 
+// moof, mdat, mdat: the second run lies in the second mdat.
+function splitMdat(bytes) {
+  var out = splitRun(bytes, true);
+  var first = find(out, 'trun'), second = first + read32(out, first);
+  var delta = read32(out, second + 16) - read32(out, first + 16);
+  out.set(u32(read32(out, second + 16) + 8), second + 16);
+  var mdat = find(out, 'mdat'), end = mdat + read32(out, mdat);
+  var cut = mdat + 8 + delta;
+  out.set(u32(cut - mdat), mdat);
+  return splice(out, cut, cut, u32(end - cut + 8).concat(box('mdat', []).slice(4)), []);
+}
+
+// One edit that starts mediaTime ticks in, as encoders write to skip priming.
+function addEdit(bytes, mediaTime) {
+  var edts = box('edts', box('elst', u32(0).concat(u32(1), u32(0), u32(mediaTime), u32(0x10000))));
+  var pos = find(bytes, 'mdia');
+  return splice(bytes, pos, pos, edts, ['moov', 'trak']);
+}
+
 // An empty edit of 500 ms, then one that starts 4410 ticks (100 ms) in.
 function addEditList(bytes, version) {
   var rate = u32(0x10000);
@@ -130,10 +149,29 @@ if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
     var all = new Uint8Array(data);
     var mdat = find(all, 'mdat');
     var bytes = all.slice(0, mdat + read32(all, mdat));
+    var twoMdats = splitMdat(bytes);
+    var secondMdat = find(twoMdats, 'mdat');
+    secondMdat += read32(twoMdats, secondMdat);
+    var extraMdat = new Uint8Array(box('mdat', [1, 2, 3, 4]));
     return run('one run', [bytes], 0.231).then(function () {
       return run('two runs, two offsets', [splitRun(bytes, true)], 0.231);
     }).then(function () {
       return run('two runs, one offset', [splitRun(bytes, false)], 0.231);
+    }).then(function () {
+      return run('two mdats', [twoMdats], 0.231);
+    }).then(function () {
+      return run('two mdats, appended in turn',
+                 [twoMdats.subarray(0, secondMdat), twoMdats.subarray(secondMdat)], 0.231);
+    }).then(function () {
+      return run('two mdats, split in the second',
+                 [twoMdats.subarray(0, secondMdat + 20), twoMdats.subarray(secondMdat + 20)], 0.231);
+    }).then(function () {
+      return run('a new moof instead of the second mdat',
+                 [twoMdats.subarray(0, secondMdat), bytes.subarray(find(bytes, 'moof'))], null);
+    }).then(function () {
+      return run('an mdat without samples', [bytes, extraMdat], 0.231);
+    }).then(function () {
+      return run('an edit that skips the first frame', [addEdit(bytes, 1024)], 0.208);
     }).then(function () {
       return run('empty edit, version 0', [addEditList(bytes, 0)], 0.631);
     }).then(function () {
