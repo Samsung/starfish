@@ -1,0 +1,153 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MP4 edit lists, several runs per track fragment and non-MP4 data in MSE</title>
+<link rel="help" href="https://w3c.github.io/mse-byte-stream-format-isobmff/">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-mp4-box-layouts] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// Each case appends a rewritten start of an audio file: its init segment and
+// first movie fragment, which holds one run of 10 samples (231 ms).
+var TYPE = 'audio/mp4; codecs="mp4a.40.2"';
+var finished = false;
+function finish() {
+  if (finished) return;
+  finished = true;
+  testEnd();
+}
+setTimeout(function () {
+  console.assert(false, 'the appends finished in time');
+  finish();
+}, 20000);
+
+function u32(value) {
+  return [value >>> 24 & 255, value >>> 16 & 255, value >>> 8 & 255, value & 255];
+}
+function read32(bytes, pos) {
+  return new DataView(bytes.buffer, bytes.byteOffset).getUint32(pos);
+}
+function box(type, payload) {
+  var name = type.split('').map(function (c) { return c.charCodeAt(0); });
+  return u32(payload.length + 8).concat(name, payload);
+}
+// The position of the first box of this type.
+function find(bytes, type) {
+  for (var i = 4; i < bytes.length - 4; i++) {
+    if (String.fromCharCode.apply(null, bytes.subarray(i, i + 4)) === type) return i - 4;
+  }
+  throw new Error('no ' + type);
+}
+// Replaces [start, end) and grows the boxes around it.
+function splice(bytes, start, end, insert, parents) {
+  var out = new Uint8Array(bytes.length - (end - start) + insert.length);
+  out.set(bytes.subarray(0, start));
+  out.set(insert, start);
+  out.set(bytes.subarray(end), start + insert.length);
+  parents.forEach(function (type) {
+    var pos = find(bytes, type);
+    out.set(u32(read32(bytes, pos) + insert.length - (end - start)), pos);
+  });
+  return out;
+}
+
+function splitRun(bytes, secondHasOffset) {
+  var pos = find(bytes, 'trun');
+  var size = read32(bytes, pos);
+  var count = read32(bytes, pos + 12);
+  var offset = read32(bytes, pos + 16);
+  var sizes = Array.prototype.slice.call(bytes.subarray(pos + 20, pos + size));
+  var half = count / 2, firstBytes = 0;
+  for (var i = 0; i < half; i++) firstBytes += read32(bytes, pos + 20 + 4 * i);
+  var grown = secondHasOffset ? 20 : 16;
+  var first = box('trun', u32(0x201).concat(u32(half), u32(offset + grown),
+                                          sizes.slice(0, 4 * half)));
+  var second = box('trun', u32(secondHasOffset ? 0x201 : 0x200).concat(
+      u32(half), secondHasOffset ? u32(offset + grown + firstBytes) : [],
+      sizes.slice(4 * half)));
+  return splice(bytes, pos, pos + size, first.concat(second), ['moof', 'traf']);
+}
+
+// An empty edit of 500 ms, then one that starts 4410 ticks (100 ms) in.
+function addEditList(bytes, version) {
+  var rate = u32(0x10000);
+  var high = version ? u32(0) : [], minusOne = u32(0xffffffff);
+  if (version) minusOne = minusOne.concat(minusOne);
+  var entries = high.concat(u32(500), minusOne, rate,
+                            high, u32(0), high, u32(4410), rate);
+  var edts = box('edts', box('elst', u32(version << 24).concat(u32(2), entries)));
+  var pos = find(bytes, 'mdia');
+  return splice(bytes, pos, pos, edts, ['moov', 'trak']);
+}
+
+function text(string) {
+  return new Uint8Array(string.split('').map(function (c) { return c.charCodeAt(0); }));
+}
+
+// Appends the chunks in turn; end is the expected end of buffered, or null
+// when the append has to fail.
+function run(name, chunks, end) {
+  return new Promise(function (resolve) {
+    var audio = document.createElement('audio');
+    var mediaSource = new MediaSource();
+    mediaSource.addEventListener('sourceopen', function () {
+      var sb = mediaSource.addSourceBuffer(TYPE);
+      var error = false, next = 0;
+      sb.addEventListener('error', function () { error = true; });
+      sb.addEventListener('updateend', function () {
+        if (!error && next < chunks.length) return sb.appendBuffer(chunks[next++]);
+        console.assert(error === (end === null), name + ': error is ' + error);
+        if (!error && end) {
+          var got = sb.buffered.length ? sb.buffered.end(0) : NaN;
+          console.assert(Math.abs(got - end) < 0.005,
+                         name + ': buffered ends at ' + end + ', got ' + got);
+        }
+        resolve();
+      });
+      sb.appendBuffer(chunks[next++]);
+    }, { once: true });
+    audio.src = URL.createObjectURL(mediaSource);
+  });
+}
+
+if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
+  finish();
+} else {
+  fetch('resources/test-a-128k-44100Hz-1ch.mp4').then(function (r) {
+    return r.arrayBuffer();
+  }).then(function (data) {
+    var all = new Uint8Array(data);
+    var mdat = find(all, 'mdat');
+    var bytes = all.slice(0, mdat + read32(all, mdat));
+    return run('one run', [bytes], 0.231).then(function () {
+      return run('two runs, two offsets', [splitRun(bytes, true)], 0.231);
+    }).then(function () {
+      return run('two runs, one offset', [splitRun(bytes, false)], 0.231);
+    }).then(function () {
+      return run('empty edit, version 0', [addEditList(bytes, 0)], 0.631);
+    }).then(function () {
+      return run('empty edit, version 1', [addEditList(bytes, 1)], 0.631);
+    }).then(function () {
+      return run('split in the first box',
+                 [bytes.subarray(0, 6), bytes.subarray(6, 12), bytes.subarray(12)], 0.231);
+    }).then(function () {
+      return run('an HTML page', [text('<!doctype html><title>404</title>')], null);
+    });
+  }).then(finish, function (e) {
+    console.assert(false, 'unexpected error: ' + e);
+    finish();
+  });
+}
+</script>
+</body>
