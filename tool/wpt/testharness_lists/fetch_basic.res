@@ -19,6 +19,10 @@ http://web-platform.test:8000/fetch/api/basic/request-forbidden-headers.any.html
 http://web-platform.test:8000/fetch/api/basic/request-forbidden-headers.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/fetch/api/headers/header-setcookie.any.worker.html
+http://web-platform.test:8000/fetch/api/response/response-cancel-stream.any.html
+http://web-platform.test:8000/fetch/api/response/response-cancel-stream.any.worker.html
+http://web-platform.test:8000/fetch/api/response/response-stream-with-broken-then.any.html
+http://web-platform.test:8000/fetch/api/response/response-stream-with-broken-then.any.worker.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-2.any.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-2.any.worker.html
 http://web-platform.test:8000/fetch/api/response/response-stream-disturbed-4.any.html

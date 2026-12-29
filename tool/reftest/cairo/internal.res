@@ -1551,3 +1551,4 @@ tests/assertion/css/table/collapsed-border-spans.html
 tests/assertion/css/table/absolute-boxes-in-table-parts.html
 tests/assertion/fetch/pipe-to-signal.html
 tests/assertion/fetch/response-body-pipe.html
+tests/assertion/fetch/response-body-read.html

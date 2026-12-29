@@ -1,0 +1,143 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The stream of a body supplies the bytes of the body and then closes</title>
+<link rel="help" href="https://fetch.spec.whatwg.org/#concept-bodyinit-extract">
+<link rel="help" href="https://fetch.spec.whatwg.org/#concept-body-clone">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[response-body-read] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+var LIMIT = 3000;
+
+// A stream that never settles fails its own check instead of the whole page.
+function settles(promise) {
+  return Promise.race([promise, new Promise(function (resolve, reject) {
+    setTimeout(function () { reject(new Error('did not settle')); }, LIMIT);
+  })]);
+}
+
+async function readAll(stream) {
+  var reader = stream.getReader();
+  var bytes = [];
+  for (;;) {
+    var result = await reader.read();
+    if (result.done) {
+      await reader.closed;
+      return bytes;
+    }
+    console.assert(result.value instanceof Uint8Array, 'a chunk is a Uint8Array');
+    for (var i = 0; i < result.value.length; i++) {
+      bytes.push(result.value[i]);
+    }
+  }
+}
+
+async function check(label, run) {
+  try {
+    await settles(run());
+  } catch (e) {
+    console.assert(false, label + ': ' + e);
+  }
+}
+
+function same(label, actual, expected) {
+  console.assert(actual.length === expected.length &&
+                 expected.every(function (byte, i) { return actual[i] === byte; }),
+                 label + ': read ' + actual.length + ' bytes: ' + actual.slice(0, 10));
+}
+
+function post(body) {
+  return new Request('/', { method: 'POST', body: body });
+}
+
+var large = [];
+for (var i = 0; i < 150000; i++) {
+  large.push(i % 251);
+}
+
+var bodies = [
+  ['string', function () { return 'hi'; }, [104, 105]],
+  ['non-ASCII string', function () { return '\u00e9\ud55c'; }, [195, 169, 237, 149, 156]],
+  ['ArrayBuffer', function () { return new Uint8Array([1, 0, 255]).buffer; }, [1, 0, 255]],
+  ['view with an offset', function () { return new Uint8Array([9, 1, 2, 9]).subarray(1, 3); }, [1, 2]],
+  ['Blob', function () { return new Blob(['b', 'lob']); }, [98, 108, 111, 98]],
+  ['more than one chunk', function () { return new Uint8Array(large); }, large],
+  ['empty string', function () { return ''; }, []],
+  ['empty ArrayBuffer', function () { return new ArrayBuffer(0); }, []],
+  ['empty Blob', function () { return new Blob([]); }, []]
+];
+
+(async function () {
+  for (let [name, make, expected] of bodies) {
+    await check(name, async function () {
+      var response = new Response(make());
+      console.assert(!response.bodyUsed, name + ': unused before reading');
+      same(name, await readAll(response.body), expected);
+      console.assert(response.bodyUsed, name + ': used after reading');
+    });
+    await check(name + ' request', async function () {
+      same(name + ' request', await readAll(post(make()).body), expected);
+    });
+    await check(name + ' clone', async function () {
+      var response = new Response(make());
+      var clone = response.clone();
+      console.assert(clone.body && clone.body !== response.body, name + ': a clone has its own stream');
+      same(name + ' clone', await readAll(clone.body), expected);
+      console.assert(!response.bodyUsed, name + ': reading a clone leaves the original');
+      same(name + ' cloned', await readAll(response.body), expected);
+    });
+    await check(name + ' pipe', async function () {
+      var written = [];
+      await new Response(make()).body.pipeTo(new WritableStream({
+        write: function (chunk) { chunk.forEach(function (byte) { written.push(byte); }); }
+      }));
+      same(name + ' pipe', written, expected);
+    });
+    await check(name + ' body access', async function () {
+      // Looking at the stream does not take the body from the consumers.
+      var response = new Response(make());
+      response.body.getReader().releaseLock();
+      same(name + ' body access',
+           Array.from(new Uint8Array(await response.arrayBuffer())), expected);
+    });
+  }
+
+  await check('empty fetched body', async function () {
+    var response = await fetch('data:text/plain,');
+    same('empty fetched clone', await readAll(response.clone().body), []);
+    same('empty fetched body', await readAll(response.body), []);
+  });
+
+  await check('consumed by the stream', async function () {
+    var response = new Response('hi');
+    await readAll(response.body);
+    var error = await response.text().catch(function (e) { return e; });
+    console.assert(error instanceof TypeError, 'a body read as a stream cannot be consumed: ' + error);
+  });
+
+  await check('cancel', async function () {
+    var reader = new Response('hi').body.getReader();
+    await reader.cancel();
+    console.assert((await reader.read()).done, 'a cancelled body has no chunks');
+  });
+
+  await check('replaced body', async function () {
+    var request = new Request(post(''), { body: 'new' });
+    same('replaced body', await readAll(request.body), [110, 101, 119]);
+  });
+
+  testEnd();
+})();
+</script>

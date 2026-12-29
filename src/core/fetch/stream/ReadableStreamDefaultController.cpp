@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/DOMException.h"
+#include "core/fetch/Body.h"
 #include "core/fetch/stream/ReadableStream.h"
 #include "core/fetch/stream/ReadableStreamDefaultController.h"
 #include "core/fetch/stream/ReadableStreamDefaultReader.h"
@@ -95,6 +96,11 @@ void ReadableStreamDefaultController::pull(ReadRequest* request)
         return;
     }
 
+    if (auto body = m_stream->unreadBody()) {
+        m_stream->setUnreadBody(NullOption);
+        body.value()->fillStream();
+    }
+
     ReadableStreamBuffer* streamBuffer = m_stream->streamBuffer();
 
     if (!streamBuffer->empty()) {
@@ -109,7 +115,9 @@ void ReadableStreamDefaultController::pull(ReadRequest* request)
         }
         request->chunkSteps(scriptBindingInstance(), chunk);
     } else {
-        m_stream->reader()->addDefaultReadRequest(request);
+        // The buffer has the whole body already, so nothing more will come.
+        m_stream->close();
+        request->closeSteps(scriptBindingInstance(), scriptUndefined());
     }
 }
 

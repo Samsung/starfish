@@ -82,6 +82,8 @@ public:
 
     void copyBody(Body* body);
     void createReadableStream();
+    // Copies the bytes of m_bodyInit into the stream, on its first read.
+    void fillStream();
     ReadableStream* body()
     {
         return m_readableStream;
@@ -93,6 +95,7 @@ public:
     }
 
 private:
+    void createStreamForBodyInit();
     ArrayBuffer* extractArrayBuffer();
     ArrayBufferView* extractArrayBufferView();
     Blob* extractBlob();

@@ -27,6 +27,7 @@
 namespace Starfish {
 
 class ReadableStreamDefaultController;
+class Body;
 class MessagePort;
 struct QueuingStrategy;
 class ReadRequest;
@@ -96,6 +97,10 @@ public:
         return m_streamBuffer;
     }
 
+    // The body whose bytes the first read takes, so that a stream nobody reads
+    // holds no copy of them.
+    DEFINE_GETTER_SETTER(Optional<Body*>, unreadBody, UnreadBody);
+
     bool hasScriptSource() const
     {
         return m_source.hasValue();
@@ -161,6 +166,7 @@ private:
     ScriptValue createSourceRejectedCallback();
     void sourceFulfilled();
     Optional<SourceState*> m_source;
+    Optional<Body*> m_unreadBody;
     Optional<ScriptValue> m_error;
     Optional<TransferSender*> m_transferSender;
     State m_state;
@@ -174,6 +180,7 @@ private:
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_controller));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_reader));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_source));
+        GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_unreadBody));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_error));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_transferSender));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_streamBuffer));

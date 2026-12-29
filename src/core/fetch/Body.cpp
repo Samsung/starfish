@@ -82,6 +82,24 @@ private:
     Body* m_body;
 };
 
+// The bytes of a Blob or a buffer source, which |body| keeps owning.
+static std::pair<const char*, size_t> binaryBodyBytes(BodyInit& body)
+{
+    if (body.isBlobValue()) {
+        auto* blob = body.getBlobValue();
+        return { static_cast<const char*>(blob->data()), blob->size() };
+    }
+    auto byteBuffer = body.getArrayBufferViewOrArrayBufferValue();
+    if (byteBuffer.isArrayBufferValue()) {
+        auto arrayBuffer = byteBuffer.getArrayBufferValue();
+        return { (const char*)arrayBufferRawData(arrayBuffer),
+                 arrayBufferByteSize(arrayBuffer) };
+    }
+    auto arrayBufferView = byteBuffer.getArrayBufferViewValue();
+    return { (const char*)arrayBufferViewRawData(arrayBufferView),
+             arrayBufferViewByteSize(arrayBufferView) };
+}
+
 Body::Body(ExecutionContext* executionContext)
     : m_executionContext(executionContext)
     , m_bodyInit(nullptr)
@@ -107,6 +125,27 @@ void Body::createReadableStream()
 {
     if (m_readableStream == nullptr) {
         m_readableStream = new ReadableStream(executionContext());
+    }
+}
+
+void Body::createStreamForBodyInit()
+{
+    m_readableStream = new ReadableStream(executionContext());
+    m_readableStream->setUnreadBody(this);
+}
+
+// https://fetch.spec.whatwg.org/#concept-bodyinit-extract
+void Body::fillStream()
+{
+    BodyInit body = m_bodyInit.getValue();
+    auto* buffer = m_readableStream->streamBuffer();
+    if (body.isUSVStringValue()) {
+        auto text = body.getUSVStringValue()->toUTF8NonGCString();
+        buffer->push(text.data(), text.length());
+    } else if (body.isBlobValue() ||
+               body.isArrayBufferViewOrArrayBufferValue()) {
+        auto bytes = binaryBodyBytes(body);
+        buffer->push(bytes.first, bytes.second);
     }
 }
 
@@ -490,22 +529,9 @@ bool Body::extractBinary(const char** data, size_t* size)
     }
     m_readableStream->lock();
 
-    if (body.isBlobValue()) {
-        auto* blob = body.getBlobValue();
-        *data = static_cast<const char*>(blob->data());
-        *size = blob->size();
-    } else {
-        auto byteBuffer = body.getArrayBufferViewOrArrayBufferValue();
-        if (byteBuffer.isArrayBufferValue()) {
-            auto arrayBuffer = byteBuffer.getArrayBufferValue();
-            *data = (const char*)arrayBufferRawData(arrayBuffer);
-            *size = arrayBufferByteSize(arrayBuffer);
-        } else {
-            auto arrayBufferView = byteBuffer.getArrayBufferViewValue();
-            *data = (const char*)arrayBufferViewRawData(arrayBufferView);
-            *size = arrayBufferViewByteSize(arrayBufferView);
-        }
-    }
+    auto bytes = binaryBodyBytes(body);
+    *data = bytes.first;
+    *size = bytes.second;
 
     m_readableStream->close();
     return true;
@@ -557,8 +583,7 @@ void Body::setBodyInit(const Optional<BodyInit>& bodyInitValue)
     }
 
     // extract Body : https://fetch.spec.whatwg.org/#body-mixin
-    createReadableStream();
-    m_readableStream->releaseLock();
+    createStreamForBodyInit();
 
     if (bodyInit.isUSVStringValue()) {
         m_contentType = String::createASCIIString(kTextPlainContentType);
@@ -614,6 +639,7 @@ void Body::copyBody(Body* body)
         } else {
             STARFISH_UNSUPPORTED("Copying this BodyInit type");
         }
+        createStreamForBodyInit();
     } else {
         if (body->body()) {
             createReadableStream();
