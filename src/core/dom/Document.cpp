@@ -976,6 +976,12 @@ void Document::notifyDomContentLoaded()
             GCVector<HTMLMediaElement*> deferred;
             deferred.swap(m_mediaElementsDeferringLoad);
             for (size_t i = 0; i < deferred.size(); i++) {
+                deferred[i]->didDeferredLoad();
+                if (deferred[i]->document()->inParsing()) {
+                    // Adopted by a document that is still parsing.
+                    deferred[i]->deferLoad();
+                    continue;
+                }
                 Node* root = deferred[i]->getRootNode();
                 if (root->nodeType() != Node::DOCUMENT_FRAGMENT_NODE ||
                     !((DocumentFragment*)root)->isTemplateContents()) {

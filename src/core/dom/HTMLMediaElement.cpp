@@ -169,6 +169,14 @@ void HTMLMediaElement::onDOMContentLoaded()
     }
 }
 
+void HTMLMediaElement::deferLoad()
+{
+    if (!m_isLoadDeferred) {
+        m_isLoadDeferred = true;
+        document()->deferMediaElementLoad(this);
+    }
+}
+
 void HTMLMediaElement::didAttributeChanged(QualifiedName name,
                                            Optional<String*> old, String* value,
                                            bool attributeCreated,
@@ -179,7 +187,7 @@ void HTMLMediaElement::didAttributeChanged(QualifiedName name,
     StaticStrings* ss = starfish()->staticStrings();
     if (name == ss->m_src) {
         if (document()->inParsing()) {
-            document()->deferMediaElementLoad(this);
+            deferLoad();
         } else if (autoplay() ||
                    preloadValue() != HTMLMediaElement::PRELOAD_NONE) {
             MEDIA_ELEMENT_LOG(

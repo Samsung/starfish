@@ -320,6 +320,12 @@ public:
     virtual void didNodeInsertedToDocumentTree() override;
     virtual void didNodeRemovedFromDocumentTree() override;
     void onDOMContentLoaded();
+    // Lets the document load this element when it has been parsed.
+    void deferLoad();
+    void didDeferredLoad()
+    {
+        m_isLoadDeferred = false;
+    }
 
     TextTrackList* textTracks()
     {
@@ -482,6 +488,8 @@ protected:
     double m_defaultPlaybackStartPosition;
     bool m_muted;
     bool m_mutedSetByScript{ false };
+    // Whether the document has this element in its deferred loads.
+    bool m_isLoadDeferred{ false };
     double m_volume;
     double m_pendingSeek;
     MediaPlayer* m_mediaPlayer;

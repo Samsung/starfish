@@ -30,6 +30,11 @@ function finish() {
 if (!window.MediaSource) {
   finish();
 } else {
+  // Setting src again replaces the first URL; only the last one is loaded.
+  var replaced = new MediaSource();
+  replaced.addEventListener('sourceopen', function () {
+    console.assert(false, 'the replaced source does not open');
+  });
   var mediaSource = new MediaSource();
   var video = document.createElement('video');
   mediaSource.addEventListener('sourceopen', function () {
@@ -37,6 +42,7 @@ if (!window.MediaSource) {
     console.assert(!video.isConnected, 'the element is still detached');
     finish();
   });
+  video.src = URL.createObjectURL(replaced);
   video.src = URL.createObjectURL(mediaSource);
   setTimeout(function () {
     console.assert(false, 'sourceopen fired in time, readyState ' + mediaSource.readyState);
