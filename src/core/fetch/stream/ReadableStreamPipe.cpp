@@ -87,7 +87,11 @@ namespace {
         {
             auto* pipe =
                 static_cast<ReadableStreamPipe*>(scriptCalleeExtraData(state));
-            (pipe->*method)(argc ? argv[0] : scriptUndefined());
+            ScriptValue argument = scriptUndefined();
+            if (argc > 0) {
+                argument = argv[0];
+            }
+            (pipe->*method)(argument);
             return scriptUndefined();
         }
         template <void (ReadableStreamPipe::*method)(ScriptValue)>
