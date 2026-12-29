@@ -65,7 +65,7 @@ void ReadableStreamDefaultController::enqueue(ScriptValue chunk)
         return;
     }
     m_stream->appendBodyChunk(chunk);
-    if (m_stream->reader()) {
+    if (m_stream->locked()) {
         m_stream->reader()->fulfillReadRequest(chunk, false);
     }
 }

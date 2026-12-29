@@ -370,11 +370,13 @@ void ReadableStream::error(ScriptValue reason)
     if (m_transferSender) {
         m_transferSender.value()->errorSteps(scriptBindingInstance(), reason);
     }
-    m_reader->errorReadRequests(reason);
     // ReadableStreamError marks the reader's closed promise handled, even
     // if script observes the error exclusively through a pending read.
-    m_reader->closed()->markHandled();
-    m_reader->closed()->reject(reason);
+    if (m_reader) {
+        auto* reader = m_reader.value();
+        reader->rejectClosedPromise(reason);
+        reader->errorReadRequests(reason);
+    }
     for (auto* item : m_pendingBodyPromises) {
         item->promise->reject(reason);
     }
@@ -421,7 +423,7 @@ bool ReadableStream::controllerShouldCallPull() const
 {
     auto* source = m_source.value();
     return source->started && controllerCanCloseOrEnqueue() &&
-           (m_reader->hasReadRequests() ||
+           ((m_reader && m_reader.value()->hasReadRequests()) ||
             source->highWaterMark > source->queueTotalSize);
 }
 
@@ -434,8 +436,8 @@ Optional<ScriptValue> ReadableStream::controllerEnqueue(ScriptValue chunk)
             scriptTypeError(scriptBindingInstance(),
                             String::fromUTF8("Stream is not readable")));
     }
-    if (m_reader->hasReadRequests()) {
-        m_reader->fulfillReadRequest(chunk, false);
+    if (m_reader && m_reader.value()->hasReadRequests()) {
+        m_reader.value()->fulfillReadRequest(chunk, false);
     } else {
         double size = 1;
         if (source->size) {
@@ -480,7 +482,7 @@ void ReadableStream::requestChunk(ReadRequest* request)
 {
     auto* source = m_source.value();
     if (source->first == source->chunks.size()) {
-        m_reader->addDefaultReadRequest(request);
+        reader()->addDefaultReadRequest(request);
         pullIfNeeded();
         return;
     }
@@ -656,8 +658,8 @@ ScriptValue ReadableStream::cancelSource(ScriptValue reason)
 
 ReadableStream::ReadableStream(ExecutionContext* executionContext)
     : ScriptWrappable(this)
+    , m_executionContext(executionContext)
     , m_controller(new ReadableStreamDefaultController(executionContext, this))
-    , m_reader(new ReadableStreamDefaultReader(executionContext, this))
     , m_streamBuffer(new ReadableStreamBuffer())
     , m_state(State::Readable)
     , m_disturbed(false)
@@ -742,40 +744,54 @@ ScriptBindingInstance* ReadableStream::scriptBindingInstance()
     return executionContext()->scriptBindingInstance();
 }
 
-ExecutionContext* ReadableStream::executionContext()
+// https://streams.spec.whatwg.org/#rs-get-reader
+ReadableStreamDefaultReader* ReadableStream::getReader(ScriptValue options)
 {
-    return m_reader->executionContext();
-}
-
-ReadableStreamDefaultReader* ReadableStream::getReader()
-{
-    if (locked()) {
-        throw new DOMException(executionContext(),
-                               DOMException::Code::SCRIPT_TYPE_ERR);
+    if (!isNullOrUndefinedScriptValue(options)) {
+        Optional<ScriptValue> exception;
+        evaluateScript(
+            scriptBindingInstance(),
+            [](ScriptExecutionState state, void* data) -> ScriptValue {
+                auto options = static_cast<ScriptValue>(data);
+                if (!isObjectScriptValue(options)) {
+                    throwScriptTypeError(
+                        state, createScriptASCIIString(
+                                   "Expected ReadableStreamGetReaderOptions"));
+                }
+                auto mode = readStreamMember(
+                    state, scriptValueAsObject(options), "mode");
+                if (!isUndefinedScriptValue(mode)) {
+                    // The only mode is "byob", which needs a byte stream.
+                    toBrowserString(state, mode);
+                    throwScriptTypeError(
+                        state, createScriptASCIIString(
+                                   "The mode of the reader is not supported"));
+                }
+                return scriptUndefined();
+            },
+            options, exception);
+        if (exception) {
+            throwScriptException(scriptBindingInstance(), exception.value());
+        }
     }
-
-    lock();
-    return m_reader;
-}
-
-bool ReadableStream::locked()
-{
-    return m_reader->locked();
+    return new ReadableStreamDefaultReader(executionContext(), this);
 }
 
 void ReadableStream::lock()
 {
-    m_reader->setLocked(true);
+    new ReadableStreamDefaultReader(executionContext(), this);
 }
 
 void ReadableStream::releaseLock()
 {
-    m_reader->releaseLock();
+    if (m_reader) {
+        m_reader.value()->releaseLock();
+    }
 }
 
 bool ReadableStream::isDisturbedOrLocked()
 {
-    return m_disturbed || m_reader->locked();
+    return m_disturbed || locked();
 }
 
 Promise* ReadableStream::cancel(ScriptValue reason)
@@ -786,7 +802,34 @@ Promise* ReadableStream::cancel(ScriptValue reason)
             scriptBindingInstance(), String::fromUTF8("Stream is locked"))));
         return promise;
     }
-    return m_reader->cancel(reason);
+    return streamCancel(reason);
+}
+
+Promise* ReadableStream::streamCancel(ScriptValue reason)
+{
+    setDisturbed(true);
+
+    if (m_state == Errored) {
+        auto* promise = new Promise(scriptBindingInstance());
+        promise->reject(storedError());
+        return promise;
+    }
+
+    auto result = cancelSource(reason);
+    if (isUndefinedScriptValue(result)) {
+        auto* promise = new Promise(scriptBindingInstance());
+        promise->fulfill(scriptUndefined());
+        return promise;
+    }
+    // Settles with the source's cancel algorithm, but without its value.
+    auto discardValue = createScriptFunction(
+        scriptBindingInstance(), "",
+        [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
+           bool) -> ScriptValue { return scriptUndefined(); },
+        1, true, false);
+    return new Promise(scriptBindingInstance(),
+                       thenScriptPromise(scriptBindingInstance(), result,
+                                         discardValue, scriptUndefined()));
 }
 
 void ReadableStream::close()
@@ -808,8 +851,11 @@ void ReadableStream::close()
     }
     m_state = ReadableStream::State::Closed;
 
-    m_reader->closed()->fulfill(scriptUndefined());
-    m_reader->runCloseStepsReadRequests();
+    if (m_reader) {
+        auto* reader = m_reader.value();
+        reader->resolveClosedPromise();
+        reader->runCloseStepsReadRequests();
+    }
 
     for (size_t i = 0; i < m_pendingBodyPromises.size(); i++) {
         auto item = m_pendingBodyPromises[i];
@@ -860,7 +906,7 @@ void ReadableStream::addPendingBodyPromise(Promise* promise,
                                            BodyType type)
 {
     if (m_source) {
-        m_reader->readDefaultReadRequest(
+        reader()->readDefaultReadRequest(
             new BodyReadRequest(this, promise, context, type));
     } else {
         m_pendingBodyPromises.push_back(

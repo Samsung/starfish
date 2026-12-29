@@ -35,6 +35,8 @@ http://web-platform.test:8000/streams/readable-streams/constructor.any.html
 http://web-platform.test:8000/streams/readable-streams/constructor.any.worker.html
 http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.html
 http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/default-reader.any.html
+http://web-platform.test:8000/streams/readable-streams/default-reader.any.worker.html
 http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.html
 http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.worker.html
 http://web-platform.test:8000/streams/transferable/readable-stream.html

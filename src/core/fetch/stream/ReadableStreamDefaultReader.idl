@@ -1,5 +1,6 @@
 [
   Constructor(ReadableStream stream),
+  RaisesException=Constructor,
   Exposed=(Window,Worker),
   ConstructorCallWith=ExecutionContext
 ] interface ReadableStreamDefaultReader {

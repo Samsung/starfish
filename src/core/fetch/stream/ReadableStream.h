@@ -69,12 +69,21 @@ public:
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(ReadableStream)
 
-    ExecutionContext* executionContext();
+    ExecutionContext* executionContext()
+    {
+        return m_executionContext;
+    }
 
-    ReadableStreamDefaultReader* getReader();
+    ReadableStreamDefaultReader* getReader(
+        ScriptValue options = scriptUndefined());
+    // The stream must be locked.
     ReadableStreamDefaultReader* reader()
     {
-        return m_reader;
+        return m_reader.value();
+    }
+    void setReader(Optional<ReadableStreamDefaultReader*> reader)
+    {
+        m_reader = reader;
     }
 
     ReadableStreamDefaultController* controller()
@@ -92,11 +101,17 @@ public:
         return m_source.hasValue();
     }
     Optional<double> desiredSize() const;
-    bool locked();
+    bool locked() const
+    {
+        return m_reader.hasValue();
+    }
+    // Acquires a reader on behalf of the engine.
     void lock();
     void releaseLock();
     bool isDisturbedOrLocked();
     Promise* cancel(ScriptValue reason = scriptUndefined());
+    // https://streams.spec.whatwg.org/#readable-stream-cancel
+    Promise* streamCancel(ScriptValue reason);
     ReadableStream* pipeThrough(ScriptValue transform,
                                 ScriptValue options = scriptUndefined());
     Promise* pipeTo(ScriptValue destination,
@@ -131,8 +146,9 @@ public:
 
 protected:
 private:
+    ExecutionContext* m_executionContext;
     ReadableStreamDefaultController* m_controller;
-    ReadableStreamDefaultReader* m_reader;
+    Optional<ReadableStreamDefaultReader*> m_reader;
     ReadableStreamBuffer* m_streamBuffer;
     GCVector<PendingBodyPromise*> m_pendingBodyPromises;
     struct SourceState;
@@ -154,6 +170,7 @@ private:
     {
         GC_set_bit(desc,
                    GC_WORD_OFFSET(ReadableStream, m_object)); // ScriptWrappable
+        GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_executionContext));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_controller));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_reader));
         GC_set_bit(desc, GC_WORD_OFFSET(ReadableStream, m_source));

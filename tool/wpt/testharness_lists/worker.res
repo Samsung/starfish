@@ -179,6 +179,7 @@ http://web-platform.test:8000/streams/piping/pipe-through.any.sharedworker.html
 http://web-platform.test:8000/streams/piping/throwing-options.any.sharedworker.html
 http://web-platform.test:8000/streams/piping/transform-streams.any.sharedworker.html
 http://web-platform.test:8000/streams/readable-streams/cancel.any.sharedworker.html
+http://web-platform.test:8000/streams/readable-streams/default-reader.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/backpressure.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/cancel.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/errors.any.sharedworker.html

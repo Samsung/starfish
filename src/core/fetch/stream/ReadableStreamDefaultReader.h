@@ -40,6 +40,9 @@ private:
     Promise* m_promise;
 };
 
+// https://streams.spec.whatwg.org/#default-reader-class
+// The reader locks the stream from its construction until releaseLock(), and
+// has no stream afterwards.
 class ReadableStreamDefaultReader : public ScriptWrappable {
 public:
     ReadableStreamDefaultReader(ExecutionContext* executionContext,
@@ -63,14 +66,6 @@ public:
     Promise* cancel(ScriptValue reason = scriptUndefined());
 
     void releaseLock();
-    bool locked()
-    {
-        return m_locked;
-    }
-    void setLocked(bool locked)
-    {
-        m_locked = locked;
-    }
 
     Promise* closed()
     {
@@ -83,12 +78,14 @@ public:
     }
     void runCloseStepsReadRequests();
     void errorReadRequests(ScriptValue reason);
+    void resolveClosedPromise();
+    void rejectClosedPromise(ScriptValue error);
 
 private:
+    Promise* rejectedAsReleased();
+
     ExecutionContext* m_executionContext;
-    ReadableStream* m_stream;
-    size_t m_pendingCount;
-    bool m_locked;
+    Optional<ReadableStream*> m_stream;
     Promise* m_closedPromise;
     GCVector<ReadRequest*> m_readRequests;
 };

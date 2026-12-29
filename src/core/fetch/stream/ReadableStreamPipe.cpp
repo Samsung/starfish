@@ -130,6 +130,7 @@ namespace {
         ScriptBindingInstance* m_instance;
         ReadableStream* m_source;
         WritableStream* m_dest;
+        ReadableStreamDefaultReader* m_reader;
         WritableStreamDefaultWriter* m_writer;
         Promise* m_promise;
         Optional<AbortSignal*> m_signal;
@@ -159,6 +160,7 @@ namespace {
         : m_instance(source->scriptBindingInstance())
         , m_source(source)
         , m_dest(dest)
+        , m_reader(nullptr)
         , m_writer(nullptr)
         , m_promise(new Promise(m_instance))
         , m_signal(options.signal)
@@ -185,7 +187,7 @@ namespace {
 
     Promise* ReadableStreamPipe::start()
     {
-        m_source->lock();
+        m_reader = m_source->getReader();
         m_writer = new WritableStreamDefaultWriter(m_source->executionContext(),
                                                    m_dest);
         m_source->setDisturbed(true);
@@ -215,7 +217,7 @@ namespace {
         if (m_source->state() == ReadableStream::Closed) {
             sourceClosed(scriptUndefined());
         } else if (m_source->state() == ReadableStream::Readable) {
-            then(m_source->reader()->closed()->scriptValue(),
+            then(m_reader->closed()->scriptValue(),
                  bind<&ReadableStreamPipe::sourceClosed>(),
                  bind<&ReadableStreamPipe::sourceErrored>());
         }
@@ -254,7 +256,7 @@ namespace {
         if (m_shuttingDown) {
             return;
         }
-        m_source->reader()->readDefaultReadRequest(this);
+        m_reader->readDefaultReadRequest(this);
     }
 
     void ReadableStreamPipe::chunkSteps(ScriptBindingInstance*,
@@ -365,7 +367,7 @@ namespace {
             result = m_dest->streamAbort(m_error.value())->scriptValue();
             break;
         case Action::CancelSource:
-            result = m_source->reader()->cancel(m_error.value())->scriptValue();
+            result = m_reader->cancel(m_error.value())->scriptValue();
             break;
         case Action::CloseDestination:
             result = m_writer->closeWithErrorPropagation()->scriptValue();
@@ -390,7 +392,7 @@ namespace {
             actions.push_back(m_dest->streamAbort(error));
         }
         if (!m_preventCancel && m_source->state() == ReadableStream::Readable) {
-            actions.push_back(m_source->reader()->cancel(error));
+            actions.push_back(m_reader->cancel(error));
         }
         m_pendingAbortActions = actions.size();
         if (actions.empty()) {
@@ -437,12 +439,7 @@ namespace {
     void ReadableStreamPipe::finalize(Optional<ScriptValue> error)
     {
         m_writer->releaseLock();
-        // Releasing the reader errors its read requests. This pipe's own is
-        // the only one, and dropping it leaves a later chunk in the queue
-        // for the next reader.
-        m_source->reader()->errorReadRequests(createScriptValue(scriptTypeError(
-            m_instance, String::fromUTF8("The reader has been released"))));
-        m_source->releaseLock();
+        m_reader->releaseLock();
         if (m_abortSteps) {
             m_signal.value()->removeAlgorithm(m_abortSteps.value());
             m_abortSteps = NullOption;

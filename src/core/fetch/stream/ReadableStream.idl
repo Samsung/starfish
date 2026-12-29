@@ -5,7 +5,7 @@
   ConstructorCallWith=ExecutionContext
 ] interface ReadableStream {
   Promise<any> cancel(optional any reason);
-  [RaisesException] ReadableStreamDefaultReader getReader();
+  [RaisesException] ReadableStreamDefaultReader getReader(optional any options);
   // The ReadableWritablePair, WritableStream and StreamPipeOptions arguments
   // are taken as any and converted by the implementation: the generated
   // conversion handles an optional argument before the required one, while

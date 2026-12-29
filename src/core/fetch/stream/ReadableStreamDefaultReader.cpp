@@ -67,15 +67,24 @@ void DefaultReadRequest::errorSteps(ScriptBindingInstance* instance,
     m_promise->reject(error);
 }
 
+// https://streams.spec.whatwg.org/#set-up-readable-stream-default-reader
 ReadableStreamDefaultReader::ReadableStreamDefaultReader(
     ExecutionContext* executionContext, ReadableStream* stream)
     : ScriptWrappable(this)
     , m_executionContext(executionContext)
-    , m_stream(stream)
-    , m_pendingCount(0)
-    , m_locked(false)
     , m_closedPromise(new Promise(executionContext->scriptBindingInstance()))
 {
+    if (stream->locked()) {
+        throw new DOMException(executionContext,
+                               DOMException::Code::SCRIPT_TYPE_ERR);
+    }
+    m_stream = stream;
+    stream->setReader(this);
+    if (stream->state() == ReadableStream::State::Closed) {
+        resolveClosedPromise();
+    } else if (stream->state() == ReadableStream::State::Errored) {
+        rejectClosedPromise(stream->storedError());
+    }
 }
 
 ScriptBindingInstance* ReadableStreamDefaultReader::scriptBindingInstance()
@@ -83,45 +92,50 @@ ScriptBindingInstance* ReadableStreamDefaultReader::scriptBindingInstance()
     return m_executionContext->scriptBindingInstance();
 }
 
+static ScriptValue releasedError(ScriptBindingInstance* instance)
+{
+    return createScriptValue(scriptTypeError(
+        instance, String::fromUTF8("The reader has been released")));
+}
+
+Promise* ReadableStreamDefaultReader::rejectedAsReleased()
+{
+    auto* promise = new Promise(scriptBindingInstance());
+    promise->reject(releasedError(scriptBindingInstance()));
+    return promise;
+}
+
+// https://streams.spec.whatwg.org/#default-reader-read
 Promise* ReadableStreamDefaultReader::read()
 {
-    // https://streams.spec.whatwg.org/#default-reader-read
-    Promise* promise = new Promise(scriptBindingInstance());
-
     if (!m_stream) {
-        promise->reject(createScriptValue(
-            scriptTypeError(scriptBindingInstance(),
-                            String::createASCIIString(
-                                "ReadableStreamDefaultReader is released"))));
-
-        return promise;
-    } else {
-        readDefaultReadRequest(new DefaultReadRequest(promise));
+        return rejectedAsReleased();
     }
-
+    auto* promise = new Promise(scriptBindingInstance());
+    readDefaultReadRequest(new DefaultReadRequest(promise));
     return promise;
 }
 
 void ReadableStreamDefaultReader::readDefaultReadRequest(ReadRequest* request)
 {
     // https://streams.spec.whatwg.org/#readable-stream-default-reader-read
-    STARFISH_ASSERT(m_stream);
-
-    m_stream->setDisturbed(true);
+    ReadableStream* stream = m_stream.value();
+    stream->setDisturbed(true);
 
     ScriptBindingInstance* instance = scriptBindingInstance();
-    if (m_stream->state() == ReadableStream::State::Closed) {
+    if (stream->state() == ReadableStream::State::Closed) {
         request->closeSteps(instance, scriptUndefined());
-    } else if (m_stream->state() == ReadableStream::State::Errored) {
-        request->errorSteps(instance, m_stream->storedError());
+    } else if (stream->state() == ReadableStream::State::Errored) {
+        request->errorSteps(instance, stream->storedError());
     } else {
-        m_stream->controller()->pull(request);
+        stream->controller()->pull(request);
     }
 }
 
 void ReadableStreamDefaultReader::addDefaultReadRequest(ReadRequest* request)
 {
-    STARFISH_ASSERT(m_stream->state() == ReadableStream::State::Readable);
+    STARFISH_ASSERT(m_stream.value()->state() ==
+                    ReadableStream::State::Readable);
 
     m_readRequests.push_back(request);
 }
@@ -149,37 +163,42 @@ void ReadableStreamDefaultReader::fulfillReadRequest(ScriptValue chunk,
     }
 }
 
-// https://streams.spec.whatwg.org/#readable-stream-cancel
+// https://streams.spec.whatwg.org/#generic-reader-cancel
 Promise* ReadableStreamDefaultReader::cancel(ScriptValue reason)
 {
-    m_stream->setDisturbed(true);
-
-    if (m_stream->state() == ReadableStream::State::Errored) {
-        Promise* promise = new Promise(scriptBindingInstance());
-        promise->reject(m_stream->storedError());
-        return promise;
+    if (!m_stream) {
+        return rejectedAsReleased();
     }
-
-    auto result = m_stream->cancelSource(reason);
-    if (isUndefinedScriptValue(result)) {
-        Promise* promise = new Promise(scriptBindingInstance());
-        promise->fulfill(scriptUndefined());
-        return promise;
-    }
-    // Settles with the source's cancel algorithm, but without its value.
-    auto discardValue = createScriptFunction(
-        scriptBindingInstance(), "",
-        [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
-           bool) -> ScriptValue { return scriptUndefined(); },
-        1, true, false);
-    return new Promise(scriptBindingInstance(),
-                       thenScriptPromise(scriptBindingInstance(), result,
-                                         discardValue, scriptUndefined()));
+    return m_stream.value()->streamCancel(reason);
 }
 
+// https://streams.spec.whatwg.org/#abstract-opdef-readablestreamdefaultreaderrelease
 void ReadableStreamDefaultReader::releaseLock()
 {
-    m_locked = false;
+    if (!m_stream) {
+        return;
+    }
+    ReadableStream* stream = m_stream.value();
+    stream->setReader(NullOption);
+    m_stream = NullOption;
+    if (stream->state() != ReadableStream::State::Readable) {
+        // The closed promise has settled already, so it is replaced.
+        m_closedPromise = new Promise(scriptBindingInstance());
+    }
+    rejectClosedPromise(releasedError(scriptBindingInstance()));
+    // A read that is still pending must not take a chunk from the next reader.
+    errorReadRequests(releasedError(scriptBindingInstance()));
+}
+
+void ReadableStreamDefaultReader::resolveClosedPromise()
+{
+    m_closedPromise->fulfill(scriptUndefined());
+}
+
+void ReadableStreamDefaultReader::rejectClosedPromise(ScriptValue error)
+{
+    m_closedPromise->markHandled();
+    m_closedPromise->reject(error);
 }
 
 void ReadableStreamDefaultReader::errorReadRequests(ScriptValue reason)
