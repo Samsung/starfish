@@ -203,6 +203,21 @@ Promise* WritableStreamDefaultWriter::write(ScriptValue chunk)
     return stream->writeChunk(chunk, chunkSize);
 }
 
+// https://streams.spec.whatwg.org/#writable-stream-default-writer-close-with-error-propagation
+Promise* WritableStreamDefaultWriter::closeWithErrorPropagation()
+{
+    WritableStream* stream = m_stream.value();
+    if (stream->closeQueuedOrInFlight() ||
+        stream->state() == WritableStream::Closed) {
+        return newResolvedPromise(m_scriptBindingInstance);
+    }
+    if (stream->state() == WritableStream::Errored) {
+        return newRejectedPromise(m_scriptBindingInstance,
+                                  stream->storedError());
+    }
+    return stream->streamClose();
+}
+
 // https://streams.spec.whatwg.org/#writable-stream-default-writer-ensure-closed-promise-rejected
 void WritableStreamDefaultWriter::ensureClosedPromiseRejected(ScriptValue error)
 {

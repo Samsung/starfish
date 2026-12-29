@@ -1,3 +1,29 @@
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/abort.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/abort.any.worker.html
+http://web-platform.test:8000/streams/piping/close-propagation-backward.any.html
+http://web-platform.test:8000/streams/piping/close-propagation-backward.any.worker.html
+http://web-platform.test:8000/streams/piping/close-propagation-forward.any.html
+http://web-platform.test:8000/streams/piping/close-propagation-forward.any.worker.html
+http://web-platform.test:8000/streams/piping/error-propagation-backward.any.html
+http://web-platform.test:8000/streams/piping/error-propagation-backward.any.worker.html
+http://web-platform.test:8000/streams/piping/error-propagation-forward.any.html
+http://web-platform.test:8000/streams/piping/error-propagation-forward.any.worker.html
+http://web-platform.test:8000/streams/piping/flow-control.any.html
+http://web-platform.test:8000/streams/piping/flow-control.any.worker.html
+http://web-platform.test:8000/streams/piping/general-addition.any.html
+http://web-platform.test:8000/streams/piping/general-addition.any.worker.html
+http://web-platform.test:8000/streams/piping/general.any.html
+http://web-platform.test:8000/streams/piping/general.any.worker.html
+http://web-platform.test:8000/streams/piping/multiple-propagation.any.html
+http://web-platform.test:8000/streams/piping/multiple-propagation.any.worker.html
+http://web-platform.test:8000/streams/piping/pipe-through.any.html
+http://web-platform.test:8000/streams/piping/pipe-through.any.worker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/then-interception.any.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/then-interception.any.worker.html
+http://web-platform.test:8000/streams/piping/throwing-options.any.html
+http://web-platform.test:8000/streams/piping/throwing-options.any.worker.html
+http://web-platform.test:8000/streams/piping/transform-streams.any.html
+http://web-platform.test:8000/streams/piping/transform-streams.any.worker.html
 http://web-platform.test:8000/streams/queuing-strategies-size-function-per-global.window.html
 http://web-platform.test:8000/streams/queuing-strategies.any.html
 http://web-platform.test:8000/streams/queuing-strategies.any.worker.html
@@ -13,8 +39,8 @@ http://web-platform.test:8000/streams/readable-streams/floating-point-total-queu
 http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.worker.html
 http://web-platform.test:8000/streams/transferable/readable-stream.html
 http://web-platform.test:8000/streams/transferable/window.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/backpressure.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/backpressure.any.worker.html
+http://web-platform.test:8000/streams/transform-streams/backpressure.any.html
+http://web-platform.test:8000/streams/transform-streams/backpressure.any.worker.html
 http://web-platform.test:8000/streams/transform-streams/cancel.any.html
 http://web-platform.test:8000/streams/transform-streams/cancel.any.worker.html
 http://web-platform.test:8000/streams/transform-streams/errors.any.html
@@ -30,12 +56,12 @@ http://web-platform.test:8000/streams/transform-streams/patched-global.any.html
 http://web-platform.test:8000/streams/transform-streams/patched-global.any.worker.html
 http://web-platform.test:8000/streams/transform-streams/properties.any.html
 http://web-platform.test:8000/streams/transform-streams/properties.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.worker.html
+http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.html
+http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.worker.html
 http://web-platform.test:8000/streams/transform-streams/strategies.any.html
 http://web-platform.test:8000/streams/transform-streams/strategies.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/terminate.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/terminate.any.worker.html
+http://web-platform.test:8000/streams/transform-streams/terminate.any.html
+http://web-platform.test:8000/streams/transform-streams/terminate.any.worker.html
 http://web-platform.test:8000/streams/writable-streams/aborting.any.html
 http://web-platform.test:8000/streams/writable-streams/aborting.any.worker.html
 http://web-platform.test:8000/streams/writable-streams/bad-strategies.any.html

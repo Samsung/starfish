@@ -2569,8 +2569,9 @@ files an installed app can read.
 
 | Interface | Status |
 |-----------|--------|
-| `ReadableStream` | Accepts an underlying source with `start`, `pull`, and `cancel` callbacks plus a queuing strategy. Exposes `cancel`, `getReader`, and `locked`. Unlocked streams can be transferred. |
-|  | **`ReadableStream.tee`, `pipeTo`, `pipeThrough`, `ReadableStream.from` are `[Unimplemented]` / not exposed.** |
+| `ReadableStream` | Accepts an underlying source with `start`, `pull`, and `cancel` callbacks plus a queuing strategy. Exposes `cancel`, `getReader`, `pipeTo`, `pipeThrough`, and `locked`. Unlocked streams can be transferred. |
+|  | `pipeTo(destination, options)` and `pipeThrough({readable, writable}, options)` take the `preventClose`, `preventAbort`, `preventCancel`, and `signal` options, and also pipe the body of a fetched `Response`. |
+|  | **`ReadableStream.tee` and `ReadableStream.from` are `[Unimplemented]` / not exposed.** |
 | `ReadableStreamDefaultReader` | `read()`, `cancel()`, `releaseLock()`, `closed` exposed. Reads queued chunks and propagates source errors. |
 | `ReadableStreamDefaultController` | Exposes `enqueue`, `close`, `error`, and `desiredSize` on controller objects passed to an underlying source. |
 | `ByteLengthQueuingStrategy`, `CountQueuingStrategy` | Accept a `highWaterMark` and provide a size function that measures bytes or counts chunks. |

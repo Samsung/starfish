@@ -142,6 +142,7 @@ Optional<int32_t> scriptValueAsInt32(ScriptValue v);
 ScriptObject scriptValueAsObject(ScriptValue v);
 double scriptValueAsDouble(ScriptValue v);
 double scriptValueToNumber(ScriptExecutionState state, ScriptValue v);
+bool scriptValueToBoolean(ScriptExecutionState state, ScriptValue v);
 ScriptValue getScriptValueProperty(ScriptExecutionState state, ScriptValue v,
                                    ScriptString key);
 Optional<std::pair<const uint8_t*, size_t>> scriptBufferSourceBytes(

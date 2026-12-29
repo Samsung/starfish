@@ -1368,6 +1368,11 @@ double scriptValueToNumber(ScriptExecutionState state, ScriptValue v)
     return v->toNumber(state);
 }
 
+bool scriptValueToBoolean(ScriptExecutionState state, ScriptValue v)
+{
+    return v->toBoolean(state);
+}
+
 ScriptValue getScriptValueProperty(ScriptExecutionState state, ScriptValue v,
                                    ScriptString key)
 {

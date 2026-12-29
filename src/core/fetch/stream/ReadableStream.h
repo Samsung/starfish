@@ -97,6 +97,10 @@ public:
     void releaseLock();
     bool isDisturbedOrLocked();
     Promise* cancel(ScriptValue reason = scriptUndefined());
+    ReadableStream* pipeThrough(ScriptValue transform,
+                                ScriptValue options = scriptUndefined());
+    Promise* pipeTo(ScriptValue destination,
+                    ScriptValue options = scriptUndefined());
     void close();
     void appendBodyChunk(ScriptValue chunk);
     bool bodyComplete() const;

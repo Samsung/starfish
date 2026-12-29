@@ -1,0 +1,147 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aborting the signal of pipeTo() and pipeThrough()</title>
+<link rel="help" href="https://streams.spec.whatwg.org/#readable-stream-pipe-to">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[pipe-to-signal] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// The WPT file for this, streams/piping/abort.any.js, also needs tee().
+function setUp() {
+  var t = { log: [], reason: new Error('stop'), abort: new AbortController() };
+  t.source = new ReadableStream({
+    start: function (c) { t.controller = c; },
+    cancel: function (reason) {
+      t.log.push('cancel');
+      t.cancelReason = reason;
+      return t.cancelResult;
+    }
+  });
+  t.dest = new WritableStream({
+    write: function (chunk) { t.log.push('write ' + chunk); return t.writeResult; },
+    abort: function (reason) {
+      t.log.push('abort');
+      t.abortReason = reason;
+      return t.abortResult;
+    }
+  }, { highWaterMark: 4 });
+  return t;
+}
+
+function wait() {
+  return new Promise(function (resolve) { setTimeout(resolve, 0); });
+}
+
+function outcome(promise) {
+  return promise.then(function () { return 'fulfilled'; }, function (e) { return e; });
+}
+
+function expectLog(label, t, expected) {
+  console.assert(t.log.join() === expected, label + ': expected "' + expected + '", got "' + t.log.join() + '"');
+}
+
+async function abortDuringPipe(label, options, expected) {
+  var t = setUp();
+  options.signal = t.abort.signal;
+  var piped = outcome(t.source.pipeTo(t.dest, options));
+  t.controller.enqueue('a');
+  await wait();
+  t.abort.abort(t.reason);
+  console.assert(await piped === t.reason, label + ': rejects with the reason of the signal');
+  expectLog(label, t, expected);
+  if (!options.preventAbort) {
+    console.assert(t.abortReason === t.reason, label + ': the sink gets the reason');
+  }
+  if (!options.preventCancel) {
+    console.assert(t.cancelReason === t.reason, label + ': the source gets the reason');
+  }
+  console.assert(!t.source.locked && !t.dest.locked, label + ': both streams are unlocked');
+}
+
+async function alreadyAborted() {
+  var t = setUp();
+  t.controller.enqueue('a');
+  t.abort.abort(t.reason);
+  var result = await outcome(t.source.pipeTo(t.dest, { signal: t.abort.signal }));
+  console.assert(result === t.reason, 'already aborted: rejects with the reason of the signal');
+  expectLog('already aborted', t, 'abort,cancel');
+}
+
+async function abortWaitsForWrite() {
+  var t = setUp();
+  var finishWrite;
+  t.writeResult = new Promise(function (resolve) { finishWrite = resolve; });
+  var settled = false;
+  var piped = outcome(t.source.pipeTo(t.dest, { signal: t.abort.signal }));
+  piped.then(function () { settled = true; });
+  t.controller.enqueue('a');
+  await wait();
+  t.abort.abort(t.reason);
+  await wait();
+  expectLog('pending write', t, 'write a');
+  console.assert(!settled, 'pending write: the pipe waits for the write');
+  finishWrite();
+  console.assert(await piped === t.reason, 'pending write: rejects with the reason of the signal');
+  expectLog('finished write', t, 'write a,abort,cancel');
+}
+
+async function failingAction(label, name) {
+  var t = setUp();
+  var error = new Error(name);
+  t[name] = Promise.reject(error);
+  t[name].catch(function () {});
+  var piped = outcome(t.source.pipeTo(t.dest, { signal: t.abort.signal }));
+  await wait();
+  t.abort.abort(t.reason);
+  console.assert(await piped === error, label + ': rejects with the error of the callback');
+}
+
+async function abortAfterPipe() {
+  var t = setUp();
+  var piped = outcome(t.source.pipeTo(t.dest, { signal: t.abort.signal, preventClose: true }));
+  t.controller.enqueue('a');
+  t.controller.close();
+  console.assert(await piped === 'fulfilled', 'after the pipe: it fulfills');
+  t.abort.abort(t.reason);
+  await wait();
+  expectLog('after the pipe', t, 'write a');
+}
+
+async function abortPipeThrough() {
+  var t = setUp();
+  var readable = t.source.pipeThrough(new TransformStream(), { signal: t.abort.signal });
+  var read = outcome(readable.getReader().read());
+  await wait();
+  t.abort.abort(t.reason);
+  console.assert(await read === t.reason, 'pipeThrough: the readable side errors with the reason');
+  await wait();
+  expectLog('pipeThrough', t, 'cancel');
+}
+
+(async function () {
+  await abortDuringPipe('default', {}, 'write a,abort,cancel');
+  await abortDuringPipe('preventAbort', { preventAbort: true }, 'write a,cancel');
+  await abortDuringPipe('preventCancel', { preventCancel: true }, 'write a,abort');
+  await abortDuringPipe('both prevented', { preventAbort: true, preventCancel: true }, 'write a');
+  await alreadyAborted();
+  await abortWaitsForWrite();
+  await failingAction('failing sink abort', 'abortResult');
+  await failingAction('failing source cancel', 'cancelResult');
+  await abortAfterPipe();
+  await abortPipeThrough();
+})().catch(function (e) {
+  console.assert(false, 'unexpected exception: ' + e);
+}).then(testEnd);
+</script>

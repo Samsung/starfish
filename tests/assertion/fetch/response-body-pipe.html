@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A response body can be piped to a WritableStream and through a TransformStream</title>
+<link rel="help" href="https://streams.spec.whatwg.org/#rs-pipe-to">
+<link rel="help" href="https://streams.spec.whatwg.org/#rs-pipe-through">
+<link rel="help" href="https://fetch.spec.whatwg.org/#dom-body-body">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[response-body-pipe] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// The stream of a fetched body is created by the engine, not from an
+// underlying source object, and must pipe like any other stream.
+function decode(chunks) {
+  var text = '';
+  chunks.forEach(function (chunk) {
+    for (var i = 0; i < chunk.length; i++) {
+      text += String.fromCharCode(chunk[i]);
+    }
+  });
+  return text;
+}
+
+function collector() {
+  var sink = { chunks: [], closed: false };
+  sink.stream = new WritableStream({
+    write: function (chunk) { sink.chunks.push(chunk); },
+    close: function () { sink.closed = true; }
+  });
+  return sink;
+}
+
+function pipeTo(label, makeResponse, expected) {
+  var sink = collector();
+  return makeResponse().then(function (response) {
+    var body = response.body;
+    var piped = body.pipeTo(sink.stream);
+    console.assert(body.locked, label + ': the body is locked while piping');
+    console.assert(response.bodyUsed, label + ': the body is used');
+    return piped;
+  }).then(function (value) {
+    console.assert(value === undefined, label + ': pipeTo fulfills with undefined, got ' + value);
+    console.assert(sink.closed, label + ': the destination is closed');
+    console.assert(sink.chunks.every(function (chunk) { return chunk instanceof Uint8Array; }),
+                   label + ': the chunks are Uint8Arrays');
+    var text = decode(sink.chunks);
+    console.assert(text === expected, label + ': piped "' + text + '"');
+  }, function (e) {
+    console.assert(false, label + ': pipeTo settles: ' + e);
+  });
+}
+
+function pipeThrough(label, makeResponse, expected) {
+  return makeResponse().then(function (response) {
+    var upper = new TransformStream({
+      transform: function (chunk, controller) {
+        controller.enqueue(decode([chunk]).toUpperCase());
+      }
+    });
+    var readable = response.body.pipeThrough(upper);
+    console.assert(readable === upper.readable, label + ': pipeThrough returns the readable side');
+    console.assert(response.body.locked, label + ': the body is locked while piping');
+    var reader = readable.getReader();
+    var text = '';
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) {
+          return text;
+        }
+        text += result.value;
+        return pump();
+      });
+    }
+    return pump();
+  }).then(function (text) {
+    console.assert(text === expected.toUpperCase(), label + ': piped through "' + text + '"');
+  }, function (e) {
+    console.assert(false, label + ': pipeThrough settles: ' + e);
+  });
+}
+
+function pipeToAborted(label, makeResponse) {
+  var sink = collector();
+  var controller = new AbortController();
+  var reason = new Error('stop');
+  controller.abort(reason);
+  return makeResponse().then(function (response) {
+    return response.body.pipeTo(sink.stream, { signal: controller.signal });
+  }).then(function () {
+    console.assert(false, label + ': an aborted pipeTo rejects');
+  }, function (e) {
+    console.assert(e === reason, label + ': an aborted pipeTo rejects with the reason, got ' + e);
+    console.assert(sink.chunks.length === 0, label + ': nothing was written');
+  });
+}
+
+var sources = [
+  ['data URL', function () { return fetch('data:text/plain,hello%20data'); }, 'hello data'],
+  ['file', function () { return fetch('./resources/invalid.json'); }, '<invalid-json>\n']
+];
+
+var run = Promise.resolve();
+sources.forEach(function (source) {
+  run = run.then(function () { return pipeTo(source[0], source[1], source[2]); })
+           .then(function () { return pipeThrough(source[0], source[1], source[2]); })
+           .then(function () { return pipeToAborted(source[0], source[1]); });
+});
+run.then(testEnd);
+</script>

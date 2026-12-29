@@ -165,8 +165,21 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/modu
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-resolve.any.sharedworker-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.any.sharedworker-module.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/module/import-meta/import-meta-url.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/abort.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/close-propagation-backward.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/close-propagation-forward.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/error-propagation-backward.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/error-propagation-forward.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/flow-control.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/general-addition.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/general.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/multiple-propagation.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/pipe-through.any.sharedworker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/piping/then-interception.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/throwing-options.any.sharedworker.html
+http://web-platform.test:8000/streams/piping/transform-streams.any.sharedworker.html
 http://web-platform.test:8000/streams/readable-streams/cancel.any.sharedworker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/backpressure.any.sharedworker.html
+http://web-platform.test:8000/streams/transform-streams/backpressure.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/cancel.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/errors.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/flush.any.sharedworker.html
@@ -174,9 +187,9 @@ http://web-platform.test:8000/streams/transform-streams/general.any.sharedworker
 http://web-platform.test:8000/streams/transform-streams/lipfuzz.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/patched-global.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/properties.any.sharedworker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.sharedworker.html
+http://web-platform.test:8000/streams/transform-streams/reentrant-strategies.any.sharedworker.html
 http://web-platform.test:8000/streams/transform-streams/strategies.any.sharedworker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/streams/transform-streams/terminate.any.sharedworker.html
+http://web-platform.test:8000/streams/transform-streams/terminate.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/aborting.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/bad-strategies.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/bad-underlying-sinks.any.sharedworker.html

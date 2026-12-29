@@ -50,6 +50,7 @@ public:
     Promise* write(ScriptValue chunk = scriptUndefined());
 
     // https://streams.spec.whatwg.org/#ws-default-writer-abstract-ops
+    Promise* closeWithErrorPropagation();
     void ensureClosedPromiseRejected(ScriptValue error);
     void ensureReadyPromiseRejected(ScriptValue error);
     void resolveClosedPromise();
