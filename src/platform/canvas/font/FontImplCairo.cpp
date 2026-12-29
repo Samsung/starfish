@@ -248,7 +248,11 @@ PlatformFontFace* FontFaceImplCairo::faceWithWeight(char weight)
             needsFace = coordinates[i] != axis.def || isBold != m_isBold;
         }
     }
+#if FREETYPE_MAJOR > 2 || (FREETYPE_MAJOR == 2 && FREETYPE_MINOR >= 9)
     FT_Done_MM_Var(g_freeTypeInstance, axes);
+#else
+    free(axes);
+#endif
 
     FT_Face face;
     if (!needsFace ||
