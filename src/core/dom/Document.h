@@ -1131,7 +1131,8 @@ protected:
 
 #ifdef STARFISH_ENABLE_MULTIMEDIA
     // Media elements whose src was set while parsing: their load waits for
-    // DOMContentLoaded, which reaches the detached ones through this list.
+    // DOMContentLoaded, which reaches those outside the document tree through
+    // this list.
     GCVector<HTMLMediaElement*> m_mediaElementsDeferringLoad;
 #endif
 

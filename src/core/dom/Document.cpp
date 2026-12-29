@@ -970,11 +970,15 @@ void Document::notifyDomContentLoaded()
                 target->onDOMContentLoaded();
             }
             // Setting src loads the media whether or not the element is
-            // connected (HTML media element load algorithm).
+            // connected (HTML media element load algorithm). This reaches the
+            // elements the traversal above does not: detached ones and those in
+            // shadow trees. An element that is already loading is left alone.
             GCVector<HTMLMediaElement*> deferred;
             deferred.swap(m_mediaElementsDeferringLoad);
             for (size_t i = 0; i < deferred.size(); i++) {
-                if (!deferred[i]->isConnected()) {
+                Node* root = deferred[i]->getRootNode();
+                if (root->nodeType() != Node::DOCUMENT_FRAGMENT_NODE ||
+                    !((DocumentFragment*)root)->isTemplateContents()) {
                     deferred[i]->onDOMContentLoaded();
                 }
             }

@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Media in a template is not loaded, media in a shadow tree is</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/scripting.html#the-template-element">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[media-src-while-parsing-template] ' + document.title);
+  };
+}
+</script>
+<body>
+<template id="inert">
+  <video src="resources/test-v-128k-320x240-24fps-8kfr.webm" autoplay></video>
+  <template><audio src="resources/test-v-128k-320x240-24fps-8kfr.webm"></audio></template>
+</template>
+<div id="host"><template shadowrootmode="open">
+  <video src="resources/test-v-128k-320x240-24fps-8kfr.webm"></video>
+</template></div>
+<script>
+// The load of a src set while parsing waits for DOMContentLoaded. The contents
+// of a template are inert, so nothing in there loads.
+var EMPTY = HTMLMediaElement.NETWORK_EMPTY;
+var fragment = document.createDocumentFragment();
+var video = document.createElement('video');
+fragment.appendChild(video);
+video.src = 'resources/test-v-128k-320x240-24fps-8kfr.webm';
+addEventListener('load', function () {
+  var content = document.getElementById('inert').content;
+  console.assert(content.querySelector('video').networkState === EMPTY,
+                 'a video in a template does not load');
+  console.assert(content.querySelector('template').content
+                     .querySelector('audio').networkState === EMPTY,
+                 'audio in a nested template does not load');
+  console.assert(document.getElementById('host').shadowRoot
+                     .querySelector('video').networkState !== EMPTY,
+                 'a video in a shadow tree loads');
+  console.assert(video.networkState !== EMPTY,
+                 'a video in a detached fragment loads');
+  testEnd();
+});
+</script>
+</body>

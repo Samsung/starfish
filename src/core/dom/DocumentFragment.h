@@ -50,11 +50,17 @@ public:
 
     Element* getElementById(String* id);
 
+    // Whether this holds the contents of a template element, which are inert.
+    DEFINE_GETTER_SETTER(bool, isTemplateContents, IsTemplateContents);
+
 protected:
     static inline void fillGCDescriptor(GC_word* desc)
     {
         Node::fillGCDescriptor(desc);
     }
+
+private:
+    bool m_isTemplateContents{ false };
 };
 } // namespace Starfish
 

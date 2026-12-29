@@ -32,6 +32,7 @@ HTMLTemplateElement::HTMLTemplateElement(Document* document,
     : HTMLElement(document, qname)
     , m_content(new DocumentFragment(document))
 {
+    m_content->setIsTemplateContents(true);
 }
 
 void* HTMLTemplateElement::operator new(size_t size)
