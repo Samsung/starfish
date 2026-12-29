@@ -277,7 +277,7 @@ public:
             // frame, and jump to the top of the loop to start processing the
             // next coded frame.
             if (presentationTimestamp < m_appendWindowStart ||
-                presentationTimestamp > m_appendWindowEnd) {
+                frameEndTimestamp > m_appendWindowEnd) {
                 trackbufferInfo.m_needRandomAccess = true;
                 return ret;
             }
@@ -348,9 +348,14 @@ public:
 
     void setTimestampInfo(SourceBuffer* sourceBuffer)
     {
+        // Frame times are rounded down to milliseconds, so round the start of
+        // the window as well: a frame that starts right there stays. The
+        // tolerance absorbs the error of the product (1.001 * 1000 < 1001).
+        const double tolerance = 0.001;
         m_timestampOffset = sourceBuffer->timestampOffset() * 1000;
-        m_appendWindowStart = sourceBuffer->appendWindowStart() * 1000;
-        m_appendWindowEnd = sourceBuffer->appendWindowEnd() * 1000;
+        m_appendWindowStart =
+            std::floor(sourceBuffer->appendWindowStart() * 1000 + tolerance);
+        m_appendWindowEnd = sourceBuffer->appendWindowEnd() * 1000 + tolerance;
     }
 
     void clearAll()

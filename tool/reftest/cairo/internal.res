@@ -1545,6 +1545,7 @@ tests/crash/mediasource-append-buffer-null.html
 tests/assertion/media/mse-detached-element-src-while-parsing.html
 tests/crash/mediasource-two-append-errors.html
 tests/assertion/media/mse-mp4-box-layouts.html
+tests/assertion/media/mse-append-window.html
 tests/assertion/media/media-src-while-parsing-template.html
 tests/assertion/css/table/collapsed-border-spans.html
 tests/assertion/css/table/absolute-boxes-in-table-parts.html

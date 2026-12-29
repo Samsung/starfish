@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Frames that do not fit in the append window are dropped</title>
+<link rel="help" href="https://w3c.github.io/media-source/#sourcebuffer-coded-frame-processing">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[mse-append-window] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// Appends an audio file whose frames take 1024 / 44100 s (23.2 ms) each. The
+// engine keeps times in milliseconds, hence the tolerance.
+var TYPE = 'audio/mp4; codecs="mp4a.40.2"';
+var FRAME = 1024 / 44100;
+var finished = false;
+function finish() {
+  if (finished) return;
+  finished = true;
+  testEnd();
+}
+setTimeout(function () {
+  console.assert(false, 'the appends finished in time');
+  finish();
+}, 20000);
+
+// expected is [start, end] of the only buffered range, or null for none.
+function run(name, data, properties, expected) {
+  return new Promise(function (resolve) {
+    var audio = document.createElement('audio');
+    var mediaSource = new MediaSource();
+    mediaSource.addEventListener('sourceopen', function () {
+      var sb = mediaSource.addSourceBuffer(TYPE);
+      for (var key in properties) sb[key] = properties[key];
+      sb.addEventListener('error', function () {
+        console.assert(false, name + ': the append succeeds');
+      });
+      sb.addEventListener('updateend', function () {
+        var ranges = [];
+        for (var i = 0; mediaSource.readyState === 'open' && i < sb.buffered.length; i++) {
+          ranges.push([sb.buffered.start(i), sb.buffered.end(i)]);
+        }
+        var ok = expected ? ranges.length === 1 &&
+                            Math.abs(ranges[0][0] - expected[0]) < 0.0015 &&
+                            Math.abs(ranges[0][1] - expected[1]) < 0.0015
+                          : ranges.length === 0;
+        console.assert(ok, name + ': expected ' + JSON.stringify(expected) +
+                           ', got ' + JSON.stringify(ranges));
+        resolve();
+      });
+      sb.appendBuffer(data);
+    }, { once: true });
+    audio.src = URL.createObjectURL(mediaSource);
+  });
+}
+
+if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
+  finish();
+} else {
+  fetch('resources/test-a-128k-44100Hz-1ch.mp4').then(function (r) {
+    return r.arrayBuffer();
+  }).then(function (data) {
+    return run('the end is inside the first frame', data, { appendWindowEnd: 0.010 }, null)
+      .then(function () {
+        return run('the end is inside the fifth frame', data, { appendWindowEnd: 0.100 },
+                   [0, 4 * FRAME]);
+      }).then(function () {
+        return run('the end is that of the first frame', data, { appendWindowEnd: FRAME },
+                   [0, FRAME]);
+      }).then(function () {
+        // 1.001 * 1000 is less than 1001 in floating point.
+        return run('the end is that of a frame, in ms', data,
+                   { timestampOffset: 0.978, appendWindowEnd: 1.001 }, [0.978, 1.001]);
+      }).then(function () {
+        return run('the start is that of the second frame', data,
+                   { appendWindowStart: FRAME, appendWindowEnd: 0.100 }, [FRAME, 4 * FRAME]);
+      }).then(function () {
+        return run('the start is inside the first frame', data,
+                   { appendWindowStart: 0.010, appendWindowEnd: 0.100 }, [FRAME, 4 * FRAME]);
+      }).then(function () {
+        return run('a negative offset moves the first frame before 0', data,
+                   { timestampOffset: -0.010, appendWindowEnd: 0.100 },
+                   [FRAME - 0.010, 4 * FRAME - 0.010]);
+      });
+  }).then(finish, function (e) {
+    console.assert(false, 'unexpected error: ' + e);
+    finish();
+  });
+}
+</script>
+</body>
