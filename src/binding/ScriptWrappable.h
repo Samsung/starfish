@@ -772,6 +772,9 @@ public:
     void resolve(ScriptValue v);
     ScriptValue then(ScriptValue handler);
     ScriptValue then(ScriptValue onFulfilled, ScriptValue onRejected);
+    // Sets [[PromiseIsHandled]]: a rejection that is reported in another way
+    // as well is not an unhandled one.
+    void markHandled();
     ScriptValue promiseResult();
 
     void onSettled()

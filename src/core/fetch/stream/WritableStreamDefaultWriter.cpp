@@ -47,18 +47,6 @@ namespace {
         return createScriptValue(scriptTypeError(
             instance, String::fromUTF8("The writer has been released")));
     }
-
-    // Sets [[PromiseIsHandled]]: a rejection the stream reports through
-    // another promise as well is not an unhandled one.
-    void markHandled(Promise* promise)
-    {
-        auto handler = createScriptFunction(
-            promise->scriptBindingInstance(), "",
-            [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
-               bool) -> ScriptValue { return scriptUndefined(); },
-            1, true, false);
-        promise->then(scriptUndefined(), handler);
-    }
 } // namespace
 
 // https://streams.spec.whatwg.org/#set-up-writable-stream-default-writer
@@ -89,7 +77,7 @@ WritableStreamDefaultWriter::WritableStreamDefaultWriter(
         break;
     case WritableStream::Erroring:
         m_readyPromise = newRejectedPromise(instance, stream->storedError());
-        markHandled(m_readyPromise);
+        m_readyPromise->markHandled();
         m_closedPromise = new Promise(instance);
         m_closedPending = true;
         break;
@@ -99,9 +87,9 @@ WritableStreamDefaultWriter::WritableStreamDefaultWriter(
         break;
     case WritableStream::Errored:
         m_readyPromise = newRejectedPromise(instance, stream->storedError());
-        markHandled(m_readyPromise);
+        m_readyPromise->markHandled();
         m_closedPromise = newRejectedPromise(instance, stream->storedError());
-        markHandled(m_closedPromise);
+        m_closedPromise->markHandled();
         break;
     }
 }
@@ -227,7 +215,7 @@ void WritableStreamDefaultWriter::ensureClosedPromiseRejected(ScriptValue error)
     } else {
         m_closedPromise = newRejectedPromise(m_scriptBindingInstance, error);
     }
-    markHandled(m_closedPromise);
+    m_closedPromise->markHandled();
 }
 
 // https://streams.spec.whatwg.org/#writable-stream-default-writer-ensure-ready-promise-rejected
@@ -239,7 +227,7 @@ void WritableStreamDefaultWriter::ensureReadyPromiseRejected(ScriptValue error)
     } else {
         m_readyPromise = newRejectedPromise(m_scriptBindingInstance, error);
     }
-    markHandled(m_readyPromise);
+    m_readyPromise->markHandled();
 }
 
 void WritableStreamDefaultWriter::resolveClosedPromise()
@@ -256,7 +244,7 @@ void WritableStreamDefaultWriter::rejectClosedPromise(ScriptValue error)
     }
     m_closedPromise->reject(error);
     m_closedPending = false;
-    markHandled(m_closedPromise);
+    m_closedPromise->markHandled();
 }
 
 void WritableStreamDefaultWriter::resolveReadyPromise()

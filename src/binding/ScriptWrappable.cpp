@@ -3400,6 +3400,16 @@ ScriptValue Promise::then(ScriptValue handler)
     return result.result;
 }
 
+void Promise::markHandled()
+{
+    then(scriptUndefined(),
+         createScriptFunction(
+             m_instance, "",
+             [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
+                bool) -> ScriptValue { return scriptUndefined(); },
+             1, true, false));
+}
+
 ScriptValue Promise::then(ScriptValue onFulfilled, ScriptValue onRejected)
 {
     MicroTaskExecutionManager m(m_instance->engineInstance());

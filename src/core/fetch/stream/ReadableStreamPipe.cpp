@@ -571,13 +571,7 @@ ReadableStream* ReadableStream::pipeThrough(ScriptValue transform,
                                          arguments.pipeOptions);
     // The caller only gets the readable side, so a failure of the pipe is
     // not an unhandled rejection: both sides report it.
-    promise->then(
-        scriptUndefined(),
-        createScriptFunction(
-            instance, "",
-            [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
-               bool) -> ScriptValue { return scriptUndefined(); },
-            1, true, false));
+    promise->markHandled();
     return arguments.readable.value();
 }
 

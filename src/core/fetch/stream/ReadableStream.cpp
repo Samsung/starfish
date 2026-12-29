@@ -373,12 +373,7 @@ void ReadableStream::error(ScriptValue reason)
     m_reader->errorReadRequests(reason);
     // ReadableStreamError marks the reader's closed promise handled, even
     // if script observes the error exclusively through a pending read.
-    auto handled = createScriptFunction(
-        scriptBindingInstance(), "",
-        [](ScriptExecutionState, ScriptValue, size_t, ScriptValue*,
-           bool) -> ScriptValue { return scriptUndefined(); },
-        0, true, false);
-    m_reader->closed()->then(scriptUndefined(), handled);
+    m_reader->closed()->markHandled();
     m_reader->closed()->reject(reason);
     for (auto* item : m_pendingBodyPromises) {
         item->promise->reject(reason);
