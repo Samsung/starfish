@@ -2236,7 +2236,12 @@ void StyleResolver::applyProperty(Element* element,
                     // to one relative to the style sheet.
                     // https://drafts.csswg.org/css-values-4/#local-urls
                     String* url = item.urlStringValue();
-                    if (!url->startsWith("#")) {
+                    // Standalone SVGs render through a data-URL image
+                    // document. Keep its existing mask resolution until that
+                    // path supports mask content units and clip updates.
+                    if (!url->startsWith("#") || element->document()
+                                                     ->browsingContext()
+                                                     ->isInSVGImage()) {
                         url = item.urlValue(origin);
                     }
                     imageValue = new ImageValue(url);
