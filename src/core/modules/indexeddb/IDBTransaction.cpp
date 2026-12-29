@@ -26,7 +26,11 @@
 #include "core/dom/ExecutionContext.h"
 #include "core/page/WebBase.h"
 #include "core/modules/message_loop/MessageLoop.h"
+#include "core/modules/indexeddb/IDBConnection.h"
+#include "core/modules/indexeddb/IDBDatabase.h"
 #include "core/modules/indexeddb/IDBOpenDBRequest.h"
+#include "core/modules/indexeddb/IDBStorageManager.h"
+#include "core/modules/indexeddb/IDBTaskQueue.h"
 #include "core/modules/indexeddb/IDBUtils.h"
 #include "core/modules/indexeddb/IDBObjectStore.h"
 #include "core/modules/indexeddb/IDBTransaction.h"
@@ -98,8 +102,32 @@ void IDBTransaction::commit()
 {
     // https://w3c.github.io/IndexedDB/#commit-a-transaction
     // Each request is written to the backing store as it runs, so there is
-    // nothing left to flush; only the completion is queued.
+    // nothing left to flush but the version of an upgrade; only the completion
+    // is queued.
     m_state = State::Committing;
+
+    if (m_openRequest) {
+        CommitUpgradeData* data = new CommitUpgradeData();
+        data->idbRequest = m_openRequest;
+        data->connection = m_db->connection();
+        IDBStorageManager::instance().taskQueue()->addTask(
+            std::make_unique<IDBTaskQueueItem>(
+                [](IDBConnectionData* connectionData,
+                   IDBTaskQueueItemData* data) {
+                    IDBConnection::commitUpgrade(
+                        connectionData, static_cast<CommitUpgradeData*>(data));
+                },
+                [](IDBTaskQueueItemData* data) {
+                    data->idbRequest->transaction()->finish();
+                    delete static_cast<CommitUpgradeData*>(data);
+                },
+                [](IDBTaskQueueItemData* data) {
+                    delete static_cast<CommitUpgradeData*>(data);
+                },
+                data));
+        return;
+    }
+
     m_executionContext->webBase()->messageLoop()->addIdler(
         m_executionContext->globalScope(),
         [](size_t, void* data) {
@@ -110,9 +138,9 @@ void IDBTransaction::commit()
 
 // shortcut: no "abort" event, writes already made stay in the backing store,
 // requests already queued still report success, and an aborted upgrade keeps
-// the new version (the IDB thread records it at open), so reopening with it
-// skips upgradeneeded; roll back once the backing store keeps changes per
-// transaction.
+// the new version until the process ends (the IDB thread records it at open),
+// so reopening with it skips upgradeneeded; roll back once the backing store
+// keeps changes per transaction.
 void IDBTransaction::abortWithError(DOMException* error)
 {
     // A finished transaction never commits, so "complete" is not fired.

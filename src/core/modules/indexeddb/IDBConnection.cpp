@@ -35,22 +35,27 @@ static std::string databaseKey(const std::string& origin,
     return origin + ' ' + name;
 }
 
+// The version of a database; 0 when it does not exist.
+static unsigned long long databaseVersion(
+    const IDBConnectionData* connectionData, const std::string& origin,
+    const std::string& name)
+{
+    auto found = connectionData->m_versions.find(databaseKey(origin, name));
+    return found != connectionData->m_versions.end()
+               ? found->second
+               : MemoryBackingStore::readVersion(origin, name);
+}
+
 void IDBConnection::openDatabase(IDBConnectionData* connectionData,
                                  OpenDBRequestData* data)
 {
     // https://w3c.github.io/IndexedDB/#open-a-database-connection
 
-    std::string key = databaseKey(data->origin, data->name);
-    auto found = connectionData->m_versions.find(key);
-    bool exists = found != connectionData->m_versions.end();
-    unsigned long long dbVersion = exists ? found->second : 1;
+    unsigned long long dbVersion =
+        databaseVersion(connectionData, data->origin, data->name);
 
     if (!data->version.hasValue()) {
-        data->version = Optional<unsigned long long>(dbVersion);
-    }
-
-    if (!exists) {
-        dbVersion = 0;
+        data->version = Optional<unsigned long long>(dbVersion ? dbVersion : 1);
     }
     data->oldVersion = dbVersion;
 
@@ -62,11 +67,12 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
     data->connection = IDBStorageManager::instance().createConnection(
         data->name, data->identifier);
     data->connection->setVersion(data->version.getValue());
+    data->connection->m_databaseKey = databaseKey(data->origin, data->name);
 
     if (dbVersion < data->version.getValue()) {
         // TODO: 10. If db’s version is less than version, then:
         dbVersion = data->version.getValue();
-        connectionData->m_versions[key] = dbVersion;
+        connectionData->m_versions[data->connection->m_databaseKey] = dbVersion;
 
         data->upgradeNeeded = true;
     }
@@ -82,18 +88,39 @@ void IDBConnection::openDatabase(IDBConnectionData* connectionData,
 void IDBConnection::deleteDatabase(IDBConnectionData* connectionData,
                                    DeleteDBRequestData* data)
 {
-    // The files outlive the process but the versions do not, so they are
+    unsigned long long oldVersion =
+        databaseVersion(connectionData, data->origin, data->name);
+
+    // Records written before versions were stored have none, so the files are
     // removed even when no version is known.
     if (!MemoryBackingStore::remove(data->origin, data->name)) {
         data->error = IDBRequestErrorType::Unknown;
         return;
     }
 
-    auto found =
-        connectionData->m_versions.find(databaseKey(data->origin, data->name));
-    if (found != connectionData->m_versions.end()) {
-        data->oldVersion = found->second;
-        connectionData->m_versions.erase(found);
+    data->oldVersion = oldVersion;
+    connectionData->m_versions.erase(databaseKey(data->origin, data->name));
+}
+
+// https://w3c.github.io/IndexedDB/#commit-a-transaction
+// Stored only now, so an upgrade that is aborted or cut off by the end of the
+// process runs again after a restart.
+void IDBConnection::commitUpgrade(IDBConnectionData* connectionData,
+                                  CommitUpgradeData* data)
+{
+    IDBConnection* connection = data->connection;
+    auto found = connectionData->m_versions.find(connection->m_databaseKey);
+    // Deletion does not wait for this connection: the database may be gone or
+    // created anew by now.
+    if (found == connectionData->m_versions.end() ||
+        found->second != connection->m_version) {
+        return;
+    }
+
+    // shortcut: a failure does not abort the upgrade, which only runs again
+    // after a restart; abort once transactions can be rolled back.
+    if (!connection->m_backingStore->storeVersion(connection->m_version)) {
+        STARFISH_LOG_ERROR("Failed to store an IndexedDB version");
     }
 }
 

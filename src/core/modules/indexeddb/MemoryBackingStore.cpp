@@ -104,6 +104,55 @@ void MemoryBackingStore::open(const std::string& origin,
     TRACE(IDB, m_openPath);
 }
 
+// Kept in the database's directory, so it is removed along with the records.
+// The directory of an object store starts with "_", so none has this name.
+static const char kVersionFileName[] = "version";
+
+bool MemoryBackingStore::storeVersion(unsigned long long version)
+{
+    std::string path = m_openPath + "/" + kVersionFileName;
+    std::string temporaryPath = path + ".tmp";
+    std::string text = std::to_string(version);
+
+    auto out = PlatformFile::open(temporaryPath, PlatformFile::FileMode::Write);
+    if (!out) {
+        return false;
+    }
+    bool written = out->write((void*)text.data(), sizeof(char), text.size()) ==
+                       text.size() &&
+                   out->flush() == 0;
+    out.reset();
+
+    return written && PlatformFileUtil::replaceFile(temporaryPath, path);
+}
+
+unsigned long long MemoryBackingStore::readVersion(const std::string& origin,
+                                                   const std::string& name)
+{
+    auto in = PlatformFile::open(joinPath(originDirectoryPath(origin),
+                                          toPathComponent(name),
+                                          pathString(kVersionFileName)),
+                                 PlatformFile::FileMode::Read);
+    if (!in) {
+        return 0;
+    }
+
+    // The longest unsigned long long has 20 digits.
+    char text[21];
+    size_t length = in->read(text, sizeof(char), sizeof(text));
+    if (length == sizeof(text)) {
+        return 0;
+    }
+    unsigned long long version = 0;
+    for (size_t i = 0; i < length; i++) {
+        if (text[i] < '0' || text[i] > '9') {
+            return 0;
+        }
+        version = version * 10 + (text[i] - '0');
+    }
+    return version;
+}
+
 bool MemoryBackingStore::remove(const std::string& origin,
                                 const std::string& name)
 {

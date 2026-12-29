@@ -34,6 +34,12 @@ public:
     void open(const std::string& origin, const std::string& name,
               unsigned long long version) override;
 
+    bool storeVersion(unsigned long long version) override;
+
+    // The stored version of a database; 0 when there is none.
+    static unsigned long long readVersion(const std::string& origin,
+                                          const std::string& name);
+
     // Removes a database's records; true when none are left, so also when
     // there was no such database.
     static bool remove(const std::string& origin, const std::string& name);

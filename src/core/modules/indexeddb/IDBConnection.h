@@ -33,15 +33,17 @@ namespace Starfish {
 class IDBBackingStore;
 struct OpenDBRequestData;
 struct DeleteDBRequestData;
+struct CommitUpgradeData;
 
 // State of the IDB thread. It lives on that thread's stack and holds plain
 // data only: the thread collects its own heap and must not keep anything
 // that belongs to a requester's heap.
 class IDBConnectionData {
 public:
-    // Version of every database opened so far, by "<origin> <name>".
-    // TODO: change to persistent storage; resolve the issues when multiple
-    // processes modify the same storage key.
+    // Version of every database opened so far, by "<origin> <name>". The
+    // backing store has the versions of committed upgrades.
+    // TODO: resolve the issues when multiple processes modify the same storage
+    // key.
     std::unordered_map<std::string, unsigned long long> m_versions;
 };
 
@@ -59,6 +61,8 @@ public:
                              OpenDBRequestData* data);
     static void deleteDatabase(IDBConnectionData* connectionData,
                                DeleteDBRequestData* data);
+    static void commitUpgrade(IDBConnectionData* connectionData,
+                              CommitUpgradeData* data);
 
     IDBRequestErrorType storeRecode(const std::string& name, const char* value,
                                     size_t valueSize, int64_t keyHash,
@@ -77,6 +81,8 @@ private:
     const std::string m_dbName;
     IDBDatabaseIdentifier m_dbIdentifier;
     unsigned long long m_version;
+    // Key of the database in IDBConnectionData::m_versions.
+    std::string m_databaseKey;
 };
 
 } // namespace Starfish

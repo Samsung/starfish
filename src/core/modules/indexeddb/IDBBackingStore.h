@@ -36,6 +36,8 @@ public:
     virtual ~IDBBackingStore() = default;
     virtual void open(const std::string& origin, const std::string& name,
                       unsigned long long version) = 0;
+    // Records the version of the opened database once an upgrade commits.
+    virtual bool storeVersion(unsigned long long version) = 0;
     virtual IDBRequestErrorType addOrPut(const std::string& storeName,
                                          const char* data, size_t dataSize,
                                          int64_t keyHash, bool noOverwrite) = 0;

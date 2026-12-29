@@ -49,6 +49,10 @@ struct DeleteDBRequestData : public IDBTaskQueueItemData {
     unsigned long long oldVersion{ 0 };
 };
 
+struct CommitUpgradeData : public IDBTaskQueueItemData {
+    IDBConnection* connection{ nullptr };
+};
+
 class IDBOpenDBRequest : public IDBRequest {
 public:
     IDBOpenDBRequest(ExecutionContext* executionContext);
