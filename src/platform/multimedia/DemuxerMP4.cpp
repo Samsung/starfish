@@ -1003,7 +1003,7 @@ bool DemuxerMP4::demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
         // pts / dts
         // A frame before the start of the edit, such as the priming of an
         // encoder, has a negative pts. It is kept as such for the client to
-        // drop; less than a millisecond counts as 0.
+        // drop.
         int64_t codedPTS = (int64_t)(currentDTS +
                                      resolvePacketCTSOffset(stream, run, i));
         uint64_t pts =
@@ -1038,6 +1038,11 @@ bool DemuxerMP4::demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
         packet->m_pts = pts;
         packet->m_dts = dts;
         packet->m_duration = durationMs;
+        double ticksPerMs = (stream.timescale() ? stream.timescale() : 1) / 1e3;
+        packet->m_exactPts = codedPTS / ticksPerMs;
+        packet->m_exactDuration = duration / ticksPerMs;
+        // Only the error of the floating-point operations.
+        packet->m_timeTolerance = 0.001;
         // A client refuses a frame outside the append
         // window, which the coded frame processing drops.
         for (size_t j = 0; j < m_demuxerClients.size(); j++) {

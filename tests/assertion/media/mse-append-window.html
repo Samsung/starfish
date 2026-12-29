@@ -18,10 +18,12 @@ if (typeof testEnd !== 'function') {
 </script>
 <body>
 <script>
-// Appends an audio file whose frames take 1024 / 44100 s (23.2 ms) each. The
-// engine keeps times in milliseconds, hence the tolerance.
+// Appends an MP4 file whose frames take 1024 / 44100 s (23.2 ms) each and a WebM
+// file with 24 frames per second. buffered has whole milliseconds, hence the
+// tolerance.
 var TYPE = 'audio/mp4; codecs="mp4a.40.2"';
 var FRAME = 1024 / 44100;
+var WEBM_TYPE = 'video/webm; codecs="vp8"';
 var finished = false;
 function finish() {
   if (finished) return;
@@ -34,12 +36,12 @@ setTimeout(function () {
 }, 20000);
 
 // expected is [start, end] of the only buffered range, or null for none.
-function run(name, data, properties, expected) {
+function run(name, data, properties, expected, type) {
   return new Promise(function (resolve) {
-    var audio = document.createElement('audio');
+    var media = document.createElement(type ? 'video' : 'audio');
     var mediaSource = new MediaSource();
     mediaSource.addEventListener('sourceopen', function () {
-      var sb = mediaSource.addSourceBuffer(TYPE);
+      var sb = mediaSource.addSourceBuffer(type || TYPE);
       for (var key in properties) sb[key] = properties[key];
       sb.addEventListener('error', function () {
         console.assert(false, name + ': the append succeeds');
@@ -59,16 +61,59 @@ function run(name, data, properties, expected) {
       });
       sb.appendBuffer(data);
     }, { once: true });
-    audio.src = URL.createObjectURL(mediaSource);
+    media.src = URL.createObjectURL(mediaSource);
   });
+}
+
+function load(name) {
+  return fetch('resources/' + name).then(function (r) {
+    return r.arrayBuffer();
+  });
+}
+
+// WebM times are rounded to milliseconds: the frames start at 0, 42, 83, 125 ms.
+function testWebM(data) {
+  var DURATION = 0x11d, VIDEO = 0x125, SCALE = 0xb1;
+  var original = new Uint8Array(data);
+  console.assert(original[DURATION] === 0x23 && original[DURATION + 1] === 0xe3 &&
+                 original[VIDEO] === 0xe0 && original[SCALE] === 0x2a,
+                 'the WebM elements are where they are expected');
+  // DefaultDuration replaced by a FrameRate of 24 at the start of Video.
+  var frameRate = original.slice();
+  var payload = VIDEO + 1;
+  while (!(original[VIDEO + 1] & (0x80 >> (payload - VIDEO - 1)))) payload++;
+  payload++;
+  frameRate.set(original.subarray(VIDEO, payload), DURATION);
+  frameRate[DURATION + payload - VIDEO - 1] += 8;
+  frameRate.set([0x23, 0x83, 0xe3, 0x84, 0x41, 0xc0, 0, 0], DURATION + payload - VIDEO);
+  // No duration at all, and 60 frames per second (a scale of 0.4 ms): the
+  // engine takes 33 ms for a frame.
+  var estimated = original.slice();
+  estimated.set([0xec, 0x86], DURATION);
+  estimated.set([0x06, 0x1a, 0x80], SCALE + 4);
+
+  return run('WebM: the end is that of the second frame', original,
+             { appendWindowEnd: 2 / 24 }, [0, 2 / 24], WEBM_TYPE)
+    .then(function () {
+      return run('WebM: the end is inside the second frame', original,
+                 { appendWindowEnd: 0.080 }, [0, 1 / 24], WEBM_TYPE);
+    }).then(function () {
+      return run('WebM: the start is that of the third frame', original,
+                 { appendWindowStart: 2 / 24, appendWindowEnd: 4 / 24 },
+                 [2 / 24, 4 / 24], WEBM_TYPE);
+    }).then(function () {
+      return run('WebM: duration from the frame rate', frameRate,
+                 { appendWindowEnd: 2 / 24 }, [0, 2 / 24], WEBM_TYPE);
+    }).then(function () {
+      return run('WebM: estimated duration', estimated,
+                 { appendWindowEnd: 0.0495 }, [0, 0.066], WEBM_TYPE);
+    });
 }
 
 if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
   finish();
 } else {
-  fetch('resources/test-a-128k-44100Hz-1ch.mp4').then(function (r) {
-    return r.arrayBuffer();
-  }).then(function (data) {
+  load('test-a-128k-44100Hz-1ch.mp4').then(function (data) {
     return run('the end is inside the first frame', data, { appendWindowEnd: 0.010 }, null)
       .then(function () {
         return run('the end is inside the fifth frame', data, { appendWindowEnd: 0.100 },
@@ -77,9 +122,15 @@ if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
         return run('the end is that of the first frame', data, { appendWindowEnd: FRAME },
                    [0, FRAME]);
       }).then(function () {
-        // 1.001 * 1000 is less than 1001 in floating point.
-        return run('the end is that of a frame, in ms', data,
-                   { timestampOffset: 0.978, appendWindowEnd: 1.001 }, [0.978, 1.001]);
+        return run('the end is less than 1 ms before that of the first frame', data,
+                   { appendWindowEnd: 0.0231 }, null);
+      }).then(function () {
+        return run('the end is that of the first frame, with an offset', data,
+                   { timestampOffset: 0.978, appendWindowEnd: 0.978 + FRAME },
+                   [0.978, 0.978 + FRAME]);
+      }).then(function () {
+        return run('the start is less than 1 ms after that of the first frame', data,
+                   { appendWindowStart: 0.0005, appendWindowEnd: 0.100 }, [FRAME, 4 * FRAME]);
       }).then(function () {
         return run('the start is that of the second frame', data,
                    { appendWindowStart: FRAME, appendWindowEnd: 0.100 }, [FRAME, 4 * FRAME]);
@@ -91,7 +142,9 @@ if (!window.MediaSource || !MediaSource.isTypeSupported(TYPE)) {
                    { timestampOffset: -0.010, appendWindowEnd: 0.100 },
                    [FRAME - 0.010, 4 * FRAME - 0.010]);
       });
-  }).then(finish, function (e) {
+  }).then(function () {
+    return load('test-v-128k-320x240-24fps-8kfr.webm');
+  }).then(testWebM).then(finish, function (e) {
     console.assert(false, 'unexpected error: ' + e);
     finish();
   });

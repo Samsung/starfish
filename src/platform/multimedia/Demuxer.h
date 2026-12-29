@@ -35,6 +35,11 @@ struct MediaPacket {
     uint64_t m_pts;    // ms
     uint64_t m_dts;    // ms
     size_t m_duration; // ms
+    // The time of the frame in ms before it was rounded, and how far the
+    // container may be off. Only the append window is compared with these.
+    double m_exactPts;
+    double m_exactDuration;
+    double m_timeTolerance;
     bool m_hasIdr : 1;
 
     MediaPacket() = default;

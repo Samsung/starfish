@@ -237,6 +237,7 @@ public:
                 std::vector<uint8_t>().swap(((DemuxerWebM*)obj)->m_blockBuffer);
                 std::vector<uint8_t>().swap(((DemuxerWebM*)obj)->m_readCache);
                 ((DemuxerWebM*)obj)->m_trackDefaultDurationsMs.clear();
+                ((DemuxerWebM*)obj)->m_trackExactDurationsMs.clear();
                 ((DemuxerWebM*)obj)->m_streamIndexByTrack.clear();
             },
             NULL, NULL, NULL);
@@ -331,6 +332,8 @@ public:
                 defaultDurationNs > 0
                     ? (uint64_t)(defaultDurationNs / 1000000ULL)
                     : 0;
+            // 0 when the duration of a frame can only be estimated.
+            double exactDurationMs = defaultDurationNs / 1e6;
 
             if (trackType == mkvparser::Track::kVideo) {
                 const mkvparser::VideoTrack* const pVideoTrack =
@@ -367,6 +370,7 @@ public:
                 if (durationMs == 0) {
                     if (rate > 0) {
                         durationMs = (uint64_t)(1000.0 / rate + 0.5);
+                        exactDurationMs = 1000.0 / rate;
                     }
                     if (durationMs == 0) {
                         durationMs = 33;
@@ -435,9 +439,11 @@ public:
                     } else if (codec == MediaCodecAudioAAC && sampleRate > 0) {
                         durationMs =
                             (uint64_t)(1024.0 * 1000.0 / sampleRate + 0.5);
+                        exactDurationMs = 1024.0 * 1000.0 / sampleRate;
                     } else if (codec == MediaCodecAudioMP3 && sampleRate > 0) {
                         durationMs =
                             (uint64_t)(1152.0 * 1000.0 / sampleRate + 0.5);
+                        exactDurationMs = 1152.0 * 1000.0 / sampleRate;
                     } else {
                         durationMs = 21;
                     }
@@ -459,6 +465,8 @@ public:
                 }
                 m_streamIndexByTrack[trackNumber] = trackNum - 1;
             }
+
+            m_trackExactDurationsMs[trackNumber] = exactDurationMs;
 
             if (pTrack == NULL) {
                 continue;
@@ -858,6 +866,9 @@ public:
         bool cachedEmit = false;
         size_t cachedStreamIndex = 0;
         uint64_t cachedTrackDurationMs = 0;
+        double cachedExactDurationMs = 0;
+        // Timecodes are rounded to the scale.
+        const double timeTolerance = m_timeCodeScaleNs / 1e6;
 
         while ((pCluster != NULL) && !pCluster->EOS()) {
             sawAnyCluster = true;
@@ -882,6 +893,8 @@ public:
                     cachedStreamIndex = cachedEmit ? found->second : 0;
                     cachedTrackDurationMs =
                         cachedEmit ? defaultDurationMsForTrack(trackNum) : 0;
+                    cachedExactDurationMs =
+                        cachedEmit ? m_trackExactDurationsMs[trackNum] : 0;
                 }
 
                 if (!cachedEmit) {
@@ -967,6 +980,17 @@ public:
                     // DTS == PTS.
                     packet->m_dts = packet->m_pts;
                     packet->m_duration = (size_t)trackDurationMs;
+                    const bool isEstimated = cachedExactDurationMs <= 0;
+                    packet->m_exactPts =
+                        (blockTc < 0 ? 0 : blockTc * timeTolerance) +
+                        i * (isEstimated ? trackDurationMs
+                                         : cachedExactDurationMs);
+                    // An estimate may be too long. Cancel the tolerance out
+                    // instead, so that the start decides whether the frame
+                    // is after the end of the append window.
+                    packet->m_exactDuration =
+                        isEstimated ? timeTolerance : cachedExactDurationMs;
+                    packet->m_timeTolerance = timeTolerance;
                     packet->m_hasIdr = pBlock->IsKey();
 
                     for (size_t j = 0; j < m_demuxerClients.size(); j++) {
@@ -1059,6 +1083,8 @@ public:
     // high-bitrate Cluster stays well under this.
     static constexpr uint64_t kMaxSaneElementSize = 64ull * 1024 * 1024;
     std::map<long long, uint64_t> m_trackDefaultDurationsMs;
+    // The same before rounding, or 0 for a track with an estimated duration.
+    std::map<long long, double> m_trackExactDurationsMs;
     // Track numbers that resolved to a video/audio StreamInfo during
     // findStreamInfo, mapped to that StreamInfo's index. Subtitle, metadata,
     // and other auxiliary tracks share Clusters with video/audio in WebM but

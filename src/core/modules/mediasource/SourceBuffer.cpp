@@ -276,10 +276,17 @@ public:
             // set the need random access point flag to true, drop the coded
             // frame, and jump to the top of the loop to start processing the
             // next coded frame.
-            if (presentationTimestamp < m_appendWindowStart ||
-                frameEndTimestamp > m_appendWindowEnd) {
+            // The rounded times could put a frame on the wrong side.
+            double exactStart = packet->m_exactPts + m_timestampOffset;
+            double exactEnd = exactStart + packet->m_exactDuration;
+            if (exactStart < m_appendWindowStart - packet->m_timeTolerance ||
+                exactEnd > m_appendWindowEnd + packet->m_timeTolerance) {
                 trackbufferInfo.m_needRandomAccess = true;
                 return ret;
+            }
+            if (presentationTimestamp < 0) {
+                // Within the tolerance of 0.
+                presentationTimestamp = 0;
             }
 
             // 10. If the need random access point flag on track buffer equals
@@ -348,14 +355,9 @@ public:
 
     void setTimestampInfo(SourceBuffer* sourceBuffer)
     {
-        // Frame times are rounded down to milliseconds, so round the start of
-        // the window as well: a frame that starts right there stays. The
-        // tolerance absorbs the error of the product (1.001 * 1000 < 1001).
-        const double tolerance = 0.001;
         m_timestampOffset = sourceBuffer->timestampOffset() * 1000;
-        m_appendWindowStart =
-            std::floor(sourceBuffer->appendWindowStart() * 1000 + tolerance);
-        m_appendWindowEnd = sourceBuffer->appendWindowEnd() * 1000 + tolerance;
+        m_appendWindowStart = sourceBuffer->appendWindowStart() * 1000;
+        m_appendWindowEnd = sourceBuffer->appendWindowEnd() * 1000;
     }
 
     void clearAll()
