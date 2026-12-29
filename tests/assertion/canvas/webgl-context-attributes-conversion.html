@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGL getContext() options convert to WebGLContextAttributes</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#dom-canvas-getcontext">
+<link rel="help" href="https://registry.khronos.org/webgl/specs/latest/1.0/#2.1">
+<body>
+<script>
+if (typeof testEnd !== 'function') {
+  var __pass = 0, __fail = 0, __firstError = '';
+  var __nativeAssert = console.assert ? console.assert.bind(console) : function () {};
+  console.assert = function (condition, message) {
+    if (condition) {
+      __pass++;
+    } else {
+      __fail++;
+      if (!__firstError) __firstError = message;
+      __nativeAssert(false, message);
+    }
+  };
+  window.testEnd = function () {
+    var verdict = (__fail === 0 ? 'PASS' : 'FAIL') +
+      ' (' + __pass + ' passed, ' + __fail + ' failed)';
+    console.log('[webgl-context-attributes-conversion] ' + verdict);
+    document.title = verdict + (__firstError ? ': ' + __firstError : '');
+  };
+}
+
+// HTML getContext() turns options that are not an object into null, and
+// WebGL "Context Creation" sets the attributes of the context from them, a
+// WebGLContextAttributes dictionary. They convert as Web IDL says: booleans
+// by ToBoolean, powerPreference against its enum and a member that is
+// undefined to its default, and an exception from the conversion is one of
+// getContext(). A failed conversion leaves the canvas without a context.
+
+function createElement() {
+  return document.createElement('canvas');
+}
+
+function createOffscreen() {
+  return new OffscreenCanvas(300, 150);
+}
+
+function attempt(create, type, options) {
+  var canvas = create();
+  try {
+    return {canvas: canvas, gl: canvas.getContext(type, options)};
+  } catch (e) {
+    return {canvas: canvas, error: e};
+  }
+}
+
+function check(create, type) {
+  var label = create.name + ' ' + type;
+
+  var r = attempt(create, type, {powerPreference: 'foo'});
+  console.assert(r.error instanceof TypeError,
+                 label + ': powerPreference "foo" throws a TypeError');
+  var again = r.canvas.getContext(type);
+  console.assert(again !== null &&
+                 again.getContextAttributes().powerPreference === 'default',
+                 label + ': the canvas still makes a context after the throw');
+
+  r = attempt(create, type, {powerPreference: 1});
+  console.assert(r.error instanceof TypeError,
+                 label + ': powerPreference 1 is "1" and throws a TypeError');
+
+  r = attempt(create, type, {powerPreference: ''});
+  console.assert(r.error instanceof TypeError,
+                 label + ': powerPreference "" throws a TypeError');
+
+  var error = new Error('from toString()');
+  r = attempt(create, type, {
+    powerPreference: {
+      toString: function () {
+        throw error;
+      }
+    }
+  });
+  console.assert(r.error === error,
+                 label + ': an exception from the conversion propagates');
+
+  r = attempt(create, type, {powerPreference: 'high-performance'});
+  console.assert(r.gl && r.gl.getContextAttributes().powerPreference ===
+                 'high-performance',
+                 label + ': powerPreference "high-performance" is kept');
+
+  r = attempt(create, type, {alpha: 0, preserveDrawingBuffer: 'yes'});
+  console.assert(r.gl && r.gl.getContextAttributes().alpha === false,
+                 label + ': alpha 0 converts to false');
+  console.assert(r.gl &&
+                 r.gl.getContextAttributes().preserveDrawingBuffer === true,
+                 label + ': preserveDrawingBuffer "yes" converts to true');
+
+  r = attempt(create, type, {alpha: undefined, powerPreference: undefined});
+  console.assert(r.gl && r.gl.getContextAttributes().alpha === true &&
+                 r.gl.getContextAttributes().powerPreference === 'default',
+                 label + ': members that are undefined give their defaults');
+
+  r = attempt(create, type, 5);
+  console.assert(r.gl && r.gl.getContextAttributes().alpha === true &&
+                 r.gl.getContextAttributes().powerPreference === 'default',
+                 label + ': options that are not an object give the defaults');
+}
+
+[createElement, createOffscreen].forEach(function (create) {
+  ['webgl', 'webgl2'].forEach(function (type) {
+    check(create, type);
+  });
+});
+testEnd();
+</script>
+</body>

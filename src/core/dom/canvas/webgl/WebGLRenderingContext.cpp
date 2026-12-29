@@ -154,64 +154,45 @@ ScriptBindingInstance* WebGLRenderingContext::scriptBindingInstance()
     return executionContext()->scriptBindingInstance();
 }
 
-void WebGLRenderingContext::preInitialize(ScriptValue contextAttributes)
+// Defined by the WebGLContextAttributes binding.
+extern WebGLContextAttributes toWebGLContextAttributesFromValueRef(
+    ExecutionStateRef* state, ValueRef* from);
+
+WebGLContextAttributes WebGLRenderingContext::contextAttributesFromOptions(
+    ScriptBindingInstance* instance, ScriptValue options)
+{
+    // HTML getContext(): "If options is not an object, then set options to
+    // null", which converts to the defaults. WebGL "Context Creation" then
+    // converts options to WebGLContextAttributes as Web IDL does, so an
+    // invalid powerPreference or a throwing getter throws from getContext().
+    WebGLContextAttributes attributes;
+    if (!options->isObject()) {
+        return attributes;
+    }
+    Evaluator::EvaluatorResult evaluated = Evaluator::execute(
+        instance->scriptContext(),
+        [](ExecutionStateRef* state, ValueRef* options,
+           WebGLContextAttributes* attributes) -> ValueRef* {
+            *attributes = toWebGLContextAttributesFromValueRef(state, options);
+            return ValueRef::createUndefined();
+        },
+        options, &attributes);
+    if (evaluated.error.hasValue()) {
+        throwScriptException(instance, evaluated.error.value());
+    }
+    return attributes;
+}
+
+void WebGLRenderingContext::preInitialize(
+    const WebGLContextAttributes& attributes)
 {
     STARFISH_ASSERT(m_isContextAttributesChecked == false);
 
-    // Check context attributes
     m_isContextAttributesChecked = true;
-
-    if (contextAttributes->isObject()) {
-#define SET_ATTRIBUTE(str, attribute)                           \
-    {                                                           \
-        auto key = StringRef::createFromASCII(#str);            \
-        if (object->has(state, key)) {                          \
-            ValueRef* value = object->get(state, key);          \
-            if (value->isBoolean()) {                           \
-                STARFISH_LOG_INFO("%s : %d", #str,              \
-                                  value->asBoolean() ? 1 : 0);  \
-                attributes->set##attribute(value->asBoolean()); \
-            }                                                   \
-        }                                                       \
-    }
-
-        Evaluator::EvaluatorResult evaluated = Evaluator::execute(
-            scriptBindingInstance()->scriptContext(),
-            [](ExecutionStateRef* state, ObjectRef* object,
-               WebGLContextAttributes* attributes) -> ValueRef* {
-                // powerPreference: string
-                auto key = StringRef::createFromASCII("powerPreference");
-                if (object->has(state, key)) {
-                    ValueRef* value = object->get(state, key);
-                    if (value->isString()) {
-                        std::string powerPreference =
-                            value->asString()->toStdUTF8String();
-                        STARFISH_LOG_INFO("powerPreference : %s",
-                                          powerPreference.c_str());
-                        attributes->setPowerPreference(String::fromUTF8(
-                            powerPreference.c_str(), powerPreference.length()));
-                    }
-                }
-
-                // the others: bool
-                SET_ATTRIBUTE(alpha, Alpha);
-                SET_ATTRIBUTE(depth, Depth);
-                SET_ATTRIBUTE(stencil, Stencil);
-                SET_ATTRIBUTE(antialias, Antialias);
-                SET_ATTRIBUTE(premultipliedAlpha, PremultipliedAlpha);
-                SET_ATTRIBUTE(preserveDrawingBuffer, PreserveDrawingBuffer);
-                SET_ATTRIBUTE(desynchronized, Desynchronized);
-                SET_ATTRIBUTE(failIfMajorPerformanceCaveat,
-                              FailIfMajorPerformanceCaveat);
-                return ValueRef::createUndefined();
-            },
-            contextAttributes->asObject(), &m_attributes);
-
-#undef SET_ATTRIBUTE
-        m_frameBufferAttributes.alpha = m_attributes.alpha();
-        m_frameBufferAttributes.depth = m_attributes.depth();
-        m_frameBufferAttributes.stencil = m_attributes.stencil();
-    }
+    m_attributes = attributes;
+    m_frameBufferAttributes.alpha = m_attributes.alpha();
+    m_frameBufferAttributes.depth = m_attributes.depth();
+    m_frameBufferAttributes.stencil = m_attributes.stencil();
 
     // WebGL 1.0 §2.2: antialias is a request, and the actual context
     // parameters are those of the drawing buffer created; a WebGL 1 one is

@@ -498,6 +498,7 @@ tests/assertion/canvas/webgl2-num-views.html
 tests/assertion/window/raf-callbacks-in-one-frame.html
 tests/assertion/canvas/draw-only-text-after-a-frame.html
 tests/assertion/worker/transfer-between-workers.html
+tests/assertion/canvas/webgl-context-attributes-conversion.html
 tests/assertion/css/cssom/stylerule-keyframerule-csstext.html
 tests/assertion/css/cssom/computed-inset-fixed-length.html
 tests/assertion/css/cssom/computed-value-serialization.html

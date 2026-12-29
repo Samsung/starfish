@@ -143,16 +143,25 @@ Optional<OffscreenRenderingContext> OffscreenCanvas::getContext(
                                      ? ContextMode::WebGL
                                      : ContextMode::WebGL2;
         if (m_contextMode == ContextMode::None) {
-            WebGLRenderingContext* context;
-            if (mode == ContextMode::WebGL) {
-                context = new WebGLRenderingContext(this);
-            } else {
-                context = new WebGL2RenderingContext(this);
+            // Converting the options runs script. It may throw, which leaves
+            // the canvas as it is; give the canvas its context first, which
+            // then stays the only one; or detach the canvas, which cannot
+            // get a context any more.
+            const WebGLContextAttributes attributes =
+                WebGLRenderingContext::contextAttributesFromOptions(
+                    executionContext()->scriptBindingInstance(), options);
+            if (isDetached()) {
+                throw new DOMException(executionContext(),
+                                       DOMException::INVALID_STATE_ERR);
             }
-            // Reading the options runs script, which may give the canvas its
-            // context first; that one stays the only one.
-            context->preInitialize(options);
             if (m_contextMode == ContextMode::None) {
+                WebGLRenderingContext* context;
+                if (mode == ContextMode::WebGL) {
+                    context = new WebGLRenderingContext(this);
+                } else {
+                    context = new WebGL2RenderingContext(this);
+                }
+                context->preInitialize(attributes);
                 context->initialize();
                 context->setOriginCleanFlag(true);
                 m_context = context;

@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>A canvas gets one context even if its options ask for one</title>
+<title>Getters of WebGL options that change the canvas or throw</title>
 <link rel="help" href="https://html.spec.whatwg.org/multipage/canvas.html#dom-canvas-getcontext">
 <body>
 <script>
@@ -57,13 +57,85 @@ function check(create, type, innerType) {
                  label + ': the drawing buffer follows the canvas');
 }
 
+// getContext(|type|) with options whose getter throws: the exception is one
+// of getContext(), which gives the canvas no context.
+function checkThrow(create, type) {
+  var label = create.name + ' ' + type + ' with a getter that throws';
+  var canvas = create();
+  var error = new Error('from a getter');
+  var caught = null;
+  try {
+    canvas.getContext(type, {
+      get alpha() {
+        throw error;
+      }
+    });
+  } catch (e) {
+    caught = e;
+  }
+  console.assert(caught === error, label + ': getContext() throws it');
+  console.assert(canvas.getContext('2d') !== null,
+                 label + ': the canvas can still get a 2D context');
+}
+
+// The same with a getter that asks the same canvas for |innerType| before it
+// throws: the canvas keeps that context.
+function checkThrowAfterContext(create, type, innerType) {
+  var label = create.name + ' ' + type + ' with ' + innerType +
+              ' inside a getter that throws';
+  var canvas = create();
+  var error = new Error('from a getter');
+  var inner = null;
+  var caught = null;
+  try {
+    canvas.getContext(type, {
+      get alpha() {
+        inner = canvas.getContext(innerType);
+        throw error;
+      }
+    });
+  } catch (e) {
+    caught = e;
+  }
+  console.assert(inner !== null, label + ': the getter gets a context');
+  console.assert(caught === error, label + ': getContext() throws it');
+  console.assert(canvas.getContext(innerType) === inner,
+                 label + ': the canvas keeps the context of the getter');
+}
+
+// getContext(|type|) on an OffscreenCanvas with options whose getter transfers
+// the canvas: it is detached then, and a detached canvas gets no context.
+function checkDetach(type) {
+  var label = 'createOffscreen ' + type + ' with a getter that detaches it';
+  var canvas = createOffscreen();
+  var moved = null;
+  var caught = null;
+  try {
+    canvas.getContext(type, {
+      get alpha() {
+        moved = structuredClone(canvas, {transfer: [canvas]});
+        return false;
+      }
+    });
+  } catch (e) {
+    caught = e;
+  }
+  console.assert(caught !== null && caught.name === 'InvalidStateError',
+                 label + ': getContext() throws an InvalidStateError');
+  console.assert(moved !== null && moved.getContext(type) !== null,
+                 label + ': the canvas it moved to gets a context');
+}
+
 [createElement, createOffscreen].forEach(function (create) {
   ['webgl', 'webgl2'].forEach(function (type) {
     ['webgl', 'webgl2', '2d'].forEach(function (innerType) {
       check(create, type, innerType);
+      checkThrowAfterContext(create, type, innerType);
     });
+    checkThrow(create, type);
   });
 });
+['webgl', 'webgl2'].forEach(checkDetach);
 testEnd();
 </script>
 </body>

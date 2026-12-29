@@ -162,7 +162,12 @@ public:
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(WebGLRenderingContext);
 
-    void preInitialize(ScriptValue contextAttributes);
+    // getContext()'s options as WebGLContextAttributes. The conversion runs
+    // script and may throw, so call this before making the context and check
+    // the state of the canvas again afterwards.
+    static WebGLContextAttributes contextAttributesFromOptions(
+        ScriptBindingInstance* instance, ScriptValue options);
+    void preInitialize(const WebGLContextAttributes& attributes);
 
     void initialize() override;
     void flushForReadback() override;

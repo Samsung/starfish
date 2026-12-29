@@ -164,17 +164,21 @@ Optional<RenderingContextBindindingUnion> HTMLCanvasElement::getContext(
                                            ? CanvasContextModeWebGL2
                                            : CanvasContextModeWebGL;
         if (m_contextMode == CanvasContextModeNone) {
-            WebGLRenderingContext* context;
-            if (mode == CanvasContextModeWebGL) {
-                context = new WebGLRenderingContext(this);
-            } else {
-                context = new WebGL2RenderingContext(this);
-            }
-            // Reading the options runs script, which may give the canvas its
-            // context first; that one stays the only one.
-            context->preInitialize(arguments.empty() ? scriptUndefined()
-                                                     : arguments[0]);
+            // Converting the options runs script: it may throw, which leaves
+            // the canvas as it is, or give the canvas its context first,
+            // which then stays the only one.
+            const WebGLContextAttributes attributes =
+                WebGLRenderingContext::contextAttributesFromOptions(
+                    executionContext()->scriptBindingInstance(),
+                    arguments.empty() ? scriptUndefined() : arguments[0]);
             if (m_contextMode == CanvasContextModeNone) {
+                WebGLRenderingContext* context;
+                if (mode == CanvasContextModeWebGL) {
+                    context = new WebGLRenderingContext(this);
+                } else {
+                    context = new WebGL2RenderingContext(this);
+                }
+                context->preInitialize(attributes);
                 m_contextMode = mode;
                 m_canvasRenderingContext = context;
                 m_canvasRenderingContext->initialize();
