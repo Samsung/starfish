@@ -931,10 +931,10 @@ enum class RunLocation { Found, NeedMoreData, Invalid };
 
 // Finds the mdat that holds each run of a movie fragment, which may have
 // several. mdats holds the payload ranges read so far, in order.
-static RunLocation
-locateRuns(std::vector<SegmentParsingInfo>& trafs,
-           std::unordered_map<size_t, StreamInfoMP4>& streams, int64_t moofPos,
-           const std::vector<std::pair<int64_t, int64_t>>& mdats)
+static RunLocation locateRuns(
+    std::vector<SegmentParsingInfo>& trafs,
+    std::unordered_map<size_t, StreamInfoMP4>& streams, int64_t moofPos,
+    const std::vector<std::pair<int64_t, int64_t>>& mdats)
 {
     // A run without data_offset follows the previous one.
     int64_t next = mdats.front().first;
@@ -1004,8 +1004,8 @@ bool DemuxerMP4::demuxRun(DemuxerSource* source, StreamInfoMP4& stream,
         // A frame before the start of the edit, such as the priming of an
         // encoder, has a negative pts. It is kept as such for the client to
         // drop.
-        int64_t codedPTS = (int64_t)(currentDTS +
-                                     resolvePacketCTSOffset(stream, run, i));
+        int64_t codedPTS =
+            (int64_t)(currentDTS + resolvePacketCTSOffset(stream, run, i));
         uint64_t pts =
             codedPTS < 0
                 ? 0 - stream.codedTimeToMilliseconds(0 - (uint64_t)codedPTS)
