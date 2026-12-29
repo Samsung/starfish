@@ -42,8 +42,8 @@ public:
     bool pump();
 
     // Encode a server->client text frame (no masking) and write it.
-    // Called on main thread (see design 2.6).
-    void sendText(const std::string& utf8json);
+    // Called on main thread (see design 2.6). Returns false on write failure.
+    bool sendText(const std::string& utf8json);
 
     State state() const
     {
@@ -67,7 +67,7 @@ private:
     bool handleHttpDiscovery(const std::string& requestLine,
                              const std::string& url);
     bool readFrames();
-    void writeAll(const char* data, size_t len);
+    bool writeAll(const char* data, size_t len);
     void sendHttp(const std::string& body, const char* contentType);
 
     CDPServer* m_server;

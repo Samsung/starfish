@@ -112,12 +112,14 @@ void CDPServer::sendText(const std::string& utf8json)
     }
 }
 
-bool CDPServer::isConnectionCurrent(Optional<uint64_t> connectionId)
+bool CDPServer::isConnectionCurrent(Optional<uint64_t> connectionId,
+                                    bool requireBrowserEndpoint)
 {
     std::lock_guard<std::mutex> lock(m_connMutex);
     return connectionId && m_connAlive.load() && m_conn &&
            m_conn->connectionId() &&
-           m_conn->connectionId().value() == connectionId.value();
+           m_conn->connectionId().value() == connectionId.value() &&
+           (!requireBrowserEndpoint || m_conn->isBrowserEndpoint());
 }
 
 bool CDPServer::isConnectionReadyForFetch(Optional<uint64_t> connectionId,
@@ -139,7 +141,8 @@ void CDPServer::didResetConnection(Optional<uint64_t> connectionId)
 }
 
 bool CDPServer::sendTextIfConnection(Optional<uint64_t> connectionId,
-                                     const std::string& utf8json)
+                                     const std::string& utf8json,
+                                     bool requireWrite)
 {
     std::lock_guard<std::mutex> lock(m_connMutex);
     if (!connectionId || !m_connAlive.load() || !m_conn ||
@@ -147,8 +150,8 @@ bool CDPServer::sendTextIfConnection(Optional<uint64_t> connectionId,
         m_conn->connectionId().value() != connectionId.value()) {
         return false;
     }
-    m_conn->sendText(utf8json);
-    return true;
+    const bool written = m_conn->sendText(utf8json);
+    return !requireWrite || written;
 }
 
 // Process-wide identity prevents a new CDPServer from reusing a live token.

@@ -272,6 +272,16 @@ bool MiniBrowser::init(const InitOption& initOption,
         return false;
     }
 
+#if defined(STARFISH_ENABLE_CDP) && defined(STARFISH_SHELL_GLIB_HEADLESS)
+    // Stop the shell's loop after sending the CDP reply. Leaving the loop
+    // lets the shell destroy the view and finalize LWE normally.
+    if (!LWE::LWE::IsUsingSeparateThread()) {
+        m_cdpBrowserCloseHandler = [this]() { appLoop()->stop(); };
+        LWE_CALL(SetUserData(Starfish::CDPBrowserCloseHandlerKey,
+                             &m_cdpBrowserCloseHandler));
+    }
+#endif
+
     return true;
 }
 

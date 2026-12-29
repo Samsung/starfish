@@ -26,6 +26,10 @@
 #include "ShellConfig.h"
 #include "LWEWebView.h"
 
+#if defined(STARFISH_ENABLE_CDP) && defined(STARFISH_SHELL_GLIB_HEADLESS)
+#include "../core/cdp/CDPBrowserClose.h"
+#endif
+
 namespace LWE {
 class WebContainer;
 class WebView;
@@ -186,6 +190,9 @@ private:
 #endif
 
     Window* m_window = nullptr;
+#if defined(STARFISH_ENABLE_CDP) && defined(STARFISH_SHELL_GLIB_HEADLESS)
+    Starfish::CDPBrowserCloseHandler m_cdpBrowserCloseHandler;
+#endif
     LWEType m_lwe = nullptr;
 #if defined(SHELL_HOST_WEBVIEW)
     // Set instead of m_lwe when started with --headless.

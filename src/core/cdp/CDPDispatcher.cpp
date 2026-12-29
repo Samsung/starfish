@@ -24,6 +24,7 @@
 #include "CDPDispatcher.h"
 #include "CDPServer.h"
 #include "CDPCommand.h"
+#include "CDPBrowserClose.h"
 #include "AuditsNotifier.h"
 #include "CDPSession.h"
 #include "TargetContext.h"
@@ -667,7 +668,30 @@ void CDPDispatcher::routeSecurity(CDPCommand& cmd, const std::string& method)
 
 void CDPDispatcher::routeBrowser(CDPCommand& cmd, const std::string& method)
 {
-    if (method == "getVersion") {
+    if (method == "close") {
+        constexpr int kServerError = -32000;
+        if ((!cmd.sessionId().empty() &&
+             cmd.sessionId() != m_browserSessionId) ||
+            !m_server->isConnectionCurrent(cmd.connectionId(), true)) {
+            cmd.sendErrorIfConnection(
+                kServerError, "Browser.close requires a browser connection");
+            return;
+        }
+        auto& userData = m_server->webView()->publicLayerUserDataMap();
+        auto handler = userData.find(CDPBrowserCloseHandlerKey);
+        if (handler == userData.end() || !handler->second) {
+            cmd.sendErrorIfConnection(
+                kServerError, "Browser.close is not supported by this host");
+            return;
+        }
+        rapidjson::Document doc;
+        rapidjson::Value result(rapidjson::kObjectType);
+        // The shell may tear down CDP as soon as its loop stops. Reply to the
+        // originating connection before handing control back to the host.
+        if (cmd.sendResultIfConnection(result, doc)) {
+            (*static_cast<CDPBrowserCloseHandler*>(handler->second))();
+        }
+    } else if (method == "getVersion") {
         rapidjson::Document doc;
         rapidjson::Document::AllocatorType& alloc = doc.GetAllocator();
         rapidjson::Value result(rapidjson::kObjectType);

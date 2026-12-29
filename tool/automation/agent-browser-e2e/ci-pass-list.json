@@ -2,6 +2,7 @@
   "revision": "548b159b30eef119ccf6846c8bc807d0eaa3f6f8",
   "targets": {
     "lwe": [
+      "e2e_auth_login_waits_for_delayed_spa_form_render",
       "e2e_auto_launch",
       "e2e_click_reports_covering_overlay",
       "e2e_diff_snapshot",

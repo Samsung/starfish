@@ -62,14 +62,16 @@ public:
     void sendText(const std::string& utf8json);
 
     // The token must come from the owning WebSocket command, not a later
-    // snapshot of the current connection. The send result reports whether the
-    // connection matched, not whether the socket write succeeded.
-    bool isConnectionCurrent(Optional<uint64_t> connectionId);
+    // snapshot of the current connection. By default the send result reports
+    // only whether the connection matched; requireWrite also checks the write.
+    bool isConnectionCurrent(Optional<uint64_t> connectionId,
+                             bool requireBrowserEndpoint = false);
     bool isConnectionReadyForFetch(Optional<uint64_t> connectionId,
                                    bool requireBrowserEndpoint = false);
     void didResetConnection(Optional<uint64_t> connectionId);
     bool sendTextIfConnection(Optional<uint64_t> connectionId,
-                              const std::string& utf8json);
+                              const std::string& utf8json,
+                              bool requireWrite = false);
 
 private:
     static void* acceptLoop(void* self); // IO thread entry

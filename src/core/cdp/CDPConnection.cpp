@@ -53,17 +53,18 @@ CDPConnection::~CDPConnection()
     }
 }
 
-void CDPConnection::writeAll(const char* data, size_t len)
+bool CDPConnection::writeAll(const char* data, size_t len)
 {
     std::lock_guard<std::mutex> lock(m_writeMutex);
     size_t sent = 0;
     while (sent < len) {
         ssize_t n = ::send(m_fd, data + sent, len - sent, MSG_NOSIGNAL);
         if (n <= 0) {
-            return;
+            return false;
         }
         sent += (size_t)n;
     }
+    return true;
 }
 
 void CDPConnection::sendHttp(const std::string& body, const char* contentType)
@@ -258,7 +259,7 @@ bool CDPConnection::readFrames()
     }
 }
 
-void CDPConnection::sendText(const std::string& utf8json)
+bool CDPConnection::sendText(const std::string& utf8json)
 {
     std::string frame;
     frame.push_back((char)0x81); // FIN + text
@@ -277,7 +278,7 @@ void CDPConnection::sendText(const std::string& utf8json)
         }
     }
     frame += utf8json;
-    writeAll(frame.data(), frame.size());
+    return writeAll(frame.data(), frame.size());
 }
 
 bool CDPConnection::pump()
