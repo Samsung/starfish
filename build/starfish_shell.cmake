@@ -27,6 +27,11 @@ IF (STARFISH_SHELL_BROWSER)
     LIST (APPEND STARFISH_SHELL_INCLUDE_DIRS "${STARFISH_ROOT}/src/platform/event")
 ENDIF()
 
+# XimConnection.h, which the X11 windows share with the engine's.
+IF (${SHELL} MATCHES "^x11")
+    LIST (APPEND STARFISH_SHELL_INCLUDE_DIRS "${STARFISH_ROOT}/src/public/bridge/x11")
+ENDIF()
+
 IF(${SHELL} STREQUAL "efl_headless")
     SET(STARFISH_SHELL_LIBRARIES ecore glib-2.0)
 ELSEIF (${SHELL} STREQUAL "efl")

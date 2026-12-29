@@ -22,6 +22,7 @@
 #if defined(SHELL_ENABLE_BROWSER)
 
 #include "browser/BrowserWindow.h"
+#include "XimConnection.h"
 #include "browser/x11/XimPreedit.h"
 
 #include <X11/Xlib.h>
@@ -199,15 +200,17 @@ namespace {
         Display* m_display = nullptr;
         ::Window m_window = 0;
         Atom m_wmDeleteWindow = 0;
-        XIM m_inputMethod = nullptr;
-        XIC m_inputContext = nullptr;
+        StarfishX11::XimConnection m_xim;
         // The composition text the input method asked to be drawn.
         std::wstring m_preedit;
 
+        XIC createInputContext(XIM inputMethod);
+        void inputMethodLost();
         static int preeditStarted(XIC, XPointer, XPointer);
         static void preeditDone(XIC, XPointer, XPointer);
         static void preeditDrawn(XIC, XPointer, XIMPreeditDrawCallbackStruct*);
         static void preeditCaretMoved(XIC, XPointer, XPointer);
+        std::string preeditText() const;
         void reportPreedit();
         GSource* m_eventSource = nullptr;
     };
@@ -255,12 +258,7 @@ namespace {
     BrowserWindowX11::~BrowserWindowX11()
     {
         stopEvents();
-        if (m_inputContext) {
-            XDestroyIC(m_inputContext);
-        }
-        if (m_inputMethod) {
-            XCloseIM(m_inputMethod);
-        }
+        m_xim.close();
         if (m_display) {
             if (m_window) {
                 XDestroyWindow(m_display, m_window);
@@ -315,40 +313,13 @@ namespace {
 
         XMapWindow(m_display, m_window);
 
-        m_inputMethod = XOpenIM(m_display, nullptr, nullptr, nullptr);
-        if (m_inputMethod) {
-            // The composition text is asked for, so that the page shows
-            // it and the engine knows a composition is in progress.
-            XIMCallback started = { reinterpret_cast<XPointer>(this),
-                                    reinterpret_cast<XIMProc>(preeditStarted) };
-            XIMCallback done = { reinterpret_cast<XPointer>(this),
-                                 reinterpret_cast<XIMProc>(preeditDone) };
-            XIMCallback drawn = { reinterpret_cast<XPointer>(this),
-                                  reinterpret_cast<XIMProc>(preeditDrawn) };
-            XIMCallback caretMoved = { reinterpret_cast<XPointer>(this),
-                                       reinterpret_cast<XIMProc>(
-                                           preeditCaretMoved) };
-            XVaNestedList preedit = XVaCreateNestedList(
-                0, XNPreeditStartCallback, &started, XNPreeditDoneCallback,
-                &done, XNPreeditDrawCallback, &drawn, XNPreeditCaretCallback,
-                &caretMoved, nullptr);
-            m_inputContext =
-                XCreateIC(m_inputMethod, XNInputStyle,
-                          XIMPreeditCallbacks | XIMStatusNothing,
-                          XNClientWindow, m_window, XNFocusWindow, m_window,
-                          XNPreeditAttributes, preedit, nullptr);
-            XFree(preedit);
-            if (!m_inputContext) {
-                // An input method that only draws the composition itself.
-                m_inputContext = XCreateIC(m_inputMethod, XNInputStyle,
-                                           XIMPreeditNothing | XIMStatusNothing,
-                                           XNClientWindow, m_window,
-                                           XNFocusWindow, m_window, nullptr);
-            }
-        }
-        if (m_inputContext) {
-            XSetICFocus(m_inputContext);
-        } else {
+        m_xim.setFocused(m_isInputMethodActive);
+        if (!m_xim.open(
+                m_display,
+                [this](XIM inputMethod) {
+                    return createInputContext(inputMethod);
+                },
+                [this] { inputMethodLost(); })) {
             // Keys still work, as plain key events.
             fprintf(stderr, "Browser: no X input method\n");
         }
@@ -364,6 +335,49 @@ namespace {
         return true;
     }
 
+    XIC BrowserWindowX11::createInputContext(XIM inputMethod)
+    {
+        // The composition text is asked for, so that the page shows it and
+        // the engine knows a composition is in progress.
+        XIMCallback started = { reinterpret_cast<XPointer>(this),
+                                reinterpret_cast<XIMProc>(preeditStarted) };
+        XIMCallback done = { reinterpret_cast<XPointer>(this),
+                             reinterpret_cast<XIMProc>(preeditDone) };
+        XIMCallback drawn = { reinterpret_cast<XPointer>(this),
+                              reinterpret_cast<XIMProc>(preeditDrawn) };
+        XIMCallback caretMoved = { reinterpret_cast<XPointer>(this),
+                                   reinterpret_cast<XIMProc>(
+                                       preeditCaretMoved) };
+        XVaNestedList preedit = XVaCreateNestedList(
+            0, XNPreeditStartCallback, &started, XNPreeditDoneCallback, &done,
+            XNPreeditDrawCallback, &drawn, XNPreeditCaretCallback, &caretMoved,
+            nullptr);
+        XIC context = XCreateIC(
+            inputMethod, XNInputStyle, XIMPreeditCallbacks | XIMStatusNothing,
+            XNClientWindow, m_window, XNFocusWindow, m_window,
+            XNPreeditAttributes, preedit, nullptr);
+        XFree(preedit);
+        if (!context) {
+            // An input method that only draws the composition itself.
+            context = XCreateIC(
+                inputMethod, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                XNClientWindow, m_window, XNFocusWindow, m_window, nullptr);
+        }
+        return context;
+    }
+
+    void BrowserWindowX11::inputMethodLost()
+    {
+        if (m_preedit.empty()) {
+            return;
+        }
+        // Nobody is left to end the composition, so what the page shows
+        // becomes its text.
+        std::string text = preeditText();
+        m_preedit.clear();
+        m_client.textCommitted(text);
+    }
+
     void BrowserWindowX11::stopEvents()
     {
         if (m_eventSource) {
@@ -376,25 +390,13 @@ namespace {
     void BrowserWindowX11::setInputMethodActive(bool isActive)
     {
         m_isInputMethodActive = isActive;
-        if (!m_inputContext) {
-            return;
-        }
-        if (isActive) {
-            XSetICFocus(m_inputContext);
-        } else {
-            XUnsetICFocus(m_inputContext);
-        }
+        m_xim.setFocused(isActive);
     }
 
     void BrowserWindowX11::resetInputMethod()
     {
-        if (!m_inputContext) {
-            return;
-        }
         m_preedit.clear();
-        if (char* text = XmbResetIC(m_inputContext)) {
-            XFree(text);
-        }
+        m_xim.reset();
     }
 
     int BrowserWindowX11::preeditStarted(XIC, XPointer, XPointer)
@@ -423,7 +425,7 @@ namespace {
     {
     }
 
-    void BrowserWindowX11::reportPreedit()
+    std::string BrowserWindowX11::preeditText() const
     {
         std::string text;
         size_t length = wcstombs(nullptr, m_preedit.c_str(), 0);
@@ -431,7 +433,12 @@ namespace {
             text.resize(length);
             wcstombs(&text[0], m_preedit.c_str(), length);
         }
-        m_client.textComposing(text);
+        return text;
+    }
+
+    void BrowserWindowX11::reportPreedit()
+    {
+        m_client.textComposing(preeditText());
     }
 
     void BrowserWindowX11::dispatchPendingEvents()
@@ -460,7 +467,7 @@ namespace {
                 reportPendingResize();
             }
             // The input method consumes the key events of a composition.
-            if (XFilterEvent(&event, 0)) {
+            if (m_xim.filterEvent(event)) {
                 continue;
             }
 
@@ -541,9 +548,9 @@ namespace {
         }
 
         // XmbLookupString is only defined for key presses.
-        if (m_inputContext && isPressed) {
+        if (m_xim.context() && isPressed) {
             Status status = 0;
-            length = XmbLookupString(m_inputContext, &event.xkey, text,
+            length = XmbLookupString(m_xim.context(), &event.xkey, text,
                                      sizeof(text), &keysym, &status);
             if (status != XLookupChars && status != XLookupBoth) {
                 return;

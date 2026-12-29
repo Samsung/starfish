@@ -381,6 +381,9 @@ on to a page. Everything else goes to `InputRouter`:
   same text if the input method commits it afterwards. With IBus Hangul,
   a syllable being composed stays in its field when another field, the
   same field or the address bar is clicked.
+- On X11 the input method can exit or be replaced while the browser runs.
+  A composition in progress then stays in the page as it is, keys arrive as
+  plain keys, and the window connects again when an input method is back.
 - The input method is on while the focused view has a text field focused.
   Every view reports when its page starts and stops wanting text, a page
   in a background tab too (it stops on each navigation), so the reports
@@ -493,10 +496,12 @@ type information without invoking page-defined hooks.
 
 ## Tests
 
-Both run with `Starfish shell-test` on a build that has the mode enabled.
+They run with `Starfish shell-test` on a build that has the mode enabled.
 
 - `src/shell/test/BrowserTabModelTest.cpp` covers `TabModel` alone.
 - `src/shell/test/BrowserConsoleLogTest.cpp` covers `ConsoleLog` alone.
+- `src/shell/test/XimConnectionTest.cpp` covers an X input method that
+  exits and comes back, with an input method server of its own.
 - `src/shell/test/BrowserTest.cpp` drives a real browser the way a user
   does: a second X connection sends pointer and key events to the window
   and reads its pixels back. It covers what is on screen, input reaching

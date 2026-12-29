@@ -58,6 +58,8 @@ void gc::operator delete(void* p)
 #include <EGL/egl.h>
 #include <glib-unix.h>
 
+#include "public/bridge/x11/XimConnection.h"
+
 #if defined(PORT_EVENTLOOP_BACKEND_LIBUV)
 #include <uv.h>
 #endif
@@ -189,8 +191,6 @@ public:
         , m_eglSurface(EGL_NO_SURFACE)
         , m_eglContext(EGL_NO_CONTEXT)
         , m_wmDeleteWindow(0)
-        , m_im(nullptr)
-        , m_ic(nullptr)
         , m_lastWidth(width)
         , m_lastHeight(height)
         , m_webContainer(nullptr)
@@ -248,18 +248,13 @@ public:
             m_ownsWindow = false;
         }
 
-        m_im = XOpenIM(m_display, nullptr, nullptr, nullptr);
-        if (!m_im) {
+        if (!m_xim.open(m_display, [this](XIM inputMethod) {
+                return XCreateIC(inputMethod, XNInputStyle,
+                                 XIMPreeditNothing | XIMStatusNothing,
+                                 XNClientWindow, m_window, XNFocusWindow,
+                                 m_window, nullptr);
+            })) {
             STARFISH_LOG_ERROR("Cannot connect to XIM server");
-        } else {
-            m_ic = XCreateIC(
-                m_im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
-                XNClientWindow, m_window, XNFocusWindow, m_window, nullptr);
-            if (!m_ic) {
-                STARFISH_LOG_ERROR("Cannot create XIC");
-                XCloseIM(m_im);
-                m_im = nullptr;
-            }
         }
 
         if (!initializeEGL()) {
@@ -371,18 +366,10 @@ public:
         });
 
         m_webContainer->RegisterOnShowSoftwareKeyboardIfPossibleHandler(
-            [this](WebContainer*) {
-                if (m_ic) {
-                    XSetICFocus(m_ic);
-                }
-            });
+            [this](WebContainer*) { m_xim.setFocused(true); });
 
         m_webContainer->RegisterOnHideSoftwareKeyboardIfPossibleHandler(
-            [this](WebContainer* t) {
-                if (m_ic) {
-                    XUnsetICFocus(m_ic);
-                }
-            });
+            [this](WebContainer* t) { m_xim.setFocused(false); });
 
         // pollEvent() uses the handlers above, so watch the X connection
         // only now.
@@ -402,14 +389,7 @@ public:
 
         cleanupEGL();
 
-        if (m_ic) {
-            XDestroyIC(m_ic);
-            m_ic = nullptr;
-        }
-        if (m_im) {
-            XCloseIM(m_im);
-            m_im = nullptr;
-        }
+        m_xim.close();
 
         if (m_ownsWindow && m_window && m_display) {
             XDestroyWindow(m_display, m_window);
@@ -431,7 +411,7 @@ public:
             XEvent event;
             XNextEvent(m_display, &event);
 
-            if (XFilterEvent(&event, None)) {
+            if (m_xim.filterEvent(event)) {
                 continue;
             }
 
@@ -613,10 +593,10 @@ public:
                         // This is a special key, handle it directly
                         m_keyCallback(keyValue, event.type == KeyPress ? 1 : 0);
                         handled = true;
-                    } else if (m_ic && event.type == KeyPress) {
+                    } else if (m_xim.context() && event.type == KeyPress) {
                         // Xlib only defines XmbLookupString for KeyPress.
                         int len =
-                            XmbLookupString(m_ic, &event.xkey, buf,
+                            XmbLookupString(m_xim.context(), &event.xkey, buf,
                                             sizeof(buf) - 1, &keysym, &status);
 
                         if (status == XLookupChars || status == XLookupBoth) {
@@ -857,8 +837,7 @@ private:
     EGLContext m_eglContext;
     EGLConfig m_eglConfig;
     Atom m_wmDeleteWindow;
-    XIM m_im;
-    XIC m_ic;
+    StarfishX11::XimConnection m_xim;
     int m_lastWidth;
     int m_lastHeight;
     bool m_isMouseLbuttonDown = false;

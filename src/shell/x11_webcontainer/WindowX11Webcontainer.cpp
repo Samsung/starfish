@@ -29,6 +29,8 @@
 #include <EGL/egl.h>
 #include <glib-unix.h>
 
+#include "XimConnection.h"
+
 #if defined(PORT_EVENTLOOP_BACKEND_LIBUV)
 #include <uv.h>
 #endif
@@ -308,8 +310,7 @@ private:
     Atom m_wmDeleteWindow = 0;
     std::unique_ptr<RendererDelegateEGL> m_renderer;
 
-    XIM m_im = nullptr;
-    XIC m_ic = nullptr;
+    StarfishX11::XimConnection m_xim;
 
     guint m_x11FdSource = 0;
 };
@@ -365,20 +366,13 @@ bool WindowX11Webcontainer::init(const char* appName, int width, int height)
     m_window = window;
     m_wmDeleteWindow = wmDeleteWindow;
 
-    m_im = XOpenIM(display, nullptr, nullptr, nullptr);
-    if (!m_im) {
+    m_xim.setFocused(true);
+    if (!m_xim.open(display, [window](XIM inputMethod) {
+            return XCreateIC(
+                inputMethod, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                XNClientWindow, window, XNFocusWindow, window, nullptr);
+        })) {
         fprintf(stderr, "Warning: Cannot connect to XIM server\n");
-    } else {
-        m_ic =
-            XCreateIC(m_im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
-                      XNClientWindow, window, XNFocusWindow, window, nullptr);
-        if (!m_ic) {
-            fprintf(stderr, "Warning: Cannot create XIC\n");
-            XCloseIM(m_im);
-            m_im = nullptr;
-        } else {
-            XSetICFocus(m_ic);
-        }
     }
 
     m_renderer =
@@ -434,16 +428,12 @@ void WindowX11Webcontainer::getCursorPos(double& xpos, double& ypos)
 
 void WindowX11Webcontainer::ShowSoftwareKeyboardIfPossible()
 {
-    if (m_ic) {
-        XSetICFocus(m_ic);
-    }
+    m_xim.setFocused(true);
 }
 
 void WindowX11Webcontainer::HideSoftwareKeyboardIfPossible()
 {
-    if (m_ic) {
-        XUnsetICFocus(m_ic);
-    }
+    m_xim.setFocused(false);
 }
 
 void WindowX11Webcontainer::pollEvent()
@@ -454,7 +444,7 @@ void WindowX11Webcontainer::pollEvent()
         XEvent event;
         XNextEvent(display, &event);
 
-        if (XFilterEvent(&event, None)) {
+        if (m_xim.filterEvent(event)) {
             continue;
         }
 
@@ -498,10 +488,10 @@ void WindowX11Webcontainer::pollEvent()
                 INPUT type =
                     event.type == KeyPress ? INPUT::PRESS : INPUT::RELEASE;
 
-                if (m_ic) {
+                if (XIC context = m_xim.context()) {
                     int len =
-                        XmbLookupString(m_ic, &event.xkey, buf, sizeof(buf) - 1,
-                                        &keysym, &status);
+                        XmbLookupString(context, &event.xkey, buf,
+                                        sizeof(buf) - 1, &keysym, &status);
 
                     if (status == XLookupChars || status == XLookupBoth) {
                         if (len > 0) {
@@ -570,14 +560,7 @@ void WindowX11Webcontainer::terminate()
     m_renderer->deinitialize();
     m_renderer = nullptr;
 
-    if (m_ic) {
-        XDestroyIC(m_ic);
-        m_ic = nullptr;
-    }
-    if (m_im) {
-        XCloseIM(m_im);
-        m_im = nullptr;
-    }
+    m_xim.close();
 
     XDestroyWindow(m_display, m_window);
     XCloseDisplay(m_display);
