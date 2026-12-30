@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<meta charset="utf-8">
+<title>window.focus() gives the focus back to the element that had it</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/interaction.html#focused-area-of-the-document">
+<body>
+<input id="field">
+<script>
+if (typeof testEnd !== "function") {
+    window.testEnd = function () {
+        document.title = "window focus restores element complete";
+    };
+}
+// window.focus() focuses a document without changing its focused area, so an
+// element that had the focus in it has it again. Focusing an element of another
+// document clears it (WPT focus/iframe-activeelement-after-focusing-out-iframes).
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const field = document.getElementById("field");
+let middle, inner, button;
+
+function addFrame(doc, attribute, value) {
+    return new Promise((resolve) => {
+        const frame = doc.createElement("iframe");
+        frame[attribute] = value;
+        frame.onload = () => resolve(frame);
+        doc.body.appendChild(frame);
+    });
+}
+
+function check(name, actual, expected) {
+    console.assert(actual === expected,
+                   name + ": got " + actual + ", expected " + expected);
+}
+
+const active = (win) => win.document.activeElement.nodeName;
+
+// top > middle > inner, with the focus on a button in inner.
+async function setUp() {
+    document.querySelectorAll("iframe").forEach((frame) => frame.remove());
+    window.focus();
+    middle = (await addFrame(document, "srcdoc", "<body>")).contentWindow;
+    inner = (await addFrame(middle.document, "srcdoc",
+        "<button id=button>1</button><button id=other>2</button>")).contentWindow;
+    button = inner.document.getElementById("button");
+    button.focus();
+    await settle();
+    check("set up", inner.document.activeElement, button);
+}
+
+async function testLeaveAndReturn() {
+    await setUp();
+    middle.focus();
+    await settle();
+    check("left: active element of inner", active(inner), "BUTTON");
+    check("left: active element of middle", active(middle), "BODY");
+    check("left: button matches :focus", button.matches(":focus"), false);
+    check("left: inner has focus", inner.document.hasFocus(), false);
+
+    const log = [];
+    const record = (target, type, name) =>
+        target.addEventListener(type, (event) => {
+            if (event.target === target) {
+                log.push(name);
+            }
+        });
+    record(middle, "blur", "middle blur");
+    record(inner, "focus", "inner focus");
+    record(button, "focus", "button focus");
+    inner.focus();
+    await settle();
+    check("returned: events", log.join(), "middle blur,inner focus,button focus");
+    check("returned: button matches :focus", button.matches(":focus"), true);
+    check("returned: active element of middle", active(middle), "IFRAME");
+    check("returned: active element of top", active(window), "IFRAME");
+    check("returned: inner has focus", inner.document.hasFocus(), true);
+
+    window.focus();
+    await settle();
+    check("top focused: active element of top", active(window), "BODY");
+    inner.focus();
+    await settle();
+    check("returned from top", button.matches(":focus"), true);
+}
+
+async function testElementFocusClears() {
+    await setUp();
+    field.focus();
+    await settle();
+    check("element focused elsewhere", active(inner), "BODY");
+    inner.focus();
+    await settle();
+    check("returned after element focus", active(inner), "BODY");
+}
+
+// An element that can no longer take the focus does not get it back.
+async function testUnfocusableElement() {
+    const changes = {
+        removed: () => button.remove(),
+        hidden: () => { button.style.display = "none"; },
+        disabled: () => { button.disabled = true; },
+    };
+    for (const name in changes) {
+        await setUp();
+        middle.focus();
+        changes[name]();
+        await settle();
+        inner.focus();
+        await settle();
+        check(name + " button", active(inner), "BODY");
+        check(name + " button: inner has focus", inner.document.hasFocus(), true);
+    }
+}
+
+// What a focus handler does with the focus wins over giving it back.
+async function testFocusHandlers() {
+    await setUp();
+    middle.focus();
+    await settle();
+    const other = inner.document.getElementById("other");
+    inner.addEventListener("focus", () => other.focus(), { once: true });
+    inner.focus();
+    await settle();
+    check("handler focuses another element", inner.document.activeElement, other);
+
+    await setUp();
+    middle.focus();
+    await settle();
+    inner.addEventListener("focus", () => window.focus(), { once: true });
+    inner.focus();
+    await settle();
+    check("handler focuses top", active(window), "BODY");
+    check("handler focuses top: button", button.matches(":focus"), false);
+
+    await setUp();
+    middle.focus();
+    await settle();
+    inner.addEventListener("focus", () => middle.frameElement.remove(),
+                           { once: true });
+    inner.focus();
+    await settle();
+    check("handler removes the frame", active(window), "BODY");
+}
+
+// Enter activates the button of a cross-origin frame after the frames above it
+// passed the focus on. A data: URL gives the frame an opaque origin.
+async function testKeyInCrossOriginFrame() {
+    if (typeof simulateKeyDown !== "function") {
+        return;
+    }
+    document.querySelectorAll("iframe").forEach((frame) => frame.remove());
+    middle = (await addFrame(document, "srcdoc", "<body>")).contentWindow;
+    const messages = [];
+    middle.addEventListener("message", (event) => messages.push(event.data));
+    const frame = await addFrame(middle.document, "src", "data:text/html," +
+        encodeURIComponent("<button>go</button><script>" +
+            "const b = document.querySelector('button');" +
+            "b.onclick = () => parent.postMessage('click', '*');" +
+            "b.focus();<\/script>"));
+    await settle();
+    middle.focus();
+    await settle();
+    frame.contentWindow.focus();
+    await settle();
+    simulateKeyDown("Enter");
+    simulateKeyUp("Enter");
+    await settle();
+    check("Enter in a cross-origin frame", messages.join(), "click");
+}
+
+window.onload = async () => {
+    await testLeaveAndReturn();
+    await testElementFocusClears();
+    await testUnfocusableElement();
+    await testFocusHandlers();
+    await testKeyInCrossOriginFrame();
+    testEnd();
+};
+</script>
+</body>
+</html>

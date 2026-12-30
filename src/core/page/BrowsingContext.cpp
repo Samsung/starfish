@@ -1215,6 +1215,11 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
     // Run the unfocusing steps for this element.
     releaseFocusedNode(e);
 
+    focusElement(e, relatedTarget);
+}
+
+void BrowsingContext::focusElement(Element* e, Node* relatedTarget)
+{
     m_focusedNode = e->asNode();
     m_activeElement = e;
 
@@ -1235,6 +1240,68 @@ void BrowsingContext::setFocusedNode(Node* n, bool byMouseEvent)
     document()->dispatchEventByUA(e->asNode(), event);
 }
 
+// https://html.spec.whatwg.org/multipage/interaction.html#focused-area-of-the-document
+// Focusing a navigable focuses its document, and only a focusable area, which a
+// Document is not, becomes the focused area of its document. window.focus()
+// therefore leaves the focused element of both the document that loses the
+// focus and the one that gains it, and the latter gets the keys again. The
+// exception is a document whose active element is the iframe that held the
+// focus: it falls back to its body, as WPT
+// focus/activeelement-after-calling-window-focus.sub.html expects.
+bool BrowsingContext::focusDocument(const std::function<void()>& onMoved)
+{
+    for (auto* context = this; !context->isTopLevelBrowsingContext();
+         context = context->parentBrowsingContext()) {
+        auto* container = context->sourceElement();
+        auto* parent = context->parentBrowsingContext();
+        if (!container || !container->isInDocumentScope() ||
+            parent->document()->isInertNode(container) ||
+            !container->isFocusable()) {
+            return false;
+        }
+    }
+
+    auto* topLevel = webView()->mainBrowsingContext();
+    if (m_activeElement && m_activeElement->isHTMLIFrameElement()) {
+        m_activeElement = nullptr;
+    }
+    topLevel->releaseFocusedNode(nullptr, false);
+    // The blur handlers may have moved the focus or removed a frame.
+    if (topLevel->focusedNode() || !document()->browsingContext()) {
+        return false;
+    }
+    for (auto* context = this; !context->isTopLevelBrowsingContext();
+         context = context->parentBrowsingContext()) {
+        auto* container = context->sourceElement();
+        if (!container || !container->isInDocumentScope()) {
+            topLevel->releaseFocusedNode(nullptr);
+            return false;
+        }
+        auto* parent = context->parentBrowsingContext();
+        parent->m_focusedNode = container;
+        parent->m_activeElement = container;
+        parent->didFocusEvent();
+    }
+    didFocusEvent();
+
+    onMoved();
+
+    // The handlers of the window events may have moved the focus too.
+    if (webView()->focusedBrowsingContext() != this || m_focusedNode ||
+        !m_activeElement) {
+        return true;
+    }
+    if (m_activeElement->isInDocumentScope() &&
+        !document()->isInertNode(m_activeElement) &&
+        !m_activeElement->isDisabledFormControl() &&
+        m_activeElement->isFocusable()) {
+        focusElement(m_activeElement, nullptr);
+    } else {
+        m_activeElement = nullptr;
+    }
+    return true;
+}
+
 // https://www.w3.org/TR/html5/editing.html#unfocusing-steps
 void BrowsingContext::releaseFocusedNode(Node* n, bool resetActiveElement)
 {
@@ -1249,10 +1316,8 @@ void BrowsingContext::releaseFocusedNode(Node* n, bool resetActiveElement)
                 childBrowsingContext->releaseFocusedNode(nullptr, false);
             }
             m_focusedNode = nullptr;
-            // active element
-            if (resetActiveElement) {
-                m_activeElement = nullptr;
-            }
+            // An iframe is the active element only while it holds the focus.
+            m_activeElement = nullptr;
             return;
         } else if (m_focusedNode->isHTMLInputElement()) {
             m_focusedNode->asElement()

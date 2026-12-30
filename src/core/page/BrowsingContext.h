@@ -248,6 +248,9 @@ public:
     void setFocusedNode(Node* n, bool byMouseEvent);
     void releaseFocusedNode(Node* n, bool resetActiveElement = true);
     Element* activeElement();
+    // Moves the focus to the document, or to the element in it that had the
+    // focus last. onMoved runs between the two, for the window events.
+    bool focusDocument(const std::function<void()>& onMoved);
 
     // Pointer capture (https://w3c.github.io/pointerevents/#pointer-capture).
     // Single active pointer is assumed, so pointerId is ignored.
@@ -490,6 +493,8 @@ private:
     GCUnorderedSet<Node*> m_hoveredNodeSet;
     Node* m_hoveredNodeTarget;
     size_t m_documentVersionWhenComputingHoveredNodeSet;
+
+    void focusElement(Element* e, Node* relatedTarget);
 
     Node* m_focusedNode;
     Element* m_activeElement;

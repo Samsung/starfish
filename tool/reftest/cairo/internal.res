@@ -1277,6 +1277,7 @@ tests/assertion/window/broadcast-channel-opaque-origin.html
 tests/assertion/window/broadcast-channel-pagehide.html
 tests/assertion/window/postmessage-inherited-origin.html
 tests/assertion/window/window-focus.html
+tests/assertion/window/window-focus-restores-element.html
 tests/assertion/url/URLsearchParams.html
 tests/assertion/url/root-relative-url-with-query.html
 tests/assertion/url/url-credentials-setters.html

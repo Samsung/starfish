@@ -653,20 +653,6 @@ void Window::resize(uint32_t w, uint32_t h)
     document()->evalMediaQueryLists();
 }
 
-// The browsing context whose document or an element in it has the focus. The
-// iframes that lead to it are the focused nodes of their documents.
-static BrowsingContext* focusedBrowsingContext(BrowsingContext* topLevel)
-{
-    BrowsingContext* context = topLevel;
-    while (context->focusedNode() &&
-           context->focusedNode()->isHTMLIFrameElement() &&
-           context->focusedNode()->asHTMLIFrameElement()->browsingContext()) {
-        context =
-            context->focusedNode()->asHTMLIFrameElement()->browsingContext();
-    }
-    return context;
-}
-
 // https://html.spec.whatwg.org/multipage/interaction.html#dom-window-focus
 void Window::focus()
 {
@@ -674,20 +660,11 @@ void Window::focus()
     if (!context || !document()->browsingContext()) {
         return;
     }
-    auto topLevel = webView()->mainBrowsingContext();
-    auto previous = focusedBrowsingContext(topLevel);
+    auto previous = webView()->focusedBrowsingContext();
     if (previous == context) {
         return;
     }
     Window* previousWindow = previous->window();
-    context->releaseFocusedNode(nullptr);
-    if (!context->isTopLevelBrowsingContext()) {
-        context->parentBrowsingContext()->setFocusedNode(
-            context->sourceElement(), false);
-    }
-    if (focusedBrowsingContext(topLevel) != context) {
-        return;
-    }
     // The focus update steps fire at the window of a document that loses or
     // gains the focus.
     auto fire = [](Window* window, const QualifiedName& type) {
@@ -695,8 +672,13 @@ void Window::focus()
             new FocusEvent(window->executionContext(), type.localName(),
                            FocusEventInit(false, false, nullptr)));
     };
-    fire(previousWindow, starfish()->staticStrings()->m_blur);
-    fire(this, starfish()->staticStrings()->m_focus);
+    bool moved = context->focusDocument([&]() {
+        fire(previousWindow, starfish()->staticStrings()->m_blur);
+        fire(this, starfish()->staticStrings()->m_focus);
+    });
+    if (!moved) {
+        return;
+    }
 #ifdef STARFISH_ENABLE_SERVICE_WORKER
     ServiceWorkerProcessManager::instance()->notifyFocus(uid());
 #endif
