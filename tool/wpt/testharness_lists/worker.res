@@ -206,3 +206,18 @@ http://web-platform.test:8000/streams/writable-streams/properties.any.sharedwork
 http://web-platform.test:8000/streams/writable-streams/reentrant-strategy.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/start.any.sharedworker.html
 http://web-platform.test:8000/streams/writable-streams/write.any.sharedworker.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/encoding/encodeInto.any.sharedworker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/encoding/idlharness.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/backpressure.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-attributes.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-bad-chunks.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-ignore-bom.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-incomplete-input.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-non-utf8.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/decode-split-character.any.sharedworker.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/encoding/streams/decode-utf8.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/encode-bad-chunks.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/encode-utf8.any.sharedworker.html
+http://web-platform.test:8000/encoding/streams/readable-writable-properties.any.sharedworker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/encoding/textdecoder-copy.any.sharedworker.html
+# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/encoding/textdecoder-streaming.any.sharedworker.html

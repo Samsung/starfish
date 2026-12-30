@@ -20,6 +20,7 @@
 #include "StarfishConfig.h"
 #include "binding/ScriptBindingInstance.h"
 #include "core/dom/ExecutionContext.h"
+#include "core/fetch/stream/GenericTransformStream.h"
 #include "core/fetch/stream/QueuingStrategy.h"
 #include "core/fetch/stream/ReadableStream.h"
 #include "core/fetch/stream/TransformStream.h"
@@ -28,22 +29,41 @@
 
 namespace Starfish {
 
-// https://streams.spec.whatwg.org/#ts-constructor
-TransformStream::TransformStream(ExecutionContext* executionContext,
-                                 Optional<ScriptObject> transformer,
-                                 ScriptValue writableStrategy,
-                                 ScriptValue readableStrategy)
+TransformStream::TransformStream(ExecutionContext* executionContext)
     : ScriptWrappable(this)
     , m_executionContext(executionContext)
     , m_readable(nullptr)
     , m_writable(nullptr)
     , m_controller(new TransformStreamDefaultController(this))
-    , m_transformer(transformer)
     , m_finishReason(scriptUndefined())
     , m_blockedChunk(scriptUndefined())
     , m_finishOperation(FinishOperation::Close)
     , m_backpressure(true)
 {
+}
+
+// https://streams.spec.whatwg.org/#transformstream-set-up
+TransformStream::TransformStream(ExecutionContext* executionContext,
+                                 GenericTransformStream* transformer)
+    : TransformStream(executionContext)
+{
+    m_nativeTransformer = transformer;
+    auto* startPromise = new Promise(scriptBindingInstance());
+    m_writable = new WritableStream(executionContext, this, QueuingStrategy(1),
+                                    startPromise->scriptValue());
+    m_readable = new ReadableStream(executionContext, this, QueuingStrategy(0),
+                                    startPromise->scriptValue());
+    startPromise->fulfill(scriptUndefined());
+}
+
+// https://streams.spec.whatwg.org/#ts-constructor
+TransformStream::TransformStream(ExecutionContext* executionContext,
+                                 Optional<ScriptObject> transformer,
+                                 ScriptValue writableStrategy,
+                                 ScriptValue readableStrategy)
+    : TransformStream(executionContext)
+{
+    m_transformer = transformer;
     struct Setup {
         TransformStream* stream;
         ScriptValue writableStrategy;
@@ -192,7 +212,9 @@ ScriptValue TransformStream::finish(FinishOperation operation,
     m_finishPromise = promise;
     m_finishOperation = operation;
     m_finishReason = reason;
-    auto result = invokeTransformer(callback, argv, argc);
+    auto result = m_nativeTransformer && operation == FinishOperation::Close
+                      ? invokeNativeTransformer({})
+                      : invokeTransformer(callback, argv, argc);
     controllerClearAlgorithms();
     thenScriptPromise(scriptBindingInstance(), result,
                       createScriptCallback("", finishReaction<false>, 1),
@@ -297,6 +319,7 @@ void TransformStream::unblockWrite()
 void TransformStream::controllerClearAlgorithms()
 {
     m_transformer = NullOption;
+    m_nativeTransformer = NullOption;
     m_transformAlgorithm = NullOption;
     m_flushAlgorithm = NullOption;
     m_cancelAlgorithm = NullOption;
@@ -336,6 +359,8 @@ ScriptValue TransformStream::controllerPerformTransform(ScriptValue chunk)
     if (m_transformAlgorithm) {
         ScriptValue argv[] = { chunk, m_controller->scriptValue() };
         result = invokeTransformer(m_transformAlgorithm, argv, 2);
+    } else if (m_nativeTransformer) {
+        result = invokeNativeTransformer(chunk);
     } else {
         // The identity transform of a transformer without transform().
         auto* promise = new Promise(scriptBindingInstance());
@@ -375,6 +400,38 @@ ScriptValue TransformStream::invokeTransformer(Optional<ScriptValue> callback,
     return callScriptPromiseFunction(scriptBindingInstance(), callback.value(),
                                      argv, argc,
                                      createScriptValue(m_transformer.value()));
+}
+
+// Runs the native transform algorithm, or the flush algorithm without a chunk.
+// An exception becomes a rejection.
+ScriptValue TransformStream::invokeNativeTransformer(
+    Optional<ScriptValue> chunk)
+{
+    struct Invocation {
+        GenericTransformStream* transformer;
+        Optional<ScriptValue> chunk;
+    } invocation{ m_nativeTransformer.value(), chunk };
+    Optional<ScriptValue> exception;
+    evaluateScript(
+        scriptBindingInstance(),
+        [](ScriptExecutionState state, void* data) -> ScriptValue {
+            auto* invocation = static_cast<Invocation*>(data);
+            if (invocation->chunk) {
+                invocation->transformer->transform(state,
+                                                   invocation->chunk.value());
+            } else {
+                invocation->transformer->flush(state);
+            }
+            return scriptUndefined();
+        },
+        &invocation, exception);
+    auto* promise = new Promise(scriptBindingInstance());
+    if (exception) {
+        promise->reject(exception.value());
+    } else {
+        promise->fulfill(scriptUndefined());
+    }
+    return promise->scriptValue();
 }
 
 } // namespace Starfish

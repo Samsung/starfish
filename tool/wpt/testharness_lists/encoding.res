@@ -26,6 +26,30 @@ http://web-platform.test:8000/encoding/api-surrogates-utf8.any.worker.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/encoding/single-byte-decoder.window.html?XMLHttpRequest
 http://web-platform.test:8000/encoding/single-byte-decoder.window.html?document
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/encoding/sniffing.html
+http://web-platform.test:8000/encoding/streams/backpressure.any.html
+http://web-platform.test:8000/encoding/streams/backpressure.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-attributes.any.html
+http://web-platform.test:8000/encoding/streams/decode-attributes.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-bad-chunks.any.html
+http://web-platform.test:8000/encoding/streams/decode-bad-chunks.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-ignore-bom.any.html
+http://web-platform.test:8000/encoding/streams/decode-ignore-bom.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-incomplete-input.any.html
+http://web-platform.test:8000/encoding/streams/decode-incomplete-input.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-non-utf8.any.html
+http://web-platform.test:8000/encoding/streams/decode-non-utf8.any.worker.html
+http://web-platform.test:8000/encoding/streams/decode-split-character.any.html
+http://web-platform.test:8000/encoding/streams/decode-split-character.any.worker.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/encoding/streams/decode-utf8.any.html
+# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/encoding/streams/decode-utf8.any.worker.html
+http://web-platform.test:8000/encoding/streams/encode-bad-chunks.any.html
+http://web-platform.test:8000/encoding/streams/encode-bad-chunks.any.worker.html
+http://web-platform.test:8000/encoding/streams/encode-utf8.any.html
+http://web-platform.test:8000/encoding/streams/encode-utf8.any.worker.html
+# [auto-fail:TIMEOUT] http://web-platform.test:8000/encoding/streams/invalid-realm.window.html
+http://web-platform.test:8000/encoding/streams/readable-writable-properties.any.html
+http://web-platform.test:8000/encoding/streams/readable-writable-properties.any.worker.html
+http://web-platform.test:8000/encoding/streams/realms.window.html
 http://web-platform.test:8000/encoding/textdecoder-arguments.any.html
 http://web-platform.test:8000/encoding/textdecoder-arguments.any.worker.html
 http://web-platform.test:8000/encoding/textdecoder-byte-order-marks.any.html

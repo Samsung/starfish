@@ -2564,6 +2564,8 @@ files an installed app can read.
 |  | Does NOT throw on non-`utf-8` constructor labels; output is always UTF-8 regardless. |
 | `TextDecoder` | Constructor accepts label + `{fatal, ignoreBOM}`. `decode(buffer, {stream})` works. |
 |  | Accepts the labels of the Encoding Standard; `encoding` is the lowercase name of the encoding. An unknown label or one of the `replacement` encoding throws a `RangeError`. |
+| `TextDecoderStream` | Constructor accepts label + `{fatal, ignoreBOM}`. `encoding`, `fatal`, `ignoreBOM`, `readable`, `writable`. |
+| `TextEncoderStream` | Constructor, `encoding`, `readable`, `writable`. |
 
 ### Streams
 

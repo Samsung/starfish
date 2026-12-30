@@ -1,0 +1,12 @@
+// https://encoding.spec.whatwg.org/#interface-textdecoderstream
+[Exposed=(Window,Worker),
+ ConstructorCallWith=ExecutionContext,
+ RaisesException=Constructor,
+ Constructor(optional DOMString label = "utf-8", optional TextDecoderOptions options),
+] interface TextDecoderStream {
+  readonly attribute DOMString encoding;
+  readonly attribute boolean fatal;
+  readonly attribute boolean ignoreBOM;
+  readonly attribute ReadableStream readable;
+  readonly attribute WritableStream writable;
+};

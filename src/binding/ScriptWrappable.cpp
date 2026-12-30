@@ -1398,6 +1398,18 @@ Optional<std::pair<const uint8_t*, size_t>> scriptBufferSourceBytes(
     return {};
 }
 
+UTF16StringDataNonGCStd scriptValueCodeUnits(ScriptExecutionState state,
+                                             ScriptValue value)
+{
+    auto data = value->toString(state)->stringBufferAccessData();
+    if (data.has8BitContent) {
+        auto* units = static_cast<const uint8_t*>(data.buffer);
+        return UTF16StringDataNonGCStd(units, units + data.length);
+    }
+    return UTF16StringDataNonGCStd(static_cast<const char16_t*>(data.buffer),
+                                   data.length);
+}
+
 void throwScriptTypeError(ScriptExecutionState state, ScriptString message)
 {
     state->throwException(TypeErrorObjectRef::create(state, message));

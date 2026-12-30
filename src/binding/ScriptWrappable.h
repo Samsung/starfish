@@ -162,6 +162,11 @@ ScriptObject scriptURIError(ScriptBindingInstance*, String* msg);
 void throwScriptTypeError(ScriptExecutionState state, ScriptString message);
 void throwScriptRangeError(ScriptExecutionState state, ScriptString message);
 
+// Converts |value| to a string and returns its code units. Unlike those of
+// String::peekUTF16Buffer() they keep unpaired surrogates.
+UTF16StringDataNonGCStd scriptValueCodeUnits(ScriptExecutionState state,
+                                             ScriptValue value);
+
 ScriptString scriptStringPrototype(ScriptBindingInstance*);
 ScriptString scriptStringConstructor(ScriptBindingInstance*);
 ScriptString scriptStringLength(ScriptBindingInstance*);

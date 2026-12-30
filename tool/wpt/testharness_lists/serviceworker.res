@@ -325,3 +325,18 @@ https://web-platform.test:8443/service-workers/cache-storage/cache-abort.https.a
 # [auto-fail:TIMEOUT] https://web-platform.test:8443/service-workers/idlharness.https.any.serviceworker.html
 # [auto-fail:TIMEOUT] https://web-platform.test:8443/service-workers/idlharness.https.any.sharedworker.html
 # [auto-fail:HARNESS_STATUS_1] https://web-platform.test:8443/service-workers/idlharness.https.any.worker.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/encoding/encodeInto.any.serviceworker.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/encoding/idlharness.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/backpressure.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-attributes.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-bad-chunks.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-ignore-bom.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-incomplete-input.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-non-utf8.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/decode-split-character.any.serviceworker.html
+# [auto-fail:HARNESS_STATUS_1] https://web-platform.test:8443/encoding/streams/decode-utf8.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/encode-bad-chunks.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/encode-utf8.any.serviceworker.html
+https://web-platform.test:8443/encoding/streams/readable-writable-properties.any.serviceworker.html
+# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/encoding/textdecoder-copy.any.serviceworker.html
+# [auto-fail:TIMEOUT] https://web-platform.test:8443/encoding/textdecoder-streaming.any.serviceworker.html

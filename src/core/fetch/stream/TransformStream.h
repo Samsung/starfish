@@ -25,6 +25,7 @@
 namespace Starfish {
 
 class ExecutionContext;
+class GenericTransformStream;
 class ReadableStream;
 class TransformStreamDefaultController;
 class WritableStream;
@@ -38,6 +39,10 @@ public:
     TransformStream(ExecutionContext* executionContext,
                     Optional<ScriptObject> transformer,
                     ScriptValue writableStrategy, ScriptValue readableStrategy);
+    // https://streams.spec.whatwg.org/#transformstream-set-up
+    // A stream that runs the algorithms of |transformer| instead of script.
+    TransformStream(ExecutionContext* executionContext,
+                    GenericTransformStream* transformer);
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(TransformStream)
 
@@ -69,6 +74,8 @@ public:
 private:
     enum class FinishOperation : uint8_t { Abort, Close, Cancel };
 
+    explicit TransformStream(ExecutionContext* executionContext);
+
     void errorWritableAndUnblockWrite(ScriptValue error);
     void setBackpressure(bool backpressure);
     void unblockWrite();
@@ -78,6 +85,7 @@ private:
     ScriptValue backpressureChangePromise();
     ScriptValue invokeTransformer(Optional<ScriptValue> callback,
                                   ScriptValue* argv, size_t argc);
+    ScriptValue invokeNativeTransformer(Optional<ScriptValue> chunk);
     ScriptValue finish(FinishOperation operation,
                        Optional<ScriptValue> callback, ScriptValue* argv,
                        size_t argc, ScriptValue reason);
@@ -100,6 +108,7 @@ private:
 
     // The transformer and its algorithms; cleared once no longer callable.
     Optional<ScriptObject> m_transformer;
+    Optional<GenericTransformStream*> m_nativeTransformer;
     Optional<ScriptValue> m_transformAlgorithm;
     Optional<ScriptValue> m_flushAlgorithm;
     Optional<ScriptValue> m_cancelAlgorithm;
