@@ -395,44 +395,56 @@ TextConverter::TextConverter(String* mimetype,
     ucsdet_close(det);
 }
 
+bool isTableEncoding(const char* name)
+{
+    return !strcmp(name, "ISO-8859-16") || !strcmp(name, "x-user-defined");
+}
+
+void decodeTableEncoding(const char* name, const uint8_t* data, size_t length,
+                         UTF16StringDataNonGCStd& decoded)
+{
+    STARFISH_ASSERT(isTableEncoding(name));
+    bool latin10 = !strcmp(name, "ISO-8859-16");
+    // https://encoding.spec.whatwg.org/index-iso-8859-16.txt
+    static constexpr char16_t latin10Upper[] = {
+        0x00A0, 0x0104, 0x0105, 0x0141, 0x20AC, 0x201E, 0x0160, 0x00A7, 0x0161,
+        0x00A9, 0x0218, 0x00AB, 0x0179, 0x00AD, 0x017A, 0x017B, 0x00B0, 0x00B1,
+        0x010C, 0x0142, 0x017D, 0x201D, 0x00B6, 0x00B7, 0x017E, 0x010D, 0x0219,
+        0x00BB, 0x0152, 0x0153, 0x0178, 0x017C, 0x00C0, 0x00C1, 0x00C2, 0x0102,
+        0x00C4, 0x0106, 0x00C6, 0x00C7, 0x00C8, 0x00C9, 0x00CA, 0x00CB, 0x00CC,
+        0x00CD, 0x00CE, 0x00CF, 0x0110, 0x0143, 0x00D2, 0x00D3, 0x00D4, 0x0150,
+        0x00D6, 0x015A, 0x0170, 0x00D9, 0x00DA, 0x00DB, 0x00DC, 0x0118, 0x021A,
+        0x00DF, 0x00E0, 0x00E1, 0x00E2, 0x0103, 0x00E4, 0x0107, 0x00E6, 0x00E7,
+        0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x00EC, 0x00ED, 0x00EE, 0x00EF, 0x0111,
+        0x0144, 0x00F2, 0x00F3, 0x00F4, 0x0151, 0x00F6, 0x015B, 0x0171, 0x00F9,
+        0x00FA, 0x00FB, 0x00FC, 0x0119, 0x021B, 0x00FF,
+    };
+    decoded.reserve(decoded.size() + length);
+    for (size_t i = 0; i < length; ++i) {
+        uint8_t byte = data[i];
+        if (latin10 && byte >= 0xA0) {
+            decoded.push_back(latin10Upper[byte - 0xA0]);
+        } else if (!latin10 && byte >= 0x80) {
+            decoded.push_back(0xF780 + byte - 0x80);
+        } else {
+            decoded.push_back(byte);
+        }
+    }
+}
+
 String* TextConverter::decode(String* encoding, const char* data, size_t length)
 {
     if (!length) {
         return String::emptyString;
     }
-    // These Encoding Standard decoders are absent from common ICU builds.
     if (encoding->equals("replacement")) {
         return String::fromUTF16(u"\uFFFD", 1);
     }
-    bool latin10 = encoding->equals("ISO-8859-16");
-    if (latin10 || encoding->equals("x-user-defined")) {
-        // https://encoding.spec.whatwg.org/index-iso-8859-16.txt
-        static constexpr char16_t latin10Upper[] = {
-            0x00A0, 0x0104, 0x0105, 0x0141, 0x20AC, 0x201E, 0x0160, 0x00A7,
-            0x0161, 0x00A9, 0x0218, 0x00AB, 0x0179, 0x00AD, 0x017A, 0x017B,
-            0x00B0, 0x00B1, 0x010C, 0x0142, 0x017D, 0x201D, 0x00B6, 0x00B7,
-            0x017E, 0x010D, 0x0219, 0x00BB, 0x0152, 0x0153, 0x0178, 0x017C,
-            0x00C0, 0x00C1, 0x00C2, 0x0102, 0x00C4, 0x0106, 0x00C6, 0x00C7,
-            0x00C8, 0x00C9, 0x00CA, 0x00CB, 0x00CC, 0x00CD, 0x00CE, 0x00CF,
-            0x0110, 0x0143, 0x00D2, 0x00D3, 0x00D4, 0x0150, 0x00D6, 0x015A,
-            0x0170, 0x00D9, 0x00DA, 0x00DB, 0x00DC, 0x0118, 0x021A, 0x00DF,
-            0x00E0, 0x00E1, 0x00E2, 0x0103, 0x00E4, 0x0107, 0x00E6, 0x00E7,
-            0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x00EC, 0x00ED, 0x00EE, 0x00EF,
-            0x0111, 0x0144, 0x00F2, 0x00F3, 0x00F4, 0x0151, 0x00F6, 0x015B,
-            0x0171, 0x00F9, 0x00FA, 0x00FB, 0x00FC, 0x0119, 0x021B, 0x00FF,
-        };
+    auto name = encoding->toUTF8NonGCString();
+    if (isTableEncoding(name.data())) {
         UTF16StringDataNonGCStd decoded;
-        decoded.reserve(length);
-        for (size_t i = 0; i < length; ++i) {
-            unsigned char byte = data[i];
-            if (latin10 && byte >= 0xA0) {
-                decoded.push_back(latin10Upper[byte - 0xA0]);
-            } else if (!latin10 && byte >= 0x80) {
-                decoded.push_back(0xF780 + byte - 0x80);
-            } else {
-                decoded.push_back(byte);
-            }
-        }
+        decodeTableEncoding(name.data(), reinterpret_cast<const uint8_t*>(data),
+                            length, decoded);
         return String::fromUTF16(decoded.data(), decoded.size());
     }
 

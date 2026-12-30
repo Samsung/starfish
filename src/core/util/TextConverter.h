@@ -29,6 +29,11 @@ Optional<const char*> webEncodingName(String* label);
 Optional<WindowsCodePage> windowsCodePageForLabel(String* label);
 Optional<uint8_t> encodeWindowsCodePoint(WindowsCodePage page, char32_t scalar);
 String* scalarValueString(String* input);
+// The single-byte encodings that common ICU builds lack. |name| is one that
+// webEncodingName() returns.
+bool isTableEncoding(const char* name);
+void decodeTableEncoding(const char* name, const uint8_t* data, size_t length,
+                         UTF16StringDataNonGCStd& decoded);
 
 class TextConverter : public gc {
 public:
