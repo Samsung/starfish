@@ -443,6 +443,56 @@ TEST_F(WebContainerAPITest, SystemFocus)
     EXPECT_EQ("true", js("document.hasFocus()"));
 }
 
+// A player page hands the keys to the creative that it nests with
+// window.focus(), before the embedder gives the system focus back.
+TEST_F(WebContainerAPITest, WindowFocusKeepsFocusedElement)
+{
+    loadData(R"HTML(
+        <script>
+        window.clicks = 0;
+        const frame = (doc, html) => new Promise((resolve) => {
+            const f = doc.createElement('iframe');
+            f.srcdoc = html;
+            f.onload = () => resolve(f);
+            doc.body.appendChild(f);
+        });
+        onload = async () => {
+            const player = await frame(document, '<body></body>');
+            const creative = await frame(player.contentDocument,
+                                         '<button id=cta>CTA</button>');
+            window.creative = creative.contentWindow;
+            window.cta = creative.contentDocument.getElementById('cta');
+            cta.onclick = () => clicks++;
+        };
+        </script>)HTML");
+    ASSERT_TRUE(runUntil([&] { return js("typeof window.cta") == "object"; }));
+    auto pressEnter = [&](const char* clicks) {
+        m_lwe->DispatchKeyDownEvent(LWE::EnterKey);
+        m_lwe->DispatchKeyUpEvent(LWE::EnterKey);
+        return runUntil([&] { return js("String(clicks)") == clicks; }, 2);
+    };
+    // Focus() and Blur() reach the page from a task.
+    auto hasFocus = [&](const char* expected) {
+        return runUntil(
+            [&] { return js("String(document.hasFocus())") == expected; });
+    };
+
+    m_lwe->Focus();
+    ASSERT_TRUE(hasFocus("true"));
+    js("cta.focus()");
+    EXPECT_TRUE(pressEnter("1"));
+
+    m_lwe->Blur();
+    ASSERT_TRUE(hasFocus("false"));
+    EXPECT_EQ("cta", js("creative.document.activeElement.id"));
+    js("creative.focus()");
+    m_lwe->Focus();
+    ASSERT_TRUE(hasFocus("true"));
+    EXPECT_EQ("cta", js("creative.document.activeElement.id"));
+    EXPECT_EQ("true", js("String(cta.matches(':focus'))"));
+    EXPECT_TRUE(pressEnter("2"));
+}
+
 TEST_F(WebContainerAPITest, InputEventDispatch)
 {
     bool keyboardShown = false;

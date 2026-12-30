@@ -14,6 +14,8 @@ if (typeof testEnd !== "function") {
 // window.focus() focuses a document without changing its focused area, so an
 // element that had the focus in it has it again. Focusing an element of another
 // document clears it (WPT focus/iframe-activeelement-after-focusing-out-iframes).
+// Chrome and current Firefox also clear it when window.focus() moves the focus to
+// an ancestor, so the checks that expect it back fail there.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 const field = document.getElementById("field");
 let middle, inner, button;
