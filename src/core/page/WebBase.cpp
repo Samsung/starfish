@@ -19,6 +19,7 @@
 
 #include "StarfishConfig.h"
 #include "PlatformIntegrationData.h"
+#include "core/page/UserAgent.h"
 #include "core/page/WebBase.h"
 #include "core/dom/WebOrigin.h"
 #include "core/fileapi/Blob.h"
@@ -29,6 +30,10 @@
 #include "core/modules/threading/ThreadPool.h"
 #include "core/extra/Console.h"
 #include "core/util/RandomEngine.h"
+
+#if defined(STARFISH_ANDROID)
+#include <sys/system_properties.h>
+#endif
 
 namespace Starfish {
 
@@ -369,13 +374,42 @@ void WebBase::revokeWorkerBlobURL(const BlobURLStore& url, WebOrigin* requester)
 }
 #endif
 
+#if defined(STARFISH_ANDROID)
+static std::string androidUserAgent(const char* formFactor)
+{
+    char release[PROP_VALUE_MAX] = {};
+    __system_property_get("ro.build.version.release", release);
+    std::string platform = "Android";
+    if (release[0] >= '0' && release[0] <= '9') {
+        platform += ' ';
+        platform.append(release, strspn(release, "0123456789."));
+    }
+    return "Mozilla/5.0 (" + platform + "; " + formFactor +
+           "; rv:" STARFISH_FIREFOX_COMPAT_VERSION
+           ") Gecko/" STARFISH_FIREFOX_COMPAT_VERSION
+           " Firefox/" STARFISH_FIREFOX_COMPAT_VERSION " " STARFISH_NAME
+           "/" VERSION;
+}
+
+const char* defaultUserAgent(bool tablet)
+{
+    if (tablet) {
+        static const std::string ua = androidUserAgent("Tablet");
+        return ua.c_str();
+    }
+    static const std::string ua = androidUserAgent("Mobile");
+    return ua.c_str();
+}
+#endif
+
 String* WebBase::userAgent()
 {
     String* custom = customUserAgentString();
     if (custom->length()) {
         return custom;
     }
-    return String::createASCIIString(USER_AGENT(STARFISH_NAME, VERSION));
+    const char* ua = defaultUserAgent();
+    return String::createASCIIString(ua, strlen(ua));
 }
 
 void WebBase::registerPublicWebViewHandler(

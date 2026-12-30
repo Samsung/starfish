@@ -20,6 +20,7 @@
 #if defined(STARFISH_ANDROID)
 #include "StarfishConfig.h"
 #include "Starfish.h"
+#include "core/page/UserAgent.h"
 
 #include "LWEWebView.h"
 
@@ -634,10 +635,10 @@ Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_resizeTo(
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_create(
+Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_createForDevice(
     JNIEnv* env, jobject thiz, jobject assetManager, jint w, jint h,
-    jfloat devicePixelRatio, jstring jua, jstring locale, jstring timezoneID,
-    jstring storagePath)
+    jfloat devicePixelRatio, jboolean tablet, jstring locale,
+    jstring timezoneID, jstring storagePath)
 {
     const char* localeString = env->GetStringUTFChars(locale, 0);
     const char* timezoneIDString = env->GetStringUTFChars(timezoneID, 0);
@@ -669,6 +670,10 @@ Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_create(
     ::LWE::WebContainer* webContainer =
         ::LWE::WebContainer::CreateGL(args, glConf);
 
+    if (tablet) {
+        webContainer->CallHandler(Starfish::initializeAndroidTabletUserAgent,
+                                  nullptr);
+    }
     auto settings = webContainer->GetSettings();
     settings.SetIdleModeJob(LWE::IdleModeJob::ForceGC);
     webContainer->SetSettings(settings);
@@ -785,12 +790,19 @@ Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_evaluateJa
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_getDefaultUserAgent(
-    JNIEnv* env, jobject thiz)
+Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_defaultUserAgentForDevice(
+    JNIEnv* env, jobject thiz, jboolean tablet)
 {
-    std::string result = USER_AGENT(STARFISH_NAME, VERSION);
-    jstring jstr = env->NewStringUTF(result.c_str());
-    return jstr;
+    return env->NewStringUTF(Starfish::defaultUserAgent(tablet));
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_defaultUserAgentForView(
+    JNIEnv* env, jobject thiz, jlong wv)
+{
+    auto* webContainer = reinterpret_cast<LWE::WebContainer*>(wv);
+    auto userAgent = webContainer->GetSettings().GetDefaultUserAgent();
+    return env->NewStringUTF(userAgent.c_str());
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -975,6 +987,9 @@ Java_com_samsung_android_lightweightwebengine_internal_LweWebViewImpl_setUserAge
     JNIEnv* env, jobject thiz, jlong wv, jstring userAgent)
 {
     const char* nativeString = env->GetStringUTFChars(userAgent, 0);
+    if (!nativeString) {
+        return;
+    }
     const std::string uaString(nativeString);
     env->ReleaseStringUTFChars(userAgent, nativeString);
 

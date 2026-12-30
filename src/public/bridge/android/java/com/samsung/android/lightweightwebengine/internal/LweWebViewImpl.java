@@ -356,14 +356,22 @@ public class LweWebViewImpl implements LweWebView {
     }
 
     public String getDefaultUserAgent(Context context) {
-        return getDefaultUserAgent();
+        if (mWebViewInternalHandle != 0) {
+            return defaultUserAgentForView(mWebViewInternalHandle);
+        }
+        return defaultUserAgentForDevice(isTablet(context));
+    }
+
+    private static boolean isTablet(Context context) {
+        return context != null
+                && context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
     }
 
     public String getUserAgentString() {
         if (mWebViewInternalHandle != 0) {
             return getUserAgentString(mWebViewInternalHandle);
         }
-        return getDefaultUserAgent();
+        return getDefaultUserAgent(mLWEView == null ? null : mLWEView.getContext());
     }
 
     public int getCacheMode() {
@@ -375,7 +383,7 @@ public class LweWebViewImpl implements LweWebView {
 
     public void setUserAgentString(String userAgent) {
         if (mWebViewInternalHandle != 0) {
-            setUserAgentString(mWebViewInternalHandle, userAgent);
+            setUserAgentString(mWebViewInternalHandle, userAgent == null ? "" : userAgent);
         }
     }
 
@@ -500,8 +508,6 @@ public class LweWebViewImpl implements LweWebView {
         String storagePath = appContext.getDataDir().getAbsolutePath() + "/Starfish-storage/";
 
         init();
-
-        String initialUAString = getDefaultUserAgent();
 
         try {
             Os.setenv("HOME", appContext.getDataDir().getAbsolutePath(), false);
@@ -663,9 +669,9 @@ public class LweWebViewImpl implements LweWebView {
         });
 
         mWebViewInternalHandle =
-                create(mLWEView.getResources().getAssets(),
+                createForDevice(mLWEView.getResources().getAssets(),
                         mWindowWidth, mWindowHeight, mDpr,
-                        initialUAString, sLocale, sTimezone,
+                        isTablet(appContext), sLocale, sTimezone,
                         storagePath);
     }
 
@@ -972,9 +978,9 @@ public class LweWebViewImpl implements LweWebView {
     // Following methods are internal use only
     native private void loadUrl(long starfish, String url);
     native private void loadData(long starfish, String data);
-    native private long create(AssetManager am, int width, int height,
-                               float devicePixelRatio, String userAgentString, String locale,
-                               String timezoneID, String storagePath);
+    native private long createForDevice(AssetManager am, int width, int height,
+                                        float devicePixelRatio, boolean tablet, String locale,
+                                        String timezoneID, String storagePath);
     native private void destroy(long starfish);
     native private void goBack(long starfish);
     native private void goForward(long starfish);
@@ -992,7 +998,8 @@ public class LweWebViewImpl implements LweWebView {
                                                String functionName, Object instance);
     native private void removeJavascriptInterface(long starfish, String objectName);
     native private String evaluateJavaScript(long starfish, String data);
-    native private String getDefaultUserAgent();
+    native private String defaultUserAgentForDevice(boolean tablet);
+    native private String defaultUserAgentForView(long starfish);
     native public String getUrl(long starfish);
 
 

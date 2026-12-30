@@ -114,6 +114,7 @@ class RequestHandler(SimpleHTTPRequestHandler):
                 "method": self.command,
                 "contentType": self.headers.get("Content-Type"),
                 "contentLength": self.headers.get("Content-Length"),
+                "userAgent": self.headers.get("User-Agent"),
                 "bodyHex": body.hex(),
                 "bodyLen": len(body),
             }

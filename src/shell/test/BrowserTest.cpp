@@ -663,6 +663,26 @@ TEST_F(ShellBrowserTest, FailedLoadStopsLoading)
         runUntil([&] { return !m_browser.tabs().tab(tab).isLoading; }, 5));
 }
 
+#if defined(__linux__) && defined(__x86_64__) && !defined(STARFISH_TIZEN)
+TEST_F(ShellBrowserTest, DefaultUserAgentDescribesLinuxTarget)
+{
+    open("<body></body>");
+    std::string userAgent = evaluate("navigator.userAgent");
+    EXPECT_EQ(0u, userAgent.find("Mozilla/5.0 (X11; Linux x86_64; rv:"));
+    EXPECT_NE(std::string::npos, userAgent.find(") Gecko/20100101 Firefox/"));
+    EXPECT_NE(std::string::npos, userAgent.find(" Starfish/"));
+    auto* container = m_browser.activeView()->container();
+    EXPECT_EQ(userAgent, container->GetSettings().GetDefaultUserAgent());
+
+    container->SetUserAgentString("ShellBrowserTest/1.0");
+    EXPECT_EQ("ShellBrowserTest/1.0", evaluate("navigator.userAgent"));
+    EXPECT_EQ(userAgent, container->GetSettings().GetDefaultUserAgent());
+
+    container->SetUserAgentString("");
+    EXPECT_EQ(userAgent, evaluate("navigator.userAgent"));
+}
+#endif
+
 TEST_F(ShellBrowserTest, PageSettingsApplyToEveryTab)
 {
     Browser::Options options;

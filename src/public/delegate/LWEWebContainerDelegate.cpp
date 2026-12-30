@@ -37,6 +37,7 @@
 #include "browser/history/HistoryManager.h"
 #include "core/page/BrowsingContext.h"
 #include "core/page/Window.h"
+#include "core/page/UserAgent.h"
 #include "core/page/WebView.h"
 #include "core/page/History.h"
 #include "core/page/Location.h"
@@ -426,6 +427,10 @@ private:
     }
 
     Starfish::WebView* m_webView = nullptr;
+    void applyUserAgent(const std::string& userAgent);
+#if defined(STARFISH_ANDROID)
+    bool m_androidTablet = false;
+#endif
 
     // Mouse-move coalescing. A burst of native motion events (e.g. dragging the
     // seek bar) would otherwise post one async task each, and every task forces
@@ -862,8 +867,14 @@ void WebContainerImpl::RegisterCanRenderingHandler(
 
 Settings* WebContainerImpl::GetSettings()
 {
-    Settings* result = Settings::Create(USER_AGENT(STARFISH_NAME, VERSION), "");
+    Settings* result = nullptr;
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() -> void {
+#if defined(STARFISH_ANDROID)
+        result =
+            Settings::Create(Starfish::defaultUserAgent(m_androidTablet), "");
+#else
+        result = Settings::Create(Starfish::defaultUserAgent(), "");
+#endif
         result->SetUserAgentString(m_webView->userAgent()->toUTF8NonGCString());
 #ifdef STARFISH_ENABLE_HTTPCACHE
         Optional<::Starfish::HTTPCache*> cache =
@@ -1202,9 +1213,7 @@ void WebContainerImpl::SetSettings(const Settings* settings)
 {
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadAsync(
         m_webView->messageLoop(), [=]() -> void {
-            m_webView->setCustomUserAgentString(Starfish::String::fromUTF8(
-                settings->GetUserAgentString().data(),
-                settings->GetUserAgentString().size()));
+            applyUserAgent(settings->GetUserAgentString());
             m_webView->setProxyURL(settings->GetProxyURL());
 #ifdef STARFISH_ENABLE_TTS
             m_webView->tts()->setMode(settings->GetTTSMode());
@@ -1513,6 +1522,15 @@ void WebContainerImpl::RegisterCustomFileResourceRequestHandlers(
 
 void WebContainerImpl::CallHandler(const std::string& handler, void* param)
 {
+#if defined(STARFISH_ANDROID)
+    if (handler == Starfish::initializeAndroidTabletUserAgent) {
+        ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([this]() {
+            m_androidTablet = true;
+            applyUserAgent("");
+        });
+        return;
+    }
+#endif
     ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadAsync(
         m_webView->messageLoop(), [=]() -> void {
             if (handler.compare("onDropdownMenuItemSelected") == 0) {
@@ -1602,12 +1620,24 @@ void WebContainerImpl::RegisterOnIdleHandler(
         });
 }
 
+void WebContainerImpl::applyUserAgent(const std::string& userAgent)
+{
+#if defined(STARFISH_ANDROID)
+    if (m_androidTablet && userAgent.empty()) {
+        const char* ua = Starfish::defaultUserAgent(true);
+        m_webView->setCustomUserAgentString(
+            Starfish::String::createASCIIString(ua, strlen(ua)));
+        return;
+    }
+#endif
+    m_webView->setCustomUserAgentString(
+        Starfish::String::fromUTF8(userAgent.data(), userAgent.size()));
+}
+
 void WebContainerImpl::SetUserAgentString(const std::string& userAgent)
 {
-    ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync([&]() -> void {
-        m_webView->setCustomUserAgentString(
-            Starfish::String::fromUTF8(userAgent.data(), userAgent.size()));
-    });
+    ThreadedCallHelper::Instance()->PostTaskToLWEMainThreadSync(
+        [&]() { applyUserAgent(userAgent); });
 }
 
 std::string WebContainerImpl::GetUserAgentString()

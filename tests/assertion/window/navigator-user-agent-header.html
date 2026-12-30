@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>User-Agent request header matches navigator.userAgent</title>
+<script>
+function finish(passed, message) {
+  console.assert(passed, message);
+  if (typeof testEnd === 'function') {
+    testEnd();
+  } else {
+    document.title = passed ? 'PASS' : 'FAIL';
+  }
+}
+
+var request = new XMLHttpRequest();
+request.open('GET', 'http://localhost:11011/echo');
+request.responseType = 'json';
+request.timeout = 5000;
+request.onload = function () {
+  var header = request.response && request.response.userAgent;
+  finish(request.status === 200 && header === navigator.userAgent,
+         'User-Agent header was ' + header + ', navigator.userAgent was ' +
+         navigator.userAgent);
+};
+request.onerror = request.ontimeout = function () {
+  finish(false, 'Could not read the User-Agent header from the test server');
+};
+request.send();
+</script>

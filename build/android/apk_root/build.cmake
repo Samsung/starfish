@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.4.1...4.0)
 
 project (STARFISH)
 
+INCLUDE ("${STARFISH_ROOT_PATH}/build/version.cmake")
+
 #######################################################
 # CONFIGURATION
 #######################################################
@@ -81,6 +83,7 @@ set(LWE_DEFINITIONS
     -DHAVE_CONFIG_H
     -DANDROID
     -DPLATFORM_ANDROID
+    -DSTARFISH_VERSION_STR="${LWE_VERSION}"
     -DIGNORE_DYNAMIC_LOADING
     -DGC_DONT_REGISTER_MAIN_STATIC_DATA
     -DUSE_GET_STACKBASE_FOR_MAIN
