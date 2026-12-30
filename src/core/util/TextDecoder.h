@@ -22,41 +22,9 @@
 
 #include "binding/ScriptWrappable.h"
 #include "binding/generated/ArrayBufferViewOrArrayBufferUnion.h"
+#include "core/util/TextDecoderCommon.h"
 
 namespace Starfish {
-
-struct TextDecoderOptions {
-public:
-    TextDecoderOptions()
-        : m_fatal(false)
-        , m_ignoreBOM(false)
-    {
-    }
-
-    void setFatal(bool fatal)
-    {
-        m_fatal = fatal;
-    }
-
-    bool fatal() const
-    {
-        return m_fatal;
-    }
-
-    void setIgnoreBOM(bool ignoreBOM)
-    {
-        m_ignoreBOM = ignoreBOM;
-    }
-
-    bool ignoreBOM() const
-    {
-        return m_ignoreBOM;
-    }
-
-private:
-    bool m_fatal;
-    bool m_ignoreBOM;
-};
 
 struct TextDecodeOptions {
 public:
@@ -87,15 +55,6 @@ public:
 
     DECLARE_SCRIPT_BINDING_REQUIRED_FUNCTIONS(TextDecoder)
 
-    void* operator new(size_t size);
-    void clearNativeResources();
-    // Objects allocated via GC_finalized_malloc must not be freed with
-    // GC_FREE or delete. The no-op operator delete below prevents this.
-    void operator delete(void*)
-    {
-    }
-    void operator delete[](void*) = delete;
-
     String* decode(Optional<ArrayBufferViewOrArrayBuffer> input = nullptr,
                    Optional<TextDecodeOptions> options = nullptr);
     String* decode(const uint8_t* data, size_t length,
@@ -103,25 +62,22 @@ public:
 
     String* encoding() const
     {
-        return m_encoding;
+        return m_decoder->encoding();
     }
 
     bool fatal() const
     {
-        return m_fatal;
+        return m_decoder->fatal();
     }
 
     bool ignoreBOM() const
     {
-        return m_ignoreBOM;
+        return m_decoder->ignoreBOM();
     }
 
 protected:
     ExecutionContext* m_executionContext;
-    String* m_encoding;
-    UConverter* m_converter;
-    bool m_fatal;
-    bool m_ignoreBOM;
+    TextDecoderCommon* m_decoder;
 };
 } // namespace Starfish
 

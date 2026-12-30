@@ -2563,7 +2563,7 @@ files an installed app can read.
 |  | **`encodeInto` is `[Unimplemented]`** — `undefined`. |
 |  | Does NOT throw on non-`utf-8` constructor labels; output is always UTF-8 regardless. |
 | `TextDecoder` | Constructor accepts label + `{fatal, ignoreBOM}`. `decode(buffer, {stream})` works. |
-|  | Supported labels include `utf-8`, `utf-16`, `latin1`, `iso-8859-1`. `fatal:true` correctly throws on bad sequences. |
+|  | Accepts the labels of the Encoding Standard; `encoding` is the lowercase name of the encoding. An unknown label or one of the `replacement` encoding throws a `RangeError`. |
 
 ### Streams
 

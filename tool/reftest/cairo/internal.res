@@ -799,6 +799,7 @@ tests/assertion/dom/focused-element-removed.html
 tests/assertion/dom/ignore_focus.html
 tests/assertion/dom/text-decoder.html
 tests/assertion/dom/text-encoder.html
+tests/assertion/dom/text-decoder-fatal-replacement-character.html
 tests/assertion/dom/crypto01.html
 tests/assertion/dom/tabIndex.html
 tests/assertion/dom/element-focus-scroll.html

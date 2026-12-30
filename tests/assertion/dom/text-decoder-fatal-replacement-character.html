@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A fatal decoder accepts an encoded U+FFFD and rejects malformed bytes</title>
+<link rel="help" href="https://encoding.spec.whatwg.org/#dom-textdecoder-decode">
+<script>
+if (typeof testEnd !== 'function') {
+  var passed = 0, failed = 0;
+  var nativeAssert = console.assert.bind(console);
+  console.assert = function (condition, message) {
+    if (condition) passed++;
+    else { failed++; nativeAssert(false, message); }
+  };
+  window.testEnd = function () {
+    document.title = (failed ? 'FAIL' : 'PASS') + ' (' + passed + ' passed, ' + failed + ' failed)';
+    console.log('[text-decoder-fatal] ' + document.title);
+  };
+}
+</script>
+<body>
+<script>
+// U+FFFD between two letters, and the same input with a malformed sequence.
+var cases = [
+  { label: 'utf-8', valid: [0x61, 0xEF, 0xBF, 0xBD, 0x62], malformed: [0x61, 0xFF, 0x62] },
+  { label: 'utf-16le', valid: [0x61, 0, 0xFD, 0xFF, 0x62, 0], malformed: [0x61, 0, 0x00, 0xDC, 0x62, 0] },
+  { label: 'utf-16be', valid: [0, 0x61, 0xFF, 0xFD, 0, 0x62], malformed: [0, 0x61, 0xDC, 0x00, 0, 0x62] },
+  { label: 'gb18030', valid: [0x61, 0x84, 0x31, 0xA4, 0x37, 0x62], malformed: [0x61, 0xFF, 0x62] }
+];
+
+function decode(decoder, bytes, options) {
+  try {
+    return decoder.decode(new Uint8Array(bytes), options);
+  } catch (e) {
+    return e.name;
+  }
+}
+
+cases.forEach(function (test) {
+  var decoder = new TextDecoder(test.label, { fatal: true });
+  function check(actual, expected, what) {
+    console.assert(actual === expected,
+                   test.label + ', ' + what + ': ' + JSON.stringify(actual));
+  }
+
+  check(decode(decoder, test.valid), 'a\uFFFDb', 'an encoded U+FFFD');
+  check(decode(decoder, test.malformed), 'TypeError', 'malformed bytes');
+  check(decode(decoder, test.valid), 'a\uFFFDb', 'the input after an error');
+
+  // One byte at a time, so that the character spans several chunks.
+  var output = '';
+  test.valid.forEach(function (byte) {
+    output += decode(decoder, [byte], { stream: true });
+  });
+  check(output + decoder.decode(), 'a\uFFFDb', 'an encoded U+FFFD in pieces');
+});
+
+// A surrogate pair stays one character wherever it falls in a long input.
+[510, 511, 512, 513].forEach(function (length) {
+  var text = 'a'.repeat(length) + '\u{1F600}' + 'b';
+  var bytes = new TextEncoder().encode(text);
+  console.assert(new TextDecoder().decode(bytes) === text,
+                 'a surrogate pair after ' + length + ' characters');
+});
+
+testEnd();
+</script>
