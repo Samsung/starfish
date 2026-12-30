@@ -5,14 +5,19 @@ html, body {
     margin: 0;
     height: 100%;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--surface);
     font: 13px sans-serif;
-    color: #202124;
+    color: var(--text);
 }
 
-body {
+body, #console-panel {
     display: flex;
     flex-direction: column;
+}
+
+#console-panel {
+    flex: 1;
+    min-height: 0;
 }
 
 #header {
@@ -21,9 +26,9 @@ body {
     height: 28px;
     box-sizing: border-box;
     padding: 0 8px;
-    background: #f1f3f4;
-    border-top: 1px solid #dadce0;
-    border-bottom: 1px solid #dadce0;
+    background: var(--toolbar);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
 }
 
 #title {
@@ -45,36 +50,36 @@ button {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    font: 12px monospace;
+    font: var(--code);
 }
 
 .entry {
     padding: 2px 8px;
-    border-bottom: 1px solid #f1f3f4;
+    border-bottom: 1px solid var(--toolbar);
     white-space: pre-wrap;
     word-break: break-all;
 }
 
 .entry.info {
-    color: #1a56b0;
+    color: var(--accent);
 }
 
 .entry.warning {
     background: #fff8e1;
-    color: #7a4f01;
+    color: var(--warning);
 }
 
 .entry.error, .entry.exception {
     background: #fdecea;
-    color: #b3261e;
+    color: var(--error);
 }
 
 .entry.input {
-    color: #5f6368;
+    color: var(--muted);
 }
 
 .entry.result {
-    color: #202124;
+    color: var(--value);
 }
 
 #input-row {
@@ -83,13 +88,13 @@ button {
     height: 26px;
     box-sizing: border-box;
     padding: 0 8px;
-    border-top: 1px solid #dadce0;
-    font: 12px monospace;
+    border-top: 1px solid var(--border);
+    font: var(--code);
 }
 
 #prompt {
     margin-right: 6px;
-    color: #1a56b0;
+    color: var(--accent);
 }
 
 #input {

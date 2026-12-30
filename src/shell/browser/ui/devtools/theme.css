@@ -1,0 +1,23 @@
+.devtools #header {
+    height: 34px;
+    background: var(--toolbar);
+    border-color: var(--border);
+}
+.devtools button[role=tab] {
+    height: 32px;
+    margin: 0;
+    padding: 0 var(--space);
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+}
+.devtools button[aria-selected=true] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+.devtools .icon {
+    font: var(--code);
+    margin-right: 6px;
+}
+.devtools #clear { color: var(--muted); }
+.devtools #close { width: 24px; }

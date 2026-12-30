@@ -211,6 +211,14 @@ std::string Browser::findUIDirectory()
     if (length <= 0) {
         return std::string();
     }
+#if defined(STARFISH_DEVTOOLS) && defined(STARFISH_BROWSER_UI_DIR)
+    return STARFISH_BROWSER_UI_DIR;
+#elif defined(STARFISH_DEVTOOLS)
+    // Linux builds stage their own frontend next to bin/. A different
+    // build of the same checkout may still use the plain console.
+    std::string path(executable, length);
+    return path.substr(0, path.rfind('/')) + "/../browser-ui";
+#else
     // The executable sits a few levels into the build directory of its
     // source tree; walk up until the sources show up.
     std::string directory(executable, length);
@@ -228,6 +236,7 @@ std::string Browser::findUIDirectory()
     }
 #endif
     return std::string();
+#endif
 }
 
 bool Browser::createUIView(const std::string& uiDir)

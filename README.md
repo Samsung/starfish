@@ -180,6 +180,12 @@ Default values are in **bold**.
   -DBACKEND=glib_cairo_gl and either -DSHELL=x11 or -DSHELL=tcore_wl.
   The `tcore_wl` variant requires Tizen 11 or later. The x64 CI builds
   the X11 variant.
+* -DSTARFISH_DEVTOOLS=[ **OFF** | ON ]<br>
+  Enable the Lit panel framework for F12. Requires
+  `-DSTARFISH_SHELL_BROWSER=ON`. The build uses host Node.js 18 or
+  newer and npm (tested with Node.js 22), or a matching prebuilt
+  `-DSTARFISH_DEVTOOLS_BUNDLE=/absolute/path/to/devtools.js`.
+  Neither tool is needed on the target device.
 * -DCLI=[ **0** | 1 ]<br>
   Build the CLI on Linux. Requires a shell executable and
   -DSTARFISH_ENABLE_CDP=1.
@@ -239,6 +245,24 @@ tabbed browser. It is a test bed for embedding the engine in a browser
 ```sh
 ./out/release/lightweight-web-engine browser [URL...] [options]
 ```
+
+The default F12 console works without Node.js or npm. To build the
+optional panel framework on Linux, run these commands from the project
+root. The first build needs access to the npm registry or a populated
+npm cache. CMake runs `npm ci` with the checked-in lockfile in the build
+directory. The `browser-devtools` target builds just the frontend.
+
+```sh
+cmake -S . -B out/browser -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DBACKEND=glib_cairo_gl -DSHELL=x11 \
+    -DSTARFISH_SHELL_BROWSER=ON -DSTARFISH_DEVTOOLS=ON
+cmake --build out/browser --target starfish.executable
+./out/browser/bin/lightweight-web-engine browser https://example.com
+```
+
+Press F12 to see the Console tab. The staged UI is in
+`out/browser/browser-ui/`. See the [Browser Mode guide](src/shell/browser/README.md#optional-devtools-build)
+for offline builds, Tizen packaging and tests.
 
 In this mode the shell owns the window and its input, and each page is an
 `LWE::WebContainer` that renders into a texture the shell composites

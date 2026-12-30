@@ -62,6 +62,10 @@ OPTION (STARFISH_MEDIA_PLAYBACK_TEST "Build CI-only playback probes and TLS bypa
 OPTION (STARFISH_WINDOWS_ENABLE_MULTIMEDIA "Enable multimedia support in the Windows build" ON)
 OPTION (STARFISH_WINDOWS_BUILD_SHELL "Build the minimal Win32 OpenGL shell" OFF)
 OPTION (STARFISH_SHELL_BROWSER "Build the tabbed browser mode (`Starfish browser`) into the x11 or tcore_wl shell" OFF)
+OPTION (STARFISH_DEVTOOLS "Build the Lit panel framework for Browser Mode" OFF)
+IF (STARFISH_DEVTOOLS AND (NOT STARFISH_SHELL_BROWSER OR NOT SHELL OR CMAKE_SYSTEM_NAME STREQUAL "Windows"))
+    MESSAGE (FATAL_ERROR "STARFISH_DEVTOOLS requires STARFISH_SHELL_BROWSER=ON and the x11 or tcore_wl shell")
+ENDIF()
 
 # Expreimental flags for UWE
 SET (ENABLE_DYNAMIC_LOADER "0" CACHE STRING "ENABLE_DYNAMIC_LOADER")

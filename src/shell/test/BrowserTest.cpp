@@ -1681,6 +1681,31 @@ TEST_F(ShellBrowserConsoleTest, F12OpensAndClosesThePanel)
     EXPECT_EQ("", evaluate("keys"));
 }
 
+TEST_F(ShellBrowserConsoleTest, ConsolePanelMatchesBuild)
+{
+    openWithUI(loggingPage("ready"));
+    openConsole();
+    ASSERT_TRUE(waitForConsole("tail(1)", "log:ready"));
+#if defined(STARFISH_DEVTOOLS)
+    ASSERT_TRUE(waitForConsole(
+        "document.querySelector('[data-panel=console]')"
+        "?.getAttribute('aria-selected')",
+        "true"));
+    type("draft");
+    clickConsole("[data-panel=console]");
+    EXPECT_TRUE(waitForConsole("document.activeElement.id", "input"));
+    press(XK_F12);
+    ASSERT_TRUE(runUntil([this] { return !m_browser.isConsoleOpen(); }));
+    openConsole();
+    EXPECT_TRUE(waitForConsole("document.activeElement.value", "draft"));
+#else
+    EXPECT_EQ("Console", evaluateConsole("document.getElementById('title')"
+                                         ".textContent"));
+    EXPECT_EQ("0", evaluateConsole("String(document.querySelectorAll("
+                                   "'[role=tab]').length)"));
+#endif
+}
+
 TEST_F(ShellBrowserConsoleTest, PanelFollowsWindowHeight)
 {
     openWithUI(loggingPage("hello"));

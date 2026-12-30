@@ -8,6 +8,7 @@ listed in src/shell/browser/BrowserConsoleChannel.h.
 <head>
 <meta charset="utf-8">
 <title>Starfish browser console</title>
+<link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="console.css">
 </head>
 <body>
@@ -16,12 +17,15 @@ listed in src/shell/browser/BrowserConsoleChannel.h.
   <button id="clear" title="Clear the log of this tab">Clear</button>
   <button id="close" title="Close (F12)">x</button>
 </div>
+<div id="console-panel">
 <div id="log"></div>
 <div id="input-row">
   <span id="prompt">&gt;</span>
   <input id="input" type="text" spellcheck="false" autocomplete="off"
          placeholder="Run script in the page of this tab">
 </div>
+</div>
 <script src="console.js"></script>
+<!-- DEVTOOLS -->
 </body>
 </html>

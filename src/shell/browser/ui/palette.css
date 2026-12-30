@@ -1,0 +1,20 @@
+/* Shared by the browser strip and the separate F12 view. */
+:root {
+    --surface: #ffffff;
+    --strip: #dee1e6;
+    --toolbar: #f1f3f4;
+    --border: #dadce0;
+    --text: #202124;
+    --muted: #5f6368;
+    --accent: #1a56b0;
+    --hover: #e8ecf1;
+    --selected: #dbeafe;
+    --value: #10633c;
+    --warning: #7a4f01;
+    --error: #b3261e;
+    --code: 12px monospace;
+    --space: 8px;
+}
+
+button:hover:not(:disabled) { background: var(--hover); }
+button:focus { outline: 1px solid var(--accent); }

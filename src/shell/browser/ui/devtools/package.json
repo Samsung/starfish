@@ -1,0 +1,14 @@
+{
+  "name": "starfish-devtools",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && esbuild devtools.ts --bundle --minify --target=es2020 --outdir=dist"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

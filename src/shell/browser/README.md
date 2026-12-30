@@ -392,13 +392,53 @@ on to a page. Everything else goes to `InputRouter`:
   down are released in the focused view; their real releases go to
   another window.
 
+## Optional DevTools build
+
+Enable `STARFISH_SHELL_BROWSER` and `STARFISH_DEVTOOLS` together to wrap
+the existing Console in a Lit tab bar. The shell still owns the log and
+command history. The first panel is Console. Register additional panels
+in `ui/devtools/devtools.ts` and list new source files in
+`build/devtools.cmake`. Each panel supplies a factory and a focus hook.
+The tab bar creates its view on first selection and reuses it thereafter.
+
+Node.js and npm run on the build host. CMake stages the TypeScript
+sources and dependencies in `<build>/devtools`. Changes to package.json
+or the lockfile trigger a clean install. TypeScript errors fail the build.
+After frontend changes, run `cmake --build <build> --target browser-devtools`
+and restart the browser. When changing the option, rebuild the shell, too.
+An OFF build ignores leftover bundles in the default search paths.
+
+For an offline Tizen build, first run the frontend target on a Linux
+host for the same revision. Supply `<build>/browser-ui/devtools.js`
+as a trusted input in the GBS build root. Pass these flags through
+`extra_cmake_options`, replacing the path with the one inside GBS.
+
+```sh
+--define 'extra_cmake_options -DSTARFISH_SHELL_BROWSER=ON -DSTARFISH_DEVTOOLS=ON -DSTARFISH_DEVTOOLS_BUNDLE=/path/in/build/root/devtools.js'
+```
+
+This path skips npm and type checking. The shell package includes the
+static assets and Lit's license. Keep the generated bundle and
+`node_modules` out of source control. A custom `--ui-dir` must point
+to the complete staged UI to use the tab bar.
+
+With `ENABLE_TEST=1`, run the X11 suite with the option on and off.
+The panel test checks the selected tab, prompt focus and unfinished
+input after reopening F12, or the plain Console when disabled.
+
+```sh
+xvfb-run -s '-screen 0 1920x1080x24 -noreset' -a ./Starfish shell-test \
+    --gtest_filter='ShellBrowserUITest.*:ShellBrowserConsoleTest.*'
+```
+
 ## Tab strip
 
 `ui/ui.html` is loaded from disk at start-up into a view above the
 pages, so it can be edited without rebuilding. By default it is found by
 walking up from the executable to the `src/shell/browser/ui` of the source
 tree it was built in; a build that is moved away from its tree needs
-`--ui-dir`.
+`--ui-dir`. With DevTools enabled, Linux uses the staged `browser-ui`
+directory next to `bin` and Tizen uses the installed directory.
 
 Messages, defined in `BrowserUIChannel.h` and mirrored in `ui/ui.js`:
 

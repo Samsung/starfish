@@ -93,3 +93,7 @@ index.html
 # tests/ is checked-in test data; keep the build patterns above off it.
 !tests/**/index.html
 !tests/**/.htaccess
+
+# Browser DevTools frontend
+/src/shell/browser/ui/devtools/node_modules/
+/src/shell/browser/ui/devtools/dist/
